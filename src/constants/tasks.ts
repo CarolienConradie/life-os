@@ -1,0 +1,82 @@
+import type { TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
+
+/**
+ * Task taxonomy — categories, priorities and recurrence presented to the user.
+ * Colour + icon live here so every task surface (rows, composer, filters)
+ * stays visually consistent.
+ */
+
+export interface CategoryMeta {
+  id: TaskCategory;
+  label: string;
+  icon: string; // Ionicons name
+  color: string;
+}
+
+export const TASK_CATEGORIES: CategoryMeta[] = [
+  { id: 'work', label: 'Work', icon: 'briefcase-outline', color: '#6B86A8' },
+  { id: 'health', label: 'Health', icon: 'heart-outline', color: '#7E9B8A' },
+  { id: 'personal', label: 'Personal', icon: 'person-outline', color: '#B5836A' },
+  { id: 'learning', label: 'Learning', icon: 'book-outline', color: '#C29A3B' },
+  { id: 'social', label: 'Social', icon: 'people-outline', color: '#8A7CA8' },
+];
+
+export const CATEGORY_BY_ID: Record<TaskCategory, CategoryMeta> = TASK_CATEGORIES.reduce(
+  (acc, c) => {
+    acc[c.id] = c;
+    return acc;
+  },
+  {} as Record<TaskCategory, CategoryMeta>
+);
+
+export interface PriorityMeta {
+  id: TaskPriority;
+  label: string;
+  /** Sort weight — lower sorts first (higher urgency). */
+  weight: number;
+  tone: 'danger' | 'warning' | 'accent';
+}
+
+export const TASK_PRIORITIES: PriorityMeta[] = [
+  { id: 'high', label: 'High', weight: 0, tone: 'danger' },
+  { id: 'medium', label: 'Medium', weight: 1, tone: 'warning' },
+  { id: 'low', label: 'Low', weight: 2, tone: 'accent' },
+];
+
+export const PRIORITY_BY_ID: Record<TaskPriority, PriorityMeta> = TASK_PRIORITIES.reduce(
+  (acc, p) => {
+    acc[p.id] = p;
+    return acc;
+  },
+  {} as Record<TaskPriority, PriorityMeta>
+);
+
+export interface RecurrenceMeta {
+  id: TaskRecurrence;
+  label: string;
+  icon: string;
+}
+
+export const RECURRENCE_OPTIONS: RecurrenceMeta[] = [
+  { id: 'none', label: 'Once', icon: 'remove-circle-outline' },
+  { id: 'daily', label: 'Daily', icon: 'sunny-outline' },
+  { id: 'weekdays', label: 'Weekdays', icon: 'briefcase-outline' },
+  { id: 'weekly', label: 'Weekly', icon: 'calendar-outline' },
+  { id: 'monthly', label: 'Monthly', icon: 'calendar-number-outline' },
+];
+
+export const RECURRENCE_BY_ID: Record<TaskRecurrence, RecurrenceMeta> = RECURRENCE_OPTIONS.reduce(
+  (acc, r) => {
+    acc[r.id] = r;
+    return acc;
+  },
+  {} as Record<TaskRecurrence, RecurrenceMeta>
+);
+
+export type TaskSortKey = 'due' | 'priority' | 'created';
+
+export const SORT_OPTIONS: { id: TaskSortKey; label: string }[] = [
+  { id: 'due', label: 'Due date' },
+  { id: 'priority', label: 'Priority' },
+  { id: 'created', label: 'Recently added' },
+];

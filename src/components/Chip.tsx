@@ -1,0 +1,74 @@
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTheme } from '@/hooks/useTheme';
+import { haptic } from '@/utils/haptics';
+import { Text } from './Text';
+
+interface ChipProps {
+  label: string;
+  selected?: boolean;
+  onPress?: () => void;
+  icon?: keyof typeof Ionicons.glyphMap;
+  tone?: string; // override accent color
+}
+
+/** Compact, tappable pill — used for filters, tags, and selectable options. */
+export function Chip({ label, selected, onPress, icon, tone }: ChipProps) {
+  const theme = useTheme();
+  const accent = tone ?? theme.colors.accent;
+
+  const body = (
+    <View
+      style={[
+        styles.base,
+        {
+          backgroundColor: selected ? accent : theme.colors.surface,
+          borderColor: selected ? accent : theme.colors.border,
+        },
+      ]}
+    >
+      {icon && (
+        <Ionicons
+          name={icon}
+          size={14}
+          color={selected ? theme.colors.onPrimary : theme.colors.textSecondary}
+        />
+      )}
+      <Text
+        variant="caption"
+        style={{
+          color: selected ? theme.colors.onPrimary : theme.colors.textSecondary,
+          fontWeight: '600',
+        }}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+
+  if (!onPress) return body;
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+});

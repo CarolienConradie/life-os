@@ -1,0 +1,171 @@
+import { create } from 'zustand';
+
+import { cache, StorageKeys } from '@/services/storage';
+import { tasksService } from '@/services/tasksService';
+import { isSupabaseConfigured } from '@/services/supabase';
+import { useAuthStore } from './authStore';
+import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
+import { createId, todayISO, nextOccurrence, isRecurring, splitPending } from '@/utils';
+
+export interface NewTaskInput {
+  title: string;
+  description?: string;
+  category: TaskCategory;
+  priority: TaskPriority;
+  recurrence: TaskRecurrence;
+  dueDate?: string;
+}
+
+interface TasksState {
+  tasks: Task[];
+  loaded: boolean;
+  load: () => Promise<void>;
+  add: (input: NewTaskInput) => Promise<void>;
+  update: (id: string, patch: Partial<Task>) => Promise<void>;
+  toggle: (id: string) => Promise<void>;
+  reschedule: (id: string, dueDate?: string) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+}
+
+function userId(): string | null {
+  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
+}
+
+function persist(tasks: Task[]) {
+  void cache.set(StorageKeys.tasks, tasks);
+}
+
+/**
+ * Local-first task store. Mutations apply immediately to local state + cache,
+ * then sync to Supabase in the background when configured. This keeps the UI
+ * instant and fully usable offline.
+ */
+export const useTasksStore = create<TasksState>((set, get) => ({
+  tasks: [],
+  loaded: false,
+
+  async load() {
+    const cached = await cache.get<Task[]>(StorageKeys.tasks);
+    if (cached) set({ tasks: cached, loaded: true });
+
+    const uid = userId();
+    if (!uid || !isSupabaseConfigured) {
+      set({ loaded: true });
+      return;
+    }
+    try {
+      const remote = await tasksService.list(uid);
+      // Preserve (and flush) any tasks created offline that never synced.
+      const { pending, merged } = splitPending(remote, get().tasks);
+      set({ tasks: merged, loaded: true });
+      persist(merged);
+      for (const p of pending) {
+        try {
+          const saved = await tasksService.create({ ...p, userId: uid });
+          set({ tasks: get().tasks.map((t) => (t.id === p.id ? saved : t)) });
+        } catch {
+          /* still offline for this record; keep local */
+        }
+      }
+      persist(get().tasks);
+    } catch {
+      set({ loaded: true });
+    }
+  },
+
+  async add(input) {
+    const uid = userId();
+    const now = new Date().toISOString();
+    const task: Task = {
+      id: createId('task'),
+      userId: uid ?? 'local',
+      title: input.title.trim(),
+      description: input.description?.trim() || undefined,
+      category: input.category,
+      priority: input.priority,
+      recurrence: input.recurrence,
+      dueDate: input.dueDate,
+      completed: false,
+      completedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const next = [task, ...get().tasks];
+    set({ tasks: next });
+    persist(next);
+
+    if (uid && isSupabaseConfigured) {
+      try {
+        const saved = await tasksService.create(task);
+        set({ tasks: get().tasks.map((t) => (t.id === task.id ? saved : t)) });
+        persist(get().tasks);
+      } catch {
+        // Stays local; will reconcile on next successful load.
+      }
+    }
+  },
+
+  async update(id, patch) {
+    const next = get().tasks.map((t) =>
+      t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t
+    );
+    set({ tasks: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await tasksService.update(id, patch);
+      } catch {
+        /* keep local */
+      }
+    }
+  },
+
+  async toggle(id) {
+    const task = get().tasks.find((t) => t.id === id);
+    if (!task) return;
+
+    // Completing a recurring task rolls it forward to its next occurrence and
+    // leaves it open, rather than marking it permanently done.
+    if (!task.completed && isRecurring(task.recurrence)) {
+      const base = task.dueDate ?? todayISO();
+      await get().update(id, {
+        dueDate: nextOccurrence(base, task.recurrence),
+        completed: false,
+        completedAt: null,
+      });
+      return;
+    }
+
+    const completed = !task.completed;
+    await get().update(id, {
+      completed,
+      completedAt: completed ? new Date().toISOString() : null,
+    });
+  },
+
+  async reschedule(id, dueDate) {
+    // `dueDate` undefined clears the date (handled via key-presence in the
+    // service update).
+    await get().update(id, { dueDate });
+  },
+
+  async remove(id) {
+    const next = get().tasks.filter((t) => t.id !== id);
+    set({ tasks: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await tasksService.remove(id);
+      } catch {
+        /* keep local removal */
+      }
+    }
+  },
+}));
+
+// ── Selectors ────────────────────────────────────────────────────────────────
+export const selectDueToday = (s: TasksState) =>
+  s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= todayISO());
+
+export const selectOpenTasks = (s: TasksState) => s.tasks.filter((t) => !t.completed);
+export const selectCompletedTasks = (s: TasksState) => s.tasks.filter((t) => t.completed);

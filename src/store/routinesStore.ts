@@ -1,0 +1,207 @@
+import { create } from 'zustand';
+
+import { cache, StorageKeys } from '@/services/storage';
+import { routinesService } from '@/services/routinesService';
+import { isSupabaseConfigured } from '@/services/supabase';
+import { useAuthStore } from './authStore';
+import type { Routine, RoutineStep, RoutineType } from '@/types';
+import { createId, todayISO, splitPending } from '@/utils';
+import { activeRoutineType } from '@/constants/routines';
+
+export interface DraftStep {
+  title: string;
+  timeBlock?: string;
+  durationMinutes?: number;
+}
+
+export interface NewRoutineInput {
+  name: string;
+  type: RoutineType;
+  steps: DraftStep[];
+}
+
+interface RoutinesState {
+  routines: Routine[];
+  loaded: boolean;
+  load: () => Promise<void>;
+  add: (input: NewRoutineInput) => Promise<void>;
+  update: (id: string, patch: Partial<Routine>) => Promise<void>;
+  saveSteps: (id: string, steps: RoutineStep[]) => Promise<void>;
+  reorderSteps: (id: string, orderedStepIds: string[]) => Promise<void>;
+  toggleStep: (routineId: string, stepId: string) => Promise<void>;
+  resetCompletion: (id: string) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+}
+
+function userId(): string | null {
+  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
+}
+
+function persist(routines: Routine[]) {
+  void cache.set(StorageKeys.routines, routines);
+}
+
+/** Daily completion resets when `lastCompletedOn` is not today. */
+function withDailyReset(routine: Routine): Routine {
+  if (routine.lastCompletedOn === todayISO()) return routine;
+  return { ...routine, completedStepIds: [] };
+}
+
+function toSteps(drafts: DraftStep[]): RoutineStep[] {
+  return drafts
+    .filter((s) => s.title.trim())
+    .map((s) => ({
+      id: createId('step'),
+      title: s.title.trim(),
+      timeBlock: s.timeBlock,
+      durationMinutes: s.durationMinutes,
+    }));
+}
+
+export const useRoutinesStore = create<RoutinesState>((set, get) => ({
+  routines: [],
+  loaded: false,
+
+  async load() {
+    const cached = await cache.get<Routine[]>(StorageKeys.routines);
+    if (cached) set({ routines: cached.map(withDailyReset), loaded: true });
+
+    const uid = userId();
+    if (!uid || !isSupabaseConfigured) {
+      set({ loaded: true });
+      return;
+    }
+    try {
+      const remote = await routinesService.list(uid);
+      const { pending, merged } = splitPending(remote.map(withDailyReset), get().routines);
+      set({ routines: merged, loaded: true });
+      persist(merged);
+      for (const p of pending) {
+        try {
+          const saved = await routinesService.create({ ...p, userId: uid });
+          set({ routines: get().routines.map((r) => (r.id === p.id ? saved : r)) });
+        } catch {
+          /* keep local */
+        }
+      }
+      persist(get().routines);
+    } catch {
+      set({ loaded: true });
+    }
+  },
+
+  async add(input) {
+    const uid = userId();
+    const now = new Date().toISOString();
+    const routine: Routine = {
+      id: createId('routine'),
+      userId: uid ?? 'local',
+      name: input.name.trim(),
+      type: input.type,
+      steps: toSteps(input.steps),
+      completedStepIds: [],
+      active: true,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const next = [...get().routines, routine];
+    set({ routines: next });
+    persist(next);
+
+    if (uid && isSupabaseConfigured) {
+      try {
+        const saved = await routinesService.create(routine);
+        set({ routines: get().routines.map((r) => (r.id === routine.id ? saved : r)) });
+        persist(get().routines);
+      } catch {
+        /* keep local */
+      }
+    }
+  },
+
+  async update(id, patch) {
+    const next = get().routines.map((r) =>
+      r.id === id ? { ...r, ...patch, updatedAt: new Date().toISOString() } : r
+    );
+    set({ routines: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await routinesService.update(id, patch);
+      } catch {
+        /* keep local */
+      }
+    }
+  },
+
+  async saveSteps(id, steps) {
+    // Prune completion ids that no longer exist after an edit.
+    const routine = get().routines.find((r) => r.id === id);
+    const valid = new Set(steps.map((s) => s.id));
+    const completedStepIds = (routine?.completedStepIds ?? []).filter((sid) => valid.has(sid));
+    await get().update(id, { steps, completedStepIds });
+  },
+
+  async reorderSteps(id, orderedStepIds) {
+    const routine = get().routines.find((r) => r.id === id);
+    if (!routine) return;
+    const byId = new Map(routine.steps.map((s) => [s.id, s]));
+    const steps = orderedStepIds.map((sid) => byId.get(sid)).filter(Boolean) as RoutineStep[];
+    // Keep any steps not present in the order list (safety) appended.
+    for (const s of routine.steps) if (!orderedStepIds.includes(s.id)) steps.push(s);
+    await get().update(id, { steps });
+  },
+
+  async toggleStep(routineId, stepId) {
+    const routine = get().routines.find((r) => r.id === routineId);
+    if (!routine) return;
+    const has = routine.completedStepIds.includes(stepId);
+    const completedStepIds = has
+      ? routine.completedStepIds.filter((sid) => sid !== stepId)
+      : [...routine.completedStepIds, stepId];
+    await get().update(routineId, { completedStepIds, lastCompletedOn: todayISO() });
+  },
+
+  async resetCompletion(id) {
+    await get().update(id, { completedStepIds: [], lastCompletedOn: todayISO() });
+  },
+
+  async remove(id) {
+    const next = get().routines.filter((r) => r.id !== id);
+    set({ routines: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await routinesService.remove(id);
+      } catch {
+        /* keep local removal */
+      }
+    }
+  },
+}));
+
+// ── Selectors ────────────────────────────────────────────────────────────────
+export const selectActiveRoutines = (s: RoutinesState) => s.routines.filter((r) => r.active);
+
+export const selectRoutineById = (id: string) => (s: RoutinesState) =>
+  s.routines.find((r) => r.id === id) ?? null;
+
+/** The active routine matching the current context (morning/workday/…). */
+export const selectActiveRoutineNow = (s: RoutinesState): Routine | null => {
+  const type = activeRoutineType();
+  const matches = s.routines.filter((r) => r.active && r.type === type && r.steps.length > 0);
+  if (matches.length === 0) return null;
+  // Prefer one still in progress today, else the first.
+  const inProgress = matches.find((r) => r.completedStepIds.length < r.steps.length);
+  return inProgress ?? matches[0]!;
+};
+
+export function routineProgress(routine: Routine): number {
+  if (routine.steps.length === 0) return 0;
+  return routine.completedStepIds.length / routine.steps.length;
+}
+
+/** Next not-yet-completed step (for execution + dashboard). */
+export function nextStep(routine: Routine): RoutineStep | null {
+  return routine.steps.find((s) => !routine.completedStepIds.includes(s.id)) ?? null;
+}

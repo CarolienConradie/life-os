@@ -1,0 +1,70 @@
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Card } from '@/components/Card';
+import { Text } from '@/components/Text';
+import { ProgressRing } from '@/components/ProgressRing';
+import { useTheme } from '@/hooks/useTheme';
+import { useGoalProgress } from '@/hooks/useGoalProgress';
+import { GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { relativeDay } from '@/utils';
+import type { Goal } from '@/types';
+
+export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: () => void }) {
+  const theme = useTheme();
+  const meta = GOAL_TYPE_BY_ID[goal.type];
+  const progress = useGoalProgress(goal);
+  const done = goal.status === 'completed';
+  const milestonesDone = goal.milestones.filter((m) => m.completed).length;
+
+  return (
+    <Card onPress={onPress} padding={16}>
+      <View style={styles.row}>
+        <ProgressRing
+          progress={progress.overall}
+          size={58}
+          strokeWidth={6}
+          color={done ? theme.colors.success : meta.color}
+          label={`${Math.round(progress.overall * 100)}`}
+        />
+        <View style={styles.body}>
+          <View style={styles.titleRow}>
+            <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>
+              {goal.title}
+            </Text>
+            {done && <Ionicons name="checkmark-circle" size={18} color={theme.colors.success} />}
+          </View>
+          <View style={styles.meta}>
+            <View style={[styles.typeDot, { backgroundColor: meta.color }]} />
+            <Text variant="caption" color="textMuted">
+              {meta.label}
+            </Text>
+            {goal.milestones.length > 0 && (
+              <Text variant="caption" color="textFaint">
+                · {milestonesDone}/{goal.milestones.length} milestones
+              </Text>
+            )}
+          </View>
+          {goal.targetDate && !done && (
+            <View style={styles.targetRow}>
+              <Ionicons name="flag-outline" size={12} color={theme.colors.textMuted} />
+              <Text variant="caption" color="textMuted">
+                {relativeDay(goal.targetDate)}
+              </Text>
+            </View>
+          )}
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  body: { flex: 1, gap: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  typeDot: { width: 7, height: 7, borderRadius: 4 },
+  targetRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+});

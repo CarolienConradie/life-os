@@ -1,0 +1,231 @@
+import React, { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useForm, Controller } from 'react-hook-form';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Text } from '@/components/Text';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
+import { IconButton } from '@/components/IconButton';
+import { useTheme } from '@/hooks/useTheme';
+import { useGoalsStore } from '@/store/goalsStore';
+import { GOAL_TYPES, targetDatePresets } from '@/constants/goals';
+import { zodResolver, goalSchema, createId } from '@/utils';
+import type { Goal, GoalType } from '@/types';
+
+interface GoalComposerProps {
+  visible: boolean;
+  onClose: () => void;
+  goal?: Goal | null;
+}
+
+interface FormValues {
+  title: string;
+  description: string;
+}
+
+interface MilestoneRow {
+  key: string;
+  title: string;
+}
+
+const newRow = (): MilestoneRow => ({ key: createId('ms'), title: '' });
+
+export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
+  const theme = useTheme();
+  const add = useGoalsStore((s) => s.add);
+  const update = useGoalsStore((s) => s.update);
+  const editing = !!goal;
+  const presets = targetDatePresets();
+
+  const [type, setType] = useState<GoalType>('growth');
+  const [targetDate, setTargetDate] = useState<string | undefined>(undefined);
+  const [milestones, setMilestones] = useState<MilestoneRow[]>([newRow(), newRow()]);
+
+  const { control, handleSubmit, reset, formState } = useForm<FormValues>({
+    resolver: zodResolver(goalSchema),
+    defaultValues: { title: '', description: '' },
+  });
+
+  useEffect(() => {
+    if (!visible) return;
+    setType(goal?.type ?? 'growth');
+    setTargetDate(goal?.targetDate);
+    setMilestones([newRow(), newRow()]);
+    reset({ title: goal?.title ?? '', description: goal?.description ?? '' });
+  }, [visible, goal, reset]);
+
+  async function onSubmit(values: FormValues) {
+    if (editing && goal) {
+      await update(goal.id, {
+        title: values.title.trim(),
+        description: values.description.trim() || undefined,
+        type,
+        targetDate,
+      });
+    } else {
+      await add({
+        title: values.title,
+        description: values.description || undefined,
+        type,
+        targetDate,
+        milestones: milestones.filter((m) => m.title.trim()).map((m) => ({ title: m.title })),
+      });
+    }
+    onClose();
+  }
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} />
+      <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
+        <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
+          <View style={styles.handle} />
+          <View style={styles.header}>
+            <Text variant="heading">{editing ? 'Edit goal' : 'New goal'}</Text>
+            <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <View style={styles.form}>
+              <Controller
+                control={control}
+                name="title"
+                render={({ field: { onChange, value, onBlur } }) => (
+                  <Input
+                    placeholder="e.g. Run a half marathon"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    error={formState.errors.title?.message}
+                  />
+                )}
+              />
+              <Controller
+                control={control}
+                name="description"
+                render={({ field: { onChange, value, onBlur } }) => (
+                  <Input
+                    placeholder="Why does this matter to you? (optional)"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    multiline
+                  />
+                )}
+              />
+
+              <Field label="Type">
+                <View style={styles.chips}>
+                  {GOAL_TYPES.map((t) => (
+                    <Chip
+                      key={t.id}
+                      label={t.label}
+                      icon={t.icon as keyof typeof Ionicons.glyphMap}
+                      tone={t.color}
+                      selected={type === t.id}
+                      onPress={() => setType(t.id)}
+                    />
+                  ))}
+                </View>
+              </Field>
+
+              <Field label="Target date">
+                <View style={styles.chips}>
+                  {presets.map((p) => (
+                    <Chip
+                      key={p.label}
+                      label={p.label}
+                      selected={targetDate === p.value}
+                      onPress={() => setTargetDate(p.value)}
+                    />
+                  ))}
+                </View>
+              </Field>
+
+              {!editing && (
+                <Field label="First milestones (optional)">
+                  <View style={styles.milestones}>
+                    {milestones.map((row, i) => (
+                      <View key={row.key} style={styles.msRow}>
+                        <View style={[styles.msIndex, { backgroundColor: theme.colors.backgroundDim }]}>
+                          <Text variant="caption" color="textMuted">
+                            {i + 1}
+                          </Text>
+                        </View>
+                        <Input
+                          containerStyle={{ flex: 1 }}
+                          placeholder={`Milestone ${i + 1}`}
+                          value={row.title}
+                          onChangeText={(t) =>
+                            setMilestones((prev) => prev.map((m) => (m.key === row.key ? { ...m, title: t } : m)))
+                          }
+                        />
+                        {milestones.length > 1 && (
+                          <IconButton
+                            icon="remove-circle-outline"
+                            size={20}
+                            color={theme.colors.textMuted}
+                            onPress={() => setMilestones((prev) => prev.filter((m) => m.key !== row.key))}
+                          />
+                        )}
+                      </View>
+                    ))}
+                  </View>
+                  <Pressable onPress={() => setMilestones((prev) => [...prev, newRow()])} style={styles.addMs}>
+                    <Ionicons name="add" size={16} color={theme.colors.accentDeep} />
+                    <Text variant="bodyStrong" color="accentDeep">
+                      Add milestone
+                    </Text>
+                  </Pressable>
+                </Field>
+              )}
+
+              <Button
+                label={editing ? 'Save changes' : 'Create goal'}
+                onPress={handleSubmit(onSubmit)}
+                style={styles.submit}
+              />
+            </View>
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View>
+      <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
+  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
+  sheet: {
+    maxHeight: '90%',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 16,
+  },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#0000001A', marginBottom: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  form: { gap: 18, paddingBottom: 12 },
+  fieldLabel: { marginBottom: 8, marginLeft: 2 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  milestones: { gap: 10 },
+  msRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  msIndex: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  addMs: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, marginLeft: 2 },
+  submit: { marginTop: 8 },
+});

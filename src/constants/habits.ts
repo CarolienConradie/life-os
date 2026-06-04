@@ -1,0 +1,62 @@
+import type { HabitCategory } from '@/types';
+
+/**
+ * Habit taxonomy and reminder presets. Colour + icon per category keep habit
+ * surfaces (cards, composer, detail, dashboard) visually consistent.
+ */
+
+export interface HabitCategoryMeta {
+  id: HabitCategory;
+  label: string;
+  icon: string; // Ionicons name
+  color: string;
+}
+
+export const HABIT_CATEGORIES: HabitCategoryMeta[] = [
+  { id: 'health', label: 'Health', icon: 'heart-outline', color: '#7E9B8A' },
+  { id: 'focus', label: 'Focus', icon: 'eye-outline', color: '#6B86A8' },
+  { id: 'learning', label: 'Learning', icon: 'book-outline', color: '#C29A3B' },
+  { id: 'movement', label: 'Movement', icon: 'walk-outline', color: '#B5836A' },
+  { id: 'wellness', label: 'Wellness', icon: 'leaf-outline', color: '#8A7CA8' },
+];
+
+export const HABIT_CATEGORY_BY_ID: Record<HabitCategory, HabitCategoryMeta> =
+  HABIT_CATEGORIES.reduce(
+    (acc, c) => {
+      acc[c.id] = c;
+      return acc;
+    },
+    {} as Record<HabitCategory, HabitCategoryMeta>
+  );
+
+/** Common reminder times offered as presets (24h 'HH:mm'). */
+export const REMINDER_TIMES: { value: string; label: string }[] = [
+  { value: '06:30', label: '6:30' },
+  { value: '07:00', label: '7:00' },
+  { value: '08:00', label: '8:00' },
+  { value: '12:00', label: '12:00' },
+  { value: '18:00', label: '18:00' },
+  { value: '20:00', label: '20:00' },
+  { value: '21:00', label: '21:00' },
+];
+
+/** JS weekday numbers (0=Sun..6=Sat) ordered Monday-first for the picker. */
+export const WEEKDAYS: { value: number; label: string }[] = [
+  { value: 1, label: 'Mon' },
+  { value: 2, label: 'Tue' },
+  { value: 3, label: 'Wed' },
+  { value: 4, label: 'Thu' },
+  { value: 5, label: 'Fri' },
+  { value: 6, label: 'Sat' },
+  { value: 0, label: 'Sun' },
+];
+
+export function formatReminderTime(time?: string): string {
+  if (!time) return '';
+  const [h, m] = time.split(':');
+  const hour = Number.parseInt(h ?? '0', 10);
+  const minute = m ?? '00';
+  const period = hour >= 12 ? 'PM' : 'AM';
+  const display = hour % 12 === 0 ? 12 : hour % 12;
+  return `${display}:${minute} ${period}`;
+}

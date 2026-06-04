@@ -1,0 +1,112 @@
+import React, { forwardRef, useState } from 'react';
+import {
+  StyleSheet,
+  TextInput,
+  TextInputProps,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTheme } from '@/hooks/useTheme';
+import { Text } from './Text';
+
+interface InputProps extends TextInputProps {
+  label?: string;
+  error?: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+  hint?: string;
+  containerStyle?: ViewStyle;
+}
+
+/**
+ * Themed text field with label, optional leading icon, and inline error. Plays
+ * directly with React Hook Form's `Controller` (`onChangeText`/`value`).
+ */
+export const Input = forwardRef<TextInput, InputProps>(function Input(
+  { label, error, icon, hint, containerStyle, multiline, style, onFocus, onBlur, ...rest },
+  ref
+) {
+  const theme = useTheme();
+  const [focused, setFocused] = useState(false);
+
+  const borderColor = error
+    ? theme.colors.danger
+    : focused
+      ? theme.colors.accent
+      : theme.colors.border;
+
+  return (
+    <View style={[styles.wrap, containerStyle]}>
+      {label && (
+        <Text variant="label" color="textMuted" style={styles.label}>
+          {label}
+        </Text>
+      )}
+      <View
+        style={[
+          styles.field,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor,
+            borderRadius: theme.radius.lg,
+            alignItems: multiline ? 'flex-start' : 'center',
+            minHeight: multiline ? 96 : 52,
+          },
+        ]}
+      >
+        {icon && (
+          <Ionicons
+            name={icon}
+            size={18}
+            color={theme.colors.textMuted}
+            style={{ marginTop: multiline ? 2 : 0 }}
+          />
+        )}
+        <TextInput
+          ref={ref}
+          placeholderTextColor={theme.colors.textFaint}
+          multiline={multiline}
+          style={[
+            styles.input,
+            {
+              color: theme.colors.text,
+              textAlignVertical: multiline ? 'top' : 'center',
+              height: multiline ? 80 : undefined,
+            },
+            style,
+          ]}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          {...rest}
+        />
+      </View>
+      {(error || hint) && (
+        <Text variant="caption" color={error ? 'danger' : 'textMuted'} style={styles.hint}>
+          {error ?? hint}
+        </Text>
+      )}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  wrap: { gap: 6 },
+  label: { marginLeft: 2 },
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  input: { flex: 1, fontSize: 15, padding: 0 },
+  hint: { marginLeft: 2 },
+});

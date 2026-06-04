@@ -1,0 +1,108 @@
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTheme } from '@/hooks/useTheme';
+import { haptic } from '@/utils/haptics';
+import { Text } from './Text';
+
+interface SelectableCardProps {
+  title: string;
+  description?: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+  selected: boolean;
+  onPress: () => void;
+}
+
+/**
+ * Multi-select tile used throughout onboarding. Selection is communicated with
+ * an accent border, soft tint, and a check — calm, never loud.
+ */
+export function SelectableCard({
+  title,
+  description,
+  icon,
+  selected,
+  onPress,
+}: SelectableCardProps) {
+  const theme = useTheme();
+
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.select();
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.base,
+        {
+          backgroundColor: selected ? theme.colors.accentSoft : theme.colors.surface,
+          borderColor: selected ? theme.colors.accent : theme.colors.border,
+          borderRadius: theme.radius.lg,
+        },
+        pressed && styles.pressed,
+      ]}
+    >
+      {icon && (
+        <View
+          style={[
+            styles.iconWrap,
+            { backgroundColor: selected ? theme.colors.accent : theme.colors.backgroundDim },
+          ]}
+        >
+          <Ionicons
+            name={icon}
+            size={18}
+            color={selected ? theme.colors.onPrimary : theme.colors.textSecondary}
+          />
+        </View>
+      )}
+      <View style={styles.body}>
+        <Text variant="bodyStrong">{title}</Text>
+        {description && (
+          <Text variant="caption" color="textMuted">
+            {description}
+          </Text>
+        )}
+      </View>
+      <View
+        style={[
+          styles.check,
+          {
+            borderColor: selected ? theme.colors.accent : theme.colors.border,
+            backgroundColor: selected ? theme.colors.accent : 'transparent',
+          },
+        ]}
+      >
+        {selected && <Ionicons name="checkmark" size={14} color={theme.colors.onPrimary} />}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  pressed: { opacity: 0.9 },
+  iconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: { flex: 1, gap: 2 },
+  check: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

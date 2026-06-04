@@ -1,0 +1,113 @@
+import React from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Text } from '@/components/Text';
+import { Checkbox } from '@/components/Checkbox';
+import { IconButton } from '@/components/IconButton';
+import { EmptyState } from '@/components/EmptyState';
+import { useTheme } from '@/hooks/useTheme';
+import { useGoalsStore, selectGoalById } from '@/store/goalsStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
+import { CATEGORY_BY_ID } from '@/constants/tasks';
+import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
+
+interface LinkPickerSheetProps {
+  visible: boolean;
+  goalId: string;
+  type: 'task' | 'habit';
+  onClose: () => void;
+}
+
+/** Connect existing tasks or habits to a goal. */
+export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSheetProps) {
+  const theme = useTheme();
+  const goal = useGoalsStore(selectGoalById(goalId));
+  const toggleTask = useGoalsStore((s) => s.toggleLinkedTask);
+  const toggleHabit = useGoalsStore((s) => s.toggleLinkedHabit);
+  const tasks = useTasksStore((s) => s.tasks);
+  const habits = useHabitsStore(selectActiveHabits);
+
+  const linkedTasks = goal?.linkedTaskIds ?? [];
+  const linkedHabits = goal?.linkedHabitIds ?? [];
+
+  // Tasks: open ones, plus any already linked (so they can be unlinked).
+  const taskOptions = tasks.filter((t) => !t.completed || linkedTasks.includes(t.id));
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} />
+      <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
+        <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
+          <View style={styles.handle} />
+          <View style={styles.header}>
+            <Text variant="heading">Link {type === 'task' ? 'tasks' : 'habits'}</Text>
+            <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
+            {type === 'task' ? (
+              taskOptions.length === 0 ? (
+                <EmptyState icon="checkmark-circle-outline" title="No open tasks" message="Create a task, then link it to this goal." />
+              ) : (
+                taskOptions.map((task) => {
+                  const linked = linkedTasks.includes(task.id);
+                  const cat = CATEGORY_BY_ID[task.category];
+                  return (
+                    <Pressable key={task.id} style={styles.row} onPress={() => toggleTask(goalId, task.id)}>
+                      <Checkbox checked={linked} onToggle={() => toggleTask(goalId, task.id)} color={cat.color} />
+                      <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
+                        {task.title}
+                      </Text>
+                      <View style={[styles.dot, { backgroundColor: cat.color }]} />
+                    </Pressable>
+                  );
+                })
+              )
+            ) : habits.length === 0 ? (
+              <EmptyState icon="repeat-outline" title="No habits yet" message="Create a habit, then link it to this goal." />
+            ) : (
+              habits.map((habit) => {
+                const linked = linkedHabits.includes(habit.id);
+                const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category].color;
+                return (
+                  <Pressable key={habit.id} style={styles.row} onPress={() => toggleHabit(goalId, habit.id)}>
+                    <Checkbox checked={linked} onToggle={() => toggleHabit(goalId, habit.id)} color={accent} />
+                    <Ionicons
+                      name={(habit.icon as keyof typeof Ionicons.glyphMap) ?? 'sparkles-outline'}
+                      size={16}
+                      color={accent}
+                    />
+                    <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
+                      {habit.name}
+                    </Text>
+                  </Pressable>
+                );
+              })
+            )}
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
+  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
+  sheet: {
+    maxHeight: '80%',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 16,
+  },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#0000001A', marginBottom: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  scroll: { flexGrow: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+});

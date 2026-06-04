@@ -1,0 +1,146 @@
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Card } from '@/components/Card';
+import { Text } from '@/components/Text';
+import { useTheme } from '@/hooks/useTheme';
+import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
+import type { Habit } from '@/types';
+import {
+  addDays,
+  currentStreak,
+  isPeriodComplete,
+  loggedOn,
+  completionsOn,
+  periodCompletions,
+  todayISO,
+} from '@/utils';
+
+interface HabitCardProps {
+  habit: Habit;
+  onToggleToday: () => void;
+  onPress?: () => void;
+}
+
+/** Last 7 days, oldest → newest, for the inline rhythm strip. */
+function lastSevenDays(): string[] {
+  const today = todayISO();
+  return Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+}
+
+function streakLabel(habit: Habit, streak: number): string {
+  if (streak === 0) return habit.cadence === 'weekly' ? 'Start this week' : 'Start today';
+  const unit = habit.cadence === 'weekly' ? 'week' : 'day';
+  return `${streak} ${unit}${streak === 1 ? '' : 's'} streak`;
+}
+
+export function HabitCard({ habit, onToggleToday, onPress }: HabitCardProps) {
+  const theme = useTheme();
+  const category = HABIT_CATEGORY_BY_ID[habit.category];
+  const accent = habit.color || category.color;
+  const complete = isPeriodComplete(habit, todayISO());
+  const streak = currentStreak(habit);
+  const target = Math.max(1, habit.targetPerPeriod);
+  const done = periodCompletions(habit, todayISO());
+  const days = lastSevenDays();
+
+  return (
+    <Card onPress={onPress} padding={16}>
+      <View style={styles.top}>
+        <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
+          <Ionicons
+            name={(habit.icon as keyof typeof Ionicons.glyphMap) ?? 'sparkles-outline'}
+            size={20}
+            color={accent}
+          />
+        </View>
+        <View style={styles.titles}>
+          <Text variant="bodyStrong" numberOfLines={1}>
+            {habit.name}
+          </Text>
+          <View style={styles.metaRow}>
+            <Ionicons name="flame-outline" size={13} color={theme.colors.textMuted} />
+            <Text variant="caption" color="textMuted">
+              {streakLabel(habit, streak)}
+            </Text>
+            {target > 1 && (
+              <Text variant="caption" color="textFaint">
+                · {done}/{target}
+              </Text>
+            )}
+          </View>
+        </View>
+
+        <Pressable
+          onPress={onToggleToday}
+          hitSlop={8}
+          style={[
+            styles.toggle,
+            {
+              backgroundColor: complete ? accent : 'transparent',
+              borderColor: complete ? accent : theme.colors.border,
+            },
+          ]}
+        >
+          {complete ? (
+            <Ionicons name="checkmark" size={20} color={theme.colors.onPrimary} />
+          ) : target > 1 && done > 0 ? (
+            <Text variant="bodyStrong" style={{ color: accent }}>
+              {done}
+            </Text>
+          ) : (
+            <Ionicons name="add" size={20} color={theme.colors.textMuted} />
+          )}
+        </Pressable>
+      </View>
+
+      <View style={styles.strip}>
+        {days.map((d) => {
+          const isToday = d === todayISO();
+          const count = completionsOn(habit, d);
+          const filled = loggedOn(habit, d);
+          // Opacity scales gently with how much of the daily target was met.
+          const intensity = habit.cadence === 'daily' ? Math.min(1, count / target) : filled ? 1 : 0;
+          return (
+            <View
+              key={d}
+              style={[
+                styles.dot,
+                {
+                  backgroundColor: filled ? accent : theme.colors.backgroundDim,
+                  opacity: filled ? 0.45 + 0.55 * intensity : 1,
+                  borderColor: isToday ? accent : 'transparent',
+                  borderWidth: isToday ? 1.5 : 0,
+                },
+              ]}
+            />
+          );
+        })}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  icon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titles: { flex: 1, gap: 2 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  toggle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  strip: { flexDirection: 'row', gap: 7, marginTop: 16 },
+  dot: { flex: 1, height: 8, borderRadius: 4 },
+});

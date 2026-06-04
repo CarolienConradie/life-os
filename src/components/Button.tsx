@@ -1,0 +1,97 @@
+import React from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTheme } from '@/hooks/useTheme';
+import { haptic } from '@/utils/haptics';
+import { Text } from './Text';
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Size = 'lg' | 'md' | 'sm';
+
+interface ButtonProps {
+  label: string;
+  onPress: () => void;
+  variant?: Variant;
+  size?: Size;
+  icon?: keyof typeof Ionicons.glyphMap;
+  loading?: boolean;
+  disabled?: boolean;
+  fullWidth?: boolean;
+  style?: ViewStyle;
+}
+
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  size = 'lg',
+  icon,
+  loading,
+  disabled,
+  fullWidth = true,
+  style,
+}: ButtonProps) {
+  const theme = useTheme();
+  const isDisabled = disabled || loading;
+
+  const heights: Record<Size, number> = { lg: 54, md: 46, sm: 38 };
+  const tones: Record<Variant, { bg: string; fg: string; border?: string }> = {
+    primary: { bg: theme.colors.primary, fg: theme.colors.onPrimary },
+    secondary: { bg: theme.colors.surface, fg: theme.colors.text, border: theme.colors.border },
+    ghost: { bg: 'transparent', fg: theme.colors.textSecondary },
+    danger: { bg: theme.colors.dangerSoft, fg: theme.colors.danger },
+  };
+  const tone = tones[variant];
+
+  return (
+    <Pressable
+      onPress={() => {
+        if (isDisabled) return;
+        haptic.light();
+        onPress();
+      }}
+      disabled={isDisabled}
+      style={({ pressed }) => [
+        styles.base,
+        {
+          height: heights[size],
+          backgroundColor: tone.bg,
+          borderRadius: theme.radius.lg,
+          borderWidth: tone.border ? StyleSheet.hairlineWidth : 0,
+          borderColor: tone.border,
+          alignSelf: fullWidth ? 'stretch' : 'flex-start',
+          paddingHorizontal: fullWidth ? 16 : 22,
+        },
+        pressed && !isDisabled && styles.pressed,
+        isDisabled && styles.disabled,
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={tone.fg} />
+      ) : (
+        <View style={styles.content}>
+          {icon && <Ionicons name={icon} size={size === 'sm' ? 16 : 18} color={tone.fg} />}
+          <Text
+            variant={size === 'sm' ? 'bodyStrong' : 'subheading'}
+            style={[{ color: tone.fg }, styles.label]}
+          >
+            {label}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  label: { letterSpacing: 0.1 },
+  pressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },
+  disabled: { opacity: 0.45 },
+});

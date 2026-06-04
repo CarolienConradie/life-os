@@ -1,0 +1,199 @@
+import { create } from 'zustand';
+
+import { cache, StorageKeys } from '@/services/storage';
+import { goalsService } from '@/services/goalsService';
+import { isSupabaseConfigured } from '@/services/supabase';
+import { useAuthStore } from './authStore';
+import type { Goal, GoalStatus, GoalType } from '@/types';
+import { createId, splitPending } from '@/utils';
+
+export interface NewGoalInput {
+  title: string;
+  description?: string;
+  type: GoalType;
+  targetDate?: string;
+  milestones: { title: string }[];
+}
+
+interface GoalsState {
+  goals: Goal[];
+  loaded: boolean;
+  load: () => Promise<void>;
+  add: (input: NewGoalInput) => Promise<void>;
+  update: (id: string, patch: Partial<Goal>) => Promise<void>;
+  addMilestone: (goalId: string, title: string) => Promise<void>;
+  toggleMilestone: (goalId: string, milestoneId: string) => Promise<void>;
+  removeMilestone: (goalId: string, milestoneId: string) => Promise<void>;
+  toggleLinkedTask: (goalId: string, taskId: string) => Promise<void>;
+  toggleLinkedHabit: (goalId: string, habitId: string) => Promise<void>;
+  setStatus: (goalId: string, status: GoalStatus) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+}
+
+function userId(): string | null {
+  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
+}
+
+function persist(goals: Goal[]) {
+  void cache.set(StorageKeys.goals, goals);
+}
+
+function mutateGoal(get: () => GoalsState, id: string, fn: (g: Goal) => Goal): Goal | null {
+  const goal = get().goals.find((g) => g.id === id);
+  return goal ? fn(goal) : null;
+}
+
+export const useGoalsStore = create<GoalsState>((set, get) => ({
+  goals: [],
+  loaded: false,
+
+  async load() {
+    const cached = await cache.get<Goal[]>(StorageKeys.goals);
+    if (cached) set({ goals: cached, loaded: true });
+
+    const uid = userId();
+    if (!uid || !isSupabaseConfigured) {
+      set({ loaded: true });
+      return;
+    }
+    try {
+      const remote = await goalsService.list(uid);
+      const { pending, merged } = splitPending(remote, get().goals);
+      set({ goals: merged, loaded: true });
+      persist(merged);
+      for (const p of pending) {
+        try {
+          const saved = await goalsService.create({ ...p, userId: uid });
+          set({ goals: get().goals.map((g) => (g.id === p.id ? saved : g)) });
+        } catch {
+          /* keep local */
+        }
+      }
+      persist(get().goals);
+    } catch {
+      set({ loaded: true });
+    }
+  },
+
+  async add(input) {
+    const uid = userId();
+    const now = new Date().toISOString();
+    const goal: Goal = {
+      id: createId('goal'),
+      userId: uid ?? 'local',
+      title: input.title.trim(),
+      description: input.description?.trim() || undefined,
+      type: input.type,
+      targetDate: input.targetDate,
+      milestones: input.milestones
+        .filter((m) => m.title.trim())
+        .map((m) => ({ id: createId('ms'), title: m.title.trim(), completed: false })),
+      linkedTaskIds: [],
+      linkedHabitIds: [],
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    };
+    const next = [goal, ...get().goals];
+    set({ goals: next });
+    persist(next);
+
+    if (uid && isSupabaseConfigured) {
+      try {
+        const saved = await goalsService.create(goal);
+        set({ goals: get().goals.map((g) => (g.id === goal.id ? saved : g)) });
+        persist(get().goals);
+      } catch {
+        /* keep local */
+      }
+    }
+  },
+
+  async update(id, patch) {
+    const next = get().goals.map((g) =>
+      g.id === id ? { ...g, ...patch, updatedAt: new Date().toISOString() } : g
+    );
+    set({ goals: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await goalsService.update(id, patch);
+      } catch {
+        /* keep local */
+      }
+    }
+  },
+
+  async addMilestone(goalId, title) {
+    const goal = mutateGoal(get, goalId, (g) => ({
+      ...g,
+      milestones: [...g.milestones, { id: createId('ms'), title: title.trim(), completed: false }],
+    }));
+    if (goal) await get().update(goalId, { milestones: goal.milestones });
+  },
+
+  async toggleMilestone(goalId, milestoneId) {
+    const goal = mutateGoal(get, goalId, (g) => ({
+      ...g,
+      milestones: g.milestones.map((m) =>
+        m.id === milestoneId
+          ? { ...m, completed: !m.completed, completedAt: !m.completed ? new Date().toISOString() : null }
+          : m
+      ),
+    }));
+    if (goal) await get().update(goalId, { milestones: goal.milestones });
+  },
+
+  async removeMilestone(goalId, milestoneId) {
+    const goal = mutateGoal(get, goalId, (g) => ({
+      ...g,
+      milestones: g.milestones.filter((m) => m.id !== milestoneId),
+    }));
+    if (goal) await get().update(goalId, { milestones: goal.milestones });
+  },
+
+  async toggleLinkedTask(goalId, taskId) {
+    const goal = mutateGoal(get, goalId, (g) => ({
+      ...g,
+      linkedTaskIds: g.linkedTaskIds.includes(taskId)
+        ? g.linkedTaskIds.filter((id) => id !== taskId)
+        : [...g.linkedTaskIds, taskId],
+    }));
+    if (goal) await get().update(goalId, { linkedTaskIds: goal.linkedTaskIds });
+  },
+
+  async toggleLinkedHabit(goalId, habitId) {
+    const goal = mutateGoal(get, goalId, (g) => ({
+      ...g,
+      linkedHabitIds: g.linkedHabitIds.includes(habitId)
+        ? g.linkedHabitIds.filter((id) => id !== habitId)
+        : [...g.linkedHabitIds, habitId],
+    }));
+    if (goal) await get().update(goalId, { linkedHabitIds: goal.linkedHabitIds });
+  },
+
+  async setStatus(goalId, status) {
+    await get().update(goalId, {
+      status,
+      completedAt: status === 'completed' ? new Date().toISOString() : null,
+    });
+  },
+
+  async remove(id) {
+    const next = get().goals.filter((g) => g.id !== id);
+    set({ goals: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await goalsService.remove(id);
+      } catch {
+        /* keep local removal */
+      }
+    }
+  },
+}));
+
+// ── Selectors ────────────────────────────────────────────────────────────────
+export const selectActiveGoals = (s: GoalsState) => s.goals.filter((g) => g.status === 'active');
+export const selectGoalById = (id: string) => (s: GoalsState) =>
+  s.goals.find((g) => g.id === id) ?? null;

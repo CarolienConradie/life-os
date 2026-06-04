@@ -1,0 +1,246 @@
+import React, { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@/components/Text';
+import { Button } from '@/components/Button';
+import { SelectableCard } from '@/components/SelectableCard';
+import { IconButton } from '@/components/IconButton';
+import { ProgressBar } from '@/components/ProgressBar';
+import { useTheme } from '@/hooks/useTheme';
+import { useAuthStore } from '@/store/authStore';
+import { haptic } from '@/utils/haptics';
+import {
+  FOCUS_AREAS,
+  ROUTINE_TIMES,
+  WELLNESS_PRIORITIES,
+} from '@/constants/options';
+import type { FocusArea, TimeOfDay, WellnessPriority } from '@/types';
+import { Ionicons } from '@expo/vector-icons';
+
+type StepId = 'focus' | 'times' | 'habits' | 'wellness';
+
+const STEPS: { id: StepId; title: string; subtitle: string }[] = [
+  {
+    id: 'focus',
+    title: 'Where do you want\nto invest?',
+    subtitle: 'Choose the areas of life you’d like LifeOS to help you tend.',
+  },
+  {
+    id: 'times',
+    title: 'When does your\nday have shape?',
+    subtitle: 'Pick the moments you’d like to anchor routines around.',
+  },
+  {
+    id: 'habits',
+    title: 'How many habits\nfeel sustainable?',
+    subtitle: 'A gentle daily target. You can always change this later.',
+  },
+  {
+    id: 'wellness',
+    title: 'What does wellbeing\nmean to you?',
+    subtitle: 'We’ll keep these front of mind in your check-ins.',
+  },
+];
+
+export function OnboardingScreen() {
+  const theme = useTheme();
+  const profile = useAuthStore((s) => s.profile);
+  const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
+  const busy = useAuthStore((s) => s.busy);
+
+  const [stepIndex, setStepIndex] = useState(0);
+  const [focusAreas, setFocusAreas] = useState<FocusArea[]>([]);
+  const [routineTimes, setRoutineTimes] = useState<TimeOfDay[]>([]);
+  const [habitGoal, setHabitGoal] = useState(3);
+  const [wellness, setWellness] = useState<WellnessPriority[]>([]);
+
+  const step = STEPS[stepIndex]!;
+  const isLast = stepIndex === STEPS.length - 1;
+  const progress = (stepIndex + 1) / STEPS.length;
+
+  function toggle<T>(list: T[], value: T, setter: (v: T[]) => void) {
+    setter(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
+  }
+
+  const canAdvance = useMemo(() => {
+    switch (step.id) {
+      case 'focus':
+        return focusAreas.length > 0;
+      case 'times':
+        return routineTimes.length > 0;
+      case 'wellness':
+        return wellness.length > 0;
+      default:
+        return true;
+    }
+  }, [step.id, focusAreas, routineTimes, wellness]);
+
+  async function next() {
+    if (!isLast) {
+      haptic.light();
+      setStepIndex((i) => i + 1);
+      return;
+    }
+    await completeOnboarding({
+      focusAreas,
+      preferredRoutineTimes: routineTimes,
+      habitGoal,
+      wellnessPriorities: wellness,
+    });
+  }
+
+  function back() {
+    if (stepIndex === 0) return;
+    haptic.light();
+    setStepIndex((i) => i - 1);
+  }
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
+      <View style={styles.topBar}>
+        {stepIndex > 0 ? (
+          <IconButton icon="chevron-back" onPress={back} />
+        ) : (
+          <View style={styles.iconSpacer} />
+        )}
+        <View style={styles.progressWrap}>
+          <ProgressBar progress={progress} />
+        </View>
+        <Text variant="caption" color="textMuted">
+          {stepIndex + 1}/{STEPS.length}
+        </Text>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text variant="caption" color="accentDeep" style={styles.kicker}>
+          {profile?.displayName ? `Hi ${profile.displayName.split(' ')[0]} ·` : ''} Let’s set the tone
+        </Text>
+        <Text variant="title" style={styles.title}>
+          {step.title}
+        </Text>
+        <Text variant="body" color="textSecondary" style={styles.subtitle}>
+          {step.subtitle}
+        </Text>
+
+        <View style={styles.options}>
+          {step.id === 'focus' &&
+            FOCUS_AREAS.map((o) => (
+              <SelectableCard
+                key={o.id}
+                title={o.label}
+                description={o.description}
+                icon={o.icon as keyof typeof Ionicons.glyphMap}
+                selected={focusAreas.includes(o.id)}
+                onPress={() => toggle(focusAreas, o.id, setFocusAreas)}
+              />
+            ))}
+
+          {step.id === 'times' &&
+            ROUTINE_TIMES.map((o) => (
+              <SelectableCard
+                key={o.id}
+                title={o.label}
+                description={o.range}
+                icon={o.icon as keyof typeof Ionicons.glyphMap}
+                selected={routineTimes.includes(o.id)}
+                onPress={() => toggle(routineTimes, o.id, setRoutineTimes)}
+              />
+            ))}
+
+          {step.id === 'habits' && (
+            <HabitGoalStepper value={habitGoal} onChange={setHabitGoal} />
+          )}
+
+          {step.id === 'wellness' &&
+            WELLNESS_PRIORITIES.map((o) => (
+              <SelectableCard
+                key={o.id}
+                title={o.label}
+                description={o.description}
+                icon={o.icon as keyof typeof Ionicons.glyphMap}
+                selected={wellness.includes(o.id)}
+                onPress={() => toggle(wellness, o.id, setWellness)}
+              />
+            ))}
+        </View>
+      </ScrollView>
+
+      <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
+        <Button
+          label={isLast ? 'Begin' : 'Continue'}
+          onPress={next}
+          loading={busy}
+          disabled={!canAdvance}
+        />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function HabitGoalStepper({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.stepper, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+      <IconButton
+        icon="remove"
+        tone="soft"
+        onPress={() => onChange(Math.max(1, value - 1))}
+      />
+      <View style={styles.stepperValue}>
+        <Text variant="display">{value}</Text>
+        <Text variant="caption" color="textMuted">
+          habit{value === 1 ? '' : 's'} a day
+        </Text>
+      </View>
+      <IconButton
+        icon="add"
+        tone="soft"
+        onPress={() => onChange(Math.min(12, value + 1))}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  iconSpacer: { width: 40, height: 40 },
+  progressWrap: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
+  kicker: { marginBottom: 8, fontWeight: '600' },
+  title: { marginBottom: 8 },
+  subtitle: { marginBottom: 28, maxWidth: 340 },
+  options: { gap: 10 },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 28,
+    paddingVertical: 28,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  stepperValue: { alignItems: 'center', gap: 2 },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});

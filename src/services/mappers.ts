@@ -1,0 +1,191 @@
+import type {
+  FocusArea,
+  Goal,
+  GoalStatus,
+  GoalType,
+  Habit,
+  HabitCadence,
+  HabitCategory,
+  IntentionLived,
+  Milestone,
+  MorningEntry,
+  Reflection,
+  Routine,
+  RoutineStep,
+  RoutineType,
+  Task,
+  TaskCategory,
+  TaskPriority,
+  TaskRecurrence,
+  TimeOfDay,
+  UserProfile,
+  WellnessCheckIn,
+  WellnessPriority,
+} from '@/types';
+import type {
+  GoalRow,
+  HabitRow,
+  MorningEntryRow,
+  ProfileRow,
+  ReflectionRow,
+  RoutineRow,
+  TaskRow,
+  WellnessRow,
+} from '@/types/database';
+
+/**
+ * Row → domain mappers. Each one is the single place a snake_case database row
+ * becomes a camelCase app model. Insert/update payloads are built inline by the
+ * services, which keeps the optimistic local shape and the wire shape close.
+ */
+
+export function mapProfile(row: ProfileRow): UserProfile {
+  return {
+    id: row.id,
+    email: row.email,
+    displayName: row.display_name,
+    focusAreas: (row.focus_areas ?? []) as FocusArea[],
+    preferredRoutineTimes: (row.preferred_routine_times ?? []) as TimeOfDay[],
+    habitGoal: row.habit_goal ?? 3,
+    wellnessPriorities: (row.wellness_priorities ?? []) as WellnessPriority[],
+    customAffirmations: row.custom_affirmations ?? [],
+    favoriteAffirmations: row.favorite_affirmations ?? [],
+    onboardingComplete: row.onboarding_complete,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function profileToRow(profile: Partial<UserProfile>): Partial<ProfileRow> {
+  const row: Partial<ProfileRow> = {};
+  if (profile.id !== undefined) row.id = profile.id;
+  if (profile.email !== undefined) row.email = profile.email;
+  if (profile.displayName !== undefined) row.display_name = profile.displayName;
+  if (profile.focusAreas !== undefined) row.focus_areas = profile.focusAreas;
+  if (profile.preferredRoutineTimes !== undefined)
+    row.preferred_routine_times = profile.preferredRoutineTimes;
+  if (profile.habitGoal !== undefined) row.habit_goal = profile.habitGoal;
+  if (profile.wellnessPriorities !== undefined)
+    row.wellness_priorities = profile.wellnessPriorities;
+  if (profile.customAffirmations !== undefined)
+    row.custom_affirmations = profile.customAffirmations;
+  if (profile.favoriteAffirmations !== undefined)
+    row.favorite_affirmations = profile.favoriteAffirmations;
+  if (profile.onboardingComplete !== undefined)
+    row.onboarding_complete = profile.onboardingComplete;
+  row.updated_at = new Date().toISOString();
+  return row;
+}
+
+export function mapTask(row: TaskRow): Task {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    title: row.title,
+    description: row.description ?? undefined,
+    category: (row.category ?? 'personal') as TaskCategory,
+    priority: row.priority as TaskPriority,
+    recurrence: (row.recurrence ?? 'none') as TaskRecurrence,
+    dueDate: row.due_date ?? undefined,
+    completed: row.completed,
+    completedAt: row.completed_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function mapHabit(row: HabitRow): Habit {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    name: row.name,
+    description: row.description ?? undefined,
+    icon: row.icon,
+    color: row.color,
+    category: (row.category ?? 'health') as HabitCategory,
+    cadence: row.cadence as HabitCadence,
+    targetPerPeriod: row.target_per_period,
+    completedDates: row.completed_dates ?? [],
+    reminderEnabled: row.reminder_enabled ?? false,
+    reminderTime: row.reminder_time ?? undefined,
+    reminderWeekday: row.reminder_weekday ?? undefined,
+    archived: row.archived,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function mapRoutine(row: RoutineRow): Routine {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    name: row.name,
+    type: (row.type ?? 'morning') as RoutineType,
+    steps: (Array.isArray(row.steps) ? row.steps : []) as RoutineStep[],
+    completedStepIds: row.completed_step_ids ?? [],
+    lastCompletedOn: row.last_completed_on ?? undefined,
+    active: row.active,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function mapGoal(row: GoalRow): Goal {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    title: row.title,
+    description: row.description ?? undefined,
+    type: (row.type ?? 'growth') as GoalType,
+    targetDate: row.target_date ?? undefined,
+    milestones: (Array.isArray(row.milestones) ? row.milestones : []) as Milestone[],
+    linkedTaskIds: row.linked_task_ids ?? [],
+    linkedHabitIds: row.linked_habit_ids ?? [],
+    status: (row.status ?? 'active') as GoalStatus,
+    completedAt: row.completed_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function mapWellness(row: WellnessRow): WellnessCheckIn {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    date: row.date,
+    mood: row.mood,
+    energy: row.energy,
+    focus: row.focus ?? 6,
+    stress: row.stress,
+    sleepQuality: row.sleep_quality ?? 6,
+    note: row.note ?? undefined,
+    createdAt: row.created_at,
+  };
+}
+
+export function mapMorning(row: MorningEntryRow): MorningEntry {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    date: row.date,
+    gratitudeList: row.gratitude_list ?? [],
+    affirmationsUsed: row.affirmations_used ?? [],
+    customAffirmations: row.custom_affirmations ?? [],
+    dailyIntention: row.daily_intention ?? '',
+    createdAt: row.created_at,
+  };
+}
+
+export function mapReflection(row: ReflectionRow): Reflection {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    date: row.date,
+    intentionLived: (row.intention_lived ?? null) as IntentionLived | null,
+    wentWell: row.went_well ?? '',
+    challenged: row.challenged ?? '',
+    learned: row.learned ?? '',
+    note: row.note ?? undefined,
+    createdAt: row.created_at,
+  };
+}

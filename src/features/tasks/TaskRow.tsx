@@ -1,0 +1,220 @@
+import React, { useRef } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Swipeable } from 'react-native-gesture-handler';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Text } from '@/components/Text';
+import { Checkbox } from '@/components/Checkbox';
+import { useTheme } from '@/hooks/useTheme';
+import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
+import type { Task } from '@/types';
+import { isPast, relativeDay } from '@/utils';
+
+interface TaskRowProps {
+  task: Task;
+  onToggle: () => void;
+  onPress?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  onReschedule?: () => void;
+}
+
+/**
+ * A single task line with rich swipe interactions:
+ *   swipe right → complete (or roll a recurring task forward)
+ *   swipe left  → reschedule · edit · delete
+ * Falls back to a plain row when action handlers aren't provided (e.g. on the
+ * dashboard, where only completion is wired up).
+ */
+export function TaskRow({ task, onToggle, onPress, onEdit, onDelete, onReschedule }: TaskRowProps) {
+  const theme = useTheme();
+  const swipeRef = useRef<Swipeable>(null);
+  const category = CATEGORY_BY_ID[task.category];
+  const priority = PRIORITY_BY_ID[task.priority];
+  const recurrence = RECURRENCE_BY_ID[task.recurrence];
+  const overdue = !task.completed && isPast(task.dueDate);
+  const dueTone = overdue ? theme.colors.danger : theme.colors.textMuted;
+
+  const hasRightActions = !!(onReschedule || onEdit || onDelete);
+
+  function close() {
+    swipeRef.current?.close();
+  }
+
+  const renderLeftActions = (_progress: unknown, dragX: Animated.AnimatedInterpolation<number>) => {
+    const scale = dragX.interpolate({
+      inputRange: [0, 56, 80],
+      outputRange: [0.4, 1, 1],
+      extrapolate: 'clamp',
+    });
+    return (
+      <View style={[styles.leftAction, { backgroundColor: theme.colors.success }]}>
+        <Animated.View style={{ transform: [{ scale }] }}>
+          <Ionicons
+            name={task.completed ? 'arrow-undo' : 'checkmark'}
+            size={24}
+            color={theme.colors.onPrimary}
+          />
+        </Animated.View>
+      </View>
+    );
+  };
+
+  const renderRightActions = () => (
+    <View style={styles.rightActions}>
+      {onReschedule && (
+        <ActionButton
+          icon="time-outline"
+          bg={theme.colors.infoSoft}
+          fg={theme.colors.info}
+          onPress={() => {
+            close();
+            onReschedule();
+          }}
+        />
+      )}
+      {onEdit && (
+        <ActionButton
+          icon="create-outline"
+          bg={theme.colors.backgroundDim}
+          fg={theme.colors.textSecondary}
+          onPress={() => {
+            close();
+            onEdit();
+          }}
+        />
+      )}
+      {onDelete && (
+        <ActionButton
+          icon="trash-outline"
+          bg={theme.colors.dangerSoft}
+          fg={theme.colors.danger}
+          onPress={() => {
+            close();
+            onDelete();
+          }}
+        />
+      )}
+    </View>
+  );
+
+  return (
+    <Swipeable
+      ref={swipeRef}
+      friction={2}
+      leftThreshold={56}
+      rightThreshold={40}
+      overshootLeft={false}
+      overshootRight={false}
+      renderLeftActions={renderLeftActions}
+      renderRightActions={hasRightActions ? renderRightActions : undefined}
+      onSwipeableWillOpen={(direction) => {
+        if (direction === 'left') {
+          // Swiping right opens the left action → complete, then snap closed.
+          onToggle();
+          requestAnimationFrame(close);
+        }
+      }}
+    >
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.row,
+          { backgroundColor: theme.colors.surface },
+          pressed && onPress ? { opacity: 0.85 } : null,
+        ]}
+      >
+        <Checkbox checked={task.completed} onToggle={onToggle} color={category.color} />
+        <View style={styles.body}>
+          <Text
+            variant="body"
+            style={[
+              styles.title,
+              task.completed && {
+                textDecorationLine: 'line-through',
+                color: theme.colors.textFaint,
+              },
+            ]}
+            numberOfLines={2}
+          >
+            {task.title}
+          </Text>
+
+          <View style={styles.meta}>
+            <View style={styles.metaItem}>
+              <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
+              <Text variant="caption" color="textMuted">
+                {category.label}
+              </Text>
+            </View>
+            {task.dueDate && (
+              <View style={styles.metaItem}>
+                <Ionicons name="calendar-outline" size={12} color={dueTone} />
+                <Text variant="caption" style={{ color: dueTone }}>
+                  {relativeDay(task.dueDate)}
+                </Text>
+              </View>
+            )}
+            {task.recurrence !== 'none' && (
+              <View style={styles.metaItem}>
+                <Ionicons name="repeat" size={12} color={theme.colors.textFaint} />
+                <Text variant="caption" color="textFaint">
+                  {recurrence.label}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {task.description ? (
+            <Text variant="caption" color="textFaint" numberOfLines={1} style={styles.description}>
+              {task.description}
+            </Text>
+          ) : null}
+        </View>
+
+        <View style={[styles.priorityDot, { backgroundColor: theme.colors[priority.tone] }]} />
+      </Pressable>
+    </Swipeable>
+  );
+}
+
+function ActionButton({
+  icon,
+  bg,
+  fg,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  bg: string;
+  fg: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} style={[styles.actionBtn, { backgroundColor: bg }]}>
+      <Ionicons name={icon} size={20} color={fg} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 8 },
+  body: { flex: 1, gap: 3 },
+  title: { lineHeight: 20 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  categoryDot: { width: 7, height: 7, borderRadius: 4 },
+  description: { marginTop: 1 },
+  priorityDot: { width: 8, height: 8, borderRadius: 4 },
+  leftAction: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    paddingLeft: 24,
+  },
+  rightActions: { flexDirection: 'row', alignItems: 'stretch' },
+  actionBtn: {
+    width: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

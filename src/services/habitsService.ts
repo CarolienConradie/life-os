@@ -1,0 +1,74 @@
+import { supabase } from './supabase';
+import { mapHabit } from './mappers';
+import type { Habit } from '@/types';
+
+const TABLE = 'habits';
+
+export const habitsService = {
+  async list(userId: string): Promise<Habit[]> {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(mapHabit);
+  },
+
+  async create(input: Habit): Promise<Habit> {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .insert({
+        // id omitted — DB generates the uuid; store swaps the optimistic id.
+        user_id: input.userId,
+        name: input.name,
+        description: input.description ?? null,
+        icon: input.icon,
+        color: input.color,
+        category: input.category,
+        cadence: input.cadence,
+        target_per_period: input.targetPerPeriod,
+        completed_dates: input.completedDates,
+        reminder_enabled: input.reminderEnabled,
+        reminder_time: input.reminderTime ?? null,
+        reminder_weekday: input.reminderWeekday ?? null,
+        archived: input.archived,
+        created_at: input.createdAt,
+        updated_at: input.updatedAt,
+      })
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return mapHabit(data);
+  },
+
+  async update(id: string, patch: Partial<Habit>): Promise<Habit> {
+    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if ('name' in patch) payload.name = patch.name;
+    if ('description' in patch) payload.description = patch.description ?? null;
+    if ('icon' in patch) payload.icon = patch.icon;
+    if ('color' in patch) payload.color = patch.color;
+    if ('category' in patch) payload.category = patch.category;
+    if ('cadence' in patch) payload.cadence = patch.cadence;
+    if ('targetPerPeriod' in patch) payload.target_per_period = patch.targetPerPeriod;
+    if ('completedDates' in patch) payload.completed_dates = patch.completedDates;
+    if ('reminderEnabled' in patch) payload.reminder_enabled = patch.reminderEnabled;
+    if ('reminderTime' in patch) payload.reminder_time = patch.reminderTime ?? null;
+    if ('reminderWeekday' in patch) payload.reminder_weekday = patch.reminderWeekday ?? null;
+    if ('archived' in patch) payload.archived = patch.archived;
+
+    const { data, error } = await supabase
+      .from(TABLE)
+      .update(payload)
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return mapHabit(data);
+  },
+
+  async remove(id: string): Promise<void> {
+    const { error } = await supabase.from(TABLE).delete().eq('id', id);
+    if (error) throw new Error(error.message);
+  },
+};

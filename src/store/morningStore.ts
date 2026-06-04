@@ -1,0 +1,91 @@
+import { create } from 'zustand';
+
+import { cache, StorageKeys } from '@/services/storage';
+import { morningService } from '@/services/morningService';
+import { isSupabaseConfigured } from '@/services/supabase';
+import { useAuthStore } from './authStore';
+import type { MorningEntry } from '@/types';
+import { createId, todayISO } from '@/utils';
+
+export interface MorningInput {
+  gratitudeList: string[];
+  affirmationsUsed: string[];
+  customAffirmations: string[];
+  dailyIntention: string;
+}
+
+interface MorningState {
+  entries: MorningEntry[];
+  loaded: boolean;
+  load: () => Promise<void>;
+  saveToday: (input: MorningInput) => Promise<void>;
+}
+
+function userId(): string | null {
+  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
+}
+
+function persist(entries: MorningEntry[]) {
+  void cache.set(StorageKeys.morning, entries);
+}
+
+/**
+ * Morning Mindset entries — one per day (gratitude, affirmations, intention).
+ * Local-first like the other journaling slices: the ritual must work offline
+ * and never block on the network.
+ */
+export const useMorningStore = create<MorningState>((set, get) => ({
+  entries: [],
+  loaded: false,
+
+  async load() {
+    const cached = await cache.get<MorningEntry[]>(StorageKeys.morning);
+    if (cached) set({ entries: cached, loaded: true });
+
+    const uid = userId();
+    if (!uid || !isSupabaseConfigured) {
+      set({ loaded: true });
+      return;
+    }
+    try {
+      const remote = await morningService.list(uid);
+      set({ entries: remote, loaded: true });
+      persist(remote);
+    } catch {
+      set({ loaded: true });
+    }
+  },
+
+  async saveToday(input) {
+    const uid = userId();
+    const today = todayISO();
+    const existing = get().entries.find((e) => e.date === today);
+    const entry: MorningEntry = {
+      id: existing?.id ?? createId('morn'),
+      userId: uid ?? 'local',
+      date: today,
+      gratitudeList: input.gratitudeList.map((g) => g.trim()).filter(Boolean),
+      affirmationsUsed: input.affirmationsUsed,
+      customAffirmations: input.customAffirmations,
+      dailyIntention: input.dailyIntention.trim(),
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+    };
+    const next = [entry, ...get().entries.filter((e) => e.date !== today)];
+    set({ entries: next });
+    persist(next);
+
+    if (uid && isSupabaseConfigured) {
+      try {
+        const saved = await morningService.upsert(entry);
+        set({ entries: [saved, ...get().entries.filter((e) => e.date !== today)] });
+        persist(get().entries);
+      } catch {
+        /* keep local */
+      }
+    }
+  },
+}));
+
+// ── Selectors ────────────────────────────────────────────────────────────────
+export const selectTodayMorning = (s: MorningState) =>
+  s.entries.find((e) => e.date === todayISO()) ?? null;

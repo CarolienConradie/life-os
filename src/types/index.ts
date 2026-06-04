@@ -1,0 +1,241 @@
+/**
+ * Domain model for LifeOS.
+ *
+ * These types are the single source of truth used by stores, services and
+ * screens. Database row shapes (snake_case) live in `database.ts`; mappers in
+ * the service layer translate between the two so the app only ever sees these.
+ */
+
+export type ID = string;
+export type ISODateString = string; // e.g. 2026-06-01
+export type ISODateTimeString = string; // e.g. 2026-06-01T08:30:00.000Z
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Onboarding & profile
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type FocusArea =
+  | 'health'
+  | 'mind'
+  | 'work'
+  | 'relationships'
+  | 'growth'
+  | 'finances'
+  | 'creativity'
+  | 'home';
+
+export type WellnessPriority =
+  | 'sleep'
+  | 'energy'
+  | 'mood'
+  | 'stress'
+  | 'movement'
+  | 'nutrition'
+  | 'focus'
+  | 'connection';
+
+export type TimeOfDay = 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
+
+export interface UserProfile {
+  id: ID; // matches auth user id
+  email: string;
+  displayName: string;
+  focusAreas: FocusArea[];
+  preferredRoutineTimes: TimeOfDay[];
+  habitGoal: number; // target habits per day
+  wellnessPriorities: WellnessPriority[];
+  /** Persistent affirmation library (across days). */
+  customAffirmations: string[];
+  favoriteAffirmations: string[];
+  onboardingComplete: boolean;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tasks
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type TaskPriority = 'low' | 'medium' | 'high';
+
+export type TaskCategory = 'work' | 'health' | 'personal' | 'learning' | 'social';
+
+export type TaskRecurrence = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
+
+export interface Task {
+  id: ID;
+  userId: ID;
+  title: string;
+  description?: string;
+  category: TaskCategory;
+  priority: TaskPriority;
+  recurrence: TaskRecurrence;
+  dueDate?: ISODateString;
+  completed: boolean;
+  completedAt?: ISODateTimeString | null;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Habits
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type HabitCadence = 'daily' | 'weekly';
+
+export type HabitCategory = 'health' | 'focus' | 'learning' | 'movement' | 'wellness';
+
+export interface Habit {
+  id: ID;
+  userId: ID;
+  name: string;
+  description?: string;
+  icon: string; // Ionicons name
+  color: string; // hex accent
+  category: HabitCategory;
+  cadence: HabitCadence;
+  targetPerPeriod: number; // completions per period: e.g. 1/day, 3/week
+  /**
+   * Completion history as a multiset of ISO dates — one entry per logged
+   * completion. A date may repeat when `targetPerPeriod > 1`, which is how
+   * progress and streaks are derived. (For the common 1×/day habit this is just
+   * the set of days completed.)
+   */
+  completedDates: ISODateString[];
+  // Reminders
+  reminderEnabled: boolean;
+  reminderTime?: string; // 'HH:mm', 24h
+  reminderWeekday?: number; // JS day 0=Sun..6=Sat, for weekly cadence
+  archived: boolean;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Routines
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type RoutineType = 'morning' | 'workday' | 'evening' | 'weekend';
+
+export interface RoutineStep {
+  id: ID;
+  title: string;
+  timeBlock?: string; // assigned time, 'HH:mm' (24h)
+  durationMinutes?: number;
+}
+
+export interface Routine {
+  id: ID;
+  userId: ID;
+  name: string;
+  type: RoutineType;
+  steps: RoutineStep[];
+  /** Step ids completed today, reset daily. */
+  completedStepIds: ID[];
+  lastCompletedOn?: ISODateString;
+  active: boolean;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Wellness check-ins
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface WellnessCheckIn {
+  id: ID;
+  userId: ID;
+  date: ISODateString;
+  mood: number; // 1–10
+  energy: number; // 1–10
+  focus: number; // 1–10
+  stress: number; // 1–10 (higher = more stressed)
+  sleepQuality: number; // 1–10
+  note?: string;
+  createdAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Morning Mindset
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface MorningEntry {
+  id: ID;
+  userId: ID;
+  date: ISODateString;
+  gratitudeList: string[];
+  affirmationsUsed: string[];
+  customAffirmations: string[];
+  dailyIntention: string;
+  createdAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Reflections
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Self-assessment of whether the day matched the morning intention. */
+export type IntentionLived = 'yes' | 'partly' | 'no';
+
+export interface Reflection {
+  id: ID;
+  userId: ID;
+  date: ISODateString;
+  /** Morning review: did you live according to today's intention? */
+  intentionLived?: IntentionLived | null;
+  // Evening reflection
+  wentWell: string;
+  challenged: string;
+  learned: string;
+  note?: string;
+  createdAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Goals (long-term)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type GoalType = 'fitness' | 'learning' | 'career' | 'growth' | 'mindset';
+
+export type GoalStatus = 'active' | 'completed' | 'archived';
+
+export interface Milestone {
+  id: ID;
+  title: string;
+  completed: boolean;
+  completedAt?: ISODateTimeString | null;
+  targetDate?: ISODateString;
+}
+
+export interface Goal {
+  id: ID;
+  userId: ID;
+  title: string;
+  description?: string;
+  type: GoalType;
+  targetDate?: ISODateString;
+  milestones: Milestone[];
+  /** Connected daily work. */
+  linkedTaskIds: ID[];
+  linkedHabitIds: ID[];
+  status: GoalStatus;
+  completedAt?: ISODateTimeString | null;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Derived / view models
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface DailyOverview {
+  date: ISODateString;
+  tasksDue: number;
+  tasksCompleted: number;
+  habitsTarget: number;
+  habitsCompleted: number;
+  routinesActive: number;
+  routinesCompleted: number;
+  wellnessLoggedToday: boolean;
+  reflectionLoggedToday: boolean;
+}

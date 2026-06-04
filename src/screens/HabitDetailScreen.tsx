@@ -1,0 +1,321 @@
+import React, { useState } from 'react';
+import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { Card } from '@/components/Card';
+import { Button } from '@/components/Button';
+import { IconButton } from '@/components/IconButton';
+import { ProgressRing } from '@/components/ProgressRing';
+import { HabitHeatmap, HabitComposer } from '@/features';
+import { useTheme } from '@/hooks/useTheme';
+import { useHabitsStore } from '@/store/habitsStore';
+import { HABIT_CATEGORY_BY_ID, formatReminderTime, WEEKDAYS } from '@/constants/habits';
+import {
+  animateLayout,
+  currentStreak,
+  longestStreak,
+  completionRate,
+  periodCompletions,
+  progressForPeriod,
+  totalCompletions,
+  todayISO,
+  haptic,
+} from '@/utils';
+import type { AppStackParamList } from '@/navigation/types';
+
+type DetailRoute = RouteProp<AppStackParamList, 'HabitDetail'>;
+
+export function HabitDetailScreen() {
+  const theme = useTheme();
+  const navigation = useNavigation();
+  const route = useRoute<DetailRoute>();
+  const { habitId } = route.params;
+
+  const habit = useHabitsStore((s) => s.habits.find((h) => h.id === habitId) ?? null);
+  const markComplete = useHabitsStore((s) => s.markComplete);
+  const undoComplete = useHabitsStore((s) => s.undoComplete);
+  const setReminder = useHabitsStore((s) => s.setReminder);
+  const archive = useHabitsStore((s) => s.archive);
+  const remove = useHabitsStore((s) => s.remove);
+
+  const [editing, setEditing] = useState(false);
+
+  if (!habit) {
+    return (
+      <Screen>
+        <View style={styles.header}>
+          <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        </View>
+        <Text variant="body" color="textMuted" center style={{ marginTop: 40 }}>
+          This habit is no longer available.
+        </Text>
+      </Screen>
+    );
+  }
+
+  const category = HABIT_CATEGORY_BY_ID[habit.category];
+  const accent = habit.color || category.color;
+  const target = Math.max(1, habit.targetPerPeriod);
+  const done = periodCompletions(habit, todayISO());
+  const periodLabel = habit.cadence === 'weekly' ? 'this week' : 'today';
+  const streakUnit = habit.cadence === 'weekly' ? 'wk' : 'd';
+
+  function onMark() {
+    haptic.success();
+    animateLayout();
+    markComplete(habit!.id);
+  }
+  function onUndo() {
+    if (done === 0) return;
+    haptic.light();
+    animateLayout();
+    undoComplete(habit!.id);
+  }
+
+  function toggleReminder(enabled: boolean) {
+    setReminder(habit!.id, {
+      enabled,
+      time: habit!.reminderTime ?? '08:00',
+      weekday: habit!.reminderWeekday ?? 1,
+    });
+  }
+
+  function confirmArchive() {
+    Alert.alert('Archive habit', `Hide “${habit!.name}” from your active list?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Archive',
+        onPress: () => {
+          archive(habit!.id);
+          navigation.goBack();
+        },
+      },
+    ]);
+  }
+
+  function confirmDelete() {
+    Alert.alert('Delete habit', `Permanently remove “${habit!.name}” and its history?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          remove(habit!.id);
+          navigation.goBack();
+        },
+      },
+    ]);
+  }
+
+  const reminderSummary = habit.reminderEnabled
+    ? habit.cadence === 'weekly'
+      ? `${WEEKDAYS.find((d) => d.value === (habit.reminderWeekday ?? 1))?.label ?? 'Mon'} · ${formatReminderTime(habit.reminderTime)}`
+      : `Daily · ${formatReminderTime(habit.reminderTime)}`
+    : 'Off';
+
+  return (
+    <Screen scroll>
+      {/* Header */}
+      <View style={styles.header}>
+        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        <IconButton icon="create-outline" tone="surface" size={18} onPress={() => setEditing(true)} />
+      </View>
+
+      {/* Identity */}
+      <View style={styles.identity}>
+        <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
+          <Ionicons
+            name={(habit.icon as keyof typeof Ionicons.glyphMap) ?? 'sparkles-outline'}
+            size={26}
+            color={accent}
+          />
+        </View>
+        <Text variant="title" center>
+          {habit.name}
+        </Text>
+        <Text variant="caption" color="textMuted" center>
+          {category.label} · {habit.cadence === 'weekly' ? 'Weekly' : 'Daily'} · {target}× per{' '}
+          {habit.cadence === 'weekly' ? 'week' : 'day'}
+        </Text>
+        {habit.description ? (
+          <Text variant="body" color="textSecondary" center style={styles.description}>
+            {habit.description}
+          </Text>
+        ) : null}
+      </View>
+
+      {/* Progress + mark/undo */}
+      <Card padding={20} style={styles.progressCard}>
+        <ProgressRing
+          progress={progressForPeriod(habit)}
+          size={108}
+          strokeWidth={9}
+          color={accent}
+          label={`${done}/${target}`}
+          caption={periodLabel}
+        />
+        <View style={styles.controls}>
+          <IconButton
+            icon="remove"
+            tone="soft"
+            onPress={onUndo}
+            accessibilityLabel="Undo one completion"
+          />
+          <Button
+            label={done >= target ? 'Completed' : 'Mark complete'}
+            icon={done >= target ? 'checkmark' : 'add'}
+            onPress={onMark}
+            fullWidth={false}
+            size="md"
+            variant={done >= target ? 'secondary' : 'primary'}
+          />
+          <IconButton icon="add" tone="soft" onPress={onMark} accessibilityLabel="Add one completion" />
+        </View>
+      </Card>
+
+      {/* Streak stats */}
+      <View style={styles.statRow}>
+        <Stat label="Current" value={`${currentStreak(habit)}${streakUnit}`} icon="flame-outline" tone={accent} />
+        <Stat label="Longest" value={`${longestStreak(habit)}${streakUnit}`} icon="trophy-outline" tone={theme.colors.warning} />
+        <Stat label="Total" value={`${totalCompletions(habit)}`} icon="checkmark-done-outline" tone={theme.colors.info} />
+        <Stat
+          label="Last 30"
+          value={`${Math.round(completionRate(habit, 30) * 100)}%`}
+          icon="trending-up-outline"
+          tone={theme.colors.success}
+        />
+      </View>
+
+      {/* History heatmap */}
+      <View style={styles.section}>
+        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+          Completion history
+        </Text>
+        <Card padding={16}>
+          <HabitHeatmap habit={habit} />
+        </Card>
+      </View>
+
+      {/* Reminder */}
+      <View style={styles.section}>
+        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+          Reminder
+        </Text>
+        <Card padding={16}>
+          <View style={styles.reminderRow}>
+            <View style={[styles.reminderIcon, { backgroundColor: theme.colors.backgroundDim }]}>
+              <Ionicons name="notifications-outline" size={18} color={theme.colors.textSecondary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text variant="bodyStrong">Reminder</Text>
+              <Text variant="caption" color="textMuted">
+                {reminderSummary}
+              </Text>
+            </View>
+            <Switch
+              value={habit.reminderEnabled}
+              onValueChange={toggleReminder}
+              trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
+              thumbColor={theme.colors.surface}
+            />
+          </View>
+          {habit.reminderEnabled && (
+            <Button
+              label="Edit reminder time"
+              variant="ghost"
+              size="sm"
+              onPress={() => setEditing(true)}
+              style={{ marginTop: 8 }}
+            />
+          )}
+        </Card>
+      </View>
+
+      {/* Management */}
+      <View style={styles.manage}>
+        <Button label="Edit habit" variant="secondary" icon="create-outline" onPress={() => setEditing(true)} />
+        <View style={styles.manageRow}>
+          <View style={{ flex: 1 }}>
+            <Button label="Archive" variant="ghost" size="md" onPress={confirmArchive} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button label="Delete" variant="danger" size="md" onPress={confirmDelete} />
+          </View>
+        </View>
+      </View>
+
+      <HabitComposer visible={editing} habit={habit} onClose={() => setEditing(false)} />
+    </Screen>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  tone: string;
+}) {
+  const theme = useTheme();
+  return (
+    <Card padding={12} style={styles.stat}>
+      <View style={[styles.statIcon, { backgroundColor: tone + '1A' }]}>
+        <Ionicons name={icon} size={15} color={tone} />
+      </View>
+      <Text variant="subheading">{value}</Text>
+      <Text variant="caption" color="textMuted">
+        {label}
+      </Text>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 8,
+  },
+  identity: { alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 20 },
+  icon: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  description: { maxWidth: 300, marginTop: 4 },
+  progressCard: { alignItems: 'center', gap: 18 },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  statRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  stat: { flex: 1, gap: 4, alignItems: 'flex-start' },
+  statIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  section: { marginTop: 24, gap: 10 },
+  sectionLabel: { marginLeft: 4 },
+  reminderRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  reminderIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  manage: { marginTop: 28, gap: 10 },
+  manageRow: { flexDirection: 'row', gap: 10 },
+});

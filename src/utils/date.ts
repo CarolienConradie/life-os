@@ -1,0 +1,138 @@
+import { ISODateString, TimeOfDay } from '@/types';
+
+/** Local-timezone ISO date (YYYY-MM-DD), avoiding UTC off-by-one. */
+export function toISODate(date: Date = new Date()): ISODateString {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function todayISO(): ISODateString {
+  return toISODate(new Date());
+}
+
+export function yesterdayISO(): ISODateString {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return toISODate(d);
+}
+
+export function isToday(date?: ISODateString | null): boolean {
+  return !!date && date === todayISO();
+}
+
+export function isPast(date?: ISODateString | null): boolean {
+  return !!date && date < todayISO();
+}
+
+export function addDays(date: ISODateString, days: number): ISODateString {
+  const d = new Date(`${date}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return toISODate(d);
+}
+
+export function daysBetween(a: ISODateString, b: ISODateString): number {
+  const da = new Date(`${a}T00:00:00`).getTime();
+  const db = new Date(`${b}T00:00:00`).getTime();
+  return Math.round((db - da) / 86_400_000);
+}
+
+/** Friendly relative label for a due date. */
+export function relativeDay(date?: ISODateString | null): string {
+  if (!date) return '';
+  const diff = daysBetween(todayISO(), date);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  if (diff === -1) return 'Yesterday';
+  if (diff < 0) return `${Math.abs(diff)}d overdue`;
+  if (diff < 7) return `In ${diff}d`;
+  return formatDate(date);
+}
+
+export function formatDate(date: ISODateString): string {
+  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function formatLongDate(date: Date = new Date()): string {
+  return date.toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+}
+
+/** Short weekday label, e.g. "Mon". */
+export function shortWeekday(date: ISODateString): string {
+  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short' });
+}
+
+/** Day of month as a number, e.g. 1–31. */
+export function dayOfMonth(date: ISODateString): number {
+  return new Date(`${date}T00:00:00`).getDate();
+}
+
+export function isWeekend(date: ISODateString): boolean {
+  const day = new Date(`${date}T00:00:00`).getDay();
+  return day === 0 || day === 6;
+}
+
+/** A run of `count` consecutive ISO dates starting at `from` (default today). */
+export function dateRange(from: ISODateString = todayISO(), count = 7): ISODateString[] {
+  return Array.from({ length: count }, (_, i) => addDays(from, i));
+}
+
+/**
+ * A human heading for a due date used in grouped agendas:
+ * "Today", "Tomorrow", weekday name within a week, else a short date.
+ */
+export function dayHeading(date: ISODateString): string {
+  const diff = daysBetween(todayISO(), date);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Tomorrow';
+  if (diff > 1 && diff < 7) {
+    return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'long' });
+  }
+  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+/** Format a 'HH:mm' (24h) string as a friendly 12h label, e.g. "7:30 AM". */
+export function formatClock(time?: string): string {
+  if (!time) return '';
+  const [h, m] = time.split(':');
+  const hour = Number.parseInt(h ?? '0', 10);
+  const minute = m ?? '00';
+  if (Number.isNaN(hour)) return '';
+  const period = hour >= 12 ? 'PM' : 'AM';
+  const display = hour % 12 === 0 ? 12 : hour % 12;
+  return `${display}:${minute} ${period}`;
+}
+
+export function getTimeOfDay(date: Date = new Date()): TimeOfDay {
+  const h = date.getHours();
+  if (h < 11) return 'morning';
+  if (h < 14) return 'midday';
+  if (h < 18) return 'afternoon';
+  if (h < 21) return 'evening';
+  return 'night';
+}
+
+export function greeting(date: Date = new Date()): string {
+  const slot = getTimeOfDay(date);
+  switch (slot) {
+    case 'morning':
+      return 'Good morning';
+    case 'midday':
+    case 'afternoon':
+      return 'Good afternoon';
+    default:
+      return 'Good evening';
+  }
+}

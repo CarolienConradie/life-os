@@ -1,0 +1,204 @@
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Text } from '@/components/Text';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
+import { IconButton } from '@/components/IconButton';
+import { useTheme } from '@/hooks/useTheme';
+import { useRoutinesStore, selectRoutineById } from '@/store/routinesStore';
+import { DraggableStepEditor, TimeBlockSheet, type DraftStepRow } from '@/features';
+import { ROUTINE_TYPES, activeRoutineType } from '@/constants/routines';
+import { createId } from '@/utils';
+import type { RoutineType } from '@/types';
+import type { AppStackParamList } from '@/navigation/types';
+
+type BuilderRoute = RouteProp<AppStackParamList, 'RoutineBuilder'>;
+
+const newRow = (): DraftStepRow => ({ key: createId('step'), title: '' });
+
+export function RoutineBuilderScreen() {
+  const theme = useTheme();
+  const navigation = useNavigation();
+  const route = useRoute<BuilderRoute>();
+  const routineId = route.params?.routineId;
+
+  const routine = useRoutinesStore(selectRoutineById(routineId ?? ''));
+  const add = useRoutinesStore((s) => s.add);
+  const update = useRoutinesStore((s) => s.update);
+  const saveSteps = useRoutinesStore((s) => s.saveSteps);
+  const editing = !!routineId && !!routine;
+
+  const [name, setName] = useState(routine?.name ?? '');
+  const [type, setType] = useState<RoutineType>(routine?.type ?? activeRoutineType());
+  const [steps, setSteps] = useState<DraftStepRow[]>(() =>
+    routine && routine.steps.length
+      ? routine.steps.map((s) => ({ key: s.id, title: s.title, timeBlock: s.timeBlock }))
+      : [newRow(), newRow()]
+  );
+  const [dragging, setDragging] = useState(false);
+  const [timeForKey, setTimeForKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function editTitle(key: string, title: string) {
+    setSteps((prev) => prev.map((s) => (s.key === key ? { ...s, title } : s)));
+    setError(null);
+  }
+  function deleteRow(key: string) {
+    setSteps((prev) => prev.filter((s) => s.key !== key));
+  }
+  function pickTime(time?: string) {
+    if (!timeForKey) return;
+    setSteps((prev) => prev.map((s) => (s.key === timeForKey ? { ...s, timeBlock: time } : s)));
+  }
+
+  async function save() {
+    const cleaned = steps.filter((s) => s.title.trim());
+    if (!name.trim()) {
+      setError('Name your routine');
+      return;
+    }
+    if (cleaned.length === 0) {
+      setError('Add at least one step');
+      return;
+    }
+    if (editing && routine) {
+      await update(routine.id, { name: name.trim(), type });
+      await saveSteps(
+        routine.id,
+        cleaned.map((s) => ({ id: s.key, title: s.title.trim(), timeBlock: s.timeBlock }))
+      );
+    } else {
+      await add({
+        name,
+        type,
+        steps: cleaned.map((s) => ({ title: s.title, timeBlock: s.timeBlock })),
+      });
+    }
+    navigation.goBack();
+  }
+
+  const currentTime = steps.find((s) => s.key === timeForKey)?.timeBlock;
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]} edges={['top']}>
+      <View style={styles.header}>
+        <IconButton icon="close" onPress={() => navigation.goBack()} />
+        <Text variant="heading">{editing ? 'Edit routine' : 'New routine'}</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <ScrollView
+        scrollEnabled={!dragging}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Input
+          label="Name"
+          placeholder="e.g. Morning reset"
+          value={name}
+          onChangeText={(t) => {
+            setName(t);
+            setError(null);
+          }}
+          containerStyle={styles.field}
+        />
+
+        <View style={styles.field}>
+          <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+            Routine type
+          </Text>
+          <View style={styles.chips}>
+            {ROUTINE_TYPES.map((t) => (
+              <Chip
+                key={t.id}
+                label={t.label}
+                icon={t.icon as keyof typeof Ionicons.glyphMap}
+                tone={t.color}
+                selected={type === t.id}
+                onPress={() => setType(t.id)}
+              />
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.field}>
+          <View style={styles.stepsHeader}>
+            <Text variant="label" color="textMuted">
+              Steps · drag to reorder
+            </Text>
+            <Text variant="caption" color="textFaint">
+              {steps.filter((s) => s.title.trim()).length}
+            </Text>
+          </View>
+          <DraggableStepEditor
+            steps={steps}
+            onReorder={setSteps}
+            onEditTitle={editTitle}
+            onSetTime={(key) => setTimeForKey(key)}
+            onDelete={deleteRow}
+            onDraggingChange={setDragging}
+          />
+          <Pressable onPress={() => setSteps((prev) => [...prev, newRow()])} style={styles.addStep}>
+            <Ionicons name="add" size={18} color={theme.colors.accentDeep} />
+            <Text variant="bodyStrong" color="accentDeep">
+              Add step
+            </Text>
+          </Pressable>
+        </View>
+
+        {error && (
+          <Text variant="caption" color="danger" style={styles.error}>
+            {error}
+          </Text>
+        )}
+      </ScrollView>
+
+      <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
+        <Button label={editing ? 'Save changes' : 'Create routine'} onPress={save} />
+      </View>
+
+      <TimeBlockSheet
+        visible={timeForKey !== null}
+        current={currentTime}
+        onPick={pickTime}
+        onClose={() => setTimeForKey(null)}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
+  field: { marginBottom: 22 },
+  fieldLabel: { marginBottom: 8, marginLeft: 2 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  stepsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+    marginLeft: 2,
+  },
+  addStep: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginLeft: 2 },
+  error: { marginLeft: 2 },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});

@@ -1,0 +1,100 @@
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { Button } from '@/components/Button';
+import { useTheme } from '@/hooks/useTheme';
+import type { AuthStackParamList } from '@/navigation/types';
+
+type Nav = NativeStackNavigationProp<AuthStackParamList, 'Welcome'>;
+
+const PILLARS = [
+  { icon: 'checkmark-circle-outline', label: 'Tasks', copy: 'Hold what matters, gently.' },
+  { icon: 'repeat-outline', label: 'Habits', copy: 'Build a rhythm that lasts.' },
+  { icon: 'time-outline', label: 'Routines', copy: 'Shape your mornings and nights.' },
+  { icon: 'sparkles-outline', label: 'Reflection', copy: 'End each day with intention.' },
+] as const;
+
+export function WelcomeScreen() {
+  const theme = useTheme();
+  const navigation = useNavigation<Nav>();
+
+  return (
+    <Screen scroll>
+      <View style={styles.hero}>
+        <View style={[styles.mark, { borderColor: theme.colors.accent }]}>
+          <View style={[styles.dot, { backgroundColor: theme.colors.accent }]} />
+        </View>
+        <Text variant="display" style={styles.title}>
+          A calmer way{'\n'}to live on purpose.
+        </Text>
+        <Text variant="body" color="textSecondary" style={styles.subtitle}>
+          LifeOS brings your tasks, habits, routines and reflections into one
+          quiet, considered space.
+        </Text>
+      </View>
+
+      <View style={styles.pillars}>
+        {PILLARS.map((p) => (
+          <View key={p.label} style={styles.pillar}>
+            <View style={[styles.pillarIcon, { backgroundColor: theme.colors.accentSoft }]}>
+              <Ionicons
+                name={p.icon as keyof typeof Ionicons.glyphMap}
+                size={20}
+                color={theme.colors.accentDeep}
+              />
+            </View>
+            <View style={styles.pillarText}>
+              <Text variant="bodyStrong">{p.label}</Text>
+              <Text variant="caption" color="textMuted">
+                {p.copy}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.actions}>
+        <Button
+          label="Get started"
+          onPress={() => navigation.navigate('Auth', { mode: 'signUp' })}
+        />
+        <Button
+          label="I already have an account"
+          variant="ghost"
+          onPress={() => navigation.navigate('Auth', { mode: 'signIn' })}
+        />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { paddingTop: 48, gap: 16 },
+  mark: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: { width: 18, height: 18, borderRadius: 9 },
+  title: { marginTop: 8 },
+  subtitle: { maxWidth: 320 },
+  pillars: { marginTop: 40, gap: 18 },
+  pillar: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  pillarIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillarText: { flex: 1, gap: 2 },
+  actions: { marginTop: 48, gap: 8 },
+});

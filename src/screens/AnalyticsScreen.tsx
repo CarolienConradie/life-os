@@ -1,0 +1,333 @@
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { Card } from '@/components/Card';
+import { Chip } from '@/components/Chip';
+import { TrendChart } from '@/components/TrendChart';
+import { LineChart } from '@/components/LineChart';
+import { Heatmap } from '@/components/Heatmap';
+import { Avatar } from '@/components/Avatar';
+import { LifeAlignmentCard } from '@/features';
+import { useTheme } from '@/hooks/useTheme';
+import { useInsights } from '@/hooks/useInsights';
+import { useAuthStore } from '@/store/authStore';
+import { useRoutinesStore, selectActiveRoutines, routineProgress } from '@/store/routinesStore';
+import type { AppStackParamList } from '@/navigation/types';
+
+type Nav = NativeStackNavigationProp<AppStackParamList>;
+
+function avgOf(values: (number | null)[]): number | null {
+  const nums = values.filter((v): v is number => v != null);
+  return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
+}
+const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
+const ten = (v: number | null) => (v == null ? '—' : v.toFixed(1));
+const dayLabels = (labels: string[]) => labels.map((l) => l.charAt(0));
+
+export function AnalyticsScreen() {
+  const theme = useTheme();
+  const navigation = useNavigation<Nav>();
+  const profile = useAuthStore((s) => s.profile);
+  const { alignment, trends, moodProductivity, gratitude, affirmations, weekly, insights, gratitudeCounts } =
+    useInsights();
+
+  const routines = useRoutinesStore(selectActiveRoutines);
+  const routineAdherence = routines.length
+    ? routines.reduce((sum, r) => sum + routineProgress(r), 0) / routines.length
+    : null;
+
+  const taskComp = alignment.components.find((c) => c.key === 'tasks');
+  const labels = dayLabels(trends.labels);
+
+  return (
+    <Screen scroll>
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <Text variant="title">Life analytics</Text>
+          <Text variant="body" color="textMuted">
+            Behaviour, emotion & mindset — together
+          </Text>
+        </View>
+        <Avatar name={profile?.displayName ?? 'You'} size={40} />
+      </View>
+
+      {/* Life Alignment Score */}
+      <View style={styles.block}>
+        <LifeAlignmentCard alignment={alignment} />
+      </View>
+
+      {/* Tracked data streams */}
+      <SectionLabel text="Tracked data streams" />
+      <View style={styles.streams}>
+        <StreamCard
+          icon="pulse-outline"
+          tone={theme.colors.info}
+          title="Behaviour"
+          metrics={[
+            { label: 'Task completion', value: taskComp?.available ? pct(taskComp.value) : '—' },
+            { label: 'Habit consistency', value: pct(weekly.habitConsistency) },
+            { label: 'Routine adherence', value: pct(routineAdherence) },
+          ]}
+        />
+        <StreamCard
+          icon="heart-outline"
+          tone={theme.colors.danger}
+          title="Emotional"
+          metrics={[
+            { label: 'Mood', value: `${ten(avgOf(trends.mood))} / 10` },
+            { label: 'Energy', value: `${ten(avgOf(trends.energy))} / 10` },
+            { label: 'Stress', value: `${ten(avgOf(trends.stress))} / 10` },
+          ]}
+        />
+        <StreamCard
+          icon="sparkles-outline"
+          tone={theme.colors.accentDeep}
+          title="Mindset"
+          metrics={[
+            { label: 'Gratitude streak', value: `${gratitude.streak}d` },
+            { label: 'Affirmation streak', value: `${affirmations.streak}d` },
+            { label: 'Intention alignment', value: pct(weekly.intentionAlignment) },
+          ]}
+        />
+      </View>
+
+      {/* Core trends */}
+      <SectionLabel text="Trends · last 14 days" />
+      <Card padding={18} style={styles.block}>
+        <ChartTitle label="Mood over time" value={`avg ${ten(avgOf(trends.mood))}`} />
+        <LineChart
+          series={[{ values: trends.mood, color: theme.colors.accent }]}
+          min={1}
+          max={10}
+          height={110}
+          labels={labels}
+        />
+      </Card>
+
+      <Card padding={18} style={styles.block}>
+        <ChartTitle label="Productivity & habit adherence" />
+        <LineChart
+          series={[
+            { values: trends.productivity, color: theme.colors.info },
+            { values: trends.habitAdherence, color: theme.colors.accent },
+          ]}
+          min={0}
+          max={1}
+          height={110}
+          labels={labels}
+        />
+        <Legend
+          items={[
+            { color: theme.colors.info, label: 'Productivity' },
+            { color: theme.colors.accent, label: 'Habits' },
+          ]}
+        />
+      </Card>
+
+      <Card padding={18} style={styles.block}>
+        <ChartTitle
+          label="Mindset consistency"
+          value={`${Math.round((avgOf(trends.mindset) ?? 0) * 100)}%`}
+        />
+        <TrendChart values={trends.mindset} max={1} color={theme.colors.accentDeep} height={56} labels={labels} />
+      </Card>
+
+      {/* Mood vs productivity */}
+      <SectionLabel text="Mood vs productivity" />
+      <Card padding={18} style={styles.block}>
+        <ChartTitle label={moodProductivity.label} />
+        <LineChart
+          series={[
+            { values: moodProductivity.moodNorm, color: theme.colors.accent },
+            { values: moodProductivity.productivityNorm, color: theme.colors.info },
+          ]}
+          min={0}
+          max={1}
+          height={120}
+        />
+        <Legend
+          items={[
+            { color: theme.colors.accent, label: 'Mood' },
+            { color: theme.colors.info, label: 'Productivity' },
+          ]}
+        />
+      </Card>
+
+      {/* Gratitude streak heatmap */}
+      <SectionLabel text="Gratitude streak" />
+      <Card padding={18} style={styles.block}>
+        <ChartTitle label={`${gratitude.streak}-day streak`} value={`${gratitude.totalItems} noted`} />
+        <Heatmap
+          color={theme.colors.accent}
+          getIntensity={(date) => {
+            const c = gratitudeCounts.get(date) ?? 0;
+            return c > 0 ? Math.min(1, c / 3) : 0;
+          }}
+        />
+      </Card>
+
+      {/* Affirmation usage trends */}
+      <SectionLabel text="Affirmation usage" />
+      <Card padding={18} style={styles.block}>
+        <TrendChart
+          values={trends.affirmationCounts}
+          max={Math.max(3, ...trends.affirmationCounts)}
+          color={theme.colors.accentDeep}
+          height={50}
+          labels={labels}
+        />
+        {affirmations.themeInsight && (
+          <View style={[styles.insightLine, { backgroundColor: theme.colors.accentSoft }]}>
+            <Ionicons name="bulb-outline" size={15} color={theme.colors.accentDeep} />
+            <Text variant="caption" color="accentDeep" style={{ flex: 1 }}>
+              {affirmations.themeInsight}
+            </Text>
+          </View>
+        )}
+        {affirmations.categories.length > 0 && (
+          <View style={styles.chips}>
+            {affirmations.categories.slice(0, 4).map((c) => (
+              <Chip key={c.id} label={`${c.label} · ${c.count}`} />
+            ))}
+          </View>
+        )}
+      </Card>
+
+      {/* Cross-system insights */}
+      <SectionLabel text="Insights" />
+      {insights.length === 0 ? (
+        <Card tone="muted" padding={18}>
+          <Text variant="body" color="textMuted">
+            Cross-system patterns appear here as your mindset and behaviour data grow.
+          </Text>
+        </Card>
+      ) : (
+        <View style={styles.insights}>
+          {insights.map((ins) => (
+            <Card key={ins.id} padding={16} style={styles.insightCard}>
+              <View style={[styles.insightIcon, { backgroundColor: theme.colors.successSoft }]}>
+                <Ionicons name="git-compare-outline" size={16} color={theme.colors.success} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text variant="bodyStrong">{ins.text}</Text>
+                <Text variant="caption" color="textMuted">
+                  {ins.detail}
+                </Text>
+              </View>
+            </Card>
+          ))}
+        </View>
+      )}
+
+      <Text variant="caption" color="textFaint" center style={styles.footer}>
+        Mindset → Behaviour → Reflection → Improvement
+      </Text>
+    </Screen>
+  );
+}
+
+// ── sub-components ────────────────────────────────────────────────────────────
+function SectionLabel({ text }: { text: string }) {
+  return (
+    <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+      {text}
+    </Text>
+  );
+}
+
+function StreamCard({
+  icon,
+  tone,
+  title,
+  metrics,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  tone: string;
+  title: string;
+  metrics: { label: string; value: string }[];
+}) {
+  const theme = useTheme();
+  return (
+    <Card padding={16} style={styles.streamCard}>
+      <View style={styles.streamHead}>
+        <View style={[styles.streamIcon, { backgroundColor: tone + '1A' }]}>
+          <Ionicons name={icon} size={16} color={tone} />
+        </View>
+        <Text variant="subheading">{title}</Text>
+      </View>
+      <View style={styles.metrics}>
+        {metrics.map((m) => (
+          <View key={m.label} style={styles.metricRow}>
+            <Text variant="caption" color="textMuted">
+              {m.label}
+            </Text>
+            <Text variant="bodyStrong">{m.value}</Text>
+          </View>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+function ChartTitle({ label, value }: { label: string; value?: string }) {
+  return (
+    <View style={styles.chartTitle}>
+      <Text variant="subheading" style={{ flex: 1 }} numberOfLines={1}>
+        {label}
+      </Text>
+      {value && (
+        <Text variant="caption" color="textMuted">
+          {value}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+function Legend({ items }: { items: { color: string; label: string }[] }) {
+  return (
+    <View style={styles.legend}>
+      {items.map((it) => (
+        <View key={it.label} style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: it.color }]} />
+          <Text variant="caption" color="textMuted">
+            {it.label}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 12,
+    marginBottom: 20,
+  },
+  block: { marginBottom: 12 },
+  sectionLabel: { marginTop: 18, marginBottom: 10, marginLeft: 4 },
+  streams: { gap: 10 },
+  streamCard: { gap: 12 },
+  streamHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  streamIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  metrics: { gap: 8 },
+  metricRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  chartTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
+  legend: { flexDirection: 'row', gap: 16, marginTop: 12, justifyContent: 'center' },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  insightLine: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, marginTop: 14 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  insights: { gap: 10 },
+  insightCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  insightIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  footer: { marginTop: 28 },
+});

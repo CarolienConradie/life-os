@@ -1,0 +1,35 @@
+import 'react-native-url-polyfill/auto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient } from '@supabase/supabase-js';
+
+import { config, isSupabaseConfigured } from '@/constants/config';
+
+/**
+ * Supabase client configured for React Native:
+ *  - AsyncStorage persists the auth session across launches
+ *  - autoRefreshToken keeps it alive
+ *  - detectSessionInUrl is disabled (no browser redirect on native)
+ *
+ * Intentionally untyped at the query layer: our domain types + `mappers.ts`
+ * provide the type safety, and the explicit row shapes in `types/database.ts`
+ * document the wire format. (A generated `Database` generic can be slotted into
+ * `createClient<Database>` later for end-to-end query typing.)
+ *
+ * If credentials are absent the app still boots in a degraded "local only"
+ * mode — every service guards on `isSupabaseConfigured` so the UI can be
+ * explored without a backend.
+ */
+export const supabase = createClient(
+  config.supabase.url || 'https://placeholder.supabase.co',
+  config.supabase.anonKey || 'placeholder-anon-key',
+  {
+    auth: {
+      storage: AsyncStorage,
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: false,
+    },
+  }
+);
+
+export { isSupabaseConfigured };

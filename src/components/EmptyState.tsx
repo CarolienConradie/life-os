@@ -1,0 +1,49 @@
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTheme } from '@/hooks/useTheme';
+import { Text } from './Text';
+import { Button } from './Button';
+
+interface EmptyStateProps {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+export function EmptyState({ icon, title, message, actionLabel, onAction }: EmptyStateProps) {
+  const theme = useTheme();
+
+  return (
+    <View style={styles.wrap}>
+      <View style={[styles.iconWrap, { backgroundColor: theme.colors.backgroundDim }]}>
+        <Ionicons name={icon} size={28} color={theme.colors.textMuted} />
+      </View>
+      <Text variant="heading" center>
+        {title}
+      </Text>
+      <Text variant="body" color="textMuted" center style={styles.message}>
+        {message}
+      </Text>
+      {actionLabel && onAction && (
+        <Button label={actionLabel} onPress={onAction} fullWidth={false} size="md" />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { alignItems: 'center', gap: 12, paddingVertical: 48, paddingHorizontal: 24 },
+  iconWrap: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  message: { maxWidth: 280 },
+});

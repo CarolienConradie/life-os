@@ -1,0 +1,195 @@
+import { create } from 'zustand';
+
+import { cache, StorageKeys } from '@/services/storage';
+import { habitsService } from '@/services/habitsService';
+import { isSupabaseConfigured } from '@/services/supabase';
+import { useAuthStore } from './authStore';
+import type { Habit, HabitCadence, HabitCategory } from '@/types';
+import {
+  createId,
+  todayISO,
+  isPeriodComplete,
+  addCompletion,
+  removeCompletion,
+  splitPending,
+} from '@/utils';
+
+export interface NewHabitInput {
+  name: string;
+  description?: string;
+  icon: string;
+  color: string;
+  category: HabitCategory;
+  cadence: HabitCadence;
+  targetPerPeriod: number;
+  reminderEnabled?: boolean;
+  reminderTime?: string;
+  reminderWeekday?: number;
+}
+
+interface HabitsState {
+  habits: Habit[];
+  loaded: boolean;
+  load: () => Promise<void>;
+  add: (input: NewHabitInput) => Promise<void>;
+  update: (id: string, patch: Partial<Habit>) => Promise<void>;
+  toggleToday: (id: string) => Promise<void>;
+  markComplete: (id: string) => Promise<void>;
+  undoComplete: (id: string) => Promise<void>;
+  setReminder: (
+    id: string,
+    reminder: { enabled: boolean; time?: string; weekday?: number }
+  ) => Promise<void>;
+  archive: (id: string) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+}
+
+function userId(): string | null {
+  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
+}
+
+function persist(habits: Habit[]) {
+  void cache.set(StorageKeys.habits, habits);
+}
+
+export const useHabitsStore = create<HabitsState>((set, get) => ({
+  habits: [],
+  loaded: false,
+
+  async load() {
+    const cached = await cache.get<Habit[]>(StorageKeys.habits);
+    if (cached) set({ habits: cached, loaded: true });
+
+    const uid = userId();
+    if (!uid || !isSupabaseConfigured) {
+      set({ loaded: true });
+      return;
+    }
+    try {
+      const remote = await habitsService.list(uid);
+      const { pending, merged } = splitPending(remote, get().habits);
+      set({ habits: merged, loaded: true });
+      persist(merged);
+      for (const p of pending) {
+        try {
+          const saved = await habitsService.create({ ...p, userId: uid });
+          set({ habits: get().habits.map((h) => (h.id === p.id ? saved : h)) });
+        } catch {
+          /* keep local */
+        }
+      }
+      persist(get().habits);
+    } catch {
+      set({ loaded: true });
+    }
+  },
+
+  async add(input) {
+    const uid = userId();
+    const now = new Date().toISOString();
+    const habit: Habit = {
+      id: createId('habit'),
+      userId: uid ?? 'local',
+      name: input.name.trim(),
+      description: input.description?.trim() || undefined,
+      icon: input.icon,
+      color: input.color,
+      category: input.category,
+      cadence: input.cadence,
+      targetPerPeriod: input.targetPerPeriod,
+      completedDates: [],
+      reminderEnabled: input.reminderEnabled ?? false,
+      reminderTime: input.reminderTime,
+      reminderWeekday: input.reminderWeekday,
+      archived: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const next = [...get().habits, habit];
+    set({ habits: next });
+    persist(next);
+
+    if (uid && isSupabaseConfigured) {
+      try {
+        const saved = await habitsService.create(habit);
+        set({ habits: get().habits.map((h) => (h.id === habit.id ? saved : h)) });
+        persist(get().habits);
+      } catch {
+        /* keep local */
+      }
+    }
+  },
+
+  async update(id, patch) {
+    const next = get().habits.map((h) =>
+      h.id === id ? { ...h, ...patch, updatedAt: new Date().toISOString() } : h
+    );
+    set({ habits: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await habitsService.update(id, patch);
+      } catch {
+        /* keep local */
+      }
+    }
+  },
+
+  async toggleToday(id) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    const today = todayISO();
+    // Mark one completion if the period isn't yet complete; otherwise undo one.
+    const completedDates = isPeriodComplete(habit, today)
+      ? removeCompletion(habit.completedDates, today)
+      : addCompletion(habit.completedDates, today);
+    await get().update(id, { completedDates });
+  },
+
+  async markComplete(id) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    await get().update(id, { completedDates: addCompletion(habit.completedDates, todayISO()) });
+  },
+
+  async undoComplete(id) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    await get().update(id, { completedDates: removeCompletion(habit.completedDates, todayISO()) });
+  },
+
+  async setReminder(id, reminder) {
+    // The reminder engine (useReminderSync) reschedules off the updated habit.
+    await get().update(id, {
+      reminderEnabled: reminder.enabled,
+      reminderTime: reminder.time,
+      reminderWeekday: reminder.weekday,
+    });
+  },
+
+  async archive(id) {
+    await get().update(id, { archived: true });
+  },
+
+  async remove(id) {
+    const next = get().habits.filter((h) => h.id !== id);
+    set({ habits: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await habitsService.remove(id);
+      } catch {
+        /* keep local removal */
+      }
+    }
+  },
+}));
+
+// ── Selectors ────────────────────────────────────────────────────────────────
+export const selectActiveHabits = (s: HabitsState) => s.habits.filter((h) => !h.archived);
+
+export const selectHabitsDoneToday = (s: HabitsState) =>
+  s.habits.filter((h) => !h.archived && isPeriodComplete(h, todayISO()));
+
+export const selectHabitById = (id: string) => (s: HabitsState) =>
+  s.habits.find((h) => h.id === id) ?? null;

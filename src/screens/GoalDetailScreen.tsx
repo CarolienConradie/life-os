@@ -1,0 +1,332 @@
+import React, { useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { Card } from '@/components/Card';
+import { Button } from '@/components/Button';
+import { Input } from '@/components/Input';
+import { Checkbox } from '@/components/Checkbox';
+import { IconButton } from '@/components/IconButton';
+import { ProgressRing } from '@/components/ProgressRing';
+import { GoalComposer, LinkPickerSheet } from '@/features';
+import { useTheme } from '@/hooks/useTheme';
+import { useGoalProgress } from '@/hooks/useGoalProgress';
+import { useGoalsStore, selectGoalById } from '@/store/goalsStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { useHabitsStore } from '@/store/habitsStore';
+import { GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { animateLayout, haptic, relativeDay } from '@/utils';
+import type { AppStackParamList } from '@/navigation/types';
+
+type DetailRoute = RouteProp<AppStackParamList, 'GoalDetail'>;
+const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
+
+export function GoalDetailScreen() {
+  const theme = useTheme();
+  const navigation = useNavigation();
+  const route = useRoute<DetailRoute>();
+  const goal = useGoalsStore(selectGoalById(route.params.goalId));
+  const addMilestone = useGoalsStore((s) => s.addMilestone);
+  const toggleMilestone = useGoalsStore((s) => s.toggleMilestone);
+  const removeMilestone = useGoalsStore((s) => s.removeMilestone);
+  const toggleLinkedTask = useGoalsStore((s) => s.toggleLinkedTask);
+  const toggleLinkedHabit = useGoalsStore((s) => s.toggleLinkedHabit);
+  const setStatus = useGoalsStore((s) => s.setStatus);
+  const remove = useGoalsStore((s) => s.remove);
+
+  const tasks = useTasksStore((s) => s.tasks);
+  const habits = useHabitsStore((s) => s.habits);
+  const progress = useGoalProgress(goal ?? ({ milestones: [], linkedTaskIds: [], linkedHabitIds: [], status: 'active' } as never));
+
+  const [editing, setEditing] = useState(false);
+  const [linkSheet, setLinkSheet] = useState<'task' | 'habit' | null>(null);
+  const [newMilestone, setNewMilestone] = useState('');
+
+  if (!goal) {
+    return (
+      <Screen>
+        <View style={styles.header}>
+          <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        </View>
+        <Text variant="body" color="textMuted" center style={{ marginTop: 40 }}>
+          This goal is no longer available.
+        </Text>
+      </Screen>
+    );
+  }
+
+  const meta = GOAL_TYPE_BY_ID[goal.type];
+  const accent = meta.color;
+  const done = goal.status === 'completed';
+  const linkedTasks = tasks.filter((t) => goal.linkedTaskIds.includes(t.id));
+  const linkedHabits = habits.filter((h) => goal.linkedHabitIds.includes(h.id));
+
+  function submitMilestone() {
+    const text = newMilestone.trim();
+    if (!text) return;
+    haptic.light();
+    addMilestone(goal!.id, text);
+    setNewMilestone('');
+  }
+
+  function confirmDelete() {
+    Alert.alert('Delete goal', `Permanently remove “${goal!.title}”?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          remove(goal!.id);
+          navigation.goBack();
+        },
+      },
+    ]);
+  }
+
+  return (
+    <Screen scroll>
+      <View style={styles.header}>
+        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        <IconButton icon="create-outline" tone="surface" size={18} onPress={() => setEditing(true)} />
+      </View>
+
+      {/* Identity */}
+      <View style={styles.identity}>
+        <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
+          <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={24} color={accent} />
+        </View>
+        <Text variant="title" center>
+          {goal.title}
+        </Text>
+        <Text variant="caption" color="textMuted">
+          {meta.label}
+          {goal.targetDate ? ` · ${relativeDay(goal.targetDate)}` : ''}
+        </Text>
+        {goal.description ? (
+          <Text variant="body" color="textSecondary" center style={styles.description}>
+            {goal.description}
+          </Text>
+        ) : null}
+      </View>
+
+      {/* Progress */}
+      <Card padding={20} style={styles.progressCard}>
+        <ProgressRing
+          progress={progress.overall}
+          size={104}
+          strokeWidth={9}
+          color={done ? theme.colors.success : accent}
+          label={`${Math.round(progress.overall * 100)}%`}
+          caption={done ? 'complete' : 'progress'}
+        />
+        <View style={styles.breakdown}>
+          <BreakdownRow label="Milestones" value={pct(progress.milestones)} />
+          <BreakdownRow label="Linked tasks" value={pct(progress.tasks)} />
+          <BreakdownRow label="Linked habits" value={pct(progress.habits)} />
+        </View>
+      </Card>
+
+      {/* Milestones */}
+      <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+        Milestones
+      </Text>
+      <Card padding={8} style={styles.block}>
+        {goal.milestones.length === 0 && (
+          <Text variant="caption" color="textFaint" style={styles.emptyInline}>
+            Break this goal into smaller steps.
+          </Text>
+        )}
+        {goal.milestones.map((m) => (
+          <View key={m.id} style={styles.msRow}>
+            <Checkbox
+              checked={m.completed}
+              color={accent}
+              onToggle={() => {
+                animateLayout();
+                toggleMilestone(goal.id, m.id);
+              }}
+            />
+            <Text
+              variant="body"
+              style={[styles.msTitle, m.completed && { color: theme.colors.textFaint, textDecorationLine: 'line-through' }]}
+              numberOfLines={2}
+            >
+              {m.title}
+            </Text>
+            <IconButton
+              icon="close"
+              size={16}
+              color={theme.colors.textFaint}
+              onPress={() => {
+                animateLayout();
+                removeMilestone(goal.id, m.id);
+              }}
+            />
+          </View>
+        ))}
+        <View style={styles.addMsRow}>
+          <Input
+            containerStyle={{ flex: 1 }}
+            icon="add-circle-outline"
+            placeholder="Add a milestone"
+            value={newMilestone}
+            onChangeText={setNewMilestone}
+            onSubmitEditing={submitMilestone}
+            returnKeyType="done"
+          />
+        </View>
+      </Card>
+
+      {/* Linked tasks */}
+      <View style={styles.sectionHeader}>
+        <Text variant="label" color="textMuted">
+          Linked tasks
+        </Text>
+        <Pressable onPress={() => setLinkSheet('task')} hitSlop={8} style={styles.linkBtn}>
+          <Ionicons name="add" size={15} color={theme.colors.accentDeep} />
+          <Text variant="caption" color="accentDeep" style={{ fontWeight: '600' }}>
+            Link
+          </Text>
+        </Pressable>
+      </View>
+      <Card padding={linkedTasks.length ? 8 : 16} style={styles.block}>
+        {linkedTasks.length === 0 ? (
+          <Text variant="caption" color="textFaint">
+            Connect tasks that move this goal forward.
+          </Text>
+        ) : (
+          linkedTasks.map((t) => (
+            <LinkedRow
+              key={t.id}
+              title={t.title}
+              icon={t.completed ? 'checkmark-circle' : 'ellipse-outline'}
+              iconColor={t.completed ? theme.colors.success : theme.colors.textMuted}
+              onUnlink={() => toggleLinkedTask(goal.id, t.id)}
+            />
+          ))
+        )}
+      </Card>
+
+      {/* Linked habits */}
+      <View style={styles.sectionHeader}>
+        <Text variant="label" color="textMuted">
+          Linked habits
+        </Text>
+        <Pressable onPress={() => setLinkSheet('habit')} hitSlop={8} style={styles.linkBtn}>
+          <Ionicons name="add" size={15} color={theme.colors.accentDeep} />
+          <Text variant="caption" color="accentDeep" style={{ fontWeight: '600' }}>
+            Link
+          </Text>
+        </Pressable>
+      </View>
+      <Card padding={linkedHabits.length ? 8 : 16} style={styles.block}>
+        {linkedHabits.length === 0 ? (
+          <Text variant="caption" color="textFaint">
+            Connect habits that build toward this goal.
+          </Text>
+        ) : (
+          linkedHabits.map((h) => (
+            <LinkedRow
+              key={h.id}
+              title={h.name}
+              icon={(h.icon as keyof typeof Ionicons.glyphMap) ?? 'repeat-outline'}
+              iconColor={h.color || accent}
+              onUnlink={() => toggleLinkedHabit(goal.id, h.id)}
+            />
+          ))
+        )}
+      </Card>
+
+      {/* Actions */}
+      <View style={styles.actions}>
+        <Button
+          label={done ? 'Reopen goal' : 'Mark complete'}
+          icon={done ? 'refresh-outline' : 'checkmark'}
+          variant={done ? 'secondary' : 'primary'}
+          onPress={() => {
+            haptic.success();
+            setStatus(goal.id, done ? 'active' : 'completed');
+          }}
+        />
+        <View style={styles.actionRow}>
+          <View style={{ flex: 1 }}>
+            <Button label="Archive" variant="ghost" size="md" onPress={() => setStatus(goal.id, 'archived')} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button label="Delete" variant="danger" size="md" onPress={confirmDelete} />
+          </View>
+        </View>
+      </View>
+
+      <GoalComposer visible={editing} goal={goal} onClose={() => setEditing(false)} />
+      {linkSheet && (
+        <LinkPickerSheet visible goalId={goal.id} type={linkSheet} onClose={() => setLinkSheet(null)} />
+      )}
+    </Screen>
+  );
+}
+
+function BreakdownRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.breakdownRow}>
+      <Text variant="caption" color="textMuted">
+        {label}
+      </Text>
+      <Text variant="bodyStrong">{value}</Text>
+    </View>
+  );
+}
+
+function LinkedRow({
+  title,
+  icon,
+  iconColor,
+  onUnlink,
+}: {
+  title: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  iconColor: string;
+  onUnlink: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.linkedRow}>
+      <Ionicons name={icon} size={18} color={iconColor} />
+      <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
+        {title}
+      </Text>
+      <IconButton icon="close" size={16} color={theme.colors.textFaint} onPress={onUnlink} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 },
+  identity: { alignItems: 'center', gap: 6, marginTop: 8, marginBottom: 20 },
+  icon: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  description: { maxWidth: 300, marginTop: 4 },
+  progressCard: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  breakdown: { flex: 1, gap: 10 },
+  breakdownRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionLabel: { marginTop: 24, marginBottom: 10, marginLeft: 4 },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 24,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
+  linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  block: {},
+  emptyInline: { padding: 8 },
+  msRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 8 },
+  msTitle: { flex: 1 },
+  addMsRow: { flexDirection: 'row', paddingHorizontal: 4, paddingTop: 4 },
+  linkedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 8 },
+  actions: { marginTop: 28, gap: 10 },
+  actionRow: { flexDirection: 'row', gap: 10 },
+});

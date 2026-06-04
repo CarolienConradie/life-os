@@ -1,0 +1,53 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+
+import { MainTabs } from './MainTabs';
+import { ProfileScreen } from '@/screens/ProfileScreen';
+import { GoalsScreen } from '@/screens/GoalsScreen';
+import { GoalDetailScreen } from '@/screens/GoalDetailScreen';
+import { HabitDetailScreen } from '@/screens/HabitDetailScreen';
+import { RoutineBuilderScreen } from '@/screens/RoutineBuilderScreen';
+import { RoutinePlayerScreen } from '@/screens/RoutinePlayerScreen';
+import { WellnessScreen } from '@/screens/WellnessScreen';
+import { MorningMindsetScreen } from '@/screens/MorningMindsetScreen';
+import { ReflectionScreen } from '@/screens/ReflectionScreen';
+import { WeeklyReviewScreen } from '@/screens/WeeklyReviewScreen';
+import { SettingsScreen } from '@/screens/SettingsScreen';
+import { NotificationSettingsScreen } from '@/screens/NotificationSettingsScreen';
+import type { AppStackParamList } from './types';
+
+const Stack = createNativeStackNavigator<AppStackParamList>();
+
+/**
+ * Authenticated app stack: the tab bar plus the focused, single-task flows
+ * (wellness check-in, reflection, settings) presented over it. The first two
+ * are modal sheets — they're moments, not destinations.
+ */
+export function AppNavigator() {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: 'slide_from_right', // consistent push feel across iOS + Android
+        gestureEnabled: true,
+        animationDuration: 280,
+      }}
+    >
+      <Stack.Screen name="Tabs" component={MainTabs} />
+      <Stack.Screen name="Profile" component={ProfileScreen} />
+      <Stack.Screen name="Goals" component={GoalsScreen} />
+      <Stack.Screen name="GoalDetail" component={GoalDetailScreen} />
+      <Stack.Screen name="HabitDetail" component={HabitDetailScreen} />
+      <Stack.Screen name="RoutinePlayer" component={RoutinePlayerScreen} />
+      <Stack.Screen name="WeeklyReview" component={WeeklyReviewScreen} />
+      <Stack.Group screenOptions={{ presentation: 'modal' }}>
+        <Stack.Screen name="RoutineBuilder" component={RoutineBuilderScreen} />
+        <Stack.Screen name="Wellness" component={WellnessScreen} />
+        <Stack.Screen name="MorningMindset" component={MorningMindsetScreen} />
+        <Stack.Screen name="Reflection" component={ReflectionScreen} />
+      </Stack.Group>
+      <Stack.Screen name="Settings" component={SettingsScreen} />
+      <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
+    </Stack.Navigator>
+  );
+}

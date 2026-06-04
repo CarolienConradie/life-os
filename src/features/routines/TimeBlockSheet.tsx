@@ -1,0 +1,97 @@
+import React from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components/Text';
+import { Chip } from '@/components/Chip';
+import { IconButton } from '@/components/IconButton';
+import { useTheme } from '@/hooks/useTheme';
+import { TIME_BLOCKS } from '@/constants/routines';
+import { formatClock } from '@/utils';
+
+interface TimeBlockSheetProps {
+  visible: boolean;
+  current?: string;
+  onPick: (time?: string) => void;
+  onClose: () => void;
+}
+
+/** Assigns a preset time block to a routine step. */
+export function TimeBlockSheet({ visible, current, onPick, onClose }: TimeBlockSheetProps) {
+  const theme = useTheme();
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} />
+      <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
+        <View style={styles.handle} />
+        <View style={styles.header}>
+          <Text variant="heading">Time block</Text>
+          <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+        </View>
+
+        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          <View style={styles.chips}>
+            {TIME_BLOCKS.map((t) => (
+              <Chip
+                key={t}
+                label={formatClock(t)}
+                selected={current === t}
+                onPress={() => {
+                  onPick(t);
+                  onClose();
+                }}
+              />
+            ))}
+          </View>
+        </ScrollView>
+
+        {current && (
+          <Pressable
+            onPress={() => {
+              onPick(undefined);
+              onClose();
+            }}
+            style={styles.clear}
+          >
+            <Text variant="bodyStrong" color="danger">
+              Remove time
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    maxHeight: '70%',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 28,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#0000001A',
+    marginBottom: 12,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  scroll: { flexGrow: 0 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 },
+  clear: { alignItems: 'center', paddingTop: 14 },
+});

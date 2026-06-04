@@ -1,0 +1,62 @@
+import { supabase } from './supabase';
+import { mapRoutine } from './mappers';
+import type { Routine } from '@/types';
+
+const TABLE = 'routines';
+
+export const routinesService = {
+  async list(userId: string): Promise<Routine[]> {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(mapRoutine);
+  },
+
+  async create(input: Routine): Promise<Routine> {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .insert({
+        // id omitted — DB generates the uuid; store swaps the optimistic id.
+        user_id: input.userId,
+        name: input.name,
+        type: input.type,
+        steps: input.steps,
+        completed_step_ids: input.completedStepIds,
+        last_completed_on: input.lastCompletedOn ?? null,
+        active: input.active,
+        created_at: input.createdAt,
+        updated_at: input.updatedAt,
+      })
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return mapRoutine(data);
+  },
+
+  async update(id: string, patch: Partial<Routine>): Promise<Routine> {
+    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if ('name' in patch) payload.name = patch.name;
+    if ('type' in patch) payload.type = patch.type;
+    if ('steps' in patch) payload.steps = patch.steps;
+    if ('completedStepIds' in patch) payload.completed_step_ids = patch.completedStepIds;
+    if ('lastCompletedOn' in patch) payload.last_completed_on = patch.lastCompletedOn ?? null;
+    if ('active' in patch) payload.active = patch.active;
+
+    const { data, error } = await supabase
+      .from(TABLE)
+      .update(payload)
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    return mapRoutine(data);
+  },
+
+  async remove(id: string): Promise<void> {
+    const { error } = await supabase.from(TABLE).delete().eq('id', id);
+    if (error) throw new Error(error.message);
+  },
+};

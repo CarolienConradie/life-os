@@ -1,0 +1,136 @@
+/**
+ * Supabase row shapes (snake_case), mirroring `supabase/schema.sql`.
+ *
+ * The service layer maps these to / from the camelCase domain models in
+ * `index.ts`. Keeping the boundary explicit means a schema change only ripples
+ * through the mappers, never the UI.
+ */
+
+export interface ProfileRow {
+  id: string;
+  email: string;
+  display_name: string;
+  focus_areas: string[];
+  preferred_routine_times: string[];
+  habit_goal: number;
+  wellness_priorities: string[];
+  custom_affirmations: string[];
+  favorite_affirmations: string[];
+  onboarding_complete: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskRow {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string | null;
+  category: string;
+  priority: string;
+  recurrence: string;
+  due_date: string | null;
+  completed: boolean;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HabitRow {
+  id: string;
+  user_id: string;
+  name: string;
+  description: string | null;
+  icon: string;
+  color: string;
+  category: string;
+  cadence: string;
+  target_per_period: number;
+  completed_dates: string[];
+  reminder_enabled: boolean;
+  reminder_time: string | null;
+  reminder_weekday: number | null;
+  archived: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RoutineRow {
+  id: string;
+  user_id: string;
+  name: string;
+  type: string;
+  steps: unknown; // jsonb
+  completed_step_ids: string[];
+  last_completed_on: string | null;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WellnessRow {
+  id: string;
+  user_id: string;
+  date: string;
+  mood: number;
+  energy: number;
+  focus: number;
+  stress: number;
+  sleep_quality: number;
+  note: string | null;
+  created_at: string;
+}
+
+export interface GoalRow {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string | null;
+  type: string;
+  target_date: string | null;
+  milestones: unknown; // jsonb
+  linked_task_ids: string[];
+  linked_habit_ids: string[];
+  status: string;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MorningEntryRow {
+  id: string;
+  user_id: string;
+  date: string;
+  gratitude_list: string[];
+  affirmations_used: string[];
+  custom_affirmations: string[];
+  daily_intention: string;
+  created_at: string;
+}
+
+export interface ReflectionRow {
+  id: string;
+  user_id: string;
+  date: string;
+  intention_lived: string | null;
+  went_well: string;
+  challenged: string;
+  learned: string;
+  note: string | null;
+  created_at: string;
+}
+
+export interface Database {
+  public: {
+    Tables: {
+      profiles: { Row: ProfileRow; Insert: Partial<ProfileRow>; Update: Partial<ProfileRow> };
+      tasks: { Row: TaskRow; Insert: Partial<TaskRow>; Update: Partial<TaskRow> };
+      habits: { Row: HabitRow; Insert: Partial<HabitRow>; Update: Partial<HabitRow> };
+      routines: { Row: RoutineRow; Insert: Partial<RoutineRow>; Update: Partial<RoutineRow> };
+      goals: { Row: GoalRow; Insert: Partial<GoalRow>; Update: Partial<GoalRow> };
+      wellness_checkins: { Row: WellnessRow; Insert: Partial<WellnessRow>; Update: Partial<WellnessRow> };
+      morning_entries: { Row: MorningEntryRow; Insert: Partial<MorningEntryRow>; Update: Partial<MorningEntryRow> };
+      reflections: { Row: ReflectionRow; Insert: Partial<ReflectionRow>; Update: Partial<ReflectionRow> };
+    };
+  };
+}

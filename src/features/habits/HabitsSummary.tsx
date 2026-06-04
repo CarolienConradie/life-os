@@ -1,0 +1,126 @@
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Card } from '@/components/Card';
+import { Text } from '@/components/Text';
+import { ProgressRing } from '@/components/ProgressRing';
+import { useTheme } from '@/hooks/useTheme';
+import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
+import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
+import { currentStreak, isPeriodComplete, todayISO } from '@/utils';
+import { haptic } from '@/utils/haptics';
+
+/**
+ * Dashboard habit module: a progress ring for today, a streak summary, and
+ * tappable pills to complete daily habits without leaving the dashboard.
+ */
+export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) => void }) {
+  const theme = useTheme();
+  const habits = useHabitsStore(selectActiveHabits);
+  const toggleToday = useHabitsStore((s) => s.toggleToday);
+
+  if (habits.length === 0) {
+    return (
+      <Card tone="muted" padding={16}>
+        <Text variant="body" color="textMuted">
+          No habits yet. Build a rhythm from the Habits tab.
+        </Text>
+      </Card>
+    );
+  }
+
+  const today = todayISO();
+  const done = habits.filter((h) => isPeriodComplete(h, today)).length;
+  const ratio = done / habits.length;
+  const bestStreak = habits.reduce((max, h) => Math.max(max, currentStreak(h)), 0);
+
+  const headline = ratio >= 1 ? 'All done today' : `${done} of ${habits.length} today`;
+  const subline =
+    bestStreak > 0 ? `Longest active streak · ${bestStreak}` : 'Tap a habit to begin';
+
+  return (
+    <Card padding={18}>
+      <View style={styles.top}>
+        <ProgressRing progress={ratio} size={72} strokeWidth={7} label={`${done}/${habits.length}`} />
+        <View style={styles.summary}>
+          <Text variant="subheading">{headline}</Text>
+          <View style={styles.streakRow}>
+            <Ionicons name="flame-outline" size={14} color={theme.colors.textMuted} />
+            <Text variant="caption" color="textMuted">
+              {subline}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.pills}>
+        {habits.slice(0, 6).map((habit) => {
+          const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category].color;
+          const complete = isPeriodComplete(habit, today);
+          const streak = currentStreak(habit);
+          return (
+            <Pressable
+              key={habit.id}
+              onPress={() => {
+                haptic.select();
+                toggleToday(habit.id);
+              }}
+              onLongPress={() => onPressHabit?.(habit.id)}
+              delayLongPress={300}
+              style={[
+                styles.pill,
+                {
+                  backgroundColor: complete ? accent : theme.colors.backgroundDim,
+                  borderColor: complete ? accent : theme.colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name={
+                  complete
+                    ? 'checkmark'
+                    : ((habit.icon as keyof typeof Ionicons.glyphMap) ?? 'ellipse-outline')
+                }
+                size={14}
+                color={complete ? theme.colors.onPrimary : accent}
+              />
+              <Text
+                variant="caption"
+                numberOfLines={1}
+                style={{
+                  color: complete ? theme.colors.onPrimary : theme.colors.textSecondary,
+                  fontWeight: '600',
+                }}
+              >
+                {habit.name}
+              </Text>
+              {streak > 0 && !complete && (
+                <Text variant="caption" color="textFaint">
+                  {streak}
+                </Text>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  summary: { flex: 1, gap: 4 },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    maxWidth: '48%',
+  },
+});
