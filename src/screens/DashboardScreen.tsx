@@ -13,13 +13,11 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
-import { TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary, ValuesPromptCard } from '@/features';
+import { QuickLog, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary, ValuesPromptCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
 import { useTasksStore, selectDueToday } from '@/store/tasksStore';
-import { useWellnessStore, selectTodayCheckIn } from '@/store/wellnessStore';
-import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
 import { greeting, formatLongDate } from '@/utils';
 import type { AppStackParamList } from '@/navigation/types';
 
@@ -35,8 +33,6 @@ export function DashboardScreen() {
   const dueToday = useTasksStore(selectDueToday);
   const toggleTask = useTasksStore((s) => s.toggle);
   const tasksLoaded = useTasksStore((s) => s.loaded);
-  const checkIn = useWellnessStore(selectTodayCheckIn);
-  const reflection = useReflectionStore(selectTodayReflection);
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
 
@@ -119,11 +115,20 @@ export function DashboardScreen() {
         </FadeInView>
       )}
 
+      {/* Quick daily loop — the ≤90s essential capture */}
+      <FadeInView delay={40} style={styles.section}>
+        <QuickLog
+          onFullCheckIn={() => navigation.navigate('Wellness')}
+          onMorning={() => navigation.navigate('MorningMindset')}
+          onReflect={() => navigation.navigate('Reflection')}
+        />
+      </FadeInView>
+
       {/* Values nudge — self-dismisses once values are set (no empty gap when hidden) */}
       <ValuesPromptCard onOpen={() => navigation.navigate('Values')} />
 
       {/* Morning mindset */}
-      <FadeInView delay={70} style={styles.section}>
+      <FadeInView delay={100} style={styles.section}>
         <MorningMindsetCard onOpen={() => navigation.navigate('MorningMindset')} />
       </FadeInView>
 
@@ -140,25 +145,6 @@ export function DashboardScreen() {
         />
       </FadeInView>
 
-      {/* Wellness + Reflection reminders */}
-      <View style={[styles.reminders, styles.section]}>
-        <ReminderTile
-          icon="pulse-outline"
-          title={checkIn ? 'Checked in' : 'Wellness check-in'}
-          subtitle={
-            checkIn ? `Mood ${checkIn.mood}/10 · Energy ${checkIn.energy}/10` : 'How are you, really?'
-          }
-          done={!!checkIn}
-          onPress={() => navigation.navigate('Wellness')}
-        />
-        <ReminderTile
-          icon="moon-outline"
-          title={reflection ? 'Reflected' : 'Daily reflection'}
-          subtitle={reflection ? 'Today’s entry is saved' : 'Close the day with intention'}
-          done={!!reflection}
-          onPress={() => navigation.navigate('Reflection')}
-        />
-      </View>
 
       {/* Tasks due */}
       <View style={styles.section}>
@@ -245,44 +231,6 @@ function HeroStat({
   );
 }
 
-function ReminderTile({
-  icon,
-  title,
-  subtitle,
-  done,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  subtitle: string;
-  done: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Card onPress={onPress} padding={14} style={styles.reminderTile}>
-      <View
-        style={[
-          styles.reminderIcon,
-          { backgroundColor: done ? theme.colors.successSoft : theme.colors.accentSoft },
-        ]}
-      >
-        <Ionicons
-          name={done ? 'checkmark' : icon}
-          size={18}
-          color={done ? theme.colors.success : theme.colors.accentDeep}
-        />
-      </View>
-      <Text variant="bodyStrong" numberOfLines={1}>
-        {title}
-      </Text>
-      <Text variant="caption" color="textMuted" numberOfLines={1}>
-        {subtitle}
-      </Text>
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
@@ -297,16 +245,6 @@ const styles = StyleSheet.create({
   heroStats: { flex: 1, gap: 12 },
   heroStat: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heroStatDot: { width: 8, height: 8, borderRadius: 4 },
-  reminders: { flexDirection: 'row', gap: 12, marginBottom: 8 },
-  reminderTile: { flex: 1, gap: 8, minHeight: 104 },
-  reminderIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
   section: { marginTop: 20, gap: 12 },
   listCard: { paddingHorizontal: 12 },
   taskWrap: {},

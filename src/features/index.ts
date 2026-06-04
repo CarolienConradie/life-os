@@ -1,3 +1,4 @@
+export { QuickLog } from './today/QuickLog';
 export { TaskRow } from './tasks/TaskRow';
 export { TaskComposer } from './tasks/TaskComposer';
 export { RescheduleSheet } from './tasks/RescheduleSheet';
