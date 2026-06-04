@@ -12,6 +12,7 @@ import { TrendChart } from '@/components/TrendChart';
 import { LineChart } from '@/components/LineChart';
 import { Heatmap } from '@/components/Heatmap';
 import { Avatar } from '@/components/Avatar';
+import { ProgressBar } from '@/components/ProgressBar';
 import { LifeAlignmentCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useInsights } from '@/hooks/useInsights';
@@ -33,7 +34,7 @@ export function AnalyticsScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const profile = useAuthStore((s) => s.profile);
-  const { alignment, trends, moodProductivity, gratitude, affirmations, weekly, insights, gratitudeCounts } =
+  const { alignment, trends, moodProductivity, gratitude, affirmations, weekly, insights, gratitudeCounts, daysTracked } =
     useInsights();
 
   const routines = useRoutinesStore(selectActiveRoutines);
@@ -60,6 +61,16 @@ export function AnalyticsScreen() {
       <View style={styles.block}>
         <LifeAlignmentCard alignment={alignment} />
       </View>
+
+      {daysTracked < 3 && (
+        <View style={styles.block}>
+          <WarmingUp
+            title="Your analytics are warming up"
+            message="Charts and patterns grow richer each day you log — even a quick check-in counts."
+            daysTracked={daysTracked}
+          />
+        </View>
+      )}
 
       {/* Tracked data streams */}
       <SectionLabel text="Tracked data streams" />
@@ -201,11 +212,15 @@ export function AnalyticsScreen() {
       {/* Cross-system insights */}
       <SectionLabel text="Insights" />
       {insights.length === 0 ? (
-        <Card tone="muted" padding={18}>
-          <Text variant="body" color="textMuted">
-            Cross-system patterns appear here as your mindset and behaviour data grow.
-          </Text>
-        </Card>
+        <WarmingUp
+          title="Insights are warming up"
+          message={
+            daysTracked < 7
+              ? 'Cross-system patterns usually emerge after about a week of logging.'
+              : 'Keep going — clearer patterns are forming as you log.'
+          }
+          daysTracked={daysTracked}
+        />
       ) : (
         <View style={styles.insights}>
           {insights.map((ins) => (
@@ -289,6 +304,37 @@ function ChartTitle({ label, value }: { label: string; value?: string }) {
   );
 }
 
+function WarmingUp({
+  title,
+  message,
+  daysTracked,
+}: {
+  title: string;
+  message: string;
+  daysTracked: number;
+}) {
+  const theme = useTheme();
+  return (
+    <Card tone="muted" padding={18}>
+      <View style={styles.warmHead}>
+        <View style={[styles.warmIcon, { backgroundColor: theme.colors.accentSoft }]}>
+          <Ionicons name="hourglass-outline" size={16} color={theme.colors.accentDeep} />
+        </View>
+        <Text variant="subheading" style={{ flex: 1 }}>
+          {title}
+        </Text>
+      </View>
+      <Text variant="body" color="textMuted" style={styles.warmMsg}>
+        {message}
+      </Text>
+      <ProgressBar progress={Math.min(1, daysTracked / 7)} />
+      <Text variant="caption" color="textFaint" style={styles.warmCount}>
+        {daysTracked} {daysTracked === 1 ? 'day' : 'days'} tracked
+      </Text>
+    </Card>
+  );
+}
+
 function Legend({ items }: { items: { color: string; label: string }[] }) {
   return (
     <View style={styles.legend}>
@@ -329,5 +375,9 @@ const styles = StyleSheet.create({
   insights: { gap: 10 },
   insightCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   insightIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  warmHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  warmIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  warmMsg: { marginBottom: 14 },
+  warmCount: { marginTop: 8 },
   footer: { marginTop: 28 },
 });

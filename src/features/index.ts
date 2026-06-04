@@ -1,4 +1,6 @@
 export { QuickLog } from './today/QuickLog';
+export { GettingStartedCard } from './today/GettingStartedCard';
+export type { SetupTarget } from './today/GettingStartedCard';
 export { TaskRow } from './tasks/TaskRow';
 export { TaskComposer } from './tasks/TaskComposer';
 export { RescheduleSheet } from './tasks/RescheduleSheet';
@@ -16,7 +18,6 @@ export { ActiveRoutineCard } from './routines/ActiveRoutineCard';
 export { MorningMindsetCard } from './mindset/MorningMindsetCard';
 export { MorningReviewCard } from './reflection/MorningReviewCard';
 export { LifeAlignmentCard } from './analytics/LifeAlignmentCard';
-export { ValuesPromptCard } from './values/ValuesPromptCard';
 export { GoalCard } from './goals/GoalCard';
 export { GoalComposer } from './goals/GoalComposer';
 export { GoalsSummary } from './goals/GoalsSummary';

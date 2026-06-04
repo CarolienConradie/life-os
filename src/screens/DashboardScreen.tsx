@@ -13,7 +13,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
-import { QuickLog, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary, ValuesPromptCard } from '@/features';
+import { QuickLog, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary, GettingStartedCard, type SetupTarget } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
@@ -35,6 +35,25 @@ export function DashboardScreen() {
   const tasksLoaded = useTasksStore((s) => s.loaded);
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
+
+  function goToSetup(target: SetupTarget) {
+    switch (target) {
+      case 'values':
+        return navigation.navigate('Values');
+      case 'habits':
+        return navigation.navigate('Tabs', { screen: 'Habits' });
+      case 'tasks':
+        return navigation.navigate('Tabs', { screen: 'Tasks' });
+      case 'routines':
+        return navigation.navigate('Tabs', { screen: 'Routines' });
+      case 'morning':
+        return navigation.navigate('MorningMindset');
+      case 'wellness':
+        return navigation.navigate('Wellness');
+      case 'goals':
+        return navigation.navigate('Goals');
+    }
+  }
 
   const habitRatio = overview.habitsTarget
     ? overview.habitsCompleted / overview.habitsTarget
@@ -124,8 +143,8 @@ export function DashboardScreen() {
         />
       </FadeInView>
 
-      {/* Values nudge — self-dismisses once values are set (no empty gap when hidden) */}
-      <ValuesPromptCard onOpen={() => navigation.navigate('Values')} />
+      {/* Getting-started arc — self-dismisses once set up (no empty gap when hidden) */}
+      <GettingStartedCard onNavigate={goToSetup} />
 
       {/* Morning mindset */}
       <FadeInView delay={100} style={styles.section}>

@@ -7,6 +7,7 @@ import { DEFAULT_REMINDER_PREFS, type ReminderPrefs } from '@/constants/reminder
 interface Settings {
   themeMode: ThemeMode;
   hapticsEnabled: boolean;
+  gettingStartedDismissed: boolean;
   reminders: ReminderPrefs;
 }
 
@@ -20,6 +21,7 @@ interface SettingsState extends Settings {
 const DEFAULTS: Settings = {
   themeMode: 'system',
   hapticsEnabled: true,
+  gettingStartedDismissed: false,
   reminders: DEFAULT_REMINDER_PREFS,
 };
 
@@ -53,6 +55,7 @@ function persist(s: SettingsState) {
   void cache.set(StorageKeys.settings, {
     themeMode: s.themeMode,
     hapticsEnabled: s.hapticsEnabled,
+    gettingStartedDismissed: s.gettingStartedDismissed,
     reminders: s.reminders,
   });
 }

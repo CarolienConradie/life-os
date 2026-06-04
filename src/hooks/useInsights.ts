@@ -36,6 +36,13 @@ export function useInsights() {
 
   return useMemo(() => {
     const input: AnalyticsInput = { morning, checkIns, tasks, habits, reflections };
+    // Distinct days the user has logged *anything* reflective — drives the
+    // "warming up" states so day 1 never looks empty or broken.
+    const trackedDays = new Set<string>([
+      ...morning.map((m) => m.date),
+      ...checkIns.map((c) => c.date),
+      ...reflections.map((r) => r.date),
+    ]);
     return {
       gratitude: gratitudeAnalytics(morning),
       affirmations: { ...affirmationAnalytics(morning), customCount: customAffirmationCount },
@@ -45,6 +52,7 @@ export function useInsights() {
       trends: trendSeries(input, 14),
       moodProductivity: moodVsProductivity(input),
       gratitudeCounts: gratitudeCountByDate(morning),
+      daysTracked: trackedDays.size,
     };
   }, [morning, checkIns, tasks, habits, reflections, customAffirmationCount]);
 }
