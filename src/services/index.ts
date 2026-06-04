@@ -1,6 +1,7 @@
 export * from './supabase';
 export * from './storage';
 export * from './authService';
+export * from './valuesService';
 export * from './tasksService';
 export * from './habitsService';
 export * from './routinesService';

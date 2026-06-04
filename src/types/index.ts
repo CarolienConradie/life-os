@@ -47,7 +47,23 @@ export interface UserProfile {
   /** Persistent affirmation library (across days). */
   customAffirmations: string[];
   favoriteAffirmations: string[];
+  /** One-line statement of the life the user is building toward. */
+  visionStatement?: string;
   onboardingComplete: boolean;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Values (the top of the life-design hierarchy)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface CoreValue {
+  id: ID;
+  userId: ID;
+  name: string;
+  /** Priority order — lower is more important. */
+  order: number;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
 }

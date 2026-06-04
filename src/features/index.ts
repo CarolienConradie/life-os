@@ -15,6 +15,7 @@ export { ActiveRoutineCard } from './routines/ActiveRoutineCard';
 export { MorningMindsetCard } from './mindset/MorningMindsetCard';
 export { MorningReviewCard } from './reflection/MorningReviewCard';
 export { LifeAlignmentCard } from './analytics/LifeAlignmentCard';
+export { ValuesPromptCard } from './values/ValuesPromptCard';
 export { GoalCard } from './goals/GoalCard';
 export { GoalComposer } from './goals/GoalComposer';
 export { GoalsSummary } from './goals/GoalsSummary';

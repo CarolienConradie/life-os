@@ -18,10 +18,23 @@ create table if not exists public.profiles (
   wellness_priorities text[] not null default '{}',
   custom_affirmations text[] not null default '{}',
   favorite_affirmations text[] not null default '{}',
+  vision_statement text,
   onboarding_complete boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- ── core values (top of the life-design hierarchy) ──────────────────────────
+-- (named core_values — VALUES is a reserved SQL keyword)
+create table if not exists public.core_values (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  name text not null,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists core_values_user_idx on public.core_values (user_id);
 
 -- ── tasks ───────────────────────────────────────────────────────────────────
 create table if not exists public.tasks (
@@ -161,7 +174,7 @@ end; $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles','tasks','habits','routines','goals'] loop
+  foreach t in array array['profiles','core_values','tasks','habits','routines','goals'] loop
     execute format(
       'drop trigger if exists set_updated_at on public.%I;
        create trigger set_updated_at before update on public.%I
@@ -171,6 +184,7 @@ end $$;
 
 -- ── Row-level security ──────────────────────────────────────────────────────
 alter table public.profiles enable row level security;
+alter table public.core_values enable row level security;
 alter table public.tasks enable row level security;
 alter table public.habits enable row level security;
 alter table public.routines enable row level security;
@@ -188,7 +202,7 @@ create policy "profiles_self" on public.profiles
 do $$
 declare t text;
 begin
-  foreach t in array array['tasks','habits','routines','goals','wellness_checkins','morning_entries','reflections'] loop
+  foreach t in array array['core_values','tasks','habits','routines','goals','wellness_checkins','morning_entries','reflections'] loop
     execute format('drop policy if exists "%s_owner" on public.%I;', t, t);
     execute format(
       'create policy "%s_owner" on public.%I

@@ -1,4 +1,5 @@
 import type {
+  CoreValue,
   FocusArea,
   Goal,
   GoalStatus,
@@ -25,6 +26,7 @@ import type {
 import type {
   GoalRow,
   HabitRow,
+  ValueRow,
   MorningEntryRow,
   ProfileRow,
   ReflectionRow,
@@ -50,7 +52,19 @@ export function mapProfile(row: ProfileRow): UserProfile {
     wellnessPriorities: (row.wellness_priorities ?? []) as WellnessPriority[],
     customAffirmations: row.custom_affirmations ?? [],
     favoriteAffirmations: row.favorite_affirmations ?? [],
+    visionStatement: row.vision_statement ?? undefined,
     onboardingComplete: row.onboarding_complete,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function mapValue(row: ValueRow): CoreValue {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    name: row.name,
+    order: row.sort_order ?? 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -71,6 +85,8 @@ export function profileToRow(profile: Partial<UserProfile>): Partial<ProfileRow>
     row.custom_affirmations = profile.customAffirmations;
   if (profile.favoriteAffirmations !== undefined)
     row.favorite_affirmations = profile.favoriteAffirmations;
+  if (profile.visionStatement !== undefined)
+    row.vision_statement = profile.visionStatement || null;
   if (profile.onboardingComplete !== undefined)
     row.onboarding_complete = profile.onboardingComplete;
   row.updated_at = new Date().toISOString();

@@ -23,6 +23,8 @@ import {
   affirmationPool,
 } from '@/constants/mindset';
 import { greeting, haptic } from '@/utils';
+import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
+import { valueAffirmation } from '@/constants/values';
 
 type StepId = 'gratitude' | 'affirmations' | 'intention';
 
@@ -44,9 +46,11 @@ export function MorningMindsetScreen() {
 
   const profile = useAuthStore((s) => s.profile);
   const updateProfile = useAuthStore((s) => s.updateProfile);
+  const orderedValues = useValuesStore(selectOrderedValues);
   const favorites = profile?.favoriteAffirmations ?? [];
   const customs = profile?.customAffirmations ?? [];
-  const pool = affirmationPool(customs, favorites);
+  const valueAffs = orderedValues.map((v) => valueAffirmation(v.name));
+  const pool = affirmationPool(customs, favorites, valueAffs);
 
   const [stepIndex, setStepIndex] = useState(0);
   const seedGratitude = () => {
@@ -102,7 +106,8 @@ export function MorningMindsetScreen() {
     haptic.success();
     await saveToday({
       gratitudeList: gratitude,
-      affirmationsUsed: favorites.length > 0 ? favorites : DEFAULT_AFFIRMATIONS,
+      affirmationsUsed:
+        favorites.length > 0 ? favorites : valueAffs.length > 0 ? valueAffs : DEFAULT_AFFIRMATIONS,
       customAffirmations: customs,
       dailyIntention: intention,
     });

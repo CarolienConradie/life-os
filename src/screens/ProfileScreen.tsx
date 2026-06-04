@@ -102,6 +102,19 @@ export function ProfileScreen() {
           <StatTile icon="pulse-outline" value={`${checkIns.length}`} label="Check-ins" tone={theme.colors.success} />
         </View>
 
+        <Card onPress={() => navigation.navigate('Values')} padding={16} style={styles.reviewCard}>
+          <View style={[styles.reviewIcon, { backgroundColor: theme.colors.accentSoft }]}>
+            <Ionicons name="compass-outline" size={18} color={theme.colors.accentDeep} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">Values & vision</Text>
+            <Text variant="caption" color="textMuted">
+              The foundation everything ladders up to
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+        </Card>
+
         <Card onPress={() => navigation.navigate('Goals')} padding={16} style={styles.reviewCard}>
           <View style={[styles.reviewIcon, { backgroundColor: theme.colors.accentSoft }]}>
             <Ionicons name="flag-outline" size={18} color={theme.colors.accentDeep} />

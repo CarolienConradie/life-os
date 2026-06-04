@@ -10,3 +10,4 @@ export * from './wellness';
 export * from './mindset';
 export * from './goals';
 export * from './reminders';
+export * from './values';

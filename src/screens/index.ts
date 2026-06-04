@@ -15,5 +15,6 @@ export { ReflectionScreen } from './ReflectionScreen';
 export { WeeklyReviewScreen } from './WeeklyReviewScreen';
 export { AnalyticsScreen } from './AnalyticsScreen';
 export { ProfileScreen } from './ProfileScreen';
+export { ValuesScreen } from './ValuesScreen';
 export { SettingsScreen } from './SettingsScreen';
 export { NotificationSettingsScreen } from './NotificationSettingsScreen';

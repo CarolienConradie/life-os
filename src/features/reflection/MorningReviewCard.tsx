@@ -9,7 +9,9 @@ import { Divider } from '@/components/Divider';
 import { useTheme } from '@/hooks/useTheme';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useAuthStore } from '@/store/authStore';
+import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
 import { affirmationOfTheDay } from '@/constants/mindset';
+import { valueAffirmation } from '@/constants/values';
 import { todayISO } from '@/utils';
 
 /**
@@ -21,6 +23,7 @@ export function MorningReviewCard({ onStartMorning }: { onStartMorning: () => vo
   const theme = useTheme();
   const entry = useMorningStore(selectTodayMorning);
   const profile = useAuthStore((s) => s.profile);
+  const orderedValues = useValuesStore(selectOrderedValues);
 
   if (!entry) {
     return (
@@ -46,7 +49,12 @@ export function MorningReviewCard({ onStartMorning }: { onStartMorning: () => vo
   const gratitude = entry.gratitudeList.filter((g) => g.trim());
   const affirmation =
     entry.affirmationsUsed[0] ??
-    affirmationOfTheDay(todayISO(), profile?.customAffirmations ?? [], profile?.favoriteAffirmations ?? []);
+    affirmationOfTheDay(
+      todayISO(),
+      profile?.customAffirmations ?? [],
+      profile?.favoriteAffirmations ?? [],
+      orderedValues.map((v) => valueAffirmation(v.name))
+    );
 
   return (
     <Card padding={18}>

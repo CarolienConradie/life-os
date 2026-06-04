@@ -16,7 +16,17 @@ export interface ProfileRow {
   wellness_priorities: string[];
   custom_affirmations: string[];
   favorite_affirmations: string[];
+  vision_statement: string | null;
   onboarding_complete: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ValueRow {
+  id: string;
+  user_id: string;
+  name: string;
+  sort_order: number;
   created_at: string;
   updated_at: string;
 }
@@ -124,6 +134,7 @@ export interface Database {
   public: {
     Tables: {
       profiles: { Row: ProfileRow; Insert: Partial<ProfileRow>; Update: Partial<ProfileRow> };
+      core_values: { Row: ValueRow; Insert: Partial<ValueRow>; Update: Partial<ValueRow> };
       tasks: { Row: TaskRow; Insert: Partial<TaskRow>; Update: Partial<TaskRow> };
       habits: { Row: HabitRow; Insert: Partial<HabitRow>; Update: Partial<HabitRow> };
       routines: { Row: RoutineRow; Insert: Partial<RoutineRow>; Update: Partial<RoutineRow> };

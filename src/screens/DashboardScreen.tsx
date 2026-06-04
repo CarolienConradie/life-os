@@ -13,7 +13,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
-import { TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary } from '@/features';
+import { TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary, ValuesPromptCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
@@ -118,6 +118,9 @@ export function DashboardScreen() {
           </Card>
         </FadeInView>
       )}
+
+      {/* Values nudge — self-dismisses once values are set (no empty gap when hidden) */}
+      <ValuesPromptCard onOpen={() => navigation.navigate('Values')} />
 
       {/* Morning mindset */}
       <FadeInView delay={70} style={styles.section}>

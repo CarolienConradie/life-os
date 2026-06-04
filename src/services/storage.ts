@@ -20,6 +20,7 @@ export const StorageKeys = {
   profile: 'profile',
   settings: 'settings',
   onboarding: 'onboarding',
+  values: 'values',
 } as const;
 
 export type StorageKey = (typeof StorageKeys)[keyof typeof StorageKeys];

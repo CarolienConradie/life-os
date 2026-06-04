@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { MainTabs } from './MainTabs';
 import { ProfileScreen } from '@/screens/ProfileScreen';
+import { ValuesScreen } from '@/screens/ValuesScreen';
 import { GoalsScreen } from '@/screens/GoalsScreen';
 import { GoalDetailScreen } from '@/screens/GoalDetailScreen';
 import { HabitDetailScreen } from '@/screens/HabitDetailScreen';
@@ -35,6 +36,7 @@ export function AppNavigator() {
     >
       <Stack.Screen name="Tabs" component={MainTabs} />
       <Stack.Screen name="Profile" component={ProfileScreen} />
+      <Stack.Screen name="Values" component={ValuesScreen} />
       <Stack.Screen name="Goals" component={GoalsScreen} />
       <Stack.Screen name="GoalDetail" component={GoalDetailScreen} />
       <Stack.Screen name="HabitDetail" component={HabitDetailScreen} />

@@ -1,4 +1,5 @@
 export * from './authStore';
+export * from './valuesStore';
 export * from './tasksStore';
 export * from './habitsStore';
 export * from './routinesStore';

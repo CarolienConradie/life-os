@@ -8,7 +8,9 @@ import { Divider } from '@/components/Divider';
 import { useTheme } from '@/hooks/useTheme';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useAuthStore } from '@/store/authStore';
+import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
 import { affirmationOfTheDay } from '@/constants/mindset';
+import { valueAffirmation } from '@/constants/values';
 import { todayISO } from '@/utils';
 
 /**
@@ -20,11 +22,13 @@ export function MorningMindsetCard({ onOpen }: { onOpen: () => void }) {
   const theme = useTheme();
   const entry = useMorningStore(selectTodayMorning);
   const profile = useAuthStore((s) => s.profile);
+  const orderedValues = useValuesStore(selectOrderedValues);
 
   const affirmation = affirmationOfTheDay(
     todayISO(),
     profile?.customAffirmations ?? [],
-    profile?.favoriteAffirmations ?? []
+    profile?.favoriteAffirmations ?? [],
+    orderedValues.map((v) => valueAffirmation(v.name))
   );
   const done = !!entry;
   const gratitudeCount = entry?.gratitudeList.filter((g) => g.trim()).length ?? 0;

@@ -33,10 +33,15 @@ export const INTENTION_SUGGESTIONS = [
  * The full affirmation pool a user sees: their favourites and custom lines,
  * merged with the defaults, de-duplicated and order-preserved (favourites first).
  */
-export function affirmationPool(custom: string[] = [], favorites: string[] = []): string[] {
+export function affirmationPool(
+  custom: string[] = [],
+  favorites: string[] = [],
+  values: string[] = []
+): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const list of [favorites, DEFAULT_AFFIRMATIONS, custom]) {
+  // Favourites first, then the user's values, then defaults, then their customs.
+  for (const list of [favorites, values, DEFAULT_AFFIRMATIONS, custom]) {
     for (const text of list) {
       const t = text.trim();
       if (t && !seen.has(t)) {
@@ -55,9 +60,11 @@ export function affirmationPool(custom: string[] = [], favorites: string[] = [])
 export function affirmationOfTheDay(
   date: string,
   custom: string[] = [],
-  favorites: string[] = []
+  favorites: string[] = [],
+  values: string[] = []
 ): string {
-  const pool = favorites.length > 0 ? favorites : DEFAULT_AFFIRMATIONS;
+  // Prefer favourites, then values-based affirmations, then defaults.
+  const pool = favorites.length > 0 ? favorites : values.length > 0 ? values : DEFAULT_AFFIRMATIONS;
   const seed = [...date].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   return pool[seed % pool.length] ?? DEFAULT_AFFIRMATIONS[0]!;
 }

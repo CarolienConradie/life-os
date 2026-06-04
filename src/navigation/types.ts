@@ -26,6 +26,7 @@ export type MainTabParamList = {
 export type AppStackParamList = {
   Tabs: NavigatorScreenParams<MainTabParamList>;
   Profile: undefined;
+  Values: undefined;
   Goals: undefined;
   GoalDetail: { goalId: string };
   HabitDetail: { habitId: string };
