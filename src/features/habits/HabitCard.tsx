@@ -10,6 +10,7 @@ import type { Habit } from '@/types';
 import {
   addDays,
   currentStreak,
+  completeDaysInWeek,
   isPeriodComplete,
   loggedOn,
   completionsOn,
@@ -43,6 +44,7 @@ export function HabitCard({ habit, onToggleToday, onPress }: HabitCardProps) {
   const streak = currentStreak(habit);
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, todayISO());
+  const weekDays = completeDaysInWeek(habit);
   const days = lastSevenDays();
 
   return (
@@ -60,14 +62,32 @@ export function HabitCard({ habit, onToggleToday, onPress }: HabitCardProps) {
             {habit.name}
           </Text>
           <View style={styles.metaRow}>
-            <Ionicons name="flame-outline" size={13} color={theme.colors.textMuted} />
-            <Text variant="caption" color="textMuted">
-              {streakLabel(habit, streak)}
-            </Text>
-            {target > 1 && (
-              <Text variant="caption" color="textFaint">
-                · {done}/{target}
-              </Text>
+            {habit.cadence === 'weekly' ? (
+              <>
+                <Ionicons name="flame-outline" size={13} color={theme.colors.textMuted} />
+                <Text variant="caption" color="textMuted">
+                  {streakLabel(habit, streak)}
+                </Text>
+                {target > 1 && (
+                  <Text variant="caption" color="textFaint">
+                    · {done}/{target}
+                  </Text>
+                )}
+              </>
+            ) : (
+              <>
+                {streak > 0 && (
+                  <>
+                    <Ionicons name="flame-outline" size={13} color={theme.colors.textMuted} />
+                    <Text variant="caption" color="textMuted">
+                      {streak}d ·
+                    </Text>
+                  </>
+                )}
+                <Text variant="caption" color="textMuted">
+                  {weekDays > 0 ? `${weekDays}/7 this week` : 'A fresh week'}
+                </Text>
+              </>
             )}
           </View>
         </View>

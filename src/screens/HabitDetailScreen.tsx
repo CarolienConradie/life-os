@@ -17,6 +17,7 @@ import {
   animateLayout,
   currentStreak,
   longestStreak,
+  completeDaysInWeek,
   completionRate,
   periodCompletions,
   progressForPeriod,
@@ -62,6 +63,8 @@ export function HabitDetailScreen() {
   const done = periodCompletions(habit, todayISO());
   const periodLabel = habit.cadence === 'weekly' ? 'this week' : 'today';
   const streakUnit = habit.cadence === 'weekly' ? 'wk' : 'd';
+  const isDaily = habit.cadence === 'daily';
+  const weekDays = completeDaysInWeek(habit);
 
   function onMark() {
     haptic.success();
@@ -180,7 +183,11 @@ export function HabitDetailScreen() {
       <View style={styles.statRow}>
         <Stat label="Current" value={`${currentStreak(habit)}${streakUnit}`} icon="flame-outline" tone={accent} />
         <Stat label="Longest" value={`${longestStreak(habit)}${streakUnit}`} icon="trophy-outline" tone={theme.colors.warning} />
-        <Stat label="Total" value={`${totalCompletions(habit)}`} icon="checkmark-done-outline" tone={theme.colors.info} />
+        {isDaily ? (
+          <Stat label="This week" value={`${weekDays}/7`} icon="calendar-outline" tone={theme.colors.info} />
+        ) : (
+          <Stat label="Total" value={`${totalCompletions(habit)}`} icon="checkmark-done-outline" tone={theme.colors.info} />
+        )}
         <Stat
           label="Last 30"
           value={`${Math.round(completionRate(habit, 30) * 100)}%`}
@@ -188,6 +195,15 @@ export function HabitDetailScreen() {
           tone={theme.colors.success}
         />
       </View>
+
+      {isDaily && (
+        <View style={styles.graceNote}>
+          <Ionicons name="leaf-outline" size={13} color={theme.colors.textMuted} />
+          <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
+            Streaks forgive a rest day — only two missed days in a row break one.
+          </Text>
+        </View>
+      )}
 
       {/* History heatmap */}
       <View style={styles.section}>
@@ -297,6 +313,7 @@ const styles = StyleSheet.create({
   progressCard: { alignItems: 'center', gap: 18 },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   statRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  graceNote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingHorizontal: 4 },
   stat: { flex: 1, gap: 4, alignItems: 'flex-start' },
   statIcon: {
     width: 28,

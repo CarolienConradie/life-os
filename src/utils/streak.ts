@@ -63,9 +63,12 @@ export function progressForPeriod(habit: Habit, date: ISODateString = todayISO()
 }
 
 /**
- * Current streak — consecutive complete periods counting back from now. The
- * streak isn't broken until a whole period is missed, so an incomplete current
- * period still counts the run up to the previous complete one.
+ * Current streak — *forgiving* by design. A daily streak counts the days you've
+ * shown up in the run ending now; a single missed day is forgiven (one rest day
+ * never breaks it), and only two missed days in a row count as a real break.
+ * Today is treated as "pending" rather than a miss until the day is over. This
+ * keeps habits sustainable and non-punishing rather than fragile and all-or-
+ * nothing. Weekly habits break only when a whole week is missed.
  */
 export function currentStreak(habit: Habit): number {
   if (habit.completedDates.length === 0) return 0;
@@ -87,51 +90,79 @@ export function currentStreak(habit: Habit): number {
   }
 
   const today = todayISO();
-  let cursor: ISODateString;
-  if (completionsOn(habit, today) >= target(habit)) cursor = today;
-  else if (completionsOn(habit, addDays(today, -1)) >= target(habit)) cursor = addDays(today, -1);
-  else return 0;
-
-  let streak = 0;
-  while (completionsOn(habit, cursor) >= target(habit)) {
-    streak += 1;
+  let count = 0;
+  let consecutiveMisses = 0;
+  let cursor = today;
+  for (let i = 0; i < 400; i += 1) {
+    if (completionsOn(habit, cursor) >= target(habit)) {
+      count += 1;
+      consecutiveMisses = 0;
+    } else if (cursor !== today) {
+      // A missed past day: one rest day is forgiven, two in a row breaks.
+      consecutiveMisses += 1;
+      if (consecutiveMisses >= 2) break;
+    }
     cursor = addDays(cursor, -1);
   }
-  return streak;
+  return count;
 }
 
-/** Longest run of consecutive complete periods over all history. */
+/** Longest forgiving run ever — same grace rule as the current streak. */
 export function longestStreak(habit: Habit): number {
   if (habit.completedDates.length === 0) return 0;
   const t = target(habit);
-  const step = habit.cadence === 'weekly' ? 7 : 1;
 
-  // Unique period-start dates that are complete, sorted ascending.
-  const completePeriods = [
-    ...new Set(
-      habit.completedDates.map((d) => (habit.cadence === 'weekly' ? weekStartISO(d) : d))
-    ),
-  ]
-    .filter((start) =>
-      habit.cadence === 'weekly'
-        ? completionsInWeek(habit, start) >= t
-        : completionsOn(habit, start) >= t
-    )
-    .sort();
+  if (habit.cadence === 'weekly') {
+    const completeWeeks = [...new Set(habit.completedDates.map((d) => weekStartISO(d)))]
+      .filter((start) => completionsInWeek(habit, start) >= t)
+      .sort();
+    if (completeWeeks.length === 0) return 0;
+    let best = 1;
+    let run = 1;
+    for (let i = 1; i < completeWeeks.length; i += 1) {
+      if (addDays(completeWeeks[i - 1]!, 7) === completeWeeks[i]!) {
+        run += 1;
+        best = Math.max(best, run);
+      } else {
+        run = 1;
+      }
+    }
+    return best;
+  }
 
-  if (completePeriods.length === 0) return 0;
-
-  let best = 1;
-  let run = 1;
-  for (let i = 1; i < completePeriods.length; i += 1) {
-    if (addDays(completePeriods[i - 1]!, step) === completePeriods[i]!) {
+  // Daily: walk forward from the first completion, forgiving isolated misses.
+  const sorted = [...habit.completedDates].sort();
+  const today = todayISO();
+  let cursor = sorted[0]!;
+  let run = 0;
+  let best = 0;
+  let consecutiveMisses = 0;
+  for (let i = 0; cursor <= today && i < 4000; i += 1) {
+    if (completionsOn(habit, cursor) >= t) {
       run += 1;
       best = Math.max(best, run);
+      consecutiveMisses = 0;
     } else {
-      run = 1;
+      consecutiveMisses += 1;
+      if (consecutiveMisses >= 2) run = 0; // two-in-a-row breaks the run
     }
+    cursor = addDays(cursor, 1);
   }
   return best;
+}
+
+/** Days completed in the current Mon–Sun week so far (0–7) — the honest, soft metric. */
+export function completeDaysInWeek(
+  habit: Habit,
+  weekStart: ISODateString = weekStartISO(todayISO())
+): number {
+  const today = todayISO();
+  let n = 0;
+  for (let i = 0; i < 7; i += 1) {
+    const d = addDays(weekStart, i);
+    if (d <= today && completionsOn(habit, d) >= target(habit)) n += 1;
+  }
+  return n;
 }
 
 /** True when the habit's *current* period is complete. */
