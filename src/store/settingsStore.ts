@@ -3,11 +3,16 @@ import { create } from 'zustand';
 import { cache, StorageKeys } from '@/services/storage';
 import type { ThemeMode } from '@/constants/theme';
 import { DEFAULT_REMINDER_PREFS, type ReminderPrefs } from '@/constants/reminders';
+import { todayISO } from '@/utils/date';
 
 interface Settings {
   themeMode: ThemeMode;
   hapticsEnabled: boolean;
   gettingStartedDismissed: boolean;
+  /** ISO date the weekly review was last completed — drives review cadence. */
+  lastWeeklyReviewAt?: string;
+  /** ISO date the quarterly review was last completed. */
+  lastQuarterlyReviewAt?: string;
   reminders: ReminderPrefs;
 }
 
@@ -16,6 +21,8 @@ interface SettingsState extends Settings {
   hydrate: () => Promise<void>;
   set: (patch: Partial<Omit<Settings, 'reminders'>>) => void;
   setReminders: (patch: Partial<ReminderPrefs>) => void;
+  markWeeklyReviewed: () => void;
+  markQuarterlyReviewed: () => void;
 }
 
 const DEFAULTS: Settings = {
@@ -49,6 +56,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ reminders: { ...get().reminders, ...patch } });
     persist(get());
   },
+
+  markWeeklyReviewed() {
+    set({ lastWeeklyReviewAt: todayISO() });
+    persist(get());
+  },
+
+  markQuarterlyReviewed() {
+    set({ lastQuarterlyReviewAt: todayISO() });
+    persist(get());
+  },
 }));
 
 function persist(s: SettingsState) {
@@ -56,6 +73,8 @@ function persist(s: SettingsState) {
     themeMode: s.themeMode,
     hapticsEnabled: s.hapticsEnabled,
     gettingStartedDismissed: s.gettingStartedDismissed,
+    lastWeeklyReviewAt: s.lastWeeklyReviewAt,
+    lastQuarterlyReviewAt: s.lastQuarterlyReviewAt,
     reminders: s.reminders,
   });
 }

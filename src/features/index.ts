@@ -1,6 +1,7 @@
 export { QuickLog } from './today/QuickLog';
 export { GettingStartedCard } from './today/GettingStartedCard';
 export type { SetupTarget } from './today/GettingStartedCard';
+export { ReviewPromptCard } from './today/ReviewPromptCard';
 export { TaskRow } from './tasks/TaskRow';
 export { TaskComposer } from './tasks/TaskComposer';
 export { RescheduleSheet } from './tasks/RescheduleSheet';

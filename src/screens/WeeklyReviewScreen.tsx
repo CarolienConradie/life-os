@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Screen } from '@/components/Screen';
@@ -8,21 +9,52 @@ import { Text } from '@/components/Text';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
+import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { TrendChart } from '@/components/TrendChart';
 import { IconButton } from '@/components/IconButton';
+import { LifeAlignmentCard } from '@/features/analytics/LifeAlignmentCard';
 import { useTheme } from '@/hooks/useTheme';
 import { useInsights } from '@/hooks/useInsights';
-import { addDays, formatDate, shortWeekday, todayISO } from '@/utils';
+import { useSettingsStore } from '@/store/settingsStore';
+import { useGoalsStore } from '@/store/goalsStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { useHabitsStore } from '@/store/habitsStore';
+import { addDays, formatDate, goalProgress, reviewCadence, shortWeekday, todayISO } from '@/utils';
+import { GOAL_HORIZON_LABEL } from '@/constants/goals';
+import type { AppStackParamList } from '@/navigation/types';
 
 const DAY_LABELS = Array.from({ length: 7 }, (_, i) => shortWeekday(addDays(todayISO(), -6 + i)).charAt(0));
 
 export function WeeklyReviewScreen() {
   const theme = useTheme();
-  const navigation = useNavigation();
-  const { gratitude, affirmations, weekly, insights } = useInsights();
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const { gratitude, affirmations, weekly, insights, alignment } = useInsights();
+
+  const lastWeeklyReviewAt = useSettingsStore((s) => s.lastWeeklyReviewAt);
+  const lastQuarterlyReviewAt = useSettingsStore((s) => s.lastQuarterlyReviewAt);
+  const markWeeklyReviewed = useSettingsStore((s) => s.markWeeklyReviewed);
+  const markQuarterlyReviewed = useSettingsStore((s) => s.markQuarterlyReviewed);
+
+  const goals = useGoalsStore((s) => s.goals);
+  const tasks = useTasksStore((s) => s.tasks);
+  const habits = useHabitsStore((s) => s.habits);
+
+  const cadence = reviewCadence({ lastWeeklyReviewAt, lastQuarterlyReviewAt });
+
+  // Active goals, most-progressed first — the bigger picture, scored live.
+  const activeGoals = goals
+    .filter((g) => g.status === 'active')
+    .map((g) => ({ goal: g, progress: goalProgress(g, tasks, habits).overall }))
+    .sort((a, b) => b.progress - a.progress)
+    .slice(0, 5);
 
   const rangeLabel = `${formatDate(addDays(todayISO(), -6))} – ${formatDate(todayISO())}`;
+
+  function completeWeekly() {
+    markWeeklyReviewed();
+    navigation.goBack();
+  }
 
   return (
     <Screen scroll>
@@ -33,6 +65,11 @@ export function WeeklyReviewScreen() {
           <Text variant="caption" color="textMuted">
             {rangeLabel}
           </Text>
+          {cadence.quarterlyDue && (
+            <View style={styles.quarterChip}>
+              <Chip label={`New quarter · ${cadence.quarterLabel}`} />
+            </View>
+          )}
         </View>
         <View style={{ width: 40 }} />
       </View>
@@ -160,8 +197,46 @@ export function WeeklyReviewScreen() {
         </View>
       </Card>
 
+      {/* Section 4 — Alignment & values */}
+      <SectionTitle index={4} title="Alignment & values" />
+      <View style={styles.card}>
+        <LifeAlignmentCard alignment={alignment} />
+      </View>
+
+      {/* Section 5 — Goals in motion */}
+      <SectionTitle index={5} title="Goals in motion" />
+      <Card padding={18} style={styles.card}>
+        {activeGoals.length === 0 ? (
+          <Text variant="body" color="textMuted">
+            No active goals yet — set one to give the bigger picture a shape.
+          </Text>
+        ) : (
+          activeGoals.map(({ goal, progress }, i) => (
+            <View key={goal.id}>
+              {i > 0 && <Divider spacing={14} />}
+              <View style={styles.goalHead}>
+                <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
+                  {goal.title}
+                </Text>
+                <Text variant="caption" color="textMuted">
+                  {GOAL_HORIZON_LABEL[goal.horizon]}
+                </Text>
+              </View>
+              <View style={styles.goalBar}>
+                <View style={{ flex: 1 }}>
+                  <ProgressBar progress={progress} />
+                </View>
+                <Text variant="caption" color="textSecondary" style={styles.goalPct}>
+                  {Math.round(progress * 100)}%
+                </Text>
+              </View>
+            </View>
+          ))
+        )}
+      </Card>
+
       {/* Insight engine */}
-      <SectionTitle index={4} title="Insights" />
+      <SectionTitle index={6} title="Insights" />
       {insights.length === 0 ? (
         <Card tone="muted" padding={18}>
           <Text variant="body" color="textMuted">
@@ -185,6 +260,19 @@ export function WeeklyReviewScreen() {
           ))}
         </View>
       )}
+
+      {/* Close the loop — mark the cadence done so it re-arms next cycle */}
+      <View style={styles.actions}>
+        <Button label="Mark week reviewed" icon="checkmark-done-outline" onPress={completeWeekly} />
+        {cadence.quarterlyDue && (
+          <Button
+            label="Mark quarter reviewed"
+            icon="compass-outline"
+            variant="secondary"
+            onPress={markQuarterlyReviewed}
+          />
+        )}
+      </View>
 
       <Text variant="caption" color="textFaint" center style={styles.footer}>
         Mindset → Behaviour → Reflection → Improvement
@@ -330,5 +418,10 @@ const styles = StyleSheet.create({
   insights: { gap: 10 },
   insightCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   insightIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  footer: { marginTop: 28 },
+  quarterChip: { marginTop: 8 },
+  goalHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  goalBar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  goalPct: { width: 38, textAlign: 'right' },
+  actions: { gap: 10, marginTop: 28 },
+  footer: { marginTop: 24 },
 });

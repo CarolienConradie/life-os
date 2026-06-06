@@ -13,7 +13,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
-import { QuickLog, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary, GettingStartedCard, type SetupTarget } from '@/features';
+import { QuickLog, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary, GettingStartedCard, ReviewPromptCard, type SetupTarget } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
@@ -145,6 +145,12 @@ export function DashboardScreen() {
 
       {/* Getting-started arc — self-dismisses once set up (no empty gap when hidden) */}
       <GettingStartedCard onNavigate={goToSetup} />
+
+      {/* Review cadence — gentle weekly / quarterly step-back nudge */}
+      <ReviewPromptCard
+        onOpenReview={() => navigation.navigate('WeeklyReview')}
+        onRevisitValues={() => navigation.navigate('Values')}
+      />
 
       {/* Morning mindset */}
       <FadeInView delay={100} style={styles.section}>

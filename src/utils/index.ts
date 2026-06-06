@@ -5,6 +5,7 @@ export * from './recurrence';
 export * from './animation';
 export * from './insights';
 export * from './goals';
+export * from './review';
 export * from './sync';
 export * from './validation';
 export * from './resolver';
