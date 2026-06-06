@@ -1,4 +1,4 @@
-import type { GoalType } from '@/types';
+import type { GoalHorizon, GoalType } from '@/types';
 import { addDays, todayISO } from '@/utils/date';
 
 /**
@@ -19,6 +19,23 @@ export const GOAL_TYPES: GoalTypeMeta[] = [
   { id: 'growth', label: 'Personal Growth', icon: 'leaf-outline', color: '#7E9B8A' },
   { id: 'mindset', label: 'Mindset', icon: 'sparkles-outline', color: '#8A7CA8' },
 ];
+
+/** Time horizons, longest → shortest. */
+export const GOAL_HORIZONS: { id: GoalHorizon; label: string }[] = [
+  { id: 'vision', label: 'Vision' },
+  { id: 'year', label: 'This year' },
+  { id: 'quarter', label: 'This quarter' },
+  { id: 'month', label: 'This month' },
+  { id: 'week', label: 'This week' },
+];
+
+export const GOAL_HORIZON_LABEL: Record<GoalHorizon, string> = {
+  vision: 'Vision',
+  year: 'This year',
+  quarter: 'This quarter',
+  month: 'This month',
+  week: 'This week',
+};
 
 export const GOAL_TYPE_BY_ID: Record<GoalType, GoalTypeMeta> = GOAL_TYPES.reduce(
   (acc, t) => {

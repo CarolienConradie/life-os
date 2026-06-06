@@ -5,6 +5,8 @@ import { useWellnessStore } from '@/store/wellnessStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useReflectionStore } from '@/store/reflectionStore';
+import { useGoalsStore } from '@/store/goalsStore';
+import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
 import { useAuthStore } from '@/store/authStore';
 import {
   gratitudeAnalytics,
@@ -30,12 +32,14 @@ export function useInsights() {
   const tasks = useTasksStore((s) => s.tasks);
   const habits = useHabitsStore((s) => s.habits);
   const reflections = useReflectionStore((s) => s.reflections);
+  const goals = useGoalsStore((s) => s.goals);
+  const values = useValuesStore(selectOrderedValues);
   const customAffirmationCount = useAuthStore(
     (s) => s.profile?.customAffirmations.length ?? 0
   );
 
   return useMemo(() => {
-    const input: AnalyticsInput = { morning, checkIns, tasks, habits, reflections };
+    const input: AnalyticsInput = { morning, checkIns, tasks, habits, reflections, goals, values };
     // Distinct days the user has logged *anything* reflective — drives the
     // "warming up" states so day 1 never looks empty or broken.
     const trackedDays = new Set<string>([
@@ -54,5 +58,5 @@ export function useInsights() {
       gratitudeCounts: gratitudeCountByDate(morning),
       daysTracked: trackedDays.size,
     };
-  }, [morning, checkIns, tasks, habits, reflections, customAffirmationCount]);
+  }, [morning, checkIns, tasks, habits, reflections, goals, values, customAffirmationCount]);
 }

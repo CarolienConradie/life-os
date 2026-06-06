@@ -7,7 +7,8 @@ import { Text } from '@/components/Text';
 import { ProgressRing } from '@/components/ProgressRing';
 import { useTheme } from '@/hooks/useTheme';
 import { useGoalProgress } from '@/hooks/useGoalProgress';
-import { GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { useValuesStore } from '@/store/valuesStore';
+import { GOAL_TYPE_BY_ID, GOAL_HORIZON_LABEL } from '@/constants/goals';
 import { relativeDay } from '@/utils';
 import type { Goal } from '@/types';
 
@@ -17,6 +18,9 @@ export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: () => void }
   const progress = useGoalProgress(goal);
   const done = goal.status === 'completed';
   const milestonesDone = goal.milestones.filter((m) => m.completed).length;
+  const valueName = useValuesStore((s) =>
+    goal.valueId ? (s.values.find((v) => v.id === goal.valueId)?.name ?? undefined) : undefined
+  );
 
   return (
     <Card onPress={onPress} padding={16}>
@@ -38,14 +42,22 @@ export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: () => void }
           <View style={styles.meta}>
             <View style={[styles.typeDot, { backgroundColor: meta.color }]} />
             <Text variant="caption" color="textMuted">
-              {meta.label}
+              {meta.label} · {GOAL_HORIZON_LABEL[goal.horizon]}
             </Text>
             {goal.milestones.length > 0 && (
               <Text variant="caption" color="textFaint">
-                · {milestonesDone}/{goal.milestones.length} milestones
+                · {milestonesDone}/{goal.milestones.length}
               </Text>
             )}
           </View>
+          {valueName && (
+            <View style={styles.targetRow}>
+              <Ionicons name="compass-outline" size={12} color={theme.colors.accentDeep} />
+              <Text variant="caption" color="accentDeep" numberOfLines={1}>
+                {valueName}
+              </Text>
+            </View>
+          )}
           {goal.targetDate && !done && (
             <View style={styles.targetRow}>
               <Ionicons name="flag-outline" size={12} color={theme.colors.textMuted} />

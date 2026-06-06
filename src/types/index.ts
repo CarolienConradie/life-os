@@ -215,6 +215,9 @@ export type GoalType = 'fitness' | 'learning' | 'career' | 'growth' | 'mindset';
 
 export type GoalStatus = 'active' | 'completed' | 'archived';
 
+/** Time horizon — the nested cadence goals operate on. */
+export type GoalHorizon = 'vision' | 'year' | 'quarter' | 'month' | 'week';
+
 export interface Milestone {
   id: ID;
   title: string;
@@ -229,6 +232,9 @@ export interface Goal {
   title: string;
   description?: string;
   type: GoalType;
+  horizon: GoalHorizon;
+  /** The core value this goal serves (ladders the goal up to a value). */
+  valueId?: ID;
   targetDate?: ISODateString;
   milestones: Milestone[];
   /** Connected daily work. */

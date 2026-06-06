@@ -4,13 +4,15 @@ import { cache, StorageKeys } from '@/services/storage';
 import { goalsService } from '@/services/goalsService';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from './authStore';
-import type { Goal, GoalStatus, GoalType } from '@/types';
+import type { Goal, GoalHorizon, GoalStatus, GoalType } from '@/types';
 import { createId, splitPending } from '@/utils';
 
 export interface NewGoalInput {
   title: string;
   description?: string;
   type: GoalType;
+  horizon: GoalHorizon;
+  valueId?: string;
   targetDate?: string;
   milestones: { title: string }[];
 }
@@ -84,6 +86,8 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
       title: input.title.trim(),
       description: input.description?.trim() || undefined,
       type: input.type,
+      horizon: input.horizon,
+      valueId: input.valueId,
       targetDate: input.targetDate,
       milestones: input.milestones
         .filter((m) => m.title.trim())

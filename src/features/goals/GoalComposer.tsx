@@ -11,9 +11,10 @@ import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { useTheme } from '@/hooks/useTheme';
 import { useGoalsStore } from '@/store/goalsStore';
-import { GOAL_TYPES, targetDatePresets } from '@/constants/goals';
+import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
+import { GOAL_TYPES, GOAL_HORIZONS, targetDatePresets } from '@/constants/goals';
 import { zodResolver, goalSchema, createId } from '@/utils';
-import type { Goal, GoalType } from '@/types';
+import type { Goal, GoalHorizon, GoalType } from '@/types';
 
 interface GoalComposerProps {
   visible: boolean;
@@ -40,7 +41,11 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
   const editing = !!goal;
   const presets = targetDatePresets();
 
+  const values = useValuesStore(selectOrderedValues);
+
   const [type, setType] = useState<GoalType>('growth');
+  const [horizon, setHorizon] = useState<GoalHorizon>('quarter');
+  const [valueId, setValueId] = useState<string | undefined>(undefined);
   const [targetDate, setTargetDate] = useState<string | undefined>(undefined);
   const [milestones, setMilestones] = useState<MilestoneRow[]>([newRow(), newRow()]);
 
@@ -52,24 +57,30 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
   useEffect(() => {
     if (!visible) return;
     setType(goal?.type ?? 'growth');
+    setHorizon(goal?.horizon ?? 'quarter');
+    setValueId(goal?.valueId);
     setTargetDate(goal?.targetDate);
     setMilestones([newRow(), newRow()]);
     reset({ title: goal?.title ?? '', description: goal?.description ?? '' });
   }, [visible, goal, reset]);
 
-  async function onSubmit(values: FormValues) {
+  async function onSubmit(formValues: FormValues) {
     if (editing && goal) {
       await update(goal.id, {
-        title: values.title.trim(),
-        description: values.description.trim() || undefined,
+        title: formValues.title.trim(),
+        description: formValues.description.trim() || undefined,
         type,
+        horizon,
+        valueId,
         targetDate,
       });
     } else {
       await add({
-        title: values.title,
-        description: values.description || undefined,
+        title: formValues.title,
+        description: formValues.description || undefined,
         type,
+        horizon,
+        valueId,
         targetDate,
         milestones: milestones.filter((m) => m.title.trim()).map((m) => ({ title: m.title })),
       });
@@ -131,6 +142,35 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
                   ))}
                 </View>
               </Field>
+
+              <Field label="Time horizon">
+                <View style={styles.chips}>
+                  {GOAL_HORIZONS.map((h) => (
+                    <Chip
+                      key={h.id}
+                      label={h.label}
+                      selected={horizon === h.id}
+                      onPress={() => setHorizon(h.id)}
+                    />
+                  ))}
+                </View>
+              </Field>
+
+              {values.length > 0 && (
+                <Field label="Serves which value?">
+                  <View style={styles.chips}>
+                    <Chip label="None" selected={!valueId} onPress={() => setValueId(undefined)} />
+                    {values.map((v) => (
+                      <Chip
+                        key={v.id}
+                        label={v.name}
+                        selected={valueId === v.id}
+                        onPress={() => setValueId(v.id)}
+                      />
+                    ))}
+                  </View>
+                </Field>
+              )}
 
               <Field label="Target date">
                 <View style={styles.chips}>

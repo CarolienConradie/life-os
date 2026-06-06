@@ -1,4 +1,6 @@
 import type {
+  CoreValue,
+  Goal,
   Habit,
   ISODateString,
   MorningEntry,
@@ -14,6 +16,7 @@ import {
 } from '@/constants/mindset';
 import { addDays, shortWeekday, toISODate, todayISO } from './date';
 import { isPeriodComplete } from './streak';
+import { goalProgress } from './goals';
 
 /**
  * The mindset ↔ behaviour analytics engine. Everything here is pure: it takes
@@ -27,6 +30,8 @@ export interface AnalyticsInput {
   tasks: Task[];
   habits: Habit[];
   reflections: Reflection[];
+  goals?: Goal[];
+  values?: CoreValue[];
 }
 
 export interface DayData {
@@ -379,6 +384,34 @@ function taskCompletionRate(input: AnalyticsInput, days: number): number | null 
 }
 
 /**
+ * Values alignment — the headline "are your actions serving what you value"
+ * signal. Priority-weighted progress on goals laddered to your *top* values
+ * (top 3); a top value with no goal counts as 0 (the honest "you value this but
+ * aren't pursuing it" signal). Unavailable until at least one goal is laddered
+ * to a value, so it never punishes a brand-new user.
+ */
+function valuesAlignmentScore(input: AnalyticsInput): number | null {
+  const values = input.values ?? [];
+  const goals = (input.goals ?? []).filter((g) => g.status !== 'archived');
+  if (values.length === 0 || !goals.some((g) => g.valueId)) return null;
+
+  const top = values.slice(0, Math.min(3, values.length)); // priority-ordered
+  const k = top.length;
+  let weightedSum = 0;
+  let weightTotal = 0;
+  top.forEach((v, i) => {
+    const weight = k - i; // top value heaviest
+    const vGoals = goals.filter((g) => g.valueId === v.id);
+    const vProgress = vGoals.length
+      ? mean(vGoals.map((g) => goalProgress(g, input.tasks, input.habits).overall))
+      : 0;
+    weightedSum += weight * vProgress;
+    weightTotal += weight;
+  });
+  return weightTotal ? clamp01(weightedSum / weightTotal) : null;
+}
+
+/**
  * Composite "how aligned are your actions with your mindset" score (0–100).
  * Averages the available components only, so a missing stream lowers confidence
  * rather than silently scoring zero.
@@ -391,6 +424,7 @@ export function lifeAlignmentScore(input: AnalyticsInput, days = 14): LifeAlignm
   const intentionVals = nums(data.map((d) => d.intention));
 
   const raw: { key: string; label: string; value: number | null }[] = [
+    { key: 'values', label: 'Values alignment', value: valuesAlignmentScore(input) },
     { key: 'habits', label: 'Habit consistency', value: habitConsistency.length ? mean(habitConsistency) : null },
     { key: 'tasks', label: 'Task completion', value: taskCompletionRate(input, days) },
     { key: 'mood', label: 'Mood stability', value: moodVals.length >= 2 ? clamp01(1 - stdev(moodVals) / 3) : null },

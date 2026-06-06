@@ -97,6 +97,8 @@ export interface GoalRow {
   title: string;
   description: string | null;
   type: string;
+  horizon: string;
+  value_id: string | null;
   target_date: string | null;
   milestones: unknown; // jsonb
   linked_task_ids: string[];

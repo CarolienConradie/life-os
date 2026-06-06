@@ -17,7 +17,8 @@ import { useGoalProgress } from '@/hooks/useGoalProgress';
 import { useGoalsStore, selectGoalById } from '@/store/goalsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { useValuesStore } from '@/store/valuesStore';
+import { GOAL_TYPE_BY_ID, GOAL_HORIZON_LABEL } from '@/constants/goals';
 import { animateLayout, haptic, relativeDay } from '@/utils';
 import type { AppStackParamList } from '@/navigation/types';
 
@@ -39,6 +40,9 @@ export function GoalDetailScreen() {
 
   const tasks = useTasksStore((s) => s.tasks);
   const habits = useHabitsStore((s) => s.habits);
+  const valueName = useValuesStore((s) =>
+    goal?.valueId ? (s.values.find((v) => v.id === goal.valueId)?.name ?? undefined) : undefined
+  );
   const progress = useGoalProgress(goal ?? ({ milestones: [], linkedTaskIds: [], linkedHabitIds: [], status: 'active' } as never));
 
   const [editing, setEditing] = useState(false);
@@ -102,9 +106,17 @@ export function GoalDetailScreen() {
           {goal.title}
         </Text>
         <Text variant="caption" color="textMuted">
-          {meta.label}
+          {meta.label} · {GOAL_HORIZON_LABEL[goal.horizon]}
           {goal.targetDate ? ` · ${relativeDay(goal.targetDate)}` : ''}
         </Text>
+        {valueName && (
+          <View style={styles.valueRow}>
+            <Ionicons name="compass-outline" size={13} color={theme.colors.accentDeep} />
+            <Text variant="caption" color="accentDeep">
+              In service of {valueName}
+            </Text>
+          </View>
+        )}
         {goal.description ? (
           <Text variant="body" color="textSecondary" center style={styles.description}>
             {goal.description}
@@ -307,6 +319,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 },
   identity: { alignItems: 'center', gap: 6, marginTop: 8, marginBottom: 20 },
   icon: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  valueRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
   description: { maxWidth: 300, marginTop: 4 },
   progressCard: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   breakdown: { flex: 1, gap: 10 },

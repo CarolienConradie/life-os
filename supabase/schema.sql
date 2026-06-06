@@ -106,6 +106,10 @@ create table if not exists public.goals (
   description text,
   type text not null default 'growth'
     check (type in ('fitness','learning','career','growth','mindset')),
+  horizon text not null default 'quarter'
+    check (horizon in ('vision','year','quarter','month','week')),
+  -- the core value this goal serves (ladders the goal up to a value)
+  value_id uuid references public.core_values (id) on delete set null,
   target_date date,
   -- milestones: jsonb array of { id, title, completed, completedAt?, targetDate? }
   milestones jsonb not null default '[]',
