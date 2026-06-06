@@ -156,6 +156,7 @@ export function mapGoal(row: GoalRow): Goal {
     type: (row.type ?? 'growth') as GoalType,
     horizon: (row.horizon ?? 'quarter') as GoalHorizon,
     valueId: row.value_id ?? undefined,
+    parentGoalId: row.parent_goal_id ?? undefined,
     targetDate: row.target_date ?? undefined,
     milestones: (Array.isArray(row.milestones) ? row.milestones : []) as Milestone[],
     linkedTaskIds: row.linked_task_ids ?? [],

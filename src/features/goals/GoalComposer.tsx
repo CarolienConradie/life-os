@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { IconButton } from '@/components/IconButton';
 import { useTheme } from '@/hooks/useTheme';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
-import { GOAL_TYPES, GOAL_HORIZONS, targetDatePresets } from '@/constants/goals';
+import { GOAL_TYPES, GOAL_HORIZONS, horizonRank, targetDatePresets } from '@/constants/goals';
 import { zodResolver, goalSchema, createId } from '@/utils';
 import type { Goal, GoalHorizon, GoalType } from '@/types';
 
@@ -42,11 +42,28 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
   const presets = targetDatePresets();
 
   const values = useValuesStore(selectOrderedValues);
+  const goals = useGoalsStore((s) => s.goals);
 
   const [type, setType] = useState<GoalType>('growth');
   const [horizon, setHorizon] = useState<GoalHorizon>('quarter');
   const [valueId, setValueId] = useState<string | undefined>(undefined);
+  const [parentGoalId, setParentGoalId] = useState<string | undefined>(undefined);
   const [targetDate, setTargetDate] = useState<string | undefined>(undefined);
+
+  // Eligible parents = goals at a strictly higher horizon (week rolls up to
+  // month/quarter/…). The horizon rule alone makes rollup cycles impossible.
+  const parentCandidates = useMemo(
+    () =>
+      goals.filter(
+        (g) => g.id !== goal?.id && g.status !== 'archived' && horizonRank(g.horizon) < horizonRank(horizon)
+      ),
+    [goals, goal?.id, horizon]
+  );
+
+  // If the horizon changes so the chosen parent is no longer higher, drop it.
+  useEffect(() => {
+    setParentGoalId((cur) => (cur && !parentCandidates.some((g) => g.id === cur) ? undefined : cur));
+  }, [parentCandidates]);
   const [milestones, setMilestones] = useState<MilestoneRow[]>([newRow(), newRow()]);
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
@@ -59,6 +76,7 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
     setType(goal?.type ?? 'growth');
     setHorizon(goal?.horizon ?? 'quarter');
     setValueId(goal?.valueId);
+    setParentGoalId(goal?.parentGoalId);
     setTargetDate(goal?.targetDate);
     setMilestones([newRow(), newRow()]);
     reset({ title: goal?.title ?? '', description: goal?.description ?? '' });
@@ -72,6 +90,7 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
         type,
         horizon,
         valueId,
+        parentGoalId,
         targetDate,
       });
     } else {
@@ -81,6 +100,7 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
         type,
         horizon,
         valueId,
+        parentGoalId,
         targetDate,
         milestones: milestones.filter((m) => m.title.trim()).map((m) => ({ title: m.title })),
       });
@@ -155,6 +175,22 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
                   ))}
                 </View>
               </Field>
+
+              {parentCandidates.length > 0 && (
+                <Field label="Rolls up to">
+                  <View style={styles.chips}>
+                    <Chip label="Nothing" selected={!parentGoalId} onPress={() => setParentGoalId(undefined)} />
+                    {parentCandidates.map((g) => (
+                      <Chip
+                        key={g.id}
+                        label={g.title}
+                        selected={parentGoalId === g.id}
+                        onPress={() => setParentGoalId(g.id)}
+                      />
+                    ))}
+                  </View>
+                </Field>
+              )}
 
               {values.length > 0 && (
                 <Field label="Serves which value?">

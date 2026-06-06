@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Screen } from '@/components/Screen';
@@ -13,7 +14,7 @@ import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
 import { GoalComposer, LinkPickerSheet } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
-import { useGoalProgress } from '@/hooks/useGoalProgress';
+import { useGoalRollup } from '@/hooks/useGoalProgress';
 import { useGoalsStore, selectGoalById } from '@/store/goalsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -27,9 +28,12 @@ const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`
 
 export function GoalDetailScreen() {
   const theme = useTheme();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute<DetailRoute>();
   const goal = useGoalsStore(selectGoalById(route.params.goalId));
+  const parent = useGoalsStore((s) =>
+    goal?.parentGoalId ? (s.goals.find((g) => g.id === goal.parentGoalId) ?? null) : null
+  );
   const addMilestone = useGoalsStore((s) => s.addMilestone);
   const toggleMilestone = useGoalsStore((s) => s.toggleMilestone);
   const removeMilestone = useGoalsStore((s) => s.removeMilestone);
@@ -43,7 +47,8 @@ export function GoalDetailScreen() {
   const valueName = useValuesStore((s) =>
     goal?.valueId ? (s.values.find((v) => v.id === goal.valueId)?.name ?? undefined) : undefined
   );
-  const progress = useGoalProgress(goal ?? ({ milestones: [], linkedTaskIds: [], linkedHabitIds: [], status: 'active' } as never));
+  const rollup = useGoalRollup(goal ?? ({ id: '', milestones: [], linkedTaskIds: [], linkedHabitIds: [], status: 'active' } as never));
+  const progress = rollup.direct;
 
   const [editing, setEditing] = useState(false);
   const [linkSheet, setLinkSheet] = useState<'task' | 'habit' | null>(null);
@@ -67,6 +72,9 @@ export function GoalDetailScreen() {
   const done = goal.status === 'completed';
   const linkedTasks = tasks.filter((t) => goal.linkedTaskIds.includes(t.id));
   const linkedHabits = habits.filter((h) => goal.linkedHabitIds.includes(h.id));
+  const childMean = rollup.childCount
+    ? rollup.children.reduce((s, c) => s + c.overall, 0) / rollup.childCount
+    : null;
 
   function submitMilestone() {
     const text = newMilestone.trim();
@@ -117,6 +125,18 @@ export function GoalDetailScreen() {
             </Text>
           </View>
         )}
+        {parent && (
+          <Pressable
+            style={styles.valueRow}
+            onPress={() => navigation.push('GoalDetail', { goalId: parent.id })}
+            hitSlop={6}
+          >
+            <Ionicons name="arrow-up-outline" size={13} color={theme.colors.textMuted} />
+            <Text variant="caption" color="textMuted">
+              Part of {parent.title}
+            </Text>
+          </Pressable>
+        )}
         {goal.description ? (
           <Text variant="body" color="textSecondary" center style={styles.description}>
             {goal.description}
@@ -127,19 +147,49 @@ export function GoalDetailScreen() {
       {/* Progress */}
       <Card padding={20} style={styles.progressCard}>
         <ProgressRing
-          progress={progress.overall}
+          progress={rollup.overall}
           size={104}
           strokeWidth={9}
           color={done ? theme.colors.success : accent}
-          label={`${Math.round(progress.overall * 100)}%`}
+          label={`${Math.round(rollup.overall * 100)}%`}
           caption={done ? 'complete' : 'progress'}
         />
         <View style={styles.breakdown}>
           <BreakdownRow label="Milestones" value={pct(progress.milestones)} />
           <BreakdownRow label="Linked tasks" value={pct(progress.tasks)} />
           <BreakdownRow label="Linked habits" value={pct(progress.habits)} />
+          {rollup.childCount > 0 && <BreakdownRow label="From sub-goals" value={pct(childMean)} />}
         </View>
       </Card>
+
+      {/* Feeding goals — the sub-goals that roll up into this one */}
+      {rollup.childCount > 0 && (
+        <>
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+            Feeding goals
+          </Text>
+          <Card padding={8} style={styles.block}>
+            {rollup.children.map(({ goal: child, overall }) => (
+              <Pressable
+                key={child.id}
+                style={styles.feedRow}
+                onPress={() => navigation.push('GoalDetail', { goalId: child.id })}
+              >
+                <View style={[styles.feedDot, { backgroundColor: GOAL_TYPE_BY_ID[child.type].color }]} />
+                <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
+                  {child.title}
+                </Text>
+                <Text variant="caption" color="textFaint">
+                  {GOAL_HORIZON_LABEL[child.horizon]}
+                </Text>
+                <Text variant="bodyStrong" style={styles.feedPct}>
+                  {Math.round(overall * 100)}%
+                </Text>
+              </Pressable>
+            ))}
+          </Card>
+        </>
+      )}
 
       {/* Milestones */}
       <Text variant="label" color="textMuted" style={styles.sectionLabel}>
@@ -340,6 +390,9 @@ const styles = StyleSheet.create({
   msTitle: { flex: 1 },
   addMsRow: { flexDirection: 'row', paddingHorizontal: 4, paddingTop: 4 },
   linkedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 8 },
+  feedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 8 },
+  feedDot: { width: 8, height: 8, borderRadius: 4 },
+  feedPct: { width: 44, textAlign: 'right' },
   actions: { marginTop: 28, gap: 10 },
   actionRow: { flexDirection: 'row', gap: 10 },
 });

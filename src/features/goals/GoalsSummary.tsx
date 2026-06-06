@@ -7,7 +7,7 @@ import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/hooks/useTheme';
-import { useGoalProgress } from '@/hooks/useGoalProgress';
+import { useGoalRollup } from '@/hooks/useGoalProgress';
 import { useGoalsStore, selectActiveGoals } from '@/store/goalsStore';
 import { GOAL_TYPE_BY_ID } from '@/constants/goals';
 import type { Goal } from '@/types';
@@ -44,7 +44,7 @@ export function GoalsSummary({ onOpenGoal, onAdd }: GoalsSummaryProps) {
 function GoalRow({ goal, first, onPress }: { goal: Goal; first: boolean; onPress: () => void }) {
   const theme = useTheme();
   const meta = GOAL_TYPE_BY_ID[goal.type];
-  const progress = useGoalProgress(goal);
+  const progress = useGoalRollup(goal);
 
   return (
     <Pressable

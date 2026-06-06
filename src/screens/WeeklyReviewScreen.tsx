@@ -20,7 +20,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { addDays, formatDate, goalProgress, reviewCadence, shortWeekday, todayISO } from '@/utils';
+import { addDays, formatDate, reviewCadence, rolledUpProgress, shortWeekday, todayISO } from '@/utils';
 import { GOAL_HORIZON_LABEL } from '@/constants/goals';
 import type { AppStackParamList } from '@/navigation/types';
 
@@ -45,7 +45,7 @@ export function WeeklyReviewScreen() {
   // Active goals, most-progressed first — the bigger picture, scored live.
   const activeGoals = goals
     .filter((g) => g.status === 'active')
-    .map((g) => ({ goal: g, progress: goalProgress(g, tasks, habits).overall }))
+    .map((g) => ({ goal: g, progress: rolledUpProgress(g, goals, tasks, habits) }))
     .sort((a, b) => b.progress - a.progress)
     .slice(0, 5);
 

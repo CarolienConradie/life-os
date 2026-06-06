@@ -37,6 +37,14 @@ export const GOAL_HORIZON_LABEL: Record<GoalHorizon, string> = {
   week: 'This week',
 };
 
+/** Horizons ranked longest → shortest; index 0 is the highest/longest horizon. */
+export const GOAL_HORIZON_ORDER: GoalHorizon[] = ['vision', 'year', 'quarter', 'month', 'week'];
+
+/** Lower rank = higher/longer horizon. A valid rollup parent ranks below its child. */
+export function horizonRank(h: GoalHorizon): number {
+  return GOAL_HORIZON_ORDER.indexOf(h);
+}
+
 export const GOAL_TYPE_BY_ID: Record<GoalType, GoalTypeMeta> = GOAL_TYPES.reduce(
   (acc, t) => {
     acc[t.id] = t;

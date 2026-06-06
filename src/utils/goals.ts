@@ -50,3 +50,39 @@ export function goalProgress(goal: Goal, tasks: Task[], habits: Habit[]): GoalPr
 export function nextMilestone(goal: Goal): Goal['milestones'][number] | null {
   return goal.milestones.find((m) => !m.completed) ?? null;
 }
+
+/** Direct, non-archived children — the goals that roll up into `goalId`. */
+export function goalChildren(goalId: string, allGoals: Goal[]): Goal[] {
+  return allGoals.filter((g) => g.parentGoalId === goalId && g.status !== 'archived');
+}
+
+/**
+ * A goal's progress *including* the goals that ladder up into it. Children are
+ * treated as one more progress signal alongside the goal's own milestones and
+ * linked work (the same "mean of whichever signals exist" rule as goalProgress),
+ * so a quarter goal reflects the month / week goals feeding it — and a goal with
+ * no signals of its own simply mirrors its children. Pure, recursive and
+ * cycle-safe via a `seen` guard (strict horizon ordering already rules cycles
+ * out, but the guard keeps it honest). A completed goal always reads 100%.
+ */
+export function rolledUpProgress(
+  goal: Goal,
+  allGoals: Goal[],
+  tasks: Task[],
+  habits: Habit[],
+  seen: Set<string> = new Set()
+): number {
+  if (goal.status === 'completed') return 1;
+  if (seen.has(goal.id)) return 0; // never recurse into a cycle
+  seen.add(goal.id);
+
+  const direct = goalProgress(goal, tasks, habits);
+  const children = goalChildren(goal.id, allGoals);
+
+  const signals: number[] = [];
+  if (direct.hasSignals) signals.push(direct.overall);
+  if (children.length) {
+    signals.push(mean(children.map((c) => rolledUpProgress(c, allGoals, tasks, habits, seen))));
+  }
+  return signals.length ? mean(signals) : 0;
+}

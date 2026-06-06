@@ -13,6 +13,7 @@ export interface NewGoalInput {
   type: GoalType;
   horizon: GoalHorizon;
   valueId?: string;
+  parentGoalId?: string;
   targetDate?: string;
   milestones: { title: string }[];
 }
@@ -88,6 +89,7 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
       type: input.type,
       horizon: input.horizon,
       valueId: input.valueId,
+      parentGoalId: input.parentGoalId,
       targetDate: input.targetDate,
       milestones: input.milestones
         .filter((m) => m.title.trim())
@@ -184,7 +186,11 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
   },
 
   async remove(id) {
-    const next = get().goals.filter((g) => g.id !== id);
+    // Mirror the DB's ON DELETE SET NULL: orphan any children locally so they
+    // don't keep pointing at a goal that no longer exists.
+    const next = get()
+      .goals.filter((g) => g.id !== id)
+      .map((g) => (g.parentGoalId === id ? { ...g, parentGoalId: undefined } : g));
     set({ goals: next });
     persist(next);
     if (isSupabaseConfigured && userId()) {

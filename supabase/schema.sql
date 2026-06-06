@@ -110,6 +110,8 @@ create table if not exists public.goals (
     check (horizon in ('vision','year','quarter','month','week')),
   -- the core value this goal serves (ladders the goal up to a value)
   value_id uuid references public.core_values (id) on delete set null,
+  -- the higher-horizon goal this one rolls up into (self-reference)
+  parent_goal_id uuid references public.goals (id) on delete set null,
   target_date date,
   -- milestones: jsonb array of { id, title, completed, completedAt?, targetDate? }
   milestones jsonb not null default '[]',
@@ -121,6 +123,7 @@ create table if not exists public.goals (
   updated_at timestamptz not null default now()
 );
 create index if not exists goals_user_idx on public.goals (user_id);
+create index if not exists goals_parent_idx on public.goals (parent_goal_id);
 
 -- ── wellness check-ins ──────────────────────────────────────────────────────
 create table if not exists public.wellness_checkins (

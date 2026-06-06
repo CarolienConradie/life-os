@@ -6,7 +6,7 @@ import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
 import { ProgressRing } from '@/components/ProgressRing';
 import { useTheme } from '@/hooks/useTheme';
-import { useGoalProgress } from '@/hooks/useGoalProgress';
+import { useGoalRollup } from '@/hooks/useGoalProgress';
 import { useValuesStore } from '@/store/valuesStore';
 import { GOAL_TYPE_BY_ID, GOAL_HORIZON_LABEL } from '@/constants/goals';
 import { relativeDay } from '@/utils';
@@ -15,7 +15,7 @@ import type { Goal } from '@/types';
 export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: () => void }) {
   const theme = useTheme();
   const meta = GOAL_TYPE_BY_ID[goal.type];
-  const progress = useGoalProgress(goal);
+  const progress = useGoalRollup(goal);
   const done = goal.status === 'completed';
   const milestonesDone = goal.milestones.filter((m) => m.completed).length;
   const valueName = useValuesStore((s) =>
@@ -47,6 +47,11 @@ export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: () => void }
             {goal.milestones.length > 0 && (
               <Text variant="caption" color="textFaint">
                 · {milestonesDone}/{goal.milestones.length}
+              </Text>
+            )}
+            {progress.childCount > 0 && (
+              <Text variant="caption" color="textFaint">
+                · {progress.childCount} feeding
               </Text>
             )}
           </View>

@@ -235,6 +235,8 @@ export interface Goal {
   horizon: GoalHorizon;
   /** The core value this goal serves (ladders the goal up to a value). */
   valueId?: ID;
+  /** Higher-horizon goal this one rolls up into (week → month → quarter → year → vision). */
+  parentGoalId?: ID;
   targetDate?: ISODateString;
   milestones: Milestone[];
   /** Connected daily work. */
