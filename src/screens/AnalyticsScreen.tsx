@@ -62,6 +62,22 @@ export function AnalyticsScreen() {
         <LifeAlignmentCard alignment={alignment} />
       </View>
 
+      {/* Alignment map — the values↔goals↔habits↔tasks links graph */}
+      <Card onPress={() => navigation.navigate('AlignmentMap')} padding={16} style={styles.block}>
+        <View style={styles.mapRow}>
+          <View style={[styles.mapIcon, { backgroundColor: theme.colors.accentSoft }]}>
+            <Ionicons name="git-network-outline" size={18} color={theme.colors.accentDeep} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">Alignment map</Text>
+            <Text variant="caption" color="textMuted">
+              See how your values, goals & habits connect
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+        </View>
+      </Card>
+
       {daysTracked < 3 && (
         <View style={styles.block}>
           <WarmingUp
@@ -359,6 +375,8 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   block: { marginBottom: 12 },
+  mapRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  mapIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   sectionLabel: { marginTop: 18, marginBottom: 10, marginLeft: 4 },
   streams: { gap: 10 },
   streamCard: { gap: 12 },

@@ -6,6 +6,7 @@ export * from './animation';
 export * from './insights';
 export * from './goals';
 export * from './review';
+export * from './alignmentMap';
 export * from './sync';
 export * from './validation';
 export * from './resolver';

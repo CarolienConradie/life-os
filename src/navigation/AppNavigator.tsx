@@ -6,6 +6,7 @@ import { ProfileScreen } from '@/screens/ProfileScreen';
 import { ValuesScreen } from '@/screens/ValuesScreen';
 import { GoalsScreen } from '@/screens/GoalsScreen';
 import { GoalDetailScreen } from '@/screens/GoalDetailScreen';
+import { AlignmentMapScreen } from '@/screens/AlignmentMapScreen';
 import { HabitDetailScreen } from '@/screens/HabitDetailScreen';
 import { RoutineBuilderScreen } from '@/screens/RoutineBuilderScreen';
 import { RoutinePlayerScreen } from '@/screens/RoutinePlayerScreen';
@@ -39,6 +40,7 @@ export function AppNavigator() {
       <Stack.Screen name="Values" component={ValuesScreen} />
       <Stack.Screen name="Goals" component={GoalsScreen} />
       <Stack.Screen name="GoalDetail" component={GoalDetailScreen} />
+      <Stack.Screen name="AlignmentMap" component={AlignmentMapScreen} />
       <Stack.Screen name="HabitDetail" component={HabitDetailScreen} />
       <Stack.Screen name="RoutinePlayer" component={RoutinePlayerScreen} />
       <Stack.Screen name="WeeklyReview" component={WeeklyReviewScreen} />
