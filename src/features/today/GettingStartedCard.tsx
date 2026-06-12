@@ -35,7 +35,11 @@ interface Step {
 export function GettingStartedCard({ onNavigate }: { onNavigate: (t: SetupTarget) => void }) {
   const theme = useTheme();
 
-  const ready = useTasksStore((s) => s.loaded) && useValuesStore((s) => s.loaded);
+  // Call both store hooks unconditionally — combining with && inline would
+  // short-circuit the second hook and break the Rules of Hooks.
+  const tasksLoaded = useTasksStore((s) => s.loaded);
+  const valuesLoaded = useValuesStore((s) => s.loaded);
+  const ready = tasksLoaded && valuesLoaded;
   const dismissed = useSettingsStore((s) => s.gettingStartedDismissed);
   const setSetting = useSettingsStore((s) => s.set);
 
