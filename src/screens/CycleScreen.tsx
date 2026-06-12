@@ -1,0 +1,235 @@
+import React, { useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { Card } from '@/components/Card';
+import { Button } from '@/components/Button';
+import { Divider } from '@/components/Divider';
+import { IconButton } from '@/components/IconButton';
+import { ProgressRing } from '@/components/ProgressRing';
+import { PeriodComposer } from '@/features';
+import { useTheme } from '@/hooks/useTheme';
+import { useCycle } from '@/hooks/useCycle';
+import { useCycleStore, selectSortedPeriods } from '@/store/cycleStore';
+import { PHASE_BY_ID, FLOW_OPTIONS, CYCLE_CAVEAT } from '@/constants/cycle';
+import { formatDate, relativeDay, todayISO } from '@/utils';
+import type { PeriodEntry } from '@/types';
+
+const flowLabel = (id?: string) => FLOW_OPTIONS.find((f) => f.id === id)?.label;
+
+export function CycleScreen() {
+  const theme = useTheme();
+  const navigation = useNavigation();
+  const status = useCycle();
+  const periods = useCycleStore(selectSortedPeriods);
+  const addPeriod = useCycleStore((s) => s.add);
+  const updatePeriod = useCycleStore((s) => s.update);
+  const removePeriod = useCycleStore((s) => s.remove);
+
+  const [composer, setComposer] = useState<{ open: boolean; entry: PeriodEntry | null }>({ open: false, entry: null });
+
+  const meta = status.phase ? PHASE_BY_ID[status.phase] : null;
+  const ringProgress = status.cycleDay ? Math.min(1, status.cycleDay / status.avgCycleLength) : 0;
+
+  function markEndedToday() {
+    const last = periods[0];
+    if (last) updatePeriod(last.id, { endDate: todayISO() });
+  }
+
+  function confirmDelete(entry: PeriodEntry) {
+    Alert.alert('Delete period', 'Remove this logged period?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => removePeriod(entry.id) },
+    ]);
+  }
+
+  return (
+    <Screen scroll>
+      <View style={styles.header}>
+        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        <View style={styles.headerTitles}>
+          <Text variant="title">Cycle</Text>
+        </View>
+        <View style={{ width: 40 }} />
+      </View>
+
+      {/* Current status */}
+      <Card padding={20} style={styles.statusCard}>
+        {status.hasData && meta ? (
+          <>
+            <View style={styles.statusTop}>
+              <ProgressRing
+                progress={ringProgress}
+                size={92}
+                strokeWidth={8}
+                color={meta.color}
+                label={`${status.cycleDay}`}
+                caption="day"
+              />
+              <View style={styles.statusText}>
+                <Text variant="label" color="textMuted">
+                  {status.isOnPeriod ? 'On your period' : 'Current phase'}
+                </Text>
+                <Text variant="heading">{meta.label}</Text>
+                <Text variant="caption" color="textMuted">
+                  {meta.note}
+                </Text>
+              </View>
+            </View>
+            {status.graceLevel !== 'none' && (
+              <View style={[styles.graceLine, { backgroundColor: theme.colors.accentSoft }]}>
+                <Ionicons name="heart-outline" size={14} color={theme.colors.accentDeep} />
+                <Text variant="caption" color="accentDeep" style={{ flex: 1 }}>
+                  {status.graceLevel === 'extra'
+                    ? 'Extra grace today — rest counts as progress.'
+                    : 'A gentler few days — lower the bar where you can.'}
+                </Text>
+              </View>
+            )}
+          </>
+        ) : (
+          <View style={styles.empty}>
+            <View style={[styles.emptyIcon, { backgroundColor: theme.colors.accentSoft }]}>
+              <Ionicons name="ellipse-outline" size={22} color={theme.colors.accentDeep} />
+            </View>
+            <Text variant="subheading" center>
+              Track your cycle
+            </Text>
+            <Text variant="caption" color="textMuted" center style={{ maxWidth: 280 }}>
+              Log your period and the app will learn your rhythm — showing your phase, predicting ahead, and
+              easing up when you need grace.
+            </Text>
+          </View>
+        )}
+      </Card>
+
+      {/* Log actions */}
+      <View style={styles.actions}>
+        <Button label="Log a period" icon="add" onPress={() => setComposer({ open: true, entry: null })} />
+        {status.isOngoing && (
+          <Button label="Mark period ended today" variant="secondary" size="md" icon="checkmark" onPress={markEndedToday} />
+        )}
+      </View>
+
+      {status.hasData && (
+        <>
+          {/* Predictions */}
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+            What's ahead
+          </Text>
+          <Card padding={18} style={styles.block}>
+            <PredRow icon="calendar-outline" label="Next period" value={status.nextStart ? `${formatDate(status.nextStart)} · ${relativeDay(status.nextStart)}` : '—'} />
+            <Divider spacing={12} />
+            <PredRow icon="ellipse-outline" label="Ovulation (est.)" value={status.ovulation ? formatDate(status.ovulation) : '—'} />
+            <Divider spacing={12} />
+            <PredRow
+              icon="flower-outline"
+              label="Fertile window (est.)"
+              value={status.fertileWindow ? `${formatDate(status.fertileWindow.start)} – ${formatDate(status.fertileWindow.end)}` : '—'}
+            />
+            <View style={styles.caveat}>
+              <Ionicons name="information-circle-outline" size={13} color={theme.colors.textFaint} />
+              <Text variant="caption" color="textFaint" style={{ flex: 1 }}>
+                {CYCLE_CAVEAT}
+                {!status.confident ? ' Predictions sharpen as you log more cycles.' : ''}
+              </Text>
+            </View>
+          </Card>
+
+          {/* Averages */}
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+            Your averages
+          </Text>
+          <Card padding={18} style={styles.block}>
+            <View style={styles.avgRow}>
+              <Avg value={`${status.avgCycleLength}`} unit="days" label="Cycle" />
+              <Avg value={`${status.avgPeriodLength}`} unit="days" label="Period" />
+              <Avg value={`${status.cyclesLogged}`} unit={status.cyclesLogged === 1 ? 'cycle' : 'cycles'} label="Logged" />
+            </View>
+          </Card>
+
+          {/* History */}
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+            History
+          </Text>
+          <Card padding={8} style={styles.block}>
+            {periods.map((p, i) => (
+              <View key={p.id}>
+                {i > 0 && <Divider />}
+                <Pressable style={styles.histRow} onPress={() => setComposer({ open: true, entry: p })}>
+                  <View style={[styles.histDot, { backgroundColor: theme.colors.accent }]} />
+                  <View style={{ flex: 1 }}>
+                    <Text variant="body">
+                      {formatDate(p.startDate)}
+                      {p.endDate ? ` – ${formatDate(p.endDate)}` : ' – ongoing'}
+                    </Text>
+                    {flowLabel(p.flow) && (
+                      <Text variant="caption" color="textMuted">
+                        {flowLabel(p.flow)} flow
+                      </Text>
+                    )}
+                  </View>
+                  <IconButton icon="trash-outline" size={16} color={theme.colors.textFaint} onPress={() => confirmDelete(p)} />
+                </Pressable>
+              </View>
+            ))}
+          </Card>
+        </>
+      )}
+
+      <PeriodComposer visible={composer.open} entry={composer.entry} onClose={() => setComposer({ open: false, entry: null })} />
+    </Screen>
+  );
+}
+
+function PredRow({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.predRow}>
+      <Ionicons name={icon} size={16} color={theme.colors.textMuted} />
+      <Text variant="body" color="textSecondary" style={{ flex: 1 }}>
+        {label}
+      </Text>
+      <Text variant="bodyStrong">{value}</Text>
+    </View>
+  );
+}
+
+function Avg({ value, unit, label }: { value: string; unit: string; label: string }) {
+  return (
+    <View style={styles.avg}>
+      <Text variant="display" style={{ fontSize: 26 }}>
+        {value}
+      </Text>
+      <Text variant="caption" color="textMuted">
+        {unit}
+      </Text>
+      <Text variant="caption" color="textFaint">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 8 },
+  headerTitles: { flex: 1, alignItems: 'center' },
+  statusCard: { marginBottom: 14 },
+  statusTop: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  statusText: { flex: 1, gap: 3 },
+  graceLine: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, marginTop: 16 },
+  empty: { alignItems: 'center', gap: 8, paddingVertical: 8 },
+  emptyIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  actions: { gap: 10 },
+  sectionLabel: { marginTop: 24, marginBottom: 10, marginLeft: 4 },
+  block: { marginBottom: 4 },
+  predRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  caveat: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 16 },
+  avgRow: { flexDirection: 'row' },
+  avg: { flex: 1, alignItems: 'center', gap: 2 },
+  histRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 8 },
+  histDot: { width: 8, height: 8, borderRadius: 4 },
+});

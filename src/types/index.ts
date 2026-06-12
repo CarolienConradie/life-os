@@ -249,6 +249,27 @@ export interface Goal {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Cycle / period tracking
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type FlowIntensity = 'light' | 'medium' | 'heavy';
+export type CyclePhase = 'menstrual' | 'follicular' | 'ovulatory' | 'luteal';
+
+export interface PeriodEntry {
+  id: ID;
+  userId: ID;
+  /** First day of the period. */
+  startDate: ISODateString;
+  /** Last day; null/undefined while the period is still ongoing. */
+  endDate?: ISODateString | null;
+  flow?: FlowIntensity;
+  symptoms: string[];
+  notes?: string;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Derived / view models
 // ─────────────────────────────────────────────────────────────────────────────
 

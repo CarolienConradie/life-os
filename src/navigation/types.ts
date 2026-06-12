@@ -30,6 +30,7 @@ export type AppStackParamList = {
   Goals: undefined;
   GoalDetail: { goalId: string };
   AlignmentMap: undefined;
+  Cycle: undefined;
   HabitDetail: { habitId: string };
   RoutineBuilder: { routineId?: string } | undefined;
   RoutinePlayer: { routineId: string };

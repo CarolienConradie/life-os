@@ -1,0 +1,145 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Text } from '@/components/Text';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
+import { IconButton } from '@/components/IconButton';
+import { useTheme } from '@/hooks/useTheme';
+import { useCycleStore } from '@/store/cycleStore';
+import { FLOW_OPTIONS } from '@/constants/cycle';
+import { addDays, formatDate, todayISO } from '@/utils';
+import type { FlowIntensity, PeriodEntry } from '@/types';
+
+interface PeriodComposerProps {
+  visible: boolean;
+  onClose: () => void;
+  /** When provided, edits this entry instead of creating one. */
+  entry?: PeriodEntry | null;
+}
+
+/** Relative-day chips (Today … 6 days ago) — no date-picker dependency. */
+function relativeDayOptions(): { label: string; value: string }[] {
+  const today = todayISO();
+  return Array.from({ length: 7 }, (_, i) => ({
+    label: i === 0 ? 'Today' : i === 1 ? 'Yesterday' : formatDate(addDays(today, -i)),
+    value: addDays(today, -i),
+  }));
+}
+
+export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps) {
+  const theme = useTheme();
+  const add = useCycleStore((s) => s.add);
+  const update = useCycleStore((s) => s.update);
+  const editing = !!entry;
+  const dayOptions = useMemo(relativeDayOptions, []);
+
+  const [startDate, setStartDate] = useState<string>(todayISO());
+  const [endDate, setEndDate] = useState<string | undefined>(undefined);
+  const [flow, setFlow] = useState<FlowIntensity | undefined>(undefined);
+  const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (!visible) return;
+    setStartDate(entry?.startDate ?? todayISO());
+    setEndDate(entry?.endDate ?? undefined);
+    setFlow(entry?.flow);
+    setNotes(entry?.notes ?? '');
+  }, [visible, entry]);
+
+  async function onSubmit() {
+    // Keep end on/after start.
+    const cleanEnd = endDate && endDate >= startDate ? endDate : undefined;
+    if (editing && entry) {
+      await update(entry.id, { startDate, endDate: cleanEnd ?? null, flow: flow ?? undefined, notes: notes.trim() || undefined });
+    } else {
+      await add({ startDate, endDate: cleanEnd, flow, notes: notes.trim() || undefined });
+    }
+    onClose();
+  }
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} />
+      <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
+        <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
+          <View style={styles.handle} />
+          <View style={styles.header}>
+            <Text variant="heading">{editing ? 'Edit period' : 'Log period'}</Text>
+            <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <View style={styles.form}>
+              <Field label="Started">
+                <View style={styles.chips}>
+                  {dayOptions.map((o) => (
+                    <Chip key={o.value} label={o.label} selected={startDate === o.value} onPress={() => setStartDate(o.value)} />
+                  ))}
+                </View>
+              </Field>
+
+              <Field label="Ended">
+                <View style={styles.chips}>
+                  <Chip label="Ongoing" selected={!endDate} onPress={() => setEndDate(undefined)} />
+                  {dayOptions
+                    .filter((o) => o.value >= startDate)
+                    .map((o) => (
+                      <Chip key={o.value} label={o.label} selected={endDate === o.value} onPress={() => setEndDate(o.value)} />
+                    ))}
+                </View>
+              </Field>
+
+              <Field label="Flow (optional)">
+                <View style={styles.chips}>
+                  <Chip label="—" selected={!flow} onPress={() => setFlow(undefined)} />
+                  {FLOW_OPTIONS.map((f) => (
+                    <Chip key={f.id} label={f.label} selected={flow === f.id} onPress={() => setFlow(f.id)} />
+                  ))}
+                </View>
+              </Field>
+
+              <Field label="Notes (optional)">
+                <Input placeholder="Anything you want to remember" value={notes} onChangeText={setNotes} multiline />
+              </Field>
+
+              <Button label={editing ? 'Save' : 'Log period'} onPress={onSubmit} style={styles.submit} />
+            </View>
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View>
+      <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
+  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
+  sheet: {
+    maxHeight: '90%',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 16,
+  },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#0000001A', marginBottom: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  form: { gap: 18, paddingBottom: 12 },
+  fieldLabel: { marginBottom: 8, marginLeft: 2 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  submit: { marginTop: 8 },
+});

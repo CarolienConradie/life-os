@@ -170,6 +170,22 @@ create table if not exists public.reflections (
 );
 create index if not exists reflections_user_idx on public.reflections (user_id);
 
+-- ── cycle / period tracking ─────────────────────────────────────────────────
+-- One row per logged period; phase + predictions are derived on the client.
+create table if not exists public.period_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  start_date date not null,
+  end_date date,
+  flow text check (flow in ('light','medium','heavy')),
+  symptoms text[] not null default '{}',
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists period_entries_user_idx on public.period_entries (user_id);
+create index if not exists period_entries_user_start_idx on public.period_entries (user_id, start_date);
+
 -- ── updated_at trigger ──────────────────────────────────────────────────────
 create or replace function public.touch_updated_at()
 returns trigger language plpgsql as $$
@@ -181,7 +197,7 @@ end; $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles','core_values','tasks','habits','routines','goals'] loop
+  foreach t in array array['profiles','core_values','tasks','habits','routines','goals','period_entries'] loop
     execute format(
       'drop trigger if exists set_updated_at on public.%I;
        create trigger set_updated_at before update on public.%I
@@ -199,6 +215,7 @@ alter table public.goals enable row level security;
 alter table public.wellness_checkins enable row level security;
 alter table public.morning_entries enable row level security;
 alter table public.reflections enable row level security;
+alter table public.period_entries enable row level security;
 
 -- profiles: a user owns the row whose id equals their auth id
 drop policy if exists "profiles_self" on public.profiles;
@@ -209,7 +226,7 @@ create policy "profiles_self" on public.profiles
 do $$
 declare t text;
 begin
-  foreach t in array array['core_values','tasks','habits','routines','goals','wellness_checkins','morning_entries','reflections'] loop
+  foreach t in array array['core_values','tasks','habits','routines','goals','wellness_checkins','morning_entries','reflections','period_entries'] loop
     execute format('drop policy if exists "%s_owner" on public.%I;', t, t);
     execute format(
       'create policy "%s_owner" on public.%I

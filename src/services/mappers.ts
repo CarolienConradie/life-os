@@ -1,5 +1,6 @@
 import type {
   CoreValue,
+  FlowIntensity,
   FocusArea,
   Goal,
   GoalHorizon,
@@ -11,6 +12,7 @@ import type {
   IntentionLived,
   Milestone,
   MorningEntry,
+  PeriodEntry,
   Reflection,
   Routine,
   RoutineStep,
@@ -29,6 +31,7 @@ import type {
   HabitRow,
   ValueRow,
   MorningEntryRow,
+  PeriodEntryRow,
   ProfileRow,
   ReflectionRow,
   RoutineRow,
@@ -207,5 +210,19 @@ export function mapReflection(row: ReflectionRow): Reflection {
     learned: row.learned ?? '',
     note: row.note ?? undefined,
     createdAt: row.created_at,
+  };
+}
+
+export function mapPeriodEntry(row: PeriodEntryRow): PeriodEntry {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    startDate: row.start_date,
+    endDate: row.end_date ?? undefined,
+    flow: (row.flow ?? undefined) as FlowIntensity | undefined,
+    symptoms: row.symptoms ?? [],
+    notes: row.notes ?? undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }

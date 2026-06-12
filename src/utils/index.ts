@@ -7,6 +7,7 @@ export * from './insights';
 export * from './goals';
 export * from './review';
 export * from './alignmentMap';
+export * from './cycle';
 export * from './sync';
 export * from './validation';
 export * from './resolver';

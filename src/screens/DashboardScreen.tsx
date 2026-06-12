@@ -13,7 +13,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
-import { QuickLog, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary, GettingStartedCard, ReviewPromptCard, type SetupTarget } from '@/features';
+import { QuickLog, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary, GettingStartedCard, ReviewPromptCard, CycleCard, type SetupTarget } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
@@ -112,15 +112,15 @@ export function DashboardScreen() {
               <View style={styles.heroStats}>
                 <HeroStat
                   icon="checkmark-circle-outline"
-                  label={overview.tasksDue === 1 ? 'Task left today' : 'Tasks left today'}
-                  value={`${overview.tasksDue}`}
+                  label="Tasks"
+                  value={`${overview.tasksCompleted}/${overview.tasksCompleted + overview.tasksDue}`}
                   tone={theme.colors.info}
                   onPress={() => navigation.navigate('Tabs', { screen: 'Tasks' })}
                 />
                 <HeroStat
                   icon="repeat-outline"
                   label="Habits"
-                  value={overview.habitsTarget > 0 ? `${overview.habitsCompleted}/${overview.habitsTarget}` : '0'}
+                  value={`${overview.habitsCompleted}/${overview.habitsTarget}`}
                   tone={theme.colors.accent}
                   onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })}
                 />
@@ -158,6 +158,11 @@ export function DashboardScreen() {
       {/* Morning mindset */}
       <FadeInView delay={100} style={styles.section}>
         <MorningMindsetCard onOpen={() => navigation.navigate('MorningMindset')} />
+      </FadeInView>
+
+      {/* Cycle — phase, prepare-ahead, and grace */}
+      <FadeInView delay={120} style={styles.section}>
+        <CycleCard onOpen={() => navigation.navigate('Cycle')} />
       </FadeInView>
 
       {/* Active routine for the current time of day */}

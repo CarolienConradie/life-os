@@ -133,6 +133,18 @@ export interface ReflectionRow {
   created_at: string;
 }
 
+export interface PeriodEntryRow {
+  id: string;
+  user_id: string;
+  start_date: string;
+  end_date: string | null;
+  flow: string | null;
+  symptoms: string[];
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -145,6 +157,7 @@ export interface Database {
       wellness_checkins: { Row: WellnessRow; Insert: Partial<WellnessRow>; Update: Partial<WellnessRow> };
       morning_entries: { Row: MorningEntryRow; Insert: Partial<MorningEntryRow>; Update: Partial<MorningEntryRow> };
       reflections: { Row: ReflectionRow; Insert: Partial<ReflectionRow>; Update: Partial<ReflectionRow> };
+      period_entries: { Row: PeriodEntryRow; Insert: Partial<PeriodEntryRow>; Update: Partial<PeriodEntryRow> };
     };
   };
 }
