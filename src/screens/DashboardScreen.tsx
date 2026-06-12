@@ -112,21 +112,24 @@ export function DashboardScreen() {
               <View style={styles.heroStats}>
                 <HeroStat
                   icon="checkmark-circle-outline"
-                  label="Tasks due"
+                  label={overview.tasksDue === 1 ? 'Task left today' : 'Tasks left today'}
                   value={`${overview.tasksDue}`}
                   tone={theme.colors.info}
+                  onPress={() => navigation.navigate('Tabs', { screen: 'Tasks' })}
                 />
                 <HeroStat
                   icon="repeat-outline"
                   label="Habits"
-                  value={`${overview.habitsCompleted}/${overview.habitsTarget}`}
+                  value={overview.habitsTarget > 0 ? `${overview.habitsCompleted}/${overview.habitsTarget}` : '0'}
                   tone={theme.colors.accent}
+                  onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })}
                 />
                 <HeroStat
                   icon="time-outline"
                   label="Routines"
                   value={`${overview.routinesCompleted}/${overview.routinesActive}`}
                   tone={theme.colors.warning}
+                  onPress={() => navigation.navigate('Tabs', { screen: 'Routines' })}
                 />
               </View>
             </View>
@@ -175,6 +178,7 @@ export function DashboardScreen() {
       <View style={styles.section}>
         <SectionHeader
           title="Due today"
+          caption={dueToday.length > 0 ? `${dueToday.length} left` : undefined}
           actionLabel="Add"
           onAction={() => setComposerOpen(true)}
         />
@@ -203,7 +207,7 @@ export function DashboardScreen() {
       <View style={styles.section}>
         <SectionHeader
           title="Habit rhythm"
-          caption={`${overview.habitsCompleted} of ${overview.habitsTarget} done`}
+          caption={overview.habitsTarget > 0 ? `${overview.habitsCompleted} of ${overview.habitsTarget} done` : 'No habits yet'}
           actionLabel="View all"
           onAction={() => navigation.navigate('Tabs', { screen: 'Habits' })}
         />
@@ -226,7 +230,7 @@ export function DashboardScreen() {
         />
       </View>
 
-      <TaskComposer visible={composerOpen} onClose={() => setComposerOpen(false)} />
+      <TaskComposer visible={composerOpen} onClose={() => setComposerOpen(false)} defaultDueToday />
     </Screen>
   );
 }
@@ -236,14 +240,21 @@ function HeroStat({
   label,
   value,
   tone,
+  onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value: string;
   tone: string;
+  onPress?: () => void;
 }) {
   return (
-    <View style={styles.heroStat}>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      style={({ pressed }) => [styles.heroStat, pressed && onPress ? { opacity: 0.55 } : null]}
+    >
       <View style={[styles.heroStatDot, { backgroundColor: tone }]} />
       <View style={{ flex: 1 }}>
         <Text variant="caption" color="textMuted">
@@ -252,7 +263,7 @@ function HeroStat({
         <Text variant="bodyStrong">{value}</Text>
       </View>
       <Ionicons name={icon} size={16} color={tone} />
-    </View>
+    </Pressable>
   );
 }
 

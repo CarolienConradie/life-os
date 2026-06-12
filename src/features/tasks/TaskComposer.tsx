@@ -20,6 +20,8 @@ interface TaskComposerProps {
   onClose: () => void;
   /** When provided, the composer edits this task instead of creating one. */
   task?: Task | null;
+  /** Default a brand-new task's due date to today (e.g. quick-add from home). */
+  defaultDueToday?: boolean;
 }
 
 interface FormValues {
@@ -35,7 +37,7 @@ const DUE_OPTIONS = [
 ] as const;
 
 /** Bottom-sheet composer for creating or editing a task. */
-export function TaskComposer({ visible, onClose, task }: TaskComposerProps) {
+export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskComposerProps) {
   const theme = useTheme();
   const add = useTasksStore((s) => s.add);
   const update = useTasksStore((s) => s.update);
@@ -57,9 +59,9 @@ export function TaskComposer({ visible, onClose, task }: TaskComposerProps) {
     setCategory(task?.category ?? 'personal');
     setPriority(task?.priority ?? 'medium');
     setRecurrence(task?.recurrence ?? 'none');
-    setDue(task?.dueDate);
+    setDue(task ? task.dueDate : defaultDueToday ? todayISO() : undefined);
     reset({ title: task?.title ?? '', description: task?.description ?? '' });
-  }, [visible, task, reset]);
+  }, [visible, task, defaultDueToday, reset]);
 
   function close() {
     onClose();

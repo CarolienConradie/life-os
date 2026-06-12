@@ -5,7 +5,6 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useRoutinesStore, routineProgress } from '@/store/routinesStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 import { useReflectionStore } from '@/store/reflectionStore';
-import { useAuthStore } from '@/store/authStore';
 import type { DailyOverview } from '@/types';
 import { todayISO, isPeriodComplete } from '@/utils';
 
@@ -19,7 +18,6 @@ export function useDailyOverview(): DailyOverview {
   const routines = useRoutinesStore((s) => s.routines);
   const checkIns = useWellnessStore((s) => s.checkIns);
   const reflections = useReflectionStore((s) => s.reflections);
-  const habitGoal = useAuthStore((s) => s.profile?.habitGoal ?? 3);
 
   return useMemo(() => {
     const today = todayISO();
@@ -34,12 +32,14 @@ export function useDailyOverview(): DailyOverview {
       date: today,
       tasksDue: tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= today).length,
       tasksCompleted: tasks.filter((t) => t.completed && t.dueDate === today).length,
-      habitsTarget: Math.max(habitGoal, activeHabits.length || habitGoal),
+      // The number of habits you actually track — not the onboarding goal, so
+      // an empty habit list reads 0, never a phantom target.
+      habitsTarget: activeHabits.length,
       habitsCompleted,
       routinesActive: activeRoutines.length,
       routinesCompleted,
       wellnessLoggedToday: checkIns.some((c) => c.date === today),
       reflectionLoggedToday: reflections.some((r) => r.date === today),
     };
-  }, [tasks, habits, routines, checkIns, reflections, habitGoal]);
+  }, [tasks, habits, routines, checkIns, reflections]);
 }
