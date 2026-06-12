@@ -4,6 +4,7 @@ import { cache, StorageKeys } from '@/services/storage';
 import { habitsService } from '@/services/habitsService';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from './authStore';
+import { memoSelector } from './selectorCache';
 import type { Habit, HabitCadence, HabitCategory } from '@/types';
 import {
   createId,
@@ -186,10 +187,15 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 }));
 
 // ── Selectors ────────────────────────────────────────────────────────────────
-export const selectActiveHabits = (s: HabitsState) => s.habits.filter((h) => !h.archived);
+export const selectActiveHabits = memoSelector(
+  (s: HabitsState) => s.habits,
+  (s: HabitsState) => s.habits.filter((h) => !h.archived)
+);
 
-export const selectHabitsDoneToday = (s: HabitsState) =>
-  s.habits.filter((h) => !h.archived && isPeriodComplete(h, todayISO()));
+export const selectHabitsDoneToday = memoSelector(
+  (s: HabitsState) => s.habits,
+  (s: HabitsState) => s.habits.filter((h) => !h.archived && isPeriodComplete(h, todayISO()))
+);
 
 export const selectHabitById = (id: string) => (s: HabitsState) =>
   s.habits.find((h) => h.id === id) ?? null;

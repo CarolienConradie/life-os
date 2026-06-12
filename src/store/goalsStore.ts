@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from './authStore';
 import type { Goal, GoalHorizon, GoalStatus, GoalType } from '@/types';
 import { createId, splitPending } from '@/utils';
+import { memoSelector } from './selectorCache';
 
 export interface NewGoalInput {
   title: string;
@@ -204,6 +205,9 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
 }));
 
 // ── Selectors ────────────────────────────────────────────────────────────────
-export const selectActiveGoals = (s: GoalsState) => s.goals.filter((g) => g.status === 'active');
+export const selectActiveGoals = memoSelector(
+  (s: GoalsState) => s.goals,
+  (s: GoalsState) => s.goals.filter((g) => g.status === 'active')
+);
 export const selectGoalById = (id: string) => (s: GoalsState) =>
   s.goals.find((g) => g.id === id) ?? null;

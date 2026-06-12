@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from './authStore';
 import type { CoreValue } from '@/types';
 import { createId, splitPending } from '@/utils';
+import { memoSelector } from './selectorCache';
 
 interface ValuesState {
   values: CoreValue[];
@@ -105,5 +106,7 @@ export const useValuesStore = create<ValuesState>((set, get) => ({
   },
 }));
 
-export const selectOrderedValues = (s: ValuesState) =>
-  [...s.values].sort((a, b) => a.order - b.order);
+export const selectOrderedValues = memoSelector(
+  (s: ValuesState) => s.values,
+  (s: ValuesState) => [...s.values].sort((a, b) => a.order - b.order)
+);

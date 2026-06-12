@@ -89,5 +89,13 @@ export const useWellnessStore = create<WellnessState>((set, get) => ({
 export const selectTodayCheckIn = (s: WellnessState) =>
   s.checkIns.find((c) => c.date === todayISO()) ?? null;
 
-export const selectRecentCheckIns = (count: number) => (s: WellnessState) =>
-  [...s.checkIns].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, count);
+// Per-`count` cache: returns a stable reference until `s.checkIns` changes, so
+// using this as a Zustand v5 selector doesn't trigger an infinite render loop.
+const _recentCache = new Map<number, { src: WellnessCheckIn[]; out: WellnessCheckIn[] }>();
+export const selectRecentCheckIns = (count: number) => (s: WellnessState) => {
+  const hit = _recentCache.get(count);
+  if (hit && hit.src === s.checkIns) return hit.out;
+  const out = [...s.checkIns].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, count);
+  _recentCache.set(count, { src: s.checkIns, out });
+  return out;
+};

@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from './authStore';
 import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
 import { createId, todayISO, nextOccurrence, isRecurring, splitPending } from '@/utils';
+import { memoSelector } from './selectorCache';
 
 export interface NewTaskInput {
   title: string;
@@ -164,8 +165,16 @@ export const useTasksStore = create<TasksState>((set, get) => ({
 }));
 
 // ── Selectors ────────────────────────────────────────────────────────────────
-export const selectDueToday = (s: TasksState) =>
-  s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= todayISO());
+export const selectDueToday = memoSelector(
+  (s: TasksState) => s.tasks,
+  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= todayISO())
+);
 
-export const selectOpenTasks = (s: TasksState) => s.tasks.filter((t) => !t.completed);
-export const selectCompletedTasks = (s: TasksState) => s.tasks.filter((t) => t.completed);
+export const selectOpenTasks = memoSelector(
+  (s: TasksState) => s.tasks,
+  (s: TasksState) => s.tasks.filter((t) => !t.completed)
+);
+export const selectCompletedTasks = memoSelector(
+  (s: TasksState) => s.tasks,
+  (s: TasksState) => s.tasks.filter((t) => t.completed)
+);

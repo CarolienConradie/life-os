@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from './authStore';
 import type { Routine, RoutineStep, RoutineType } from '@/types';
 import { createId, todayISO, splitPending } from '@/utils';
+import { memoSelector } from './selectorCache';
 import { activeRoutineType } from '@/constants/routines';
 
 export interface DraftStep {
@@ -181,7 +182,10 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
 }));
 
 // ── Selectors ────────────────────────────────────────────────────────────────
-export const selectActiveRoutines = (s: RoutinesState) => s.routines.filter((r) => r.active);
+export const selectActiveRoutines = memoSelector(
+  (s: RoutinesState) => s.routines,
+  (s: RoutinesState) => s.routines.filter((r) => r.active)
+);
 
 export const selectRoutineById = (id: string) => (s: RoutinesState) =>
   s.routines.find((r) => r.id === id) ?? null;
