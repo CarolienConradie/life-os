@@ -5,11 +5,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
+import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import type { Habit } from '@/types';
 import {
   addDays,
-  currentStreak,
   completeDaysInWeek,
   isPeriodComplete,
   loggedOn,
@@ -41,7 +41,7 @@ export function HabitCard({ habit, onToggleToday, onPress }: HabitCardProps) {
   const category = HABIT_CATEGORY_BY_ID[habit.category];
   const accent = habit.color || category.color;
   const complete = isPeriodComplete(habit, todayISO());
-  const streak = currentStreak(habit);
+  const streak = useGraceStreak()(habit);
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, todayISO());
   const weekDays = completeDaysInWeek(habit);

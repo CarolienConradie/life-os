@@ -14,8 +14,9 @@ import { PeriodComposer } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useCycle } from '@/hooks/useCycle';
 import { useCycleStore, selectSortedPeriods } from '@/store/cycleStore';
+import { useWellnessStore } from '@/store/wellnessStore';
 import { PHASE_BY_ID, FLOW_OPTIONS, CYCLE_CAVEAT } from '@/constants/cycle';
-import { formatDate, relativeDay, todayISO } from '@/utils';
+import { cyclePhaseInsights, formatDate, relativeDay, todayISO } from '@/utils';
 import type { PeriodEntry } from '@/types';
 
 const flowLabel = (id?: string) => FLOW_OPTIONS.find((f) => f.id === id)?.label;
@@ -25,9 +26,11 @@ export function CycleScreen() {
   const navigation = useNavigation();
   const status = useCycle();
   const periods = useCycleStore(selectSortedPeriods);
-  const addPeriod = useCycleStore((s) => s.add);
+  const checkIns = useWellnessStore((s) => s.checkIns);
   const updatePeriod = useCycleStore((s) => s.update);
   const removePeriod = useCycleStore((s) => s.remove);
+
+  const patterns = cyclePhaseInsights(periods, checkIns);
 
   const [composer, setComposer] = useState<{ open: boolean; entry: PeriodEntry | null }>({ open: false, entry: null });
 
@@ -151,6 +154,39 @@ export function CycleScreen() {
             </View>
           </Card>
 
+          {/* Patterns — cycle × how you feel */}
+          {checkIns.length > 0 && (
+            <>
+              <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+                Patterns
+              </Text>
+              {patterns.length === 0 ? (
+                <Card tone="muted" padding={16} style={styles.block}>
+                  <Text variant="caption" color="textMuted">
+                    Keep logging your cycle and daily check-ins — patterns between your phase and how you
+                    feel will appear here.
+                  </Text>
+                </Card>
+              ) : (
+                <View style={styles.patterns}>
+                  {patterns.map((p) => (
+                    <Card key={p.id} padding={14} style={styles.patternCard}>
+                      <View style={[styles.patternIcon, { backgroundColor: theme.colors.accentSoft }]}>
+                        <Ionicons name="pulse-outline" size={15} color={theme.colors.accentDeep} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text variant="bodyStrong">{p.text}</Text>
+                        <Text variant="caption" color="textMuted">
+                          {p.detail}
+                        </Text>
+                      </View>
+                    </Card>
+                  ))}
+                </View>
+              )}
+            </>
+          )}
+
           {/* History */}
           <Text variant="label" color="textMuted" style={styles.sectionLabel}>
             History
@@ -230,6 +266,9 @@ const styles = StyleSheet.create({
   caveat: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 16 },
   avgRow: { flexDirection: 'row' },
   avg: { flex: 1, alignItems: 'center', gap: 2 },
+  patterns: { gap: 10 },
+  patternCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  patternIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   histRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 8 },
   histDot: { width: 8, height: 8, borderRadius: 4 },
 });

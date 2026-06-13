@@ -1,4 +1,4 @@
-import type { CyclePhase, ISODateString, PeriodEntry } from '@/types';
+import type { CyclePhase, ISODateString, PeriodEntry, WellnessCheckIn } from '@/types';
 import { addDays, daysBetween, todayISO } from './date';
 
 /**
@@ -155,4 +155,127 @@ export function cycleStatus(entries: PeriodEntry[], today: ISODateString = today
     fertileWindow,
     graceLevel: graceFor(phase, daysUntilNext),
   };
+}
+
+// ── Cycle × wellness (Phase 2) ───────────────────────────────────────────────
+
+/**
+ * Which phase a *past* date fell in, based on the cycle it belongs to. Returns
+ * null if the date predates all logged periods, or sits in a gap too large to
+ * attribute confidently (e.g. an unlogged cycle) — so correlations never get
+ * polluted by guesswork.
+ */
+export function phaseOnDate(
+  date: ISODateString,
+  periods: PeriodEntry[],
+  avgCycle: number,
+  avgPeriod: number
+): CyclePhase | null {
+  const starts = sortedPeriods(periods).map((p) => p.startDate); // newest-first
+  let start: ISODateString | null = null;
+  for (const s of starts) {
+    if (s <= date) {
+      start = s;
+      break;
+    }
+  }
+  if (!start) return null;
+  const cycleDay = daysBetween(start, date) + 1;
+  if (cycleDay < 1 || cycleDay > avgCycle + 10) return null; // unloggable gap
+  return phaseForCycleDay(cycleDay, avgCycle, avgPeriod);
+}
+
+export interface PhaseWellness {
+  phase: CyclePhase;
+  days: number; // check-ins attributed to this phase
+  mood: number | null;
+  energy: number | null;
+  stress: number | null;
+}
+
+/** Average mood/energy/stress for the check-ins that fall in each cycle phase. */
+export function phaseWellnessStats(periods: PeriodEntry[], checkIns: WellnessCheckIn[]): PhaseWellness[] {
+  const avgCycle = averageCycleLength(periods);
+  const avgPeriod = averagePeriodLength(periods);
+  const order: CyclePhase[] = ['menstrual', 'follicular', 'ovulatory', 'luteal'];
+  const buckets: Record<CyclePhase, { mood: number[]; energy: number[]; stress: number[] }> = {
+    menstrual: { mood: [], energy: [], stress: [] },
+    follicular: { mood: [], energy: [], stress: [] },
+    ovulatory: { mood: [], energy: [], stress: [] },
+    luteal: { mood: [], energy: [], stress: [] },
+  };
+  for (const c of checkIns) {
+    const phase = phaseOnDate(c.date, periods, avgCycle, avgPeriod);
+    if (!phase) continue;
+    buckets[phase].mood.push(c.mood);
+    buckets[phase].energy.push(c.energy);
+    buckets[phase].stress.push(c.stress);
+  }
+  const mean = (a: number[]): number | null => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  return order.map((phase) => ({
+    phase,
+    days: buckets[phase].mood.length,
+    mood: mean(buckets[phase].mood),
+    energy: mean(buckets[phase].energy),
+    stress: mean(buckets[phase].stress),
+  }));
+}
+
+export interface CycleInsight {
+  id: string;
+  text: string;
+  detail: string;
+}
+
+/**
+ * Plain-language patterns connecting cycle phase to how you've felt — using the
+ * mood/energy/stress you already log. Only emits when a phase differs from
+ * another by a meaningful margin (≥1 on the 1–10 scale) and each compared phase
+ * has at least a few check-ins, so it stays honest rather than noisy.
+ */
+export function cyclePhaseInsights(periods: PeriodEntry[], checkIns: WellnessCheckIn[]): CycleInsight[] {
+  const stats = phaseWellnessStats(periods, checkIns).filter((s) => s.days >= 3);
+  if (stats.length < 2) return [];
+  const out: CycleInsight[] = [];
+  const MARGIN = 1.0;
+
+  const lowest = (key: 'mood' | 'energy') => {
+    const have = stats.filter((s) => s[key] != null);
+    if (have.length < 2) return null;
+    const sorted = [...have].sort((a, b) => (a[key] as number) - (b[key] as number));
+    const lo = sorted[0]!;
+    const hi = sorted[sorted.length - 1]!;
+    return (hi[key] as number) - (lo[key] as number) >= MARGIN ? { lo, hi } : null;
+  };
+
+  const energy = lowest('energy');
+  if (energy) {
+    out.push({
+      id: 'cycle-energy',
+      text: `Your energy tends to be lowest in your ${energy.lo.phase} phase.`,
+      detail: `Avg ${(energy.lo.energy as number).toFixed(1)} vs ${(energy.hi.energy as number).toFixed(1)} in your ${energy.hi.phase} phase.`,
+    });
+  }
+  const mood = lowest('mood');
+  if (mood) {
+    out.push({
+      id: 'cycle-mood',
+      text: `Your mood tends to dip in your ${mood.lo.phase} phase.`,
+      detail: `Avg ${(mood.lo.mood as number).toFixed(1)} vs ${(mood.hi.mood as number).toFixed(1)} in your ${mood.hi.phase} phase.`,
+    });
+  }
+  const withStress = stats.filter((s) => s.stress != null);
+  if (withStress.length >= 2) {
+    const sorted = [...withStress].sort((a, b) => (b.stress as number) - (a.stress as number));
+    const hi = sorted[0]!;
+    const lo = sorted[sorted.length - 1]!;
+    if ((hi.stress as number) - (lo.stress as number) >= MARGIN) {
+      out.push({
+        id: 'cycle-stress',
+        text: `Stress tends to run highest in your ${hi.phase} phase.`,
+        detail: `Avg ${(hi.stress as number).toFixed(1)} vs ${(lo.stress as number).toFixed(1)} in your ${lo.phase} phase.`,
+      });
+    }
+  }
+  return out;
 }

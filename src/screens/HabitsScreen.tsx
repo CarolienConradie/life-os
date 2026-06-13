@@ -10,7 +10,7 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
 import { ProgressRing } from '@/components/ProgressRing';
-import { HabitCard, HabitComposer } from '@/features';
+import { HabitCard, HabitComposer, GraceBanner } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
 import { HABIT_CATEGORIES } from '@/constants/habits';
@@ -54,6 +54,8 @@ export function HabitsScreen() {
           <Ionicons name="add" size={24} color={theme.colors.onPrimary} />
         </Pressable>
       </View>
+
+      <GraceBanner />
 
       {allHabits.length > 0 && (
         <Card padding={20} style={styles.summary}>

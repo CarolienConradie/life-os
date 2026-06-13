@@ -12,10 +12,10 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { HabitHeatmap, HabitComposer } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { HABIT_CATEGORY_BY_ID, formatReminderTime, WEEKDAYS } from '@/constants/habits';
 import {
   animateLayout,
-  currentStreak,
   longestStreak,
   completeDaysInWeek,
   completionRate,
@@ -41,6 +41,7 @@ export function HabitDetailScreen() {
   const setReminder = useHabitsStore((s) => s.setReminder);
   const archive = useHabitsStore((s) => s.archive);
   const remove = useHabitsStore((s) => s.remove);
+  const streakOf = useGraceStreak();
 
   const [editing, setEditing] = useState(false);
 
@@ -181,7 +182,7 @@ export function HabitDetailScreen() {
 
       {/* Streak stats */}
       <View style={styles.statRow}>
-        <Stat label="Current" value={`${currentStreak(habit)}${streakUnit}`} icon="flame-outline" tone={accent} />
+        <Stat label="Current" value={`${streakOf(habit)}${streakUnit}`} icon="flame-outline" tone={accent} />
         <Stat label="Longest" value={`${longestStreak(habit)}${streakUnit}`} icon="trophy-outline" tone={theme.colors.warning} />
         {isDaily ? (
           <Stat label="This week" value={`${weekDays}/7`} icon="calendar-outline" tone={theme.colors.info} />

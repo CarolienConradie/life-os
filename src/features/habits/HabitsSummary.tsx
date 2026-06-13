@@ -7,8 +7,9 @@ import { Text } from '@/components/Text';
 import { ProgressRing } from '@/components/ProgressRing';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
+import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
-import { currentStreak, isPeriodComplete, todayISO } from '@/utils';
+import { isPeriodComplete, todayISO } from '@/utils';
 import { haptic } from '@/utils/haptics';
 
 /**
@@ -19,6 +20,7 @@ export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) =>
   const theme = useTheme();
   const habits = useHabitsStore(selectActiveHabits);
   const toggleToday = useHabitsStore((s) => s.toggleToday);
+  const streakOf = useGraceStreak();
 
   if (habits.length === 0) {
     return (
@@ -33,7 +35,7 @@ export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) =>
   const today = todayISO();
   const done = habits.filter((h) => isPeriodComplete(h, today)).length;
   const ratio = done / habits.length;
-  const bestStreak = habits.reduce((max, h) => Math.max(max, currentStreak(h)), 0);
+  const bestStreak = habits.reduce((max, h) => Math.max(max, streakOf(h)), 0);
 
   const headline = ratio >= 1 ? 'All done today' : `${done} of ${habits.length} today`;
   const subline =
@@ -58,7 +60,7 @@ export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) =>
         {habits.slice(0, 6).map((habit) => {
           const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category].color;
           const complete = isPeriodComplete(habit, today);
-          const streak = currentStreak(habit);
+          const streak = streakOf(habit);
           return (
             <Pressable
               key={habit.id}

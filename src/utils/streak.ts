@@ -69,8 +69,15 @@ export function progressForPeriod(habit: Habit, date: ISODateString = todayISO()
  * Today is treated as "pending" rather than a miss until the day is over. This
  * keeps habits sustainable and non-punishing rather than fragile and all-or-
  * nothing. Weekly habits break only when a whole week is missed.
+ *
+ * `isGraceDay` (optional) makes it even kinder: a missed day the predicate marks
+ * as "grace" (e.g. a day in your period) is skipped entirely — it neither counts
+ * nor breaks the run — so a streak survives resting through your cycle.
  */
-export function currentStreak(habit: Habit): number {
+export function currentStreak(
+  habit: Habit,
+  opts?: { isGraceDay?: (date: ISODateString) => boolean }
+): number {
   if (habit.completedDates.length === 0) return 0;
 
   if (habit.cadence === 'weekly') {
@@ -97,6 +104,8 @@ export function currentStreak(habit: Habit): number {
     if (completionsOn(habit, cursor) >= target(habit)) {
       count += 1;
       consecutiveMisses = 0;
+    } else if (cursor !== today && opts?.isGraceDay?.(cursor)) {
+      // Resting on a grace day (e.g. your period) — bridge it without penalty.
     } else if (cursor !== today) {
       // A missed past day: one rest day is forgiven, two in a row breaks.
       consecutiveMisses += 1;
