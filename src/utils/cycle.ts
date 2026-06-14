@@ -279,3 +279,33 @@ export function cyclePhaseInsights(periods: PeriodEntry[], checkIns: WellnessChe
   }
   return out;
 }
+
+/** Most frequently logged symptoms across periods, commonest first. */
+export function topSymptoms(periods: PeriodEntry[], limit = 4): { id: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const p of periods) for (const s of p.symptoms) counts.set(s, (counts.get(s) ?? 0) + 1);
+  return [...counts.entries()]
+    .map(([id, count]) => ({ id, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
+}
+
+export interface CycleRegularity {
+  /** ± days — rounded standard deviation of recent cycle lengths. */
+  variability: number | null;
+  label: 'regular' | 'somewhat' | 'irregular' | null;
+}
+
+/** How consistent your cycle lengths are — needs ≥3 periods to judge. */
+export function cycleRegularity(periods: PeriodEntry[]): CycleRegularity {
+  const starts = sortedPeriods(periods).map((p) => p.startDate); // newest-first
+  const gaps: number[] = [];
+  for (let i = 0; i < starts.length - 1 && gaps.length < RECENT_CYCLES; i++) {
+    gaps.push(daysBetween(starts[i + 1]!, starts[i]!));
+  }
+  if (gaps.length < 2) return { variability: null, label: null };
+  const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  const stdev = Math.sqrt(gaps.reduce((a, b) => a + (b - mean) ** 2, 0) / gaps.length);
+  const label = stdev <= 2 ? 'regular' : stdev <= 5 ? 'somewhat' : 'irregular';
+  return { variability: Math.round(stdev), label };
+}

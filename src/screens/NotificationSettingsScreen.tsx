@@ -157,6 +157,13 @@ export function NotificationSettingsScreen() {
             onPickTime={(t) => setReminders({ reflectionTime: t })}
             adaptiveLabel={prefs.reflection && prefs.adaptive ? `Adapts to you · ~${formatClock(reflectionTime)}` : undefined}
           />
+          <ReminderCategory
+            icon="heart-outline"
+            title="Period heads-up"
+            subtitle="A reminder a couple of days before your period"
+            enabled={prefs.cycle}
+            onToggle={(v) => setReminders({ cycle: v })}
+          />
         </>
       )}
 

@@ -1,6 +1,12 @@
 import { notifications } from './notifications';
-import type { Habit, Reflection, Routine, WellnessCheckIn } from '@/types';
-import { ROUTINE_DEFAULT_TIME, type ReminderPrefs } from '@/constants/reminders';
+import type { Habit, PeriodEntry, Reflection, Routine, WellnessCheckIn } from '@/types';
+import {
+  ROUTINE_DEFAULT_TIME,
+  CYCLE_REMINDER_LEAD_DAYS,
+  CYCLE_REMINDER_HOUR,
+  type ReminderPrefs,
+} from '@/constants/reminders';
+import { addDays, cycleStatus } from '@/utils';
 
 /**
  * The scheduling engine. Given a snapshot of preferences + data, it reconciles
@@ -55,6 +61,7 @@ export interface ReminderSnapshot {
   routines: Routine[];
   checkIns: WellnessCheckIn[];
   reflections: Reflection[];
+  periods: PeriodEntry[];
 }
 
 export const reminderScheduler = {
@@ -132,6 +139,20 @@ export const reminderScheduler = {
         title: 'Daily reflection',
         body: 'Close the day with intention.',
       });
+    }
+
+    if (p.cycle) {
+      // One-shot heads-up a couple of days before the predicted period — only
+      // once the cycle is confident enough to predict (≥2 logged cycles).
+      const cs = cycleStatus(s.periods);
+      if (cs.confident && cs.nextStart) {
+        const remindOn = addDays(cs.nextStart, -CYCLE_REMINDER_LEAD_DAYS);
+        const when = new Date(`${remindOn}T${pad(CYCLE_REMINDER_HOUR)}:00:00`);
+        await notifications.scheduleAt('cycle-period', when, {
+          title: 'Period heads-up',
+          body: `Your period is likely in about ${CYCLE_REMINDER_LEAD_DAYS} days — a moment to prepare.`,
+        });
+      }
     }
   },
 };

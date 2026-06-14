@@ -89,6 +89,24 @@ export const notifications = {
     }
   },
 
+  /** Schedule a one-shot reminder at a specific date/time (no repeat). */
+  async scheduleAt(id: string, date: Date, content: ReminderContent) {
+    if (date.getTime() <= Date.now()) return; // never schedule in the past
+    try {
+      await Notifications.scheduleNotificationAsync({
+        identifier: id,
+        content,
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date,
+          channelId: CHANNEL_ID,
+        },
+      });
+    } catch {
+      /* ignore */
+    }
+  },
+
   /** Schedule a daily repeating reminder. */
   async scheduleDaily(id: string, hour: number, minute: number, content: ReminderContent) {
     try {

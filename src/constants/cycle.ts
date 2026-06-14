@@ -59,6 +59,27 @@ export const FLOW_OPTIONS: { id: FlowIntensity; label: string }[] = [
   { id: 'heavy', label: 'Heavy' },
 ];
 
+export const SYMPTOM_OPTIONS: { id: string; label: string }[] = [
+  { id: 'cramps', label: 'Cramps' },
+  { id: 'headache', label: 'Headache' },
+  { id: 'bloating', label: 'Bloating' },
+  { id: 'fatigue', label: 'Fatigue' },
+  { id: 'mood', label: 'Mood swings' },
+  { id: 'tender', label: 'Tender breasts' },
+  { id: 'backache', label: 'Backache' },
+  { id: 'nausea', label: 'Nausea' },
+  { id: 'acne', label: 'Acne' },
+  { id: 'cravings', label: 'Cravings' },
+];
+
+export const SYMPTOM_LABEL: Record<string, string> = SYMPTOM_OPTIONS.reduce(
+  (acc, s) => {
+    acc[s.id] = s.label;
+    return acc;
+  },
+  {} as Record<string, string>
+);
+
 /** Shown wherever predictions / fertility appear — important, non-negotiable. */
 export const CYCLE_CAVEAT =
   'Estimates from your own logged cycles — not a method of contraception or a medical tool.';

@@ -9,7 +9,7 @@ import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { useTheme } from '@/hooks/useTheme';
 import { useCycleStore } from '@/store/cycleStore';
-import { FLOW_OPTIONS } from '@/constants/cycle';
+import { FLOW_OPTIONS, SYMPTOM_OPTIONS } from '@/constants/cycle';
 import { addDays, formatDate, todayISO } from '@/utils';
 import type { FlowIntensity, PeriodEntry } from '@/types';
 
@@ -39,6 +39,7 @@ export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps)
   const [startDate, setStartDate] = useState<string>(todayISO());
   const [endDate, setEndDate] = useState<string | undefined>(undefined);
   const [flow, setFlow] = useState<FlowIntensity | undefined>(undefined);
+  const [symptoms, setSymptoms] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
@@ -46,16 +47,21 @@ export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps)
     setStartDate(entry?.startDate ?? todayISO());
     setEndDate(entry?.endDate ?? undefined);
     setFlow(entry?.flow);
+    setSymptoms(entry?.symptoms ?? []);
     setNotes(entry?.notes ?? '');
   }, [visible, entry]);
+
+  function toggleSymptom(id: string) {
+    setSymptoms((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  }
 
   async function onSubmit() {
     // Keep end on/after start.
     const cleanEnd = endDate && endDate >= startDate ? endDate : undefined;
     if (editing && entry) {
-      await update(entry.id, { startDate, endDate: cleanEnd ?? null, flow: flow ?? undefined, notes: notes.trim() || undefined });
+      await update(entry.id, { startDate, endDate: cleanEnd ?? null, flow: flow ?? undefined, symptoms, notes: notes.trim() || undefined });
     } else {
-      await add({ startDate, endDate: cleanEnd, flow, notes: notes.trim() || undefined });
+      await add({ startDate, endDate: cleanEnd, flow, symptoms, notes: notes.trim() || undefined });
     }
     onClose();
   }
@@ -97,6 +103,14 @@ export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps)
                   <Chip label="—" selected={!flow} onPress={() => setFlow(undefined)} />
                   {FLOW_OPTIONS.map((f) => (
                     <Chip key={f.id} label={f.label} selected={flow === f.id} onPress={() => setFlow(f.id)} />
+                  ))}
+                </View>
+              </Field>
+
+              <Field label="Symptoms (optional)">
+                <View style={styles.chips}>
+                  {SYMPTOM_OPTIONS.map((sym) => (
+                    <Chip key={sym.id} label={sym.label} selected={symptoms.includes(sym.id)} onPress={() => toggleSymptom(sym.id)} />
                   ))}
                 </View>
               </Field>

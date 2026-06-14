@@ -6,6 +6,7 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 import { useReflectionStore } from '@/store/reflectionStore';
+import { useCycleStore } from '@/store/cycleStore';
 import { reminderScheduler } from '@/services/reminderScheduler';
 
 /**
@@ -20,6 +21,7 @@ export function useReminderSync() {
   const prefs = useSettingsStore((s) => s.reminders);
   const habits = useHabitsStore((s) => s.habits);
   const routines = useRoutinesStore((s) => s.routines);
+  const periods = useCycleStore((s) => s.periods);
 
   useEffect(() => {
     if (status !== 'authenticated' || !hydrated) return;
@@ -28,10 +30,11 @@ export function useReminderSync() {
         prefs,
         habits,
         routines,
+        periods,
         checkIns: useWellnessStore.getState().checkIns,
         reflections: useReflectionStore.getState().reflections,
       });
     }, 1200);
     return () => clearTimeout(timer);
-  }, [status, hydrated, prefs, habits, routines]);
+  }, [status, hydrated, prefs, habits, routines, periods]);
 }

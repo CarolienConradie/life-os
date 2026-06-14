@@ -15,8 +15,8 @@ import { useTheme } from '@/hooks/useTheme';
 import { useCycle } from '@/hooks/useCycle';
 import { useCycleStore, selectSortedPeriods } from '@/store/cycleStore';
 import { useWellnessStore } from '@/store/wellnessStore';
-import { PHASE_BY_ID, FLOW_OPTIONS, CYCLE_CAVEAT } from '@/constants/cycle';
-import { cyclePhaseInsights, formatDate, relativeDay, todayISO } from '@/utils';
+import { PHASE_BY_ID, FLOW_OPTIONS, SYMPTOM_LABEL, CYCLE_CAVEAT } from '@/constants/cycle';
+import { cyclePhaseInsights, cycleRegularity, topSymptoms, formatDate, relativeDay, todayISO } from '@/utils';
 import type { PeriodEntry } from '@/types';
 
 const flowLabel = (id?: string) => FLOW_OPTIONS.find((f) => f.id === id)?.label;
@@ -31,6 +31,8 @@ export function CycleScreen() {
   const removePeriod = useCycleStore((s) => s.remove);
 
   const patterns = cyclePhaseInsights(periods, checkIns);
+  const regularity = cycleRegularity(periods);
+  const commonSymptoms = topSymptoms(periods);
 
   const [composer, setComposer] = useState<{ open: boolean; entry: PeriodEntry | null }>({ open: false, entry: null });
 
@@ -152,7 +154,42 @@ export function CycleScreen() {
               <Avg value={`${status.avgPeriodLength}`} unit="days" label="Period" />
               <Avg value={`${status.cyclesLogged}`} unit={status.cyclesLogged === 1 ? 'cycle' : 'cycles'} label="Logged" />
             </View>
+            {regularity.label && (
+              <View style={[styles.regularity, { borderTopColor: theme.colors.borderSoft }]}>
+                <Ionicons name="pulse-outline" size={14} color={theme.colors.textMuted} />
+                <Text variant="caption" color="textMuted">
+                  {regularity.label === 'regular'
+                    ? `Fairly regular · ±${regularity.variability} days`
+                    : regularity.label === 'somewhat'
+                      ? `Somewhat variable · ±${regularity.variability} days`
+                      : `Quite variable · ±${regularity.variability} days`}
+                </Text>
+              </View>
+            )}
           </Card>
+
+          {/* Common symptoms */}
+          {commonSymptoms.length > 0 && (
+            <>
+              <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+                Common symptoms
+              </Text>
+              <Card padding={14} style={styles.block}>
+                <View style={styles.symChips}>
+                  {commonSymptoms.map((s) => (
+                    <View key={s.id} style={[styles.symChip, { backgroundColor: theme.colors.backgroundDim }]}>
+                      <Text variant="caption" color="textSecondary">
+                        {SYMPTOM_LABEL[s.id] ?? s.id}
+                      </Text>
+                      <Text variant="caption" color="textFaint">
+                        ×{s.count}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </Card>
+            </>
+          )}
 
           {/* Patterns — cycle × how you feel */}
           {checkIns.length > 0 && (
@@ -205,6 +242,11 @@ export function CycleScreen() {
                     {flowLabel(p.flow) && (
                       <Text variant="caption" color="textMuted">
                         {flowLabel(p.flow)} flow
+                      </Text>
+                    )}
+                    {p.symptoms.length > 0 && (
+                      <Text variant="caption" color="textFaint" numberOfLines={1}>
+                        {p.symptoms.map((s) => SYMPTOM_LABEL[s] ?? s).join(' · ')}
                       </Text>
                     )}
                   </View>
@@ -269,6 +311,9 @@ const styles = StyleSheet.create({
   patterns: { gap: 10 },
   patternCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   patternIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  regularity: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  symChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  symChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
   histRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 8 },
   histDot: { width: 8, height: 8, borderRadius: 4 },
 });
