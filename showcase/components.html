@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeOS — Component gallery</title>
+  <meta name="description" content="The LifeOS design system: palette, typography, and core components." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js"></script>
+</head>
+<body>
+  <nav class="nav">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="dot">◷</span> LifeOS</a>
+      <div class="nav-links">
+        <a class="nav-link" href="index.html">How it works</a>
+        <a class="nav-link active" href="components.html">Components</a>
+        <button id="theme-toggle" class="toggle" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" style="padding:64px 0 32px;text-align:left">
+    <div class="wrap">
+      <span class="t-label eyebrow">Design system</span>
+      <h1 style="font-size:clamp(34px,5vw,48px);margin:14px 0 10px">Component gallery</h1>
+      <p style="margin:0">The building blocks of LifeOS — a warm, neutral foundation with a single calm sage accent. Toggle the theme (top-right) to see light &amp; dark.</p>
+    </div>
+  </header>
+
+  <!-- Palette -->
+  <section>
+    <div class="wrap">
+      <div class="section-head"><span class="t-label eyebrow">Foundations</span><h2>Palette</h2></div>
+
+      <div class="gallery-block">
+        <span class="t-label">Core tokens (adapt to theme)</span>
+        <div class="swatches">
+          <div class="swatch"><div class="chip-color" style="background:var(--bg)"></div><div class="meta"><div class="name">background</div><div class="hex">#F7F6F2</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--surface);border-bottom:1px solid var(--border-soft)"></div><div class="meta"><div class="name">surface</div><div class="hex">#FFFFFF</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--primary)"></div><div class="meta"><div class="name">primary</div><div class="hex">#2C2A26</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--text)"></div><div class="meta"><div class="name">text</div><div class="hex">#23211C</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--text-muted)"></div><div class="meta"><div class="name">textMuted</div><div class="hex">#8A857B</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--border)"></div><div class="meta"><div class="name">border</div><div class="hex">#E7E4DD</div></div></div>
+        </div>
+      </div>
+
+      <div class="gallery-block">
+        <span class="t-label">Accent — calm sage</span>
+        <div class="swatches">
+          <div class="swatch"><div class="chip-color" style="background:var(--accent)"></div><div class="meta"><div class="name">accent</div><div class="hex">#7E9B8A</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--accent-deep)"></div><div class="meta"><div class="name">accentDeep</div><div class="hex">#5E7A6A</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--accent-soft)"></div><div class="meta"><div class="name">accentSoft</div><div class="hex">#E8EFEA</div></div></div>
+        </div>
+      </div>
+
+      <div class="gallery-block">
+        <span class="t-label">Semantic</span>
+        <div class="swatches">
+          <div class="swatch"><div class="chip-color" style="background:var(--success)"></div><div class="meta"><div class="name">success</div><div class="hex">#6F9A7F</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--warning)"></div><div class="meta"><div class="name">warning</div><div class="hex">#C29A3B</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--danger)"></div><div class="meta"><div class="name">danger</div><div class="hex">#C26B5A</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--info)"></div><div class="meta"><div class="name">info</div><div class="hex">#6B86A8</div></div></div>
+        </div>
+      </div>
+
+      <div class="gallery-block">
+        <span class="t-label">Cycle phases</span>
+        <div class="swatches">
+          <div class="swatch"><div class="chip-color" style="background:#B5677D"></div><div class="meta"><div class="name">Menstrual</div><div class="hex">#B5677D</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:#7E9B8A"></div><div class="meta"><div class="name">Follicular</div><div class="hex">#7E9B8A</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:#C29A3B"></div><div class="meta"><div class="name">Ovulatory</div><div class="hex">#C29A3B</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:#8A7CA8"></div><div class="meta"><div class="name">Luteal</div><div class="hex">#8A7CA8</div></div></div>
+        </div>
+      </div>
+
+      <div class="gallery-block">
+        <span class="t-label">Goal types</span>
+        <div class="swatches">
+          <div class="swatch"><div class="chip-color" style="background:#C2705A"></div><div class="meta"><div class="name">Fitness</div><div class="hex">#C2705A</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:#C29A3B"></div><div class="meta"><div class="name">Learning</div><div class="hex">#C29A3B</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:#6B86A8"></div><div class="meta"><div class="name">Career</div><div class="hex">#6B86A8</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:#7E9B8A"></div><div class="meta"><div class="name">Growth</div><div class="hex">#7E9B8A</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:#8A7CA8"></div><div class="meta"><div class="name">Mindset</div><div class="hex">#8A7CA8</div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Typography -->
+  <section>
+    <div class="wrap">
+      <div class="section-head"><span class="t-label eyebrow">Foundations</span><h2>Typography</h2></div>
+      <div class="card">
+        <div class="type-row"><span class="tag">display</span><span class="t-display">Beautifully aligned</span></div>
+        <div class="type-row"><span class="tag">title</span><span class="t-title">Create your space</span></div>
+        <div class="type-row"><span class="tag">heading</span><span class="t-heading">Life alignment</span></div>
+        <div class="type-row"><span class="tag">subheading</span><span class="t-subheading">Habit rhythm</span></div>
+        <div class="type-row"><span class="tag">body</span><span class="t-body">A quiet moment to plan what matters today.</span></div>
+        <div class="type-row"><span class="tag">bodyStrong</span><span class="t-bodyStrong">Morning mindset</span></div>
+        <div class="type-row"><span class="tag">caption</span><span class="t-caption">3 left · next period in ~5 days</span></div>
+        <div class="type-row"><span class="tag">label</span><span class="t-label">What's ahead</span></div>
+        <div class="type-row" style="border:none"><span class="tag">serif</span><span class="t-serif">“Rest is productive.”</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Buttons -->
+  <section>
+    <div class="wrap">
+      <div class="section-head"><span class="t-label eyebrow">Components</span><h2>Buttons</h2></div>
+      <div class="card">
+        <span class="t-label">Variants</span>
+        <div class="demo-row">
+          <button class="btn btn--lg btn--primary">Create account</button>
+          <button class="btn btn--lg btn--secondary">I already have an account</button>
+          <button class="btn btn--lg btn--ghost">Explore in demo mode</button>
+          <button class="btn btn--lg btn--danger">Delete</button>
+        </div>
+        <span class="t-label" style="display:block;margin-top:22px">Sizes</span>
+        <div class="demo-row">
+          <button class="btn btn--lg btn--primary">Large</button>
+          <button class="btn btn--md btn--primary">Medium</button>
+          <button class="btn btn--sm btn--primary">Small</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chips & badges -->
+  <section>
+    <div class="wrap">
+      <div class="section-head"><span class="t-label eyebrow">Components</span><h2>Chips &amp; badges</h2></div>
+      <div class="grid cols-2">
+        <div class="card">
+          <span class="t-label">Chips (single / multi-select)</span>
+          <div class="demo-row">
+            <span class="chip chip--selected">This quarter</span>
+            <span class="chip">This month</span>
+            <span class="chip">This week</span>
+            <span class="chip chip--selected">Cramps</span>
+            <span class="chip">Fatigue</span>
+          </div>
+        </div>
+        <div class="card">
+          <span class="t-label">Badges</span>
+          <div class="demo-row">
+            <span class="badge badge--grace">❤ Grace</span>
+            <span class="badge badge--done">✓ Done</span>
+            <span class="badge badge--warn">New quarter</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cards -->
+  <section>
+    <div class="wrap">
+      <div class="section-head"><span class="t-label eyebrow">Components</span><h2>Cards</h2></div>
+      <div class="grid cols-3">
+        <div class="card"><div class="ic">⚑</div><h3>Feature card</h3><p>Icon, title and a calm supporting line. The workhorse surface.</p></div>
+        <div class="card card--muted"><span class="t-label">Muted card</span><p style="margin:8px 0 0;color:var(--text-2);font-size:14.5px">For secondary or empty states — recedes quietly.</p></div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span class="t-bodyStrong">Run a half marathon</span><span class="t-caption">62%</span>
+          </div>
+          <div class="bar" style="margin-top:10px"><span style="width:62%"></span></div>
+          <div class="t-caption" style="margin-top:8px">Growth · This quarter · 3 feeding</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Progress -->
+  <section style="border-bottom:none">
+    <div class="wrap">
+      <div class="section-head"><span class="t-label eyebrow">Components</span><h2>Progress</h2></div>
+      <div class="card">
+        <span class="t-label">Rings &amp; bars</span>
+        <div class="ring-wrap" style="margin-top:16px">
+          <div class="ring">
+            <svg width="92" height="92" viewBox="0 0 92 92">
+              <circle cx="46" cy="46" r="40" fill="none" stroke="var(--border)" stroke-width="8" />
+              <circle cx="46" cy="46" r="40" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="63" transform="rotate(-90 46 46)" />
+              <text x="46" y="50" text-anchor="middle" font-size="20" font-weight="700" fill="var(--text)">75%</text>
+            </svg>
+            <div class="t-caption">today</div>
+          </div>
+          <div class="ring">
+            <svg width="92" height="92" viewBox="0 0 92 92">
+              <circle cx="46" cy="46" r="40" fill="none" stroke="var(--border)" stroke-width="8" />
+              <circle cx="46" cy="46" r="40" fill="none" stroke="#8A7CA8" stroke-width="8" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="150" transform="rotate(-90 46 46)" />
+              <text x="46" y="46" text-anchor="middle" font-size="22" font-weight="700" fill="var(--text)">23</text>
+              <text x="46" y="62" text-anchor="middle" font-size="10" fill="var(--text-muted)">day</text>
+            </svg>
+            <div class="t-caption">cycle</div>
+          </div>
+          <div style="flex:1;min-width:220px;align-self:center">
+            <div class="t-caption">Habit consistency</div><div class="bar" style="margin:6px 0 14px"><span style="width:82%"></span></div>
+            <div class="t-caption">Task completion</div><div class="bar" style="margin:6px 0 14px"><span style="width:55%;background:var(--info)"></span></div>
+            <div class="t-caption">Gratitude</div><div class="bar" style="margin:6px 0 0"><span style="width:70%;background:var(--warning)"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap">Tokens lifted from <code>src/constants/colors.ts</code> &amp; <code>theme.ts</code> — change them in the app and they change here. &nbsp;·&nbsp; <a href="index.html" class="accent" style="text-decoration:none;font-weight:600">← Back to How it works</a></div>
+  </footer>
+</body>
+</html>

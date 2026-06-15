@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeOS — How it works</title>
+  <meta name="description" content="LifeOS is a personal operating system for intentional living — values, goals, habits, reflection, and a cycle-aware sense of grace." />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js"></script>
+</head>
+<body>
+  <nav class="nav">
+    <div class="wrap">
+      <a class="brand" href="index.html"><span class="dot">◷</span> LifeOS</a>
+      <div class="nav-links">
+        <a class="nav-link active" href="index.html">How it works</a>
+        <a class="nav-link" href="components.html">Components</a>
+        <button id="theme-toggle" class="toggle" onclick="toggleTheme()" aria-label="Toggle theme">☾</button>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="wrap">
+      <span class="t-label eyebrow">A personal operating system</span>
+      <h1>Your life, organised<br />with intention.</h1>
+      <p>LifeOS connects what you value to what you do every day — calm, forgiving, and quietly in the background. Never a nag.</p>
+      <div class="flow">
+        <span class="step">Mindset</span><span class="arrow">→</span>
+        <span class="step">Behaviour</span><span class="arrow">→</span>
+        <span class="step">Reflection</span><span class="arrow">→</span>
+        <span class="step">Improvement</span>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head">
+        <span class="t-label eyebrow">The daily loop</span>
+        <h2>Everything essential in under 90 seconds</h2>
+        <p class="lede muted">A single quick-log captures the day's emotional and intentional pulse, so the rich stuff is never a chore.</p>
+      </div>
+      <div class="grid cols-3">
+        <div class="card"><div class="ic">☀</div><h3>Morning mindset</h3><p>Gratitude, an affirmation, and one clear intention to set the tone.</p></div>
+        <div class="card"><div class="ic">❤</div><h3>Wellness check-in</h3><p>Mood, energy, focus, stress and sleep — a quiet moment to notice how you really are.</p></div>
+        <div class="card"><div class="ic">☾</div><h3>Evening reflection</h3><p>Did you live your intention? What went well, what challenged you, what you learned.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head">
+        <span class="t-label eyebrow">The hierarchy</span>
+        <h2>A ladder from values to daily action</h2>
+        <p class="lede muted">Each layer rolls up into the one above, so your days actually serve what matters most.</p>
+      </div>
+      <div class="flow" style="justify-content:flex-start">
+        <span class="step">Values</span><span class="arrow">→</span>
+        <span class="step">Goals</span><span class="arrow">→</span>
+        <span class="step">Sub-goals</span><span class="arrow">→</span>
+        <span class="step">Habits &amp; Tasks</span>
+      </div>
+      <div class="grid cols-3" style="margin-top:24px">
+        <div class="card"><div class="ic">✦</div><h3>Values &amp; vision</h3><p>Name what you stand for. Everything else ladders up to it.</p></div>
+        <div class="card"><div class="ic">⚑</div><h3>Goals with horizons</h3><p>Vision → year → quarter → month → week. Goals roll up into higher-horizon parents, so progress summarises upward.</p></div>
+        <div class="card"><div class="ic">⤢</div><h3>The alignment map</h3><p>A top-down view of how it all connects — and, honestly, where the chain breaks.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="grid cols-2" style="align-items:center">
+        <div>
+          <span class="t-label eyebrow">Life Alignment Score</span>
+          <h2 style="font-size:28px;letter-spacing:-0.5px;margin:8px 0 12px">How aligned your actions are with your mindset</h2>
+          <p class="muted">Not "how productive were you" — a calmer composite of values alignment, habit consistency, task completion, mood stability, gratitude and intention. Missing data lowers confidence rather than punishing you.</p>
+          <div class="demo-row">
+            <span class="badge badge--done">Well aligned</span>
+            <span class="badge badge--grace">Finding your rhythm</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="t-label">Life alignment</div>
+          <div style="display:flex;align-items:center;gap:18px;margin-top:10px">
+            <svg width="104" height="104" viewBox="0 0 104 104">
+              <circle cx="52" cy="52" r="46" fill="none" stroke="var(--border)" stroke-width="9" />
+              <circle cx="52" cy="52" r="46" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round"
+                stroke-dasharray="289" stroke-dashoffset="78" transform="rotate(-90 52 52)" />
+              <text x="52" y="50" text-anchor="middle" font-size="26" font-weight="700" fill="var(--text)">73</text>
+              <text x="52" y="66" text-anchor="middle" font-size="11" fill="var(--text-muted)">/ 100</text>
+            </svg>
+            <div style="flex:1">
+              <div class="t-caption">Values alignment</div><div class="bar" style="margin:5px 0 12px"><span style="width:68%"></span></div>
+              <div class="t-caption">Habit consistency</div><div class="bar" style="margin:5px 0 12px"><span style="width:82%"></span></div>
+              <div class="t-caption">Mood stability</div><div class="bar"><span style="width:64%"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head">
+        <span class="t-label eyebrow">Forgiving by design</span>
+        <h2>Sustainable, not all-or-nothing</h2>
+        <p class="lede muted">A rest day never breaks a streak; only two in a row count. The whole app is built to be kind when you need it.</p>
+      </div>
+      <div class="grid cols-2">
+        <div class="card"><div class="ic">✿</div><h3>Forgiving streaks</h3><p>One missed day is forgiven. Consistency over perfection, always.</p></div>
+        <div class="card"><div class="ic">❤</div><h3>Grace when you need it</h3><p>During tougher stretches, the app softens — and your streaks survive resting.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="grid cols-2" style="align-items:center">
+        <div class="card card--muted">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="ic" style="margin:0;background:#8a7ca833;color:#8a7ca8">☾</div>
+            <div style="flex:1">
+              <div class="t-bodyStrong">Cycle day 23 · Luteal <span class="badge badge--grace" style="margin-left:6px">Grace</span></div>
+              <div class="t-caption">Energy may dip. Lower the bar and be kind to yourself.</div>
+            </div>
+          </div>
+          <div class="t-caption" style="margin-top:14px">🗓 Next period in ~5 days · 🌸 Fertile window passed</div>
+        </div>
+        <div>
+          <span class="t-label eyebrow">Cycle-aware grace</span>
+          <h2 style="font-size:28px;letter-spacing:-0.5px;margin:8px 0 12px">Know your phase. Prepare ahead. Give yourself grace.</h2>
+          <p class="muted">Log your period and LifeOS learns your rhythm — surfacing your phase, predicting your next period and fertile window, easing streaks through your period, and connecting your phase to the mood and energy you already track. Estimates from your own cycles, never a medical tool.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="border-bottom:none">
+    <div class="wrap">
+      <div class="grid cols-3">
+        <div class="card"><div class="ic">⛁</div><h3>Local-first &amp; private</h3><p>Works offline; syncs to your own account with row-level security. Your data is yours.</p></div>
+        <div class="card"><div class="ic">📊</div><h3>Insight, not pressure</h3><p>Patterns between mindset, behaviour and emotion — surfaced gently as they emerge.</p></div>
+        <div class="card"><div class="ic">◷</div><h3>Review cadence</h3><p>A weekly step-back and a quarterly values revisit, so you steer rather than drift.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap">
+      LifeOS · Mindset → Behaviour → Reflection → Improvement &nbsp;·&nbsp;
+      <a href="components.html" class="accent" style="text-decoration:none;font-weight:600">View the component gallery →</a>
+    </div>
+  </footer>
+</body>
+</html>
