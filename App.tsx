@@ -3,6 +3,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ThemeProvider } from '@/hooks/useTheme';
+import { WebFrame } from '@/components/WebFrame';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { SplashScreen } from '@/screens/SplashScreen';
 import { notifications } from '@/services/notifications';
@@ -32,7 +33,7 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          {ready ? <RootNavigator /> : <SplashScreen />}
+          <WebFrame>{ready ? <RootNavigator /> : <SplashScreen />}</WebFrame>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
