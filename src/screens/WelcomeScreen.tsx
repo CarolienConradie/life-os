@@ -9,6 +9,7 @@ import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
 import { useTheme } from '@/hooks/useTheme';
 import { useResponsive } from '@/hooks/useResponsive';
+import { activateDemo } from '@/utils/activateDemo';
 import type { AuthStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AuthStackParamList, 'Welcome'>;
@@ -70,6 +71,13 @@ export function WelcomeScreen() {
           label="I already have an account"
           variant="ghost"
           onPress={() => navigation.navigate('Auth', { mode: 'signIn' })}
+        />
+        <Button
+          label="Explore demo"
+          variant="secondary"
+          size="md"
+          icon="eye-outline"
+          onPress={activateDemo}
         />
       </View>
       </View>

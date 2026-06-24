@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRoute, type RouteProp } from '@react-navigation/native';
 import { useForm, Controller } from 'react-hook-form';
 
@@ -12,6 +12,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useAuthStore } from '@/store/authStore';
 import { isSupabaseConfigured } from '@/services/supabase';
+import { activateDemo } from '@/utils/activateDemo';
 import { zodResolver, signInSchema, signUpSchema } from '@/utils';
 import type { AuthStackParamList } from '@/navigation/types';
 
@@ -161,20 +162,14 @@ export function AuthScreen() {
           onPress={toggleMode}
         />
 
-        {!isSupabaseConfigured && (
-          <Button
-            label="Explore in demo mode"
-            variant="secondary"
-            size="md"
-            onPress={() =>
-              Alert.alert(
-                'Demo mode',
-                'Connect Supabase to create a real account. Until then, you can explore the interface — data stays on this device.'
-              )
-            }
-            style={{ marginTop: 4 }}
-          />
-        )}
+        <Button
+          label="Explore demo"
+          variant="secondary"
+          size="md"
+          icon="eye-outline"
+          onPress={activateDemo}
+          style={{ marginTop: 4 }}
+        />
       </View>
 
       <Text variant="caption" color="textFaint" center style={styles.legal}>
