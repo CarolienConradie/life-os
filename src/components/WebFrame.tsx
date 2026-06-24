@@ -2,22 +2,29 @@ import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/hooks/useTheme';
+import { useResponsive } from '@/hooks/useResponsive';
 
-/**
- * On the web, LifeOS is the same mobile-first app — so instead of stretching it
- * across a desktop, we centre it in an app-width column against a dimmed
- * surround. On native this is a no-op passthrough (zero impact on iOS/Android).
- */
 export function WebFrame({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
+  const { isWeb, isWide } = useResponsive();
 
-  if (Platform.OS !== 'web') return <>{children}</>;
+  if (!isWeb) return <>{children}</>;
+
+  if (isWide) {
+    return (
+      <View style={[styles.desktopOuter, { backgroundColor: theme.colors.backgroundDim }]}>
+        <View style={[styles.desktopContent, { backgroundColor: theme.colors.background }]}>
+          {children}
+        </View>
+      </View>
+    );
+  }
 
   return (
-    <View style={[styles.outer, { backgroundColor: theme.colors.backgroundDim }]}>
+    <View style={[styles.mobileOuter, { backgroundColor: theme.colors.backgroundDim }]}>
       <View
         style={[
-          styles.frame,
+          styles.mobileFrame,
           { backgroundColor: theme.colors.background, borderColor: theme.colors.borderSoft },
         ]}
       >
@@ -28,12 +35,19 @@ export function WebFrame({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  outer: { flex: 1, alignItems: 'center' },
-  frame: {
+  mobileOuter: { flex: 1, alignItems: 'center' },
+  mobileFrame: {
     flex: 1,
     width: '100%',
     maxWidth: 460,
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderRightWidth: StyleSheet.hairlineWidth,
+  },
+  desktopOuter: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  desktopContent: {
+    flex: 1,
   },
 });

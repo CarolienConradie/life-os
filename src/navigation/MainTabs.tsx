@@ -1,9 +1,11 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useTheme } from '@/hooks/useTheme';
+import { useResponsive } from '@/hooks/useResponsive';
+import { WebSidebar } from '@/components/WebSidebar';
 import { DashboardScreen } from '@/screens/DashboardScreen';
 import { TasksScreen } from '@/screens/TasksScreen';
 import { HabitsScreen } from '@/screens/HabitsScreen';
@@ -21,29 +23,28 @@ const ICONS: Record<keyof MainTabParamList, keyof typeof Ionicons.glyphMap> = {
   Analytics: 'stats-chart-outline',
 };
 
-/**
- * The app's home — five quiet destinations. The tab bar is intentionally
- * understated: a hairline top border, muted inactive icons, accent active.
- */
 export function MainTabs() {
   const theme = useTheme();
+  const { isWide } = useResponsive();
 
-  return (
+  const tabs = (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: theme.colors.accentDeep,
         tabBarInactiveTintColor: theme.colors.textFaint,
-        tabBarStyle: {
-          backgroundColor: theme.colors.surface,
-          borderTopColor: theme.colors.border,
-          borderTopWidth: 0.5,
-          height: Platform.OS === 'ios' ? 84 : 64,
-          paddingTop: 8,
-        },
+        tabBarStyle: isWide
+          ? { display: 'none' as const }
+          : {
+              backgroundColor: theme.colors.surface,
+              borderTopColor: theme.colors.border,
+              borderTopWidth: 0.5,
+              height: Platform.OS === 'ios' ? 84 : 64,
+              paddingTop: 8,
+            },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '600',
+          fontWeight: '600' as const,
           marginTop: 2,
         },
         tabBarIcon: ({ color, focused, size }) => (
@@ -66,4 +67,25 @@ export function MainTabs() {
       <Tab.Screen name="Analytics" component={AnalyticsScreen} options={{ title: 'Insights' }} />
     </Tab.Navigator>
   );
+
+  if (isWide) {
+    return (
+      <View style={styles.desktopLayout}>
+        <WebSidebar />
+        <View style={styles.mainContent}>{tabs}</View>
+      </View>
+    );
+  }
+
+  return tabs;
 }
+
+const styles = StyleSheet.create({
+  desktopLayout: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  mainContent: {
+    flex: 1,
+  },
+});

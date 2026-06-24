@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { Card } from '@/components/Card';
 import { useTheme } from '@/hooks/useTheme';
+import { useResponsive } from '@/hooks/useResponsive';
 import { useAuthStore } from '@/store/authStore';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { zodResolver, signInSchema, signUpSchema } from '@/utils';
@@ -25,6 +26,7 @@ interface FormValues {
 
 export function AuthScreen() {
   const theme = useTheme();
+  const { isWide } = useResponsive();
   const route = useRoute<AuthRoute>();
   const [mode, setMode] = useState<Mode>(route.params?.mode ?? 'signIn');
 
@@ -61,7 +63,7 @@ export function AuthScreen() {
   }
 
   return (
-    <Screen scroll>
+    <Screen scroll narrow>
       <View style={styles.header}>
         <Text variant="title">{isSignUp ? 'Create your space' : 'Welcome back'}</Text>
         <Text variant="body" color="textSecondary">

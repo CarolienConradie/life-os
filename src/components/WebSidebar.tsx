@@ -1,0 +1,208 @@
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation, useNavigationState } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+import { useTheme } from '@/hooks/useTheme';
+import { Text } from './Text';
+import { Avatar } from './Avatar';
+import { useAuthStore } from '@/store/authStore';
+import type { AppStackParamList } from '@/navigation/types';
+
+type Nav = NativeStackNavigationProp<AppStackParamList>;
+
+interface NavItem {
+  key: string;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  iconActive: keyof typeof Ionicons.glyphMap;
+  tab: 'Dashboard' | 'Tasks' | 'Habits' | 'Routines' | 'Analytics';
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { key: 'dashboard', label: 'Today', icon: 'aperture-outline', iconActive: 'aperture', tab: 'Dashboard' },
+  { key: 'tasks', label: 'Tasks', icon: 'checkmark-circle-outline', iconActive: 'checkmark-circle', tab: 'Tasks' },
+  { key: 'habits', label: 'Habits', icon: 'repeat-outline', iconActive: 'repeat', tab: 'Habits' },
+  { key: 'routines', label: 'Routines', icon: 'time-outline', iconActive: 'time', tab: 'Routines' },
+  { key: 'analytics', label: 'Insights', icon: 'stats-chart-outline', iconActive: 'stats-chart', tab: 'Analytics' },
+];
+
+const EXTRA_ITEMS: { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; screen: keyof AppStackParamList }[] = [
+  { key: 'goals', label: 'Goals', icon: 'flag-outline', screen: 'Goals' },
+  { key: 'cycle', label: 'Cycle', icon: 'leaf-outline', screen: 'Cycle' },
+  { key: 'values', label: 'Values', icon: 'heart-outline', screen: 'Values' },
+];
+
+export function WebSidebar() {
+  const theme = useTheme();
+  const navigation = useNavigation<Nav>();
+  const profile = useAuthStore((s) => s.profile);
+
+  const currentRoute = useNavigationState((state) => {
+    if (!state) return '';
+    const idx = state.index ?? 0;
+    const route = state.routes[idx];
+    if (!route) return '';
+    if (route.name === 'Tabs' && route.state) {
+      const tabIdx = route.state.index ?? 0;
+      return route.state.routes[tabIdx]?.name ?? '';
+    }
+    return route.name;
+  });
+
+  return (
+    <View style={[styles.sidebar, { backgroundColor: theme.colors.surface, borderRightColor: theme.colors.border }]}>
+      {/* Logo */}
+      <View style={styles.logoWrap}>
+        <View style={[styles.logoCircle, { backgroundColor: theme.colors.accentSoft }]}>
+          <Ionicons name="aperture" size={22} color={theme.colors.accentDeep} />
+        </View>
+        <Text variant="subheading" style={{ letterSpacing: -0.3 }}>LifeOS</Text>
+      </View>
+
+      {/* Main nav */}
+      <View style={styles.navSection}>
+        <Text variant="label" color="textFaint" style={styles.sectionLabel}>NAVIGATE</Text>
+        {NAV_ITEMS.map((item) => {
+          const active = currentRoute === item.tab;
+          return (
+            <Pressable
+              key={item.key}
+              onPress={() => navigation.navigate('Tabs', { screen: item.tab } as any)}
+              style={({ pressed }) => [
+                styles.navItem,
+                {
+                  backgroundColor: active ? theme.colors.accentSoft : 'transparent',
+                  borderRadius: theme.radius.md,
+                },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Ionicons
+                name={active ? item.iconActive : item.icon}
+                size={20}
+                color={active ? theme.colors.accentDeep : theme.colors.textSecondary}
+              />
+              <Text
+                variant="body"
+                style={{
+                  color: active ? theme.colors.accentDeep : theme.colors.textSecondary,
+                  fontWeight: active ? '600' : '400',
+                }}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* Extra screens */}
+      <View style={styles.navSection}>
+        <Text variant="label" color="textFaint" style={styles.sectionLabel}>LIFE</Text>
+        {EXTRA_ITEMS.map((item) => {
+          const active = currentRoute === item.screen;
+          return (
+            <Pressable
+              key={item.key}
+              onPress={() => navigation.navigate(item.screen as any)}
+              style={({ pressed }) => [
+                styles.navItem,
+                {
+                  backgroundColor: active ? theme.colors.accentSoft : 'transparent',
+                  borderRadius: theme.radius.md,
+                },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Ionicons
+                name={item.icon}
+                size={20}
+                color={active ? theme.colors.accentDeep : theme.colors.textSecondary}
+              />
+              <Text
+                variant="body"
+                style={{
+                  color: active ? theme.colors.accentDeep : theme.colors.textSecondary,
+                  fontWeight: active ? '600' : '400',
+                }}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* Spacer */}
+      <View style={{ flex: 1 }} />
+
+      {/* Profile */}
+      <Pressable
+        onPress={() => navigation.navigate('Profile')}
+        style={({ pressed }) => [
+          styles.profileRow,
+          { borderTopColor: theme.colors.borderSoft },
+          pressed && { opacity: 0.7 },
+        ]}
+      >
+        <Avatar name={profile?.displayName ?? 'You'} size={34} />
+        <View style={{ flex: 1 }}>
+          <Text variant="bodyStrong" numberOfLines={1}>
+            {profile?.displayName ?? 'You'}
+          </Text>
+        </View>
+        <Ionicons name="settings-outline" size={18} color={theme.colors.textMuted} />
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sidebar: {
+    width: 220,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    paddingTop: 20,
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+  },
+  logoWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 8,
+    paddingBottom: 24,
+  },
+  logoCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navSection: {
+    gap: 2,
+    marginBottom: 16,
+  },
+  sectionLabel: {
+    paddingHorizontal: 10,
+    paddingBottom: 6,
+    paddingTop: 4,
+  },
+  navItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+  },
+  profileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 4,
+  },
+});

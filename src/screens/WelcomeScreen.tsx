@@ -8,6 +8,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
 import { useTheme } from '@/hooks/useTheme';
+import { useResponsive } from '@/hooks/useResponsive';
 import type { AuthStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AuthStackParamList, 'Welcome'>;
@@ -21,10 +22,12 @@ const PILLARS = [
 
 export function WelcomeScreen() {
   const theme = useTheme();
+  const { isWide } = useResponsive();
   const navigation = useNavigation<Nav>();
 
   return (
-    <Screen scroll>
+    <Screen scroll narrow>
+      <View style={[styles.center, isWide && styles.centerDesktop]}>
       <View style={styles.hero}>
         <View style={[styles.mark, { borderColor: theme.colors.accent }]}>
           <View style={[styles.dot, { backgroundColor: theme.colors.accent }]} />
@@ -69,11 +72,19 @@ export function WelcomeScreen() {
           onPress={() => navigation.navigate('Auth', { mode: 'signIn' })}
         />
       </View>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  center: {},
+  centerDesktop: {
+    maxWidth: 440,
+    alignSelf: 'center',
+    width: '100%',
+    paddingTop: 40,
+  },
   hero: { paddingTop: 48, gap: 16 },
   mark: {
     width: 56,

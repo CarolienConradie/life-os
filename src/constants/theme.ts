@@ -107,6 +107,9 @@ export const shadow = {
       shadowOffset: { width: 0, height: 2 },
     },
     android: { elevation: 1 },
+    web: {
+      boxShadow: '0 1px 6px rgba(44,42,38,0.06)',
+    },
     default: {},
   }),
   md: Platform.select({
@@ -117,6 +120,9 @@ export const shadow = {
       shadowOffset: { width: 0, height: 6 },
     },
     android: { elevation: 3 },
+    web: {
+      boxShadow: '0 4px 14px rgba(44,42,38,0.08)',
+    },
     default: {},
   }),
   lg: Platform.select({
@@ -127,6 +133,9 @@ export const shadow = {
       shadowOffset: { width: 0, height: 12 },
     },
     android: { elevation: 6 },
+    web: {
+      boxShadow: '0 8px 28px rgba(44,42,38,0.12)',
+    },
     default: {},
   }),
 } as const;

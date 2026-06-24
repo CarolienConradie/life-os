@@ -11,6 +11,7 @@ import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import { useTheme } from '@/hooks/useTheme';
+import { useResponsive } from '@/hooks/useResponsive';
 
 interface ScreenProps {
   children: React.ReactNode;
@@ -19,13 +20,9 @@ interface ScreenProps {
   edges?: Edge[];
   contentContainerStyle?: ViewStyle;
   background?: 'background' | 'surface';
+  narrow?: boolean;
 }
 
-/**
- * Standard screen frame: safe-area aware, theme background, optional scroll and
- * keyboard avoidance. The generous default horizontal padding (20) is what
- * gives the app its calm, uncrowded feel.
- */
 export function Screen({
   children,
   scroll = false,
@@ -33,16 +30,30 @@ export function Screen({
   edges = ['top'],
   contentContainerStyle,
   background = 'background',
+  narrow = false,
 }: ScreenProps) {
   const theme = useTheme();
+  const { isWide } = useResponsive();
   const bg = theme.colors[background];
 
+  const desktopPadding = isWide && padded;
+  const maxContentWidth = narrow ? 560 : 720;
+
   const content = (
-    <View style={[padded && styles.padded, { flex: scroll ? undefined : 1 }]}>{children}</View>
+    <View
+      style={[
+        padded && styles.padded,
+        { flex: scroll ? undefined : 1 },
+        desktopPadding && styles.desktopPadded,
+        isWide && { maxWidth: maxContentWidth, width: '100%' as any, alignSelf: 'center' as const },
+      ]}
+    >
+      {children}
+    </View>
   );
 
   return (
-    <SafeAreaView edges={edges} style={[styles.flex, { backgroundColor: bg }]}>
+    <SafeAreaView edges={isWide ? [] : edges} style={[styles.flex, { backgroundColor: bg }]}>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       <KeyboardAvoidingView
         style={styles.flex}
@@ -51,14 +62,20 @@ export function Screen({
         {scroll ? (
           <ScrollView
             style={styles.flex}
-            contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
+            contentContainerStyle={[
+              styles.scrollContent,
+              isWide && styles.scrollContentWide,
+              contentContainerStyle,
+            ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             {content}
           </ScrollView>
         ) : (
-          content
+          <View style={[styles.flex, isWide && styles.wideContainer]}>
+            {content}
+          </View>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -68,5 +85,8 @@ export function Screen({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   padded: { paddingHorizontal: 20 },
+  desktopPadded: { paddingHorizontal: 32, paddingTop: 12 },
   scrollContent: { paddingBottom: 48 },
+  scrollContentWide: { alignItems: 'center' },
+  wideContainer: { alignItems: 'center' },
 });
