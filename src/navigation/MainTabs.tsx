@@ -25,7 +25,9 @@ const ICONS: Record<keyof MainTabParamList, keyof typeof Ionicons.glyphMap> = {
 
 export function MainTabs() {
   const theme = useTheme();
-  const { isWide } = useResponsive();
+  const { isWide, isMobileWeb } = useResponsive();
+
+  const mobileTabHeight = isMobileWeb ? 64 : Platform.OS === 'ios' ? 84 : 64;
 
   const tabs = (
     <Tab.Navigator
@@ -39,8 +41,9 @@ export function MainTabs() {
               backgroundColor: theme.colors.surface,
               borderTopColor: theme.colors.border,
               borderTopWidth: 0.5,
-              height: Platform.OS === 'ios' ? 84 : 64,
+              height: mobileTabHeight,
               paddingTop: 8,
+              ...(isMobileWeb ? { paddingBottom: 8 } : {}),
             },
         tabBarLabelStyle: {
           fontSize: 11,

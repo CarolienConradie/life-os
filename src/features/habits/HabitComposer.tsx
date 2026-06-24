@@ -9,8 +9,10 @@ import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
+import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { zodResolver, habitSchema } from '@/utils';
 import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
 import { HABIT_CATEGORIES, REMINDER_TIMES, WEEKDAYS } from '@/constants/habits';
@@ -32,11 +34,15 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   const theme = useTheme();
   const add = useHabitsStore((s) => s.add);
   const update = useHabitsStore((s) => s.update);
+  const customCats = useSettingsStore((s) => s.customHabitCategories);
+  const addCustomCat = useSettingsStore((s) => s.addHabitCategory);
+  const removeCustomCat = useSettingsStore((s) => s.removeHabitCategory);
   const editing = !!habit;
 
   const [icon, setIcon] = useState<string>(HABIT_ICONS[0]!);
   const [color, setColor] = useState<string>(HABIT_COLORS[0]!);
-  const [category, setCategory] = useState<HabitCategory>('health');
+  const [category, setCategory] = useState<HabitCategory | string>('health');
+  const [showAddCat, setShowAddCat] = useState(false);
   const [cadence, setCadence] = useState<HabitCadence>('daily');
   const [target, setTarget] = useState(1);
   const [reminderEnabled, setReminderEnabled] = useState(false);
@@ -83,6 +89,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   }
 
   return (
+    <>
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
       <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
@@ -124,6 +131,34 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                       }}
                     />
                   ))}
+                  {customCats.map((c) => (
+                    <View key={c.id} style={styles.customChipWrap}>
+                      <Chip
+                        label={c.label}
+                        icon={c.icon as keyof typeof Ionicons.glyphMap}
+                        tone={c.color}
+                        selected={category === c.id}
+                        onPress={() => {
+                          setCategory(c.id as HabitCategory);
+                          setColor(c.color);
+                        }}
+                      />
+                      <Pressable
+                        onPress={() => {
+                          if (category === c.id) setCategory('health');
+                          removeCustomCat(c.id);
+                        }}
+                        style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                      >
+                        <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                      </Pressable>
+                    </View>
+                  ))}
+                  <Chip
+                    label="Add"
+                    icon="add-outline"
+                    onPress={() => setShowAddCat(true)}
+                  />
                 </View>
               </Field>
 
@@ -241,6 +276,16 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
         </View>
       </SafeAreaView>
     </Modal>
+    <AddCategorySheet
+      visible={showAddCat}
+      onClose={() => setShowAddCat(false)}
+      onAdd={(cat) => {
+        addCustomCat(cat);
+        setCategory(cat.id as HabitCategory);
+        setColor(cat.color);
+      }}
+    />
+    </>
   );
 }
 
@@ -294,6 +339,17 @@ const styles = StyleSheet.create({
   colorRow: { flexDirection: 'row', gap: 12 },
   swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  customChipWrap: { position: 'relative' as const },
+  removeBtn: {
+    position: 'absolute' as const,
+    top: -4,
+    right: -4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
   reminderHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   submit: { marginTop: 8 },
 });

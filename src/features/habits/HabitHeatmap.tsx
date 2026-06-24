@@ -20,7 +20,7 @@ interface HabitHeatmapProps {
  */
 export function HabitHeatmap({ habit, weeks = 13 }: HabitHeatmapProps) {
   const theme = useTheme();
-  const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category].color;
+  const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || '#7E9B8A';
   const target = Math.max(1, habit.targetPerPeriod);
   const today = todayISO();
 

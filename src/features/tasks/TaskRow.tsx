@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Text } from '@/components/Text';
 import { Checkbox } from '@/components/Checkbox';
 import { useTheme } from '@/hooks/useTheme';
+import { useSettingsStore } from '@/store/settingsStore';
 import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
 import type { Task } from '@/types';
 import { isPast, relativeDay } from '@/utils';
@@ -29,7 +30,10 @@ interface TaskRowProps {
 export function TaskRow({ task, onToggle, onPress, onEdit, onDelete, onReschedule }: TaskRowProps) {
   const theme = useTheme();
   const swipeRef = useRef<Swipeable>(null);
-  const category = CATEGORY_BY_ID[task.category];
+  const customCats = useSettingsStore((s) => s.customTaskCategories);
+  const category = CATEGORY_BY_ID[task.category]
+    ?? customCats.find((c) => c.id === task.category)
+    ?? { label: task.category, color: theme.colors.textMuted };
   const priority = PRIORITY_BY_ID[task.priority];
   const recurrence = RECURRENCE_BY_ID[task.recurrence];
   const overdue = !task.completed && isPast(task.dueDate);

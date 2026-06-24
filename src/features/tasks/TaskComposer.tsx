@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,8 +9,10 @@ import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
+import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { useTheme } from '@/hooks/useTheme';
 import { useTasksStore } from '@/store/tasksStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { TASK_CATEGORIES, TASK_PRIORITIES, RECURRENCE_OPTIONS } from '@/constants/tasks';
 import { zodResolver, taskSchema, todayISO, addDays } from '@/utils';
 import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
@@ -29,7 +31,7 @@ interface FormValues {
   description: string;
 }
 
-const DUE_OPTIONS = [
+const DUE_PRESETS = [
   { label: 'No date', value: undefined },
   { label: 'Today', value: todayISO() },
   { label: 'Tomorrow', value: addDays(todayISO(), 1) },
@@ -41,9 +43,13 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   const theme = useTheme();
   const add = useTasksStore((s) => s.add);
   const update = useTasksStore((s) => s.update);
+  const customCats = useSettingsStore((s) => s.customTaskCategories);
+  const addCustomCat = useSettingsStore((s) => s.addTaskCategory);
+  const removeCustomCat = useSettingsStore((s) => s.removeTaskCategory);
   const editing = !!task;
 
-  const [category, setCategory] = useState<TaskCategory>('personal');
+  const [category, setCategory] = useState<TaskCategory | string>('personal');
+  const [showAddCat, setShowAddCat] = useState(false);
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [recurrence, setRecurrence] = useState<TaskRecurrence>('none');
   const [due, setDue] = useState<string | undefined>(undefined);
@@ -91,6 +97,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   }
 
   return (
+    <>
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
       <Pressable style={styles.backdrop} onPress={close} />
       <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
@@ -143,6 +150,31 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                       onPress={() => setCategory(c.id)}
                     />
                   ))}
+                  {customCats.map((c) => (
+                    <View key={c.id} style={styles.customChipWrap}>
+                      <Chip
+                        label={c.label}
+                        icon={c.icon as keyof typeof Ionicons.glyphMap}
+                        tone={c.color}
+                        selected={category === c.id}
+                        onPress={() => setCategory(c.id as TaskCategory)}
+                      />
+                      <Pressable
+                        onPress={() => {
+                          if (category === c.id) setCategory('personal');
+                          removeCustomCat(c.id);
+                        }}
+                        style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                      >
+                        <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                      </Pressable>
+                    </View>
+                  ))}
+                  <Chip
+                    label="Add"
+                    icon="add-outline"
+                    onPress={() => setShowAddCat(true)}
+                  />
                 </View>
               </Field>
 
@@ -162,7 +194,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
 
               <Field label="Due">
                 <View style={styles.chips}>
-                  {DUE_OPTIONS.map((o) => (
+                  {DUE_PRESETS.map((o) => (
                     <Chip
                       key={o.label}
                       label={o.label}
@@ -170,6 +202,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                       onPress={() => setDue(o.value)}
                     />
                   ))}
+                  <DatePickerChip value={due} onChange={setDue} />
                 </View>
               </Field>
 
@@ -197,6 +230,15 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
         </View>
       </SafeAreaView>
     </Modal>
+    <AddCategorySheet
+      visible={showAddCat}
+      onClose={() => setShowAddCat(false)}
+      onAdd={(cat) => {
+        addCustomCat(cat);
+        setCategory(cat.id as TaskCategory);
+      }}
+    />
+    </>
   );
 }
 
@@ -208,6 +250,48 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       </Text>
       {children}
     </View>
+  );
+}
+
+function DatePickerChip({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
+  const theme = useTheme();
+  const dateRef = useRef<TextInput>(null);
+  const isCustom = value && !DUE_PRESETS.some((p) => p.value === value);
+
+  if (Platform.OS === 'web') {
+    return (
+      <View style={{ position: 'relative' }}>
+        <Chip
+          label={isCustom ? value : 'Pick date'}
+          icon="calendar-outline"
+          selected={!!isCustom}
+          onPress={() => {
+            const el = dateRef.current as any;
+            if (el?.showPicker) el.showPicker();
+            else el?.focus?.();
+          }}
+        />
+        <TextInput
+          ref={dateRef}
+          style={styles.hiddenDateInput}
+          value={value ?? ''}
+          onChange={(e: any) => {
+            const val = e.target?.value ?? e.nativeEvent?.text;
+            if (val) onChange(val);
+          }}
+          {...({ type: 'date' } as any)}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <Chip
+      label={isCustom ? value : 'Pick date'}
+      icon="calendar-outline"
+      selected={!!isCustom}
+      onPress={() => onChange(todayISO())}
+    />
   );
 }
 
@@ -240,4 +324,24 @@ const styles = StyleSheet.create({
   fieldLabel: { marginBottom: 8, marginLeft: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   submit: { marginTop: 4 },
+  customChipWrap: { position: 'relative' },
+  removeBtn: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hiddenDateInput: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 1,
+    height: 1,
+    opacity: 0,
+    overflow: 'hidden',
+  },
 });

@@ -19,6 +19,7 @@ import {
 } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useTasksStore } from '@/store/tasksStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { TASK_CATEGORIES, SORT_OPTIONS, type TaskSortKey } from '@/constants/tasks';
 import { animateLayout } from '@/utils';
 import type { Task } from '@/types';
@@ -35,6 +36,7 @@ export function TasksScreen() {
   const toggle = useTasksStore((s) => s.toggle);
   const remove = useTasksStore((s) => s.remove);
   const reschedule = useTasksStore((s) => s.reschedule);
+  const customCats = useSettingsStore((s) => s.customTaskCategories);
 
   const [view, setView] = useState<TaskView>('today');
   const [category, setCategory] = useState<CategoryFilter>('all');
@@ -136,6 +138,16 @@ export function TasksScreen() {
               tone={c.color}
               selected={category === c.id}
               onPress={() => setCategory(c.id)}
+            />
+          ))}
+          {customCats.map((c) => (
+            <Chip
+              key={c.id}
+              label={c.label}
+              icon={c.icon as keyof typeof Ionicons.glyphMap}
+              tone={c.color}
+              selected={category === c.id}
+              onPress={() => setCategory(c.id as any)}
             />
           ))}
         </ScrollView>

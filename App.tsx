@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -9,6 +10,14 @@ import { SplashScreen } from '@/screens/SplashScreen';
 import { notifications } from '@/services/notifications';
 import { useAuthStore } from '@/store/authStore';
 import { useSettingsStore } from '@/store/settingsStore';
+
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  const style = document.createElement('style');
+  style.textContent =
+    'input:focus,textarea:focus,[contenteditable]:focus{outline:none!important}' +
+    'input,textarea{-webkit-tap-highlight-color:transparent}';
+  document.head.appendChild(style);
+}
 
 /**
  * App root. Hydrates persisted settings and bootstraps the auth session before

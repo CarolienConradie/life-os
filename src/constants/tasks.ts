@@ -19,6 +19,9 @@ export const TASK_CATEGORIES: CategoryMeta[] = [
   { id: 'personal', label: 'Personal', icon: 'person-outline', color: '#B5836A' },
   { id: 'learning', label: 'Learning', icon: 'book-outline', color: '#C29A3B' },
   { id: 'social', label: 'Social', icon: 'people-outline', color: '#8A7CA8' },
+  { id: 'finance', label: 'Finance', icon: 'wallet-outline', color: '#5E7A6A' },
+  { id: 'home', label: 'Home', icon: 'home-outline', color: '#9B8A6B' },
+  { id: 'errands', label: 'Errands', icon: 'car-outline', color: '#7A8A9B' },
 ];
 
 export const CATEGORY_BY_ID: Record<TaskCategory, CategoryMeta> = TASK_CATEGORIES.reduce(
@@ -62,7 +65,10 @@ export const RECURRENCE_OPTIONS: RecurrenceMeta[] = [
   { id: 'daily', label: 'Daily', icon: 'sunny-outline' },
   { id: 'weekdays', label: 'Weekdays', icon: 'briefcase-outline' },
   { id: 'weekly', label: 'Weekly', icon: 'calendar-outline' },
+  { id: 'biweekly', label: 'Every 2 weeks', icon: 'calendar-outline' },
   { id: 'monthly', label: 'Monthly', icon: 'calendar-number-outline' },
+  { id: 'quarterly', label: 'Quarterly', icon: 'calendar-number-outline' },
+  { id: 'yearly', label: 'Yearly', icon: 'gift-outline' },
 ];
 
 export const RECURRENCE_BY_ID: Record<TaskRecurrence, RecurrenceMeta> = RECURRENCE_OPTIONS.reduce(

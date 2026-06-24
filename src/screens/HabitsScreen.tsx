@@ -13,6 +13,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { HabitCard, HabitComposer, GraceBanner } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { HABIT_CATEGORIES } from '@/constants/habits';
 import { animateLayout, isPeriodComplete, todayISO } from '@/utils';
 import type { HabitCategory } from '@/types';
@@ -26,6 +27,7 @@ export function HabitsScreen() {
   const navigation = useNavigation<Nav>();
   const allHabits = useHabitsStore(selectActiveHabits);
   const toggleToday = useHabitsStore((s) => s.toggleToday);
+  const customCats = useSettingsStore((s) => s.customHabitCategories);
   const [composerOpen, setComposerOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -93,6 +95,16 @@ export function HabitsScreen() {
               tone={c.color}
               selected={filter === c.id}
               onPress={() => setFilter(c.id)}
+            />
+          ))}
+          {customCats.map((c) => (
+            <Chip
+              key={c.id}
+              label={c.label}
+              icon={c.icon as keyof typeof Ionicons.glyphMap}
+              tone={c.color}
+              selected={filter === c.id}
+              onPress={() => setFilter(c.id as any)}
             />
           ))}
         </ScrollView>

@@ -4,10 +4,16 @@ import { Dimensions, Platform } from 'react-native';
 const BREAKPOINT_MD = 768;
 const BREAKPOINT_LG = 1024;
 
+const isMobileDevice =
+  Platform.OS === 'web' &&
+  typeof navigator !== 'undefined' &&
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
 export interface Responsive {
   isWeb: boolean;
   isWide: boolean;
   isDesktop: boolean;
+  isMobileWeb: boolean;
   width: number;
 }
 
@@ -27,6 +33,7 @@ export function useResponsive(): Responsive {
     isWeb,
     isWide: isWeb && width >= BREAKPOINT_MD,
     isDesktop: isWeb && width >= BREAKPOINT_LG,
+    isMobileWeb: isWeb && isMobileDevice,
     width,
   };
 }

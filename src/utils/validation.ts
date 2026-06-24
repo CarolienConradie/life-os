@@ -27,9 +27,9 @@ export type SignUpValues = z.infer<typeof signUpSchema>;
 export const taskSchema = z.object({
   title: z.string().trim().min(1, 'Give the task a name').max(120),
   description: z.string().trim().max(500).optional().or(z.literal('')),
-  category: z.enum(['work', 'health', 'personal', 'learning', 'social']),
+  category: z.string().min(1),
   priority: z.enum(['low', 'medium', 'high']),
-  recurrence: z.enum(['none', 'daily', 'weekdays', 'weekly', 'monthly']),
+  recurrence: z.enum(['none', 'daily', 'weekdays', 'weekly', 'biweekly', 'monthly', 'quarterly', 'yearly']),
   dueDate: z.string().optional(),
 });
 export type TaskValues = z.infer<typeof taskSchema>;

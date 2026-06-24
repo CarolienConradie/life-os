@@ -6,9 +6,12 @@ import { useResponsive } from '@/hooks/useResponsive';
 
 export function WebFrame({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
-  const { isWeb, isWide } = useResponsive();
+  const { isWeb, isWide, isMobileWeb } = useResponsive();
 
   if (!isWeb) return <>{children}</>;
+
+  // Real mobile devices get full-screen — no decorative frame
+  if (isMobileWeb) return <>{children}</>;
 
   if (isWide) {
     return (

@@ -41,10 +41,27 @@ const head = `
     <meta name="description" content="A personal operating system for intentional living." />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="LifeOS" />`;
 
 const swReg = `<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>`;
+
+// Fix viewport for safe-area support on mobile
+html = html.replace(
+  'content="width=device-width, initial-scale=1, shrink-to-fit=no"',
+  'content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, shrink-to-fit=no"'
+);
+
+// Inject global CSS to remove browser focus outlines and pad for safe areas
+const globalCss = `
+    <style id="lifeos-global">
+      input:focus, textarea:focus, [contenteditable]:focus { outline: none !important; }
+      input, textarea { -webkit-tap-highlight-color: transparent; }
+      body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+    </style>`;
+if (!html.includes('lifeos-global')) {
+  html = html.replace('</head>', `${globalCss}\n  </head>`);
+}
 
 if (!html.includes('rel="manifest"')) {
   html = html.replace('</head>', `${head}\n  </head>`);

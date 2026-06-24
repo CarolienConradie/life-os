@@ -58,7 +58,7 @@ export function HabitDetailScreen() {
     );
   }
 
-  const category = HABIT_CATEGORY_BY_ID[habit.category];
+  const category = HABIT_CATEGORY_BY_ID[habit.category] ?? { label: habit.category, color: '#7E9B8A', icon: 'ellipse-outline', id: habit.category };
   const accent = habit.color || category.color;
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, todayISO());

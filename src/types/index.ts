@@ -74,9 +74,9 @@ export interface CoreValue {
 
 export type TaskPriority = 'low' | 'medium' | 'high';
 
-export type TaskCategory = 'work' | 'health' | 'personal' | 'learning' | 'social';
+export type TaskCategory = 'work' | 'health' | 'personal' | 'learning' | 'social' | 'finance' | 'home' | 'errands' | (string & {});
 
-export type TaskRecurrence = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
+export type TaskRecurrence = 'none' | 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
 
 export interface Task {
   id: ID;
@@ -99,7 +99,7 @@ export interface Task {
 
 export type HabitCadence = 'daily' | 'weekly';
 
-export type HabitCategory = 'health' | 'focus' | 'learning' | 'movement' | 'wellness';
+export type HabitCategory = 'health' | 'focus' | 'learning' | 'movement' | 'wellness' | 'creativity' | 'social' | (string & {});
 
 export interface Habit {
   id: ID;

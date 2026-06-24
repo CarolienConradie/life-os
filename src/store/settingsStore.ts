@@ -5,6 +5,13 @@ import type { ThemeMode } from '@/constants/theme';
 import { DEFAULT_REMINDER_PREFS, type ReminderPrefs } from '@/constants/reminders';
 import { todayISO } from '@/utils/date';
 
+export interface CustomCategory {
+  id: string;
+  label: string;
+  icon: string;
+  color: string;
+}
+
 interface Settings {
   themeMode: ThemeMode;
   hapticsEnabled: boolean;
@@ -14,6 +21,8 @@ interface Settings {
   /** ISO date the quarterly review was last completed. */
   lastQuarterlyReviewAt?: string;
   reminders: ReminderPrefs;
+  customTaskCategories: CustomCategory[];
+  customHabitCategories: CustomCategory[];
 }
 
 interface SettingsState extends Settings {
@@ -23,6 +32,10 @@ interface SettingsState extends Settings {
   setReminders: (patch: Partial<ReminderPrefs>) => void;
   markWeeklyReviewed: () => void;
   markQuarterlyReviewed: () => void;
+  addTaskCategory: (cat: CustomCategory) => void;
+  removeTaskCategory: (id: string) => void;
+  addHabitCategory: (cat: CustomCategory) => void;
+  removeHabitCategory: (id: string) => void;
 }
 
 const DEFAULTS: Settings = {
@@ -30,6 +43,8 @@ const DEFAULTS: Settings = {
   hapticsEnabled: true,
   gettingStartedDismissed: false,
   reminders: DEFAULT_REMINDER_PREFS,
+  customTaskCategories: [],
+  customHabitCategories: [],
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -66,6 +81,23 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ lastQuarterlyReviewAt: todayISO() });
     persist(get());
   },
+
+  addTaskCategory(cat) {
+    set({ customTaskCategories: [...get().customTaskCategories, cat] });
+    persist(get());
+  },
+  removeTaskCategory(id) {
+    set({ customTaskCategories: get().customTaskCategories.filter((c) => c.id !== id) });
+    persist(get());
+  },
+  addHabitCategory(cat) {
+    set({ customHabitCategories: [...get().customHabitCategories, cat] });
+    persist(get());
+  },
+  removeHabitCategory(id) {
+    set({ customHabitCategories: get().customHabitCategories.filter((c) => c.id !== id) });
+    persist(get());
+  },
 }));
 
 function persist(s: SettingsState) {
@@ -76,5 +108,7 @@ function persist(s: SettingsState) {
     lastWeeklyReviewAt: s.lastWeeklyReviewAt,
     lastQuarterlyReviewAt: s.lastQuarterlyReviewAt,
     reminders: s.reminders,
+    customTaskCategories: s.customTaskCategories,
+    customHabitCategories: s.customHabitCategories,
   });
 }

@@ -54,7 +54,7 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
               ) : (
                 taskOptions.map((task) => {
                   const linked = linkedTasks.includes(task.id);
-                  const cat = CATEGORY_BY_ID[task.category];
+                  const cat = CATEGORY_BY_ID[task.category] ?? { label: task.category, color: '#7E9B8A' };
                   return (
                     <Pressable key={task.id} style={styles.row} onPress={() => toggleTask(goalId, task.id)}>
                       <Checkbox checked={linked} onToggle={() => toggleTask(goalId, task.id)} color={cat.color} />
@@ -71,7 +71,7 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
             ) : (
               habits.map((habit) => {
                 const linked = linkedHabits.includes(habit.id);
-                const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category].color;
+                const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || '#7E9B8A';
                 return (
                   <Pressable key={habit.id} style={styles.row} onPress={() => toggleHabit(goalId, habit.id)}>
                     <Checkbox checked={linked} onToggle={() => toggleHabit(goalId, habit.id)} color={accent} />

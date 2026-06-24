@@ -58,7 +58,7 @@ export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) =>
 
       <View style={styles.pills}>
         {habits.slice(0, 6).map((habit) => {
-          const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category].color;
+          const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || '#7E9B8A';
           const complete = isPeriodComplete(habit, today);
           const streak = streakOf(habit);
           return (

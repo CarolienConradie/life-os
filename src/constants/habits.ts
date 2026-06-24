@@ -18,6 +18,8 @@ export const HABIT_CATEGORIES: HabitCategoryMeta[] = [
   { id: 'learning', label: 'Learning', icon: 'book-outline', color: '#C29A3B' },
   { id: 'movement', label: 'Movement', icon: 'walk-outline', color: '#B5836A' },
   { id: 'wellness', label: 'Wellness', icon: 'leaf-outline', color: '#8A7CA8' },
+  { id: 'creativity', label: 'Creativity', icon: 'color-palette-outline', color: '#9B6B8A' },
+  { id: 'social', label: 'Social', icon: 'people-outline', color: '#6A8AB5' },
 ];
 
 export const HABIT_CATEGORY_BY_ID: Record<HabitCategory, HabitCategoryMeta> =

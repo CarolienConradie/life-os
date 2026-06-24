@@ -6,6 +6,7 @@ import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
+import { useSettingsStore } from '@/store/settingsStore';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import type { Habit } from '@/types';
 import {
@@ -38,7 +39,10 @@ function streakLabel(habit: Habit, streak: number): string {
 
 export function HabitCard({ habit, onToggleToday, onPress }: HabitCardProps) {
   const theme = useTheme();
-  const category = HABIT_CATEGORY_BY_ID[habit.category];
+  const customCats = useSettingsStore((s) => s.customHabitCategories);
+  const category = HABIT_CATEGORY_BY_ID[habit.category]
+    ?? customCats.find((c) => c.id === habit.category)
+    ?? { label: habit.category, color: theme.colors.textMuted, icon: 'ellipse-outline', id: habit.category };
   const accent = habit.color || category.color;
   const complete = isPeriodComplete(habit, todayISO());
   const streak = useGraceStreak()(habit);
