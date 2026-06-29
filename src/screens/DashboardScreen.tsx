@@ -13,7 +13,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
-import { QuickLog, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, MorningMindsetCard, GoalsSummary, GettingStartedCard, ReviewPromptCard, CycleCard, type SetupTarget } from '@/features';
+import { MorningRitualCard, CheckInCard, EveningReflectionCard, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, GoalsSummary, GettingStartedCard, ReviewPromptCard, CycleCard, type SetupTarget } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
@@ -137,13 +137,17 @@ export function DashboardScreen() {
         </FadeInView>
       )}
 
-      {/* Quick daily loop — the ≤90s essential capture */}
+      {/* Daily ritual flow — time-aware cards */}
       <FadeInView delay={40} style={styles.section}>
-        <QuickLog
-          onFullCheckIn={() => navigation.navigate('Wellness')}
-          onMorning={() => navigation.navigate('MorningMindset')}
-          onReflect={() => navigation.navigate('Reflection')}
-        />
+        <MorningRitualCard onOpen={() => navigation.navigate('MorningMindset')} />
+      </FadeInView>
+
+      <FadeInView delay={60} style={styles.section}>
+        <CheckInCard onFullCheckIn={() => navigation.navigate('Wellness')} />
+      </FadeInView>
+
+      <FadeInView delay={80} style={styles.section}>
+        <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
       </FadeInView>
 
       {/* Getting-started arc — self-dismisses once set up (no empty gap when hidden) */}
@@ -154,11 +158,6 @@ export function DashboardScreen() {
         onOpenReview={() => navigation.navigate('WeeklyReview')}
         onRevisitValues={() => navigation.navigate('Values')}
       />
-
-      {/* Morning mindset */}
-      <FadeInView delay={100} style={styles.section}>
-        <MorningMindsetCard onOpen={() => navigation.navigate('MorningMindset')} />
-      </FadeInView>
 
       {/* Cycle — phase, prepare-ahead, and grace */}
       <FadeInView delay={120} style={styles.section}>
