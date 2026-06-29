@@ -15,6 +15,7 @@ import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
 import { MorningRitualCard, CheckInCard, EveningReflectionCard, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, GoalsSummary, GettingStartedCard, ReviewPromptCard, CycleCard, type SetupTarget } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
+import { useResponsive } from '@/hooks/useResponsive';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
 import { useTasksStore, selectDueToday } from '@/store/tasksStore';
@@ -26,6 +27,7 @@ type Nav = NativeStackNavigationProp<AppStackParamList>;
 export function DashboardScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
+  const { isDesktop } = useResponsive();
   const [composerOpen, setComposerOpen] = useState(false);
 
   const profile = useAuthStore((s) => s.profile);
@@ -137,14 +139,16 @@ export function DashboardScreen() {
         </FadeInView>
       )}
 
-      {/* Daily ritual flow — time-aware cards */}
-      <FadeInView delay={40} style={styles.section}>
-        <MorningRitualCard onOpen={() => navigation.navigate('MorningMindset')} />
-      </FadeInView>
+      {/* Daily ritual flow — two-column on desktop */}
+      <View style={isDesktop ? styles.grid2 : undefined}>
+        <FadeInView delay={40} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+          <MorningRitualCard onOpen={() => navigation.navigate('MorningMindset')} />
+        </FadeInView>
 
-      <FadeInView delay={60} style={styles.section}>
-        <CheckInCard onFullCheckIn={() => navigation.navigate('Wellness')} />
-      </FadeInView>
+        <FadeInView delay={60} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+          <CheckInCard onFullCheckIn={() => navigation.navigate('Wellness')} />
+        </FadeInView>
+      </View>
 
       <FadeInView delay={80} style={styles.section}>
         <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
@@ -159,26 +163,26 @@ export function DashboardScreen() {
         onRevisitValues={() => navigation.navigate('Values')}
       />
 
-      {/* Cycle — phase, prepare-ahead, and grace */}
-      <FadeInView delay={120} style={styles.section}>
-        <CycleCard onOpen={() => navigation.navigate('Cycle')} />
-      </FadeInView>
+      {/* Cycle + active routine — side by side on desktop */}
+      <View style={isDesktop ? styles.grid2 : undefined}>
+        <FadeInView delay={120} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+          <CycleCard onOpen={() => navigation.navigate('Cycle')} />
+        </FadeInView>
 
-      {/* Active routine for the current time of day */}
-      <FadeInView delay={140} style={styles.section}>
-        <SectionHeader
-          title="Right now"
-          actionLabel="All routines"
-          onAction={() => navigation.navigate('Tabs', { screen: 'Routines' })}
-        />
-        <ActiveRoutineCard
-          onOpen={(routineId) => navigation.navigate('RoutinePlayer', { routineId })}
-          onBuild={() => navigation.navigate('RoutineBuilder')}
-        />
-      </FadeInView>
+        <FadeInView delay={140} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+          <SectionHeader
+            title="Right now"
+            actionLabel="All routines"
+            onAction={() => navigation.navigate('Tabs', { screen: 'Routines' })}
+          />
+          <ActiveRoutineCard
+            onOpen={(routineId) => navigation.navigate('RoutinePlayer', { routineId })}
+            onBuild={() => navigation.navigate('RoutineBuilder')}
+          />
+        </FadeInView>
+      </View>
 
-
-      {/* Tasks due */}
+      {/* Tasks due — full width */}
       <View style={styles.section}>
         <SectionHeader
           title="Due today"
@@ -207,31 +211,32 @@ export function DashboardScreen() {
         </Card>
       </View>
 
-      {/* Habit progress */}
-      <View style={styles.section}>
-        <SectionHeader
-          title="Habit rhythm"
-          caption={overview.habitsTarget > 0 ? `${overview.habitsCompleted} of ${overview.habitsTarget} done` : 'No habits yet'}
-          actionLabel="View all"
-          onAction={() => navigation.navigate('Tabs', { screen: 'Habits' })}
-        />
-        <HabitsSummary
-          onPressHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })}
-        />
-      </View>
+      {/* Habits + Goals — two-column on desktop */}
+      <View style={isDesktop ? styles.grid2 : undefined}>
+        <View style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+          <SectionHeader
+            title="Habit rhythm"
+            caption={overview.habitsTarget > 0 ? `${overview.habitsCompleted} of ${overview.habitsTarget} done` : 'No habits yet'}
+            actionLabel="View all"
+            onAction={() => navigation.navigate('Tabs', { screen: 'Habits' })}
+          />
+          <HabitsSummary
+            onPressHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })}
+          />
+        </View>
 
-      {/* Goals */}
-      <View style={styles.section}>
-        <SectionHeader
-          title="Goals"
-          caption="The bigger picture"
-          actionLabel="View all"
-          onAction={() => navigation.navigate('Goals')}
-        />
-        <GoalsSummary
-          onOpenGoal={(id) => navigation.navigate('GoalDetail', { goalId: id })}
-          onAdd={() => navigation.navigate('Goals')}
-        />
+        <View style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+          <SectionHeader
+            title="Goals"
+            caption="The bigger picture"
+            actionLabel="View all"
+            onAction={() => navigation.navigate('Goals')}
+          />
+          <GoalsSummary
+            onOpenGoal={(id) => navigation.navigate('GoalDetail', { goalId: id })}
+            onAdd={() => navigation.navigate('Goals')}
+          />
+        </View>
       </View>
 
       <TaskComposer visible={composerOpen} onClose={() => setComposerOpen(false)} defaultDueToday />
@@ -286,6 +291,13 @@ const styles = StyleSheet.create({
   heroStat: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heroStatDot: { width: 8, height: 8, borderRadius: 4 },
   section: { marginTop: 20, gap: 12 },
+  grid2: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  gridItem: {
+    flex: 1,
+  },
   listCard: { paddingHorizontal: 12 },
   taskWrap: {},
   taskInner: {},
