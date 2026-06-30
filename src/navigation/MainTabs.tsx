@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useTheme } from '@/hooks/useTheme';
@@ -29,8 +30,12 @@ const ICONS: Record<keyof MainTabParamList, keyof typeof Ionicons.glyphMap> = {
 export function MainTabs() {
   const theme = useTheme();
   const { isWide } = useResponsive();
+  const insets = useSafeAreaInsets();
 
-  const mobileTabHeight = Platform.OS === 'ios' ? 84 : 64;
+  // Base bar height + bottom safe inset (home indicator) so the bar itself
+  // extends edge-to-edge with the right background colour.
+  const baseTabHeight = 64;
+  const mobileTabHeight = baseTabHeight + insets.bottom;
 
   const tabs = (
     <Tab.Navigator
@@ -46,6 +51,7 @@ export function MainTabs() {
               borderTopWidth: 0.5,
               height: mobileTabHeight,
               paddingTop: 8,
+              paddingBottom: Math.max(insets.bottom, 6),
             },
         tabBarLabelStyle: {
           fontSize: 11,

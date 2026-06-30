@@ -8,7 +8,6 @@ import {
   ViewStyle,
 } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
 
 import { useTheme } from '@/hooks/useTheme';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -54,7 +53,6 @@ export function Screen({
 
   return (
     <SafeAreaView edges={isWide ? [] : edges} style={[styles.flex, { backgroundColor: bg }]}>
-      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

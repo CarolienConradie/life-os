@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 
-import { ThemeProvider } from '@/hooks/useTheme';
+import { ThemeProvider, useTheme } from '@/hooks/useTheme';
 import { WebFrame } from '@/components/WebFrame';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { SplashScreen } from '@/screens/SplashScreen';
@@ -15,7 +16,8 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const style = document.createElement('style');
   style.textContent =
     'input:focus,textarea:focus,[contenteditable]:focus{outline:none!important}' +
-    'input,textarea{-webkit-tap-highlight-color:transparent}';
+    'input,textarea{-webkit-tap-highlight-color:transparent}' +
+    'html,body{background:transparent}';
   document.head.appendChild(style);
 
   // Ensure viewport-fit=cover for safe-area support on mobile web
@@ -28,11 +30,6 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   }
 }
 
-/**
- * App root. Hydrates persisted settings and bootstraps the auth session before
- * handing off to the navigator. The splash stays up until both are ready so the
- * first frame the user sees is already themed and routed correctly.
- */
 export default function App() {
   const [ready, setReady] = useState(false);
   const initializeAuth = useAuthStore((s) => s.initialize);
@@ -51,9 +48,35 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <WebFrame>{ready ? <RootNavigator /> : <SplashScreen />}</WebFrame>
+          <ThemedRoot>
+            <WebFrame>{ready ? <RootNavigator /> : <SplashScreen />}</WebFrame>
+          </ThemedRoot>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/**
+ * Paints the full screen with the theme background and sets the status-bar
+ * style globally. This ensures the system safe-area regions (iOS status bar
+ * and home indicator) don't leak the OS default white/gray through the app.
+ */
+function ThemedRoot({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+
+  // On web, also set document body bg so any safe-area or scroll bounce shows the theme color.
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.documentElement.style.backgroundColor = theme.colors.background;
+      document.body.style.backgroundColor = theme.colors.background;
+    }
+  }, [theme.colors.background]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
+      {children}
+    </View>
   );
 }
