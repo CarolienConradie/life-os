@@ -13,16 +13,41 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
-import { MorningRitualCard, CheckInCard, EveningReflectionCard, TaskRow, TaskComposer, HabitsSummary, ActiveRoutineCard, GoalsSummary, GettingStartedCard, ReviewPromptCard, CycleCard, type SetupTarget } from '@/features';
+import {
+  MorningRitualCard,
+  CheckInCard,
+  EveningReflectionCard,
+  IntentionBanner,
+  TaskRow,
+  TaskComposer,
+  HabitsSummary,
+  ActiveRoutineCard,
+  GoalsSummary,
+  GettingStartedCard,
+  ReviewPromptCard,
+  CycleCard,
+  type SetupTarget,
+} from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
 import { useTasksStore, selectDueToday } from '@/store/tasksStore';
-import { greeting, formatLongDate } from '@/utils';
+import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
+import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
+import { greeting, formatLongDate, getTimeOfDay } from '@/utils';
 import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
+
+type TimePhase = 'morning' | 'daytime' | 'evening';
+
+function getTimePhase(): TimePhase {
+  const slot = getTimeOfDay();
+  if (slot === 'morning') return 'morning';
+  if (slot === 'evening' || slot === 'night') return 'evening';
+  return 'daytime';
+}
 
 export function DashboardScreen() {
   const theme = useTheme();
@@ -35,8 +60,11 @@ export function DashboardScreen() {
   const dueToday = useTasksStore(selectDueToday);
   const toggleTask = useTasksStore((s) => s.toggle);
   const tasksLoaded = useTasksStore((s) => s.loaded);
+  const morningDone = useMorningStore(selectTodayMorning);
+  const reflectionDone = useReflectionStore(selectTodayReflection);
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
+  const phase = getTimePhase();
 
   function goToSetup(target: SetupTarget) {
     switch (target) {
@@ -71,6 +99,13 @@ export function DashboardScreen() {
         : 0;
   const dayProgress = (habitRatio + routineRatio + taskRatio) / 3;
 
+  // During morning: show full ritual card if not done yet
+  // After morning ritual is done + not morning: show compact intention banner
+  // During evening: show reflection card prominently
+  const showFullMorningCard = phase === 'morning' || !morningDone;
+  const showIntentionBanner = !!morningDone && phase !== 'morning';
+  const showEveningProminent = phase === 'evening' && !reflectionDone;
+
   return (
     <Screen scroll>
       {/* Greeting */}
@@ -87,6 +122,20 @@ export function DashboardScreen() {
           <Avatar name={profile?.displayName ?? 'You'} />
         </Pressable>
       </View>
+
+      {/* Intention banner — subtle reminder when morning is done, outside morning hours */}
+      {showIntentionBanner && (
+        <FadeInView style={styles.bannerWrap}>
+          <IntentionBanner onPress={() => navigation.navigate('MorningMindset')} />
+        </FadeInView>
+      )}
+
+      {/* Evening reflection — prominent CTA when it's evening and not yet done */}
+      {showEveningProminent && (
+        <FadeInView style={styles.section}>
+          <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
+        </FadeInView>
+      )}
 
       {/* Hero — today at a glance */}
       {!tasksLoaded ? (
@@ -139,37 +188,45 @@ export function DashboardScreen() {
         </FadeInView>
       )}
 
-      {/* Daily ritual flow — two-column on desktop */}
-      <View style={isDesktop ? styles.grid2 : undefined}>
-        <FadeInView delay={40} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
-          <MorningRitualCard onOpen={() => navigation.navigate('MorningMindset')} />
-        </FadeInView>
+      {/* Daily ritual flow — time-aware layout */}
+      {showFullMorningCard && (
+        <View style={isDesktop ? styles.grid2 : undefined}>
+          <FadeInView delay={40} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+            <MorningRitualCard onOpen={() => navigation.navigate('MorningMindset')} />
+          </FadeInView>
 
-        <FadeInView delay={60} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+          <FadeInView delay={60} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+            <CheckInCard onFullCheckIn={() => navigation.navigate('Wellness')} />
+          </FadeInView>
+        </View>
+      )}
+
+      {/* When morning is done and it's daytime, show check-in standalone if ritual is hidden */}
+      {!showFullMorningCard && (
+        <FadeInView delay={40} style={styles.section}>
           <CheckInCard onFullCheckIn={() => navigation.navigate('Wellness')} />
         </FadeInView>
-      </View>
+      )}
 
-      <FadeInView delay={80} style={styles.section}>
-        <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
-      </FadeInView>
+      {/* Evening reflection — non-prominent (already done, or not evening) */}
+      {!showEveningProminent && (
+        <FadeInView delay={80} style={styles.section}>
+          <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
+        </FadeInView>
+      )}
 
-      {/* Getting-started arc — self-dismisses once set up (no empty gap when hidden) */}
+      {/* Getting-started arc */}
       <GettingStartedCard onNavigate={goToSetup} />
 
-      {/* Review cadence — gentle weekly / quarterly step-back nudge */}
+      {/* Review cadence */}
       <ReviewPromptCard
         onOpenReview={() => navigation.navigate('WeeklyReview')}
         onRevisitValues={() => navigation.navigate('Values')}
       />
 
-      {/* Cycle + active routine — side by side on desktop */}
+      {/* Active routine + Tasks due — two-column on desktop */}
       <View style={isDesktop ? styles.grid2 : undefined}>
-        <FadeInView delay={120} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
-          <CycleCard onOpen={() => navigation.navigate('Cycle')} />
-        </FadeInView>
-
-        <FadeInView delay={140} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+        <FadeInView delay={100} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
           <SectionHeader
             title="Right now"
             actionLabel="All routines"
@@ -180,36 +237,40 @@ export function DashboardScreen() {
             onBuild={() => navigation.navigate('RoutineBuilder')}
           />
         </FadeInView>
+
+        <View style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+          <SectionHeader
+            title="Due today"
+            caption={dueToday.length > 0 ? `${dueToday.length} left` : undefined}
+            actionLabel="Add"
+            onAction={() => setComposerOpen(true)}
+          />
+          <Card padding={4} style={styles.listCard}>
+            {dueToday.length === 0 ? (
+              <View style={styles.emptyInline}>
+                <Ionicons name="sunny-outline" size={18} color={theme.colors.textMuted} />
+                <Text variant="body" color="textMuted">
+                  Nothing due — a clear, open day.
+                </Text>
+              </View>
+            ) : (
+              dueToday.slice(0, 5).map((task, i) => (
+                <View key={task.id} style={styles.taskWrap}>
+                  {i > 0 && <Divider />}
+                  <View style={styles.taskInner}>
+                    <TaskRow task={task} onToggle={() => toggleTask(task.id)} />
+                  </View>
+                </View>
+              ))
+            )}
+          </Card>
+        </View>
       </View>
 
-      {/* Tasks due — full width */}
-      <View style={styles.section}>
-        <SectionHeader
-          title="Due today"
-          caption={dueToday.length > 0 ? `${dueToday.length} left` : undefined}
-          actionLabel="Add"
-          onAction={() => setComposerOpen(true)}
-        />
-        <Card padding={4} style={styles.listCard}>
-          {dueToday.length === 0 ? (
-            <View style={styles.emptyInline}>
-              <Ionicons name="sunny-outline" size={18} color={theme.colors.textMuted} />
-              <Text variant="body" color="textMuted">
-                Nothing due — a clear, open day.
-              </Text>
-            </View>
-          ) : (
-            dueToday.slice(0, 4).map((task, i) => (
-              <View key={task.id} style={styles.taskWrap}>
-                {i > 0 && <Divider />}
-                <View style={styles.taskInner}>
-                  <TaskRow task={task} onToggle={() => toggleTask(task.id)} />
-                </View>
-              </View>
-            ))
-          )}
-        </Card>
-      </View>
+      {/* Cycle card */}
+      <FadeInView delay={120} style={styles.section}>
+        <CycleCard onOpen={() => navigation.navigate('Cycle')} />
+      </FadeInView>
 
       {/* Habits + Goals — two-column on desktop */}
       <View style={isDesktop ? styles.grid2 : undefined}>
@@ -285,6 +346,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   greeting: { gap: 4, flex: 1 },
+  bannerWrap: { marginBottom: 8 },
   hero: { marginBottom: 16 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   heroStats: { flex: 1, gap: 12 },

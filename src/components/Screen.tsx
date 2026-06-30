@@ -37,7 +37,7 @@ export function Screen({
   const bg = theme.colors[background];
 
   const desktopPadding = isWide && padded;
-  const maxContentWidth = narrow ? 560 : 720;
+  const maxContentWidth = narrow ? 560 : 960;
 
   const content = (
     <View

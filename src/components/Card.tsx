@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Platform,
   Pressable,
   PressableProps,
   StyleSheet,
@@ -18,10 +19,6 @@ interface CardProps {
   tone?: 'surface' | 'muted';
 }
 
-/**
- * The app's signature surface — softly rounded, hairline-bordered, gently
- * lifted. Becomes pressable (with a subtle press state) when `onPress` is set.
- */
 export function Card({
   children,
   onPress,
@@ -31,6 +28,8 @@ export function Card({
   tone = 'surface',
 }: CardProps) {
   const theme = useTheme();
+  const [hovered, setHovered] = useState(false);
+  const isWeb = Platform.OS === 'web';
 
   const base: ViewStyle = {
     backgroundColor: tone === 'muted' ? theme.colors.surfaceMuted : theme.colors.surface,
@@ -39,16 +38,30 @@ export function Card({
     borderColor: theme.colors.border,
     padding,
     ...(elevated ? (theme.shadow.sm as object) : {}),
+    ...(isWeb ? { transition: 'box-shadow 0.2s ease, transform 0.15s ease' } as any : {}),
   };
 
+  const hoverStyle: ViewStyle | object = isWeb && hovered
+    ? { ...(theme.shadow.md as object) }
+    : {};
+
+  const webHoverProps = isWeb
+    ? { onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false) }
+    : {};
+
   if (!onPress) {
-    return <View style={[base, style]}>{children}</View>;
+    return (
+      <View style={[base, hoverStyle, style]} {...webHoverProps}>
+        {children}
+      </View>
+    );
   }
 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [base, pressed && styles.pressed, style]}
+      style={({ pressed }) => [base, hoverStyle, pressed && styles.pressed, style]}
+      {...webHoverProps}
     >
       {children}
     </Pressable>

@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
-import { Divider } from '@/components/Divider';
 import { useTheme } from '@/hooks/useTheme';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useAuthStore } from '@/store/authStore';
@@ -76,6 +75,7 @@ function DoneState({
   const theme = useTheme();
   const gratitudes = entry.gratitudeList.filter((g) => g.trim());
   const displayAffirmation = entry.affirmationsUsed[0] ?? affirmation;
+  const intention = entry.dailyIntention?.trim();
 
   return (
     <Card padding={18}>
@@ -94,39 +94,31 @@ function DoneState({
         </View>
       </View>
 
-      {gratitudes.length > 0 && (
-        <View style={styles.block}>
-          <Text variant="caption" color="textMuted">
-            Grateful for
+      {intention.length > 0 && (
+        <View style={styles.intentionRow}>
+          <Ionicons name="compass-outline" size={15} color={theme.colors.accentDeep} />
+          <Text variant="bodyStrong" color="accentDeep" numberOfLines={1} style={{ flex: 1 }}>
+            {intention}
           </Text>
-          {gratitudes.map((g, i) => (
-            <View key={i} style={styles.gratitudeItem}>
-              <Ionicons name="leaf-outline" size={13} color={theme.colors.accent} />
-              <Text variant="body" style={{ flex: 1 }}>
-                {g}
-              </Text>
-            </View>
-          ))}
         </View>
       )}
 
-      <Divider />
-
-      <Text variant="serif" color="text" style={styles.doneAffirmation}>
-        "{displayAffirmation}"
-      </Text>
-
-      {entry.dailyIntention.trim().length > 0 && (
-        <>
-          <Divider />
-          <View style={styles.intentionRow}>
-            <Ionicons name="compass-outline" size={15} color={theme.colors.accentDeep} />
-            <Text variant="bodyStrong" color="accentDeep" style={{ flex: 1 }}>
-              {entry.dailyIntention}
+      <View style={styles.compactMeta}>
+        {gratitudes.length > 0 && (
+          <View style={styles.metaChip}>
+            <Ionicons name="leaf-outline" size={12} color={theme.colors.accent} />
+            <Text variant="caption" color="textMuted">
+              {gratitudes.length} gratitude{gratitudes.length > 1 ? 's' : ''}
             </Text>
           </View>
-        </>
-      )}
+        )}
+        <View style={styles.metaChip}>
+          <Ionicons name="sparkles-outline" size={12} color={theme.colors.accent} />
+          <Text variant="caption" color="textMuted" numberOfLines={1} style={{ flex: 1 }}>
+            {displayAffirmation.length > 40 ? displayAffirmation.slice(0, 40) + '…' : displayAffirmation}
+          </Text>
+        </View>
+      </View>
     </Card>
   );
 }
@@ -144,8 +136,7 @@ const styles = StyleSheet.create({
   },
   affirmation: { lineHeight: 28, marginBottom: 12 },
   hintRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  block: { paddingVertical: 10, gap: 6 },
-  gratitudeItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  doneAffirmation: { lineHeight: 26, paddingVertical: 10 },
-  intentionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 10 },
+  intentionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  compactMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 },
+  metaChip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
 });

@@ -1,6 +1,7 @@
 export { MorningRitualCard } from './today/MorningRitualCard';
 export { CheckInCard } from './today/CheckInCard';
 export { EveningReflectionCard } from './today/EveningReflectionCard';
+export { IntentionBanner } from './today/IntentionBanner';
 export { GettingStartedCard } from './today/GettingStartedCard';
 export type { SetupTarget } from './today/GettingStartedCard';
 export { ReviewPromptCard } from './today/ReviewPromptCard';

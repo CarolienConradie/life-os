@@ -7,7 +7,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme } from '@/hooks/useTheme';
 import { Text } from './Text';
 import { Avatar } from './Avatar';
+import { ProgressRing } from './ProgressRing';
 import { useAuthStore } from '@/store/authStore';
+import { useDailyOverview } from '@/hooks/useDailyOverview';
 import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -38,6 +40,7 @@ export function WebSidebar() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const profile = useAuthStore((s) => s.profile);
+  const overview = useDailyOverview();
 
   const currentRoute = useNavigationState((state) => {
     if (!state) return '';
@@ -51,6 +54,12 @@ export function WebSidebar() {
     return route.name;
   });
 
+  const habitRatio = overview.habitsTarget ? overview.habitsCompleted / overview.habitsTarget : 0;
+  const routineRatio = overview.routinesActive ? overview.routinesCompleted / overview.routinesActive : 0;
+  const taskTotal = overview.tasksDue + overview.tasksCompleted;
+  const taskRatio = taskTotal > 0 ? overview.tasksCompleted / taskTotal : 0;
+  const dayProgress = (habitRatio + routineRatio + taskRatio) / 3;
+
   return (
     <View style={[styles.sidebar, { backgroundColor: theme.colors.surface, borderRightColor: theme.colors.border }]}>
       {/* Logo */}
@@ -60,6 +69,24 @@ export function WebSidebar() {
         </View>
         <Text variant="subheading" style={{ letterSpacing: -0.3 }}>LifeOS</Text>
       </View>
+
+      {/* Today's progress */}
+      <Pressable
+        onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' } as any)}
+        style={({ pressed }) => [
+          styles.progressCard,
+          { backgroundColor: theme.colors.backgroundDim, borderColor: theme.colors.borderSoft },
+          pressed && { opacity: 0.8 },
+        ]}
+      >
+        <ProgressRing progress={dayProgress} size={44} strokeWidth={5} label={`${Math.round(dayProgress * 100)}%`} />
+        <View style={styles.progressText}>
+          <Text variant="caption" color="textMuted">Today</Text>
+          <Text variant="caption" color="textSecondary">
+            {overview.tasksCompleted}t · {overview.habitsCompleted}h · {overview.routinesCompleted}r
+          </Text>
+        </View>
+      </Pressable>
 
       {/* Main nav */}
       <View style={styles.navSection}>
@@ -161,10 +188,10 @@ export function WebSidebar() {
 
 const styles = StyleSheet.create({
   sidebar: {
-    width: 220,
+    width: 240,
     borderRightWidth: StyleSheet.hairlineWidth,
     paddingTop: 20,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingBottom: 12,
   },
   logoWrap: {
@@ -172,7 +199,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 8,
-    paddingBottom: 24,
+    paddingBottom: 20,
   },
   logoCircle: {
     width: 34,
@@ -180,6 +207,20 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  progressCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 20,
+  },
+  progressText: {
+    flex: 1,
+    gap: 2,
   },
   navSection: {
     gap: 2,
