@@ -88,6 +88,17 @@ export function WebSidebar() {
         </View>
       </Pressable>
 
+      {/* Command palette hint */}
+      <View style={[styles.cmdHint, { borderColor: theme.colors.borderSoft }]}>
+        <Ionicons name="search-outline" size={14} color={theme.colors.textMuted} />
+        <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
+          Quick find
+        </Text>
+        <View style={[styles.kbd, { borderColor: theme.colors.border, backgroundColor: theme.colors.surface }]}>
+          <Text variant="caption" color="textMuted" style={{ fontWeight: '600', fontSize: 11 }}>⌘K</Text>
+        </View>
+      </View>
+
       {/* Main nav */}
       <View style={styles.navSection}>
         <Text variant="label" color="textFaint" style={styles.sectionLabel}>NAVIGATE</Text>
@@ -221,6 +232,22 @@ const styles = StyleSheet.create({
   progressText: {
     flex: 1,
     gap: 2,
+  },
+  cmdHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 16,
+  },
+  kbd: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   navSection: {
     gap: 2,

@@ -13,6 +13,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
+import { FloatingActionButton } from '@/components/FloatingActionButton';
 import {
   MorningRitualCard,
   CheckInCard,
@@ -23,8 +24,7 @@ import {
   HabitsSummary,
   ActiveRoutineCard,
   GoalsSummary,
-  GettingStartedCard,
-  ReviewPromptCard,
+  NudgeTray,
   CycleCard,
   type SetupTarget,
 } from '@/features';
@@ -123,6 +123,15 @@ export function DashboardScreen() {
         </Pressable>
       </View>
 
+      {/* Dismissible suggestions tray */}
+      <View style={styles.trayWrap}>
+        <NudgeTray
+          onOpenReview={() => navigation.navigate('WeeklyReview')}
+          onRevisitValues={() => navigation.navigate('Values')}
+          onNavigateSetup={goToSetup}
+        />
+      </View>
+
       {/* Intention banner — subtle reminder when morning is done, outside morning hours */}
       {showIntentionBanner && (
         <FadeInView style={styles.bannerWrap}>
@@ -215,15 +224,6 @@ export function DashboardScreen() {
         </FadeInView>
       )}
 
-      {/* Getting-started arc */}
-      <GettingStartedCard onNavigate={goToSetup} />
-
-      {/* Review cadence */}
-      <ReviewPromptCard
-        onOpenReview={() => navigation.navigate('WeeklyReview')}
-        onRevisitValues={() => navigation.navigate('Values')}
-      />
-
       {/* Active routine + Tasks due — two-column on desktop */}
       <View style={isDesktop ? styles.grid2 : undefined}>
         <FadeInView delay={100} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
@@ -301,6 +301,20 @@ export function DashboardScreen() {
       </View>
 
       <TaskComposer visible={composerOpen} onClose={() => setComposerOpen(false)} defaultDueToday />
+
+      <FloatingActionButton
+        primary={{
+          icon: 'add',
+          label: 'Quick add task',
+          onPress: () => setComposerOpen(true),
+        }}
+        actions={[
+          { icon: 'partly-sunny-outline', label: 'Morning ritual', onPress: () => navigation.navigate('MorningMindset') },
+          { icon: 'heart-circle-outline', label: 'Wellness check-in', onPress: () => navigation.navigate('Wellness') },
+          { icon: 'moon-outline', label: 'Evening reflection', onPress: () => navigation.navigate('Reflection') },
+          { icon: 'add', label: 'New task', onPress: () => setComposerOpen(true) },
+        ]}
+      />
     </Screen>
   );
 }
@@ -346,6 +360,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   greeting: { gap: 4, flex: 1 },
+  trayWrap: { marginBottom: 12 },
   bannerWrap: { marginBottom: 8 },
   hero: { marginBottom: 16 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },

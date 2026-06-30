@@ -1,0 +1,118 @@
+import React, { useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Text } from './Text';
+import { useTheme } from '@/hooks/useTheme';
+import { useResponsive } from '@/hooks/useResponsive';
+
+interface FabAction {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+}
+
+interface FloatingActionButtonProps {
+  primary: FabAction;
+  actions?: FabAction[];
+}
+
+/**
+ * Desktop-only floating action button. Shows a single primary action by default,
+ * with optional secondary actions revealed on hover/click in a small fan menu.
+ * Hidden on mobile (which already has a header + button).
+ */
+export function FloatingActionButton({ primary, actions = [] }: FloatingActionButtonProps) {
+  const theme = useTheme();
+  const { isWide } = useResponsive();
+  const [open, setOpen] = useState(false);
+  const isWeb = Platform.OS === 'web';
+
+  if (!isWide || !isWeb) return null;
+
+  const hasMore = actions.length > 0;
+
+  return (
+    <View style={styles.wrap} pointerEvents="box-none">
+      {open && hasMore && (
+        <View style={styles.menu}>
+          {actions.map((a) => (
+            <Pressable
+              key={a.label}
+              onPress={() => {
+                setOpen(false);
+                a.onPress();
+              }}
+              style={({ pressed }) => [
+                styles.actionItem,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.border,
+                  ...(theme.shadow.md as object),
+                },
+                pressed && { opacity: 0.85 },
+              ]}
+            >
+              <Ionicons name={a.icon} size={16} color={theme.colors.text} />
+              <Text variant="bodyStrong">{a.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      <Pressable
+        onPress={() => {
+          if (hasMore) setOpen((v) => !v);
+          else primary.onPress();
+        }}
+        onLongPress={() => hasMore && setOpen(true)}
+        style={({ pressed }) => [
+          styles.fab,
+          {
+            backgroundColor: theme.colors.primary,
+            ...(theme.shadow.lg as object),
+          },
+          pressed && { opacity: 0.9, transform: [{ scale: 0.96 }] },
+        ]}
+        accessibilityLabel={primary.label}
+      >
+        <Ionicons
+          name={open ? 'close' : primary.icon}
+          size={26}
+          color={theme.colors.onPrimary}
+        />
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    position: Platform.OS === 'web' ? ('fixed' as any) : ('absolute' as any),
+    bottom: 28,
+    right: 28,
+    alignItems: 'flex-end',
+    gap: 10,
+    zIndex: 100,
+  },
+  fab: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menu: {
+    gap: 8,
+    alignItems: 'flex-end',
+  },
+  actionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+});

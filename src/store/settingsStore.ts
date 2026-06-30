@@ -20,6 +20,10 @@ interface Settings {
   lastWeeklyReviewAt?: string;
   /** ISO date the quarterly review was last completed. */
   lastQuarterlyReviewAt?: string;
+  /** ISO date until which review nudges should be hidden (snooze). */
+  reviewSnoozedUntil?: string;
+  /** ISO date until which getting-started nudge should be hidden (snooze). */
+  gettingStartedSnoozedUntil?: string;
   reminders: ReminderPrefs;
   customTaskCategories: CustomCategory[];
   customHabitCategories: CustomCategory[];
@@ -107,6 +111,8 @@ function persist(s: SettingsState) {
     gettingStartedDismissed: s.gettingStartedDismissed,
     lastWeeklyReviewAt: s.lastWeeklyReviewAt,
     lastQuarterlyReviewAt: s.lastQuarterlyReviewAt,
+    reviewSnoozedUntil: s.reviewSnoozedUntil,
+    gettingStartedSnoozedUntil: s.gettingStartedSnoozedUntil,
     reminders: s.reminders,
     customTaskCategories: s.customTaskCategories,
     customHabitCategories: s.customHabitCategories,
