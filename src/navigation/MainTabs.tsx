@@ -117,6 +117,7 @@ function CommandPaletteHost() {
     // Settings
     { id: 'profile', group: 'Settings', icon: 'person-outline', label: 'Profile', onRun: () => navigation.navigate('Profile') },
     { id: 'settings', group: 'Settings', icon: 'settings-outline', label: 'Settings', onRun: () => navigation.navigate('Settings') },
+    { id: 'customize', group: 'Settings', icon: 'options-outline', label: 'Customize dashboard', keywords: ['reorder', 'hide', 'personalize'], onRun: () => navigation.navigate('CustomizeDashboard') },
     { id: 'notifications', group: 'Settings', icon: 'notifications-outline', label: 'Notification settings', onRun: () => navigation.navigate('NotificationSettings') },
   ];
 

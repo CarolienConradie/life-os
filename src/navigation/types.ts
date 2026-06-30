@@ -40,6 +40,7 @@ export type AppStackParamList = {
   WeeklyReview: undefined;
   Settings: undefined;
   NotificationSettings: undefined;
+  CustomizeDashboard: undefined;
 };
 
 export type RootStackParamList = {

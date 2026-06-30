@@ -10,7 +10,7 @@ import { Button } from '@/components/Button';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
-import { PeriodComposer } from '@/features';
+import { PeriodComposer, CycleCalendar } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useCycle } from '@/hooks/useCycle';
 import { useCycleStore, selectSortedPeriods } from '@/store/cycleStore';
@@ -121,6 +121,23 @@ export function CycleScreen() {
 
       {status.hasData && (
         <>
+          {/* Calendar */}
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+            Calendar
+          </Text>
+          <View style={styles.block}>
+            <CycleCalendar
+              onPressDay={(date, entry) => {
+                if (entry) {
+                  setComposer({ open: true, entry });
+                } else if (date <= todayISO()) {
+                  // Allow logging a past day quickly
+                  setComposer({ open: true, entry: null });
+                }
+              }}
+            />
+          </View>
+
           {/* Predictions */}
           <Text variant="label" color="textMuted" style={styles.sectionLabel}>
             What's ahead

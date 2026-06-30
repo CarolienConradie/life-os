@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -13,6 +13,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
+import { IconButton } from '@/components/IconButton';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
 import {
   MorningRitualCard,
@@ -35,6 +36,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useTasksStore, selectDueToday } from '@/store/tasksStore';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
+import { useSettingsStore, type DashboardSectionId } from '@/store/settingsStore';
 import { greeting, formatLongDate, getTimeOfDay } from '@/utils';
 import type { AppStackParamList } from '@/navigation/types';
 
@@ -62,9 +64,16 @@ export function DashboardScreen() {
   const tasksLoaded = useTasksStore((s) => s.loaded);
   const morningDone = useMorningStore(selectTodayMorning);
   const reflectionDone = useReflectionStore(selectTodayReflection);
+  const sectionPrefs = useSettingsStore((s) => s.dashboardSections);
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
   const phase = getTimePhase();
+
+  const orderedSections = useMemo(
+    () => [...sectionPrefs].sort((a, b) => a.order - b.order).filter((s) => s.enabled),
+    [sectionPrefs]
+  );
+  const isEnabled = (id: DashboardSectionId) => orderedSections.some((s) => s.id === id);
 
   function goToSetup(target: SetupTarget) {
     switch (target) {
@@ -85,12 +94,8 @@ export function DashboardScreen() {
     }
   }
 
-  const habitRatio = overview.habitsTarget
-    ? overview.habitsCompleted / overview.habitsTarget
-    : 0;
-  const routineRatio = overview.routinesActive
-    ? overview.routinesCompleted / overview.routinesActive
-    : 0;
+  const habitRatio = overview.habitsTarget ? overview.habitsCompleted / overview.habitsTarget : 0;
+  const routineRatio = overview.routinesActive ? overview.routinesCompleted / overview.routinesActive : 0;
   const taskRatio =
     overview.tasksDue + overview.tasksCompleted > 0
       ? overview.tasksCompleted / (overview.tasksDue + overview.tasksCompleted)
@@ -99,56 +104,25 @@ export function DashboardScreen() {
         : 0;
   const dayProgress = (habitRatio + routineRatio + taskRatio) / 3;
 
-  // During morning: show full ritual card if not done yet
-  // After morning ritual is done + not morning: show compact intention banner
-  // During evening: show reflection card prominently
-  const showFullMorningCard = phase === 'morning' || !morningDone;
-  const showIntentionBanner = !!morningDone && phase !== 'morning';
-  const showEveningProminent = phase === 'evening' && !reflectionDone;
+  const showFullMorningCard = isEnabled('morning') && (phase === 'morning' || !morningDone);
+  const showIntentionBanner = !!morningDone && phase !== 'morning' && isEnabled('morning');
+  const showEveningProminent = isEnabled('evening') && phase === 'evening' && !reflectionDone;
 
-  return (
-    <Screen scroll>
-      {/* Greeting */}
-      <View style={styles.header}>
-        <View style={styles.greeting}>
-          <Text variant="caption" color="textMuted">
-            {formatLongDate()}
-          </Text>
-          <Text variant="title">
-            {greeting()}, {firstName}.
-          </Text>
-        </View>
-        <Pressable onPress={() => navigation.navigate('Profile')} accessibilityLabel="Open profile">
-          <Avatar name={profile?.displayName ?? 'You'} />
-        </Pressable>
-      </View>
-
-      {/* Dismissible suggestions tray */}
-      <View style={styles.trayWrap}>
+  // Render registry — each enabled section is rendered in order
+  const sectionRenderers: Record<DashboardSectionId, () => React.ReactNode> = {
+    suggestions: () => (
+      <View key="suggestions" style={styles.trayWrap}>
         <NudgeTray
           onOpenReview={() => navigation.navigate('WeeklyReview')}
           onRevisitValues={() => navigation.navigate('Values')}
           onNavigateSetup={goToSetup}
         />
       </View>
+    ),
 
-      {/* Intention banner — subtle reminder when morning is done, outside morning hours */}
-      {showIntentionBanner && (
-        <FadeInView style={styles.bannerWrap}>
-          <IntentionBanner onPress={() => navigation.navigate('MorningMindset')} />
-        </FadeInView>
-      )}
-
-      {/* Evening reflection — prominent CTA when it's evening and not yet done */}
-      {showEveningProminent && (
-        <FadeInView style={styles.section}>
-          <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
-        </FadeInView>
-      )}
-
-      {/* Hero — today at a glance */}
-      {!tasksLoaded ? (
-        <Card padding={20} style={styles.hero}>
+    hero: () =>
+      !tasksLoaded ? (
+        <Card key="hero" padding={20} style={styles.hero}>
           <View style={styles.heroRow}>
             <Skeleton width={92} height={92} radius={46} />
             <View style={styles.heroStats}>
@@ -159,7 +133,7 @@ export function DashboardScreen() {
           </View>
         </Card>
       ) : (
-        <FadeInView style={styles.hero}>
+        <FadeInView key="hero" style={styles.hero}>
           <Card padding={20}>
             <View style={styles.heroRow}>
               <ProgressRing
@@ -170,144 +144,217 @@ export function DashboardScreen() {
                 caption="today"
               />
               <View style={styles.heroStats}>
-                <HeroStat
-                  icon="checkmark-circle-outline"
-                  label="Tasks"
-                  value={`${overview.tasksCompleted}/${overview.tasksCompleted + overview.tasksDue}`}
-                  tone={theme.colors.info}
-                  onPress={() => navigation.navigate('Tabs', { screen: 'Tasks' })}
-                />
-                <HeroStat
-                  icon="repeat-outline"
-                  label="Habits"
-                  value={`${overview.habitsCompleted}/${overview.habitsTarget}`}
-                  tone={theme.colors.accent}
-                  onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })}
-                />
-                <HeroStat
-                  icon="time-outline"
-                  label="Routines"
-                  value={`${overview.routinesCompleted}/${overview.routinesActive}`}
-                  tone={theme.colors.warning}
-                  onPress={() => navigation.navigate('Tabs', { screen: 'Routines' })}
-                />
+                <HeroStat icon="checkmark-circle-outline" label="Tasks" value={`${overview.tasksCompleted}/${overview.tasksCompleted + overview.tasksDue}`} tone={theme.colors.info} onPress={() => navigation.navigate('Tabs', { screen: 'Tasks' })} />
+                <HeroStat icon="repeat-outline" label="Habits" value={`${overview.habitsCompleted}/${overview.habitsTarget}`} tone={theme.colors.accent} onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })} />
+                <HeroStat icon="time-outline" label="Routines" value={`${overview.routinesCompleted}/${overview.routinesActive}`} tone={theme.colors.warning} onPress={() => navigation.navigate('Tabs', { screen: 'Routines' })} />
               </View>
             </View>
           </Card>
         </FadeInView>
-      )}
+      ),
 
-      {/* Daily ritual flow — time-aware layout */}
-      {showFullMorningCard && (
-        <View style={isDesktop ? styles.grid2 : undefined}>
-          <FadeInView delay={40} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+    morning: () => {
+      if (!showFullMorningCard) return null;
+      const checkinEnabled = isEnabled('checkin');
+      return (
+        <View key="morning" style={isDesktop && checkinEnabled ? styles.grid2 : undefined}>
+          <FadeInView delay={40} style={isDesktop && checkinEnabled ? [styles.section, styles.gridItem] : styles.section}>
             <MorningRitualCard onOpen={() => navigation.navigate('MorningMindset')} />
           </FadeInView>
-
-          <FadeInView delay={60} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
-            <CheckInCard onFullCheckIn={() => navigation.navigate('Wellness')} />
-          </FadeInView>
+          {isDesktop && checkinEnabled && (
+            <FadeInView delay={60} style={[styles.section, styles.gridItem]}>
+              <CheckInCard onFullCheckIn={() => navigation.navigate('Wellness')} />
+            </FadeInView>
+          )}
         </View>
-      )}
+      );
+    },
 
-      {/* When morning is done and it's daytime, show check-in standalone if ritual is hidden */}
-      {!showFullMorningCard && (
-        <FadeInView delay={40} style={styles.section}>
+    checkin: () => {
+      // If morning ritual is shown AND we're on desktop, check-in is rendered alongside it (above).
+      const renderedAlongsideMorning = isDesktop && showFullMorningCard && isEnabled('morning');
+      if (renderedAlongsideMorning) return null;
+      return (
+        <FadeInView key="checkin" delay={40} style={styles.section}>
           <CheckInCard onFullCheckIn={() => navigation.navigate('Wellness')} />
         </FadeInView>
-      )}
+      );
+    },
 
-      {/* Evening reflection — non-prominent (already done, or not evening) */}
-      {!showEveningProminent && (
-        <FadeInView delay={80} style={styles.section}>
-          <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
-        </FadeInView>
-      )}
+    evening: () => (
+      <FadeInView key="evening" delay={80} style={styles.section}>
+        <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
+      </FadeInView>
+    ),
 
-      {/* Active routine + Tasks due — two-column on desktop */}
-      <View style={isDesktop ? styles.grid2 : undefined}>
-        <FadeInView delay={100} style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
-          <SectionHeader
-            title="Right now"
-            actionLabel="All routines"
-            onAction={() => navigation.navigate('Tabs', { screen: 'Routines' })}
-          />
+    routine: () => {
+      const tasksEnabled = isEnabled('tasks');
+      const block = (
+        <FadeInView delay={100} style={isDesktop && tasksEnabled ? [styles.section, styles.gridItem] : styles.section}>
+          <SectionHeader title="Right now" actionLabel="All routines" onAction={() => navigation.navigate('Tabs', { screen: 'Routines' })} />
           <ActiveRoutineCard
             onOpen={(routineId) => navigation.navigate('RoutinePlayer', { routineId })}
             onBuild={() => navigation.navigate('RoutineBuilder')}
           />
         </FadeInView>
-
-        <View style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
-          <SectionHeader
-            title="Due today"
-            caption={dueToday.length > 0 ? `${dueToday.length} left` : undefined}
-            actionLabel="Add"
-            onAction={() => setComposerOpen(true)}
-          />
-          <Card padding={4} style={styles.listCard}>
-            {dueToday.length === 0 ? (
-              <View style={styles.emptyInline}>
-                <Ionicons name="sunny-outline" size={18} color={theme.colors.textMuted} />
-                <Text variant="body" color="textMuted">
-                  Nothing due — a clear, open day.
-                </Text>
-              </View>
-            ) : (
-              dueToday.slice(0, 5).map((task, i) => (
-                <View key={task.id} style={styles.taskWrap}>
-                  {i > 0 && <Divider />}
-                  <View style={styles.taskInner}>
-                    <TaskRow task={task} onToggle={() => toggleTask(task.id)} />
-                  </View>
-                </View>
-              ))
-            )}
-          </Card>
+      );
+      if (!isDesktop || !tasksEnabled) return <View key="routine">{block}</View>;
+      return (
+        <View key="routine" style={styles.grid2}>
+          {block}
+          <View style={[styles.section, styles.gridItem]}>{renderTasksBlock()}</View>
         </View>
-      </View>
+      );
+    },
 
-      {/* Cycle card */}
-      <FadeInView delay={120} style={styles.section}>
+    tasks: () => {
+      // If routine + tasks both enabled and desktop, tasks already rendered alongside routine.
+      const renderedAlongsideRoutine = isDesktop && isEnabled('routine');
+      if (renderedAlongsideRoutine) return null;
+      return (
+        <View key="tasks" style={styles.section}>
+          {renderTasksBlock()}
+        </View>
+      );
+    },
+
+    cycle: () => (
+      <FadeInView key="cycle" delay={120} style={styles.section}>
         <CycleCard onOpen={() => navigation.navigate('Cycle')} />
       </FadeInView>
+    ),
 
-      {/* Habits + Goals — two-column on desktop */}
-      <View style={isDesktop ? styles.grid2 : undefined}>
-        <View style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
+    habits: () => {
+      const goalsEnabled = isEnabled('goals');
+      const block = (
+        <View style={isDesktop && goalsEnabled ? [styles.section, styles.gridItem] : styles.section}>
           <SectionHeader
             title="Habit rhythm"
             caption={overview.habitsTarget > 0 ? `${overview.habitsCompleted} of ${overview.habitsTarget} done` : 'No habits yet'}
             actionLabel="View all"
             onAction={() => navigation.navigate('Tabs', { screen: 'Habits' })}
           />
-          <HabitsSummary
-            onPressHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })}
-          />
+          <HabitsSummary onPressHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })} />
         </View>
+      );
+      if (!isDesktop || !goalsEnabled) return <View key="habits">{block}</View>;
+      return (
+        <View key="habits" style={styles.grid2}>
+          {block}
+          <View style={[styles.section, styles.gridItem]}>{renderGoalsBlock()}</View>
+        </View>
+      );
+    },
 
-        <View style={isDesktop ? [styles.section, styles.gridItem] : styles.section}>
-          <SectionHeader
-            title="Goals"
-            caption="The bigger picture"
-            actionLabel="View all"
-            onAction={() => navigation.navigate('Goals')}
+    goals: () => {
+      const renderedAlongsideHabits = isDesktop && isEnabled('habits');
+      if (renderedAlongsideHabits) return null;
+      return (
+        <View key="goals" style={styles.section}>
+          {renderGoalsBlock()}
+        </View>
+      );
+    },
+  };
+
+  function renderTasksBlock() {
+    return (
+      <>
+        <SectionHeader
+          title="Due today"
+          caption={dueToday.length > 0 ? `${dueToday.length} left` : undefined}
+          actionLabel="Add"
+          onAction={() => setComposerOpen(true)}
+        />
+        <Card padding={4} style={styles.listCard}>
+          {dueToday.length === 0 ? (
+            <View style={styles.emptyInline}>
+              <Ionicons name="sunny-outline" size={18} color={theme.colors.textMuted} />
+              <Text variant="body" color="textMuted">
+                Nothing due — a clear, open day.
+              </Text>
+            </View>
+          ) : (
+            dueToday.slice(0, 5).map((task, i) => (
+              <View key={task.id}>
+                {i > 0 && <Divider />}
+                <TaskRow task={task} onToggle={() => toggleTask(task.id)} />
+              </View>
+            ))
+          )}
+        </Card>
+      </>
+    );
+  }
+
+  function renderGoalsBlock() {
+    return (
+      <>
+        <SectionHeader
+          title="Goals"
+          caption="The bigger picture"
+          actionLabel="View all"
+          onAction={() => navigation.navigate('Goals')}
+        />
+        <GoalsSummary
+          onOpenGoal={(id) => navigation.navigate('GoalDetail', { goalId: id })}
+          onAdd={() => navigation.navigate('Goals')}
+        />
+      </>
+    );
+  }
+
+  return (
+    <Screen scroll>
+      {/* Greeting + customize */}
+      <View style={styles.header}>
+        <View style={styles.greeting}>
+          <Text variant="caption" color="textMuted">
+            {formatLongDate()}
+          </Text>
+          <Text variant="title">
+            {greeting()}, {firstName}.
+          </Text>
+        </View>
+        <View style={styles.headerActions}>
+          <IconButton
+            icon="options-outline"
+            tone="soft"
+            size={18}
+            accessibilityLabel="Customize dashboard"
+            onPress={() => navigation.navigate('CustomizeDashboard')}
           />
-          <GoalsSummary
-            onOpenGoal={(id) => navigation.navigate('GoalDetail', { goalId: id })}
-            onAdd={() => navigation.navigate('Goals')}
-          />
+          <Pressable onPress={() => navigation.navigate('Profile')} accessibilityLabel="Open profile">
+            <Avatar name={profile?.displayName ?? 'You'} />
+          </Pressable>
         </View>
       </View>
+
+      {/* Intention banner — subtle reminder when morning is done, outside morning hours */}
+      {showIntentionBanner && (
+        <FadeInView style={styles.bannerWrap}>
+          <IntentionBanner onPress={() => navigation.navigate('MorningMindset')} />
+        </FadeInView>
+      )}
+
+      {/* Evening reflection — prominent CTA when it's evening and not yet done */}
+      {showEveningProminent && isEnabled('evening') && (
+        <FadeInView style={styles.section}>
+          <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
+        </FadeInView>
+      )}
+
+      {/* Render enabled sections in user-defined order */}
+      {orderedSections.map((s) => {
+        // Skip evening here if it's already rendered prominently above
+        if (s.id === 'evening' && showEveningProminent) return null;
+        return sectionRenderers[s.id]?.();
+      })}
 
       <TaskComposer visible={composerOpen} onClose={() => setComposerOpen(false)} defaultDueToday />
 
       <FloatingActionButton
-        primary={{
-          icon: 'add',
-          label: 'Quick add task',
-          onPress: () => setComposerOpen(true),
-        }}
+        primary={{ icon: 'add', label: 'Quick add task', onPress: () => setComposerOpen(true) }}
         actions={[
           { icon: 'partly-sunny-outline', label: 'Morning ritual', onPress: () => navigation.navigate('MorningMindset') },
           { icon: 'heart-circle-outline', label: 'Wellness check-in', onPress: () => navigation.navigate('Wellness') },
@@ -360,6 +407,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   greeting: { gap: 4, flex: 1 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   trayWrap: { marginBottom: 12 },
   bannerWrap: { marginBottom: 8 },
   hero: { marginBottom: 16 },
@@ -368,16 +416,9 @@ const styles = StyleSheet.create({
   heroStat: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heroStatDot: { width: 8, height: 8, borderRadius: 4 },
   section: { marginTop: 20, gap: 12 },
-  grid2: {
-    flexDirection: 'row',
-    gap: 16,
-  },
-  gridItem: {
-    flex: 1,
-  },
+  grid2: { flexDirection: 'row', gap: 16 },
+  gridItem: { flex: 1 },
   listCard: { paddingHorizontal: 12 },
-  taskWrap: {},
-  taskInner: {},
   emptyInline: {
     flexDirection: 'row',
     alignItems: 'center',

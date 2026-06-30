@@ -8,7 +8,7 @@ import { dateRange, dayHeading, todayISO, toISODate } from '@/utils';
  * free of React so it's trivial to reason about and test.
  */
 
-export type TaskView = 'today' | 'upcoming' | 'weekly';
+export type TaskView = 'today' | 'upcoming' | 'all';
 export type CategoryFilter = TaskCategory | 'all';
 
 export interface TaskSection {
@@ -108,20 +108,28 @@ export function buildSections(
     return sections;
   }
 
-  // Weekly — a 7-day agenda starting today, every day shown (placeholders incl.)
+  // All — everything in one list, grouped by status
   const sections: TaskSection[] = [];
   if (overdue.length) {
     sections.push({ key: 'overdue', title: 'Overdue', subtitle: `${overdue.length}`, accent: 'danger', data: overdue });
   }
-  for (const date of dateRange(today, 7)) {
-    const data = open.filter((t) => t.dueDate === date).sort(cmp);
-    sections.push({
-      key: date,
-      title: dayHeading(date),
-      subtitle: data.length ? `${data.length}` : undefined,
-      empty: data.length === 0,
-      data,
-    });
+  const dueToday = open.filter((t) => t.dueDate === today).sort(cmp);
+  if (dueToday.length) {
+    sections.push({ key: 'today', title: 'Today', subtitle: `${dueToday.length}`, data: dueToday });
+  }
+  const upcoming = open.filter((t) => t.dueDate && t.dueDate > today).sort(dueAsc);
+  if (upcoming.length) {
+    sections.push({ key: 'upcoming', title: 'Upcoming', subtitle: `${upcoming.length}`, accent: 'muted', data: upcoming });
+  }
+  const anytime = open.filter((t) => !t.dueDate).sort(cmp);
+  if (anytime.length) {
+    sections.push({ key: 'anytime', title: 'Anytime', subtitle: `${anytime.length}`, accent: 'muted', data: anytime });
+  }
+  const done = scoped
+    .filter((t) => t.completed)
+    .sort((a, b) => (a.completedAt && b.completedAt ? (a.completedAt < b.completedAt ? 1 : -1) : 0));
+  if (done.length) {
+    sections.push({ key: 'done', title: 'Completed', subtitle: `${done.length}`, accent: 'muted', data: done.slice(0, 50) });
   }
   return sections;
 }

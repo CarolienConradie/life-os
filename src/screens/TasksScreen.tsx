@@ -117,41 +117,43 @@ export function TasksScreen() {
           segments={[
             { value: 'today', label: 'Today' },
             { value: 'upcoming', label: 'Upcoming' },
-            { value: 'weekly', label: 'Weekly' },
+            { value: 'all', label: 'All' },
           ]}
         />
       </View>
 
       {/* Category filter + sort */}
       <View style={styles.controls}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          <Chip label="All" selected={category === 'all'} onPress={() => setCategory('all')} />
-          {TASK_CATEGORIES.map((c) => (
-            <Chip
-              key={c.id}
-              label={c.label}
-              icon={c.icon as keyof typeof Ionicons.glyphMap}
-              tone={c.color}
-              selected={category === c.id}
-              onPress={() => setCategory(c.id)}
-            />
-          ))}
-          {customCats.map((c) => (
-            <Chip
-              key={c.id}
-              label={c.label}
-              icon={c.icon as keyof typeof Ionicons.glyphMap}
-              tone={c.color}
-              selected={category === c.id}
-              onPress={() => setCategory(c.id as any)}
-            />
-          ))}
-        </ScrollView>
-        <Pressable onPress={openSort} style={[styles.sortBtn, { borderColor: theme.colors.border }]}>
+        <View style={styles.filterScrollWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
+          >
+            <Chip label="All" selected={category === 'all'} onPress={() => setCategory('all')} />
+            {TASK_CATEGORIES.map((c) => (
+              <Chip
+                key={c.id}
+                label={c.label}
+                icon={c.icon as keyof typeof Ionicons.glyphMap}
+                tone={c.color}
+                selected={category === c.id}
+                onPress={() => setCategory(c.id)}
+              />
+            ))}
+            {customCats.map((c) => (
+              <Chip
+                key={c.id}
+                label={c.label}
+                icon={c.icon as keyof typeof Ionicons.glyphMap}
+                tone={c.color}
+                selected={category === c.id}
+                onPress={() => setCategory(c.id as any)}
+              />
+            ))}
+          </ScrollView>
+        </View>
+        <Pressable onPress={openSort} style={[styles.sortBtn, { borderColor: theme.colors.border, backgroundColor: theme.colors.background }]}>
           <Ionicons name="swap-vertical-outline" size={15} color={theme.colors.textSecondary} />
           <Text variant="caption" color="textSecondary" style={{ fontWeight: '600' }}>
             {currentSortLabel}
@@ -245,7 +247,8 @@ const styles = StyleSheet.create({
   },
   segment: { marginBottom: 14 },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  filterRow: { gap: 8, paddingRight: 8, flexGrow: 1 },
+  filterScrollWrap: { flex: 1, minWidth: 0 },
+  filterRow: { gap: 8, paddingRight: 8 },
   sortBtn: {
     flexDirection: 'row',
     alignItems: 'center',

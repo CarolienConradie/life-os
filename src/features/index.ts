@@ -9,6 +9,7 @@ export { NudgeTray } from './today/NudgeTray';
 export { CycleCard } from './cycle/CycleCard';
 export { PeriodComposer } from './cycle/PeriodComposer';
 export { GraceBanner } from './cycle/GraceBanner';
+export { CycleCalendar } from './cycle/CycleCalendar';
 export { TaskRow } from './tasks/TaskRow';
 export { TaskComposer } from './tasks/TaskComposer';
 export { RescheduleSheet } from './tasks/RescheduleSheet';

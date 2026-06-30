@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { useTheme } from '@/hooks/useTheme';
+import { useResponsive } from '@/hooks/useResponsive';
 import { useCycleStore } from '@/store/cycleStore';
 import { FLOW_OPTIONS, SYMPTOM_OPTIONS } from '@/constants/cycle';
 import { addDays, formatDate, todayISO } from '@/utils';
@@ -31,6 +32,7 @@ function relativeDayOptions(): { label: string; value: string }[] {
 
 export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps) {
   const theme = useTheme();
+  const { isWide } = useResponsive();
   const add = useCycleStore((s) => s.add);
   const update = useCycleStore((s) => s.update);
   const editing = !!entry;
@@ -66,6 +68,78 @@ export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps)
     onClose();
   }
 
+  const form = (
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <View style={styles.form}>
+        <Field label="Started">
+          <View style={styles.chips}>
+            {dayOptions.map((o) => (
+              <Chip key={o.value} label={o.label} selected={startDate === o.value} onPress={() => setStartDate(o.value)} />
+            ))}
+          </View>
+        </Field>
+
+        <Field label="Ended">
+          <View style={styles.chips}>
+            <Chip label="Ongoing" selected={!endDate} onPress={() => setEndDate(undefined)} />
+            {dayOptions
+              .filter((o) => o.value >= startDate)
+              .map((o) => (
+                <Chip key={o.value} label={o.label} selected={endDate === o.value} onPress={() => setEndDate(o.value)} />
+              ))}
+          </View>
+        </Field>
+
+        <Field label="Flow (optional)">
+          <View style={styles.chips}>
+            <Chip label="—" selected={!flow} onPress={() => setFlow(undefined)} />
+            {FLOW_OPTIONS.map((f) => (
+              <Chip key={f.id} label={f.label} selected={flow === f.id} onPress={() => setFlow(f.id)} />
+            ))}
+          </View>
+        </Field>
+
+        <Field label="Symptoms (optional)">
+          <View style={styles.chips}>
+            {SYMPTOM_OPTIONS.map((sym) => (
+              <Chip key={sym.id} label={sym.label} selected={symptoms.includes(sym.id)} onPress={() => toggleSymptom(sym.id)} />
+            ))}
+          </View>
+        </Field>
+
+        <Field label="Notes (optional)">
+          <Input placeholder="Anything you want to remember" value={notes} onChangeText={setNotes} multiline />
+        </Field>
+
+        <Button label={editing ? 'Save' : 'Log period'} onPress={onSubmit} style={styles.submit} />
+      </View>
+    </ScrollView>
+  );
+
+  if (isWide) {
+    // Desktop: centered modal
+    return (
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+        <Pressable style={styles.centerBackdrop} onPress={onClose}>
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={[
+              styles.centerModal,
+              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, ...(theme.shadow.lg as object) },
+            ]}
+          >
+            <View style={styles.header}>
+              <Text variant="heading">{editing ? 'Edit period' : 'Log period'}</Text>
+              <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+            </View>
+            {form}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    );
+  }
+
+  // Mobile: bottom sheet
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
@@ -76,52 +150,7 @@ export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps)
             <Text variant="heading">{editing ? 'Edit period' : 'Log period'}</Text>
             <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
           </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <View style={styles.form}>
-              <Field label="Started">
-                <View style={styles.chips}>
-                  {dayOptions.map((o) => (
-                    <Chip key={o.value} label={o.label} selected={startDate === o.value} onPress={() => setStartDate(o.value)} />
-                  ))}
-                </View>
-              </Field>
-
-              <Field label="Ended">
-                <View style={styles.chips}>
-                  <Chip label="Ongoing" selected={!endDate} onPress={() => setEndDate(undefined)} />
-                  {dayOptions
-                    .filter((o) => o.value >= startDate)
-                    .map((o) => (
-                      <Chip key={o.value} label={o.label} selected={endDate === o.value} onPress={() => setEndDate(o.value)} />
-                    ))}
-                </View>
-              </Field>
-
-              <Field label="Flow (optional)">
-                <View style={styles.chips}>
-                  <Chip label="—" selected={!flow} onPress={() => setFlow(undefined)} />
-                  {FLOW_OPTIONS.map((f) => (
-                    <Chip key={f.id} label={f.label} selected={flow === f.id} onPress={() => setFlow(f.id)} />
-                  ))}
-                </View>
-              </Field>
-
-              <Field label="Symptoms (optional)">
-                <View style={styles.chips}>
-                  {SYMPTOM_OPTIONS.map((sym) => (
-                    <Chip key={sym.id} label={sym.label} selected={symptoms.includes(sym.id)} onPress={() => toggleSymptom(sym.id)} />
-                  ))}
-                </View>
-              </Field>
-
-              <Field label="Notes (optional)">
-                <Input placeholder="Anything you want to remember" value={notes} onChangeText={setNotes} multiline />
-              </Field>
-
-              <Button label={editing ? 'Save' : 'Log period'} onPress={onSubmit} style={styles.submit} />
-            </View>
-          </ScrollView>
+          {form}
         </View>
       </SafeAreaView>
     </Modal>
@@ -149,6 +178,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 16,
+  },
+  centerBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(20,18,15,0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  centerModal: {
+    width: '100%',
+    maxWidth: 520,
+    maxHeight: '88%',
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 20,
   },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#0000001A', marginBottom: 12 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },

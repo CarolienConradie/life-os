@@ -17,6 +17,7 @@ import { ReflectionScreen } from '@/screens/ReflectionScreen';
 import { WeeklyReviewScreen } from '@/screens/WeeklyReviewScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { NotificationSettingsScreen } from '@/screens/NotificationSettingsScreen';
+import { CustomizeDashboardScreen } from '@/screens/CustomizeDashboardScreen';
 import type { AppStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -54,6 +55,7 @@ export function AppNavigator() {
       </Stack.Group>
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
+      <Stack.Screen name="CustomizeDashboard" component={CustomizeDashboardScreen} />
     </Stack.Navigator>
   );
 }

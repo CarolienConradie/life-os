@@ -13,6 +13,7 @@ interface IconButtonProps {
   tone?: 'plain' | 'surface' | 'soft';
   accessibilityLabel?: string;
   style?: ViewStyle;
+  disabled?: boolean;
 }
 
 export function IconButton({
@@ -23,6 +24,7 @@ export function IconButton({
   tone = 'plain',
   accessibilityLabel,
   style,
+  disabled = false,
 }: IconButtonProps) {
   const theme = useTheme();
 
@@ -36,7 +38,9 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
       onPress={() => {
+        if (disabled) return;
         haptic.light();
         onPress();
       }}
@@ -47,8 +51,9 @@ export function IconButton({
           backgroundColor: backgrounds[tone],
           borderColor: tone === 'surface' ? theme.colors.border : 'transparent',
           borderWidth: tone === 'surface' ? StyleSheet.hairlineWidth : 0,
+          opacity: disabled ? 0.35 : 1,
         },
-        pressed && styles.pressed,
+        pressed && !disabled && styles.pressed,
         style,
       ]}
     >
