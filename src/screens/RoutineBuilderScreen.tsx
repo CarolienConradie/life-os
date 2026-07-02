@@ -14,10 +14,20 @@ import { useRoutinesStore, selectRoutineById } from '@/store/routinesStore';
 import { DraggableStepEditor, TimeBlockSheet, type DraftStepRow } from '@/features';
 import { ROUTINE_TYPES, activeRoutineType } from '@/constants/routines';
 import { createId } from '@/utils';
-import type { RoutineType } from '@/types';
+import type { Routine, RoutineType } from '@/types';
 import type { AppStackParamList } from '@/navigation/types';
 
 type BuilderRoute = RouteProp<AppStackParamList, 'RoutineBuilder'>;
+
+const DAY_OPTIONS = [
+  { label: 'Mon', value: 1 },
+  { label: 'Tue', value: 2 },
+  { label: 'Wed', value: 3 },
+  { label: 'Thu', value: 4 },
+  { label: 'Fri', value: 5 },
+  { label: 'Sat', value: 6 },
+  { label: 'Sun', value: 0 },
+];
 
 const newRow = (): DraftStepRow => ({ key: createId('step'), title: '' });
 
@@ -35,6 +45,7 @@ export function RoutineBuilderScreen() {
 
   const [name, setName] = useState(routine?.name ?? '');
   const [type, setType] = useState<RoutineType>(routine?.type ?? activeRoutineType());
+  const [days, setDays] = useState<number[]>(routine?.days ?? []);
   const [steps, setSteps] = useState<DraftStepRow[]>(() =>
     routine && routine.steps.length
       ? routine.steps.map((s) => ({ key: s.id, title: s.title, timeBlock: s.timeBlock }))
@@ -67,7 +78,7 @@ export function RoutineBuilderScreen() {
       return;
     }
     if (editing && routine) {
-      await update(routine.id, { name: name.trim(), type });
+      await update(routine.id, { name: name.trim(), type, days } as Partial<Routine>);
       await saveSteps(
         routine.id,
         cleaned.map((s) => ({ id: s.key, title: s.title.trim(), timeBlock: s.timeBlock }))
@@ -76,6 +87,7 @@ export function RoutineBuilderScreen() {
       await add({
         name,
         type,
+        days,
         steps: cleaned.map((s) => ({ title: s.title, timeBlock: s.timeBlock })),
       });
     }
@@ -124,6 +136,42 @@ export function RoutineBuilderScreen() {
                 onPress={() => setType(t.id)}
               />
             ))}
+          </View>
+        </View>
+
+        <View style={styles.field}>
+          <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+            Which days?{' '}
+            <Text variant="caption" color="textFaint">
+              {days.length === 0 ? '(every day)' : ''}
+            </Text>
+          </Text>
+          <View style={styles.dayChips}>
+            {DAY_OPTIONS.map((d) => {
+              const selected = days.includes(d.value);
+              return (
+                <Pressable
+                  key={d.value}
+                  onPress={() =>
+                    setDays((prev) =>
+                      prev.includes(d.value) ? prev.filter((v) => v !== d.value) : [...prev, d.value]
+                    )
+                  }
+                  style={[
+                    styles.dayChip,
+                    { borderColor: selected ? theme.colors.primary : theme.colors.border },
+                    selected && { backgroundColor: theme.colors.primary + '22' },
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    style={{ color: selected ? theme.colors.primary : theme.colors.textMuted, fontWeight: selected ? '700' : '400' }}
+                  >
+                    {d.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -195,6 +243,15 @@ const styles = StyleSheet.create({
   },
   addStep: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginLeft: 2 },
   error: { marginLeft: 2 },
+  dayChips: { flexDirection: 'row', gap: 8 },
+  dayChip: {
+    width: 42,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   footer: {
     paddingHorizontal: 20,
     paddingTop: 12,

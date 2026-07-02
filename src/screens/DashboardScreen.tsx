@@ -275,7 +275,7 @@ export function DashboardScreen() {
               </Text>
             </View>
           ) : (
-            dueToday.slice(0, 5).map((task, i) => (
+            dueToday.map((task, i) => (
               <View key={task.id}>
                 {i > 0 && <Divider />}
                 <TaskRow task={task} onToggle={() => toggleTask(task.id)} />

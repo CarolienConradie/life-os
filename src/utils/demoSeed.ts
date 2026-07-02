@@ -185,7 +185,7 @@ function steps(items: [string, number][]): RoutineStep[] {
 export const demoRoutines: Routine[] = [
   {
     id: createId('rtn'), userId: DEMO_USER_ID,
-    name: 'Morning flow', type: 'morning',
+    name: 'Morning flow', type: 'morning', days: [],
     steps: steps([
       ['Wake up + make bed', 3],
       ['Meditation', 10],
@@ -199,7 +199,7 @@ export const demoRoutines: Routine[] = [
   },
   {
     id: createId('rtn'), userId: DEMO_USER_ID,
-    name: 'Wind-down', type: 'evening',
+    name: 'Wind-down', type: 'evening', days: [],
     steps: steps([
       ['Put phone away', 1],
       ['Gratitude journal', 5],

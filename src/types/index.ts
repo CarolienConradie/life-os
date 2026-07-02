@@ -145,6 +145,8 @@ export interface Routine {
   userId: ID;
   name: string;
   type: RoutineType;
+  /** JS weekday numbers (0=Sun … 6=Sat). Empty = applies every day. */
+  days: number[];
   steps: RoutineStep[];
   /** Step ids completed today, reset daily. */
   completedStepIds: ID[];

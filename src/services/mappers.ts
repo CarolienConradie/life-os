@@ -141,6 +141,7 @@ export function mapRoutine(row: RoutineRow): Routine {
     userId: row.user_id,
     name: row.name,
     type: (row.type ?? 'morning') as RoutineType,
+    days: Array.isArray(row.days) ? row.days : [],
     steps: (Array.isArray(row.steps) ? row.steps : []) as RoutineStep[],
     completedStepIds: row.completed_step_ids ?? [],
     lastCompletedOn: row.last_completed_on ?? undefined,

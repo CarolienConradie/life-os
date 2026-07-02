@@ -18,6 +18,7 @@ export interface DraftStep {
 export interface NewRoutineInput {
   name: string;
   type: RoutineType;
+  days?: number[];
   steps: DraftStep[];
 }
 
@@ -99,6 +100,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       userId: uid ?? 'local',
       name: input.name.trim(),
       type: input.type,
+      days: input.days ?? [],
       steps: toSteps(input.steps),
       completedStepIds: [],
       active: true,
@@ -190,10 +192,18 @@ export const selectActiveRoutines = memoSelector(
 export const selectRoutineById = (id: string) => (s: RoutinesState) =>
   s.routines.find((r) => r.id === id) ?? null;
 
-/** The active routine matching the current context (morning/workday/…). */
+/** Returns true if the routine's day schedule includes today (empty = all days). */
+export function routineAppliesToday(routine: Routine, date: Date = new Date()): boolean {
+  return routine.days.length === 0 || routine.days.includes(date.getDay());
+}
+
+/** The active routine matching the current context (morning/workday/…) and today's day schedule. */
 export const selectActiveRoutineNow = (s: RoutinesState): Routine | null => {
   const type = activeRoutineType();
-  const matches = s.routines.filter((r) => r.active && r.type === type && r.steps.length > 0);
+  const today = new Date();
+  const matches = s.routines.filter(
+    (r) => r.active && r.type === type && r.steps.length > 0 && routineAppliesToday(r, today)
+  );
   if (matches.length === 0) return null;
   // Prefer one still in progress today, else the first.
   const inProgress = matches.find((r) => r.completedStepIds.length < r.steps.length);

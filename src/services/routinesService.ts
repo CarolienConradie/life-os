@@ -23,6 +23,7 @@ export const routinesService = {
         user_id: input.userId,
         name: input.name,
         type: input.type,
+        days: input.days ?? [],
         steps: input.steps,
         completed_step_ids: input.completedStepIds,
         last_completed_on: input.lastCompletedOn ?? null,
@@ -40,6 +41,7 @@ export const routinesService = {
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if ('name' in patch) payload.name = patch.name;
     if ('type' in patch) payload.type = patch.type;
+    if ('days' in patch) payload.days = patch.days ?? [];
     if ('steps' in patch) payload.steps = patch.steps;
     if ('completedStepIds' in patch) payload.completed_step_ids = patch.completedStepIds;
     if ('lastCompletedOn' in patch) payload.last_completed_on = patch.lastCompletedOn ?? null;

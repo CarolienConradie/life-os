@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +23,18 @@ export function RoutinesScreen() {
   const navigation = useNavigation<Nav>();
   const routines = useRoutinesStore(selectActiveRoutines);
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
+  const remove = useRoutinesStore((s) => s.remove);
+
+  function confirmDelete(routine: Routine) {
+    Alert.alert(
+      'Delete routine',
+      `Remove "${routine.name}"? This cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => remove(routine.id) },
+      ]
+    );
+  }
   const nowType = activeRoutineType();
 
   const byType = useMemo(() => {
@@ -111,6 +123,7 @@ export function RoutinesScreen() {
                         }}
                         onOpen={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
                         onEdit={() => navigation.navigate('RoutineBuilder', { routineId: routine.id })}
+                        onDelete={() => confirmDelete(routine)}
                       />
                     ))}
                   </View>

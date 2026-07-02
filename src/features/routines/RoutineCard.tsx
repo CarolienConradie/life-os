@@ -8,6 +8,12 @@ import { Checkbox } from '@/components/Checkbox';
 import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/hooks/useTheme';
 import { ROUTINE_TYPE_BY_ID } from '@/constants/routines';
+
+const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function formatDays(days: number[]): string {
+  if (days.length === 0) return 'Every day';
+  return [...days].sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b)).map((d) => DAY_LABELS[d]).join(' · ');
+}
 import type { Routine } from '@/types';
 import { routineProgress } from '@/store/routinesStore';
 import { formatClock } from '@/utils';
@@ -17,9 +23,10 @@ interface RoutineCardProps {
   onToggleStep: (stepId: string) => void;
   onOpen?: () => void;
   onEdit?: () => void;
+  onDelete?: () => void;
 }
 
-export function RoutineCard({ routine, onToggleStep, onOpen, onEdit }: RoutineCardProps) {
+export function RoutineCard({ routine, onToggleStep, onOpen, onEdit, onDelete }: RoutineCardProps) {
   const theme = useTheme();
   const meta = ROUTINE_TYPE_BY_ID[routine.type];
   const accent = meta.color;
@@ -28,7 +35,7 @@ export function RoutineCard({ routine, onToggleStep, onOpen, onEdit }: RoutineCa
 
   return (
     <Card padding={18}>
-      <Pressable onPress={onOpen} onLongPress={onEdit} delayLongPress={350}>
+      <Pressable onPress={onOpen}>
         <View style={styles.header}>
           <View style={[styles.timeIcon, { backgroundColor: accent + '22' }]}>
             <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={18} color={accent} />
@@ -38,10 +45,22 @@ export function RoutineCard({ routine, onToggleStep, onOpen, onEdit }: RoutineCa
             <Text variant="caption" color="textMuted">
               {meta.label} · {completed}/{routine.steps.length} done
             </Text>
+            <Text variant="caption" color="textFaint">
+              {formatDays(routine.days ?? [])}
+            </Text>
           </View>
-          <Text variant="subheading" color={progress >= 1 ? 'success' : 'textMuted'}>
-            {Math.round(progress * 100)}%
-          </Text>
+          <View style={styles.actions}>
+            {onEdit && (
+              <Pressable onPress={onEdit} hitSlop={8} style={styles.actionBtn}>
+                <Ionicons name="pencil-outline" size={16} color={theme.colors.textMuted} />
+              </Pressable>
+            )}
+            {onDelete && (
+              <Pressable onPress={onDelete} hitSlop={8} style={styles.actionBtn}>
+                <Ionicons name="trash-outline" size={16} color={theme.colors.danger} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         <View style={styles.progress}>
@@ -83,6 +102,8 @@ export function RoutineCard({ routine, onToggleStep, onOpen, onEdit }: RoutineCa
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  actions: { flexDirection: 'row', gap: 4 },
+  actionBtn: { padding: 4 },
   timeIcon: {
     width: 38,
     height: 38,

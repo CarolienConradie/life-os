@@ -70,6 +70,7 @@ export interface RoutineRow {
   user_id: string;
   name: string;
   type: string;
+  days: number[] | null; // jsonb — empty = all days
   steps: unknown; // jsonb
   completed_step_ids: string[];
   last_completed_on: string | null;
