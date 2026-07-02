@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +10,7 @@ import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { AddCategorySheet } from '@/components/AddCategorySheet';
+import { DatePicker } from '@/components/DatePicker';
 import { useTheme } from '@/hooks/useTheme';
 import { useTasksStore } from '@/store/tasksStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -202,7 +203,9 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                       onPress={() => setDue(o.value)}
                     />
                   ))}
-                  <DatePickerChip value={due} onChange={setDue} />
+                </View>
+                <View style={styles.datePickerWrap}>
+                  <DatePicker value={due} onChange={setDue} label="Pick a specific date" />
                 </View>
               </Field>
 
@@ -253,48 +256,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function DatePickerChip({ value, onChange }: { value?: string; onChange: (v: string) => void }) {
-  const theme = useTheme();
-  const dateRef = useRef<TextInput>(null);
-  const isCustom = value && !DUE_PRESETS.some((p) => p.value === value);
-
-  if (Platform.OS === 'web') {
-    return (
-      <View style={{ position: 'relative' }}>
-        <Chip
-          label={isCustom ? value : 'Pick date'}
-          icon="calendar-outline"
-          selected={!!isCustom}
-          onPress={() => {
-            const el = dateRef.current as any;
-            if (el?.showPicker) el.showPicker();
-            else el?.focus?.();
-          }}
-        />
-        <TextInput
-          ref={dateRef}
-          style={styles.hiddenDateInput}
-          value={value ?? ''}
-          onChange={(e: any) => {
-            const val = e.target?.value ?? e.nativeEvent?.text;
-            if (val) onChange(val);
-          }}
-          {...({ type: 'date' } as any)}
-        />
-      </View>
-    );
-  }
-
-  return (
-    <Chip
-      label={isCustom ? value : 'Pick date'}
-      icon="calendar-outline"
-      selected={!!isCustom}
-      onPress={() => onChange(todayISO())}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
   sheetWrap: { flex: 1, justifyContent: 'flex-end' },
@@ -323,6 +284,7 @@ const styles = StyleSheet.create({
   form: { gap: 16, paddingBottom: 12 },
   fieldLabel: { marginBottom: 8, marginLeft: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  datePickerWrap: { marginTop: 8 },
   submit: { marginTop: 4 },
   customChipWrap: { position: 'relative' },
   removeBtn: {
@@ -334,14 +296,5 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  hiddenDateInput: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: 1,
-    height: 1,
-    opacity: 0,
-    overflow: 'hidden',
   },
 });

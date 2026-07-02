@@ -265,6 +265,14 @@ export interface Goal {
 export type FlowIntensity = 'light' | 'medium' | 'heavy';
 export type CyclePhase = 'menstrual' | 'follicular' | 'ovulatory' | 'luteal';
 
+export type PainArea =
+  | 'abdomen'
+  | 'lowerBack'
+  | 'headache'
+  | 'legs'
+  | 'breasts'
+  | 'pelvis';
+
 export interface PeriodEntry {
   id: ID;
   userId: ID;
@@ -274,6 +282,14 @@ export interface PeriodEntry {
   endDate?: ISODateString | null;
   flow?: FlowIntensity;
   symptoms: string[];
+  /** 1–5, how strong cramps felt this cycle. */
+  crampIntensity?: number;
+  painAreas?: PainArea[];
+  /** 1–10 aggregate/typical values for this cycle. */
+  sleepQuality?: number;
+  energy?: number;
+  mood?: number;
+  medications?: string[];
   notes?: string;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;

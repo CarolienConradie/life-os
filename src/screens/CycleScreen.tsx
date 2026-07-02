@@ -34,6 +34,28 @@ export function CycleScreen() {
   const regularity = cycleRegularity(periods);
   const commonSymptoms = topSymptoms(periods);
 
+  const wellbeingTrends = React.useMemo(() => {
+    const recent = periods.slice(0, 6);
+    const avg = (pick: (p: PeriodEntry) => number | undefined): number | null => {
+      const values = recent.map(pick).filter((v): v is number => typeof v === 'number');
+      if (values.length === 0) return null;
+      return values.reduce((a, b) => a + b, 0) / values.length;
+    };
+    return {
+      cramps: avg((p) => p.crampIntensity),
+      sleep: avg((p) => p.sleepQuality),
+      energy: avg((p) => p.energy),
+      mood: avg((p) => p.mood),
+      count: recent.length,
+    };
+  }, [periods]);
+
+  const hasWellbeingData =
+    wellbeingTrends.cramps !== null ||
+    wellbeingTrends.sleep !== null ||
+    wellbeingTrends.energy !== null ||
+    wellbeingTrends.mood !== null;
+
   const [composer, setComposer] = useState<{ open: boolean; entry: PeriodEntry | null }>({ open: false, entry: null });
 
   const meta = status.phase ? PHASE_BY_ID[status.phase] : null;
@@ -208,6 +230,35 @@ export function CycleScreen() {
             </>
           )}
 
+          {/* Wellbeing trends */}
+          {hasWellbeingData && (
+            <>
+              <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+                Wellbeing trends
+              </Text>
+              <Card padding={16} style={styles.block}>
+                <Text variant="caption" color="textFaint" style={{ marginBottom: 10 }}>
+                  Averages across your last {wellbeingTrends.count}{' '}
+                  {wellbeingTrends.count === 1 ? 'period' : 'periods'}
+                </Text>
+                <View style={styles.trendGrid}>
+                  {wellbeingTrends.cramps !== null && (
+                    <TrendCell label="Cramps" value={wellbeingTrends.cramps} scale="1–5" />
+                  )}
+                  {wellbeingTrends.sleep !== null && (
+                    <TrendCell label="Sleep" value={wellbeingTrends.sleep} scale="1–10" />
+                  )}
+                  {wellbeingTrends.energy !== null && (
+                    <TrendCell label="Energy" value={wellbeingTrends.energy} scale="1–10" />
+                  )}
+                  {wellbeingTrends.mood !== null && (
+                    <TrendCell label="Mood" value={wellbeingTrends.mood} scale="1–10" />
+                  )}
+                </View>
+              </Card>
+            </>
+          )}
+
           {/* Patterns — cycle × how you feel */}
           {checkIns.length > 0 && (
             <>
@@ -309,6 +360,22 @@ function Avg({ value, unit, label }: { value: string; unit: string; label: strin
   );
 }
 
+function TrendCell({ label, value, scale }: { label: string; value: number; scale: string }) {
+  return (
+    <View style={styles.trendCell}>
+      <Text variant="caption" color="textMuted">
+        {label}
+      </Text>
+      <Text variant="heading" style={{ marginTop: 2 }}>
+        {value.toFixed(1)}
+      </Text>
+      <Text variant="caption" color="textFaint">
+        {scale}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 8 },
   headerTitles: { flex: 1, alignItems: 'center' },
@@ -330,6 +397,15 @@ const styles = StyleSheet.create({
   patternIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   regularity: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
   symChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  trendGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  trendCell: {
+    width: '50%',
+    paddingVertical: 8,
+    gap: 2,
+  },
   symChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
   histRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 8 },
   histDot: { width: 8, height: 8, borderRadius: 4 },

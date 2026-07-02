@@ -5,7 +5,7 @@ import { cycleService } from '@/services/cycleService';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from './authStore';
 import { memoSelector } from './selectorCache';
-import type { FlowIntensity, PeriodEntry } from '@/types';
+import type { FlowIntensity, PainArea, PeriodEntry } from '@/types';
 import { createId, splitPending } from '@/utils';
 
 export interface NewPeriodInput {
@@ -13,6 +13,12 @@ export interface NewPeriodInput {
   endDate?: string;
   flow?: FlowIntensity;
   symptoms?: string[];
+  crampIntensity?: number;
+  painAreas?: PainArea[];
+  sleepQuality?: number;
+  energy?: number;
+  mood?: number;
+  medications?: string[];
   notes?: string;
 }
 
@@ -75,6 +81,12 @@ export const useCycleStore = create<CycleState>((set, get) => ({
       endDate: input.endDate,
       flow: input.flow,
       symptoms: input.symptoms ?? [],
+      crampIntensity: input.crampIntensity,
+      painAreas: input.painAreas,
+      sleepQuality: input.sleepQuality,
+      energy: input.energy,
+      mood: input.mood,
+      medications: input.medications,
       notes: input.notes?.trim() || undefined,
       createdAt: now,
       updatedAt: now,
