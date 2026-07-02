@@ -52,7 +52,6 @@ export function UpNextCard({ items }: UpNextCardProps) {
           <View style={styles.row}>
             <Pressable
               onPress={item.onPress}
-              accessibilityRole="button"
               accessibilityLabel={`${TYPE_LABELS[item.type]}: ${item.title}`}
               style={({ pressed }) => [styles.rowContent, pressed && { opacity: 0.7 }]}
             >

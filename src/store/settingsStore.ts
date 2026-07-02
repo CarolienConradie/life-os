@@ -12,6 +12,50 @@ export interface CustomCategory {
   color: string;
 }
 
+export type CelebrationIntensity = 'off' | 'subtle' | 'full';
+
+export interface FeedbackPrefs {
+  sounds: boolean;
+  animations: boolean;
+  celebrationIntensity: CelebrationIntensity;
+}
+
+export const DEFAULT_FEEDBACK_PREFS: FeedbackPrefs = {
+  sounds: true,
+  animations: true,
+  celebrationIntensity: 'subtle',
+};
+
+export type AppModule =
+  | 'tasks'
+  | 'habits'
+  | 'routines'
+  | 'goals'
+  | 'morning'
+  | 'evening'
+  | 'wellness'
+  | 'cycle'
+  | 'analytics';
+
+export const ALL_MODULES: { id: AppModule; label: string; icon: string; defaultOn: boolean }[] = [
+  { id: 'tasks', label: 'Tasks', icon: 'checkmark-circle-outline', defaultOn: true },
+  { id: 'habits', label: 'Habits', icon: 'repeat-outline', defaultOn: true },
+  { id: 'routines', label: 'Routines', icon: 'time-outline', defaultOn: true },
+  { id: 'goals', label: 'Goals', icon: 'flag-outline', defaultOn: true },
+  { id: 'morning', label: 'Morning mindset', icon: 'partly-sunny-outline', defaultOn: true },
+  { id: 'evening', label: 'Evening reflection', icon: 'moon-outline', defaultOn: true },
+  { id: 'wellness', label: 'Wellness check-ins', icon: 'heart-circle-outline', defaultOn: true },
+  { id: 'cycle', label: 'Cycle tracking', icon: 'leaf-outline', defaultOn: false },
+  { id: 'analytics', label: 'Insights', icon: 'stats-chart-outline', defaultOn: true },
+];
+
+export type WeekStartDay = 0 | 1 | 6; // Sun, Mon, Sat
+
+export interface DateTimePrefs {
+  weekStartDay: WeekStartDay;
+  use24Hour: boolean;
+}
+
 export type DashboardSectionId =
   | 'suggestions'
   | 'hero'
@@ -47,15 +91,14 @@ interface Settings {
   themeMode: ThemeMode;
   hapticsEnabled: boolean;
   gettingStartedDismissed: boolean;
-  /** ISO date the weekly review was last completed — drives review cadence. */
   lastWeeklyReviewAt?: string;
-  /** ISO date the quarterly review was last completed. */
   lastQuarterlyReviewAt?: string;
-  /** ISO date until which review nudges should be hidden (snooze). */
   reviewSnoozedUntil?: string;
-  /** ISO date until which getting-started nudge should be hidden (snooze). */
   gettingStartedSnoozedUntil?: string;
   reminders: ReminderPrefs;
+  feedback: FeedbackPrefs;
+  enabledModules: AppModule[];
+  dateTimePrefs: DateTimePrefs;
   customTaskCategories: CustomCategory[];
   customHabitCategories: CustomCategory[];
   dashboardSections: DashboardSectionPref[];
@@ -64,8 +107,12 @@ interface Settings {
 interface SettingsState extends Settings {
   hydrated: boolean;
   hydrate: () => Promise<void>;
-  set: (patch: Partial<Omit<Settings, 'reminders'>>) => void;
+  set: (patch: Partial<Omit<Settings, 'reminders' | 'feedback' | 'dateTimePrefs'>>) => void;
   setReminders: (patch: Partial<ReminderPrefs>) => void;
+  setFeedback: (patch: Partial<FeedbackPrefs>) => void;
+  setDateTimePrefs: (patch: Partial<DateTimePrefs>) => void;
+  toggleModule: (id: AppModule) => void;
+  isModuleEnabled: (id: AppModule) => boolean;
   markWeeklyReviewed: () => void;
   markQuarterlyReviewed: () => void;
   addTaskCategory: (cat: CustomCategory) => void;
@@ -77,11 +124,16 @@ interface SettingsState extends Settings {
   resetDashboard: () => void;
 }
 
+const DEFAULT_ENABLED_MODULES: AppModule[] = ALL_MODULES.filter((m) => m.defaultOn).map((m) => m.id);
+
 const DEFAULTS: Settings = {
   themeMode: 'system',
   hapticsEnabled: true,
   gettingStartedDismissed: false,
   reminders: DEFAULT_REMINDER_PREFS,
+  feedback: DEFAULT_FEEDBACK_PREFS,
+  enabledModules: DEFAULT_ENABLED_MODULES,
+  dateTimePrefs: { weekStartDay: 1, use24Hour: false },
   customTaskCategories: [],
   customHabitCategories: [],
   dashboardSections: DEFAULT_DASHBOARD_SECTIONS,
@@ -102,8 +154,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({
       ...DEFAULTS,
       ...(stored ?? {}),
-      // Merge reminder prefs so new fields pick up defaults across upgrades.
       reminders: { ...DEFAULT_REMINDER_PREFS, ...(stored?.reminders ?? {}) },
+      feedback: { ...DEFAULT_FEEDBACK_PREFS, ...(stored?.feedback ?? {}) },
+      enabledModules: stored?.enabledModules ?? DEFAULT_ENABLED_MODULES,
+      dateTimePrefs: { weekStartDay: 1, use24Hour: false, ...(stored?.dateTimePrefs ?? {}) },
       dashboardSections: mergedSections,
       hydrated: true,
     });
@@ -117,6 +171,27 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setReminders(patch) {
     set({ reminders: { ...get().reminders, ...patch } });
     persist(get());
+  },
+
+  setFeedback(patch) {
+    set({ feedback: { ...get().feedback, ...patch } });
+    persist(get());
+  },
+
+  setDateTimePrefs(patch) {
+    set({ dateTimePrefs: { ...get().dateTimePrefs, ...patch } });
+    persist(get());
+  },
+
+  toggleModule(id) {
+    const current = get().enabledModules;
+    const next = current.includes(id) ? current.filter((m) => m !== id) : [...current, id];
+    set({ enabledModules: next });
+    persist(get());
+  },
+
+  isModuleEnabled(id) {
+    return get().enabledModules.includes(id);
   },
 
   markWeeklyReviewed() {
@@ -187,6 +262,9 @@ function persist(s: SettingsState) {
     reviewSnoozedUntil: s.reviewSnoozedUntil,
     gettingStartedSnoozedUntil: s.gettingStartedSnoozedUntil,
     reminders: s.reminders,
+    feedback: s.feedback,
+    enabledModules: s.enabledModules,
+    dateTimePrefs: s.dateTimePrefs,
     customTaskCategories: s.customTaskCategories,
     customHabitCategories: s.customHabitCategories,
     dashboardSections: s.dashboardSections,

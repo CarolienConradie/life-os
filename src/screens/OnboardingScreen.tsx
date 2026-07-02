@@ -15,21 +15,22 @@ import {
   ROUTINE_TIMES,
   WELLNESS_PRIORITIES,
 } from '@/constants/options';
+import { useSettingsStore, ALL_MODULES, type AppModule } from '@/store/settingsStore';
 import type { FocusArea, TimeOfDay, WellnessPriority } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 
-type StepId = 'focus' | 'times' | 'habits' | 'wellness';
+type StepId = 'focus' | 'times' | 'habits' | 'wellness' | 'modules';
 
 const STEPS: { id: StepId; title: string; subtitle: string }[] = [
   {
     id: 'focus',
     title: 'Where do you want\nto invest?',
-    subtitle: 'Choose the areas of life you’d like LifeOS to help you tend.',
+    subtitle: "Choose the areas of life you'd like LifeOS to help you tend.",
   },
   {
     id: 'times',
     title: 'When does your\nday have shape?',
-    subtitle: 'Pick the moments you’d like to anchor routines around.',
+    subtitle: "Pick the moments you'd like to anchor routines around.",
   },
   {
     id: 'habits',
@@ -39,7 +40,12 @@ const STEPS: { id: StepId; title: string; subtitle: string }[] = [
   {
     id: 'wellness',
     title: 'What does wellbeing\nmean to you?',
-    subtitle: 'We’ll keep these front of mind in your check-ins.',
+    subtitle: "We'll keep these front of mind in your check-ins.",
+  },
+  {
+    id: 'modules',
+    title: 'What would you\nlike to use?',
+    subtitle: 'Turn on the features that feel useful. You can change this anytime in Settings.',
   },
 ];
 
@@ -49,11 +55,16 @@ export function OnboardingScreen() {
   const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
   const busy = useAuthStore((s) => s.busy);
 
+  const settingsStore = useSettingsStore();
+
   const [stepIndex, setStepIndex] = useState(0);
   const [focusAreas, setFocusAreas] = useState<FocusArea[]>([]);
   const [routineTimes, setRoutineTimes] = useState<TimeOfDay[]>([]);
   const [habitGoal, setHabitGoal] = useState(3);
   const [wellness, setWellness] = useState<WellnessPriority[]>([]);
+  const [enabledModules, setEnabledModules] = useState<AppModule[]>(
+    ALL_MODULES.filter((m) => m.defaultOn).map((m) => m.id)
+  );
 
   const step = STEPS[stepIndex]!;
   const isLast = stepIndex === STEPS.length - 1;
@@ -82,6 +93,7 @@ export function OnboardingScreen() {
       setStepIndex((i) => i + 1);
       return;
     }
+    settingsStore.set({ enabledModules });
     await completeOnboarding({
       focusAreas,
       preferredRoutineTimes: routineTimes,
@@ -117,7 +129,7 @@ export function OnboardingScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text variant="caption" color="accentDeep" style={styles.kicker}>
-          {profile?.displayName ? `Hi ${profile.displayName.split(' ')[0]} ·` : ''} Let’s set the tone
+          {profile?.displayName ? `Hi ${profile.displayName.split(' ')[0]} ·` : ''} Let's set the tone
         </Text>
         <Text variant="title" style={styles.title}>
           {step.title}
@@ -164,6 +176,17 @@ export function OnboardingScreen() {
                 icon={o.icon as keyof typeof Ionicons.glyphMap}
                 selected={wellness.includes(o.id)}
                 onPress={() => toggle(wellness, o.id, setWellness)}
+              />
+            ))}
+
+          {step.id === 'modules' &&
+            ALL_MODULES.map((mod) => (
+              <SelectableCard
+                key={mod.id}
+                title={mod.label}
+                icon={mod.icon as keyof typeof Ionicons.glyphMap}
+                selected={enabledModules.includes(mod.id)}
+                onPress={() => toggle(enabledModules, mod.id, setEnabledModules)}
               />
             ))}
         </View>

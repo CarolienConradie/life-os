@@ -12,7 +12,13 @@ import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { useTheme } from '@/hooks/useTheme';
-import { useSettingsStore } from '@/store/settingsStore';
+import {
+  useSettingsStore,
+  ALL_MODULES,
+  type CelebrationIntensity,
+  type AppModule,
+  type WeekStartDay,
+} from '@/store/settingsStore';
 import { useAuthStore } from '@/store/authStore';
 import { config } from '@/constants/config';
 import type { ThemeMode } from '@/constants/theme';
@@ -60,9 +66,9 @@ export function SettingsScreen() {
         />
       </Card>
 
-      {/* Preferences */}
+      {/* Feedback */}
       <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-        Preferences
+        Feedback
       </Text>
       <Card padding={4} style={styles.card}>
         <ToggleRow
@@ -73,6 +79,95 @@ export function SettingsScreen() {
           onValueChange={(v) => settings.set({ hapticsEnabled: v })}
         />
         <Divider />
+        <ToggleRow
+          icon="musical-notes-outline"
+          title="Sounds"
+          subtitle="Audio cues on completion"
+          value={settings.feedback.sounds}
+          onValueChange={(v) => settings.setFeedback({ sounds: v })}
+        />
+        <Divider />
+        <ToggleRow
+          icon="sparkles-outline"
+          title="Animations"
+          subtitle="Visual celebrations and transitions"
+          value={settings.feedback.animations}
+          onValueChange={(v) => settings.setFeedback({ animations: v })}
+        />
+      </Card>
+      <Card padding={16} style={[styles.card, { marginTop: 8 }]}>
+        <Text variant="bodyStrong" style={styles.cardTitle}>
+          Celebrations
+        </Text>
+        <SegmentedControl<CelebrationIntensity>
+          value={settings.feedback.celebrationIntensity}
+          onChange={(v) => settings.setFeedback({ celebrationIntensity: v })}
+          segments={[
+            { value: 'off', label: 'Off' },
+            { value: 'subtle', label: 'Subtle' },
+            { value: 'full', label: 'Full' },
+          ]}
+        />
+        <Text variant="caption" color="textFaint" style={{ marginTop: 8 }}>
+          {settings.feedback.celebrationIntensity === 'off'
+            ? 'No visual celebrations'
+            : settings.feedback.celebrationIntensity === 'subtle'
+              ? 'Gentle animations on milestones'
+              : 'Confetti and celebratory effects'}
+        </Text>
+      </Card>
+
+      {/* Modules */}
+      <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+        Modules
+      </Text>
+      <Card padding={4} style={styles.card}>
+        {ALL_MODULES.map((mod, i) => (
+          <React.Fragment key={mod.id}>
+            {i > 0 && <Divider />}
+            <ModuleRow
+              icon={mod.icon as keyof typeof Ionicons.glyphMap}
+              title={mod.label}
+              enabled={settings.enabledModules.includes(mod.id)}
+              onToggle={() => settings.toggleModule(mod.id)}
+            />
+          </React.Fragment>
+        ))}
+      </Card>
+
+      {/* Date & Time */}
+      <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+        Date & time
+      </Text>
+      <Card padding={16} style={styles.card}>
+        <Text variant="bodyStrong" style={styles.cardTitle}>
+          Week starts on
+        </Text>
+        <SegmentedControl
+          value={String(settings.dateTimePrefs.weekStartDay)}
+          onChange={(v) => settings.setDateTimePrefs({ weekStartDay: Number(v) as WeekStartDay })}
+          segments={[
+            { value: '0', label: 'Sunday' },
+            { value: '1', label: 'Monday' },
+            { value: '6', label: 'Saturday' },
+          ]}
+        />
+      </Card>
+      <Card padding={4} style={[styles.card, { marginTop: 8 }]}>
+        <ToggleRow
+          icon="time-outline"
+          title="24-hour time"
+          subtitle="Use 14:00 instead of 2:00 PM"
+          value={settings.dateTimePrefs.use24Hour}
+          onValueChange={(v) => settings.setDateTimePrefs({ use24Hour: v })}
+        />
+      </Card>
+
+      {/* Notifications */}
+      <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+        Notifications
+      </Text>
+      <Card padding={4} style={styles.card}>
         <Pressable style={styles.toggleRow} onPress={() => navigation.navigate('NotificationSettings')}>
           <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
             <Ionicons name="notifications-outline" size={18} color={theme.colors.textSecondary} />
@@ -81,6 +176,25 @@ export function SettingsScreen() {
             <Text variant="bodyStrong">Reminders</Text>
             <Text variant="caption" color="textMuted">
               {settings.reminders.enabled ? 'On · tasks, habits, routines & more' : 'Off'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+        </Pressable>
+      </Card>
+
+      {/* Dashboard */}
+      <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+        Dashboard
+      </Text>
+      <Card padding={4} style={styles.card}>
+        <Pressable style={styles.toggleRow} onPress={() => navigation.navigate('CustomizeDashboard')}>
+          <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
+            <Ionicons name="options-outline" size={18} color={theme.colors.textSecondary} />
+          </View>
+          <View style={styles.toggleText}>
+            <Text variant="bodyStrong">Customize sections</Text>
+            <Text variant="caption" color="textMuted">
+              Reorder and toggle dashboard cards
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
@@ -154,6 +268,38 @@ function ToggleRow({
   );
 }
 
+function ModuleRow({
+  icon,
+  title,
+  enabled,
+  onToggle,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  enabled: boolean;
+  onToggle: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.toggleRow}>
+      <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
+        <Ionicons name={icon} size={18} color={enabled ? theme.colors.accentDeep : theme.colors.textFaint} />
+      </View>
+      <View style={styles.toggleText}>
+        <Text variant="bodyStrong" color={enabled ? 'text' : 'textMuted'}>
+          {title}
+        </Text>
+      </View>
+      <Switch
+        value={enabled}
+        onValueChange={onToggle}
+        trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
+        thumbColor={theme.colors.surface}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
@@ -163,8 +309,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionLabel: { marginTop: 20, marginBottom: 10, marginLeft: 4 },
-  card: { gap: 12 },
-  cardTitle: {},
+  card: { gap: 0 },
+  cardTitle: { marginBottom: 10 },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',

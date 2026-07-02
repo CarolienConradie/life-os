@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { IconButton } from '@/components/IconButton';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { UpNextCard, type UpNextItem } from '@/components/UpNextCard';
+import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import {
   MorningRitualCard,
   CheckInCard,
@@ -69,6 +70,7 @@ export function DashboardScreen() {
   const morningDone = useMorningStore(selectTodayMorning);
   const reflectionDone = useReflectionStore(selectTodayReflection);
   const sectionPrefs = useSettingsStore((s) => s.dashboardSections);
+  const { fire: fireFeedback } = useCompletionFeedback();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
   const phase = getTimePhase();
@@ -141,7 +143,7 @@ export function DashboardScreen() {
         icon: 'checkmark-circle-outline',
         color: task.priority === 'high' ? theme.colors.danger : theme.colors.info,
         onPress: () => navigation.navigate('Tabs', { screen: 'Tasks' }),
-        onComplete: () => toggleTask(task.id),
+        onComplete: () => { toggleTask(task.id); fireFeedback('taskComplete'); },
       });
     }
 
@@ -158,7 +160,7 @@ export function DashboardScreen() {
         icon: (habit.icon || 'repeat-outline') as keyof typeof Ionicons.glyphMap,
         color: habit.color || theme.colors.accent,
         onPress: () => navigation.navigate('HabitDetail', { habitId: habit.id }),
-        onComplete: () => toggleHabit(habit.id),
+        onComplete: () => { toggleHabit(habit.id); fireFeedback('habitLogged'); },
       });
     }
 
@@ -175,7 +177,7 @@ export function DashboardScreen() {
     }
 
     return items.slice(0, 3);
-  }, [morningDone, reflectionDone, phase, dueToday, habits, theme, navigation, toggleTask, toggleHabit]);
+  }, [morningDone, reflectionDone, phase, dueToday, habits, theme, navigation, toggleTask, toggleHabit, fireFeedback]);
 
   // Render registry — each enabled section is rendered in order
   const sectionRenderers: Record<DashboardSectionId, () => React.ReactNode> = {
@@ -347,7 +349,7 @@ export function DashboardScreen() {
             dueToday.map((task, i) => (
               <View key={task.id}>
                 {i > 0 && <Divider />}
-                <TaskRow task={task} onToggle={() => toggleTask(task.id)} />
+                <TaskRow task={task} onToggle={() => { toggleTask(task.id); fireFeedback('taskComplete'); }} />
               </View>
             ))
           )}

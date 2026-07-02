@@ -14,6 +14,7 @@ import { MoodSelector } from '@/components/MoodSelector';
 import { ScaleSelector } from '@/components/ScaleSelector';
 import { MorningReviewCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
+import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
 import { useTasksStore, selectDueToday } from '@/store/tasksStore';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
@@ -35,6 +36,7 @@ const STEPS: { id: StepId; title: string; subtitle: string }[] = [
 export function ReflectionScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
+  const { fire: fireFeedback } = useCompletionFeedback();
   const existing = useReflectionStore(selectTodayReflection);
   const saveToday = useReflectionStore((s) => s.saveToday);
   const tomorrowTasks = useTasksStore(selectDueToday);
@@ -64,7 +66,7 @@ export function ReflectionScreen() {
 
   async function complete() {
     setSaving(true);
-    haptic.success();
+    fireFeedback('eveningComplete');
     await saveToday({
       mood: mood ?? undefined,
       energy,

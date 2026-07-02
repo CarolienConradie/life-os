@@ -13,6 +13,7 @@ import { IconButton } from '@/components/IconButton';
 import { MoodSelector } from '@/components/MoodSelector';
 import { ScaleSelector } from '@/components/ScaleSelector';
 import { useTheme } from '@/hooks/useTheme';
+import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useAuthStore } from '@/store/authStore';
 import {
@@ -44,6 +45,7 @@ const STEPS: { id: StepId; title: string; subtitle: string }[] = [
 export function MorningMindsetScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
+  const { fire: fireFeedback } = useCompletionFeedback();
   const existing = useMorningStore(selectTodayMorning);
   const saveToday = useMorningStore((s) => s.saveToday);
 
@@ -110,7 +112,7 @@ export function MorningMindsetScreen() {
 
   async function complete() {
     setSaving(true);
-    haptic.success();
+    fireFeedback('morningComplete');
     await saveToday({
       mood: mood ?? undefined,
       energy,

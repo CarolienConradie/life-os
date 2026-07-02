@@ -7,6 +7,7 @@ import { Text } from '@/components/Text';
 import { ProgressRing } from '@/components/ProgressRing';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
+import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { isPeriodComplete, todayISO } from '@/utils';
@@ -20,6 +21,7 @@ export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) =>
   const theme = useTheme();
   const habits = useHabitsStore(selectActiveHabits);
   const toggleToday = useHabitsStore((s) => s.toggleToday);
+  const { fire: fireFeedback } = useCompletionFeedback();
   const streakOf = useGraceStreak();
 
   if (habits.length === 0) {
@@ -65,8 +67,8 @@ export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) =>
             <Pressable
               key={habit.id}
               onPress={() => {
-                haptic.select();
                 toggleToday(habit.id);
+                fireFeedback('habitLogged');
               }}
               onLongPress={() => onPressHabit?.(habit.id)}
               delayLongPress={300}
