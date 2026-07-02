@@ -175,29 +175,41 @@ export function NudgeTray({ onOpenReview, onRevisitValues, onNavigateSetup }: Nu
             backgroundColor: open ? theme.colors.accentSoft : theme.colors.surfaceMuted,
             borderColor: open ? theme.colors.accent + '55' : theme.colors.border,
           },
-          pressed && { opacity: 0.8 },
+          pressed && { opacity: 0.85 },
         ]}
         accessibilityLabel="Suggestions"
       >
-        <Ionicons
-          name={open ? 'notifications' : 'notifications-outline'}
-          size={16}
-          color={count > 0 ? theme.colors.accentDeep : theme.colors.textMuted}
-        />
-        <Text variant="caption" color={count > 0 ? 'accentDeep' : 'textMuted'} style={{ fontWeight: '600' }}>
-          {count === 0 ? 'No suggestions' : count === 1 ? '1 suggestion' : `${count} suggestions`}
+        <View
+          style={[
+            styles.triggerIcon,
+            {
+              backgroundColor:
+                count > 0 ? theme.colors.accent + '22' : 'transparent',
+            },
+          ]}
+        >
+          <Ionicons
+            name={open ? 'notifications' : 'notifications-outline'}
+            size={14}
+            color={count > 0 ? theme.colors.accentDeep : theme.colors.textMuted}
+          />
+        </View>
+        <Text
+          variant="caption"
+          color={count > 0 ? 'accentDeep' : 'textMuted'}
+          style={styles.triggerLabel}
+        >
+          {count === 0
+            ? 'No suggestions'
+            : count === 1
+              ? '1 suggestion'
+              : `${count} suggestions`}
         </Text>
-        {count > 0 && (
-          <View style={[styles.badge, { backgroundColor: theme.colors.accent }]}>
-            <Text variant="caption" style={{ color: theme.colors.onPrimary, fontSize: 10, fontWeight: '700' }}>
-              {count}
-            </Text>
-          </View>
-        )}
         <Ionicons
           name={open ? 'chevron-up' : 'chevron-down'}
           size={14}
           color={theme.colors.textMuted}
+          style={styles.triggerChevron}
         />
       </Pressable>
 
@@ -313,12 +325,28 @@ const styles = StyleSheet.create({
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    gap: 10,
+    paddingLeft: 6,
+    paddingRight: 14,
+    paddingVertical: 6,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
     alignSelf: 'flex-start',
+  },
+  triggerIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  triggerLabel: {
+    fontWeight: '600',
+    fontSize: 12.5,
+    letterSpacing: 0.1,
+  },
+  triggerChevron: {
+    marginLeft: -2,
   },
   badge: {
     minWidth: 18,

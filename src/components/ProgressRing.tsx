@@ -15,6 +15,8 @@ interface ProgressRingProps {
   color?: string;
   trackColor?: string;
   label?: string;
+  /** Override the default label font size (auto-scales with `size` when not given). */
+  labelSize?: number;
   caption?: string;
 }
 
@@ -30,6 +32,7 @@ export function ProgressRing({
   color,
   trackColor,
   label,
+  labelSize,
   caption,
 }: ProgressRingProps) {
   const theme = useTheme();
@@ -87,7 +90,16 @@ export function ProgressRing({
       </Svg>
       {label && (
         <View style={{ alignItems: 'center' }}>
-          <Text variant="subheading">{label}</Text>
+          <Text
+            variant="subheading"
+            style={{
+              fontSize: labelSize ?? Math.max(11, Math.round(size * 0.28)),
+              lineHeight: labelSize ? labelSize + 2 : Math.max(13, Math.round(size * 0.32)),
+              letterSpacing: -0.2,
+            }}
+          >
+            {label}
+          </Text>
           {caption && (
             <Text variant="caption" color="textMuted">
               {caption}

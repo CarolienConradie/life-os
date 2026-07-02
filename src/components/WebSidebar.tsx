@@ -79,10 +79,16 @@ export function WebSidebar() {
           pressed && { opacity: 0.8 },
         ]}
       >
-        <ProgressRing progress={dayProgress} size={44} strokeWidth={5} label={`${Math.round(dayProgress * 100)}%`} />
+        <ProgressRing
+          progress={dayProgress}
+          size={52}
+          strokeWidth={4}
+          label={`${Math.round(dayProgress * 100)}%`}
+          labelSize={13}
+        />
         <View style={styles.progressText}>
-          <Text variant="caption" color="textMuted">Today</Text>
-          <Text variant="caption" color="textSecondary">
+          <Text variant="bodyStrong" style={styles.progressTitle}>Today</Text>
+          <Text variant="caption" color="textMuted">
             {overview.tasksCompleted}t · {overview.habitsCompleted}h · {overview.routinesCompleted}r
           </Text>
         </View>
@@ -222,16 +228,22 @@ const styles = StyleSheet.create({
   progressCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
+    gap: 14,
+    paddingLeft: 10,
+    paddingRight: 14,
+    paddingVertical: 12,
+    borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: 20,
   },
   progressText: {
     flex: 1,
-    gap: 2,
+    gap: 3,
+  },
+  progressTitle: {
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: -0.1,
   },
   cmdHint: {
     flexDirection: 'row',
