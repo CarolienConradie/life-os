@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -36,11 +36,16 @@ const SECTION_META: SectionMeta[] = [
 export function CustomizeDashboardScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
+  const isWeb = Platform.OS === 'web';
 
   const sections = useSettingsStore((s) => s.dashboardSections);
   const toggle = useSettingsStore((s) => s.toggleDashboardSection);
   const reorder = useSettingsStore((s) => s.reorderDashboardSection);
+  const move = useSettingsStore((s) => s.moveDashboardSection);
   const reset = useSettingsStore((s) => s.resetDashboard);
+
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [draggingId, setDraggingId] = useState<DashboardSectionId | null>(null);
 
   const ordered = [...sections].sort((a, b) => a.order - b.order);
 
@@ -63,67 +68,137 @@ export function CustomizeDashboardScreen() {
           if (!meta) return null;
           const isFirst = i === 0;
           const isLast = i === ordered.length - 1;
+          const isDragging = draggingId === section.id;
+          const isDropTarget = dragOverIndex === i && draggingId !== null && !isDragging;
+
+          const rowInner = (
+            <>
+              {isWeb && (
+                <View style={styles.dragHandle} accessibilityLabel="Drag to reorder">
+                  <Ionicons name="reorder-two-outline" size={18} color={theme.colors.textMuted} />
+                </View>
+              )}
+              <View style={[styles.iconBox, { backgroundColor: theme.colors.accentSoft }]}>
+                <Ionicons name={meta.icon} size={18} color={theme.colors.accentDeep} />
+              </View>
+              <View style={styles.rowBody}>
+                <Text variant="bodyStrong">{meta.label}</Text>
+                <Text variant="caption" color="textMuted" numberOfLines={1}>
+                  {meta.description}
+                </Text>
+              </View>
+
+              {/* Reorder controls */}
+              <View style={styles.reorder}>
+                <IconButton
+                  icon="chevron-up"
+                  size={16}
+                  tone="soft"
+                  onPress={() => reorder(section.id, 'up')}
+                  accessibilityLabel="Move up"
+                  disabled={isFirst}
+                />
+                <IconButton
+                  icon="chevron-down"
+                  size={16}
+                  tone="soft"
+                  onPress={() => reorder(section.id, 'down')}
+                  accessibilityLabel="Move down"
+                  disabled={isLast}
+                />
+              </View>
+
+              {/* Visibility toggle */}
+              <Pressable
+                onPress={() => !meta.locked && toggle(section.id)}
+                style={({ pressed }) => [
+                  styles.toggle,
+                  {
+                    backgroundColor: section.enabled
+                      ? theme.colors.accent
+                      : theme.colors.surfaceMuted,
+                    borderColor: section.enabled ? theme.colors.accent : theme.colors.border,
+                    opacity: meta.locked ? 0.4 : pressed ? 0.7 : 1,
+                  },
+                ]}
+                accessibilityLabel={section.enabled ? 'Hide section' : 'Show section'}
+                disabled={meta.locked}
+              >
+                <View
+                  style={[
+                    styles.toggleKnob,
+                    {
+                      backgroundColor: '#FFFFFF',
+                      transform: [{ translateX: section.enabled ? 18 : 2 }],
+                    },
+                  ]}
+                />
+              </Pressable>
+            </>
+          );
+
+          const rowStyle = [
+            styles.row,
+            isDragging && { opacity: 0.4 },
+            isDropTarget && { backgroundColor: theme.colors.accentSoft },
+          ] as any;
+
+          const rowNode = isWeb ? (
+            React.createElement(
+              'div',
+              {
+                draggable: true,
+                onDragStart: (e: any) => {
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', section.id);
+                  setDraggingId(section.id);
+                },
+                onDragEnd: () => {
+                  setDraggingId(null);
+                  setDragOverIndex(null);
+                },
+                onDragOver: (e: any) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  setDragOverIndex(i);
+                },
+                onDragLeave: () => {
+                  setDragOverIndex((cur) => (cur === i ? null : cur));
+                },
+                onDrop: (e: any) => {
+                  e.preventDefault();
+                  const draggedId = e.dataTransfer.getData('text/plain') as DashboardSectionId;
+                  if (draggedId && draggedId !== section.id) {
+                    move(draggedId, i);
+                  }
+                  setDraggingId(null);
+                  setDragOverIndex(null);
+                },
+                style: {
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  paddingLeft: 8,
+                  paddingRight: 8,
+                  paddingTop: 12,
+                  paddingBottom: 12,
+                  cursor: 'grab',
+                  opacity: isDragging ? 0.4 : 1,
+                  backgroundColor: isDropTarget ? theme.colors.accentSoft : 'transparent',
+                  borderRadius: 8,
+                },
+              },
+              rowInner
+            )
+          ) : (
+            <View style={rowStyle}>{rowInner}</View>
+          );
+
           return (
             <View key={section.id}>
               {i > 0 && <Divider />}
-              <View style={styles.row}>
-                <View style={[styles.iconBox, { backgroundColor: theme.colors.accentSoft }]}>
-                  <Ionicons name={meta.icon} size={18} color={theme.colors.accentDeep} />
-                </View>
-                <View style={styles.rowBody}>
-                  <Text variant="bodyStrong">{meta.label}</Text>
-                  <Text variant="caption" color="textMuted" numberOfLines={1}>
-                    {meta.description}
-                  </Text>
-                </View>
-
-                {/* Reorder controls */}
-                <View style={styles.reorder}>
-                  <IconButton
-                    icon="chevron-up"
-                    size={16}
-                    tone="soft"
-                    onPress={() => reorder(section.id, 'up')}
-                    accessibilityLabel="Move up"
-                    disabled={isFirst}
-                  />
-                  <IconButton
-                    icon="chevron-down"
-                    size={16}
-                    tone="soft"
-                    onPress={() => reorder(section.id, 'down')}
-                    accessibilityLabel="Move down"
-                    disabled={isLast}
-                  />
-                </View>
-
-                {/* Visibility toggle */}
-                <Pressable
-                  onPress={() => !meta.locked && toggle(section.id)}
-                  style={({ pressed }) => [
-                    styles.toggle,
-                    {
-                      backgroundColor: section.enabled
-                        ? theme.colors.accent
-                        : theme.colors.surfaceMuted,
-                      borderColor: section.enabled ? theme.colors.accent : theme.colors.border,
-                      opacity: meta.locked ? 0.4 : pressed ? 0.7 : 1,
-                    },
-                  ]}
-                  accessibilityLabel={section.enabled ? 'Hide section' : 'Show section'}
-                  disabled={meta.locked}
-                >
-                  <View
-                    style={[
-                      styles.toggleKnob,
-                      {
-                        backgroundColor: '#FFFFFF',
-                        transform: [{ translateX: section.enabled ? 18 : 2 }],
-                      },
-                    ]}
-                  />
-                </Pressable>
-              </View>
+              {rowNode}
             </View>
           );
         })}
@@ -141,7 +216,7 @@ export function CustomizeDashboardScreen() {
       <View style={styles.hint}>
         <Ionicons name="information-circle-outline" size={14} color={theme.colors.textFaint} />
         <Text variant="caption" color="textFaint" style={{ flex: 1 }}>
-          Hidden sections are still available — turn them back on any time. "Today at a glance" stays visible to keep your bearings.
+          {isWeb ? 'Drag rows to reorder, or use the arrows. ' : ''}Hidden sections stay available — turn them back on any time. "Today at a glance" stays visible to keep your bearings.
         </Text>
       </View>
     </Screen>
@@ -152,7 +227,19 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 16 },
   headerTitles: { flex: 1, alignItems: 'center', gap: 2 },
   list: { paddingHorizontal: 8, paddingVertical: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 12 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 12,
+    ...(Platform.OS === 'web' ? ({ cursor: 'grab' } as any) : {}),
+  },
+  dragHandle: {
+    width: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   iconBox: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   rowBody: { flex: 1, gap: 2 },
   reorder: { gap: 2 },

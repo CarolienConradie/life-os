@@ -125,6 +125,8 @@ interface SettingsState extends Settings {
   removeHabitCategory: (id: string) => void;
   toggleDashboardSection: (id: DashboardSectionId) => void;
   reorderDashboardSection: (id: DashboardSectionId, direction: 'up' | 'down') => void;
+  /** Move a section to a specific position in the enabled + disabled ordering. */
+  moveDashboardSection: (id: DashboardSectionId, toIndex: number) => void;
   resetDashboard: () => void;
 }
 
@@ -245,6 +247,23 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       if (s.id === sorted[idx]!.id) return { ...s, order: bOrder };
       if (s.id === sorted[swapWith]!.id) return { ...s, order: aOrder };
       return s;
+    });
+    set({ dashboardSections: next });
+    persist(get());
+  },
+
+  moveDashboardSection(id, toIndex) {
+    const sorted = [...get().dashboardSections].sort((a, b) => a.order - b.order);
+    const fromIndex = sorted.findIndex((s) => s.id === id);
+    if (fromIndex < 0 || toIndex < 0 || toIndex >= sorted.length || fromIndex === toIndex) return;
+    const reordered = [...sorted];
+    const [moved] = reordered.splice(fromIndex, 1);
+    if (!moved) return;
+    reordered.splice(toIndex, 0, moved);
+    // Reassign order values 0..n to match the new arrangement.
+    const next = get().dashboardSections.map((s) => {
+      const newIdx = reordered.findIndex((r) => r.id === s.id);
+      return newIdx >= 0 ? { ...s, order: newIdx } : s;
     });
     set({ dashboardSections: next });
     persist(get());

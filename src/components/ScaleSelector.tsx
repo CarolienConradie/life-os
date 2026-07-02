@@ -10,6 +10,8 @@ interface ScaleSelectorProps {
   min?: number;
   max?: number;
   color?: string;
+  /** Optional label for assistive tech (e.g. "Energy"). */
+  label?: string;
 }
 
 /**
@@ -17,13 +19,18 @@ interface ScaleSelectorProps {
  * value. Tapping a segment sets the value; the whole control is one gentle,
  * legible gesture target.
  */
-export function ScaleSelector({ value, onChange, min = 1, max = 10, color }: ScaleSelectorProps) {
+export function ScaleSelector({ value, onChange, min = 1, max = 10, color, label }: ScaleSelectorProps) {
   const theme = useTheme();
   const accent = color ?? theme.colors.accent;
   const segments = Array.from({ length: max - min + 1 }, (_, i) => i + min);
 
   return (
-    <View style={styles.row}>
+    <View
+      style={styles.row}
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ min, max, now: value }}
+    >
       {segments.map((n) => {
         const filled = n <= value;
         return (
@@ -35,6 +42,9 @@ export function ScaleSelector({ value, onChange, min = 1, max = 10, color }: Sca
             }}
             style={styles.segmentHit}
             hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={`${label ? label + ' ' : ''}${n} of ${max}`}
+            accessibilityState={{ selected: n === value }}
           >
             <View
               style={[

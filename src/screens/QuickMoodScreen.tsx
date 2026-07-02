@@ -118,7 +118,7 @@ export function QuickMoodScreen() {
               Energy
             </Text>
             <View style={{ flex: 1 }}>
-              <ScaleSelector value={energy} onChange={setEnergy} min={1} max={10} />
+              <ScaleSelector value={energy} onChange={setEnergy} min={1} max={10} label="Energy" />
             </View>
           </View>
           <View style={[styles.scaleRow, { marginTop: 16 }]}>
@@ -126,7 +126,7 @@ export function QuickMoodScreen() {
               Stress
             </Text>
             <View style={{ flex: 1 }}>
-              <ScaleSelector value={stress} onChange={setStress} min={1} max={10} color={theme.colors.warning} />
+              <ScaleSelector value={stress} onChange={setStress} min={1} max={10} color={theme.colors.warning} label="Stress" />
             </View>
           </View>
         </Card>

@@ -37,6 +37,8 @@ export function GoalsScreen() {
         <Pressable
           onPress={() => setComposerOpen(true)}
           style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
+          accessibilityRole="button"
+          accessibilityLabel="Add goal"
         >
           <Ionicons name="add" size={22} color={theme.colors.onPrimary} />
         </Pressable>

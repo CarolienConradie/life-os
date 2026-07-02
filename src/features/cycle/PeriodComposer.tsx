@@ -179,15 +179,15 @@ export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps)
         </Field>
 
         <Field label="Sleep quality (optional)">
-          <ScaleSelector value={sleepQuality ?? 0} onChange={setSleepQuality} min={1} max={10} />
+          <ScaleSelector value={sleepQuality ?? 0} onChange={setSleepQuality} min={1} max={10} label="Sleep quality" />
         </Field>
 
         <Field label="Energy (optional)">
-          <ScaleSelector value={energy ?? 0} onChange={setEnergy} min={1} max={10} />
+          <ScaleSelector value={energy ?? 0} onChange={setEnergy} min={1} max={10} label="Energy" />
         </Field>
 
         <Field label="Mood (optional)">
-          <ScaleSelector value={mood ?? 0} onChange={setMood} min={1} max={10} />
+          <ScaleSelector value={mood ?? 0} onChange={setMood} min={1} max={10} label="Mood" />
         </Field>
 
         <Field label="Medications (optional)">

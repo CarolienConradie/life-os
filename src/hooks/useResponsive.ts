@@ -13,6 +13,8 @@ export interface Responsive {
   isWeb: boolean;
   isWide: boolean;
   isDesktop: boolean;
+  /** 768–1023px: two-column content but no permanent sidebar. */
+  isTablet: boolean;
   isMobileWeb: boolean;
   width: number;
 }
@@ -33,6 +35,7 @@ export function useResponsive(): Responsive {
     isWeb,
     isWide: isWeb && width >= BREAKPOINT_MD,
     isDesktop: isWeb && width >= BREAKPOINT_LG,
+    isTablet: isWeb && width >= BREAKPOINT_MD && width < BREAKPOINT_LG,
     isMobileWeb: isWeb && isMobileDevice,
     width,
   };

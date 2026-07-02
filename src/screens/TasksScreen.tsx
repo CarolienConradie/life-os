@@ -104,6 +104,8 @@ export function TasksScreen() {
         <Pressable
           onPress={() => setComposer({ open: true, task: null })}
           style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
+          accessibilityRole="button"
+          accessibilityLabel="Add task"
         >
           <Ionicons name="add" size={24} color={theme.colors.onPrimary} />
         </Pressable>
