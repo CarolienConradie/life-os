@@ -39,6 +39,7 @@ import { useTasksStore, selectDueToday } from '@/store/tasksStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
+import { useMedicationStore, selectTodayPendingDoses } from '@/store/medicationStore';
 import { useSettingsStore, type DashboardSectionId } from '@/store/settingsStore';
 import { greeting, formatLongDate, getTimeOfDay, todayISO, isPeriodComplete } from '@/utils';
 import type { AppStackParamList } from '@/navigation/types';
@@ -69,7 +70,10 @@ export function DashboardScreen() {
   const toggleHabit = useHabitsStore((s) => s.toggleToday);
   const morningDone = useMorningStore(selectTodayMorning);
   const reflectionDone = useReflectionStore(selectTodayReflection);
+  const pendingDoses = useMedicationStore(selectTodayPendingDoses);
+  const logMedication = useMedicationStore((s) => s.logDose);
   const sectionPrefs = useSettingsStore((s) => s.dashboardSections);
+  const enabledModules = useSettingsStore((s) => s.enabledModules);
   const { fire: fireFeedback } = useCompletionFeedback();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
@@ -130,6 +134,29 @@ export function DashboardScreen() {
       });
     }
 
+    if (enabledModules.includes('medication')) {
+      const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+      const due = pendingDoses.filter((p) => {
+        const [h, m] = p.time.split(':').map(Number);
+        return (h ?? 0) * 60 + (m ?? 0) <= nowMinutes + 30;
+      });
+      for (const dose of due.slice(0, 2)) {
+        items.push({
+          id: `med-${dose.medication.id}-${dose.time}`,
+          type: 'medication',
+          title: dose.medication.name,
+          subtitle: `${dose.time} · ${dose.medication.dosage}`,
+          icon: 'medical-outline',
+          color: theme.colors.info,
+          onPress: () => navigation.navigate('Medication'),
+          onComplete: () => {
+            logMedication(dose.medication.id, dose.time, 'taken');
+            fireFeedback('taskComplete');
+          },
+        });
+      }
+    }
+
     const overdue = dueToday.filter((t) => !t.completed).sort((a, b) => {
       const prio = { high: 0, medium: 1, low: 2 };
       return (prio[a.priority] ?? 2) - (prio[b.priority] ?? 2);
@@ -177,7 +204,7 @@ export function DashboardScreen() {
     }
 
     return items.slice(0, 3);
-  }, [morningDone, reflectionDone, phase, dueToday, habits, theme, navigation, toggleTask, toggleHabit, fireFeedback]);
+  }, [morningDone, reflectionDone, phase, dueToday, habits, theme, navigation, toggleTask, toggleHabit, fireFeedback, enabledModules, pendingDoses, logMedication]);
 
   // Render registry — each enabled section is rendered in order
   const sectionRenderers: Record<DashboardSectionId, () => React.ReactNode> = {

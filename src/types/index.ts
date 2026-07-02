@@ -309,6 +309,66 @@ export interface MoodCheckIn {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Shopping
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type ShoppingCategory =
+  | 'produce'
+  | 'dairy'
+  | 'meat'
+  | 'pantry'
+  | 'frozen'
+  | 'household'
+  | 'personal'
+  | 'other';
+
+export interface ShoppingItem {
+  id: ID;
+  userId: ID;
+  name: string;
+  quantity?: string;
+  category: ShoppingCategory;
+  notes?: string;
+  purchased: boolean;
+  purchasedAt?: ISODateTimeString;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Medication
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface Medication {
+  id: ID;
+  userId: ID;
+  name: string;
+  dosage: string;
+  instructions?: string;
+  /** Scheduled times of day as HH:mm strings; empty = as-needed. */
+  times: string[];
+  asNeeded: boolean;
+  active: boolean;
+  notes?: string;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
+export type MedicationLogStatus = 'taken' | 'skipped';
+
+export interface MedicationLog {
+  id: ID;
+  medicationId: ID;
+  userId: ID;
+  /** The scheduled slot this log records. HH:mm or 'as-needed'. */
+  scheduledTime: string;
+  date: ISODateString;
+  status: MedicationLogStatus;
+  takenAt: ISODateTimeString;
+  notes?: string;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Derived / view models
 // ─────────────────────────────────────────────────────────────────────────────
 

@@ -10,6 +10,9 @@ import { useWellnessStore } from '@/store/wellnessStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useCycleStore } from '@/store/cycleStore';
+import { useMoodCheckInStore } from '@/store/moodCheckInStore';
+import { useShoppingStore } from '@/store/shoppingStore';
+import { useMedicationStore } from '@/store/medicationStore';
 
 /**
  * Loads every data slice once the user is authenticated. Stores paint from
@@ -30,5 +33,8 @@ export function useBootstrapData() {
     void useMorningStore.getState().load();
     void useReflectionStore.getState().load();
     void useCycleStore.getState().load();
+    void useMoodCheckInStore.getState().load();
+    void useShoppingStore.getState().load();
+    void useMedicationStore.getState().load();
   }, [status]);
 }

@@ -107,6 +107,8 @@ function CommandPaletteHost() {
     { id: 'go-goals', group: 'Navigate', icon: 'flag-outline', label: 'Open Goals', onRun: () => navigation.navigate('Goals') },
     { id: 'go-values', group: 'Navigate', icon: 'heart-outline', label: 'Open Values', onRun: () => navigation.navigate('Values') },
     { id: 'go-cycle', group: 'Navigate', icon: 'leaf-outline', label: 'Open Cycle', onRun: () => navigation.navigate('Cycle') },
+    { id: 'go-shopping', group: 'Navigate', icon: 'basket-outline', label: 'Open Shopping', keywords: ['list', 'groceries'], onRun: () => navigation.navigate('Shopping') },
+    { id: 'go-medication', group: 'Navigate', icon: 'medical-outline', label: 'Open Medication', keywords: ['meds', 'pills', 'prescription'], onRun: () => navigation.navigate('Medication') },
 
     // Rituals
     { id: 'morning', group: 'Rituals', icon: 'partly-sunny-outline', label: 'Morning mindset', hint: 'Gratitude · Affirmation · Intention', keywords: ['gratitude', 'affirmation', 'intention'], onRun: () => navigation.navigate('MorningMindset') },

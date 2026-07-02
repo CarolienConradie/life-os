@@ -35,6 +35,8 @@ export type AppModule =
   | 'evening'
   | 'wellness'
   | 'cycle'
+  | 'shopping'
+  | 'medication'
   | 'analytics';
 
 export const ALL_MODULES: { id: AppModule; label: string; icon: string; defaultOn: boolean }[] = [
@@ -46,6 +48,8 @@ export const ALL_MODULES: { id: AppModule; label: string; icon: string; defaultO
   { id: 'evening', label: 'Evening reflection', icon: 'moon-outline', defaultOn: true },
   { id: 'wellness', label: 'Wellness check-ins', icon: 'heart-circle-outline', defaultOn: true },
   { id: 'cycle', label: 'Cycle tracking', icon: 'leaf-outline', defaultOn: false },
+  { id: 'shopping', label: 'Shopping', icon: 'basket-outline', defaultOn: false },
+  { id: 'medication', label: 'Medication', icon: 'medical-outline', defaultOn: false },
   { id: 'analytics', label: 'Insights', icon: 'stats-chart-outline', defaultOn: true },
 ];
 

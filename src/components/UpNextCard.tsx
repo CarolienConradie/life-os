@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 export interface UpNextItem {
   id: string;
-  type: 'task' | 'habit' | 'routine' | 'morning' | 'evening';
+  type: 'task' | 'habit' | 'routine' | 'morning' | 'evening' | 'medication';
   title: string;
   subtitle?: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -27,6 +27,7 @@ const TYPE_LABELS: Record<UpNextItem['type'], string> = {
   routine: 'Routine',
   morning: 'Ritual',
   evening: 'Ritual',
+  medication: 'Medication',
 };
 
 export function UpNextCard({ items }: UpNextCardProps) {
