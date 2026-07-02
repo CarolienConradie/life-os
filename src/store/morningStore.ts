@@ -8,6 +8,10 @@ import type { MorningEntry } from '@/types';
 import { createId, todayISO } from '@/utils';
 
 export interface MorningInput {
+  mood?: number;
+  energy?: number;
+  sleepQuality?: number;
+  morningNote?: string;
   gratitudeList: string[];
   affirmationsUsed: string[];
   customAffirmations: string[];
@@ -64,6 +68,10 @@ export const useMorningStore = create<MorningState>((set, get) => ({
       id: existing?.id ?? createId('morn'),
       userId: uid ?? 'local',
       date: today,
+      mood: input.mood,
+      energy: input.energy,
+      sleepQuality: input.sleepQuality,
+      morningNote: input.morningNote?.trim() || undefined,
       gratitudeList: input.gratitudeList.map((g) => g.trim()).filter(Boolean),
       affirmationsUsed: input.affirmationsUsed,
       customAffirmations: input.customAffirmations,

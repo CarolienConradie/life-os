@@ -1,29 +1,35 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { IconButton } from '@/components/IconButton';
+import { MoodSelector } from '@/components/MoodSelector';
+import { ScaleSelector } from '@/components/ScaleSelector';
 import { MorningReviewCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
+import { useTasksStore, selectDueToday } from '@/store/tasksStore';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
-import { formatLongDate, haptic } from '@/utils';
+import { formatLongDate, haptic, greeting } from '@/utils';
 import type { IntentionLived } from '@/types';
 import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
-const EVENING_PROMPTS = [
-  { key: 'wentWell' as const, label: 'What went well today?', icon: 'sunny-outline' },
-  { key: 'challenged' as const, label: 'What challenged you?', icon: 'thunderstorm-outline' },
-  { key: 'learned' as const, label: 'What did you learn?', icon: 'bulb-outline' },
+type StepId = 'checkin' | 'review' | 'gratitude' | 'tomorrow';
+
+const STEPS: { id: StepId; title: string; subtitle: string }[] = [
+  { id: 'checkin', title: 'How are you now?', subtitle: 'Check in with yourself after today.' },
+  { id: 'review', title: "Today's review", subtitle: 'Look back on how the day unfolded.' },
+  { id: 'gratitude', title: 'Gratitude & growth', subtitle: 'What are you grateful for? What did you learn?' },
+  { id: 'tomorrow', title: 'Tomorrow', subtitle: 'Set yourself up for a good day ahead.' },
 ];
 
 export function ReflectionScreen() {
@@ -31,134 +37,273 @@ export function ReflectionScreen() {
   const navigation = useNavigation<Nav>();
   const existing = useReflectionStore(selectTodayReflection);
   const saveToday = useReflectionStore((s) => s.saveToday);
+  const tomorrowTasks = useTasksStore(selectDueToday);
 
+  const [stepIndex, setStepIndex] = useState(0);
+  const [mood, setMood] = useState<number | null>(existing?.mood ?? null);
+  const [energy, setEnergy] = useState(existing?.energy ?? 5);
   const [intentionLived, setIntentionLived] = useState<IntentionLived | null>(
     existing?.intentionLived ?? null
   );
-  const [fields, setFields] = useState({
-    wentWell: existing?.wentWell ?? '',
-    challenged: existing?.challenged ?? '',
-    learned: existing?.learned ?? '',
-  });
+  const [wentWell, setWentWell] = useState(existing?.wentWell ?? '');
+  const [challenged, setChallenged] = useState(existing?.challenged ?? '');
+  const [gratitude, setGratitude] = useState<string[]>(
+    existing?.gratitude?.length ? existing.gratitude : ['', '', '']
+  );
+  const [learned, setLearned] = useState(existing?.learned ?? '');
+  const [tomorrowNotes, setTomorrowNotes] = useState(existing?.tomorrowNotes ?? '');
   const [note, setNote] = useState(existing?.note ?? '');
   const [saving, setSaving] = useState(false);
 
-  function setField(key: keyof typeof fields, value: string) {
-    setFields((prev) => ({ ...prev, [key]: value }));
+  const step = STEPS[stepIndex]!;
+  const isLast = stepIndex === STEPS.length - 1;
+
+  function setGratitudeAt(i: number, value: string) {
+    setGratitude((prev) => prev.map((g, idx) => (idx === i ? value : g)));
   }
 
-  async function save() {
+  async function complete() {
     setSaving(true);
     haptic.success();
-    await saveToday({ intentionLived, ...fields, note });
+    await saveToday({
+      mood: mood ?? undefined,
+      energy,
+      intentionLived,
+      wentWell,
+      challenged,
+      learned,
+      gratitude: gratitude.filter((g) => g.trim()),
+      tomorrowNotes: tomorrowNotes || undefined,
+      note: note || undefined,
+    });
     navigation.goBack();
   }
 
+  function next() {
+    if (isLast) {
+      void complete();
+    } else {
+      haptic.light();
+      setStepIndex((i) => i + 1);
+    }
+  }
+
   return (
-    <Screen scroll>
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text variant="caption" color="accentDeep" style={styles.kicker}>
-            {formatLongDate()}
-          </Text>
-          <Text variant="title">Daily reflection</Text>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]} edges={['top']}>
+      <View style={styles.topBar}>
+        <IconButton icon="close" onPress={() => navigation.goBack()} />
+        <View style={styles.dots}>
+          {STEPS.map((s, i) => (
+            <View
+              key={s.id}
+              style={[
+                styles.dot,
+                {
+                  backgroundColor: i <= stepIndex ? theme.colors.accent : theme.colors.border,
+                  width: i === stepIndex ? 22 : 7,
+                },
+              ]}
+            />
+          ))}
         </View>
-        <IconButton icon="close" tone="soft" size={18} onPress={() => navigation.goBack()} />
-      </View>
-
-      {/* Morning review */}
-      <View style={styles.section}>
-        <MorningReviewCard onStartMorning={() => navigation.navigate('MorningMindset')} />
-      </View>
-
-      {/* Intention alignment */}
-      <Card padding={18} style={styles.section}>
-        <Text variant="subheading" style={styles.intentionPrompt}>
-          Did you live according to your intention today?
-        </Text>
-        <View style={styles.intentionOptions}>
-          {INTENTION_LIVED_OPTIONS.map((opt) => {
-            const active = intentionLived === opt.id;
-            return (
-              <Pressable
-                key={opt.id}
-                onPress={() => {
-                  haptic.select();
-                  setIntentionLived(active ? null : opt.id);
-                }}
-                style={[
-                  styles.intentionOption,
-                  {
-                    backgroundColor: active ? theme.colors.accentSoft : theme.colors.surface,
-                    borderColor: active ? theme.colors.accent : theme.colors.border,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={opt.icon as keyof typeof Ionicons.glyphMap}
-                  size={20}
-                  color={active ? theme.colors.accentDeep : theme.colors.textMuted}
-                />
-                <Text variant="caption" color={active ? 'accentDeep' : 'textMuted'} style={{ fontWeight: '600' }}>
-                  {opt.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </Card>
-
-      {/* Evening reflection */}
-      <Text variant="label" color="textMuted" style={styles.eveningLabel}>
-        Evening reflection
-      </Text>
-      <View style={styles.form}>
-        {EVENING_PROMPTS.map((p) => (
-          <Input
-            key={p.key}
-            label={p.label}
-            icon={p.icon as keyof typeof Ionicons.glyphMap}
-            placeholder="Take a breath, then write…"
-            value={fields[p.key]}
-            onChangeText={(t) => setField(p.key, t)}
-            multiline
-          />
-        ))}
-        <Input
-          label="Anything else"
-          placeholder="Let your thoughts settle here…"
-          value={note}
-          onChangeText={setNote}
-          multiline
-          style={{ height: 110 }}
-        />
-
-        <Button
-          label={existing ? 'Update reflection' : 'Save reflection'}
-          onPress={save}
-          loading={saving}
-          style={styles.submit}
-        />
-
-        <Pressable
-          onPress={() => navigation.navigate('WeeklyReview')}
-          style={styles.weeklyLink}
-          hitSlop={8}
-        >
-          <Ionicons name="stats-chart-outline" size={16} color={theme.colors.accentDeep} />
-          <Text variant="bodyStrong" color="accentDeep">
-            See your weekly review
+        <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.skip}>
+          <Text variant="bodyStrong" color="textMuted">
+            Skip
           </Text>
         </Pressable>
       </View>
-    </Screen>
+
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <Text variant="caption" color="accentDeep" style={styles.kicker}>
+          {formatLongDate()} · Evening reflection
+        </Text>
+        <Text variant="title" style={styles.title}>
+          {step.title}
+        </Text>
+        <Text variant="serif" color="textSecondary" style={styles.subtitle}>
+          {step.subtitle}
+        </Text>
+
+        {step.id === 'checkin' && (
+          <View style={styles.stepContent}>
+            <Text variant="bodyStrong" style={styles.fieldLabel}>
+              Mood
+            </Text>
+            <MoodSelector value={mood} onChange={setMood} />
+
+            <View style={styles.scaleRow}>
+              <Text variant="body" style={{ width: 80 }}>
+                Energy
+              </Text>
+              <View style={{ flex: 1 }}>
+                <ScaleSelector value={energy} onChange={setEnergy} min={1} max={10} />
+              </View>
+            </View>
+          </View>
+        )}
+
+        {step.id === 'review' && (
+          <View style={styles.stepContent}>
+            <MorningReviewCard onStartMorning={() => navigation.navigate('MorningMindset')} />
+
+            <Card padding={18}>
+              <Text variant="subheading" style={styles.intentionPrompt}>
+                Did you live according to your intention?
+              </Text>
+              <View style={styles.intentionOptions}>
+                {INTENTION_LIVED_OPTIONS.map((opt) => {
+                  const active = intentionLived === opt.id;
+                  return (
+                    <Pressable
+                      key={opt.id}
+                      onPress={() => {
+                        haptic.select();
+                        setIntentionLived(active ? null : opt.id);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      style={[
+                        styles.intentionOption,
+                        {
+                          backgroundColor: active ? theme.colors.accentSoft : theme.colors.surface,
+                          borderColor: active ? theme.colors.accent : theme.colors.border,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={opt.icon as keyof typeof Ionicons.glyphMap}
+                        size={20}
+                        color={active ? theme.colors.accentDeep : theme.colors.textMuted}
+                      />
+                      <Text variant="caption" color={active ? 'accentDeep' : 'textMuted'} style={{ fontWeight: '600' }}>
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </Card>
+
+            <Input
+              label="What went well?"
+              icon="sunny-outline"
+              placeholder="Take a breath, then write..."
+              value={wentWell}
+              onChangeText={setWentWell}
+              multiline
+            />
+            <Input
+              label="What was difficult?"
+              icon="thunderstorm-outline"
+              placeholder="What challenged you today?"
+              value={challenged}
+              onChangeText={setChallenged}
+              multiline
+            />
+          </View>
+        )}
+
+        {step.id === 'gratitude' && (
+          <View style={styles.stepContent}>
+            <Text variant="bodyStrong" style={styles.fieldLabel}>
+              Grateful for
+            </Text>
+            {gratitude.map((value, i) => (
+              <Input
+                key={i}
+                icon="heart-outline"
+                placeholder={['Something that made you smile', 'Someone you appreciate', 'A small win'][i] ?? 'Something good'}
+                value={value}
+                onChangeText={(t) => setGratitudeAt(i, t)}
+              />
+            ))}
+
+            <Input
+              label="What did you learn?"
+              icon="bulb-outline"
+              placeholder="A lesson from today..."
+              value={learned}
+              onChangeText={setLearned}
+              multiline
+            />
+          </View>
+        )}
+
+        {step.id === 'tomorrow' && (
+          <View style={styles.stepContent}>
+            <Input
+              label="Notes for tomorrow"
+              icon="document-text-outline"
+              placeholder="Anything you want to remember..."
+              value={tomorrowNotes}
+              onChangeText={setTomorrowNotes}
+              multiline
+            />
+
+            <Input
+              label="Anything else"
+              placeholder="Let your thoughts settle here..."
+              value={note}
+              onChangeText={setNote}
+              multiline
+              style={{ height: 100 }}
+            />
+
+            <Pressable
+              onPress={() => navigation.navigate('WeeklyReview')}
+              style={styles.weeklyLink}
+              hitSlop={8}
+            >
+              <Ionicons name="stats-chart-outline" size={16} color={theme.colors.accentDeep} />
+              <Text variant="bodyStrong" color="accentDeep">
+                See your weekly review
+              </Text>
+            </Pressable>
+          </View>
+        )}
+      </ScrollView>
+
+      <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
+        {stepIndex > 0 && (
+          <Button
+            label="Back"
+            variant="ghost"
+            size="md"
+            fullWidth={false}
+            onPress={() => setStepIndex((i) => i - 1)}
+          />
+        )}
+        <View style={{ flex: 1 }}>
+          <Button
+            label={isLast ? (existing ? 'Update reflection' : 'Complete reflection') : 'Continue'}
+            onPress={next}
+            loading={saving}
+          />
+        </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: 8, marginBottom: 20, gap: 12 },
-  kicker: { fontWeight: '600', marginBottom: 4 },
-  section: { marginBottom: 16 },
+  safe: { flex: 1 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { height: 7, borderRadius: 4 },
+  skip: { paddingHorizontal: 8 },
+  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
+  kicker: { fontWeight: '600', marginBottom: 8 },
+  title: { marginBottom: 8 },
+  subtitle: { marginBottom: 28, lineHeight: 28 },
+  stepContent: { gap: 16 },
+  fieldLabel: { marginBottom: 4 },
+  scaleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   intentionPrompt: { marginBottom: 14 },
   intentionOptions: { flexDirection: 'row', gap: 8 },
   intentionOption: {
@@ -169,8 +314,14 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  eveningLabel: { marginBottom: 12, marginLeft: 4 },
-  form: { gap: 16 },
-  submit: { marginTop: 4 },
   weeklyLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8 },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
 });

@@ -15,6 +15,7 @@ import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
 import { IconButton } from '@/components/IconButton';
 import { FloatingActionButton } from '@/components/FloatingActionButton';
+import { UpNextCard, type UpNextItem } from '@/components/UpNextCard';
 import {
   MorningRitualCard,
   CheckInCard,
@@ -34,10 +35,11 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
 import { useTasksStore, selectDueToday } from '@/store/tasksStore';
+import { useHabitsStore } from '@/store/habitsStore';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
 import { useSettingsStore, type DashboardSectionId } from '@/store/settingsStore';
-import { greeting, formatLongDate, getTimeOfDay } from '@/utils';
+import { greeting, formatLongDate, getTimeOfDay, todayISO, isPeriodComplete } from '@/utils';
 import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -62,6 +64,8 @@ export function DashboardScreen() {
   const dueToday = useTasksStore(selectDueToday);
   const toggleTask = useTasksStore((s) => s.toggle);
   const tasksLoaded = useTasksStore((s) => s.loaded);
+  const habits = useHabitsStore((s) => s.habits);
+  const toggleHabit = useHabitsStore((s) => s.toggleToday);
   const morningDone = useMorningStore(selectTodayMorning);
   const reflectionDone = useReflectionStore(selectTodayReflection);
   const sectionPrefs = useSettingsStore((s) => s.dashboardSections);
@@ -104,9 +108,74 @@ export function DashboardScreen() {
         : 0;
   const dayProgress = (habitRatio + routineRatio + taskRatio) / 3;
 
-  const showFullMorningCard = isEnabled('morning') && (phase === 'morning' || !morningDone);
-  const showIntentionBanner = !!morningDone && phase !== 'morning' && isEnabled('morning');
+  const showFullMorningCard = isEnabled('morning') && !morningDone;
+  const showIntentionBanner = !!morningDone && isEnabled('morning');
   const showEveningProminent = isEnabled('evening') && phase === 'evening' && !reflectionDone;
+
+  const upNextItems = useMemo((): UpNextItem[] => {
+    const items: UpNextItem[] = [];
+    const today = todayISO();
+
+    if (!morningDone && phase === 'morning') {
+      items.push({
+        id: 'morning-ritual',
+        type: 'morning',
+        title: 'Start your morning',
+        subtitle: 'Gratitude, affirmations & intention',
+        icon: 'partly-sunny-outline',
+        color: theme.colors.accent,
+        onPress: () => navigation.navigate('MorningMindset'),
+      });
+    }
+
+    const overdue = dueToday.filter((t) => !t.completed).sort((a, b) => {
+      const prio = { high: 0, medium: 1, low: 2 };
+      return (prio[a.priority] ?? 2) - (prio[b.priority] ?? 2);
+    });
+    for (const task of overdue.slice(0, 2)) {
+      items.push({
+        id: `task-${task.id}`,
+        type: 'task',
+        title: task.title,
+        subtitle: task.priority === 'high' ? 'High priority' : undefined,
+        icon: 'checkmark-circle-outline',
+        color: task.priority === 'high' ? theme.colors.danger : theme.colors.info,
+        onPress: () => navigation.navigate('Tabs', { screen: 'Tasks' }),
+        onComplete: () => toggleTask(task.id),
+      });
+    }
+
+    const activeHabits = habits.filter((h) => !h.archived);
+    const incompleteHabits = activeHabits
+      .filter((h) => !isPeriodComplete(h, today))
+      .sort((a, b) => b.completedDates.length - a.completedDates.length);
+    for (const habit of incompleteHabits.slice(0, items.length < 2 ? 2 : 1)) {
+      items.push({
+        id: `habit-${habit.id}`,
+        type: 'habit',
+        title: habit.name,
+        subtitle: `${habit.completedDates.filter((d) => d === today).length}/${habit.targetPerPeriod} today`,
+        icon: (habit.icon || 'repeat-outline') as keyof typeof Ionicons.glyphMap,
+        color: habit.color || theme.colors.accent,
+        onPress: () => navigation.navigate('HabitDetail', { habitId: habit.id }),
+        onComplete: () => toggleHabit(habit.id),
+      });
+    }
+
+    if (phase === 'evening' && !reflectionDone) {
+      items.push({
+        id: 'evening-reflection',
+        type: 'evening',
+        title: 'Close your day',
+        subtitle: 'Reflect on how today went',
+        icon: 'moon-outline',
+        color: theme.colors.warning,
+        onPress: () => navigation.navigate('Reflection'),
+      });
+    }
+
+    return items.slice(0, 3);
+  }, [morningDone, reflectionDone, phase, dueToday, habits, theme, navigation, toggleTask, toggleHabit]);
 
   // Render registry — each enabled section is rendered in order
   const sectionRenderers: Record<DashboardSectionId, () => React.ReactNode> = {
@@ -337,12 +406,11 @@ export function DashboardScreen() {
         </FadeInView>
       )}
 
-      {/* Evening reflection — prominent CTA when it's evening and not yet done */}
-      {showEveningProminent && isEnabled('evening') && (
-        <FadeInView style={styles.section}>
-          <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
-        </FadeInView>
-      )}
+      {/* Up Next — prioritised actions */}
+      <FadeInView delay={20} style={styles.section}>
+        <SectionHeader title="Up next" />
+        <UpNextCard items={upNextItems} />
+      </FadeInView>
 
       {/* Render enabled sections in user-defined order */}
       {orderedSections.map((s) => {
@@ -357,6 +425,7 @@ export function DashboardScreen() {
         primary={{ icon: 'add', label: 'Quick add task', onPress: () => setComposerOpen(true) }}
         actions={[
           { icon: 'partly-sunny-outline', label: 'Morning ritual', onPress: () => navigation.navigate('MorningMindset') },
+          { icon: 'happy-outline', label: 'How am I feeling?', onPress: () => navigation.navigate('QuickMood') },
           { icon: 'heart-circle-outline', label: 'Wellness check-in', onPress: () => navigation.navigate('Wellness') },
           { icon: 'moon-outline', label: 'Evening reflection', onPress: () => navigation.navigate('Reflection') },
           { icon: 'add', label: 'New task', onPress: () => setComposerOpen(true) },

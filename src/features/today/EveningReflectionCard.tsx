@@ -25,50 +25,7 @@ export function EveningReflectionCard({ onOpen }: EveningReflectionCardProps) {
   if (!isEvening && !reflection) return null;
 
   if (reflection) {
-    const livedOption = reflection.intentionLived
-      ? INTENTION_LIVED_OPTIONS.find((o) => o.id === reflection.intentionLived)
-      : null;
-
-    return (
-      <Card padding={18}>
-        <View style={styles.header}>
-          <View style={[styles.icon, { backgroundColor: theme.colors.warningSoft ?? theme.colors.accentSoft }]}>
-            <Ionicons name="moon-outline" size={18} color={theme.colors.warning ?? theme.colors.accentDeep} />
-          </View>
-          <Text variant="bodyStrong" style={{ flex: 1 }}>
-            Day complete
-          </Text>
-          <View style={[styles.badge, { backgroundColor: theme.colors.successSoft }]}>
-            <Ionicons name="checkmark" size={13} color={theme.colors.success} />
-            <Text variant="caption" style={{ color: theme.colors.success, fontWeight: '600' }}>
-              Done
-            </Text>
-          </View>
-        </View>
-
-        {livedOption && (
-          <View style={styles.livedRow}>
-            <Ionicons
-              name={livedOption.icon as keyof typeof Ionicons.glyphMap}
-              size={15}
-              color={theme.colors.textMuted}
-            />
-            <Text variant="caption" color="textMuted">
-              Intention: {livedOption.label.toLowerCase()}
-            </Text>
-          </View>
-        )}
-
-        {reflection.wentWell?.trim() ? (
-          <View style={styles.previewRow}>
-            <Ionicons name="sunny-outline" size={13} color={theme.colors.accent} />
-            <Text variant="body" color="textSecondary" numberOfLines={2} style={{ flex: 1 }}>
-              {reflection.wentWell}
-            </Text>
-          </View>
-        ) : null}
-      </Card>
-    );
+    return null;
   }
 
   const intention = morning?.dailyIntention?.trim();

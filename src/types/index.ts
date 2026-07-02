@@ -181,6 +181,10 @@ export interface MorningEntry {
   id: ID;
   userId: ID;
   date: ISODateString;
+  mood?: number; // 1–5 (emoji scale)
+  energy?: number; // 1–10
+  sleepQuality?: number; // 1–10
+  morningNote?: string;
   gratitudeList: string[];
   affirmationsUsed: string[];
   customAffirmations: string[];
@@ -199,12 +203,16 @@ export interface Reflection {
   id: ID;
   userId: ID;
   date: ISODateString;
+  mood?: number; // 1–5 (emoji scale)
+  energy?: number; // 1–10
   /** Morning review: did you live according to today's intention? */
   intentionLived?: IntentionLived | null;
   // Evening reflection
   wentWell: string;
   challenged: string;
   learned: string;
+  gratitude?: string[];
+  tomorrowNotes?: string;
   note?: string;
   createdAt: ISODateTimeString;
 }
@@ -269,6 +277,35 @@ export interface PeriodEntry {
   notes?: string;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Quick mood check-ins (multiple per day)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type Emotion =
+  | 'happy'
+  | 'calm'
+  | 'grateful'
+  | 'hopeful'
+  | 'energised'
+  | 'focused'
+  | 'anxious'
+  | 'frustrated'
+  | 'sad'
+  | 'tired'
+  | 'overwhelmed'
+  | 'restless';
+
+export interface MoodCheckIn {
+  id: ID;
+  userId: ID;
+  timestamp: ISODateTimeString;
+  mood: number; // 1–5 (emoji scale)
+  emotions: Emotion[];
+  energy: number; // 1–10
+  stress: number; // 1–10
+  note?: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

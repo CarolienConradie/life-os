@@ -22,6 +22,7 @@ export const StorageKeys = {
   onboarding: 'onboarding',
   values: 'values',
   cycle: 'cycle',
+  moodCheckIns: 'moodCheckIns',
 } as const;
 
 export type StorageKey = (typeof StorageKeys)[keyof typeof StorageKeys];

@@ -32,7 +32,7 @@ export function MorningRitualCard({ onOpen }: MorningRitualCardProps) {
   const isMorning = getTimeOfDay() === 'morning';
 
   if (entry) {
-    return <DoneState entry={entry} affirmation={affirmation} />;
+    return null;
   }
 
   return (

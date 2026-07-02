@@ -10,6 +10,8 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
+import { MoodSelector } from '@/components/MoodSelector';
+import { ScaleSelector } from '@/components/ScaleSelector';
 import { useTheme } from '@/hooks/useTheme';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useAuthStore } from '@/store/authStore';
@@ -26,9 +28,10 @@ import { greeting, haptic } from '@/utils';
 import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
 import { valueAffirmation } from '@/constants/values';
 
-type StepId = 'gratitude' | 'affirmations' | 'intention';
+type StepId = 'checkin' | 'gratitude' | 'affirmations' | 'intention';
 
 const STEPS: { id: StepId; title: string; subtitle: string }[] = [
+  { id: 'checkin', title: 'How are you?', subtitle: 'A quick check-in to start your day with awareness.' },
   { id: 'gratitude', title: 'Gratitude', subtitle: GRATITUDE_PROMPT },
   {
     id: 'affirmations',
@@ -53,6 +56,10 @@ export function MorningMindsetScreen() {
   const pool = affirmationPool(customs, favorites, valueAffs);
 
   const [stepIndex, setStepIndex] = useState(0);
+  const [mood, setMood] = useState<number | null>(existing?.mood ?? null);
+  const [energy, setEnergy] = useState(existing?.energy ?? 5);
+  const [sleepQuality, setSleepQuality] = useState(existing?.sleepQuality ?? 5);
+  const [morningNote, setMorningNote] = useState(existing?.morningNote ?? '');
   const seedGratitude = () => {
     const base = existing?.gratitudeList ?? [];
     return Array.from({ length: GRATITUDE_SLOTS }, (_, i) => base[i] ?? '');
@@ -105,6 +112,10 @@ export function MorningMindsetScreen() {
     setSaving(true);
     haptic.success();
     await saveToday({
+      mood: mood ?? undefined,
+      energy,
+      sleepQuality,
+      morningNote: morningNote || undefined,
       gratitudeList: gratitude,
       affirmationsUsed:
         favorites.length > 0 ? favorites : valueAffs.length > 0 ? valueAffs : DEFAULT_AFFIRMATIONS,
@@ -163,6 +174,41 @@ export function MorningMindsetScreen() {
         <Text variant="serif" color="textSecondary" style={styles.subtitle}>
           {step.subtitle}
         </Text>
+
+        {step.id === 'checkin' && (
+          <View style={styles.checkin}>
+            <Text variant="bodyStrong" style={styles.checkinLabel}>
+              Mood
+            </Text>
+            <MoodSelector value={mood} onChange={setMood} />
+
+            <View style={styles.scaleRow}>
+              <Text variant="body" style={{ width: 80 }}>
+                Energy
+              </Text>
+              <View style={{ flex: 1 }}>
+                <ScaleSelector value={energy} onChange={setEnergy} min={1} max={10} />
+              </View>
+            </View>
+
+            <View style={styles.scaleRow}>
+              <Text variant="body" style={{ width: 80 }}>
+                Sleep
+              </Text>
+              <View style={{ flex: 1 }}>
+                <ScaleSelector value={sleepQuality} onChange={setSleepQuality} min={1} max={10} color={theme.colors.info} />
+              </View>
+            </View>
+
+            <Input
+              icon="chatbubble-ellipses-outline"
+              placeholder="Anything on your mind this morning?"
+              value={morningNote}
+              onChangeText={setMorningNote}
+              multiline
+            />
+          </View>
+        )}
 
         {step.id === 'gratitude' && (
           <View style={styles.gratitude}>
@@ -277,6 +323,9 @@ const styles = StyleSheet.create({
   kicker: { fontWeight: '600', marginBottom: 8 },
   title: { marginBottom: 8 },
   subtitle: { marginBottom: 28, lineHeight: 28 },
+  checkin: { gap: 20 },
+  checkinLabel: { marginBottom: 4 },
+  scaleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   gratitude: { gap: 12 },
   hint: { marginTop: 4, marginLeft: 2 },
   affirmations: { gap: 10 },

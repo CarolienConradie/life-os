@@ -8,10 +8,14 @@ import type { IntentionLived, Reflection } from '@/types';
 import { createId, todayISO } from '@/utils';
 
 export interface ReflectionInput {
+  mood?: number;
+  energy?: number;
   intentionLived?: IntentionLived | null;
   wentWell?: string;
   challenged?: string;
   learned?: string;
+  gratitude?: string[];
+  tomorrowNotes?: string;
   note?: string;
 }
 
@@ -60,10 +64,14 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
       id: existing?.id ?? createId('refl'),
       userId: uid ?? 'local',
       date: today,
+      mood: input.mood ?? existing?.mood,
+      energy: input.energy ?? existing?.energy,
       intentionLived: input.intentionLived ?? existing?.intentionLived ?? null,
       wentWell: input.wentWell?.trim() ?? '',
       challenged: input.challenged?.trim() ?? '',
       learned: input.learned?.trim() ?? '',
+      gratitude: input.gratitude?.map((g) => g.trim()).filter(Boolean) ?? existing?.gratitude,
+      tomorrowNotes: input.tomorrowNotes?.trim() || existing?.tomorrowNotes || undefined,
       note: input.note?.trim() || undefined,
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     };

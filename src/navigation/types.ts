@@ -41,6 +41,7 @@ export type AppStackParamList = {
   Settings: undefined;
   NotificationSettings: undefined;
   CustomizeDashboard: undefined;
+  QuickMood: undefined;
 };
 
 export type RootStackParamList = {

@@ -110,6 +110,7 @@ function CommandPaletteHost() {
 
     // Rituals
     { id: 'morning', group: 'Rituals', icon: 'partly-sunny-outline', label: 'Morning mindset', hint: 'Gratitude · Affirmation · Intention', keywords: ['gratitude', 'affirmation', 'intention'], onRun: () => navigation.navigate('MorningMindset') },
+    { id: 'quickmood', group: 'Rituals', icon: 'happy-outline', label: 'Quick mood check-in', keywords: ['mood', 'emotion', 'feeling'], onRun: () => navigation.navigate('QuickMood') },
     { id: 'wellness', group: 'Rituals', icon: 'heart-circle-outline', label: 'Wellness check-in', keywords: ['mood', 'energy', 'stress'], onRun: () => navigation.navigate('Wellness') },
     { id: 'evening', group: 'Rituals', icon: 'moon-outline', label: 'Evening reflection', keywords: ['reflect', 'review', 'journal'], onRun: () => navigation.navigate('Reflection') },
     { id: 'weekly', group: 'Rituals', icon: 'leaf-outline', label: 'Weekly review', onRun: () => navigation.navigate('WeeklyReview') },
