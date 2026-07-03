@@ -48,8 +48,8 @@ export const ALL_MODULES: { id: AppModule; label: string; icon: string; defaultO
   { id: 'evening', label: 'Evening reflection', icon: 'moon-outline', defaultOn: true },
   { id: 'wellness', label: 'Wellness check-ins', icon: 'heart-circle-outline', defaultOn: true },
   { id: 'cycle', label: 'Cycle tracking', icon: 'leaf-outline', defaultOn: false },
-  { id: 'shopping', label: 'Shopping', icon: 'basket-outline', defaultOn: false },
-  { id: 'medication', label: 'Medication', icon: 'medical-outline', defaultOn: false },
+  { id: 'shopping', label: 'Shopping', icon: 'basket-outline', defaultOn: true },
+  { id: 'medication', label: 'Medication', icon: 'medical-outline', defaultOn: true },
   { id: 'analytics', label: 'Insights', icon: 'stats-chart-outline', defaultOn: true },
 ];
 
@@ -102,6 +102,9 @@ interface Settings {
   reminders: ReminderPrefs;
   feedback: FeedbackPrefs;
   enabledModules: AppModule[];
+  /** Bumped when the set of default-on modules changes so hydrate can auto-add
+   *  newly-introduced ones to existing users without overriding their opt-outs. */
+  moduleSchemaVersion: number;
   dateTimePrefs: DateTimePrefs;
   customTaskCategories: CustomCategory[];
   customHabitCategories: CustomCategory[];
@@ -132,6 +135,12 @@ interface SettingsState extends Settings {
 
 const DEFAULT_ENABLED_MODULES: AppModule[] = ALL_MODULES.filter((m) => m.defaultOn).map((m) => m.id);
 
+/** Bumped whenever a NEW module is flipped to defaultOn. Existing users with a
+ *  stored version < this get the newly-introduced default-on modules merged
+ *  into their enabledModules on next hydrate. Their explicit opt-outs of older
+ *  modules are preserved. */
+const CURRENT_MODULE_SCHEMA_VERSION = 2;
+
 const DEFAULTS: Settings = {
   themeMode: 'system',
   hapticsEnabled: true,
@@ -139,6 +148,7 @@ const DEFAULTS: Settings = {
   reminders: DEFAULT_REMINDER_PREFS,
   feedback: DEFAULT_FEEDBACK_PREFS,
   enabledModules: DEFAULT_ENABLED_MODULES,
+  moduleSchemaVersion: CURRENT_MODULE_SCHEMA_VERSION,
   dateTimePrefs: { weekStartDay: 1, use24Hour: false },
   customTaskCategories: [],
   customHabitCategories: [],
@@ -157,16 +167,32 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       const found = storedSections.find((s) => s.id === d.id);
       return found ?? d;
     });
-    set({
+
+    // One-time migration: for users whose stored schema is older than the
+    // current, add any default-on modules missing from their enabled list.
+    // Preserves any explicit opt-outs made prior to the migration by only
+    // firing once per schema bump.
+    const storedVersion = stored?.moduleSchemaVersion ?? 0;
+    let mergedModules = stored?.enabledModules ?? DEFAULT_ENABLED_MODULES;
+    if (storedVersion < CURRENT_MODULE_SCHEMA_VERSION) {
+      const missing = DEFAULT_ENABLED_MODULES.filter((m) => !mergedModules.includes(m));
+      if (missing.length > 0) mergedModules = [...mergedModules, ...missing];
+    }
+
+    const next: SettingsState = {
       ...DEFAULTS,
       ...(stored ?? {}),
       reminders: { ...DEFAULT_REMINDER_PREFS, ...(stored?.reminders ?? {}) },
       feedback: { ...DEFAULT_FEEDBACK_PREFS, ...(stored?.feedback ?? {}) },
-      enabledModules: stored?.enabledModules ?? DEFAULT_ENABLED_MODULES,
+      enabledModules: mergedModules,
+      moduleSchemaVersion: CURRENT_MODULE_SCHEMA_VERSION,
       dateTimePrefs: { weekStartDay: 1, use24Hour: false, ...(stored?.dateTimePrefs ?? {}) },
       dashboardSections: mergedSections,
       hydrated: true,
-    });
+    } as SettingsState;
+    set(next);
+    // Persist the migration so it only runs once per schema bump.
+    if (storedVersion < CURRENT_MODULE_SCHEMA_VERSION) persist(get());
   },
 
   set(patch) {
@@ -287,6 +313,7 @@ function persist(s: SettingsState) {
     reminders: s.reminders,
     feedback: s.feedback,
     enabledModules: s.enabledModules,
+    moduleSchemaVersion: s.moduleSchemaVersion,
     dateTimePrefs: s.dateTimePrefs,
     customTaskCategories: s.customTaskCategories,
     customHabitCategories: s.customHabitCategories,

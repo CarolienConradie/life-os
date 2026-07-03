@@ -10,6 +10,7 @@ import { Avatar } from './Avatar';
 import { ProgressRing } from './ProgressRing';
 import { openCommandPalette } from './CommandPalette';
 import { useAuthStore } from '@/store/authStore';
+import { useSettingsStore, type AppModule } from '@/store/settingsStore';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import type { AppStackParamList } from '@/navigation/types';
 
@@ -31,9 +32,19 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'analytics', label: 'Insights', icon: 'stats-chart-outline', iconActive: 'stats-chart', tab: 'Analytics' },
 ];
 
-const EXTRA_ITEMS: { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; screen: keyof AppStackParamList }[] = [
-  { key: 'goals', label: 'Goals', icon: 'flag-outline', screen: 'Goals' },
-  { key: 'cycle', label: 'Cycle', icon: 'leaf-outline', screen: 'Cycle' },
+/** Rows in the "Life" sidebar section. A `module` value means the row only
+ *  appears when that module is enabled in Settings. */
+const EXTRA_ITEMS: {
+  key: string;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  screen: keyof AppStackParamList;
+  module?: AppModule;
+}[] = [
+  { key: 'goals', label: 'Goals', icon: 'flag-outline', screen: 'Goals', module: 'goals' },
+  { key: 'cycle', label: 'Cycle', icon: 'leaf-outline', screen: 'Cycle', module: 'cycle' },
+  { key: 'shopping', label: 'Shopping', icon: 'basket-outline', screen: 'Shopping', module: 'shopping' },
+  { key: 'medication', label: 'Medication', icon: 'medical-outline', screen: 'Medication', module: 'medication' },
   { key: 'values', label: 'Values', icon: 'heart-outline', screen: 'Values' },
 ];
 
@@ -41,7 +52,12 @@ export function WebSidebar() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const profile = useAuthStore((s) => s.profile);
+  const enabledModules = useSettingsStore((s) => s.enabledModules);
   const overview = useDailyOverview();
+
+  const visibleExtras = EXTRA_ITEMS.filter(
+    (item) => !item.module || enabledModules.includes(item.module)
+  );
 
   const currentRoute = useNavigationState((state) => {
     if (!state) return '';
@@ -155,7 +171,7 @@ export function WebSidebar() {
       {/* Extra screens */}
       <View style={styles.navSection}>
         <Text variant="label" color="textFaint" style={styles.sectionLabel}>LIFE</Text>
-        {EXTRA_ITEMS.map((item) => {
+        {visibleExtras.map((item) => {
           const active = currentRoute === item.screen;
           return (
             <Pressable
