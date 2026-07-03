@@ -1,7 +1,11 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { MainTabs } from './MainTabs';
+import { WebSidebar } from '@/components/WebSidebar';
+import { CommandPaletteHost } from './CommandPaletteHost';
+import { useResponsive } from '@/hooks/useResponsive';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { ValuesScreen } from '@/screens/ValuesScreen';
 import { GoalsScreen } from '@/screens/GoalsScreen';
@@ -21,6 +25,7 @@ import { CustomizeDashboardScreen } from '@/screens/CustomizeDashboardScreen';
 import { QuickMoodScreen } from '@/screens/QuickMoodScreen';
 import { ShoppingScreen } from '@/screens/ShoppingScreen';
 import { MedicationScreen } from '@/screens/MedicationScreen';
+import { MoreScreen } from '@/screens/MoreScreen';
 import type { AppStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -30,9 +35,25 @@ const Stack = createNativeStackNavigator<AppStackParamList>();
  * (wellness check-in, reflection, settings) presented over it. The first two
  * are modal sheets — they're moments, not destinations.
  */
+/** Wrap each screen with the persistent desktop layout (sidebar + palette) when the
+ * viewport is wide. Rendered INSIDE the Stack.Navigator via `screenLayout` so
+ * `useNavigation`/`useNavigationState` still work inside WebSidebar. */
+function DesktopChrome({ children }: { children: React.ReactNode }) {
+  const { isWide } = useResponsive();
+  if (!isWide) return <>{children}</>;
+  return (
+    <View style={styles.desktopLayout}>
+      <WebSidebar />
+      <View style={styles.mainContent}>{children}</View>
+      <CommandPaletteHost />
+    </View>
+  );
+}
+
 export function AppNavigator() {
   return (
     <Stack.Navigator
+      screenLayout={({ children }) => <DesktopChrome>{children}</DesktopChrome>}
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right', // consistent push feel across iOS + Android
@@ -62,6 +83,12 @@ export function AppNavigator() {
       <Stack.Screen name="CustomizeDashboard" component={CustomizeDashboardScreen} />
       <Stack.Screen name="Shopping" component={ShoppingScreen} />
       <Stack.Screen name="Medication" component={MedicationScreen} />
+      <Stack.Screen name="More" component={MoreScreen} />
     </Stack.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  desktopLayout: { flex: 1, flexDirection: 'row' },
+  mainContent: { flex: 1 },
+});

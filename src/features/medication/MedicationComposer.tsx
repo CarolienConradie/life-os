@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { IconButton } from '@/components/IconButton';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { useTheme } from '@/hooks/useTheme';
 import { useMedicationStore } from '@/store/medicationStore';
 import type { Medication } from '@/types';
@@ -75,17 +73,19 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
   const canSave = !!name.trim() && !!dosage.trim() && (asNeeded || times.length > 0);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
-        <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
-          <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
-          <View style={styles.header}>
-            <Text variant="heading">{editing ? 'Edit medication' : 'Add medication'}</Text>
-            <IconButton icon="close" onPress={onClose} />
-          </View>
-
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <SheetOrModal
+      visible={visible}
+      onClose={onClose}
+      title={editing ? 'Edit medication' : 'Add medication'}
+      footer={
+        <Button
+          label={editing ? 'Save' : 'Add medication'}
+          onPress={save}
+          disabled={!canSave}
+        />
+      }
+    >
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" style={{ maxHeight: 500 }}>
             <Input
               label="Name"
               value={name}
@@ -162,41 +162,14 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
                   />
                 </View>
               </>
-            )}
-          </ScrollView>
-
-          <View style={styles.footer}>
-            <Button
-              label={editing ? 'Save' : 'Add medication'}
-              onPress={save}
-              disabled={!canSave}
-            />
-          </View>
-        </View>
-      </SafeAreaView>
-    </Modal>
+        )}
+      </ScrollView>
+    </SheetOrModal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
-  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
-  sheet: {
-    maxHeight: '92%',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingBottom: 8,
-  },
-  handle: { width: 44, height: 4, borderRadius: 2, alignSelf: 'center', marginTop: 8 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 4,
-  },
-  content: { paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
+  content: { paddingHorizontal: 20, paddingBottom: 16, gap: 12 },
   sectionLabel: { marginTop: 12, marginBottom: 6 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   customTimeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 },
@@ -206,5 +179,4 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 8,
   },
-  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
 });

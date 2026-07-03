@@ -22,6 +22,7 @@ import {
   CheckInCard,
   EveningReflectionCard,
   IntentionBanner,
+  MorningArtifacts,
   TaskRow,
   TaskComposer,
   HabitsSummary,
@@ -36,6 +37,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
 import { useTasksStore, selectDueToday } from '@/store/tasksStore';
+import type { Task as TaskType } from '@/types';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
@@ -60,6 +62,7 @@ export function DashboardScreen() {
   const navigation = useNavigation<Nav>();
   const { isDesktop } = useResponsive();
   const [composerOpen, setComposerOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<TaskType | null>(null);
 
   const profile = useAuthStore((s) => s.profile);
   const overview = useDailyOverview();
@@ -261,7 +264,10 @@ export function DashboardScreen() {
           </FadeInView>
           {isDesktop && checkinEnabled && (
             <FadeInView delay={60} style={[styles.section, styles.gridItem]}>
-              <CheckInCard onFullCheckIn={() => navigation.navigate('Wellness')} />
+              <CheckInCard
+            onFullCheckIn={() => navigation.navigate('Wellness')}
+            onQuickCheckIn={() => navigation.navigate('QuickMood')}
+          />
             </FadeInView>
           )}
         </View>
@@ -274,7 +280,10 @@ export function DashboardScreen() {
       if (renderedAlongsideMorning) return null;
       return (
         <FadeInView key="checkin" delay={40} style={styles.section}>
-          <CheckInCard onFullCheckIn={() => navigation.navigate('Wellness')} />
+          <CheckInCard
+            onFullCheckIn={() => navigation.navigate('Wellness')}
+            onQuickCheckIn={() => navigation.navigate('QuickMood')}
+          />
         </FadeInView>
       );
     },
@@ -376,7 +385,12 @@ export function DashboardScreen() {
             dueToday.map((task, i) => (
               <View key={task.id}>
                 {i > 0 && <Divider />}
-                <TaskRow task={task} onToggle={() => { toggleTask(task.id); fireFeedback('taskComplete'); }} />
+                <TaskRow
+                  task={task}
+                  onToggle={() => { toggleTask(task.id); fireFeedback('taskComplete'); }}
+                  onPress={() => { setEditingTask(task); setComposerOpen(true); }}
+                  onEdit={() => { setEditingTask(task); setComposerOpen(true); }}
+                />
               </View>
             ))
           )}
@@ -428,15 +442,25 @@ export function DashboardScreen() {
         </View>
       </View>
 
-      {/* Intention banner — subtle reminder when morning is done, outside morning hours */}
-      {showIntentionBanner && (
+      {/* Persistent morning artifacts — intention, gratitudes, affirmation.
+          Renders nothing when the ritual hasn't been done. */}
+      {morningDone && (
+        <FadeInView style={styles.bannerWrap}>
+          <MorningArtifacts variant={isDesktop ? 'panel' : 'strip'} />
+        </FadeInView>
+      )}
+
+      {/* Intention banner — subtle secondary reminder when morning is done,
+          outside morning hours. Kept for continuity; MorningArtifacts is the
+          richer surface. */}
+      {showIntentionBanner && !morningDone && (
         <FadeInView style={styles.bannerWrap}>
           <IntentionBanner onPress={() => navigation.navigate('MorningMindset')} />
         </FadeInView>
       )}
 
       {/* Up Next — prioritised actions */}
-      <FadeInView delay={20} style={styles.section}>
+      <FadeInView delay={20} style={[styles.section, styles.upNextSection]}>
         <SectionHeader title="Up next" />
         <UpNextCard items={upNextItems} />
       </FadeInView>
@@ -448,7 +472,12 @@ export function DashboardScreen() {
         return sectionRenderers[s.id]?.();
       })}
 
-      <TaskComposer visible={composerOpen} onClose={() => setComposerOpen(false)} defaultDueToday />
+      <TaskComposer
+        visible={composerOpen}
+        task={editingTask}
+        onClose={() => { setComposerOpen(false); setEditingTask(null); }}
+        defaultDueToday={!editingTask}
+      />
 
       <FloatingActionButton
         primary={{ icon: 'add', label: 'Quick add task', onPress: () => setComposerOpen(true) }}
@@ -514,6 +543,7 @@ const styles = StyleSheet.create({
   heroStat: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heroStatDot: { width: 8, height: 8, borderRadius: 4 },
   section: { marginTop: 20, gap: 12 },
+  upNextSection: { paddingBottom: 12 },
   grid2: { flexDirection: 'row', gap: 16 },
   gridItem: { flex: 1 },
   listCard: { paddingHorizontal: 12 },

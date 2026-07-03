@@ -1,16 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Text } from '@/components/Text';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { IconButton } from '@/components/IconButton';
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { DatePicker } from '@/components/DatePicker';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { useTheme } from '@/hooks/useTheme';
 import { useTasksStore } from '@/store/tasksStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -99,18 +98,19 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
 
   return (
     <>
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close} />
-      <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
-        <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
-          <View style={styles.handle} />
-          <View style={styles.header}>
-            <Text variant="heading">{editing ? 'Edit task' : 'New task'}</Text>
-            <IconButton icon="close" tone="soft" size={18} onPress={close} />
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <View style={styles.form}>
+    <SheetOrModal
+      visible={visible}
+      onClose={close}
+      title={editing ? 'Edit task' : 'New task'}
+      footer={
+        <Button
+          label={editing ? 'Save changes' : 'Add task'}
+          onPress={handleSubmit(onSubmit)}
+        />
+      }
+    >
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }}>
+        <View style={styles.form}>
               <Controller
                 control={control}
                 name="title"
@@ -223,16 +223,9 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                 </View>
               </Field>
 
-              <Button
-                label={editing ? 'Save changes' : 'Add task'}
-                onPress={handleSubmit(onSubmit)}
-                style={styles.submit}
-              />
-            </View>
-          </ScrollView>
         </View>
-      </SafeAreaView>
-    </Modal>
+      </ScrollView>
+    </SheetOrModal>
     <AddCategorySheet
       visible={showAddCat}
       onClose={() => setShowAddCat(false)}
@@ -257,35 +250,10 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
-  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
-  sheet: {
-    maxHeight: '90%',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 16,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#0000001A',
-    marginBottom: 12,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  form: { gap: 16, paddingBottom: 12 },
+  form: { gap: 16, paddingHorizontal: 20, paddingBottom: 16 },
   fieldLabel: { marginBottom: 8, marginLeft: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   datePickerWrap: { marginTop: 8 },
-  submit: { marginTop: 4 },
   customChipWrap: { position: 'relative' },
   removeBtn: {
     position: 'absolute',

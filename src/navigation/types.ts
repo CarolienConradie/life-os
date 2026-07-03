@@ -21,6 +21,7 @@ export type MainTabParamList = {
   Habits: undefined;
   Routines: undefined;
   Analytics: undefined;
+  MoreTab: undefined;
 };
 
 export type AppStackParamList = {
@@ -44,6 +45,7 @@ export type AppStackParamList = {
   QuickMood: undefined;
   Shopping: undefined;
   Medication: undefined;
+  More: undefined;
 };
 
 export type RootStackParamList = {

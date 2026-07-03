@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Text } from '@/components/Text';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { IconButton } from '@/components/IconButton';
-import { useTheme } from '@/hooks/useTheme';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { useShoppingStore } from '@/store/shoppingStore';
 import type { ShoppingCategory, ShoppingItem } from '@/types';
 
@@ -30,7 +28,6 @@ const CATEGORIES: { id: ShoppingCategory; label: string; icon: keyof typeof Ioni
 ];
 
 export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerProps) {
-  const theme = useTheme();
   const add = useShoppingStore((s) => s.add);
   const update = useShoppingStore((s) => s.update);
   const editing = !!item;
@@ -64,78 +61,52 @@ export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerPro
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
-        <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
-          <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
-          <View style={styles.header}>
-            <Text variant="heading">{editing ? 'Edit item' : 'Add to list'}</Text>
-            <IconButton icon="close" onPress={onClose} />
-          </View>
+    <SheetOrModal
+      visible={visible}
+      onClose={onClose}
+      title={editing ? 'Edit item' : 'Add to list'}
+      footer={
+        <Button label={editing ? 'Save' : 'Add item'} onPress={save} disabled={!name.trim()} />
+      }
+    >
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" style={{ maxHeight: 460 }}>
+        <Input label="Item" value={name} onChangeText={setName} placeholder="Bananas" autoFocus />
+        <Input
+          label="Quantity"
+          value={quantity}
+          onChangeText={setQuantity}
+          placeholder="6 · 500g · 2 bunches"
+        />
 
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <Input label="Item" value={name} onChangeText={setName} placeholder="Bananas" autoFocus />
-            <Input
-              label="Quantity"
-              value={quantity}
-              onChangeText={setQuantity}
-              placeholder="6 · 500g · 2 bunches"
+        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+          Category
+        </Text>
+        <View style={styles.chipRow}>
+          {CATEGORIES.map((c) => (
+            <Chip
+              key={c.id}
+              label={c.label}
+              icon={c.icon}
+              selected={category === c.id}
+              onPress={() => setCategory(c.id)}
             />
-
-            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-              Category
-            </Text>
-            <View style={styles.chipRow}>
-              {CATEGORIES.map((c) => (
-                <Chip
-                  key={c.id}
-                  label={c.label}
-                  icon={c.icon}
-                  selected={category === c.id}
-                  onPress={() => setCategory(c.id)}
-                />
-              ))}
-            </View>
-
-            <Input
-              label="Notes"
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Optional"
-              multiline
-            />
-          </ScrollView>
-
-          <View style={styles.footer}>
-            <Button label={editing ? 'Save' : 'Add item'} onPress={save} disabled={!name.trim()} />
-          </View>
+          ))}
         </View>
-      </SafeAreaView>
-    </Modal>
+
+        <Input
+          label="Notes"
+          value={notes}
+          onChangeText={setNotes}
+          placeholder="Optional"
+          multiline
+        />
+      </ScrollView>
+    </SheetOrModal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
-  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
-  sheet: {
-    maxHeight: '90%',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingBottom: 8,
-  },
-  handle: { width: 44, height: 4, borderRadius: 2, alignSelf: 'center', marginTop: 8 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 4,
-  },
-  content: { paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
+  content: { paddingHorizontal: 20, paddingBottom: 16, gap: 12 },
   sectionLabel: { marginTop: 12, marginBottom: 6 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
 });

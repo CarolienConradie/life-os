@@ -8,6 +8,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { Text } from './Text';
 import { Avatar } from './Avatar';
 import { ProgressRing } from './ProgressRing';
+import { openCommandPalette } from './CommandPalette';
 import { useAuthStore } from '@/store/authStore';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import type { AppStackParamList } from '@/navigation/types';
@@ -94,8 +95,17 @@ export function WebSidebar() {
         </View>
       </Pressable>
 
-      {/* Command palette hint */}
-      <View style={[styles.cmdHint, { borderColor: theme.colors.borderSoft }]}>
+      {/* Command palette hint (clickable) */}
+      <Pressable
+        onPress={openCommandPalette}
+        accessibilityRole="button"
+        accessibilityLabel="Open quick find"
+        style={({ pressed }) => [
+          styles.cmdHint,
+          { borderColor: theme.colors.borderSoft },
+          pressed && { opacity: 0.75, backgroundColor: theme.colors.backgroundDim },
+        ]}
+      >
         <Ionicons name="search-outline" size={14} color={theme.colors.textMuted} />
         <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
           Quick find
@@ -103,7 +113,7 @@ export function WebSidebar() {
         <View style={[styles.kbd, { borderColor: theme.colors.border, backgroundColor: theme.colors.surface }]}>
           <Text variant="caption" color="textMuted" style={{ fontWeight: '600', fontSize: 11 }}>⌘K</Text>
         </View>
-      </View>
+      </Pressable>
 
       {/* Main nav */}
       <View style={styles.navSection}>

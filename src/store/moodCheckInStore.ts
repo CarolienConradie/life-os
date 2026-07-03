@@ -56,5 +56,13 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
   },
 }));
 
-export const selectTodayMoodCheckIns = (s: MoodCheckInState) =>
-  s.checkIns.filter((c) => c.timestamp.startsWith(todayISO()));
+let todayCache: { source: MoodCheckIn[]; date: string; result: MoodCheckIn[] } | null = null;
+export const selectTodayMoodCheckIns = (s: MoodCheckInState): MoodCheckIn[] => {
+  const today = todayISO();
+  if (todayCache && todayCache.source === s.checkIns && todayCache.date === today) {
+    return todayCache.result;
+  }
+  const result = s.checkIns.filter((c) => c.timestamp.startsWith(today));
+  todayCache = { source: s.checkIns, date: today, result };
+  return result;
+};

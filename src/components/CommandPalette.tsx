@@ -6,6 +6,16 @@ import { Text } from './Text';
 import { useTheme } from '@/hooks/useTheme';
 import { useResponsive } from '@/hooks/useResponsive';
 
+/**
+ * Small global signal that any component (e.g. the sidebar's Quick find pill)
+ * can call to open the palette without needing a ref or context.
+ */
+type Listener = () => void;
+const listeners = new Set<Listener>();
+export function openCommandPalette() {
+  listeners.forEach((l) => l());
+}
+
 export interface Command {
   id: string;
   label: string;
@@ -46,6 +56,15 @@ export function CommandPalette({ commands }: CommandPaletteProps) {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [open]);
+
+  // Subscribe to the imperative open signal (used by the sidebar pill).
+  useEffect(() => {
+    const l = () => setOpen(true);
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

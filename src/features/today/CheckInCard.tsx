@@ -4,116 +4,102 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
-import { ScaleSelector } from '@/components/ScaleSelector';
 import { useTheme } from '@/hooks/useTheme';
-import { useWellnessStore, selectTodayCheckIn, type WellnessInput } from '@/store/wellnessStore';
+import { useWellnessStore, selectTodayCheckIn } from '@/store/wellnessStore';
+import { useMoodCheckInStore, selectTodayMoodCheckIns } from '@/store/moodCheckInStore';
 import { MOOD_SCALE } from '@/constants/options';
-import { haptic } from '@/utils';
 
 interface CheckInCardProps {
   onFullCheckIn: () => void;
+  /** Opens the QuickMood modal. */
+  onQuickCheckIn?: () => void;
 }
 
-export function CheckInCard({ onFullCheckIn }: CheckInCardProps) {
+/**
+ * Whole-card tap opens the quick mood modal (a focused, guided flow).
+ * Small "Full wellness" affordance in the corner routes to the deeper form.
+ * If the user has already checked in today, the card reflects it and prompts
+ * a re-check with a friendly nudge instead of showing raw controls.
+ */
+export function CheckInCard({ onFullCheckIn, onQuickCheckIn }: CheckInCardProps) {
   const theme = useTheme();
   const checkIn = useWellnessStore(selectTodayCheckIn);
-  const saveWellness = useWellnessStore((s) => s.saveToday);
+  const moodCheckIns = useMoodCheckInStore(selectTodayMoodCheckIns);
 
-  const moodFace = checkIn ? Math.ceil(checkIn.mood / 2) : null;
-  const energyLevel = checkIn ? Math.ceil(checkIn.energy / 2) : 3;
+  const latestMood = checkIn
+    ? Math.ceil(checkIn.mood / 2)
+    : moodCheckIns[0]?.mood;
+  const moodFace = latestMood ? MOOD_SCALE.find((m) => m.value === latestMood) : null;
+  const totalCheckIns = moodCheckIns.length + (checkIn ? 1 : 0);
 
-  function defaults(overrides: Partial<WellnessInput>): WellnessInput {
-    return {
-      mood: checkIn?.mood ?? 6,
-      energy: checkIn?.energy ?? 6,
-      focus: checkIn?.focus ?? 6,
-      stress: checkIn?.stress ?? 4,
-      sleepQuality: checkIn?.sleepQuality ?? 6,
-      note: checkIn?.note,
-      ...overrides,
-    };
-  }
-
-  function pickMood(face: number) {
-    haptic.success();
-    void saveWellness(defaults({ mood: face * 2 }));
-  }
-
-  function pickEnergy(level: number) {
-    void saveWellness(defaults({ energy: level * 2 }));
-  }
-
-  const loggedTime = checkIn
-    ? new Date(checkIn.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : null;
+  const handlePress = onQuickCheckIn ?? onFullCheckIn;
 
   return (
-    <Card padding={18}>
-      <View style={styles.header}>
-        <View style={[styles.icon, { backgroundColor: theme.colors.accentSoft }]}>
-          <Ionicons name="heart-circle-outline" size={18} color={theme.colors.accentDeep} />
+    <Pressable
+      onPress={handlePress}
+      accessibilityRole="button"
+      accessibilityLabel="Open quick mood check-in"
+      style={({ pressed }) => [
+        pressed && { opacity: 0.85, transform: [{ scale: 0.997 }] },
+      ]}
+    >
+      <Card padding={20}>
+        <View style={styles.row}>
+          <View
+            style={[
+              styles.emojiWrap,
+              { backgroundColor: moodFace ? theme.colors.accentSoft : theme.colors.backgroundDim },
+            ]}
+          >
+            {moodFace ? (
+              <Text style={styles.emoji}>{moodFace.emoji}</Text>
+            ) : (
+              <Ionicons name="happy-outline" size={24} color={theme.colors.textSecondary} />
+            )}
+          </View>
+
+          <View style={styles.textCol}>
+            <Text variant="bodyStrong">How are you?</Text>
+            <Text variant="caption" color="textMuted" numberOfLines={2}>
+              {totalCheckIns === 0
+                ? 'A quick check-in — mood, energy, stress, a few words.'
+                : totalCheckIns === 1
+                  ? "You've checked in once today. Tap for another."
+                  : `${totalCheckIns} check-ins today — tap for another.`}
+            </Text>
+          </View>
+
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
         </View>
-        <Text variant="bodyStrong" style={{ flex: 1 }}>
-          How are you?
-        </Text>
-        {loggedTime && (
-          <Text variant="caption" color="textFaint">
-            Logged at {loggedTime}
+
+        <Pressable
+          onPress={onFullCheckIn}
+          hitSlop={8}
+          style={styles.deepLink}
+        >
+          <Text variant="caption" color="accentDeep" style={{ fontWeight: '600' }}>
+            Full wellness form →
           </Text>
-        )}
-      </View>
-
-      <View style={styles.moods}>
-        {MOOD_SCALE.map((m) => {
-          const active = moodFace === m.value;
-          return (
-            <Pressable
-              key={m.value}
-              onPress={() => pickMood(m.value)}
-              style={[
-                styles.mood,
-                {
-                  backgroundColor: active ? theme.colors.accentSoft : 'transparent',
-                  borderColor: active ? theme.colors.accent : theme.colors.border,
-                },
-              ]}
-            >
-              <Text style={styles.emoji}>{m.emoji}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={styles.energyRow}>
-        <Text variant="caption" color="textMuted" style={{ width: 56 }}>
-          Energy
-        </Text>
-        <View style={{ flex: 1 }}>
-          <ScaleSelector value={energyLevel} onChange={pickEnergy} min={1} max={5} />
-        </View>
-      </View>
-
-      <Pressable onPress={onFullCheckIn} style={styles.deepLink} hitSlop={6}>
-        <Text variant="caption" color="accentDeep" style={{ fontWeight: '600' }}>
-          Full check-in →
-        </Text>
-      </Pressable>
-    </Card>
+        </Pressable>
+      </Card>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
-  icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  moods: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  mood: {
-    flex: 1,
+  row: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
+    gap: 14,
   },
-  emoji: { fontSize: 24 },
-  energyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16 },
-  deepLink: { alignSelf: 'flex-end', marginTop: 14 },
+  emojiWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emoji: { fontSize: 28 },
+  textCol: { flex: 1, gap: 3 },
+  deepLink: { alignSelf: 'flex-end', marginTop: 12 },
 });
