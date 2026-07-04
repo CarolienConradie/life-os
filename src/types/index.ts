@@ -355,14 +355,26 @@ export interface ShoppingItem {
 // Medication
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** How often a medication is scheduled. `asNeeded` = no schedule, log ad-hoc. */
+export type MedicationFrequency = 'daily' | 'weekdays' | 'interval' | 'asNeeded';
+
 export interface Medication {
   id: ID;
   userId: ID;
   name: string;
   dosage: string;
   instructions?: string;
-  /** Scheduled times of day as HH:mm strings; empty = as-needed. */
+  /** Scheduled times of day as HH:mm strings; ignored when `asNeeded`. */
   times: string[];
+  /** Schedule mode. Falls back to 'daily' when unset (legacy). */
+  frequency?: MedicationFrequency;
+  /** When `frequency === 'weekdays'`: JS day numbers (0=Sun … 6=Sat). */
+  weekdays?: number[];
+  /** When `frequency === 'interval'`: repeat every N days. */
+  intervalDays?: number;
+  /** Anchor date for the interval calculation (defaults to `createdAt`'s date). */
+  intervalStartDate?: ISODateString;
+  /** @deprecated Kept for existing rows; new code should use `frequency === 'asNeeded'`. */
   asNeeded: boolean;
   active: boolean;
   notes?: string;

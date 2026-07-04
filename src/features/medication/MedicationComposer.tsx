@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { SheetOrModal } from '@/components/SheetOrModal';
-import { useTheme } from '@/hooks/useTheme';
 import { useMedicationStore } from '@/store/medicationStore';
-import type { Medication } from '@/types';
+import { todayISO } from '@/utils';
+import type { Medication, MedicationFrequency } from '@/types';
 
 interface MedicationComposerProps {
   visible: boolean;
@@ -18,8 +19,24 @@ interface MedicationComposerProps {
 
 const QUICK_TIMES = ['07:00', '08:00', '12:00', '18:00', '20:00', '22:00'];
 
+const WEEKDAYS: { day: number; short: string }[] = [
+  { day: 1, short: 'Mon' },
+  { day: 2, short: 'Tue' },
+  { day: 3, short: 'Wed' },
+  { day: 4, short: 'Thu' },
+  { day: 5, short: 'Fri' },
+  { day: 6, short: 'Sat' },
+  { day: 0, short: 'Sun' },
+];
+
+const FREQUENCY_SEGMENTS: { value: MedicationFrequency; label: string }[] = [
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekdays', label: 'Days' },
+  { value: 'interval', label: 'Every N' },
+  { value: 'asNeeded', label: 'As-needed' },
+];
+
 export function MedicationComposer({ visible, onClose, medication }: MedicationComposerProps) {
-  const theme = useTheme();
   const add = useMedicationStore((s) => s.add);
   const update = useMedicationStore((s) => s.update);
   const editing = !!medication;
@@ -27,7 +44,9 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
   const [name, setName] = useState('');
   const [dosage, setDosage] = useState('');
   const [instructions, setInstructions] = useState('');
-  const [asNeeded, setAsNeeded] = useState(false);
+  const [frequency, setFrequency] = useState<MedicationFrequency>('daily');
+  const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [intervalDays, setIntervalDays] = useState<number>(2);
   const [times, setTimes] = useState<string[]>([]);
   const [customTime, setCustomTime] = useState('');
 
@@ -36,13 +55,24 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
     setName(medication?.name ?? '');
     setDosage(medication?.dosage ?? '');
     setInstructions(medication?.instructions ?? '');
-    setAsNeeded(medication?.asNeeded ?? false);
+    // Derive frequency: prefer the stored value, fall back to legacy asNeeded, then daily.
+    const derived: MedicationFrequency =
+      medication?.frequency ?? (medication?.asNeeded ? 'asNeeded' : 'daily');
+    setFrequency(derived);
+    setWeekdays(medication?.weekdays ?? [1, 2, 3, 4, 5]);
+    setIntervalDays(medication?.intervalDays ?? 2);
     setTimes(medication?.times ?? []);
     setCustomTime('');
   }, [visible, medication]);
 
   function toggleTime(t: string) {
     setTimes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].sort()));
+  }
+
+  function toggleWeekday(day: number) {
+    setWeekdays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()
+    );
   }
 
   function addCustomTime() {
@@ -52,15 +82,28 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
     setCustomTime('');
   }
 
+  const asNeeded = frequency === 'asNeeded';
+  const hasEnoughTimes = asNeeded || times.length > 0;
+  const hasEnoughDays = frequency !== 'weekdays' || weekdays.length > 0;
+  const hasValidInterval = frequency !== 'interval' || (intervalDays >= 1 && intervalDays <= 30);
+
+  const canSave =
+    !!name.trim() && !!dosage.trim() && hasEnoughTimes && hasEnoughDays && hasValidInterval;
+
   function save() {
-    if (!name.trim() || !dosage.trim()) return;
-    if (!asNeeded && times.length === 0) return;
+    if (!canSave) return;
     const payload = {
       name: name.trim(),
       dosage: dosage.trim(),
       instructions: instructions.trim() || undefined,
       times: asNeeded ? [] : times,
-      asNeeded,
+      frequency,
+      weekdays: frequency === 'weekdays' ? weekdays : undefined,
+      intervalDays: frequency === 'interval' ? intervalDays : undefined,
+      intervalStartDate:
+        frequency === 'interval'
+          ? medication?.intervalStartDate ?? todayISO()
+          : undefined,
     };
     if (editing && medication) {
       update(medication.id, payload);
@@ -69,8 +112,6 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
     }
     onClose();
   }
-
-  const canSave = !!name.trim() && !!dosage.trim() && (asNeeded || times.length > 0);
 
   return (
     <SheetOrModal
@@ -85,83 +126,129 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
         />
       }
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" style={{ maxHeight: 500 }}>
-            <Input
-              label="Name"
-              value={name}
-              onChangeText={setName}
-              placeholder="e.g. Vitamin D"
-              autoFocus
-            />
-            <Input
-              label="Dosage"
-              value={dosage}
-              onChangeText={setDosage}
-              placeholder="e.g. 1000 IU · 500 mg"
-            />
-            <Input
-              label="Instructions"
-              value={instructions}
-              onChangeText={setInstructions}
-              placeholder="With food · Optional"
-            />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        style={{ maxHeight: 560 }}
+      >
+        <Input
+          label="Name"
+          value={name}
+          onChangeText={setName}
+          placeholder="e.g. Vitamin D"
+          autoFocus
+        />
+        <Input
+          label="Dosage"
+          value={dosage}
+          onChangeText={setDosage}
+          placeholder="e.g. 1000 IU · 500 mg"
+        />
+        <Input
+          label="Instructions"
+          value={instructions}
+          onChangeText={setInstructions}
+          placeholder="With food · Optional"
+        />
 
-            <View style={styles.switchRow}>
+        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+          Schedule
+        </Text>
+        <SegmentedControl<MedicationFrequency>
+          value={frequency}
+          onChange={setFrequency}
+          segments={FREQUENCY_SEGMENTS}
+        />
+        <Text variant="caption" color="textFaint" style={styles.hint}>
+          {frequency === 'daily' && 'Take every day at the times below.'}
+          {frequency === 'weekdays' && 'Take on the selected days of the week.'}
+          {frequency === 'interval' && `Take every ${intervalDays} day${intervalDays === 1 ? '' : 's'}, starting today.`}
+          {frequency === 'asNeeded' && 'No fixed schedule — log doses when you take them.'}
+        </Text>
+
+        {frequency === 'weekdays' && (
+          <>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Days of the week
+            </Text>
+            <View style={styles.chipRow}>
+              {WEEKDAYS.map(({ day, short }) => (
+                <Chip
+                  key={day}
+                  label={short}
+                  selected={weekdays.includes(day)}
+                  onPress={() => toggleWeekday(day)}
+                />
+              ))}
+            </View>
+          </>
+        )}
+
+        {frequency === 'interval' && (
+          <>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Repeat every
+            </Text>
+            <View style={styles.intervalRow}>
               <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">As-needed only</Text>
-                <Text variant="caption" color="textMuted">
-                  No fixed schedule — log when taken
-                </Text>
+                <Input
+                  value={String(intervalDays)}
+                  onChangeText={(v) => {
+                    const n = parseInt(v, 10);
+                    if (!Number.isNaN(n)) setIntervalDays(Math.max(1, Math.min(30, n)));
+                    else if (v === '') setIntervalDays(1);
+                  }}
+                  keyboardType="number-pad"
+                />
               </View>
-              <Switch
-                value={asNeeded}
-                onValueChange={setAsNeeded}
-                trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-                thumbColor={theme.colors.surface}
+              <Text variant="body" color="textMuted">
+                {intervalDays === 1 ? 'day' : 'days'}
+              </Text>
+            </View>
+          </>
+        )}
+
+        {!asNeeded && (
+          <>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Times of day
+            </Text>
+            <View style={styles.chipRow}>
+              {QUICK_TIMES.map((t) => (
+                <Chip
+                  key={t}
+                  label={t}
+                  selected={times.includes(t)}
+                  onPress={() => toggleTime(t)}
+                />
+              ))}
+            </View>
+            {times.filter((t) => !QUICK_TIMES.includes(t)).length > 0 && (
+              <View style={styles.chipRow}>
+                {times
+                  .filter((t) => !QUICK_TIMES.includes(t))
+                  .map((t) => (
+                    <Chip key={t} label={t} selected onPress={() => toggleTime(t)} />
+                  ))}
+              </View>
+            )}
+            <View style={styles.customTimeRow}>
+              <View style={{ flex: 1 }}>
+                <Input
+                  value={customTime}
+                  onChangeText={setCustomTime}
+                  placeholder="Add time (HH:mm)"
+                  keyboardType="numbers-and-punctuation"
+                />
+              </View>
+              <Button
+                label="Add"
+                onPress={addCustomTime}
+                disabled={!/^\d{1,2}:\d{2}$/.test(customTime.trim())}
+                variant="ghost"
               />
             </View>
-
-            {!asNeeded && (
-              <>
-                <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-                  Times of day
-                </Text>
-                <View style={styles.chipRow}>
-                  {QUICK_TIMES.map((t) => (
-                    <Chip
-                      key={t}
-                      label={t}
-                      selected={times.includes(t)}
-                      onPress={() => toggleTime(t)}
-                    />
-                  ))}
-                </View>
-                {times.filter((t) => !QUICK_TIMES.includes(t)).length > 0 && (
-                  <View style={styles.chipRow}>
-                    {times
-                      .filter((t) => !QUICK_TIMES.includes(t))
-                      .map((t) => (
-                        <Chip key={t} label={t} selected onPress={() => toggleTime(t)} />
-                      ))}
-                  </View>
-                )}
-                <View style={styles.customTimeRow}>
-                  <View style={{ flex: 1 }}>
-                    <Input
-                      value={customTime}
-                      onChangeText={setCustomTime}
-                      placeholder="Add time (HH:mm)"
-                      keyboardType="numbers-and-punctuation"
-                    />
-                  </View>
-                  <Button
-                    label="Add"
-                    onPress={addCustomTime}
-                    disabled={!/^\d{1,2}:\d{2}$/.test(customTime.trim())}
-                    variant="ghost"
-                  />
-                </View>
-              </>
+          </>
         )}
       </ScrollView>
     </SheetOrModal>
@@ -171,12 +258,8 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 16, gap: 12 },
   sectionLabel: { marginTop: 12, marginBottom: 6 },
+  hint: { marginTop: -4 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   customTimeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 8,
-  },
+  intervalRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

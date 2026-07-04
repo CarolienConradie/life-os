@@ -36,8 +36,22 @@ export function MedicationScreen() {
 
   const takenCount = todayLogs.filter((l) => l.status === 'taken').length;
 
-  const scheduled = useMemo(() => meds.filter((m) => !m.asNeeded), [meds]);
-  const asNeeded = useMemo(() => meds.filter((m) => m.asNeeded), [meds]);
+  const scheduled = useMemo(
+    () =>
+      meds.filter((m) => {
+        const freq = m.frequency ?? (m.asNeeded ? 'asNeeded' : 'daily');
+        return freq !== 'asNeeded';
+      }),
+    [meds]
+  );
+  const asNeeded = useMemo(
+    () =>
+      meds.filter((m) => {
+        const freq = m.frequency ?? (m.asNeeded ? 'asNeeded' : 'daily');
+        return freq === 'asNeeded';
+      }),
+    [meds]
+  );
 
   function openAdd() {
     setEditMed(null);
@@ -214,6 +228,38 @@ export function MedicationScreen() {
   );
 }
 
+const WEEKDAY_SHORT: Record<number, string> = {
+  0: 'Sun',
+  1: 'Mon',
+  2: 'Tue',
+  3: 'Wed',
+  4: 'Thu',
+  5: 'Fri',
+  6: 'Sat',
+};
+
+/** Human-readable one-line summary of a medication's schedule. */
+function scheduleSummary(med: Medication): string {
+  const freq = med.frequency ?? (med.asNeeded ? 'asNeeded' : 'daily');
+  if (freq === 'asNeeded') return 'As-needed';
+  if (freq === 'daily') return 'Daily';
+  if (freq === 'weekdays') {
+    if (!med.weekdays || med.weekdays.length === 0) return 'No days set';
+    // Show in Mon → Sun order for readability.
+    const order = [1, 2, 3, 4, 5, 6, 0];
+    return order
+      .filter((d) => med.weekdays!.includes(d))
+      .map((d) => WEEKDAY_SHORT[d])
+      .join(' · ');
+  }
+  if (freq === 'interval') {
+    const n = med.intervalDays ?? 0;
+    if (n <= 0) return 'Every ? days';
+    return n === 1 ? 'Every day' : n === 2 ? 'Every other day' : `Every ${n} days`;
+  }
+  return '';
+}
+
 function MedicationCard({
   med,
   onPress,
@@ -238,6 +284,7 @@ function MedicationCard({
           <Text variant="bodyStrong">{med.name}</Text>
           <Text variant="caption" color="textMuted">
             {med.dosage}
+            {scheduleSummary(med) ? ` · ${scheduleSummary(med)}` : ''}
             {med.times.length > 0 ? ` · ${med.times.join(', ')}` : ''}
             {med.instructions ? ` · ${med.instructions}` : ''}
           </Text>

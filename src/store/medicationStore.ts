@@ -2,15 +2,23 @@ import { create } from 'zustand';
 
 import { cache, StorageKeys } from '@/services/storage';
 import { useAuthStore } from './authStore';
-import type { Medication, MedicationLog, MedicationLogStatus } from '@/types';
-import { createId, todayISO } from '@/utils';
+import type {
+  Medication,
+  MedicationFrequency,
+  MedicationLog,
+  MedicationLogStatus,
+} from '@/types';
+import { createId, daysBetween, todayISO } from '@/utils';
 
 export interface MedicationInput {
   name: string;
   dosage: string;
   instructions?: string;
   times: string[];
-  asNeeded: boolean;
+  frequency: MedicationFrequency;
+  weekdays?: number[];
+  intervalDays?: number;
+  intervalStartDate?: string;
   notes?: string;
 }
 
@@ -61,14 +69,22 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
 
   add(input) {
     const now = new Date().toISOString();
+    const asNeeded = input.frequency === 'asNeeded';
     const med: Medication = {
       id: createId('med'),
       userId: userId() ?? 'local',
       name: input.name.trim(),
       dosage: input.dosage.trim(),
       instructions: input.instructions?.trim() || undefined,
-      times: input.asNeeded ? [] : input.times,
-      asNeeded: input.asNeeded,
+      times: asNeeded ? [] : input.times,
+      frequency: input.frequency,
+      weekdays: input.frequency === 'weekdays' ? input.weekdays : undefined,
+      intervalDays: input.frequency === 'interval' ? input.intervalDays : undefined,
+      intervalStartDate:
+        input.frequency === 'interval'
+          ? input.intervalStartDate ?? todayISO()
+          : undefined,
+      asNeeded,
       active: true,
       notes: input.notes?.trim() || undefined,
       createdAt: now,
@@ -155,6 +171,28 @@ let pendingCache: {
   result: { medication: Medication; time: string }[];
 } | null = null;
 
+/** Whether a medication is scheduled to be taken on the given date. */
+export function isScheduledOn(med: Medication, dateISO: string): boolean {
+  // Effective frequency: legacy rows may have `asNeeded: true` without a
+  // `frequency` set, or no frequency at all (treat as daily).
+  const freq: MedicationFrequency = med.frequency ?? (med.asNeeded ? 'asNeeded' : 'daily');
+  if (freq === 'asNeeded') return false;
+  if (freq === 'daily') return true;
+  if (freq === 'weekdays') {
+    if (!med.weekdays || med.weekdays.length === 0) return false;
+    const day = new Date(`${dateISO}T00:00:00`).getDay();
+    return med.weekdays.includes(day);
+  }
+  if (freq === 'interval') {
+    const interval = med.intervalDays ?? 0;
+    if (interval <= 0) return false;
+    const anchor = med.intervalStartDate ?? med.createdAt.slice(0, 10);
+    const diff = daysBetween(anchor, dateISO);
+    return diff >= 0 && diff % interval === 0;
+  }
+  return false;
+}
+
 /** Compute which scheduled doses for today have NOT yet been logged. */
 export function selectTodayPendingDoses(s: MedicationState): {
   medication: Medication;
@@ -172,7 +210,8 @@ export function selectTodayPendingDoses(s: MedicationState): {
   const todayLogs = s.logs.filter((l) => l.date === today);
   const pending: { medication: Medication; time: string }[] = [];
   for (const med of s.medications) {
-    if (!med.active || med.asNeeded) continue;
+    if (!med.active) continue;
+    if (!isScheduledOn(med, today)) continue;
     for (const time of med.times) {
       const logged = todayLogs.some(
         (l) => l.medicationId === med.id && l.scheduledTime === time

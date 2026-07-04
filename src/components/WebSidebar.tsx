@@ -60,13 +60,16 @@ export function WebSidebar() {
   );
 
   const currentRoute = useNavigationState((state) => {
-    if (!state) return '';
+    if (!state) return 'Dashboard';
     const idx = state.index ?? 0;
     const route = state.routes[idx];
-    if (!route) return '';
-    if (route.name === 'Tabs' && route.state) {
-      const tabIdx = route.state.index ?? 0;
-      return route.state.routes[tabIdx]?.name ?? '';
+    if (!route) return 'Dashboard';
+    if (route.name === 'Tabs') {
+      // route.state is undefined until the tab navigator initialises; treat
+      // that as "on the first tab" so Today lights up on cold start.
+      const tabState: any = (route as any).state;
+      const tabIdx = tabState?.index ?? 0;
+      return tabState?.routes?.[tabIdx]?.name ?? 'Dashboard';
     }
     return route.name;
   });
