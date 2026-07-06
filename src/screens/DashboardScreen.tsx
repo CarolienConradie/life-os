@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -68,6 +68,7 @@ export function DashboardScreen() {
   const overview = useDailyOverview();
   const dueToday = useTasksStore(selectDueToday);
   const toggleTask = useTasksStore((s) => s.toggle);
+  const removeTask = useTasksStore((s) => s.remove);
   const tasksLoaded = useTasksStore((s) => s.loaded);
   const habits = useHabitsStore((s) => s.habits);
   const toggleHabit = useHabitsStore((s) => s.toggleToday);
@@ -87,6 +88,21 @@ export function DashboardScreen() {
     [sectionPrefs]
   );
   const isEnabled = (id: DashboardSectionId) => orderedSections.some((s) => s.id === id);
+
+  function confirmDeleteTask(task: TaskType) {
+    const doDelete = () => {
+      void removeTask(task.id);
+    };
+    if (Platform.OS === 'web') {
+      // eslint-disable-next-line no-alert -- Alert.alert is a no-op on web
+      if (window.confirm(`Delete "${task.title}"? This can't be undone.`)) doDelete();
+      return;
+    }
+    Alert.alert('Delete task', `Delete "${task.title}"? This can't be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: doDelete },
+    ]);
+  }
 
   function goToSetup(target: SetupTarget) {
     switch (target) {
@@ -390,6 +406,7 @@ export function DashboardScreen() {
                   onToggle={() => { toggleTask(task.id); fireFeedback('taskComplete'); }}
                   onPress={() => { setEditingTask(task); setComposerOpen(true); }}
                   onEdit={() => { setEditingTask(task); setComposerOpen(true); }}
+                  onDelete={() => confirmDeleteTask(task)}
                 />
               </View>
             ))

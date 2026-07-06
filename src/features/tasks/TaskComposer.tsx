@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -43,6 +43,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   const theme = useTheme();
   const add = useTasksStore((s) => s.add);
   const update = useTasksStore((s) => s.update);
+  const remove = useTasksStore((s) => s.remove);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
   const addCustomCat = useSettingsStore((s) => s.addTaskCategory);
   const removeCustomCat = useSettingsStore((s) => s.removeTaskCategory);
@@ -71,6 +72,23 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
 
   function close() {
     onClose();
+  }
+
+  function confirmDelete() {
+    if (!task) return;
+    const doDelete = async () => {
+      await remove(task.id);
+      close();
+    };
+    if (Platform.OS === 'web') {
+      // eslint-disable-next-line no-alert -- native Alert.alert doesn't render on web
+      if (window.confirm(`Delete "${task.title}"? This can't be undone.`)) doDelete();
+      return;
+    }
+    Alert.alert('Delete task', `Delete "${task.title}"? This can't be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: doDelete },
+    ]);
   }
 
   async function onSubmit(values: FormValues) {
@@ -102,6 +120,23 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
       visible={visible}
       onClose={close}
       title={editing ? 'Edit task' : 'New task'}
+      headerRight={
+        editing ? (
+          <Pressable
+            onPress={confirmDelete}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Delete task"
+            style={({ pressed }) => [
+              styles.deleteBtn,
+              { backgroundColor: theme.colors.dangerSoft },
+              pressed && { opacity: 0.75 },
+            ]}
+          >
+            <Ionicons name="trash-outline" size={16} color={theme.colors.danger} />
+          </Pressable>
+        ) : undefined
+      }
       footer={
         <Button
           label={editing ? 'Save changes' : 'Add task'}
@@ -251,6 +286,13 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const styles = StyleSheet.create({
   form: { gap: 16, paddingHorizontal: 20, paddingBottom: 16 },
+  deleteBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   fieldLabel: { marginBottom: 8, marginLeft: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   datePickerWrap: { marginTop: 8 },
