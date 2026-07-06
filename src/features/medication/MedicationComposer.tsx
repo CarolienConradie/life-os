@@ -87,14 +87,13 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
   const hasEnoughDays = frequency !== 'weekdays' || weekdays.length > 0;
   const hasValidInterval = frequency !== 'interval' || (intervalDays >= 1 && intervalDays <= 30);
 
-  const canSave =
-    !!name.trim() && !!dosage.trim() && hasEnoughTimes && hasEnoughDays && hasValidInterval;
+  const canSave = !!name.trim() && hasEnoughDays && hasValidInterval;
 
   function save() {
     if (!canSave) return;
     const payload = {
       name: name.trim(),
-      dosage: dosage.trim(),
+      dosage: dosage.trim() || undefined,
       instructions: instructions.trim() || undefined,
       times: asNeeded ? [] : times,
       frequency,

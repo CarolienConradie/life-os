@@ -43,7 +43,7 @@ import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
 import { useMedicationStore, selectTodayPendingDoses } from '@/store/medicationStore';
 import { useSettingsStore, type DashboardSectionId } from '@/store/settingsStore';
-import { greeting, formatLongDate, getTimeOfDay, todayISO, isPeriodComplete } from '@/utils';
+import { greeting, formatLongDate, getTimeOfDay, todayISO, isPeriodComplete, isHabitDueOn } from '@/utils';
 import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -177,8 +177,8 @@ export function DashboardScreen() {
     }
 
     const overdue = dueToday.filter((t) => !t.completed).sort((a, b) => {
-      const prio = { high: 0, medium: 1, low: 2 };
-      return (prio[a.priority] ?? 2) - (prio[b.priority] ?? 2);
+      const prio: Record<string, number> = { high: 0, medium: 1, low: 2, none: 3 };
+      return (prio[a.priority] ?? 3) - (prio[b.priority] ?? 3);
     });
     for (const task of overdue.slice(0, 2)) {
       items.push({
@@ -188,12 +188,12 @@ export function DashboardScreen() {
         subtitle: task.priority === 'high' ? 'High priority' : undefined,
         icon: 'checkmark-circle-outline',
         color: task.priority === 'high' ? theme.colors.danger : theme.colors.info,
-        onPress: () => navigation.navigate('Tabs', { screen: 'Tasks' }),
+        onPress: () => { setEditingTask(task); setComposerOpen(true); },
         onComplete: () => { toggleTask(task.id); fireFeedback('taskComplete'); },
       });
     }
 
-    const activeHabits = habits.filter((h) => !h.archived);
+    const activeHabits = habits.filter((h) => !h.archived && isHabitDueOn(h, today));
     const incompleteHabits = activeHabits
       .filter((h) => !isPeriodComplete(h, today))
       .sort((a, b) => b.completedDates.length - a.completedDates.length);
@@ -222,7 +222,7 @@ export function DashboardScreen() {
       });
     }
 
-    return items.slice(0, 3);
+    return items.slice(0, 5);
   }, [morningDone, reflectionDone, phase, dueToday, habits, theme, navigation, toggleTask, toggleHabit, fireFeedback, enabledModules, pendingDoses, logMedication]);
 
   // Render registry — each enabled section is rendered in order

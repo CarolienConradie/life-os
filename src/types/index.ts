@@ -72,7 +72,7 @@ export interface CoreValue {
 // Tasks
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type TaskPriority = 'low' | 'medium' | 'high';
+export type TaskPriority = 'none' | 'low' | 'medium' | 'high';
 
 export type TaskCategory = 'work' | 'health' | 'personal' | 'learning' | 'social' | 'finance' | 'home' | 'errands' | (string & {});
 
@@ -97,7 +97,7 @@ export interface Task {
 // Habits
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type HabitCadence = 'daily' | 'weekly';
+export type HabitCadence = 'daily' | 'weekly' | 'specificDays' | 'interval' | 'monthly';
 
 export type HabitCategory = 'health' | 'focus' | 'learning' | 'movement' | 'wellness' | 'creativity' | 'social' | (string & {});
 
@@ -135,6 +135,14 @@ export interface Habit {
    * A date appears at most once in `skips`; the last-write wins.
    */
   skips?: HabitSkip[];
+  /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
+  scheduleDays?: number[];
+  /** When `cadence === 'interval'`: repeat every N days. */
+  intervalDays?: number;
+  /** Anchor date for interval calculation. */
+  intervalStartDate?: ISODateString;
+  /** When `cadence === 'monthly'`: day-of-month (1-31). */
+  monthDay?: number;
   // Reminders
   reminderEnabled: boolean;
   reminderTime?: string; // 'HH:mm', 24h
@@ -359,9 +367,19 @@ export type ShoppingCategory =
   | 'personal'
   | 'other';
 
+export interface ShoppingList {
+  id: ID;
+  userId: ID;
+  name: string;
+  archived: boolean;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
 export interface ShoppingItem {
   id: ID;
   userId: ID;
+  listId: ID;
   name: string;
   quantity?: string;
   category: ShoppingCategory;

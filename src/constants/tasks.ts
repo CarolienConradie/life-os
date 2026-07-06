@@ -37,13 +37,14 @@ export interface PriorityMeta {
   label: string;
   /** Sort weight — lower sorts first (higher urgency). */
   weight: number;
-  tone: 'danger' | 'warning' | 'accent';
+  tone: 'danger' | 'warning' | 'accent' | 'textFaint';
 }
 
 export const TASK_PRIORITIES: PriorityMeta[] = [
-  { id: 'high', label: 'High', weight: 0, tone: 'danger' },
-  { id: 'medium', label: 'Medium', weight: 1, tone: 'warning' },
+  { id: 'none', label: 'None', weight: 3, tone: 'textFaint' },
   { id: 'low', label: 'Low', weight: 2, tone: 'accent' },
+  { id: 'medium', label: 'Medium', weight: 1, tone: 'warning' },
+  { id: 'high', label: 'High', weight: 0, tone: 'danger' },
 ];
 
 export const PRIORITY_BY_ID: Record<TaskPriority, PriorityMeta> = TASK_PRIORITIES.reduce(

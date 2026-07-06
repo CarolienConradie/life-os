@@ -51,7 +51,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
 
   const [category, setCategory] = useState<TaskCategory | string>('personal');
   const [showAddCat, setShowAddCat] = useState(false);
-  const [priority, setPriority] = useState<TaskPriority>('medium');
+  const [priority, setPriority] = useState<TaskPriority>('none');
   const [recurrence, setRecurrence] = useState<TaskRecurrence>('none');
   const [due, setDue] = useState<string | undefined>(undefined);
 
@@ -64,9 +64,9 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   useEffect(() => {
     if (!visible) return;
     setCategory(task?.category ?? 'personal');
-    setPriority(task?.priority ?? 'medium');
+    setPriority(task?.priority ?? 'none');
     setRecurrence(task?.recurrence ?? 'none');
-    setDue(task ? task.dueDate : defaultDueToday ? todayISO() : undefined);
+    setDue(task ? task.dueDate : todayISO());
     reset({ title: task?.title ?? '', description: task?.description ?? '' });
   }, [visible, task, defaultDueToday, reset]);
 

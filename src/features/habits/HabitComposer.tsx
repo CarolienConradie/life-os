@@ -44,6 +44,9 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   const [showAddCat, setShowAddCat] = useState(false);
   const [cadence, setCadence] = useState<HabitCadence>('daily');
   const [target, setTarget] = useState(1);
+  const [scheduleDays, setScheduleDays] = useState<number[]>([1, 3, 5]); // Mon/Wed/Fri
+  const [intervalDays, setIntervalDays] = useState(2);
+  const [monthDay, setMonthDay] = useState(1);
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderTime, setReminderTime] = useState<string>('08:00');
   const [reminderWeekday, setReminderWeekday] = useState<number>(1);
@@ -60,6 +63,9 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setCategory(habit?.category ?? 'health');
     setCadence(habit?.cadence ?? 'daily');
     setTarget(habit?.targetPerPeriod ?? 1);
+    setScheduleDays(habit?.scheduleDays ?? [1, 3, 5]);
+    setIntervalDays(habit?.intervalDays ?? 2);
+    setMonthDay(habit?.monthDay ?? 1);
     setReminderEnabled(habit?.reminderEnabled ?? false);
     setReminderTime(habit?.reminderTime ?? '08:00');
     setReminderWeekday(habit?.reminderWeekday ?? 1);
@@ -75,6 +81,9 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       category,
       cadence,
       targetPerPeriod: target,
+      scheduleDays: cadence === 'specificDays' ? scheduleDays : undefined,
+      intervalDays: cadence === 'interval' ? intervalDays : undefined,
+      monthDay: cadence === 'monthly' ? monthDay : undefined,
       reminderEnabled,
       reminderTime: reminderEnabled ? reminderTime : undefined,
       reminderWeekday: reminderEnabled && cadence === 'weekly' ? reminderWeekday : undefined,
@@ -207,11 +216,65 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
               <Field label="Frequency">
                 <View style={styles.chips}>
                   <Chip label="Daily" selected={cadence === 'daily'} onPress={() => setCadence('daily')} />
+                  <Chip label="Specific days" selected={cadence === 'specificDays'} onPress={() => setCadence('specificDays')} />
+                  <Chip label={`Every ${intervalDays}d`} selected={cadence === 'interval'} onPress={() => setCadence('interval')} />
                   <Chip label="Weekly" selected={cadence === 'weekly'} onPress={() => setCadence('weekly')} />
+                  <Chip label="Monthly" selected={cadence === 'monthly'} onPress={() => setCadence('monthly')} />
                 </View>
               </Field>
 
-              <Field label={`Target · ${target}× per ${cadence === 'daily' ? 'day' : 'week'}`}>
+              {cadence === 'specificDays' && (
+                <Field label="Which days?">
+                  <View style={styles.chips}>
+                    {WEEKDAYS.map((d) => (
+                      <Chip
+                        key={d.value}
+                        label={d.label}
+                        selected={scheduleDays.includes(d.value)}
+                        onPress={() =>
+                          setScheduleDays((prev) =>
+                            prev.includes(d.value)
+                              ? prev.filter((v) => v !== d.value)
+                              : [...prev, d.value].sort()
+                          )
+                        }
+                      />
+                    ))}
+                  </View>
+                </Field>
+              )}
+
+              {cadence === 'interval' && (
+                <Field label="Repeat every">
+                  <View style={styles.chips}>
+                    {[2, 3, 4, 5, 7, 10, 14].map((n) => (
+                      <Chip
+                        key={n}
+                        label={`${n} days`}
+                        selected={intervalDays === n}
+                        onPress={() => setIntervalDays(n)}
+                      />
+                    ))}
+                  </View>
+                </Field>
+              )}
+
+              {cadence === 'monthly' && (
+                <Field label="Day of month">
+                  <View style={styles.chips}>
+                    {[1, 5, 10, 15, 20, 25].map((n) => (
+                      <Chip
+                        key={n}
+                        label={`${n}${n === 1 ? 'st' : n === 5 ? 'th' : 'th'}`}
+                        selected={monthDay === n}
+                        onPress={() => setMonthDay(n)}
+                      />
+                    ))}
+                  </View>
+                </Field>
+              )}
+
+              <Field label={`Target · ${target}× per ${cadence === 'weekly' ? 'week' : cadence === 'monthly' ? 'month' : 'day'}`}>
                 <View style={styles.chips}>
                   {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                     <Chip key={n} label={`${n}`} selected={target === n} onPress={() => setTarget(n)} />

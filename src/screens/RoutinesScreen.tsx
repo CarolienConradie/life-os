@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,6 +43,13 @@ export function RoutinesScreen() {
   );
 
   function confirmDelete(routine: Routine) {
+    if (Platform.OS === 'web') {
+      // eslint-disable-next-line no-alert
+      if (window.confirm(`Remove "${routine.name}"? This cannot be undone.`)) {
+        remove(routine.id);
+      }
+      return;
+    }
     Alert.alert(
       'Delete routine',
       `Remove "${routine.name}"? This cannot be undone.`,
@@ -93,6 +100,7 @@ export function RoutinesScreen() {
         <View style={styles.groups}>
           {allTypes.map((meta) => {
             const items = byType.get(meta.id) ?? [];
+            if (items.length === 0) return null;
             const isNow = meta.id === nowType;
             return (
               <View key={meta.id} style={styles.group}>
@@ -117,34 +125,21 @@ export function RoutinesScreen() {
                   </Text>
                 </View>
 
-                {items.length === 0 ? (
-                  <Pressable onPress={() => navigation.navigate('RoutineBuilder')}>
-                    <Card tone="muted" padding={14}>
-                      <View style={styles.emptyRow}>
-                        <Ionicons name="add-circle-outline" size={18} color={theme.colors.textMuted} />
-                        <Text variant="body" color="textMuted">
-                          Add a {meta.label.toLowerCase()} routine
-                        </Text>
-                      </View>
-                    </Card>
-                  </Pressable>
-                ) : (
-                  <View style={styles.groupItems}>
-                    {items.map((routine) => (
-                      <RoutineCard
-                        key={routine.id}
-                        routine={routine}
-                        onToggleStep={(stepId) => {
-                          animateLayout();
-                          toggleStep(routine.id, stepId);
-                        }}
-                        onOpen={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
-                        onEdit={() => navigation.navigate('RoutineBuilder', { routineId: routine.id })}
-                        onDelete={() => confirmDelete(routine)}
-                      />
-                    ))}
-                  </View>
-                )}
+                <View style={styles.groupItems}>
+                  {items.map((routine) => (
+                    <RoutineCard
+                      key={routine.id}
+                      routine={routine}
+                      onToggleStep={(stepId) => {
+                        animateLayout();
+                        toggleStep(routine.id, stepId);
+                      }}
+                      onOpen={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
+                      onEdit={() => navigation.navigate('RoutineBuilder', { routineId: routine.id })}
+                      onDelete={() => confirmDelete(routine)}
+                    />
+                  ))}
+                </View>
               </View>
             );
           })}

@@ -12,7 +12,7 @@ import { createId, daysBetween, todayISO } from '@/utils';
 
 export interface MedicationInput {
   name: string;
-  dosage: string;
+  dosage?: string;
   instructions?: string;
   times: string[];
   frequency: MedicationFrequency;
@@ -74,7 +74,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
       id: createId('med'),
       userId: userId() ?? 'local',
       name: input.name.trim(),
-      dosage: input.dosage.trim(),
+      dosage: input.dosage?.trim() ?? '',
       instructions: input.instructions?.trim() || undefined,
       times: asNeeded ? [] : input.times,
       frequency: input.frequency,

@@ -23,6 +23,10 @@ export interface NewHabitInput {
   category: HabitCategory;
   cadence: HabitCadence;
   targetPerPeriod: number;
+  scheduleDays?: number[];
+  intervalDays?: number;
+  intervalStartDate?: string;
+  monthDay?: number;
   reminderEnabled?: boolean;
   reminderTime?: string;
   reminderWeekday?: number;
@@ -104,6 +108,10 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       category: input.category,
       cadence: input.cadence,
       targetPerPeriod: input.targetPerPeriod,
+      scheduleDays: input.cadence === 'specificDays' ? input.scheduleDays : undefined,
+      intervalDays: input.cadence === 'interval' ? input.intervalDays : undefined,
+      intervalStartDate: input.cadence === 'interval' ? (input.intervalStartDate ?? todayISO()) : undefined,
+      monthDay: input.cadence === 'monthly' ? input.monthDay : undefined,
       completedDates: [],
       reminderEnabled: input.reminderEnabled ?? false,
       reminderTime: input.reminderTime,

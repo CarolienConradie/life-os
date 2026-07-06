@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
@@ -10,7 +10,7 @@ import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
-import { isPeriodComplete, todayISO } from '@/utils';
+import { isPeriodComplete, isHabitDueOn, todayISO } from '@/utils';
 import { haptic } from '@/utils/haptics';
 
 /**
@@ -19,7 +19,8 @@ import { haptic } from '@/utils/haptics';
  */
 export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) => void }) {
   const theme = useTheme();
-  const habits = useHabitsStore(selectActiveHabits);
+  const allHabits = useHabitsStore(selectActiveHabits);
+  const habits = allHabits.filter((h) => isHabitDueOn(h, todayISO()));
   const toggleToday = useHabitsStore((s) => s.toggleToday);
   const { fire: fireFeedback } = useCompletionFeedback();
   const streakOf = useGraceStreak();
@@ -58,8 +59,8 @@ export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) =>
         </View>
       </View>
 
-      <View style={styles.pills}>
-        {habits.slice(0, 6).map((habit) => {
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+        {habits.map((habit) => {
           const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || '#7E9B8A';
           const complete = isPeriodComplete(habit, today);
           const streak = streakOf(habit);
@@ -107,7 +108,7 @@ export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) =>
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
     </Card>
   );
 }
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   summary: { flex: 1, gap: 4 },
   streakRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  pills: { gap: 8, marginTop: 16, paddingBottom: 2 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -125,6 +126,5 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
-    maxWidth: '48%',
   },
 });

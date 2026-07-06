@@ -1,5 +1,5 @@
 import { Habit, ISODateString } from '@/types';
-import { addDays, todayISO } from './date';
+import { addDays, daysBetween, todayISO } from './date';
 
 /**
  * Habit completion engine.
@@ -50,6 +50,32 @@ export function periodCompletions(habit: Habit, date: ISODateString): number {
   return habit.cadence === 'weekly'
     ? completionsInWeek(habit, weekStartISO(date))
     : completionsOn(habit, date);
+}
+
+/** Whether a habit is scheduled to appear on the given date. */
+export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
+  switch (habit.cadence) {
+    case 'daily':
+      return true;
+    case 'weekly':
+      return true;
+    case 'specificDays': {
+      const day = new Date(`${date}T00:00:00`).getDay();
+      return (habit.scheduleDays ?? []).includes(day);
+    }
+    case 'interval': {
+      const interval = habit.intervalDays ?? 1;
+      const anchor = habit.intervalStartDate ?? habit.createdAt.slice(0, 10);
+      const diff = daysBetween(anchor, date);
+      return diff >= 0 && diff % interval === 0;
+    }
+    case 'monthly': {
+      const dayOfMonth = new Date(`${date}T00:00:00`).getDate();
+      return dayOfMonth === (habit.monthDay ?? 1);
+    }
+    default:
+      return true;
+  }
 }
 
 /** Is the period containing `date` complete (target met)? */

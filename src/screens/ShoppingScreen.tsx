@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -9,21 +9,18 @@ import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { Divider } from '@/components/Divider';
+import { Chip } from '@/components/Chip';
+import { SheetOrModal } from '@/components/SheetOrModal';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
 import { useTheme } from '@/hooks/useTheme';
-import { useShoppingStore } from '@/store/shoppingStore';
+import { useShoppingStore, selectUnpurchased, selectPurchased, selectActiveLists } from '@/store/shoppingStore';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { ShoppingComposer } from '@/features/shopping/ShoppingComposer';
 import type { ShoppingCategory, ShoppingItem } from '@/types';
 
 const CATEGORY_ORDER: ShoppingCategory[] = [
-  'produce',
-  'dairy',
-  'meat',
-  'pantry',
-  'frozen',
-  'household',
-  'personal',
-  'other',
+  'produce', 'dairy', 'meat', 'pantry', 'frozen', 'household', 'personal', 'other',
 ];
 
 const CATEGORY_LABELS: Record<ShoppingCategory, string> = {
@@ -51,17 +48,27 @@ const CATEGORY_ICONS: Record<ShoppingCategory, keyof typeof Ionicons.glyphMap> =
 export function ShoppingScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
-  const items = useShoppingStore((s) => s.items);
+  const lists = useShoppingStore(selectActiveLists);
+  const activeListId = useShoppingStore((s) => s.activeListId);
+  const setActiveList = useShoppingStore((s) => s.setActiveList);
+  const createList = useShoppingStore((s) => s.createList);
+  const renameList = useShoppingStore((s) => s.renameList);
+  const deleteList = useShoppingStore((s) => s.deleteList);
+  const unpurchased = useShoppingStore(selectUnpurchased);
+  const purchased = useShoppingStore(selectPurchased);
   const togglePurchased = useShoppingStore((s) => s.togglePurchased);
-  const remove = useShoppingStore((s) => s.remove);
+  const removeItem = useShoppingStore((s) => s.remove);
   const clearPurchased = useShoppingStore((s) => s.clearPurchased);
   const { fire: fireFeedback } = useCompletionFeedback();
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [editItem, setEditItem] = useState<ShoppingItem | null>(null);
+  const [newListSheetOpen, setNewListSheetOpen] = useState(false);
+  const [newListName, setNewListName] = useState('');
+  const [renameSheetOpen, setRenameSheetOpen] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
 
   const grouped = useMemo(() => {
-    const unpurchased = items.filter((i) => !i.purchased);
     const map: Record<string, ShoppingItem[]> = {};
     for (const it of unpurchased) {
       (map[it.category] ??= []).push(it);
@@ -70,9 +77,9 @@ export function ShoppingScreen() {
       category: c,
       items: map[c]!,
     }));
-  }, [items]);
+  }, [unpurchased]);
 
-  const purchased = useMemo(() => items.filter((i) => i.purchased), [items]);
+  const activeList = lists.find((l) => l.id === activeListId);
 
   function openAdd() {
     setEditItem(null);
@@ -89,6 +96,34 @@ export function ShoppingScreen() {
     if (!item.purchased) fireFeedback('taskComplete');
   }
 
+  function handleCreateList() {
+    if (!newListName.trim()) return;
+    createList(newListName);
+    setNewListName('');
+    setNewListSheetOpen(false);
+  }
+
+  function handleRenameList() {
+    if (!renameValue.trim() || !activeListId) return;
+    renameList(activeListId, renameValue);
+    setRenameSheetOpen(false);
+  }
+
+  function confirmDeleteList() {
+    if (!activeListId || lists.length <= 1) return;
+    const name = activeList?.name ?? 'this list';
+    const doDelete = () => deleteList(activeListId);
+    if (Platform.OS === 'web') {
+      // eslint-disable-next-line no-alert
+      if (window.confirm(`Delete "${name}" and all its items?`)) doDelete();
+      return;
+    }
+    Alert.alert('Delete list', `Delete "${name}" and all its items?`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: doDelete },
+    ]);
+  }
+
   return (
     <Screen scroll>
       <View style={styles.header}>
@@ -96,9 +131,7 @@ export function ShoppingScreen() {
         <View style={styles.titles}>
           <Text variant="title">Shopping</Text>
           <Text variant="caption" color="textMuted">
-            {items.filter((i) => !i.purchased).length
-              ? `${items.filter((i) => !i.purchased).length} to buy`
-              : 'Nothing on the list'}
+            {unpurchased.length ? `${unpurchased.length} to buy` : 'Nothing on the list'}
           </Text>
         </View>
         <Pressable
@@ -110,11 +143,49 @@ export function ShoppingScreen() {
         </Pressable>
       </View>
 
-      {items.length === 0 ? (
+      {/* List selector */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.listSelector}
+      >
+        {lists.map((list) => (
+          <Chip
+            key={list.id}
+            label={list.name}
+            selected={list.id === activeListId}
+            onPress={() => setActiveList(list.id)}
+          />
+        ))}
+        <Chip
+          label="+ New list"
+          icon="add-outline"
+          onPress={() => { setNewListName(''); setNewListSheetOpen(true); }}
+        />
+      </ScrollView>
+
+      {/* List actions */}
+      {activeList && (
+        <View style={styles.listActions}>
+          <Pressable
+            onPress={() => { setRenameValue(activeList.name); setRenameSheetOpen(true); }}
+            hitSlop={8}
+          >
+            <Text variant="caption" color="textMuted">Rename</Text>
+          </Pressable>
+          {lists.length > 1 && (
+            <Pressable onPress={confirmDeleteList} hitSlop={8}>
+              <Text variant="caption" color="danger">Delete list</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+
+      {unpurchased.length === 0 && purchased.length === 0 ? (
         <EmptyState
           icon="basket-outline"
           title="Empty basket"
-          message="Start a list to keep the essentials in one place. It stays in sync across your day."
+          message="Start a list to keep the essentials in one place."
           actionLabel="Add first item"
           onAction={openAdd}
         />
@@ -153,7 +224,7 @@ export function ShoppingScreen() {
                         )}
                       </Pressable>
                       <Pressable
-                        onPress={() => remove(it.id)}
+                        onPress={() => removeItem(it.id)}
                         hitSlop={8}
                         accessibilityLabel={`Remove ${it.name}`}
                       >
@@ -172,7 +243,7 @@ export function ShoppingScreen() {
                 <Text variant="label" color="textMuted">
                   In the basket · {purchased.length}
                 </Text>
-                <Pressable onPress={clearPurchased} hitSlop={8}>
+                <Pressable onPress={() => clearPurchased()} hitSlop={8}>
                   <Text variant="caption" color="textMuted">
                     Clear
                   </Text>
@@ -218,6 +289,52 @@ export function ShoppingScreen() {
         onClose={() => setComposerOpen(false)}
         item={editItem}
       />
+
+      {/* New list sheet */}
+      <SheetOrModal
+        visible={newListSheetOpen}
+        onClose={() => setNewListSheetOpen(false)}
+        title="New list"
+        footer={
+          <Button
+            label="Create"
+            onPress={handleCreateList}
+            disabled={!newListName.trim()}
+          />
+        }
+      >
+        <View style={styles.sheetBody}>
+          <Input
+            value={newListName}
+            onChangeText={setNewListName}
+            placeholder="e.g. Woolworths, Home essentials"
+            autoFocus
+          />
+        </View>
+      </SheetOrModal>
+
+      {/* Rename list sheet */}
+      <SheetOrModal
+        visible={renameSheetOpen}
+        onClose={() => setRenameSheetOpen(false)}
+        title="Rename list"
+        footer={
+          <Button
+            label="Save"
+            onPress={handleRenameList}
+            disabled={!renameValue.trim()}
+          />
+        }
+      >
+        <View style={styles.sheetBody}>
+          <Input
+            value={renameValue}
+            onChangeText={setRenameValue}
+            placeholder="List name"
+            autoFocus
+          />
+        </View>
+      </SheetOrModal>
     </Screen>
   );
 }
@@ -227,7 +344,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingTop: 8,
-    marginBottom: 16,
+    marginBottom: 12,
     gap: 8,
   },
   titles: { flex: 1 },
@@ -237,6 +354,13 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  listSelector: { gap: 8, paddingBottom: 8, marginBottom: 4 },
+  listActions: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 16,
+    marginLeft: 4,
   },
   section: { marginBottom: 20 },
   sectionHeader: {
@@ -266,4 +390,5 @@ const styles = StyleSheet.create({
   },
   rowText: { flex: 1, gap: 2 },
   strike: { textDecorationLine: 'line-through' },
+  sheetBody: { paddingHorizontal: 20, paddingBottom: 16 },
 });

@@ -24,6 +24,7 @@ export const StorageKeys = {
   cycle: 'cycle',
   moodCheckIns: 'moodCheckIns',
   shopping: 'shopping',
+  shoppingLists: 'shoppingLists',
   medications: 'medications',
   medicationLogs: 'medicationLogs',
 } as const;

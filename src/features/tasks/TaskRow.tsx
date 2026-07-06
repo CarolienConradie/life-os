@@ -34,7 +34,7 @@ export function TaskRow({ task, onToggle, onPress, onEdit, onDelete, onReschedul
   const category = CATEGORY_BY_ID[task.category]
     ?? customCats.find((c) => c.id === task.category)
     ?? { label: task.category, color: theme.colors.textMuted };
-  const priority = PRIORITY_BY_ID[task.priority];
+  const priority = PRIORITY_BY_ID[task.priority] ?? { tone: 'textFaint' as const };
   const recurrence = RECURRENCE_BY_ID[task.recurrence];
   const overdue = !task.completed && isPast(task.dueDate);
   const dueTone = overdue ? theme.colors.danger : theme.colors.textMuted;
