@@ -7,7 +7,7 @@ import { Text } from '@/components/Text';
 import { Checkbox } from '@/components/Checkbox';
 import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/hooks/useTheme';
-import { ROUTINE_TYPE_BY_ID } from '@/constants/routines';
+import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function formatDays(days: number[]): string {
@@ -28,7 +28,7 @@ interface RoutineCardProps {
 
 export function RoutineCard({ routine, onToggleStep, onOpen, onEdit, onDelete }: RoutineCardProps) {
   const theme = useTheme();
-  const meta = ROUTINE_TYPE_BY_ID[routine.type];
+  const meta = useRoutineTypeMeta(routine.type);
   const accent = meta.color;
   const progress = routineProgress(routine);
   const completed = routine.completedStepIds.length;

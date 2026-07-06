@@ -46,8 +46,10 @@ export function MainTabs() {
         tabBarStyle: isWide
           ? { display: 'none' as const }
           : {
-              backgroundColor: theme.colors.surface,
-              borderTopColor: theme.colors.border,
+              // Match the screen background so the tab bar blends into the safe-area
+              // "chin" instead of showing a distinct darker strip below the icons.
+              backgroundColor: theme.colors.background,
+              borderTopColor: theme.colors.borderSoft,
               borderTopWidth: 0.5,
               height: mobileTabHeight,
               paddingTop: 8,

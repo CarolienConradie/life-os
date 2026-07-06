@@ -20,6 +20,7 @@ export { HabitCard } from './habits/HabitCard';
 export { HabitComposer } from './habits/HabitComposer';
 export { HabitHeatmap } from './habits/HabitHeatmap';
 export { HabitsSummary } from './habits/HabitsSummary';
+export { HabitSkipSheet } from './habits/HabitSkipSheet';
 export { RoutineCard } from './routines/RoutineCard';
 export { DraggableStepEditor } from './routines/DraggableStepEditor';
 export type { DraftStepRow } from './routines/DraggableStepEditor';

@@ -5,7 +5,7 @@ import { habitsService } from '@/services/habitsService';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from './authStore';
 import { memoSelector } from './selectorCache';
-import type { Habit, HabitCadence, HabitCategory } from '@/types';
+import type { Habit, HabitCadence, HabitCategory, HabitSkip } from '@/types';
 import {
   createId,
   todayISO,
@@ -37,6 +37,12 @@ interface HabitsState {
   toggleToday: (id: string) => Promise<void>;
   markComplete: (id: string) => Promise<void>;
   undoComplete: (id: string) => Promise<void>;
+  /** Log or update a skip for the given date. keepStreak=true is an excused
+   *  skip; keepStreak=false is an owned miss. Also clears any completion for
+   *  that date. */
+  logSkip: (id: string, date: string, keepStreak: boolean, note?: string) => Promise<void>;
+  /** Remove any skip logged for the given date. */
+  clearSkip: (id: string, date: string) => Promise<void>;
   setReminder: (
     id: string,
     reminder: { enabled: boolean; time?: string; weekday?: number }
@@ -181,6 +187,62 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
         await habitsService.remove(id);
       } catch {
         /* keep local removal */
+      }
+    }
+  },
+
+  async logSkip(id, date, keepStreak, note) {
+    const now = new Date().toISOString();
+    const next = get().habits.map((h) => {
+      if (h.id !== id) return h;
+      const cleaned = (h.skips ?? []).filter((s) => s.date !== date);
+      const skip: HabitSkip = { date, keepStreak, note, createdAt: now };
+      return {
+        ...h,
+        // Skipping a day clears any completion for that day — done and skipped
+        // are mutually exclusive by design.
+        completedDates: h.completedDates.filter((d) => d !== date),
+        skips: [...cleaned, skip],
+        updatedAt: now,
+      };
+    });
+    set({ habits: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      const patched = next.find((h) => h.id === id);
+      if (patched) {
+        try {
+          await habitsService.update(id, {
+            completedDates: patched.completedDates,
+            skips: patched.skips,
+          } as Partial<Habit>);
+        } catch {
+          /* keep local */
+        }
+      }
+    }
+  },
+
+  async clearSkip(id, date) {
+    const now = new Date().toISOString();
+    const next = get().habits.map((h) => {
+      if (h.id !== id) return h;
+      return {
+        ...h,
+        skips: (h.skips ?? []).filter((s) => s.date !== date),
+        updatedAt: now,
+      };
+    });
+    set({ habits: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      const patched = next.find((h) => h.id === id);
+      if (patched) {
+        try {
+          await habitsService.update(id, { skips: patched.skips } as Partial<Habit>);
+        } catch {
+          /* keep local */
+        }
       }
     }
   },

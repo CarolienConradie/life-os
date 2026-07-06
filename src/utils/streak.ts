@@ -74,6 +74,13 @@ export function progressForPeriod(habit: Habit, date: ISODateString = todayISO()
  * as "grace" (e.g. a day in your period) is skipped entirely — it neither counts
  * nor breaks the run — so a streak survives resting through your cycle.
  */
+/** Lookup: what kind of skip (if any) does this habit have on this date? */
+export function skipOn(habit: Habit, date: ISODateString): 'excused' | 'miss' | null {
+  const skip = habit.skips?.find((s) => s.date === date);
+  if (!skip) return null;
+  return skip.keepStreak ? 'excused' : 'miss';
+}
+
 export function currentStreak(
   habit: Habit,
   opts?: { isGraceDay?: (date: ISODateString) => boolean }
@@ -101,7 +108,13 @@ export function currentStreak(
   let consecutiveMisses = 0;
   let cursor = today;
   for (let i = 0; i < 400; i += 1) {
-    if (completionsOn(habit, cursor) >= target(habit)) {
+    const skip = skipOn(habit, cursor);
+    if (skip === 'miss') {
+      // Owned miss: streak breaks immediately.
+      break;
+    } else if (skip === 'excused') {
+      // Excused skip: day is invisible to the streak.
+    } else if (completionsOn(habit, cursor) >= target(habit)) {
       count += 1;
       consecutiveMisses = 0;
     } else if (cursor !== today && opts?.isGraceDay?.(cursor)) {

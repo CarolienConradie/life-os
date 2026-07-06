@@ -10,8 +10,11 @@ import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { useTheme } from '@/hooks/useTheme';
+import { useResponsive } from '@/hooks/useResponsive';
 import { useRoutinesStore, selectRoutineById } from '@/store/routinesStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { DraggableStepEditor, TimeBlockSheet, type DraftStepRow } from '@/features';
+import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { ROUTINE_TYPES, activeRoutineType } from '@/constants/routines';
 import { createId } from '@/utils';
 import type { Routine, RoutineType } from '@/types';
@@ -34,6 +37,7 @@ const newRow = (): DraftStepRow => ({ key: createId('step'), title: '' });
 export function RoutineBuilderScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
+  const { isWide } = useResponsive();
   const route = useRoute<BuilderRoute>();
   const routineId = route.params?.routineId;
 
@@ -41,6 +45,10 @@ export function RoutineBuilderScreen() {
   const add = useRoutinesStore((s) => s.add);
   const update = useRoutinesStore((s) => s.update);
   const saveSteps = useRoutinesStore((s) => s.saveSteps);
+  const customTypes = useSettingsStore((s) => s.customRoutineTypes);
+  const addCustomType = useSettingsStore((s) => s.addRoutineType);
+  const removeCustomType = useSettingsStore((s) => s.removeRoutineType);
+  const [showAddType, setShowAddType] = useState(false);
   const editing = !!routineId && !!routine;
 
   const [name, setName] = useState(routine?.name ?? '');
@@ -97,7 +105,31 @@ export function RoutineBuilderScreen() {
   const currentTime = steps.find((s) => s.key === timeForKey)?.timeBlock;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]} edges={['top']}>
+    <SafeAreaView
+      style={[
+        styles.safe,
+        { backgroundColor: theme.colors.background },
+        // Desktop: dim the surrounding page so the builder reads as a floating panel.
+        isWide && { backgroundColor: 'rgba(20,18,15,0.4)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+      ]}
+      edges={isWide ? [] : ['top']}
+    >
+      <View
+        style={[
+          isWide && {
+            width: '100%',
+            maxWidth: 620,
+            maxHeight: '88%',
+            borderRadius: 22,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: theme.colors.border,
+            backgroundColor: theme.colors.surface,
+            overflow: 'hidden',
+            ...(theme.shadow.lg as object),
+          },
+          isWide ? { flexShrink: 1 } : { flex: 1 },
+        ]}
+      >
       <View style={styles.header}>
         <IconButton icon="close" onPress={() => navigation.goBack()} />
         <Text variant="heading">{editing ? 'Edit routine' : 'New routine'}</Text>
@@ -136,6 +168,28 @@ export function RoutineBuilderScreen() {
                 onPress={() => setType(t.id)}
               />
             ))}
+            {customTypes.map((c) => (
+              <View key={c.id} style={styles.customChipWrap}>
+                <Chip
+                  label={c.label}
+                  icon={c.icon as keyof typeof Ionicons.glyphMap}
+                  tone={c.color}
+                  selected={type === c.id}
+                  onPress={() => setType(c.id as RoutineType)}
+                />
+                <Pressable
+                  onPress={() => {
+                    if (type === c.id) setType(activeRoutineType());
+                    removeCustomType(c.id);
+                  }}
+                  style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                  accessibilityLabel={`Remove ${c.label}`}
+                >
+                  <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                </Pressable>
+              </View>
+            ))}
+            <Chip label="Add" icon="add-outline" onPress={() => setShowAddType(true)} />
           </View>
         </View>
 
@@ -217,6 +271,15 @@ export function RoutineBuilderScreen() {
         onPick={pickTime}
         onClose={() => setTimeForKey(null)}
       />
+      <AddCategorySheet
+        visible={showAddType}
+        onClose={() => setShowAddType(false)}
+        onAdd={(cat) => {
+          addCustomType(cat);
+          setType(cat.id as RoutineType);
+        }}
+      />
+      </View>
     </SafeAreaView>
   );
 }
@@ -233,7 +296,18 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
   field: { marginBottom: 22 },
   fieldLabel: { marginBottom: 8, marginLeft: 2 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  customChipWrap: { position: 'relative' },
+  removeBtn: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   stepsHeader: {
     flexDirection: 'row',
     alignItems: 'center',

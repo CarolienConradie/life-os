@@ -12,7 +12,7 @@ import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
 import { useTheme } from '@/hooks/useTheme';
 import { useRoutinesStore, selectRoutineById, routineProgress, nextStep } from '@/store/routinesStore';
-import { ROUTINE_TYPE_BY_ID } from '@/constants/routines';
+import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { animateLayout, formatClock, haptic } from '@/utils';
 import type { AppStackParamList } from '@/navigation/types';
 
@@ -25,6 +25,7 @@ export function RoutinePlayerScreen() {
   const routine = useRoutinesStore(selectRoutineById(route.params.routineId));
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
   const resetCompletion = useRoutinesStore((s) => s.resetCompletion);
+  const meta = useRoutineTypeMeta(routine?.type);
 
   if (!routine) {
     return (
@@ -39,7 +40,6 @@ export function RoutinePlayerScreen() {
     );
   }
 
-  const meta = ROUTINE_TYPE_BY_ID[routine.type];
   const accent = meta.color;
   const progress = routineProgress(routine);
   const completedCount = routine.completedStepIds.length;

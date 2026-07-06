@@ -1,0 +1,191 @@
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Text } from '@/components/Text';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
+import { SheetOrModal } from '@/components/SheetOrModal';
+import { useTheme } from '@/hooks/useTheme';
+import { useHabitsStore } from '@/store/habitsStore';
+import { skipOn, isPeriodComplete } from '@/utils';
+import type { Habit } from '@/types';
+
+interface HabitSkipSheetProps {
+  habit: Habit | null;
+  date: string;
+  onClose: () => void;
+}
+
+/**
+ * Small action sheet that lets the user log today's habit outcome with more
+ * nuance than a single toggle:
+ *   - Complete
+ *   - Skip today (keep streak) — with an optional note
+ *   - Skip today (miss) — same
+ *   - Clear (undo any skip)
+ */
+export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
+  const theme = useTheme();
+  const toggleToday = useHabitsStore((s) => s.toggleToday);
+  const logSkip = useHabitsStore((s) => s.logSkip);
+  const clearSkip = useHabitsStore((s) => s.clearSkip);
+
+  const [note, setNote] = useState('');
+
+  useEffect(() => {
+    if (!habit) return;
+    const existing = habit.skips?.find((s) => s.date === date);
+    setNote(existing?.note ?? '');
+  }, [habit, date]);
+
+  if (!habit) return null;
+
+  const currentSkip = skipOn(habit, date);
+  const isDone = isPeriodComplete(habit, date);
+
+  async function markComplete() {
+    if (!habit || isDone) return onClose();
+    // If the day is currently skipped, clear the skip so the completion sticks.
+    if (currentSkip) await clearSkip(habit.id, date);
+    if (!isDone) await toggleToday(habit.id);
+    onClose();
+  }
+
+  async function markSkip(keepStreak: boolean) {
+    if (!habit) return;
+    await logSkip(habit.id, date, keepStreak, note.trim() || undefined);
+    onClose();
+  }
+
+  async function clearAll() {
+    if (!habit) return;
+    if (currentSkip) await clearSkip(habit.id, date);
+    if (isDone) await toggleToday(habit.id);
+    onClose();
+  }
+
+  return (
+    <SheetOrModal visible={!!habit} onClose={onClose} title={habit.name}>
+      <View style={styles.body}>
+        <Text variant="caption" color="textMuted" style={styles.hint}>
+          What happened today? Skipping logs the day so your history stays honest.
+        </Text>
+
+        <ActionRow
+          icon="checkmark-circle"
+          iconColor={theme.colors.success}
+          title="Complete"
+          subtitle="Mark today done"
+          active={isDone && !currentSkip}
+          onPress={markComplete}
+        />
+
+        <ActionRow
+          icon="pause-circle-outline"
+          iconColor={theme.colors.accent}
+          title="Skip today · keep streak"
+          subtitle="An excused rest — sick, travel, a planned pause"
+          active={currentSkip === 'excused'}
+          onPress={() => markSkip(true)}
+        />
+
+        <ActionRow
+          icon="close-circle-outline"
+          iconColor={theme.colors.danger}
+          title="Skip today · miss"
+          subtitle="Own it — streak resets"
+          active={currentSkip === 'miss'}
+          onPress={() => markSkip(false)}
+        />
+
+        <Text variant="label" color="textMuted" style={styles.noteLabel}>
+          Note (optional)
+        </Text>
+        <Input
+          value={note}
+          onChangeText={setNote}
+          placeholder="e.g. Sick, travel day, deep rest"
+          multiline
+        />
+
+        {(currentSkip || isDone) && (
+          <Button
+            label="Clear today"
+            variant="ghost"
+            icon="refresh-outline"
+            onPress={clearAll}
+            style={styles.clearBtn}
+          />
+        )}
+      </View>
+    </SheetOrModal>
+  );
+}
+
+function ActionRow({
+  icon,
+  iconColor,
+  title,
+  subtitle,
+  active,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  iconColor: string;
+  title: string;
+  subtitle: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          borderColor: active ? iconColor : theme.colors.border,
+          backgroundColor: active ? iconColor + '18' : theme.colors.surface,
+        },
+        pressed && { opacity: 0.85 },
+      ]}
+    >
+      <View style={[styles.iconWrap, { backgroundColor: iconColor + '22' }]}>
+        <Ionicons name={icon} size={20} color={iconColor} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text variant="bodyStrong">{title}</Text>
+        <Text variant="caption" color="textMuted">
+          {subtitle}
+        </Text>
+      </View>
+      {active && <Ionicons name="checkmark" size={18} color={iconColor} />}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { paddingHorizontal: 20, paddingBottom: 20, gap: 12 },
+  hint: { marginTop: -4, marginBottom: 4 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  iconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noteLabel: { marginTop: 8 },
+  clearBtn: { marginTop: 4 },
+});

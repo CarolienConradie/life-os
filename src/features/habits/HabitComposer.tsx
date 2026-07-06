@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Text } from '@/components/Text';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { IconButton } from '@/components/IconButton';
 import { AddCategorySheet } from '@/components/AddCategorySheet';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -90,18 +89,19 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
 
   return (
     <>
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
-        <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
-          <View style={styles.handle} />
-          <View style={styles.header}>
-            <Text variant="heading">{editing ? 'Edit habit' : 'New habit'}</Text>
-            <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <View style={styles.form}>
+    <SheetOrModal
+      visible={visible}
+      onClose={onClose}
+      title={editing ? 'Edit habit' : 'New habit'}
+      footer={
+        <Button
+          label={editing ? 'Save changes' : 'Create habit'}
+          onPress={handleSubmit(onSubmit)}
+        />
+      }
+    >
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: 560 }}>
+        <View style={styles.form}>
               <Controller
                 control={control}
                 name="name"
@@ -266,16 +266,9 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                 </>
               )}
 
-              <Button
-                label={editing ? 'Save changes' : 'Create habit'}
-                onPress={handleSubmit(onSubmit)}
-                style={styles.submit}
-              />
-            </View>
-          </ScrollView>
         </View>
-      </SafeAreaView>
-    </Modal>
+      </ScrollView>
+    </SheetOrModal>
     <AddCategorySheet
       visible={showAddCat}
       onClose={() => setShowAddCat(false)}
@@ -301,31 +294,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
-  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
-  sheet: {
-    maxHeight: '90%',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 16,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#0000001A',
-    marginBottom: 12,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  form: { gap: 18, paddingBottom: 12 },
+  form: { gap: 18, paddingHorizontal: 20, paddingBottom: 16 },
   fieldLabel: { marginBottom: 8, marginLeft: 2 },
   iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   iconTile: {
@@ -351,5 +320,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center' as const,
   },
   reminderHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  submit: { marginTop: 8 },
 });

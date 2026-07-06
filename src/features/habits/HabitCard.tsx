@@ -16,6 +16,7 @@ import {
   loggedOn,
   completionsOn,
   periodCompletions,
+  skipOn,
   todayISO,
 } from '@/utils';
 
@@ -23,6 +24,8 @@ interface HabitCardProps {
   habit: Habit;
   onToggleToday: () => void;
   onPress?: () => void;
+  /** Optional: opens the skip picker (long-press / "..." menu). */
+  onLongPress?: () => void;
 }
 
 /** Last 7 days, oldest → newest, for the inline rhythm strip. */
@@ -37,7 +40,7 @@ function streakLabel(habit: Habit, streak: number): string {
   return `${streak} ${unit}${streak === 1 ? '' : 's'} streak`;
 }
 
-export function HabitCard({ habit, onToggleToday, onPress }: HabitCardProps) {
+export function HabitCard({ habit, onToggleToday, onPress, onLongPress }: HabitCardProps) {
   const theme = useTheme();
   const customCats = useSettingsStore((s) => s.customHabitCategories);
   const category = HABIT_CATEGORY_BY_ID[habit.category]
@@ -45,6 +48,7 @@ export function HabitCard({ habit, onToggleToday, onPress }: HabitCardProps) {
     ?? { label: habit.category, color: theme.colors.textMuted, icon: 'ellipse-outline', id: habit.category };
   const accent = habit.color || category.color;
   const complete = isPeriodComplete(habit, todayISO());
+  const todaySkip = skipOn(habit, todayISO());
   const streak = useGraceStreak()(habit);
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, todayISO());
@@ -52,7 +56,7 @@ export function HabitCard({ habit, onToggleToday, onPress }: HabitCardProps) {
   const days = lastSevenDays();
 
   return (
-    <Card onPress={onPress} padding={16}>
+    <Card onPress={onPress} onLongPress={onLongPress} padding={16}>
       <View style={styles.top}>
         <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
           <Ionicons
@@ -96,18 +100,46 @@ export function HabitCard({ habit, onToggleToday, onPress }: HabitCardProps) {
           </View>
         </View>
 
+        {onLongPress && (
+          <Pressable
+            onPress={onLongPress}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`More options for ${habit.name}`}
+            style={styles.moreBtn}
+          >
+            <Ionicons
+              name="ellipsis-horizontal"
+              size={18}
+              color={theme.colors.textFaint}
+            />
+          </Pressable>
+        )}
+
         <Pressable
           onPress={onToggleToday}
           hitSlop={8}
           style={[
             styles.toggle,
             {
-              backgroundColor: complete ? accent : 'transparent',
-              borderColor: complete ? accent : theme.colors.border,
+              backgroundColor: complete && !todaySkip ? accent : 'transparent',
+              borderColor:
+                todaySkip === 'excused'
+                  ? theme.colors.accent
+                  : todaySkip === 'miss'
+                    ? theme.colors.danger
+                    : complete
+                      ? accent
+                      : theme.colors.border,
+              borderStyle: todaySkip ? 'dashed' : 'solid',
             },
           ]}
         >
-          {complete ? (
+          {todaySkip === 'excused' ? (
+            <Ionicons name="pause" size={16} color={theme.colors.accentDeep} />
+          ) : todaySkip === 'miss' ? (
+            <Ionicons name="close" size={18} color={theme.colors.danger} />
+          ) : complete ? (
             <Ionicons name="checkmark" size={20} color={theme.colors.onPrimary} />
           ) : target > 1 && done > 0 ? (
             <Text variant="bodyStrong" style={{ color: accent }}>
@@ -157,6 +189,14 @@ const styles = StyleSheet.create({
   },
   titles: { flex: 1, gap: 2 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  moreBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: -4,
+  },
   toggle: {
     width: 40,
     height: 40,

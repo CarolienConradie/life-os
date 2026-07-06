@@ -8,7 +8,7 @@ import { Button } from '@/components/Button';
 import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/hooks/useTheme';
 import { useRoutinesStore, selectActiveRoutineNow, routineProgress, nextStep } from '@/store/routinesStore';
-import { ROUTINE_TYPE_BY_ID, activeRoutineType } from '@/constants/routines';
+import { ROUTINE_TYPE_BY_ID, activeRoutineType, fallbackRoutineTypeMeta } from '@/constants/routines';
 import { formatClock } from '@/utils';
 
 interface ActiveRoutineCardProps {
@@ -25,7 +25,7 @@ export function ActiveRoutineCard({ onOpen, onBuild }: ActiveRoutineCardProps) {
   const theme = useTheme();
   const routine = useRoutinesStore(selectActiveRoutineNow);
   const type = activeRoutineType();
-  const meta = ROUTINE_TYPE_BY_ID[type];
+  const meta = ROUTINE_TYPE_BY_ID[type] ?? fallbackRoutineTypeMeta(type);
 
   if (!routine) {
     return (

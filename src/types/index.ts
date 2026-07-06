@@ -101,6 +101,15 @@ export type HabitCadence = 'daily' | 'weekly';
 
 export type HabitCategory = 'health' | 'focus' | 'learning' | 'movement' | 'wellness' | 'creativity' | 'social' | (string & {});
 
+export interface HabitSkip {
+  date: ISODateString;
+  /** true = excused skip (streak flows through); false = owned miss (streak breaks). */
+  keepStreak: boolean;
+  /** Optional short reason. */
+  note?: string;
+  createdAt: ISODateTimeString;
+}
+
 export interface Habit {
   id: ID;
   userId: ID;
@@ -118,6 +127,14 @@ export interface Habit {
    * the set of days completed.)
    */
   completedDates: ISODateString[];
+  /**
+   * Days the user explicitly skipped, with a mode:
+   *   - `keepStreak: true` → excused skip (sick, travel, rest day). The streak
+   *     flows through the day as if the day didn't exist.
+   *   - `keepStreak: false` → owned miss. Streak breaks on this day.
+   * A date appears at most once in `skips`; the last-write wins.
+   */
+  skips?: HabitSkip[];
   // Reminders
   reminderEnabled: boolean;
   reminderTime?: string; // 'HH:mm', 24h
@@ -131,7 +148,11 @@ export interface Habit {
 // Routines
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type RoutineType = 'morning' | 'workday' | 'evening' | 'weekend';
+/** The four built-in routine contexts. Users can also define their own —
+ *  those are stored in Settings as `customRoutineTypes` and mixed in as
+ *  additional string values, so the effective set is
+ *  `RoutineType | string`. Consumers should tolerate unknown ids. */
+export type RoutineType = 'morning' | 'workday' | 'evening' | 'weekend' | (string & {});
 
 export interface RoutineStep {
   id: ID;

@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/useTheme';
 interface CardProps {
   children: React.ReactNode;
   onPress?: PressableProps['onPress'];
+  onLongPress?: PressableProps['onLongPress'];
   style?: ViewStyle | ViewStyle[];
   padding?: number;
   elevated?: boolean;
@@ -22,6 +23,7 @@ interface CardProps {
 export function Card({
   children,
   onPress,
+  onLongPress,
   style,
   padding = 16,
   elevated = true,
@@ -49,7 +51,7 @@ export function Card({
     ? { onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false) }
     : {};
 
-  if (!onPress) {
+  if (!onPress && !onLongPress) {
     return (
       <View style={[base, hoverStyle, style]} {...webHoverProps}>
         {children}
@@ -60,6 +62,8 @@ export function Card({
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={350}
       style={({ pressed }) => [base, hoverStyle, pressed && styles.pressed, style]}
       {...webHoverProps}
     >

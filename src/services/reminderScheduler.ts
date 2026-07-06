@@ -52,7 +52,8 @@ export function learnedTime(items: { createdAt: string }[], fallback: string): s
 /** Reminder time for a routine: its earliest step time block, else a default. */
 export function routineTime(routine: Routine): string {
   const times = routine.steps.map((s) => s.timeBlock).filter((t): t is string => !!t).sort();
-  return times[0] ?? ROUTINE_DEFAULT_TIME[routine.type];
+  // Custom routine types fall back to 09:00 (a neutral morning default).
+  return times[0] ?? ROUTINE_DEFAULT_TIME[routine.type as keyof typeof ROUTINE_DEFAULT_TIME] ?? '09:00';
 }
 
 export interface ReminderSnapshot {

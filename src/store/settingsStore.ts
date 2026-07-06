@@ -108,6 +108,7 @@ interface Settings {
   dateTimePrefs: DateTimePrefs;
   customTaskCategories: CustomCategory[];
   customHabitCategories: CustomCategory[];
+  customRoutineTypes: CustomCategory[];
   dashboardSections: DashboardSectionPref[];
 }
 
@@ -126,6 +127,8 @@ interface SettingsState extends Settings {
   removeTaskCategory: (id: string) => void;
   addHabitCategory: (cat: CustomCategory) => void;
   removeHabitCategory: (id: string) => void;
+  addRoutineType: (cat: CustomCategory) => void;
+  removeRoutineType: (id: string) => void;
   toggleDashboardSection: (id: DashboardSectionId) => void;
   reorderDashboardSection: (id: DashboardSectionId, direction: 'up' | 'down') => void;
   /** Move a section to a specific position in the enabled + disabled ordering. */
@@ -152,6 +155,7 @@ const DEFAULTS: Settings = {
   dateTimePrefs: { weekStartDay: 1, use24Hour: false },
   customTaskCategories: [],
   customHabitCategories: [],
+  customRoutineTypes: [],
   dashboardSections: DEFAULT_DASHBOARD_SECTIONS,
 };
 
@@ -252,6 +256,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ customHabitCategories: get().customHabitCategories.filter((c) => c.id !== id) });
     persist(get());
   },
+  addRoutineType(cat) {
+    set({ customRoutineTypes: [...get().customRoutineTypes, cat] });
+    persist(get());
+  },
+  removeRoutineType(id) {
+    set({ customRoutineTypes: get().customRoutineTypes.filter((c) => c.id !== id) });
+    persist(get());
+  },
 
   toggleDashboardSection(id) {
     const next = get().dashboardSections.map((s) =>
@@ -317,6 +329,7 @@ function persist(s: SettingsState) {
     dateTimePrefs: s.dateTimePrefs,
     customTaskCategories: s.customTaskCategories,
     customHabitCategories: s.customHabitCategories,
+    customRoutineTypes: s.customRoutineTypes,
     dashboardSections: s.dashboardSections,
   });
 }

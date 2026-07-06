@@ -51,13 +51,26 @@ export const ROUTINE_TYPES: RoutineTypeMeta[] = [
   },
 ];
 
-export const ROUTINE_TYPE_BY_ID: Record<RoutineType, RoutineTypeMeta> = ROUTINE_TYPES.reduce(
+export const ROUTINE_TYPE_BY_ID: Record<string, RoutineTypeMeta> = ROUTINE_TYPES.reduce(
   (acc, t) => {
     acc[t.id] = t;
     return acc;
   },
-  {} as Record<RoutineType, RoutineTypeMeta>
+  {} as Record<string, RoutineTypeMeta>
 );
+
+/** Fallback meta for user-defined routine types that aren't in ROUTINE_TYPES.
+ *  Callers should try customRoutineTypes from Settings first, then this. */
+export function fallbackRoutineTypeMeta(id: string): RoutineTypeMeta {
+  return {
+    id,
+    label: id.charAt(0).toUpperCase() + id.slice(1),
+    description: 'Custom routine',
+    icon: 'time-outline',
+    color: '#7E9B8A',
+    window: '',
+  };
+}
 
 /** The routine context that applies right now. */
 export function activeRoutineType(date: Date = new Date()): RoutineType {

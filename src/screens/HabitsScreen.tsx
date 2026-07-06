@@ -10,13 +10,13 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
 import { ProgressRing } from '@/components/ProgressRing';
-import { HabitCard, HabitComposer, GraceBanner } from '@/features';
+import { HabitCard, HabitComposer, HabitSkipSheet, GraceBanner } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { HABIT_CATEGORIES } from '@/constants/habits';
 import { animateLayout, isPeriodComplete, todayISO } from '@/utils';
-import type { HabitCategory } from '@/types';
+import type { Habit, HabitCategory } from '@/types';
 import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -29,6 +29,7 @@ export function HabitsScreen() {
   const toggleToday = useHabitsStore((s) => s.toggleToday);
   const customCats = useSettingsStore((s) => s.customHabitCategories);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
 
   const habits = useMemo(
@@ -129,12 +130,14 @@ export function HabitsScreen() {
                 toggleToday(habit.id);
               }}
               onPress={() => navigation.navigate('HabitDetail', { habitId: habit.id })}
+              onLongPress={() => setSkipHabit(habit)}
             />
           ))}
         </View>
       )}
 
       <HabitComposer visible={composerOpen} onClose={() => setComposerOpen(false)} />
+      <HabitSkipSheet habit={skipHabit} date={todayISO()} onClose={() => setSkipHabit(null)} />
     </Screen>
   );
 }

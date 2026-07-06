@@ -11,7 +11,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { RoutineCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useRoutinesStore, selectActiveRoutines } from '@/store/routinesStore';
-import { ROUTINE_TYPES, activeRoutineType } from '@/constants/routines';
+import { useSettingsStore } from '@/store/settingsStore';
+import { ROUTINE_TYPES, activeRoutineType, type RoutineTypeMeta } from '@/constants/routines';
 import { animateLayout } from '@/utils';
 import type { Routine, RoutineType } from '@/types';
 import type { AppStackParamList } from '@/navigation/types';
@@ -24,6 +25,22 @@ export function RoutinesScreen() {
   const routines = useRoutinesStore(selectActiveRoutines);
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
   const remove = useRoutinesStore((s) => s.remove);
+  const customTypes = useSettingsStore((s) => s.customRoutineTypes);
+
+  const allTypes = useMemo<RoutineTypeMeta[]>(
+    () => [
+      ...ROUTINE_TYPES,
+      ...customTypes.map((c) => ({
+        id: c.id,
+        label: c.label,
+        description: 'Custom routine',
+        icon: c.icon,
+        color: c.color,
+        window: '',
+      })),
+    ],
+    [customTypes]
+  );
 
   function confirmDelete(routine: Routine) {
     Alert.alert(
@@ -74,7 +91,7 @@ export function RoutinesScreen() {
         />
       ) : (
         <View style={styles.groups}>
-          {ROUTINE_TYPES.map((meta) => {
+          {allTypes.map((meta) => {
             const items = byType.get(meta.id) ?? [];
             const isNow = meta.id === nowType;
             return (
