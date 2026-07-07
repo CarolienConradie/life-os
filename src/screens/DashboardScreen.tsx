@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -39,7 +39,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
-import { useTasksStore, selectDueToday } from '@/store/tasksStore';
+import { useTasksStore, selectDueOrOverdue } from '@/store/tasksStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Task as TaskType } from '@/types';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -49,6 +49,7 @@ import { useReflectionStore, selectTodayReflection } from '@/store/reflectionSto
 import { useMedicationStore, selectTodayPendingDoses } from '@/store/medicationStore';
 import { useSettingsStore, type DashboardSectionId } from '@/store/settingsStore';
 import { greeting, formatLongDate, getTimeOfDay, todayISO, isPeriodComplete, isHabitDueOn, skipOn } from '@/utils';
+import { spacing } from '@/constants/theme';
 import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -75,7 +76,7 @@ export function DashboardScreen() {
 
   const profile = useAuthStore((s) => s.profile);
   const overview = useDailyOverview();
-  const dueToday = useTasksStore(selectDueToday);
+  const dueOrOverdue = useTasksStore(selectDueOrOverdue);
   const toggleTask = useTasksStore((s) => s.toggle);
   const removeTask = useTasksStore((s) => s.remove);
   const restoreTask = useTasksStore((s) => s.restore);
@@ -182,7 +183,7 @@ export function DashboardScreen() {
       }
     }
 
-    const overdue = dueToday.filter((t) => !t.completed).sort((a, b) => {
+    const overdue = dueOrOverdue.filter((t) => !t.completed).sort((a, b) => {
       const prio: Record<string, number> = { high: 0, medium: 1, low: 2, none: 3 };
       return (prio[a.priority] ?? 3) - (prio[b.priority] ?? 3);
     });
@@ -234,7 +235,7 @@ export function DashboardScreen() {
     }
 
     return items;
-  }, [morningDone, reflectionDone, phase, dueToday, habits, theme, navigation, toggleTask, toggleHabit, fireFeedback, enabledModules, pendingDoses, logMedication]);
+  }, [morningDone, reflectionDone, phase, dueOrOverdue, habits, theme, navigation, toggleTask, toggleHabit, fireFeedback, enabledModules, pendingDoses, logMedication]);
 
   const quickActions: QuickAction[] = [
     { id: 'mood', icon: 'happy-outline', label: 'Log feeling', tone: theme.colors.accent, onPress: () => navigation.navigate('QuickMood') },
@@ -413,13 +414,13 @@ export function DashboardScreen() {
     return (
       <>
         <SectionHeader
-          title="Due today"
-          caption={dueToday.length > 0 ? `${dueToday.length} left` : undefined}
+          title="Today's tasks"
+          caption={dueOrOverdue.length > 0 ? `${dueOrOverdue.length} left` : undefined}
           actionLabel="Add"
           onAction={() => setComposerOpen(true)}
         />
         <Card padding={4} style={styles.listCard}>
-          {dueToday.length === 0 ? (
+          {dueOrOverdue.length === 0 ? (
             <View style={styles.emptyInline}>
               <Ionicons name="sunny-outline" size={18} color={theme.colors.textMuted} />
               <Text variant="body" color="textMuted">
@@ -428,11 +429,11 @@ export function DashboardScreen() {
             </View>
           ) : (
             <ScrollView
-              style={dueToday.length > 4 ? styles.tasksScroll : undefined}
-              showsVerticalScrollIndicator={dueToday.length > 4}
+              style={dueOrOverdue.length > 4 ? styles.tasksScroll : undefined}
+              showsVerticalScrollIndicator={dueOrOverdue.length > 4}
               nestedScrollEnabled
             >
-              {dueToday.map((task, i) => (
+              {dueOrOverdue.map((task, i) => (
               <View key={task.id}>
                 {i > 0 && <Divider />}
                 <TaskRow
@@ -569,7 +570,7 @@ export function DashboardScreen() {
   );
 }
 
-function HeroStat({
+const HeroStat = memo(function HeroStat({
   icon,
   label,
   value,
@@ -599,43 +600,43 @@ function HeroStat({
       <Ionicons name={icon} size={16} color={tone} />
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 12,
-    marginBottom: 20,
+    paddingTop: spacing.md,
+    marginBottom: spacing.xl,
   },
-  greeting: { gap: 4, flex: 1 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  trayWrap: { marginBottom: 12 },
-  bannerWrap: { marginBottom: 8 },
-  hero: { marginBottom: 16 },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  heroStats: { flex: 1, gap: 12 },
+  greeting: { gap: spacing.xs, flex: 1 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  trayWrap: { marginBottom: spacing.md },
+  bannerWrap: { marginBottom: spacing.sm },
+  hero: { marginBottom: spacing.lg },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+  heroStats: { flex: 1, gap: spacing.md },
   heroStat: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heroStatDot: { width: 8, height: 8, borderRadius: 4 },
-  section: { marginTop: 20, gap: 12 },
-  upNextSection: { paddingBottom: 12 },
-  grid2: { flexDirection: 'row', gap: 16 },
+  section: { marginTop: spacing.xl, gap: spacing.md },
+  upNextSection: { paddingBottom: spacing.md },
+  grid2: { flexDirection: 'row', gap: spacing.lg },
   gridItem: { flex: 1 },
-  listCard: { paddingHorizontal: 12 },
+  listCard: { paddingHorizontal: spacing.md },
   tasksScroll: { maxHeight: 360 },
   viewMore: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: spacing.xs,
     alignSelf: 'center',
-    paddingVertical: 8,
+    paddingVertical: spacing.sm,
   },
   emptyInline: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingVertical: 18,
-    paddingHorizontal: 8,
+    paddingHorizontal: spacing.sm,
   },
 });

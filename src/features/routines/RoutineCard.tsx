@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -27,7 +27,7 @@ interface RoutineCardProps {
   onSkip?: () => void;
 }
 
-export function RoutineCard({ routine, onToggleStep, onOpen, onEdit, onDelete, onSkip }: RoutineCardProps) {
+function RoutineCardImpl({ routine, onToggleStep, onOpen, onEdit, onDelete, onSkip }: RoutineCardProps) {
   const theme = useTheme();
   const meta = useRoutineTypeMeta(routine.type);
   const accent = meta.color;
@@ -142,3 +142,5 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7 },
   stepTitle: { flex: 1 },
 });
+
+export const RoutineCard = memo(RoutineCardImpl);

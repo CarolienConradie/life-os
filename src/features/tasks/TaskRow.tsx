@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { memo, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,7 +27,7 @@ interface TaskRowProps {
  * Falls back to a plain row when action handlers aren't provided (e.g. on the
  * dashboard, where only completion is wired up).
  */
-export function TaskRow({ task, onToggle, onPress, onEdit, onDelete, onReschedule }: TaskRowProps) {
+function TaskRowImpl({ task, onToggle, onPress, onEdit, onDelete, onReschedule }: TaskRowProps) {
   const theme = useTheme();
   const swipeRef = useRef<Swipeable>(null);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
@@ -230,3 +230,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
+
+export const TaskRow = memo(TaskRowImpl);

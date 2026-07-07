@@ -16,7 +16,7 @@ import { MorningReviewCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
-import { useTasksStore, selectDueToday } from '@/store/tasksStore';
+import { useTasksStore, selectDueOrOverdue } from '@/store/tasksStore';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
 import { formatLongDate, haptic, greeting } from '@/utils';
 import type { IntentionLived } from '@/types';
@@ -39,7 +39,7 @@ export function ReflectionScreen() {
   const { fire: fireFeedback } = useCompletionFeedback();
   const existing = useReflectionStore(selectTodayReflection);
   const saveToday = useReflectionStore((s) => s.saveToday);
-  const tomorrowTasks = useTasksStore(selectDueToday);
+  const tomorrowTasks = useTasksStore(selectDueOrOverdue);
 
   const [stepIndex, setStepIndex] = useState(0);
   const [mood, setMood] = useState<number | null>(existing?.mood ?? null);

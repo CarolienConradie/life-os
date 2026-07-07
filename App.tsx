@@ -8,6 +8,7 @@ import { ThemeProvider, useTheme } from '@/hooks/useTheme';
 import { WebFrame } from '@/components/WebFrame';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { UndoToast } from '@/components/UndoToast';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SplashScreen } from '@/screens/SplashScreen';
 import { notifications } from '@/services/notifications';
 import { useAuthStore } from '@/store/authStore';
@@ -50,8 +51,18 @@ export default function App() {
       <SafeAreaProvider>
         <ThemeProvider>
           <ThemedRoot>
-            <WebFrame>{ready ? <RootNavigator /> : <SplashScreen />}</WebFrame>
-            <UndoToast />
+            <ErrorBoundary scope="App root">
+              <WebFrame>
+                {ready ? (
+                  <ErrorBoundary scope="Navigator">
+                    <RootNavigator />
+                  </ErrorBoundary>
+                ) : (
+                  <SplashScreen />
+                )}
+              </WebFrame>
+              <UndoToast />
+            </ErrorBoundary>
           </ThemedRoot>
         </ThemeProvider>
       </SafeAreaProvider>

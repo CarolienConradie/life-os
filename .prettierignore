@@ -1,0 +1,9 @@
+node_modules
+dist
+.expo
+android
+ios
+public
+showcase
+supabase/migrations
+package-lock.json

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -43,7 +43,7 @@ function streakLabel(habit: Habit, streak: number): string {
   return `${streak} ${unit}${streak === 1 ? '' : 's'} streak`;
 }
 
-export function HabitCard({ habit, date, onToggleToday, onToggle, onPress, onLongPress }: HabitCardProps) {
+function HabitCardImpl({ habit, date, onToggleToday, onToggle, onPress, onLongPress }: HabitCardProps) {
   const theme = useTheme();
   const viewDate = date ?? todayISO();
   const handleToggle = onToggle ?? onToggleToday ?? (() => {});
@@ -221,3 +221,5 @@ const styles = StyleSheet.create({
   strip: { flexDirection: 'row', gap: 7, marginTop: 16 },
   dot: { flex: 1, height: 8, borderRadius: 4 },
 });
+
+export const HabitCard = memo(HabitCardImpl);

@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { MainTabs } from './MainTabs';
 import { WebSidebar } from '@/components/WebSidebar';
 import { CommandPaletteHost } from './CommandPaletteHost';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useResponsive } from '@/hooks/useResponsive';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { ValuesScreen } from '@/screens/ValuesScreen';
@@ -40,11 +41,12 @@ const Stack = createNativeStackNavigator<AppStackParamList>();
  * `useNavigation`/`useNavigationState` still work inside WebSidebar. */
 function DesktopChrome({ children }: { children: React.ReactNode }) {
   const { isWide } = useResponsive();
-  if (!isWide) return <>{children}</>;
+  const wrapped = <ErrorBoundary scope="Screen">{children}</ErrorBoundary>;
+  if (!isWide) return wrapped;
   return (
     <View style={styles.desktopLayout}>
       <WebSidebar />
-      <View style={styles.mainContent}>{children}</View>
+      <View style={styles.mainContent}>{wrapped}</View>
       <CommandPaletteHost />
     </View>
   );

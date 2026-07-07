@@ -19,9 +19,17 @@ import { config, isSupabaseConfigured } from '@/constants/config';
  * mode — every service guards on `isSupabaseConfigured` so the UI can be
  * explored without a backend.
  */
+/**
+ * When unconfigured we still return a client — the app is designed to boot
+ * in a fully local mode — but every service call is gated on
+ * `isSupabaseConfigured`, so the placeholder host below is never actually hit.
+ * The URL is deliberately reserved (RFC 2606 `.invalid`) so DNS + type-checkers
+ * both make the intent explicit and any accidental call fails fast rather than
+ * escaping to a live host.
+ */
 export const supabase = createClient(
-  config.supabase.url || 'https://placeholder.supabase.co',
-  config.supabase.anonKey || 'placeholder-anon-key',
+  config.supabase.url || 'https://unconfigured.invalid',
+  config.supabase.anonKey || 'unconfigured',
   {
     auth: {
       storage: AsyncStorage,

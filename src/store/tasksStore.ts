@@ -186,9 +186,24 @@ export const useTasksStore = create<TasksState>((set, get) => ({
 }));
 
 // ── Selectors ────────────────────────────────────────────────────────────────
-export const selectDueToday = memoSelector(
+
+/** Open tasks due today OR earlier (overdue). Named for its usage in the
+ *  Dashboard "Up next" queue where both belong. */
+export const selectDueOrOverdue = memoSelector(
   (s: TasksState) => s.tasks,
   (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= todayISO())
+);
+
+/** Open tasks whose dueDate is strictly today. */
+export const selectDueToday = memoSelector(
+  (s: TasksState) => s.tasks,
+  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate === todayISO())
+);
+
+/** Open tasks whose dueDate is strictly before today. */
+export const selectOverdue = memoSelector(
+  (s: TasksState) => s.tasks,
+  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate < todayISO())
 );
 
 export const selectOpenTasks = memoSelector(

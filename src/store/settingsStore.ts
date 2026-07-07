@@ -39,18 +39,22 @@ export type AppModule =
   | 'medication'
   | 'analytics';
 
+// The five defaults are the essentials for the "calm daily planner" experience.
+// Everything else is progressive disclosure — users opt in from settings as
+// their practice deepens. This is a deliberate onboarding trim; the old
+// all-on defaults overwhelmed new users on day one.
 export const ALL_MODULES: { id: AppModule; label: string; icon: string; defaultOn: boolean }[] = [
   { id: 'tasks', label: 'Tasks', icon: 'checkmark-circle-outline', defaultOn: true },
   { id: 'habits', label: 'Habits', icon: 'repeat-outline', defaultOn: true },
   { id: 'routines', label: 'Routines', icon: 'time-outline', defaultOn: true },
-  { id: 'goals', label: 'Goals', icon: 'flag-outline', defaultOn: true },
   { id: 'morning', label: 'Morning mindset', icon: 'partly-sunny-outline', defaultOn: true },
   { id: 'evening', label: 'Evening reflection', icon: 'moon-outline', defaultOn: true },
-  { id: 'wellness', label: 'Wellness check-ins', icon: 'heart-circle-outline', defaultOn: true },
+  { id: 'goals', label: 'Goals', icon: 'flag-outline', defaultOn: false },
+  { id: 'wellness', label: 'Wellness check-ins', icon: 'heart-circle-outline', defaultOn: false },
   { id: 'cycle', label: 'Cycle tracking', icon: 'leaf-outline', defaultOn: false },
-  { id: 'shopping', label: 'Shopping', icon: 'basket-outline', defaultOn: true },
-  { id: 'medication', label: 'Medication', icon: 'medical-outline', defaultOn: true },
-  { id: 'analytics', label: 'Insights', icon: 'stats-chart-outline', defaultOn: true },
+  { id: 'shopping', label: 'Shopping', icon: 'basket-outline', defaultOn: false },
+  { id: 'medication', label: 'Medication', icon: 'medical-outline', defaultOn: false },
+  { id: 'analytics', label: 'Insights', icon: 'stats-chart-outline', defaultOn: false },
 ];
 
 export type WeekStartDay = 0 | 1 | 6; // Sun, Mon, Sat
