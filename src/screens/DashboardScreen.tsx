@@ -66,6 +66,8 @@ export function DashboardScreen() {
   const { isDesktop } = useResponsive();
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskType | null>(null);
+  const [upNextExpanded, setUpNextExpanded] = useState(false);
+  const UP_NEXT_COLLAPSED_LIMIT = 4;
 
   const profile = useAuthStore((s) => s.profile);
   const overview = useDailyOverview();
@@ -197,7 +199,11 @@ export function DashboardScreen() {
       });
     }
 
-    const activeHabits = habits.filter((h) => !h.archived && isHabitDueOn(h, today));
+    // Exclude archived (paused) habits and any habit the user has already
+    // logged as skipped for today — they shouldn't nag from Up Next.
+    const activeHabits = habits.filter(
+      (h) => !h.archived && isHabitDueOn(h, today) && !skipOn(h, today)
+    );
     const incompleteHabits = activeHabits
       .filter((h) => !isPeriodComplete(h, today))
       .sort((a, b) => b.completedDates.length - a.completedDates.length);
@@ -498,10 +504,37 @@ export function DashboardScreen() {
         </FadeInView>
       )}
 
-      {/* Up Next — prioritised actions */}
+      {/* Up Next — prioritised actions. Collapsed by default so the dashboard
+          stays scannable; users tap "View more" to see the full queue. */}
       <FadeInView delay={20} style={[styles.section, styles.upNextSection]}>
         <SectionHeader title="Up next" />
-        <UpNextCard items={upNextItems} />
+        <UpNextCard
+          items={
+            upNextExpanded
+              ? upNextItems
+              : upNextItems.slice(0, UP_NEXT_COLLAPSED_LIMIT)
+          }
+        />
+        {upNextItems.length > UP_NEXT_COLLAPSED_LIMIT && (
+          <Pressable
+            onPress={() => setUpNextExpanded((v) => !v)}
+            hitSlop={8}
+            style={styles.viewMore}
+            accessibilityRole="button"
+            accessibilityLabel={upNextExpanded ? 'Show less' : 'Show more'}
+          >
+            <Ionicons
+              name={upNextExpanded ? 'chevron-up' : 'chevron-down'}
+              size={14}
+              color={theme.colors.accentDeep}
+            />
+            <Text variant="caption" color="accentDeep" style={{ fontWeight: '600' }}>
+              {upNextExpanded
+                ? 'Show less'
+                : `View ${upNextItems.length - UP_NEXT_COLLAPSED_LIMIT} more`}
+            </Text>
+          </Pressable>
+        )}
       </FadeInView>
 
       {/* Render enabled sections in user-defined order */}
@@ -580,6 +613,13 @@ const styles = StyleSheet.create({
   gridItem: { flex: 1 },
   listCard: { paddingHorizontal: 12 },
   tasksScroll: { maxHeight: 360 },
+  viewMore: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'center',
+    paddingVertical: 8,
+  },
   emptyInline: {
     flexDirection: 'row',
     alignItems: 'center',
