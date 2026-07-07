@@ -17,7 +17,14 @@ import { haptic } from '@/utils/haptics';
  * Dashboard habit module: a progress ring for today, a streak summary, and
  * tappable pills to complete daily habits without leaving the dashboard.
  */
-export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) => void }) {
+export function HabitsSummary({
+  onPressHabit,
+  onSkipHabit,
+}: {
+  onPressHabit?: (id: string) => void;
+  /** Long-press callback — typically opens a skip sheet. */
+  onSkipHabit?: (id: string) => void;
+}) {
   const theme = useTheme();
   const allHabits = useHabitsStore(selectActiveHabits);
   const habits = allHabits.filter((h) => isHabitDueOn(h, todayISO()));
@@ -71,7 +78,7 @@ export function HabitsSummary({ onPressHabit }: { onPressHabit?: (id: string) =>
                 toggleToday(habit.id);
                 fireFeedback('habitLogged');
               }}
-              onLongPress={() => onPressHabit?.(habit.id)}
+              onLongPress={() => (onSkipHabit ? onSkipHabit(habit.id) : onPressHabit?.(habit.id))}
               delayLongPress={300}
               style={[
                 styles.pill,

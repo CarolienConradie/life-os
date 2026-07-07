@@ -33,3 +33,4 @@ export { GoalComposer } from './goals/GoalComposer';
 export { GoalsSummary } from './goals/GoalsSummary';
 export { LinkPickerSheet } from './goals/LinkPickerSheet';
 export { QuickMedLogSheet } from './medication/QuickMedLogSheet';
+export { MedicationCalendar } from './medication/MedicationCalendar';

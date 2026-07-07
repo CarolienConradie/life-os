@@ -15,6 +15,8 @@ export interface UpNextItem {
   color: string;
   onPress: () => void;
   onComplete?: () => void;
+  /** Optional: renders a subtle skip button (dashed circle) next to complete. */
+  onSkip?: () => void;
 }
 
 interface UpNextCardProps {
@@ -76,6 +78,21 @@ export function UpNextCard({ items }: UpNextCardProps) {
                 <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
               )}
             </Pressable>
+            {item.onSkip && (
+              <Pressable
+                onPress={item.onSkip}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Skip ${item.title}`}
+                style={[styles.skipBtn, { borderColor: theme.colors.border }]}
+              >
+                <Ionicons
+                  name="play-skip-forward-outline"
+                  size={14}
+                  color={theme.colors.textMuted}
+                />
+              </Pressable>
+            )}
             {item.onComplete && (
               <Pressable
                 onPress={item.onComplete}
@@ -127,6 +144,16 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  skipBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
   },
   emptyRow: {
     flexDirection: 'row',

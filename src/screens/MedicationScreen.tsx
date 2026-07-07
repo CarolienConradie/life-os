@@ -7,8 +7,8 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
-import { IconButton } from '@/components/IconButton';
 import { Divider } from '@/components/Divider';
+import { IconButton } from '@/components/IconButton';
 import { useTheme } from '@/hooks/useTheme';
 import {
   useMedicationStore,
@@ -17,9 +17,9 @@ import {
   selectTodayLogs,
   selectTodayPendingDoses,
 } from '@/store/medicationStore';
-import { formatClock, relativeDay } from '@/utils';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { MedicationComposer } from '@/features/medication/MedicationComposer';
+import { MedicationCalendar } from '@/features/medication/MedicationCalendar';
 import type { Medication } from '@/types';
 
 export function MedicationScreen() {
@@ -88,12 +88,6 @@ export function MedicationScreen() {
     if (Number.isFinite(qty) && qty > 0) refill(med.id, qty);
   }
 
-  // Show the 10 most recent logs (across all meds) so the user can see history.
-  const recentLogs = useMemo(
-    () => [...allLogs].sort((a, b) => (a.takenAt < b.takenAt ? 1 : -1)).slice(0, 10),
-    [allLogs]
-  );
-  const medById = useMemo(() => Object.fromEntries(meds.map((m) => [m.id, m])), [meds]);
 
   function confirmRemove(med: Medication) {
     Alert.alert(med.name, 'Archive this medication or delete it permanently?', [
@@ -266,48 +260,10 @@ export function MedicationScreen() {
             </View>
           )}
 
-          {recentLogs.length > 0 && (
+          {allLogs.length > 0 && (
             <View style={styles.section}>
-              <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-                Recent doses
-              </Text>
-              <Card padding={0}>
-                {recentLogs.map((log, i) => {
-                  const med = medById[log.medicationId];
-                  if (!med) return null;
-                  return (
-                    <View key={log.id}>
-                      {i > 0 && <Divider />}
-                      <View style={styles.doseRow}>
-                        <View
-                          style={[
-                            styles.timeChip,
-                            {
-                              backgroundColor:
-                                log.status === 'taken'
-                                  ? theme.colors.accent + '18'
-                                  : theme.colors.backgroundDim,
-                            },
-                          ]}
-                        >
-                          <Ionicons
-                            name={log.status === 'taken' ? 'checkmark' : 'close'}
-                            size={14}
-                            color={log.status === 'taken' ? theme.colors.accent : theme.colors.textMuted}
-                          />
-                        </View>
-                        <View style={styles.doseText}>
-                          <Text variant="body" numberOfLines={1}>
-                            {med.name}
-                          </Text>
-                          <Text variant="caption" color="textMuted">
-                            {relativeDay(log.date)} · {log.scheduledTime === 'as-needed' ? 'As-needed' : formatClock(log.scheduledTime)}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-                  );
-                })}
+              <Card padding={16}>
+                <MedicationCalendar logs={allLogs} weeks={6} />
               </Card>
             </View>
           )}

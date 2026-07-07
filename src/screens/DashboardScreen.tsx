@@ -14,7 +14,6 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
 import { IconButton } from '@/components/IconButton';
-import { FloatingActionButton } from '@/components/FloatingActionButton';
 import { UpNextCard, type UpNextItem } from '@/components/UpNextCard';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import {
@@ -27,6 +26,7 @@ import {
   TaskRow,
   TaskComposer,
   HabitsSummary,
+  HabitSkipSheet,
   ActiveRoutineCard,
   GoalsSummary,
   NudgeTray,
@@ -34,6 +34,7 @@ import {
   QuickMedLogSheet,
   type SetupTarget,
 } from '@/features';
+import type { Habit } from '@/types';
 import { useTheme } from '@/hooks/useTheme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
@@ -68,6 +69,7 @@ export function DashboardScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskType | null>(null);
   const [medSheetOpen, setMedSheetOpen] = useState(false);
+  const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
   const [upNextExpanded, setUpNextExpanded] = useState(false);
   const UP_NEXT_COLLAPSED_LIMIT = 4;
 
@@ -215,6 +217,7 @@ export function DashboardScreen() {
         color: habit.color || theme.colors.accent,
         onPress: () => navigation.navigate('HabitDetail', { habitId: habit.id }),
         onComplete: () => { toggleHabit(habit.id); fireFeedback('habitLogged'); },
+        onSkip: () => setSkipHabit(habit),
       });
     }
 
@@ -377,7 +380,13 @@ export function DashboardScreen() {
             actionLabel="View all"
             onAction={() => navigation.navigate('Tabs', { screen: 'Habits' })}
           />
-          <HabitsSummary onPressHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })} />
+          <HabitsSummary
+            onPressHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })}
+            onSkipHabit={(id) => {
+              const h = habits.find((x) => x.id === id);
+              if (h) setSkipHabit(h);
+            }}
+          />
         </View>
       );
       if (!isDesktop || !goalsEnabled) return <View key="habits">{block}</View>;
@@ -549,11 +558,13 @@ export function DashboardScreen() {
         defaultDueToday={!editingTask}
       />
 
-      <FloatingActionButton
-        primary={{ icon: 'add', label: 'Quick add task', onPress: () => setComposerOpen(true) }}
-      />
-
       <QuickMedLogSheet visible={medSheetOpen} onClose={() => setMedSheetOpen(false)} />
+
+      <HabitSkipSheet
+        habit={skipHabit}
+        date={todayISO()}
+        onClose={() => setSkipHabit(null)}
+      />
     </Screen>
   );
 }
