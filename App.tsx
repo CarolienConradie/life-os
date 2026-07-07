@@ -11,6 +11,7 @@ import { UndoToast } from '@/components/UndoToast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SplashScreen } from '@/screens/SplashScreen';
 import { notifications } from '@/services/notifications';
+import { initSentry } from '@/services/sentry';
 import { useAuthStore } from '@/store/authStore';
 import { useSettingsStore } from '@/store/settingsStore';
 
@@ -38,6 +39,7 @@ export default function App() {
   const hydrateSettings = useSettingsStore((s) => s.hydrate);
 
   useEffect(() => {
+    initSentry();
     notifications.configure();
     (async () => {
       await hydrateSettings();

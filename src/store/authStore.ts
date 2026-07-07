@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { authService } from '@/services/authService';
 import { cache, StorageKeys } from '@/services/storage';
 import { notifications } from '@/services/notifications';
+import { setUser as setSentryUser } from '@/services/sentry';
 import type { UserProfile } from '@/types';
 
 export type AuthStatus = 'initializing' | 'unauthenticated' | 'authenticated';
@@ -82,6 +83,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const profile = await authService.ensureProfile(session.user.id, email, displayName);
       await cache.set(StorageKeys.profile, profile);
+      setSentryUser({ id: session.user.id, email });
       set({ status: 'authenticated', session, profile });
     } catch (err) {
       // Offline or transient: trust the cached profile if we have one.
@@ -133,6 +135,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } finally {
       void notifications.cancelAll();
       await cache.clearAll();
+      setSentryUser(null);
       set({ status: 'unauthenticated', session: null, profile: null, busy: false });
     }
   },

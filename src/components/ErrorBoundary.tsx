@@ -37,6 +37,12 @@ export class ErrorBoundary extends React.Component<Props, State> {
       // eslint-disable-next-line no-console
       console.error(`[ErrorBoundary${this.props.scope ? ` · ${this.props.scope}` : ''}]`, error, info);
     }
+    void import('@/services/sentry').then(({ captureException }) => {
+      captureException(error, {
+        scope: this.props.scope ?? 'unknown',
+        componentStack: info.componentStack,
+      });
+    });
   }
 
   reset = () => this.setState({ error: null });

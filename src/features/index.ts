@@ -7,6 +7,8 @@ export { GettingStartedCard } from './today/GettingStartedCard';
 export type { SetupTarget } from './today/GettingStartedCard';
 export { ReviewPromptCard } from './today/ReviewPromptCard';
 export { NudgeTray } from './today/NudgeTray';
+export { DashboardHero } from './today/DashboardHero';
+export { UpNextSection } from './today/UpNextSection';
 export { CycleCard } from './cycle/CycleCard';
 export { PeriodComposer } from './cycle/PeriodComposer';
 export { GraceBanner } from './cycle/GraceBanner';
