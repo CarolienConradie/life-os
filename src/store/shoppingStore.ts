@@ -9,6 +9,7 @@ export interface ShoppingItemInput {
   name: string;
   quantity?: string;
   category: ShoppingCategory;
+  section?: string;
   notes?: string;
 }
 
@@ -145,6 +146,7 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
       name: input.name.trim(),
       quantity: input.quantity?.trim() || undefined,
       category: input.category,
+      section: input.section?.trim() || undefined,
       notes: input.notes?.trim() || undefined,
       purchased: false,
       createdAt: now,
@@ -228,5 +230,22 @@ export const selectActiveLists = (s: ShoppingState): ShoppingList[] => {
   if (activeListsCache && activeListsCache.lists === s.lists) return activeListsCache.result;
   const result = s.lists.filter((l) => !l.archived);
   activeListsCache = { lists: s.lists, result };
+  return result;
+};
+
+let sectionsCache: { items: ShoppingItem[]; listId: string | null; result: string[] } | null = null;
+/** Distinct section names used by items in the currently active list. */
+export const selectSectionsInActiveList = (s: ShoppingState): string[] => {
+  if (sectionsCache && sectionsCache.items === s.items && sectionsCache.listId === s.activeListId) {
+    return sectionsCache.result;
+  }
+  const listId = s.activeListId;
+  const seen = new Set<string>();
+  for (const it of s.items) {
+    if (listId && it.listId !== listId) continue;
+    if (it.section) seen.add(it.section);
+  }
+  const result = [...seen].sort();
+  sectionsCache = { items: s.items, listId: s.activeListId, result };
   return result;
 };

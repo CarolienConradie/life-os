@@ -7,7 +7,7 @@ import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { SheetOrModal } from '@/components/SheetOrModal';
-import { useShoppingStore } from '@/store/shoppingStore';
+import { useShoppingStore, selectSectionsInActiveList } from '@/store/shoppingStore';
 import type { ShoppingCategory, ShoppingItem } from '@/types';
 
 interface ShoppingComposerProps {
@@ -35,13 +35,16 @@ export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerPro
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [category, setCategory] = useState<ShoppingCategory>('produce');
+  const [section, setSection] = useState('');
   const [notes, setNotes] = useState('');
+  const knownSections = useShoppingStore(selectSectionsInActiveList);
 
   useEffect(() => {
     if (!visible) return;
     setName(item?.name ?? '');
     setQuantity(item?.quantity ?? '');
     setCategory(item?.category ?? 'produce');
+    setSection(item?.section ?? '');
     setNotes(item?.notes ?? '');
   }, [visible, item]);
 
@@ -52,10 +55,11 @@ export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerPro
         name: name.trim(),
         quantity: quantity.trim() || undefined,
         category,
+        section: section.trim() || undefined,
         notes: notes.trim() || undefined,
       });
     } else {
-      add({ name, quantity, category, notes });
+      add({ name, quantity, category, section, notes });
     }
     onClose();
   }
@@ -92,6 +96,33 @@ export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerPro
             />
           ))}
         </View>
+
+        <Input
+          label="Section · optional"
+          value={section}
+          onChangeText={setSection}
+          placeholder="e.g. This week, Party, Deep pantry"
+        />
+        {knownSections.length > 0 && (
+          <View style={styles.chipRow}>
+            {knownSections.map((s) => (
+              <Chip
+                key={s}
+                label={s}
+                selected={section === s}
+                onPress={() => setSection(s)}
+              />
+            ))}
+            {section.length > 0 && !knownSections.includes(section) && (
+              <Chip
+                label={`New: ${section}`}
+                selected
+                onPress={() => {}}
+                icon="add-outline"
+              />
+            )}
+          </View>
+        )}
 
         <Input
           label="Notes"

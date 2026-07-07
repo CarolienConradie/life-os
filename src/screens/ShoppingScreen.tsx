@@ -14,7 +14,7 @@ import { SheetOrModal } from '@/components/SheetOrModal';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { useTheme } from '@/hooks/useTheme';
-import { useShoppingStore, selectUnpurchased, selectPurchased, selectActiveLists } from '@/store/shoppingStore';
+import { useShoppingStore, selectUnpurchased, selectPurchased, selectActiveLists, selectSectionsInActiveList } from '@/store/shoppingStore';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { ShoppingComposer } from '@/features/shopping/ShoppingComposer';
 import type { ShoppingCategory, ShoppingItem } from '@/types';
@@ -56,6 +56,7 @@ export function ShoppingScreen() {
   const deleteList = useShoppingStore((s) => s.deleteList);
   const unpurchased = useShoppingStore(selectUnpurchased);
   const purchased = useShoppingStore(selectPurchased);
+  const sections = useShoppingStore(selectSectionsInActiveList);
   const togglePurchased = useShoppingStore((s) => s.togglePurchased);
   const removeItem = useShoppingStore((s) => s.remove);
   const clearPurchased = useShoppingStore((s) => s.clearPurchased);
@@ -68,16 +69,42 @@ export function ShoppingScreen() {
   const [renameSheetOpen, setRenameSheetOpen] = useState(false);
   const [renameValue, setRenameValue] = useState('');
 
-  const grouped = useMemo(() => {
+  // When the current list has any sections defined, we group by section.
+  // Otherwise we fall back to the classic category grouping.
+  const useSections = sections.length > 0;
+
+  const groupedByCategory = useMemo(() => {
     const map: Record<string, ShoppingItem[]> = {};
     for (const it of unpurchased) {
       (map[it.category] ??= []).push(it);
     }
     return CATEGORY_ORDER.filter((c) => map[c]?.length).map((c) => ({
-      category: c,
+      title: CATEGORY_LABELS[c],
+      icon: CATEGORY_ICONS[c],
+      key: c,
       items: map[c]!,
     }));
   }, [unpurchased]);
+
+  const groupedBySection = useMemo(() => {
+    const map: Record<string, ShoppingItem[]> = {};
+    for (const it of unpurchased) {
+      const key = it.section?.trim() || 'Uncategorised';
+      (map[key] ??= []).push(it);
+    }
+    // Preserve the sorted section order from the store, then append "Uncategorised" last.
+    const order = [...sections, ...(map['Uncategorised'] ? ['Uncategorised'] : [])];
+    return order
+      .filter((s) => map[s]?.length)
+      .map((s) => ({
+        title: s,
+        icon: 'bookmark-outline' as keyof typeof Ionicons.glyphMap,
+        key: s,
+        items: map[s]!,
+      }));
+  }, [unpurchased, sections]);
+
+  const groups = useSections ? groupedBySection : groupedByCategory;
 
   const activeList = lists.find((l) => l.id === activeListId);
 
@@ -191,20 +218,20 @@ export function ShoppingScreen() {
         />
       ) : (
         <>
-          {grouped.map(({ category, items: catItems }) => (
-            <View key={category} style={styles.section}>
+          {groups.map(({ title, icon, key, items: groupItems }) => (
+            <View key={key} style={styles.section}>
               <View style={styles.sectionHeader}>
                 <Ionicons
-                  name={CATEGORY_ICONS[category]}
+                  name={icon}
                   size={16}
                   color={theme.colors.textMuted}
                 />
                 <Text variant="label" color="textMuted">
-                  {CATEGORY_LABELS[category]} · {catItems.length}
+                  {title} · {groupItems.length}
                 </Text>
               </View>
               <Card padding={0}>
-                {catItems.map((it, i) => (
+                {groupItems.map((it, i) => (
                   <View key={it.id}>
                     {i > 0 && <Divider />}
                     <View style={styles.row}>
@@ -217,9 +244,15 @@ export function ShoppingScreen() {
                         <Text variant="bodyStrong" numberOfLines={1}>
                           {it.name}
                         </Text>
-                        {(it.quantity || it.notes) && (
+                        {(it.quantity || it.notes || (useSections && it.category)) && (
                           <Text variant="caption" color="textMuted" numberOfLines={1}>
-                            {[it.quantity, it.notes].filter(Boolean).join(' · ')}
+                            {[
+                              it.quantity,
+                              useSections ? CATEGORY_LABELS[it.category] : null,
+                              it.notes,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
                           </Text>
                         )}
                       </Pressable>

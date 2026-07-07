@@ -394,6 +394,8 @@ export interface ShoppingItem {
   name: string;
   quantity?: string;
   category: ShoppingCategory;
+  /** Optional free-form sub-list / aisle name within the parent list (e.g. "This week", "Party", "Deep pantry"). */
+  section?: string;
   notes?: string;
   purchased: boolean;
   purchasedAt?: ISODateTimeString;

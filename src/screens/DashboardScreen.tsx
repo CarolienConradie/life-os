@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -46,7 +46,7 @@ import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
 import { useMedicationStore, selectTodayPendingDoses } from '@/store/medicationStore';
 import { useSettingsStore, type DashboardSectionId } from '@/store/settingsStore';
-import { greeting, formatLongDate, getTimeOfDay, todayISO, isPeriodComplete, isHabitDueOn } from '@/utils';
+import { greeting, formatLongDate, getTimeOfDay, todayISO, isPeriodComplete, isHabitDueOn, skipOn } from '@/utils';
 import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -414,7 +414,12 @@ export function DashboardScreen() {
               </Text>
             </View>
           ) : (
-            dueToday.map((task, i) => (
+            <ScrollView
+              style={dueToday.length > 4 ? styles.tasksScroll : undefined}
+              showsVerticalScrollIndicator={dueToday.length > 4}
+              nestedScrollEnabled
+            >
+              {dueToday.map((task, i) => (
               <View key={task.id}>
                 {i > 0 && <Divider />}
                 <TaskRow
@@ -425,7 +430,8 @@ export function DashboardScreen() {
                   onDelete={() => confirmDeleteTask(task)}
                 />
               </View>
-            ))
+            ))}
+            </ScrollView>
           )}
         </Card>
       </>
@@ -573,6 +579,7 @@ const styles = StyleSheet.create({
   grid2: { flexDirection: 'row', gap: 16 },
   gridItem: { flex: 1 },
   listCard: { paddingHorizontal: 12 },
+  tasksScroll: { maxHeight: 360 },
   emptyInline: {
     flexDirection: 'row',
     alignItems: 'center',
