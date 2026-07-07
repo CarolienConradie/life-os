@@ -136,7 +136,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     if (!task.completed && isRecurring(task.recurrence)) {
       const base = task.dueDate ?? todayISO();
       await get().update(id, {
-        dueDate: nextOccurrence(base, task.recurrence),
+        dueDate: nextOccurrence(base, task.recurrence, task.recurrenceDays),
         completed: false,
         completedAt: null,
       });

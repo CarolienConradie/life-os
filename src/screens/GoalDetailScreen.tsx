@@ -71,7 +71,12 @@ export function GoalDetailScreen() {
   const accent = meta.color;
   const done = goal.status === 'completed';
   const linkedTasks = tasks.filter((t) => goal.linkedTaskIds.includes(t.id));
-  const linkedHabits = habits.filter((h) => goal.linkedHabitIds.includes(h.id));
+  // Consider a habit "linked" if either the goal points at it (existing
+  // LinkPickerSheet flow) or the habit tags this goal (new habit-composer
+  // "Linked goals" chip). Union both so either direction shows up here.
+  const linkedHabits = habits.filter(
+    (h) => goal.linkedHabitIds.includes(h.id) || (h.linkedGoalIds ?? []).includes(goal.id)
+  );
   const childMean = rollup.childCount
     ? rollup.children.reduce((s, c) => s + c.overall, 0) / rollup.childCount
     : null;

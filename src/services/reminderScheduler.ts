@@ -1,5 +1,5 @@
 import { notifications } from './notifications';
-import type { Habit, PeriodEntry, Reflection, Routine, WellnessCheckIn } from '@/types';
+import type { Habit, PeriodEntry, Reflection, Routine, Task, WellnessCheckIn } from '@/types';
 import {
   ROUTINE_DEFAULT_TIME,
   CYCLE_REMINDER_LEAD_DAYS,
@@ -63,6 +63,7 @@ export interface ReminderSnapshot {
   checkIns: WellnessCheckIn[];
   reflections: Reflection[];
   periods: PeriodEntry[];
+  tasks: Task[];
 }
 
 export const reminderScheduler = {
@@ -124,6 +125,21 @@ export const reminderScheduler = {
         title: 'Today’s tasks',
         body: 'A quiet moment to plan what matters today.',
       });
+
+      // Per-task one-off reminders: fire once at the exact due date+time when
+      // the user has opted in. Skip completed tasks and anything without a
+      // concrete time (a date alone isn't specific enough to nudge).
+      const now = new Date();
+      for (const t of s.tasks) {
+        if (t.completed || !t.reminderEnabled || !t.dueDate || !t.dueTime) continue;
+        const { hour: h, minute: m } = parseTime(t.dueTime);
+        const when = new Date(`${t.dueDate}T${pad(h)}:${pad(m)}:00`);
+        if (Number.isNaN(when.getTime()) || when <= now) continue;
+        await notifications.scheduleAt(`task-${t.id}`, when, {
+          title: t.title,
+          body: t.description || 'Task reminder',
+        });
+      }
     }
 
     if (p.checkin) {
