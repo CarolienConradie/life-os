@@ -147,8 +147,12 @@ export function cycleStatus(entries: PeriodEntry[], today: ISODateString = today
     lastStart: last.startDate,
     cycleDay,
     phase,
-    isOnPeriod: phase === 'menstrual',
-    isOngoing: !last.endDate,
+    // "On period" is true only when the most recent period is still ongoing
+    // (either no end date logged, or the end date hasn't passed yet). Without
+    // this, a user whose period ended a while ago would still be shown as
+    // "on period" whenever their calculated cycleDay landed in menstrual range.
+    isOnPeriod: phase === 'menstrual' && (!last.endDate || last.endDate >= today),
+    isOngoing: !last.endDate && cycleDay <= avgPeriodLength,
     nextStart,
     daysUntilNext,
     ovulation,

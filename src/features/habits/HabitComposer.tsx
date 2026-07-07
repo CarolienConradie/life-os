@@ -11,6 +11,7 @@ import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useGoalsStore, selectActiveGoals } from '@/store/goalsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { zodResolver, habitSchema } from '@/utils';
 import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
@@ -50,6 +51,8 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderTime, setReminderTime] = useState<string>('08:00');
   const [reminderWeekday, setReminderWeekday] = useState<number>(1);
+  const [linkedGoalIds, setLinkedGoalIds] = useState<string[]>([]);
+  const goals = useGoalsStore(selectActiveGoals);
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     resolver: zodResolver(habitSchema.pick({ name: true, description: true })),
@@ -69,6 +72,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setReminderEnabled(habit?.reminderEnabled ?? false);
     setReminderTime(habit?.reminderTime ?? '08:00');
     setReminderWeekday(habit?.reminderWeekday ?? 1);
+    setLinkedGoalIds(habit?.linkedGoalIds ?? []);
     reset({ name: habit?.name ?? '', description: habit?.description ?? '' });
   }, [visible, habit, reset]);
 
@@ -87,6 +91,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       reminderEnabled,
       reminderTime: reminderEnabled ? reminderTime : undefined,
       reminderWeekday: reminderEnabled && cadence === 'weekly' ? reminderWeekday : undefined,
+      linkedGoalIds: linkedGoalIds.length > 0 ? linkedGoalIds : undefined,
     };
     if (editing && habit) {
       await update(habit.id, payload);
@@ -297,6 +302,28 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                   thumbColor={theme.colors.surface}
                 />
               </View>
+
+              {goals.length > 0 && (
+                <Field label="Linked goals · optional">
+                  <Text variant="caption" color="textMuted" style={{ marginBottom: 8 }}>
+                    Tag this habit to the goals it supports.
+                  </Text>
+                  <View style={styles.chips}>
+                    {goals.map((g) => (
+                      <Chip
+                        key={g.id}
+                        label={g.title}
+                        selected={linkedGoalIds.includes(g.id)}
+                        onPress={() =>
+                          setLinkedGoalIds((prev) =>
+                            prev.includes(g.id) ? prev.filter((x) => x !== g.id) : [...prev, g.id]
+                          )
+                        }
+                      />
+                    ))}
+                  </View>
+                </Field>
+              )}
 
               {reminderEnabled && (
                 <>

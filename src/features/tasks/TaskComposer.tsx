@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -53,7 +53,10 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   const [showAddCat, setShowAddCat] = useState(false);
   const [priority, setPriority] = useState<TaskPriority>('none');
   const [recurrence, setRecurrence] = useState<TaskRecurrence>('none');
+  const [recurrenceDays, setRecurrenceDays] = useState<number[]>([1, 3, 5]);
   const [due, setDue] = useState<string | undefined>(undefined);
+  const [dueTime, setDueTime] = useState<string>('');
+  const [reminderEnabled, setReminderEnabled] = useState<boolean>(false);
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     resolver: zodResolver(taskSchema.pick({ title: true, description: true })),
@@ -66,7 +69,10 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
     setCategory(task?.category ?? 'personal');
     setPriority(task?.priority ?? 'none');
     setRecurrence(task?.recurrence ?? 'none');
+    setRecurrenceDays(task?.recurrenceDays ?? [1, 3, 5]);
     setDue(task ? task.dueDate : todayISO());
+    setDueTime(task?.dueTime ?? '');
+    setReminderEnabled(!!task?.reminderEnabled);
     reset({ title: task?.title ?? '', description: task?.description ?? '' });
   }, [visible, task, defaultDueToday, reset]);
 
@@ -99,7 +105,10 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
         category,
         priority,
         recurrence,
+        recurrenceDays: recurrence === 'custom' ? recurrenceDays : undefined,
         dueDate: due,
+        dueTime: dueTime.trim() || undefined,
+        reminderEnabled,
       });
     } else {
       await add({
@@ -108,7 +117,10 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
         category,
         priority,
         recurrence,
+        recurrenceDays: recurrence === 'custom' ? recurrenceDays : undefined,
         dueDate: due,
+        dueTime: dueTime.trim() || undefined,
+        reminderEnabled,
       });
     }
     close();
@@ -255,8 +267,62 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                       onPress={() => setRecurrence(r.id)}
                     />
                   ))}
+                  <Chip
+                    label="Custom days"
+                    icon="calendar-outline"
+                    selected={recurrence === 'custom'}
+                    onPress={() => setRecurrence('custom')}
+                  />
                 </View>
+                {recurrence === 'custom' && (
+                  <View style={[styles.chips, { marginTop: 8 }]}>
+                    {[
+                      { d: 1, label: 'Mon' },
+                      { d: 2, label: 'Tue' },
+                      { d: 3, label: 'Wed' },
+                      { d: 4, label: 'Thu' },
+                      { d: 5, label: 'Fri' },
+                      { d: 6, label: 'Sat' },
+                      { d: 0, label: 'Sun' },
+                    ].map((w) => (
+                      <Chip
+                        key={w.d}
+                        label={w.label}
+                        selected={recurrenceDays.includes(w.d)}
+                        onPress={() =>
+                          setRecurrenceDays((prev) =>
+                            prev.includes(w.d) ? prev.filter((x) => x !== w.d) : [...prev, w.d].sort()
+                          )
+                        }
+                      />
+                    ))}
+                  </View>
+                )}
               </Field>
+
+              <Field label="Time · optional">
+                <Input
+                  placeholder="e.g. 14:30"
+                  value={dueTime}
+                  onChangeText={setDueTime}
+                  keyboardType="numbers-and-punctuation"
+                />
+              </Field>
+
+              <View style={styles.reminderRow}>
+                <View style={{ flex: 1 }}>
+                  <Text variant="bodyStrong">Reminder</Text>
+                  <Text variant="caption" color="textMuted">
+                    Nudge me at the time above
+                  </Text>
+                </View>
+                <Switch
+                  value={reminderEnabled}
+                  onValueChange={setReminderEnabled}
+                  trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
+                  thumbColor={theme.colors.surface}
+                />
+              </View>
 
         </View>
       </ScrollView>
@@ -285,6 +351,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
+  reminderRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
   form: { gap: 16, paddingHorizontal: 20, paddingBottom: 16 },
   deleteBtn: {
     width: 32,

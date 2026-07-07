@@ -151,11 +151,19 @@ export function TaskRow({ task, onToggle, onPress, onEdit, onDelete, onReschedul
                 {category.label}
               </Text>
             </View>
-            {task.dueDate && (
+            {task.dueDate && !task.completed && (
               <View style={styles.metaItem}>
                 <Ionicons name="calendar-outline" size={12} color={dueTone} />
                 <Text variant="caption" style={{ color: dueTone }}>
                   {relativeDay(task.dueDate)}
+                </Text>
+              </View>
+            )}
+            {task.completed && task.completedAt && (
+              <View style={styles.metaItem}>
+                <Ionicons name="checkmark-circle-outline" size={12} color={theme.colors.textFaint} />
+                <Text variant="caption" color="textFaint">
+                  Done {relativeDay(task.completedAt.slice(0, 10))}
                 </Text>
               </View>
             )}

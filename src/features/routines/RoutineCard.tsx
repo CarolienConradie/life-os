@@ -16,7 +16,7 @@ function formatDays(days: number[]): string {
 }
 import type { Routine } from '@/types';
 import { routineProgress } from '@/store/routinesStore';
-import { formatClock } from '@/utils';
+import { formatClock, todayISO } from '@/utils';
 
 interface RoutineCardProps {
   routine: Routine;
@@ -24,14 +24,16 @@ interface RoutineCardProps {
   onOpen?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  onSkip?: () => void;
 }
 
-export function RoutineCard({ routine, onToggleStep, onOpen, onEdit, onDelete }: RoutineCardProps) {
+export function RoutineCard({ routine, onToggleStep, onOpen, onEdit, onDelete, onSkip }: RoutineCardProps) {
   const theme = useTheme();
   const meta = useRoutineTypeMeta(routine.type);
   const accent = meta.color;
   const progress = routineProgress(routine);
   const completed = routine.completedStepIds.length;
+  const skipped = routine.skippedOn === todayISO();
 
   return (
     <Card padding={18}>
@@ -43,13 +45,18 @@ export function RoutineCard({ routine, onToggleStep, onOpen, onEdit, onDelete }:
           <View style={styles.headTitles}>
             <Text variant="bodyStrong">{routine.name}</Text>
             <Text variant="caption" color="textMuted">
-              {meta.label} · {completed}/{routine.steps.length} done
+              {meta.label} · {skipped ? 'Skipped today' : `${completed}/${routine.steps.length} done`}
             </Text>
             <Text variant="caption" color="textFaint">
               {formatDays(routine.days ?? [])}
             </Text>
           </View>
           <View style={styles.actions}>
+            {onSkip && !skipped && (
+              <Pressable onPress={onSkip} hitSlop={8} style={styles.actionBtn}>
+                <Ionicons name="play-skip-forward-outline" size={16} color={theme.colors.textMuted} />
+              </Pressable>
+            )}
             {onEdit && (
               <Pressable onPress={onEdit} hitSlop={8} style={styles.actionBtn}>
                 <Ionicons name="pencil-outline" size={16} color={theme.colors.textMuted} />

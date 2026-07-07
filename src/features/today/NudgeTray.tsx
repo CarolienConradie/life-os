@@ -54,6 +54,7 @@ export function NudgeTray({ onOpenReview, onRevisitValues, onNavigateSetup }: Nu
   const hydrated = useSettingsStore((s) => s.hydrated);
   const lastWeeklyReviewAt = useSettingsStore((s) => s.lastWeeklyReviewAt);
   const lastQuarterlyReviewAt = useSettingsStore((s) => s.lastQuarterlyReviewAt);
+  const weeklyReviewDay = useSettingsStore((s) => s.weeklyReviewDay);
   const reviewSnoozedUntil = useSettingsStore((s) => s.reviewSnoozedUntil);
   const gettingStartedDismissed = useSettingsStore((s) => s.gettingStartedDismissed);
   const gettingStartedSnoozedUntil = useSettingsStore((s) => s.gettingStartedSnoozedUntil);
@@ -75,7 +76,7 @@ export function NudgeTray({ onOpenReview, onRevisitValues, onNavigateSetup }: Nu
   const reviewSnoozed = reviewSnoozedUntil ? reviewSnoozedUntil >= today : false;
   const gsSnoozed = gettingStartedSnoozedUntil ? gettingStartedSnoozedUntil >= today : false;
 
-  const cadence = reviewCadence({ lastWeeklyReviewAt, lastQuarterlyReviewAt });
+  const cadence = reviewCadence({ lastWeeklyReviewAt, lastQuarterlyReviewAt, weeklyReviewDay });
   const hasHistory = habitCount > 0 || goalCount > 0 || reflectionCount > 0 || checkInCount > 0;
   const showQuarterly = !reviewSnoozed && cadence.quarterlyDue && (valueCount > 0 || goalCount > 0) && hasHistory;
   const showWeekly = !reviewSnoozed && cadence.weeklyDue && hasHistory && !showQuarterly;

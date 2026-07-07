@@ -32,6 +32,7 @@ interface RoutinesState {
   reorderSteps: (id: string, orderedStepIds: string[]) => Promise<void>;
   toggleStep: (routineId: string, stepId: string) => Promise<void>;
   resetCompletion: (id: string) => Promise<void>;
+  skipToday: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
 }
 
@@ -46,7 +47,7 @@ function persist(routines: Routine[]) {
 /** Daily completion resets when `lastCompletedOn` is not today. */
 function withDailyReset(routine: Routine): Routine {
   if (routine.lastCompletedOn === todayISO()) return routine;
-  return { ...routine, completedStepIds: [] };
+  return { ...routine, completedStepIds: [], skippedOn: undefined };
 }
 
 function toSteps(drafts: DraftStep[]): RoutineStep[] {
@@ -166,7 +167,18 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   },
 
   async resetCompletion(id) {
-    await get().update(id, { completedStepIds: [], lastCompletedOn: todayISO() });
+    await get().update(id, { completedStepIds: [], lastCompletedOn: todayISO(), skippedOn: undefined });
+  },
+
+  async skipToday(id) {
+    const routine = get().routines.find((r) => r.id === id);
+    if (!routine) return;
+    const allStepIds = routine.steps.map((s) => s.id);
+    await get().update(id, {
+      completedStepIds: allStepIds,
+      lastCompletedOn: todayISO(),
+      skippedOn: todayISO(),
+    });
   },
 
   async remove(id) {

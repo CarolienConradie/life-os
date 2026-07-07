@@ -98,7 +98,11 @@ export function CycleScreen() {
               />
               <View style={styles.statusText}>
                 <Text variant="label" color="textMuted">
-                  {status.isOnPeriod ? 'On your period' : 'Current phase'}
+                  {status.daysUntilNext != null && status.daysUntilNext < 0
+                    ? `${Math.abs(status.daysUntilNext)} day${status.daysUntilNext === -1 ? '' : 's'} late`
+                    : status.isOnPeriod
+                      ? 'On your period'
+                      : 'Current phase'}
                 </Text>
                 <Text variant="heading">{meta.label}</Text>
                 <Text variant="caption" color="textMuted">

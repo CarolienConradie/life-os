@@ -76,7 +76,7 @@ export type TaskPriority = 'none' | 'low' | 'medium' | 'high';
 
 export type TaskCategory = 'work' | 'health' | 'personal' | 'learning' | 'social' | 'finance' | 'home' | 'errands' | (string & {});
 
-export type TaskRecurrence = 'none' | 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
+export type TaskRecurrence = 'none' | 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly' | 'custom';
 
 export interface Task {
   id: ID;
@@ -87,6 +87,12 @@ export interface Task {
   priority: TaskPriority;
   recurrence: TaskRecurrence;
   dueDate?: ISODateString;
+  /** Optional time of day the task is due, HH:mm. Requires dueDate to be meaningful. */
+  dueTime?: string;
+  /** When true, schedule a local reminder at dueDate + dueTime. */
+  reminderEnabled?: boolean;
+  /** When recurrence === 'custom': JS weekday numbers this task repeats on. */
+  recurrenceDays?: number[];
   completed: boolean;
   completedAt?: ISODateTimeString | null;
   createdAt: ISODateTimeString;
@@ -147,6 +153,9 @@ export interface Habit {
   reminderEnabled: boolean;
   reminderTime?: string; // 'HH:mm', 24h
   reminderWeekday?: number; // JS day 0=Sun..6=Sat, for weekly cadence
+  /** IDs of Goals this habit contributes to. Users use this to see which
+   *  habits support which long-term goals. */
+  linkedGoalIds?: ID[];
   archived: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
@@ -180,6 +189,8 @@ export interface Routine {
   /** Step ids completed today, reset daily. */
   completedStepIds: ID[];
   lastCompletedOn?: ISODateString;
+  /** Set to today's date when user explicitly skips the routine. Reset daily. */
+  skippedOn?: ISODateString;
   active: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
@@ -417,8 +428,21 @@ export interface Medication {
   asNeeded: boolean;
   active: boolean;
   notes?: string;
+  /** Current pill/dose count remaining. Undefined = user isn't tracking inventory. */
+  quantityRemaining?: number;
+  /** Threshold below which we surface a "refill soon" nudge. */
+  refillThreshold?: number;
+  /** Log of refills (purchases) for history. */
+  refillHistory?: MedicationRefill[];
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
+}
+
+export interface MedicationRefill {
+  id: ID;
+  quantity: number;
+  date: ISODateString;
+  notes?: string;
 }
 
 export type MedicationLogStatus = 'taken' | 'skipped';

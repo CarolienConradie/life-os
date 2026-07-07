@@ -163,6 +163,25 @@ export function SettingsScreen() {
         />
       </Card>
 
+      <Card padding={16} style={[styles.card, { marginTop: 8 }]}>
+        <Text variant="bodyStrong" style={styles.cardTitle}>
+          Weekly review day
+        </Text>
+        <Text variant="caption" color="textMuted" style={{ marginBottom: 12 }}>
+          Nudged on this day. You can still review any day and it logs for that week.
+        </Text>
+        <SegmentedControl
+          value={String(settings.weeklyReviewDay)}
+          onChange={(v) => settings.set({ weeklyReviewDay: Number(v) })}
+          segments={[
+            { value: '0', label: 'Sun' },
+            { value: '1', label: 'Mon' },
+            { value: '5', label: 'Fri' },
+            { value: '6', label: 'Sat' },
+          ]}
+        />
+      </Card>
+
       {/* Notifications */}
       <Text variant="label" color="textMuted" style={styles.sectionLabel}>
         Notifications

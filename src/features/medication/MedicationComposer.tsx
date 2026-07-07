@@ -49,6 +49,9 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
   const [intervalDays, setIntervalDays] = useState<number>(2);
   const [times, setTimes] = useState<string[]>([]);
   const [customTime, setCustomTime] = useState('');
+  const [trackInventory, setTrackInventory] = useState(false);
+  const [quantity, setQuantity] = useState('');
+  const [threshold, setThreshold] = useState('');
 
   useEffect(() => {
     if (!visible) return;
@@ -63,6 +66,9 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
     setIntervalDays(medication?.intervalDays ?? 2);
     setTimes(medication?.times ?? []);
     setCustomTime('');
+    setTrackInventory(medication?.quantityRemaining != null);
+    setQuantity(medication?.quantityRemaining != null ? String(medication.quantityRemaining) : '');
+    setThreshold(medication?.refillThreshold != null ? String(medication.refillThreshold) : '');
   }, [visible, medication]);
 
   function toggleTime(t: string) {
@@ -103,6 +109,8 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
         frequency === 'interval'
           ? medication?.intervalStartDate ?? todayISO()
           : undefined,
+      quantityRemaining: trackInventory && quantity ? parseInt(quantity, 10) : undefined,
+      refillThreshold: trackInventory && threshold ? parseInt(threshold, 10) : undefined,
     };
     if (editing && medication) {
       update(medication.id, payload);
@@ -205,6 +213,39 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
               </Text>
             </View>
           </>
+        )}
+
+        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+          Inventory
+        </Text>
+        <View style={styles.chipRow}>
+          <Chip
+            label={trackInventory ? 'Tracking pills' : 'Track pill count'}
+            selected={trackInventory}
+            onPress={() => setTrackInventory((v) => !v)}
+          />
+        </View>
+        {trackInventory && (
+          <View style={styles.intervalRow}>
+            <View style={{ flex: 1 }}>
+              <Input
+                label="Current"
+                value={quantity}
+                onChangeText={(v) => setQuantity(v.replace(/[^0-9]/g, ''))}
+                placeholder="30"
+                keyboardType="number-pad"
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Input
+                label="Refill at"
+                value={threshold}
+                onChangeText={(v) => setThreshold(v.replace(/[^0-9]/g, ''))}
+                placeholder="5"
+                keyboardType="number-pad"
+              />
+            </View>
+          </View>
         )}
 
         {!asNeeded && (

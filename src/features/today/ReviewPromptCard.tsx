@@ -34,6 +34,7 @@ export function ReviewPromptCard({
   const hydrated = useSettingsStore((s) => s.hydrated);
   const lastWeeklyReviewAt = useSettingsStore((s) => s.lastWeeklyReviewAt);
   const lastQuarterlyReviewAt = useSettingsStore((s) => s.lastQuarterlyReviewAt);
+  const weeklyReviewDay = useSettingsStore((s) => s.weeklyReviewDay);
   const markWeeklyReviewed = useSettingsStore((s) => s.markWeeklyReviewed);
   const markQuarterlyReviewed = useSettingsStore((s) => s.markQuarterlyReviewed);
 
@@ -43,7 +44,7 @@ export function ReviewPromptCard({
   const reflectionCount = useReflectionStore((s) => s.reflections.length);
   const checkInCount = useWellnessStore((s) => s.checkIns.length);
 
-  const cadence = reviewCadence({ lastWeeklyReviewAt, lastQuarterlyReviewAt });
+  const cadence = reviewCadence({ lastWeeklyReviewAt, lastQuarterlyReviewAt, weeklyReviewDay });
 
   // Don't nag a brand-new, empty app — there's nothing to review yet.
   const hasHistory = habitCount > 0 || goalCount > 0 || reflectionCount > 0 || checkInCount > 0;

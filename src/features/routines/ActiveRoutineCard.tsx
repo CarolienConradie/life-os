@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
@@ -9,11 +9,13 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { useTheme } from '@/hooks/useTheme';
 import { useRoutinesStore, selectActiveRoutineNow, routineProgress, nextStep } from '@/store/routinesStore';
 import { ROUTINE_TYPE_BY_ID, activeRoutineType, fallbackRoutineTypeMeta } from '@/constants/routines';
-import { formatClock } from '@/utils';
+import { formatClock, todayISO } from '@/utils';
 
 interface ActiveRoutineCardProps {
   onOpen: (routineId: string) => void;
   onBuild: () => void;
+  /** When true, renders nothing when there's no matching routine (default: false). */
+  hideWhenEmpty?: boolean;
 }
 
 /**
@@ -21,12 +23,14 @@ interface ActiveRoutineCardProps {
  * evening / weekend). If the user has one, it shows live progress and a way to
  * jump into the execution flow; otherwise it gently invites building one.
  */
-export function ActiveRoutineCard({ onOpen, onBuild }: ActiveRoutineCardProps) {
+export function ActiveRoutineCard({ onOpen, onBuild, hideWhenEmpty }: ActiveRoutineCardProps) {
   const theme = useTheme();
   const routine = useRoutinesStore(selectActiveRoutineNow);
+  const skipToday = useRoutinesStore((s) => s.skipToday);
   const type = activeRoutineType();
   const meta = ROUTINE_TYPE_BY_ID[type] ?? fallbackRoutineTypeMeta(type);
 
+  if (!routine && hideWhenEmpty) return null;
   if (!routine) {
     return (
       <Card tone="muted" padding={16}>
@@ -52,6 +56,7 @@ export function ActiveRoutineCard({ onOpen, onBuild }: ActiveRoutineCardProps) {
   const total = routine.steps.length;
   const upNext = nextStep(routine);
   const complete = !upNext;
+  const skipped = routine.skippedOn === todayISO();
 
   return (
     <Card onPress={() => onOpen(routine.id)} padding={18}>
@@ -64,24 +69,31 @@ export function ActiveRoutineCard({ onOpen, onBuild }: ActiveRoutineCardProps) {
             {routine.name}
           </Text>
           <Text variant="caption" color="textMuted">
-            {meta.label} routine · {done}/{total}
+            {meta.label} routine · {skipped ? 'Skipped' : `${done}/${total}`}
           </Text>
         </View>
+        {!complete && !skipped && (
+          <Pressable onPress={() => skipToday(routine.id)} hitSlop={8} style={styles.skipBtn}>
+            <Ionicons name="play-skip-forward-outline" size={18} color={theme.colors.textMuted} />
+          </Pressable>
+        )}
         <Ionicons
-          name={complete ? 'checkmark-circle' : 'play-circle'}
+          name={skipped ? 'remove-circle-outline' : complete ? 'checkmark-circle' : 'play-circle'}
           size={28}
-          color={complete ? theme.colors.success : accent}
+          color={skipped ? theme.colors.textMuted : complete ? theme.colors.success : accent}
         />
       </View>
 
       <View style={styles.progress}>
-        <ProgressBar progress={progress} color={complete ? theme.colors.success : accent} />
+        <ProgressBar progress={progress} color={skipped ? theme.colors.textFaint : complete ? theme.colors.success : accent} />
       </View>
 
-      <Text variant="caption" color={complete ? 'success' : 'textSecondary'} style={styles.next}>
-        {complete
-          ? 'All steps complete'
-          : `Next: ${upNext.title}${upNext.timeBlock ? ` · ${formatClock(upNext.timeBlock)}` : ''}`}
+      <Text variant="caption" color={skipped ? 'textMuted' : complete ? 'success' : 'textSecondary'} style={styles.next}>
+        {skipped
+          ? 'Skipped for today'
+          : complete
+            ? 'All steps complete'
+            : `Next: ${upNext.title}${upNext.timeBlock ? ` · ${formatClock(upNext.timeBlock)}` : ''}`}
       </Text>
     </Card>
   );
@@ -93,6 +105,7 @@ const styles = StyleSheet.create({
   icon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   progress: { marginTop: 14 },
   next: { marginTop: 10 },
+  skipBtn: { padding: 4 },
   emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   buildBtn: { marginTop: 14, alignSelf: 'flex-start' },
 });

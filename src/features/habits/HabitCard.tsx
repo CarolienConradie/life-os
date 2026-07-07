@@ -22,16 +22,19 @@ import {
 
 interface HabitCardProps {
   habit: Habit;
-  onToggleToday: () => void;
+  /** ISO date to display/toggle. Defaults to today. */
+  date?: string;
+  onToggleToday?: () => void;
+  /** Generic toggle callback (preferred over onToggleToday). */
+  onToggle?: () => void;
   onPress?: () => void;
   /** Optional: opens the skip picker (long-press / "..." menu). */
   onLongPress?: () => void;
 }
 
-/** Last 7 days, oldest → newest, for the inline rhythm strip. */
-function lastSevenDays(): string[] {
-  const today = todayISO();
-  return Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+/** Last 7 days ending at `anchor`, oldest → newest, for the inline rhythm strip. */
+function lastSevenDays(anchor: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(anchor, i - 6));
 }
 
 function streakLabel(habit: Habit, streak: number): string {
@@ -40,20 +43,22 @@ function streakLabel(habit: Habit, streak: number): string {
   return `${streak} ${unit}${streak === 1 ? '' : 's'} streak`;
 }
 
-export function HabitCard({ habit, onToggleToday, onPress, onLongPress }: HabitCardProps) {
+export function HabitCard({ habit, date, onToggleToday, onToggle, onPress, onLongPress }: HabitCardProps) {
   const theme = useTheme();
+  const viewDate = date ?? todayISO();
+  const handleToggle = onToggle ?? onToggleToday ?? (() => {});
   const customCats = useSettingsStore((s) => s.customHabitCategories);
   const category = HABIT_CATEGORY_BY_ID[habit.category]
     ?? customCats.find((c) => c.id === habit.category)
     ?? { label: habit.category, color: theme.colors.textMuted, icon: 'ellipse-outline', id: habit.category };
   const accent = habit.color || category.color;
-  const complete = isPeriodComplete(habit, todayISO());
-  const todaySkip = skipOn(habit, todayISO());
+  const complete = isPeriodComplete(habit, viewDate);
+  const todaySkip = skipOn(habit, viewDate);
   const streak = useGraceStreak()(habit);
   const target = Math.max(1, habit.targetPerPeriod);
-  const done = periodCompletions(habit, todayISO());
+  const done = periodCompletions(habit, viewDate);
   const weekDays = completeDaysInWeek(habit);
-  const days = lastSevenDays();
+  const days = lastSevenDays(viewDate);
 
   return (
     <Card onPress={onPress} onLongPress={onLongPress} padding={16}>
@@ -117,7 +122,7 @@ export function HabitCard({ habit, onToggleToday, onPress, onLongPress }: HabitC
         )}
 
         <Pressable
-          onPress={onToggleToday}
+          onPress={handleToggle}
           hitSlop={8}
           style={[
             styles.toggle,
@@ -153,7 +158,7 @@ export function HabitCard({ habit, onToggleToday, onPress, onLongPress }: HabitC
 
       <View style={styles.strip}>
         {days.map((d) => {
-          const isToday = d === todayISO();
+          const isToday = d === viewDate;
           const count = completionsOn(habit, d);
           const filled = loggedOn(habit, d);
           // Opacity scales gently with how much of the daily target was met.

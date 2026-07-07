@@ -1,5 +1,6 @@
 export { MorningRitualCard } from './today/MorningRitualCard';
 export { CheckInCard } from './today/CheckInCard';
+export { QuickActionsCard, type QuickAction } from './today/QuickActionsCard';
 export { EveningReflectionCard } from './today/EveningReflectionCard';
 export { IntentionBanner } from './today/IntentionBanner';
 export { MorningArtifacts } from './today/MorningArtifacts';

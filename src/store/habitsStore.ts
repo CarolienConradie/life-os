@@ -30,6 +30,7 @@ export interface NewHabitInput {
   reminderEnabled?: boolean;
   reminderTime?: string;
   reminderWeekday?: number;
+  linkedGoalIds?: string[];
 }
 
 interface HabitsState {
@@ -39,6 +40,7 @@ interface HabitsState {
   add: (input: NewHabitInput) => Promise<void>;
   update: (id: string, patch: Partial<Habit>) => Promise<void>;
   toggleToday: (id: string) => Promise<void>;
+  toggleDate: (id: string, date: string) => Promise<void>;
   markComplete: (id: string) => Promise<void>;
   undoComplete: (id: string) => Promise<void>;
   /** Log or update a skip for the given date. keepStreak=true is an excused
@@ -116,6 +118,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       reminderEnabled: input.reminderEnabled ?? false,
       reminderTime: input.reminderTime,
       reminderWeekday: input.reminderWeekday,
+      linkedGoalIds: input.linkedGoalIds,
       archived: false,
       createdAt: now,
       updatedAt: now,
@@ -151,13 +154,15 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   },
 
   async toggleToday(id) {
+    await get().toggleDate(id, todayISO());
+  },
+
+  async toggleDate(id, date) {
     const habit = get().habits.find((h) => h.id === id);
     if (!habit) return;
-    const today = todayISO();
-    // Mark one completion if the period isn't yet complete; otherwise undo one.
-    const completedDates = isPeriodComplete(habit, today)
-      ? removeCompletion(habit.completedDates, today)
-      : addCompletion(habit.completedDates, today);
+    const completedDates = isPeriodComplete(habit, date)
+      ? removeCompletion(habit.completedDates, date)
+      : addCompletion(habit.completedDates, date);
     await get().update(id, { completedDates });
   },
 

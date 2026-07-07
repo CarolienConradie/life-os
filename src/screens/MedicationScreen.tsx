@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -13,9 +13,11 @@ import { useTheme } from '@/hooks/useTheme';
 import {
   useMedicationStore,
   selectActiveMedications,
+  selectRefillsNeeded,
   selectTodayLogs,
   selectTodayPendingDoses,
 } from '@/store/medicationStore';
+import { formatClock, relativeDay } from '@/utils';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { MedicationComposer } from '@/features/medication/MedicationComposer';
 import type { Medication } from '@/types';
@@ -26,7 +28,10 @@ export function MedicationScreen() {
   const meds = useMedicationStore(selectActiveMedications);
   const pending = useMedicationStore(selectTodayPendingDoses);
   const todayLogs = useMedicationStore(selectTodayLogs);
+  const allLogs = useMedicationStore((s) => s.logs);
+  const refillsNeeded = useMedicationStore(selectRefillsNeeded);
   const logDose = useMedicationStore((s) => s.logDose);
+  const refill = useMedicationStore((s) => s.refill);
   const removeMed = useMedicationStore((s) => s.remove);
   const archiveMed = useMedicationStore((s) => s.archive);
   const { fire: fireFeedback } = useCompletionFeedback();
@@ -71,6 +76,24 @@ export function MedicationScreen() {
   function skip(medId: string, time: string) {
     logDose(medId, time, 'skipped');
   }
+
+  function promptRefill(med: Medication) {
+    const raw =
+      Platform.OS === 'web'
+        ? // eslint-disable-next-line no-alert -- native Alert.prompt not available on web
+          window.prompt(`How many ${med.name} pills did you pick up?`, '30')
+        : null;
+    if (raw == null) return;
+    const qty = parseInt(raw, 10);
+    if (Number.isFinite(qty) && qty > 0) refill(med.id, qty);
+  }
+
+  // Show the 10 most recent logs (across all meds) so the user can see history.
+  const recentLogs = useMemo(
+    () => [...allLogs].sort((a, b) => (a.takenAt < b.takenAt ? 1 : -1)).slice(0, 10),
+    [allLogs]
+  );
+  const medById = useMemo(() => Object.fromEntries(meds.map((m) => [m.id, m])), [meds]);
 
   function confirmRemove(med: Medication) {
     Alert.alert(med.name, 'Archive this medication or delete it permanently?', [
@@ -118,6 +141,34 @@ export function MedicationScreen() {
         </>
       ) : (
         <>
+          {refillsNeeded.length > 0 && (
+            <View style={styles.section}>
+              <Card padding={14} style={{ backgroundColor: theme.colors.warningSoft }}>
+                <View style={styles.refillHeader}>
+                  <Ionicons name="alert-circle-outline" size={18} color={theme.colors.warning} />
+                  <Text variant="bodyStrong" style={{ color: theme.colors.warning }}>
+                    Refill soon
+                  </Text>
+                </View>
+                {refillsNeeded.map((m) => (
+                  <View key={m.id} style={styles.refillRow}>
+                    <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
+                      {m.name} · {m.quantityRemaining} left
+                    </Text>
+                    <Pressable
+                      onPress={() => promptRefill(m)}
+                      style={[styles.logBtn, { borderColor: theme.colors.warning }]}
+                    >
+                      <Text variant="caption" style={{ color: theme.colors.warning, fontWeight: '600' }}>
+                        Refill
+                      </Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </Card>
+            </View>
+          )}
+
           {pending.length > 0 && (
             <View style={styles.section}>
               <Text variant="label" color="textMuted" style={styles.sectionLabel}>
@@ -185,6 +236,7 @@ export function MedicationScreen() {
                     med={m}
                     onPress={() => openEdit(m)}
                     onLongPress={() => confirmRemove(m)}
+                    onRefill={() => promptRefill(m)}
                   />
                 ))}
               </View>
@@ -203,6 +255,7 @@ export function MedicationScreen() {
                     med={m}
                     onPress={() => openEdit(m)}
                     onLongPress={() => confirmRemove(m)}
+                    onRefill={() => promptRefill(m)}
                     onLog={() => {
                       logDose(m.id, 'as-needed', 'taken');
                       fireFeedback('taskComplete');
@@ -210,6 +263,52 @@ export function MedicationScreen() {
                   />
                 ))}
               </View>
+            </View>
+          )}
+
+          {recentLogs.length > 0 && (
+            <View style={styles.section}>
+              <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+                Recent doses
+              </Text>
+              <Card padding={0}>
+                {recentLogs.map((log, i) => {
+                  const med = medById[log.medicationId];
+                  if (!med) return null;
+                  return (
+                    <View key={log.id}>
+                      {i > 0 && <Divider />}
+                      <View style={styles.doseRow}>
+                        <View
+                          style={[
+                            styles.timeChip,
+                            {
+                              backgroundColor:
+                                log.status === 'taken'
+                                  ? theme.colors.accent + '18'
+                                  : theme.colors.backgroundDim,
+                            },
+                          ]}
+                        >
+                          <Ionicons
+                            name={log.status === 'taken' ? 'checkmark' : 'close'}
+                            size={14}
+                            color={log.status === 'taken' ? theme.colors.accent : theme.colors.textMuted}
+                          />
+                        </View>
+                        <View style={styles.doseText}>
+                          <Text variant="body" numberOfLines={1}>
+                            {med.name}
+                          </Text>
+                          <Text variant="caption" color="textMuted">
+                            {relativeDay(log.date)} · {log.scheduledTime === 'as-needed' ? 'As-needed' : formatClock(log.scheduledTime)}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  );
+                })}
+              </Card>
             </View>
           )}
 
@@ -265,13 +364,18 @@ function MedicationCard({
   onPress,
   onLongPress,
   onLog,
+  onRefill,
 }: {
   med: Medication;
   onPress: () => void;
   onLongPress: () => void;
   onLog?: () => void;
+  onRefill?: () => void;
 }) {
   const theme = useTheme();
+  const showInventory = med.quantityRemaining != null;
+  const low = showInventory && med.refillThreshold != null && med.quantityRemaining! <= med.refillThreshold;
+  const inventoryColor = low ? theme.colors.warning : theme.colors.textMuted;
   return (
     <Card padding={0}>
       <View style={styles.medRow}>
@@ -288,6 +392,21 @@ function MedicationCard({
             {med.times.length > 0 ? ` · ${med.times.join(', ')}` : ''}
             {med.instructions ? ` · ${med.instructions}` : ''}
           </Text>
+          {showInventory && (
+            <View style={styles.inventoryRow}>
+              <Ionicons name="cube-outline" size={12} color={inventoryColor} />
+              <Text variant="caption" style={{ color: inventoryColor, fontWeight: '600' }}>
+                {med.quantityRemaining} left{low ? ' — refill soon' : ''}
+              </Text>
+              {onRefill && (
+                <Pressable onPress={onRefill} hitSlop={8}>
+                  <Text variant="caption" color="accentDeep" style={{ fontWeight: '600' }}>
+                    · Refill
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          )}
         </Pressable>
         {onLog && (
           <Pressable
@@ -369,4 +488,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     fontStyle: 'italic',
   },
+  refillHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  refillRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  inventoryRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
 });

@@ -7,6 +7,7 @@ import type {
   MedicationFrequency,
   MedicationLog,
   MedicationLogStatus,
+  MedicationRefill,
 } from '@/types';
 import { createId, daysBetween, todayISO } from '@/utils';
 
@@ -20,6 +21,8 @@ export interface MedicationInput {
   intervalDays?: number;
   intervalStartDate?: string;
   notes?: string;
+  quantityRemaining?: number;
+  refillThreshold?: number;
 }
 
 interface MedicationState {
@@ -38,6 +41,10 @@ interface MedicationState {
     notes?: string
   ) => void;
   removeLog: (logId: string) => void;
+  /** Add stock to a medication (e.g. after picking up a prescription refill). */
+  refill: (medicationId: string, quantity: number, notes?: string) => void;
+  /** Manually set the current remaining quantity. */
+  setQuantity: (medicationId: string, quantity: number | undefined) => void;
 }
 
 function userId(): string | null {
@@ -87,6 +94,9 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
       asNeeded,
       active: true,
       notes: input.notes?.trim() || undefined,
+      quantityRemaining: input.quantityRemaining,
+      refillThreshold: input.refillThreshold,
+      refillHistory: [],
       createdAt: now,
       updatedAt: now,
     };
@@ -131,15 +141,67 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
       takenAt: now,
       notes: notes?.trim() || undefined,
     };
-    const next = [log, ...get().logs];
-    set({ logs: next });
-    persistLogs(next);
+    const nextLogs = [log, ...get().logs];
+    set({ logs: nextLogs });
+    persistLogs(nextLogs);
+
+    // Decrement remaining inventory when the dose was actually taken.
+    if (status === 'taken') {
+      const nextMeds = get().medications.map((m) => {
+        if (m.id !== medicationId || m.quantityRemaining == null) return m;
+        return { ...m, quantityRemaining: Math.max(0, m.quantityRemaining - 1), updatedAt: now };
+      });
+      set({ medications: nextMeds });
+      persistMeds(nextMeds);
+    }
   },
 
   removeLog(logId) {
-    const next = get().logs.filter((l) => l.id !== logId);
-    set({ logs: next });
-    persistLogs(next);
+    const log = get().logs.find((l) => l.id === logId);
+    const nextLogs = get().logs.filter((l) => l.id !== logId);
+    set({ logs: nextLogs });
+    persistLogs(nextLogs);
+    // Restore inventory if the removed log recorded a taken dose.
+    if (log && log.status === 'taken') {
+      const now = new Date().toISOString();
+      const nextMeds = get().medications.map((m) => {
+        if (m.id !== log.medicationId || m.quantityRemaining == null) return m;
+        return { ...m, quantityRemaining: m.quantityRemaining + 1, updatedAt: now };
+      });
+      set({ medications: nextMeds });
+      persistMeds(nextMeds);
+    }
+  },
+
+  refill(medicationId, quantity, notes) {
+    const now = new Date().toISOString();
+    const refill: MedicationRefill = {
+      id: createId('mrefill'),
+      quantity,
+      date: todayISO(),
+      notes: notes?.trim() || undefined,
+    };
+    const nextMeds = get().medications.map((m) => {
+      if (m.id !== medicationId) return m;
+      const currentQty = m.quantityRemaining ?? 0;
+      return {
+        ...m,
+        quantityRemaining: currentQty + quantity,
+        refillHistory: [refill, ...(m.refillHistory ?? [])],
+        updatedAt: now,
+      };
+    });
+    set({ medications: nextMeds });
+    persistMeds(nextMeds);
+  },
+
+  setQuantity(medicationId, quantity) {
+    const now = new Date().toISOString();
+    const nextMeds = get().medications.map((m) =>
+      m.id === medicationId ? { ...m, quantityRemaining: quantity, updatedAt: now } : m
+    );
+    set({ medications: nextMeds });
+    persistMeds(nextMeds);
   },
 }));
 
@@ -170,6 +232,21 @@ let pendingCache: {
   date: string;
   result: { medication: Medication; time: string }[];
 } | null = null;
+
+let refillCache: { source: Medication[]; result: Medication[] } | null = null;
+/** Active meds whose remaining quantity has fallen at or below their refill threshold. */
+export const selectRefillsNeeded = (s: MedicationState): Medication[] => {
+  if (refillCache && refillCache.source === s.medications) return refillCache.result;
+  const result = s.medications.filter(
+    (m) =>
+      m.active &&
+      m.quantityRemaining != null &&
+      m.refillThreshold != null &&
+      m.quantityRemaining <= m.refillThreshold
+  );
+  refillCache = { source: s.medications, result };
+  return result;
+};
 
 /** Whether a medication is scheduled to be taken on the given date. */
 export function isScheduledOn(med: Medication, dateISO: string): boolean {

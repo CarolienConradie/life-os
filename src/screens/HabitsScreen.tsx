@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -15,31 +15,46 @@ import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { HABIT_CATEGORIES } from '@/constants/habits';
-import { animateLayout, isPeriodComplete, todayISO } from '@/utils';
+import { addDays, animateLayout, isPeriodComplete, shortWeekday, dayOfMonth, todayISO } from '@/utils';
 import type { Habit, HabitCategory } from '@/types';
 import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 type Filter = HabitCategory | 'all';
 
+const DAY_COUNT = 14;
+
+function useDayStrip() {
+  const today = todayISO();
+  return useMemo(
+    () => Array.from({ length: DAY_COUNT }, (_, i) => addDays(today, i - DAY_COUNT + 1)),
+    [today]
+  );
+}
+
 export function HabitsScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const allHabits = useHabitsStore(selectActiveHabits);
-  const toggleToday = useHabitsStore((s) => s.toggleToday);
+  const toggleDate = useHabitsStore((s) => s.toggleDate);
   const customCats = useSettingsStore((s) => s.customHabitCategories);
   const [composerOpen, setComposerOpen] = useState(false);
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
+  const [selectedDate, setSelectedDate] = useState(todayISO());
+  const dayStripRef = useRef<ScrollView>(null);
+  const days = useDayStrip();
+
+  const today = todayISO();
+  const isViewingToday = selectedDate === today;
 
   const habits = useMemo(
     () => (filter === 'all' ? allHabits : allHabits.filter((h) => h.category === filter)),
     [allHabits, filter]
   );
 
-  const today = todayISO();
-  const doneToday = allHabits.filter((h) => isPeriodComplete(h, today)).length;
-  const ratio = allHabits.length ? doneToday / allHabits.length : 0;
+  const doneOnDate = allHabits.filter((h) => isPeriodComplete(h, selectedDate)).length;
+  const ratio = allHabits.length ? doneOnDate / allHabits.length : 0;
 
   return (
     <Screen scroll>
@@ -47,7 +62,9 @@ export function HabitsScreen() {
         <View style={{ flex: 1 }}>
           <Text variant="title">Habits</Text>
           <Text variant="body" color="textMuted">
-            {allHabits.length ? `${doneToday} of ${allHabits.length} today` : 'Build your rhythm'}
+            {allHabits.length
+              ? `${doneOnDate} of ${allHabits.length} ${isViewingToday ? 'today' : 'done'}`
+              : 'Build your rhythm'}
           </Text>
         </View>
         <Pressable
@@ -58,6 +75,79 @@ export function HabitsScreen() {
         </Pressable>
       </View>
 
+      {/* ── Day selector strip ─────────────────────────────────── */}
+      <ScrollView
+        ref={dayStripRef}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.dayStrip}
+        onContentSizeChange={() => dayStripRef.current?.scrollToEnd({ animated: false })}
+      >
+        {days.map((d) => {
+          const active = d === selectedDate;
+          const isT = d === today;
+          const doneCount = allHabits.filter((h) => isPeriodComplete(h, d)).length;
+          const allDone = allHabits.length > 0 && doneCount === allHabits.length;
+          const someDone = doneCount > 0 && !allDone;
+          return (
+            <Pressable
+              key={d}
+              onPress={() => setSelectedDate(d)}
+              style={[
+                styles.dayCell,
+                active && { backgroundColor: theme.colors.primary },
+              ]}
+            >
+              <Text
+                variant="caption"
+                style={{
+                  color: active ? theme.colors.onPrimary : theme.colors.textMuted,
+                  fontWeight: '600',
+                  fontSize: 11,
+                }}
+              >
+                {shortWeekday(d).slice(0, 2)}
+              </Text>
+              <Text
+                variant="bodyStrong"
+                style={{
+                  color: active ? theme.colors.onPrimary : isT ? theme.colors.text : theme.colors.textSecondary,
+                  fontSize: 16,
+                }}
+              >
+                {dayOfMonth(d)}
+              </Text>
+              <View
+                style={[
+                  styles.dayDot,
+                  {
+                    backgroundColor: active
+                      ? theme.colors.onPrimary
+                      : allDone
+                        ? theme.colors.success
+                        : someDone
+                          ? theme.colors.primary
+                          : 'transparent',
+                  },
+                ]}
+              />
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {!isViewingToday && (
+        <Pressable
+          onPress={() => setSelectedDate(today)}
+          style={[styles.todayPill, { backgroundColor: theme.colors.backgroundDim }]}
+        >
+          <Ionicons name="today-outline" size={14} color={theme.colors.primary} />
+          <Text variant="caption" style={{ color: theme.colors.primary, fontWeight: '600' }}>
+            Back to today
+          </Text>
+        </Pressable>
+      )}
+
       <GraceBanner />
 
       {allHabits.length > 0 && (
@@ -65,8 +155,8 @@ export function HabitsScreen() {
           <ProgressRing
             progress={ratio}
             size={84}
-            label={`${doneToday}/${allHabits.length}`}
-            caption="today"
+            label={`${doneOnDate}/${allHabits.length}`}
+            caption={isViewingToday ? 'today' : shortWeekday(selectedDate)}
           />
           <View style={styles.summaryText}>
             <Text variant="heading">
@@ -74,7 +164,7 @@ export function HabitsScreen() {
             </Text>
             <Text variant="body" color="textMuted">
               {ratio >= 1
-                ? 'Every habit honoured today.'
+                ? isViewingToday ? 'Every habit honoured today.' : 'Every habit honoured that day.'
                 : 'Small, repeatable actions compound. Tap a habit to open it.'}
             </Text>
           </View>
@@ -115,7 +205,7 @@ export function HabitsScreen() {
         <EmptyState
           icon="repeat-outline"
           title="No habits yet"
-          message="Choose one small thing you’d like to do consistently. Start with just one."
+          message="Choose one small thing you'd like to do consistently. Start with just one."
           actionLabel="Create a habit"
           onAction={() => setComposerOpen(true)}
         />
@@ -125,9 +215,10 @@ export function HabitsScreen() {
             <HabitCard
               key={habit.id}
               habit={habit}
-              onToggleToday={() => {
+              date={selectedDate}
+              onToggle={() => {
                 animateLayout();
-                toggleToday(habit.id);
+                toggleDate(habit.id, selectedDate);
               }}
               onPress={() => navigation.navigate('HabitDetail', { habitId: habit.id })}
               onLongPress={() => setSkipHabit(habit)}
@@ -137,7 +228,7 @@ export function HabitsScreen() {
       )}
 
       <HabitComposer visible={composerOpen} onClose={() => setComposerOpen(false)} />
-      <HabitSkipSheet habit={skipHabit} date={todayISO()} onClose={() => setSkipHabit(null)} />
+      <HabitSkipSheet habit={skipHabit} date={selectedDate} onClose={() => setSkipHabit(null)} />
     </Screen>
   );
 }
@@ -156,6 +247,26 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  dayStrip: { gap: 4, paddingBottom: 4, marginBottom: 12 },
+  dayCell: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 44,
+    paddingVertical: 8,
+    borderRadius: 22,
+    gap: 2,
+  },
+  dayDot: { width: 5, height: 5, borderRadius: 3 },
+  todayPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    marginBottom: 12,
   },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 18, marginBottom: 16 },
   summaryText: { flex: 1, gap: 4 },

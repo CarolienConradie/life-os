@@ -106,6 +106,8 @@ interface Settings {
    *  newly-introduced ones to existing users without overriding their opt-outs. */
   moduleSchemaVersion: number;
   dateTimePrefs: DateTimePrefs;
+  /** JS weekday number for the weekly reflection review (0=Sun … 6=Sat). Default Sunday (0). */
+  weeklyReviewDay: number;
   customTaskCategories: CustomCategory[];
   customHabitCategories: CustomCategory[];
   customRoutineTypes: CustomCategory[];
@@ -153,6 +155,7 @@ const DEFAULTS: Settings = {
   enabledModules: DEFAULT_ENABLED_MODULES,
   moduleSchemaVersion: CURRENT_MODULE_SCHEMA_VERSION,
   dateTimePrefs: { weekStartDay: 1, use24Hour: false },
+  weeklyReviewDay: 0,
   customTaskCategories: [],
   customHabitCategories: [],
   customRoutineTypes: [],

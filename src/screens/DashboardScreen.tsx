@@ -20,6 +20,8 @@ import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import {
   MorningRitualCard,
   CheckInCard,
+  QuickActionsCard,
+  type QuickAction,
   EveningReflectionCard,
   IntentionBanner,
   MorningArtifacts,
@@ -39,6 +41,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useTasksStore, selectDueToday } from '@/store/tasksStore';
 import type { Task as TaskType } from '@/types';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useRoutinesStore, selectActiveRoutineNow } from '@/store/routinesStore';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
 import { useMedicationStore, selectTodayPendingDoses } from '@/store/medicationStore';
@@ -76,6 +79,7 @@ export function DashboardScreen() {
   const reflectionDone = useReflectionStore(selectTodayReflection);
   const pendingDoses = useMedicationStore(selectTodayPendingDoses);
   const logMedication = useMedicationStore((s) => s.logDose);
+  const activeRoutine = useRoutinesStore(selectActiveRoutineNow);
   const sectionPrefs = useSettingsStore((s) => s.dashboardSections);
   const enabledModules = useSettingsStore((s) => s.enabledModules);
   const { fire: fireFeedback } = useCompletionFeedback();
@@ -159,7 +163,7 @@ export function DashboardScreen() {
         const [h, m] = p.time.split(':').map(Number);
         return (h ?? 0) * 60 + (m ?? 0) <= nowMinutes + 30;
       });
-      for (const dose of due.slice(0, 2)) {
+      for (const dose of due) {
         items.push({
           id: `med-${dose.medication.id}-${dose.time}`,
           type: 'medication',
@@ -180,7 +184,7 @@ export function DashboardScreen() {
       const prio: Record<string, number> = { high: 0, medium: 1, low: 2, none: 3 };
       return (prio[a.priority] ?? 3) - (prio[b.priority] ?? 3);
     });
-    for (const task of overdue.slice(0, 2)) {
+    for (const task of overdue) {
       items.push({
         id: `task-${task.id}`,
         type: 'task',
@@ -197,7 +201,7 @@ export function DashboardScreen() {
     const incompleteHabits = activeHabits
       .filter((h) => !isPeriodComplete(h, today))
       .sort((a, b) => b.completedDates.length - a.completedDates.length);
-    for (const habit of incompleteHabits.slice(0, items.length < 2 ? 2 : 1)) {
+    for (const habit of incompleteHabits) {
       items.push({
         id: `habit-${habit.id}`,
         type: 'habit',
@@ -222,8 +226,21 @@ export function DashboardScreen() {
       });
     }
 
-    return items.slice(0, 5);
+    return items;
   }, [morningDone, reflectionDone, phase, dueToday, habits, theme, navigation, toggleTask, toggleHabit, fireFeedback, enabledModules, pendingDoses, logMedication]);
+
+  const quickActions: QuickAction[] = [
+    { id: 'mood', icon: 'happy-outline', label: 'Log feeling', tone: theme.colors.accent, onPress: () => navigation.navigate('QuickMood') },
+    { id: 'task', icon: 'add-circle-outline', label: 'Add task', tone: theme.colors.info, onPress: () => setComposerOpen(true) },
+    { id: 'wellness', icon: 'heart-circle-outline', label: 'Wellness', tone: theme.colors.danger, onPress: () => navigation.navigate('Wellness') },
+    ...(enabledModules.includes('medication')
+      ? [{ id: 'med', icon: 'medical-outline' as const, label: 'Log meds', tone: theme.colors.info, onPress: () => navigation.navigate('Medication') }]
+      : []),
+    ...(enabledModules.includes('cycle')
+      ? [{ id: 'period', icon: 'water-outline' as const, label: 'Log period', tone: theme.colors.warning, onPress: () => navigation.navigate('Cycle') }]
+      : []),
+    { id: 'note', icon: 'journal-outline', label: 'Reflect', tone: theme.colors.warning, onPress: () => navigation.navigate('Reflection') },
+  ];
 
   // Render registry — each enabled section is rendered in order
   const sectionRenderers: Record<DashboardSectionId, () => React.ReactNode> = {
@@ -280,10 +297,8 @@ export function DashboardScreen() {
           </FadeInView>
           {isDesktop && checkinEnabled && (
             <FadeInView delay={60} style={[styles.section, styles.gridItem]}>
-              <CheckInCard
-            onFullCheckIn={() => navigation.navigate('Wellness')}
-            onQuickCheckIn={() => navigation.navigate('QuickMood')}
-          />
+              <SectionHeader title="Quick actions" />
+              <QuickActionsCard actions={quickActions} />
             </FadeInView>
           )}
         </View>
@@ -291,15 +306,13 @@ export function DashboardScreen() {
     },
 
     checkin: () => {
-      // If morning ritual is shown AND we're on desktop, check-in is rendered alongside it (above).
+      // Renamed conceptually to "Quick actions" — a compact grid of common logs.
       const renderedAlongsideMorning = isDesktop && showFullMorningCard && isEnabled('morning');
       if (renderedAlongsideMorning) return null;
       return (
         <FadeInView key="checkin" delay={40} style={styles.section}>
-          <CheckInCard
-            onFullCheckIn={() => navigation.navigate('Wellness')}
-            onQuickCheckIn={() => navigation.navigate('QuickMood')}
-          />
+          <SectionHeader title="Quick actions" />
+          <QuickActionsCard actions={quickActions} />
         </FadeInView>
       );
     },
@@ -311,6 +324,8 @@ export function DashboardScreen() {
     ),
 
     routine: () => {
+      // Hide routine section entirely when no matching routine for the current time.
+      if (!activeRoutine) return null;
       const tasksEnabled = isEnabled('tasks');
       const block = (
         <FadeInView delay={100} style={isDesktop && tasksEnabled ? [styles.section, styles.gridItem] : styles.section}>
@@ -331,8 +346,9 @@ export function DashboardScreen() {
     },
 
     tasks: () => {
-      // If routine + tasks both enabled and desktop, tasks already rendered alongside routine.
-      const renderedAlongsideRoutine = isDesktop && isEnabled('routine');
+      // If routine + tasks both enabled and desktop AND there's an active routine,
+      // tasks are already rendered alongside routine.
+      const renderedAlongsideRoutine = isDesktop && isEnabled('routine') && !!activeRoutine;
       if (renderedAlongsideRoutine) return null;
       return (
         <View key="tasks" style={styles.section}>
@@ -498,13 +514,6 @@ export function DashboardScreen() {
 
       <FloatingActionButton
         primary={{ icon: 'add', label: 'Quick add task', onPress: () => setComposerOpen(true) }}
-        actions={[
-          { icon: 'partly-sunny-outline', label: 'Morning ritual', onPress: () => navigation.navigate('MorningMindset') },
-          { icon: 'happy-outline', label: 'How am I feeling?', onPress: () => navigation.navigate('QuickMood') },
-          { icon: 'heart-circle-outline', label: 'Wellness check-in', onPress: () => navigation.navigate('Wellness') },
-          { icon: 'moon-outline', label: 'Evening reflection', onPress: () => navigation.navigate('Reflection') },
-          { icon: 'add', label: 'New task', onPress: () => setComposerOpen(true) },
-        ]}
       />
     </Screen>
   );

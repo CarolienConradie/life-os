@@ -51,12 +51,19 @@ export function reviewCadence(args: {
   lastWeeklyReviewAt?: ISODateString | null;
   lastQuarterlyReviewAt?: ISODateString | null;
   today?: ISODateString;
+  /** JS weekday number (0=Sun … 6=Sat) — the day the weekly nudge should surface. */
+  weeklyReviewDay?: number;
 }): ReviewCadence {
   const today = args.today ?? todayISO();
   const lastWeekly = args.lastWeeklyReviewAt ?? null;
   const lastQuarterly = args.lastQuarterlyReviewAt ?? null;
 
-  const weeklyDue = !lastWeekly || weekStartISO(lastWeekly) !== weekStartISO(today);
+  // A review is due if it hasn't been done for the current week yet AND
+  // today's weekday matches (or has passed) the user's preferred review day.
+  const currentWeekday = new Date(`${today}T00:00:00`).getDay();
+  const preferredDay = args.weeklyReviewDay ?? 0;
+  const weeklyDueByWeek = !lastWeekly || weekStartISO(lastWeekly) !== weekStartISO(today);
+  const weeklyDue = weeklyDueByWeek && currentWeekday >= preferredDay;
   const quarterlyDue = !lastQuarterly || quarterKey(lastQuarterly) !== quarterKey(today);
 
   return {

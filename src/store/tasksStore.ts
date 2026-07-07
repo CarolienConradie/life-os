@@ -15,6 +15,9 @@ export interface NewTaskInput {
   priority: TaskPriority;
   recurrence: TaskRecurrence;
   dueDate?: string;
+  dueTime?: string;
+  reminderEnabled?: boolean;
+  recurrenceDays?: number[];
 }
 
 interface TasksState {
@@ -86,6 +89,9 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       priority: input.priority,
       recurrence: input.recurrence,
       dueDate: input.dueDate,
+      dueTime: input.dueTime,
+      reminderEnabled: input.reminderEnabled,
+      recurrenceDays: input.recurrence === 'custom' ? input.recurrenceDays : undefined,
       completed: false,
       completedAt: null,
       createdAt: now,

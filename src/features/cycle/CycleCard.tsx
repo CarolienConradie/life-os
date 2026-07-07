@@ -53,11 +53,17 @@ export function CycleCard({ onOpen }: { onOpen: () => void }) {
   const today = todayISO();
   const fertileNow =
     !!status.fertileWindow && today >= status.fertileWindow.start && today <= status.fertileWindow.end;
-  const primary = status.isOnPeriod
-    ? `Day ${status.cycleDay} of your period`
-    : status.daysUntilNext != null
-      ? nextPeriodLabel(status.daysUntilNext)
-      : '';
+  // Prefer "X days late" over any other status when overdue — that's the
+  // most important thing to surface, and stops us saying "on your period"
+  // when the user hasn't logged the next start.
+  const isLate = status.daysUntilNext != null && status.daysUntilNext < 0;
+  const primary = isLate
+    ? nextPeriodLabel(status.daysUntilNext!)
+    : status.isOnPeriod
+      ? `Day ${status.cycleDay} of your period`
+      : status.daysUntilNext != null
+        ? nextPeriodLabel(status.daysUntilNext)
+        : '';
 
   return (
     <Card onPress={onOpen} padding={18}>
@@ -68,7 +74,9 @@ export function CycleCard({ onOpen }: { onOpen: () => void }) {
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Text variant="bodyStrong" style={{ flex: 1 }}>
-              Cycle day {status.cycleDay} · {meta.label}
+              {isLate
+                ? `${Math.abs(status.daysUntilNext!)} day${status.daysUntilNext === -1 ? '' : 's'} late`
+                : `Cycle day ${status.cycleDay} · ${meta.label}`}
             </Text>
             {status.graceLevel !== 'none' && (
               <View style={[styles.badge, { backgroundColor: theme.colors.accentSoft }]}>
