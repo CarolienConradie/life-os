@@ -1,10 +1,7 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Card } from '@/components/Card';
 import { FadeInView } from '@/components/FadeInView';
-import { ProgressRing } from '@/components/ProgressRing';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { spacing } from '@/constants/theme';
@@ -12,7 +9,9 @@ import { useTheme } from '@/hooks/useTheme';
 
 export interface DashboardHeroProps {
   loaded: boolean;
-  dayProgress: number;
+  /** Unused after the §7 redesign — the giant ring was demoted. Kept in props
+   *  for API stability while callers migrate. */
+  dayProgress?: number;
   tasksCompleted: number;
   tasksDue: number;
   habitsCompleted: number;
@@ -25,13 +24,13 @@ export interface DashboardHeroProps {
 }
 
 /**
- * Top-of-Dashboard progress hero: a single ring showing overall day progress
- * next to three tappable stats (tasks / habits / routines). Skeletonises while
- * the tasks store is still loading so the hero doesn't pop in.
+ * Compact three-pill stat row (Tasks / Habits / Routines). Replaces the
+ * previous 92-point progress ring so Up Next can own the top of Today. Each
+ * pill is a small info tile with a numeric value, a caption, and a hairline
+ * progress bar — never louder than the queue above it.
  */
 export const DashboardHero = memo(function DashboardHero({
   loaded,
-  dayProgress,
   tasksCompleted,
   tasksDue,
   habitsCompleted,
@@ -46,95 +45,133 @@ export const DashboardHero = memo(function DashboardHero({
 
   if (!loaded) {
     return (
-      <Card padding={20} style={styles.hero}>
-        <View style={styles.heroRow}>
-          <Skeleton width={92} height={92} radius={46} />
-          <View style={styles.heroStats}>
-            <Skeleton width="78%" height={14} />
-            <Skeleton width="60%" height={14} />
-            <Skeleton width="70%" height={14} />
-          </View>
-        </View>
-      </Card>
+      <View style={styles.row}>
+        <Skeleton width="32%" height={64} radius={14} />
+        <Skeleton width="32%" height={64} radius={14} />
+        <Skeleton width="32%" height={64} radius={14} />
+      </View>
     );
   }
 
+  const tasksTotal = tasksCompleted + tasksDue;
+  const tasksRatio = tasksTotal > 0 ? tasksCompleted / tasksTotal : tasksCompleted > 0 ? 1 : 0;
+  const habitsRatio = habitsTarget > 0 ? habitsCompleted / habitsTarget : 0;
+  const routinesRatio = routinesActive > 0 ? routinesCompleted / routinesActive : 0;
+
   return (
-    <FadeInView style={styles.hero}>
-      <Card padding={20}>
-        <View style={styles.heroRow}>
-          <ProgressRing
-            progress={dayProgress}
-            size={92}
-            strokeWidth={8}
-            label={`${Math.round(dayProgress * 100)}%`}
-            caption="today"
-          />
-          <View style={styles.heroStats}>
-            <HeroStat
-              icon="checkmark-circle-outline"
-              label="Tasks"
-              value={`${tasksCompleted}/${tasksCompleted + tasksDue}`}
-              tone={theme.colors.info}
-              onPress={onPressTasks}
-            />
-            <HeroStat
-              icon="repeat-outline"
-              label="Habits"
-              value={`${habitsCompleted}/${habitsTarget}`}
-              tone={theme.colors.accent}
-              onPress={onPressHabits}
-            />
-            <HeroStat
-              icon="time-outline"
-              label="Routines"
-              value={`${routinesCompleted}/${routinesActive}`}
-              tone={theme.colors.warning}
-              onPress={onPressRoutines}
-            />
-          </View>
-        </View>
-      </Card>
+    <FadeInView delay={40}>
+      <View style={styles.row}>
+        <StatPill
+          label="Tasks"
+          value={tasksCompleted}
+          denom={tasksTotal}
+          ratio={tasksRatio}
+          barColor={theme.colors.info}
+          onPress={onPressTasks}
+        />
+        <StatPill
+          label="Habits"
+          value={habitsCompleted}
+          denom={habitsTarget}
+          ratio={habitsRatio}
+          barColor={theme.colors.accent}
+          onPress={onPressHabits}
+        />
+        <StatPill
+          label="Routines"
+          value={routinesCompleted}
+          denom={routinesActive}
+          ratio={routinesRatio}
+          barColor={theme.colors.warning}
+          onPress={onPressRoutines}
+        />
+      </View>
     </FadeInView>
   );
 });
 
-const HeroStat = memo(function HeroStat({
-  icon,
+const StatPill = memo(function StatPill({
   label,
   value,
-  tone,
+  denom,
+  ratio,
+  barColor,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
   label: string;
-  value: string;
-  tone: string;
+  value: number;
+  denom: number;
+  ratio: number;
+  barColor: string;
   onPress?: () => void;
 }) {
+  const theme = useTheme();
+  const width = `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%` as const;
+
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => [styles.heroStat, pressed && onPress ? { opacity: 0.55 } : null]}
+      accessibilityLabel={`${label}: ${value} of ${denom}`}
+      style={({ pressed }) => [
+        styles.pill,
+        {
+          backgroundColor: theme.colors.surface,
+          borderColor: theme.colors.border,
+        },
+        pressed && onPress ? { opacity: 0.75 } : null,
+      ]}
     >
-      <View style={[styles.heroStatDot, { backgroundColor: tone }]} />
-      <View style={{ flex: 1 }}>
-        <Text variant="caption" color="textMuted">
-          {label}
+      <Text variant="label" color="textFaint" style={styles.label}>
+        {label}
+      </Text>
+      <View style={styles.valueRow}>
+        <Text variant="bodyStrong" style={{ color: theme.colors.text, letterSpacing: -0.2 }}>
+          {value}
         </Text>
-        <Text variant="bodyStrong">{value}</Text>
+        <Text variant="caption" color="textFaint">
+          /{denom}
+        </Text>
       </View>
-      <Ionicons name={icon} size={16} color={tone} />
+      <View style={[styles.bar, { backgroundColor: theme.colors.backgroundDim }]}>
+        <View style={[styles.barFill, { width, backgroundColor: barColor }]} />
+      </View>
     </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
-  hero: { marginBottom: spacing.lg },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
-  heroStats: { flex: 1, gap: spacing.md },
-  heroStat: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  heroStatDot: { width: 8, height: 8, borderRadius: 4 },
+  row: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  pill: {
+    flex: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 3,
+  },
+  label: {
+    fontSize: 10,
+    letterSpacing: 1,
+  },
+  valueRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 2,
+  },
+  bar: {
+    height: 3,
+    borderRadius: 2,
+    marginTop: 4,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: '100%',
+    borderRadius: 2,
+  },
 });

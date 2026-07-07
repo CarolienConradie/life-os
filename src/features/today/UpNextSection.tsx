@@ -15,13 +15,14 @@ interface UpNextSectionProps {
 }
 
 /**
- * "Up next" section on the Dashboard. Owns the collapse-toggle state so the
- * screen doesn't. Collapsed by default to keep the surface calm; users tap
- * "View more" to see the full queue.
+ * "Up next" section on the Dashboard — the primary object of the redesigned
+ * Today screen. Owns its collapse-toggle state so callers don't. Renders up to
+ * `collapsedLimit` items by default (6 is intentional: the queue is now the
+ * page's operating surface, not a peek behind a hero).
  */
 export const UpNextSection = memo(function UpNextSection({
   items,
-  collapsedLimit = 4,
+  collapsedLimit = 6,
 }: UpNextSectionProps) {
   const theme = useTheme();
   const [expanded, setExpanded] = useState(false);

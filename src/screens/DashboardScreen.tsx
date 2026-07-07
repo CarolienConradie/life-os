@@ -18,12 +18,13 @@ import {
   ActiveRoutineCard,
   CycleCard,
   DashboardHero,
+  DomainFold,
   EveningReflectionCard,
   GoalsSummary,
   HabitSkipSheet,
   HabitsSummary,
-  IntentionBanner,
-  MorningArtifacts,
+  InlineMoodRow,
+  IntentionPill,
   MorningRitualCard,
   NudgeTray,
   QuickActionsCard,
@@ -31,6 +32,8 @@ import {
   TaskComposer,
   TaskRow,
   UpNextSection,
+  WeekStrip,
+  type DomainFoldRow,
   type QuickAction,
   type SetupTarget,
 } from '@/features';
@@ -41,6 +44,7 @@ import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
 import { useTasksStore, selectDueOrOverdue } from '@/store/tasksStore';
 import { useUndoStore } from '@/store/undoStore';
+import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useRoutinesStore, selectActiveRoutineNow } from '@/store/routinesStore';
 import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
@@ -83,6 +87,7 @@ export function DashboardScreen() {
   const reflectionDone = useReflectionStore(selectTodayReflection);
   const logMedication = useMedicationStore((s) => s.logDose);
   const activeRoutine = useRoutinesStore(selectActiveRoutineNow);
+  const activeGoalsCount = useGoalsStore((s) => s.goals.filter((g) => g.status === 'active').length);
   const sectionPrefs = useSettingsStore((s) => s.dashboardSections);
   const enabledModules = useSettingsStore((s) => s.enabledModules);
   const { fire: fireFeedback } = useCompletionFeedback();
@@ -141,6 +146,7 @@ export function DashboardScreen() {
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
   const onOpenMedication = useCallback(() => navigation.navigate('Medication'), [navigation]);
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
+  const onOpenReview = useCallback(() => navigation.navigate('WeeklyReview'), [navigation]);
   const onOpenTask = useCallback((task: TaskType) => {
     setEditingTask(task);
     setComposerOpen(true);
@@ -178,7 +184,41 @@ export function DashboardScreen() {
     onCompleteHabit,
     onSkipHabit: onSkipHabitCb,
     onCompleteMedication,
+    onOpenReview,
   });
+
+  const domainRows: DomainFoldRow[] = useMemo(() => {
+    const rows: DomainFoldRow[] = [];
+    if (activeRoutine) {
+      const total = activeRoutine.steps.length;
+      const done = activeRoutine.completedStepIds.length;
+      rows.push({
+        id: 'right-now',
+        icon: 'time-outline',
+        name: `Right now — ${activeRoutine.name}`,
+        status: `${done}/${total}`,
+        onPress: () => navigation.navigate('RoutinePlayer', { routineId: activeRoutine.id }),
+      });
+    }
+    if (enabledModules.includes('goals')) {
+      rows.push({
+        id: 'goals',
+        icon: 'flag-outline',
+        name: 'Goals',
+        status: activeGoalsCount === 1 ? '1 active' : `${activeGoalsCount} active`,
+        onPress: () => navigation.navigate('Goals'),
+      });
+    }
+    if (enabledModules.includes('cycle')) {
+      rows.push({
+        id: 'cycle',
+        icon: 'water-outline',
+        name: 'Cycle',
+        onPress: () => navigation.navigate('Cycle'),
+      });
+    }
+    return rows;
+  }, [activeRoutine, activeGoalsCount, enabledModules, navigation]);
 
   const quickActions: QuickAction[] = [
     { id: 'mood', icon: 'happy-outline', label: 'Log feeling', tone: theme.colors.accent, onPress: () => navigation.navigate('QuickMood') },
@@ -423,25 +463,23 @@ export function DashboardScreen() {
         </View>
       </View>
 
-      {/* Persistent morning artifacts — intention, gratitudes, affirmation.
-          Renders nothing when the ritual hasn't been done. */}
+      {/* Intention pill — always visible eye-level reminder when set.
+          Replaces the old MorningArtifacts/IntentionBanner split; the richer
+          artifacts still live inside the Morning Mindset screen. */}
       {morningDone && (
-        <FadeInView style={styles.bannerWrap}>
-          <MorningArtifacts variant={isDesktop ? 'panel' : 'strip'} />
-        </FadeInView>
+        <View style={styles.bannerWrap}>
+          <IntentionPill onPress={() => navigation.navigate('MorningMindset')} />
+        </View>
       )}
 
-      {/* Intention banner — subtle secondary reminder when morning is done,
-          outside morning hours. Kept for continuity; MorningArtifacts is the
-          richer surface. */}
-      {showIntentionBanner && !morningDone && (
-        <FadeInView style={styles.bannerWrap}>
-          <IntentionBanner onPress={() => navigation.navigate('MorningMindset')} />
-        </FadeInView>
-      )}
+      {/* 7-day strip — a compact orientation aid. Read-only for now; day-tap
+          preview is left for a follow-up. */}
+      <WeekStrip />
 
-      {/* Up Next — prioritised actions. Collapsed by default so the dashboard
-          stays scannable; users tap "View more" to see the full queue. */}
+      {/* Inline mood — one-tap check-in, collapses to a subtle chip once done. */}
+      <InlineMoodRow onOpenFull={() => navigation.navigate('QuickMood')} />
+
+      {/* Up Next — the primary object of the redesigned Today. */}
       <UpNextSection items={upNextItems} />
 
       {/* Render enabled sections in user-defined order */}
@@ -450,6 +488,12 @@ export function DashboardScreen() {
         if (s.id === 'evening' && showEveningProminent) return null;
         return sectionRenderers[s.id]?.();
       })}
+
+      {/* Collapsed domain summaries — one-line at-a-glance rows for domains
+          that don't need to live open on the Dashboard. */}
+      <View style={styles.section}>
+        <DomainFold rows={domainRows} />
+      </View>
 
       <TaskComposer
         visible={composerOpen}

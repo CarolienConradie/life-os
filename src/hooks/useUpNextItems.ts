@@ -9,7 +9,7 @@ import { useReflectionStore, selectTodayReflection } from '@/store/reflectionSto
 import { useSettingsStore } from '@/store/settingsStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import type { Habit, Task } from '@/types';
-import { isHabitDueOn, isPeriodComplete, skipOn, todayISO } from '@/utils';
+import { isHabitDueOn, isPeriodComplete, reviewCadence, skipOn, todayISO } from '@/utils';
 import type { Theme } from '@/constants/theme';
 
 export type TimePhase = 'morning' | 'daytime' | 'evening';
@@ -26,6 +26,7 @@ interface UpNextConfig {
   onCompleteHabit: (habit: Habit) => void;
   onSkipHabit: (habit: Habit) => void;
   onCompleteMedication: (medicationId: string, time: string) => void;
+  onOpenReview: () => void;
 }
 
 /**
@@ -49,6 +50,7 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
     onCompleteHabit,
     onSkipHabit,
     onCompleteMedication,
+    onOpenReview,
   } = config;
 
   const dueOrOverdue = useTasksStore(selectDueOrOverdue);
@@ -57,6 +59,10 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
   const reflectionDone = useReflectionStore(selectTodayReflection);
   const pendingDoses = useMedicationStore(selectTodayPendingDoses);
   const enabledModules = useSettingsStore((s) => s.enabledModules);
+  const lastWeeklyReviewAt = useSettingsStore((s) => s.lastWeeklyReviewAt);
+  const lastQuarterlyReviewAt = useSettingsStore((s) => s.lastQuarterlyReviewAt);
+  const weeklyReviewDay = useSettingsStore((s) => s.weeklyReviewDay);
+  const reviewSnoozedUntil = useSettingsStore((s) => s.reviewSnoozedUntil);
 
   return useMemo((): UpNextItem[] => {
     const items: UpNextItem[] = [];
@@ -147,6 +153,28 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
       });
     }
 
+    // Low-priority tail: surface a review nudge inside the same queue instead
+    // of on a separate suggestions section (redesign §7 · "one list").
+    const reviewSnoozed = reviewSnoozedUntil ? reviewSnoozedUntil >= today : false;
+    if (!reviewSnoozed) {
+      const cadence = reviewCadence({
+        lastWeeklyReviewAt,
+        lastQuarterlyReviewAt,
+        weeklyReviewDay,
+      });
+      if (cadence.quarterlyDue || cadence.weeklyDue) {
+        items.push({
+          id: 'review-due',
+          type: 'evening',
+          title: cadence.quarterlyDue ? 'Quarterly review is ready' : 'Weekly review is ready',
+          subtitle: 'A few quiet minutes to look back',
+          icon: 'compass-outline',
+          color: theme.colors.accent,
+          onPress: onOpenReview,
+        });
+      }
+    }
+
     return items;
   }, [
     morningDone,
@@ -157,6 +185,10 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
     theme,
     enabledModules,
     pendingDoses,
+    lastWeeklyReviewAt,
+    lastQuarterlyReviewAt,
+    weeklyReviewDay,
+    reviewSnoozedUntil,
     onOpenMorning,
     onOpenMedication,
     onOpenReflection,
@@ -166,5 +198,6 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
     onCompleteHabit,
     onSkipHabit,
     onCompleteMedication,
+    onOpenReview,
   ]);
 }

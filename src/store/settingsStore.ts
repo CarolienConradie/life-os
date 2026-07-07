@@ -82,8 +82,15 @@ export interface DashboardSectionPref {
   order: number;
 }
 
+// Section defaults for the redesigned Today (§7):
+//   - 'suggestions' (NudgeTray) is off — its review/getting-started content
+//     folds into Up Next as low-priority items.
+//   - 'hero' stays on but now renders the compact 3-pill stat row (formerly a
+//     92-point progress ring).
+// Existing users' stored preferences are preserved by hydrate(); this only
+// affects new sign-ups and users who tap "reset dashboard".
 export const DEFAULT_DASHBOARD_SECTIONS: DashboardSectionPref[] = [
-  { id: 'suggestions', enabled: true, order: 0 },
+  { id: 'suggestions', enabled: false, order: 0 },
   { id: 'hero', enabled: true, order: 1 },
   { id: 'morning', enabled: true, order: 2 },
   { id: 'checkin', enabled: true, order: 3 },
