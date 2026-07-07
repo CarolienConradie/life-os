@@ -20,6 +20,7 @@ import {
   type WeekStartDay,
 } from '@/store/settingsStore';
 import { useAuthStore } from '@/store/authStore';
+import { cache, StorageKeys } from '@/services/storage';
 import { useTasksStore } from '@/store/tasksStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useRoutinesStore } from '@/store/routinesStore';
@@ -102,6 +103,67 @@ export function SettingsScreen() {
     } catch {
       /* user cancelled */
     }
+  }
+
+  async function applyImport(bundle: Record<string, unknown>) {
+    // Write each slice into its cache key. The stores will re-hydrate from
+    // cache on next load, so a page reload picks up everything cleanly.
+    const write = async (key: keyof typeof StorageKeys, value: unknown) => {
+      if (value == null) return;
+      await cache.set(StorageKeys[key], value);
+    };
+    await write('tasks', bundle.tasks);
+    await write('habits', bundle.habits);
+    await write('routines', bundle.routines);
+    await write('goals', bundle.goals);
+    await write('values', bundle.values);
+    await write('morning', bundle.morningEntries);
+    await write('reflections', bundle.reflections);
+    await write('wellness', bundle.wellnessCheckIns);
+    await write('moodCheckIns', bundle.moodCheckIns);
+    await write('cycle', bundle.periods);
+    await write('shoppingLists', bundle.shoppingLists);
+    await write('shopping', bundle.shoppingItems);
+    await write('medications', bundle.medications);
+    await write('medicationLogs', bundle.medicationLogs);
+    if (bundle.settings && typeof bundle.settings === 'object') {
+      await cache.set(StorageKeys.settings, bundle.settings);
+    }
+    if (Platform.OS === 'web') {
+      // eslint-disable-next-line no-restricted-globals -- reload picks up the imported state
+      window.location.reload();
+    } else {
+      Alert.alert('Import complete', 'Restart the app to see your imported data.');
+    }
+  }
+
+  function importData() {
+    if (Platform.OS !== 'web') {
+      Alert.alert(
+        'Import on device',
+        'File-picker import is only wired up on web for now. Use the web app to restore an export.'
+      );
+      return;
+    }
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const bundle = JSON.parse(text);
+        if (!bundle || typeof bundle !== 'object') throw new Error('Invalid file');
+        // eslint-disable-next-line no-alert -- native Alert is a no-op on web
+        if (!window.confirm('Replace all local data with this file? This can\'t be undone.')) return;
+        await applyImport(bundle);
+      } catch (err) {
+        // eslint-disable-next-line no-alert
+        window.alert(`Import failed: ${(err as Error).message}`);
+      }
+    };
+    input.click();
   }
 
   return (
@@ -303,6 +365,24 @@ export function SettingsScreen() {
             <Text variant="bodyStrong">Export data</Text>
             <Text variant="caption" color="textMuted">
               A JSON snapshot of everything you've saved
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+        </Pressable>
+        <Divider />
+        <Pressable
+          style={styles.toggleRow}
+          onPress={importData}
+          accessibilityRole="button"
+          accessibilityLabel="Import data from a previous export"
+        >
+          <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
+            <Ionicons name="cloud-upload-outline" size={18} color={theme.colors.textSecondary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">Import data</Text>
+            <Text variant="caption" color="textMuted">
+              Restore from a previous export (replaces local data)
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />

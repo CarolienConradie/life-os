@@ -97,33 +97,27 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
     ]);
   }
 
-  async function onSubmit(values: FormValues) {
-    if (editing && task) {
-      await update(task.id, {
-        title: values.title.trim(),
-        description: values.description.trim() || undefined,
-        category,
-        priority,
-        recurrence,
-        recurrenceDays: recurrence === 'custom' ? recurrenceDays : undefined,
-        dueDate: due,
-        dueTime: dueTime.trim() || undefined,
-        reminderEnabled,
-      });
-    } else {
-      await add({
-        title: values.title,
-        description: values.description || undefined,
-        category,
-        priority,
-        recurrence,
-        recurrenceDays: recurrence === 'custom' ? recurrenceDays : undefined,
-        dueDate: due,
-        dueTime: dueTime.trim() || undefined,
-        reminderEnabled,
-      });
-    }
+  function onSubmit(values: FormValues) {
+    const payload = {
+      title: values.title.trim(),
+      description: values.description.trim() || undefined,
+      category,
+      priority,
+      recurrence,
+      recurrenceDays: recurrence === 'custom' ? recurrenceDays : undefined,
+      dueDate: due,
+      dueTime: dueTime.trim() || undefined,
+      reminderEnabled,
+    };
+    // Close the sheet immediately — the underlying stores apply optimistically
+    // to local state and cache, so the UI reflects the change right away.
+    // Any Supabase round-trip happens in the background.
     close();
+    if (editing && task) {
+      void update(task.id, payload);
+    } else {
+      void add(payload);
+    }
   }
 
   return (

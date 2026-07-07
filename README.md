@@ -51,10 +51,16 @@ Supabase to enable real accounts and cross-device sync.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open the **SQL editor** and run [`supabase/schema.sql`](supabase/schema.sql).
-   This creates the `profiles`, `tasks`, `habits`, `routines`,
-   `wellness_checkins` and `reflections` tables, an `updated_at` trigger, and
+   This creates the base tables (`profiles`, `tasks`, `habits`, `routines`,
+   `wellness_checkins`, `reflections`), an `updated_at` trigger, and
    **row-level security** scoping every row to its owner.
-3. Copy your project URL and anon key (**Settings → API**) into `.env`:
+3. Apply the migrations in `supabase/migrations/` **in numeric order**. Each
+   file is safe to run repeatedly — they use `if not exists` / `add column if
+   not exists`. The latest is `0013_session_additions.sql`, which adds the
+   task-reminder / custom-recurrence, habit-goal-link, nth-weekday cadence,
+   routine skip marker, medication inventory, and shopping-section columns
+   used by this codebase.
+4. Copy your project URL and anon key (**Settings → API**) into `.env`:
 
    ```
    EXPO_PUBLIC_SUPABASE_URL=https://your-ref.supabase.co
@@ -62,6 +68,18 @@ Supabase to enable real accounts and cross-device sync.
    ```
 
 The anon key is safe to ship in the client — all access is gated by RLS.
+
+### Cross-device sync
+
+Once the URL + anon key are in place and you sign in on both devices with the
+same account, every store hydrates from Supabase on load and writes optimistic
+updates back in the background. If you don't configure Supabase, the app works
+fully offline as a local-first personal instance — no data leaves the device.
+
+Note: `shopping_lists`, `shopping_items`, `medications`, `medication_logs`, and
+`mood_checkins` are still client-only in this codebase. Their tables ship in
+the migrations but the services layer doesn't sync them yet — add matching
+service methods (mirroring `tasksService`) if you want those synced too.
 
 ---
 

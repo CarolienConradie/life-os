@@ -9,6 +9,7 @@ import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { EmptyState } from '@/components/EmptyState';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { Input } from '@/components/Input';
 import {
   TaskRow,
   TaskComposer,
@@ -41,15 +42,25 @@ export function TasksScreen() {
   const [view, setView] = useState<TaskView>('today');
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [sort, setSort] = useState<TaskSortKey>('due');
+  const [search, setSearch] = useState('');
   const [composer, setComposer] = useState<{ open: boolean; task: Task | null }>({
     open: false,
     task: null,
   });
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
 
+  const filteredTasks = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return tasks;
+    return tasks.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        (t.description ?? '').toLowerCase().includes(q)
+    );
+  }, [tasks, search]);
   const sections = useMemo(
-    () => buildSections(tasks, view, category, sort),
-    [tasks, view, category, sort]
+    () => buildSections(filteredTasks, view, category, sort),
+    [filteredTasks, view, category, sort]
   );
   const hasAny = sections.some((s) => s.data.length > 0);
   const openCount = tasks.filter((t) => !t.completed).length;
@@ -109,6 +120,15 @@ export function TasksScreen() {
         >
           <Ionicons name="add" size={24} color={theme.colors.onPrimary} />
         </Pressable>
+      </View>
+
+      {/* Search */}
+      <View style={styles.searchWrap}>
+        <Input
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search tasks…"
+        />
       </View>
 
       {/* View switch */}
@@ -248,6 +268,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   segment: { marginBottom: 14 },
+  searchWrap: { marginBottom: 12 },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   filterScrollWrap: { flex: 1, minWidth: 0 },
   filterRow: { gap: 8, paddingRight: 8 },

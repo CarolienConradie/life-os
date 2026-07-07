@@ -50,6 +50,7 @@ export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerPro
 
   function save() {
     if (!name.trim()) return;
+    onClose();
     if (editing && item) {
       update(item.id, {
         name: name.trim(),
@@ -61,7 +62,6 @@ export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerPro
     } else {
       add({ name, quantity, category, section, notes });
     }
-    onClose();
   }
 
   return (

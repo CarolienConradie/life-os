@@ -112,12 +112,12 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
       quantityRemaining: trackInventory && quantity ? parseInt(quantity, 10) : undefined,
       refillThreshold: trackInventory && threshold ? parseInt(threshold, 10) : undefined,
     };
+    onClose();
     if (editing && medication) {
       update(medication.id, payload);
     } else {
       add(payload);
     }
-    onClose();
   }
 
   return (

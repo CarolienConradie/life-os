@@ -99,12 +99,13 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       reminderWeekday: reminderEnabled && cadence === 'weekly' ? reminderWeekday : undefined,
       linkedGoalIds: linkedGoalIds.length > 0 ? linkedGoalIds : undefined,
     };
-    if (editing && habit) {
-      await update(habit.id, payload);
-    } else {
-      await add(payload);
-    }
+    // Close immediately; stores apply optimistically so the UI updates now.
     onClose();
+    if (editing && habit) {
+      void update(habit.id, payload);
+    } else {
+      void add(payload);
+    }
   }
 
   return (
