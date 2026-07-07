@@ -73,6 +73,22 @@ export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
       const dayOfMonth = new Date(`${date}T00:00:00`).getDate();
       return dayOfMonth === (habit.monthDay ?? 1);
     }
+    case 'nthWeekday': {
+      // "1st Monday", "3rd Friday", "last Sunday" of the month.
+      const d = new Date(`${date}T00:00:00`);
+      const targetWeekday = habit.nthWeekday ?? 1;
+      const targetNth = habit.nthWeek ?? 1;
+      if (d.getDay() !== targetWeekday) return false;
+      const dayOfMonth = d.getDate();
+      if (targetNth > 0) {
+        // The Nth occurrence of that weekday falls in the (N-1)*7+1 to N*7 range.
+        const nth = Math.ceil(dayOfMonth / 7);
+        return nth === targetNth;
+      }
+      // Last occurrence: no other same-weekday later in the month.
+      const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      return dayOfMonth + 7 > lastDay;
+    }
     default:
       return true;
   }

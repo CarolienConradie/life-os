@@ -19,7 +19,6 @@ import { UpNextCard, type UpNextItem } from '@/components/UpNextCard';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import {
   MorningRitualCard,
-  CheckInCard,
   QuickActionsCard,
   type QuickAction,
   EveningReflectionCard,
@@ -32,6 +31,7 @@ import {
   GoalsSummary,
   NudgeTray,
   CycleCard,
+  QuickMedLogSheet,
   type SetupTarget,
 } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
@@ -39,6 +39,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useAuthStore } from '@/store/authStore';
 import { useTasksStore, selectDueToday } from '@/store/tasksStore';
+import { useUndoStore } from '@/store/undoStore';
 import type { Task as TaskType } from '@/types';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useRoutinesStore, selectActiveRoutineNow } from '@/store/routinesStore';
@@ -66,6 +67,7 @@ export function DashboardScreen() {
   const { isDesktop } = useResponsive();
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskType | null>(null);
+  const [medSheetOpen, setMedSheetOpen] = useState(false);
   const [upNextExpanded, setUpNextExpanded] = useState(false);
   const UP_NEXT_COLLAPSED_LIMIT = 4;
 
@@ -74,6 +76,8 @@ export function DashboardScreen() {
   const dueToday = useTasksStore(selectDueToday);
   const toggleTask = useTasksStore((s) => s.toggle);
   const removeTask = useTasksStore((s) => s.remove);
+  const restoreTask = useTasksStore((s) => s.restore);
+  const pushUndo = useUndoStore((s) => s.push);
   const tasksLoaded = useTasksStore((s) => s.loaded);
   const habits = useHabitsStore((s) => s.habits);
   const toggleHabit = useHabitsStore((s) => s.toggleToday);
@@ -96,18 +100,12 @@ export function DashboardScreen() {
   const isEnabled = (id: DashboardSectionId) => orderedSections.some((s) => s.id === id);
 
   function confirmDeleteTask(task: TaskType) {
-    const doDelete = () => {
-      void removeTask(task.id);
-    };
-    if (Platform.OS === 'web') {
-      // eslint-disable-next-line no-alert -- Alert.alert is a no-op on web
-      if (window.confirm(`Delete "${task.title}"? This can't be undone.`)) doDelete();
-      return;
-    }
-    Alert.alert('Delete task', `Delete "${task.title}"? This can't be undone.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: doDelete },
-    ]);
+    // Optimistic delete with undo toast — no confirm dialog needed since the
+    // action is easily reversible for 5 seconds.
+    void removeTask(task.id);
+    pushUndo(`Deleted "${task.title}"`, () => {
+      void restoreTask(task);
+    });
   }
 
   function goToSetup(target: SetupTarget) {
@@ -240,7 +238,7 @@ export function DashboardScreen() {
     { id: 'task', icon: 'add-circle-outline', label: 'Add task', tone: theme.colors.info, onPress: () => setComposerOpen(true) },
     { id: 'wellness', icon: 'heart-circle-outline', label: 'Wellness', tone: theme.colors.danger, onPress: () => navigation.navigate('Wellness') },
     ...(enabledModules.includes('medication')
-      ? [{ id: 'med', icon: 'medical-outline' as const, label: 'Log meds', tone: theme.colors.info, onPress: () => navigation.navigate('Medication') }]
+      ? [{ id: 'med', icon: 'medical-outline' as const, label: 'Log meds', tone: theme.colors.info, onPress: () => setMedSheetOpen(true) }]
       : []),
     ...(enabledModules.includes('cycle')
       ? [{ id: 'period', icon: 'water-outline' as const, label: 'Log period', tone: theme.colors.warning, onPress: () => navigation.navigate('Cycle') }]
@@ -554,6 +552,8 @@ export function DashboardScreen() {
       <FloatingActionButton
         primary={{ icon: 'add', label: 'Quick add task', onPress: () => setComposerOpen(true) }}
       />
+
+      <QuickMedLogSheet visible={medSheetOpen} onClose={() => setMedSheetOpen(false)} />
     </Screen>
   );
 }

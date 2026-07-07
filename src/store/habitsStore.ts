@@ -27,6 +27,8 @@ export interface NewHabitInput {
   intervalDays?: number;
   intervalStartDate?: string;
   monthDay?: number;
+  nthWeek?: number;
+  nthWeekday?: number;
   reminderEnabled?: boolean;
   reminderTime?: string;
   reminderWeekday?: number;
@@ -55,6 +57,8 @@ interface HabitsState {
   ) => Promise<void>;
   archive: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Reinserts a previously-removed habit (used by the undo toast). */
+  restore: (habit: Habit) => Promise<void>;
 }
 
 function userId(): string | null {
@@ -114,6 +118,8 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       intervalDays: input.cadence === 'interval' ? input.intervalDays : undefined,
       intervalStartDate: input.cadence === 'interval' ? (input.intervalStartDate ?? todayISO()) : undefined,
       monthDay: input.cadence === 'monthly' ? input.monthDay : undefined,
+      nthWeek: input.cadence === 'nthWeekday' ? input.nthWeek : undefined,
+      nthWeekday: input.cadence === 'nthWeekday' ? input.nthWeekday : undefined,
       completedDates: [],
       reminderEnabled: input.reminderEnabled ?? false,
       reminderTime: input.reminderTime,
@@ -200,6 +206,19 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
         await habitsService.remove(id);
       } catch {
         /* keep local removal */
+      }
+    }
+  },
+
+  async restore(habit) {
+    const next = [...get().habits.filter((h) => h.id !== habit.id), habit];
+    set({ habits: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await habitsService.create(habit);
+      } catch {
+        /* keep local */
       }
     }
   },

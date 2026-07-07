@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ThemeProvider, useTheme } from '@/hooks/useTheme';
 import { WebFrame } from '@/components/WebFrame';
 import { RootNavigator } from '@/navigation/RootNavigator';
+import { UndoToast } from '@/components/UndoToast';
 import { SplashScreen } from '@/screens/SplashScreen';
 import { notifications } from '@/services/notifications';
 import { useAuthStore } from '@/store/authStore';
@@ -50,6 +51,7 @@ export default function App() {
         <ThemeProvider>
           <ThemedRoot>
             <WebFrame>{ready ? <RootNavigator /> : <SplashScreen />}</WebFrame>
+            <UndoToast />
           </ThemedRoot>
         </ThemeProvider>
       </SafeAreaProvider>

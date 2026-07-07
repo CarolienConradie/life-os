@@ -1,5 +1,4 @@
 export { MorningRitualCard } from './today/MorningRitualCard';
-export { CheckInCard } from './today/CheckInCard';
 export { QuickActionsCard, type QuickAction } from './today/QuickActionsCard';
 export { EveningReflectionCard } from './today/EveningReflectionCard';
 export { IntentionBanner } from './today/IntentionBanner';
@@ -33,3 +32,4 @@ export { GoalCard } from './goals/GoalCard';
 export { GoalComposer } from './goals/GoalComposer';
 export { GoalsSummary } from './goals/GoalsSummary';
 export { LinkPickerSheet } from './goals/LinkPickerSheet';
+export { QuickMedLogSheet } from './medication/QuickMedLogSheet';

@@ -53,17 +53,35 @@ export function RoutineCard({ routine, onToggleStep, onOpen, onEdit, onDelete, o
           </View>
           <View style={styles.actions}>
             {onSkip && !skipped && (
-              <Pressable onPress={onSkip} hitSlop={8} style={styles.actionBtn}>
+              <Pressable
+                onPress={onSkip}
+                hitSlop={8}
+                style={styles.actionBtn}
+                accessibilityRole="button"
+                accessibilityLabel={`Skip ${routine.name} today`}
+              >
                 <Ionicons name="play-skip-forward-outline" size={16} color={theme.colors.textMuted} />
               </Pressable>
             )}
             {onEdit && (
-              <Pressable onPress={onEdit} hitSlop={8} style={styles.actionBtn}>
+              <Pressable
+                onPress={onEdit}
+                hitSlop={8}
+                style={styles.actionBtn}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${routine.name}`}
+              >
                 <Ionicons name="pencil-outline" size={16} color={theme.colors.textMuted} />
               </Pressable>
             )}
             {onDelete && (
-              <Pressable onPress={onDelete} hitSlop={8} style={styles.actionBtn}>
+              <Pressable
+                onPress={onDelete}
+                hitSlop={8}
+                style={styles.actionBtn}
+                accessibilityRole="button"
+                accessibilityLabel={`Delete ${routine.name}`}
+              >
                 <Ionicons name="trash-outline" size={16} color={theme.colors.danger} />
               </Pressable>
             )}

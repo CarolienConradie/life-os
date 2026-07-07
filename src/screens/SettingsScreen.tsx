@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Platform, Pressable, Share, StyleSheet, Switch, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,6 +20,18 @@ import {
   type WeekStartDay,
 } from '@/store/settingsStore';
 import { useAuthStore } from '@/store/authStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { useHabitsStore } from '@/store/habitsStore';
+import { useRoutinesStore } from '@/store/routinesStore';
+import { useGoalsStore } from '@/store/goalsStore';
+import { useValuesStore } from '@/store/valuesStore';
+import { useMorningStore } from '@/store/morningStore';
+import { useReflectionStore } from '@/store/reflectionStore';
+import { useWellnessStore } from '@/store/wellnessStore';
+import { useMoodCheckInStore } from '@/store/moodCheckInStore';
+import { useCycleStore } from '@/store/cycleStore';
+import { useShoppingStore } from '@/store/shoppingStore';
+import { useMedicationStore } from '@/store/medicationStore';
 import { config } from '@/constants/config';
 import type { ThemeMode } from '@/constants/theme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -37,6 +49,59 @@ export function SettingsScreen() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
     ]);
+  }
+
+  async function exportData() {
+    const bundle = {
+      exportedAt: new Date().toISOString(),
+      version: 1,
+      settings: {
+        themeMode: settings.themeMode,
+        hapticsEnabled: settings.hapticsEnabled,
+        enabledModules: settings.enabledModules,
+        dateTimePrefs: settings.dateTimePrefs,
+        weeklyReviewDay: settings.weeklyReviewDay,
+        reminders: settings.reminders,
+        feedback: settings.feedback,
+        customTaskCategories: settings.customTaskCategories,
+        customHabitCategories: settings.customHabitCategories,
+        customRoutineTypes: settings.customRoutineTypes,
+        dashboardSections: settings.dashboardSections,
+      },
+      tasks: useTasksStore.getState().tasks,
+      habits: useHabitsStore.getState().habits,
+      routines: useRoutinesStore.getState().routines,
+      goals: useGoalsStore.getState().goals,
+      values: useValuesStore.getState().values,
+      morningEntries: useMorningStore.getState().entries,
+      reflections: useReflectionStore.getState().reflections,
+      wellnessCheckIns: useWellnessStore.getState().checkIns,
+      moodCheckIns: useMoodCheckInStore.getState().checkIns,
+      periods: useCycleStore.getState().periods,
+      shoppingLists: useShoppingStore.getState().lists,
+      shoppingItems: useShoppingStore.getState().items,
+      medications: useMedicationStore.getState().medications,
+      medicationLogs: useMedicationStore.getState().logs,
+    };
+    const json = JSON.stringify(bundle, null, 2);
+    if (Platform.OS === 'web') {
+      // Trigger a download in the browser.
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lifeos-export-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    try {
+      await Share.share({ message: json, title: 'LifeOS export' });
+    } catch {
+      /* user cancelled */
+    }
   }
 
   return (
@@ -214,6 +279,30 @@ export function SettingsScreen() {
             <Text variant="bodyStrong">Customize sections</Text>
             <Text variant="caption" color="textMuted">
               Reorder and toggle dashboard cards
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+        </Pressable>
+      </Card>
+
+      {/* Data */}
+      <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+        Data
+      </Text>
+      <Card padding={4} style={styles.card}>
+        <Pressable
+          style={styles.toggleRow}
+          onPress={exportData}
+          accessibilityRole="button"
+          accessibilityLabel="Export all your data as JSON"
+        >
+          <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
+            <Ionicons name="download-outline" size={18} color={theme.colors.textSecondary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">Export data</Text>
+            <Text variant="caption" color="textMuted">
+              A JSON snapshot of everything you've saved
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />

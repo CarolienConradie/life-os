@@ -103,7 +103,7 @@ export interface Task {
 // Habits
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type HabitCadence = 'daily' | 'weekly' | 'specificDays' | 'interval' | 'monthly';
+export type HabitCadence = 'daily' | 'weekly' | 'specificDays' | 'interval' | 'monthly' | 'nthWeekday';
 
 export type HabitCategory = 'health' | 'focus' | 'learning' | 'movement' | 'wellness' | 'creativity' | 'social' | (string & {});
 
@@ -149,6 +149,10 @@ export interface Habit {
   intervalStartDate?: ISODateString;
   /** When `cadence === 'monthly'`: day-of-month (1-31). */
   monthDay?: number;
+  /** When `cadence === 'nthWeekday'`: 1=first, 2=second, 3=third, 4=fourth, -1=last occurrence in the month. */
+  nthWeek?: number;
+  /** When `cadence === 'nthWeekday'`: JS weekday number (0=Sun … 6=Sat). */
+  nthWeekday?: number;
   // Reminders
   reminderEnabled: boolean;
   reminderTime?: string; // 'HH:mm', 24h

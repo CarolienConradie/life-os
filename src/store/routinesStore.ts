@@ -34,6 +34,8 @@ interface RoutinesState {
   resetCompletion: (id: string) => Promise<void>;
   skipToday: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Reinserts a previously-removed routine (used by the undo toast). */
+  restore: (routine: Routine) => Promise<void>;
 }
 
 function userId(): string | null {
@@ -190,6 +192,19 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
         await routinesService.remove(id);
       } catch {
         /* keep local removal */
+      }
+    }
+  },
+
+  async restore(routine) {
+    const next = [...get().routines.filter((r) => r.id !== routine.id), routine];
+    set({ routines: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await routinesService.create(routine);
+      } catch {
+        /* keep local */
       }
     }
   },

@@ -1,0 +1,99 @@
+import React, { useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { Text } from '@/components/Text';
+import { useTheme } from '@/hooks/useTheme';
+import { useUndoStore } from '@/store/undoStore';
+
+/**
+ * Global toast that surfaces the most recent "undo-able" action. Auto-fades
+ * with the store's timeout. Mount once at the top of the app tree.
+ */
+export function UndoToast() {
+  const theme = useTheme();
+  const entry = useUndoStore((s) => s.entry);
+  const undo = useUndoStore((s) => s.undo);
+  const dismiss = useUndoStore((s) => s.dismiss);
+  const anim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: entry ? 1 : 0,
+      duration: 180,
+      useNativeDriver: true,
+    }).start();
+  }, [entry, anim]);
+
+  if (!entry) return null;
+
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={[
+        styles.wrap,
+        {
+          opacity: anim,
+          transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }],
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.toast,
+          {
+            backgroundColor: theme.colors.text,
+            shadowColor: '#000',
+          },
+        ]}
+      >
+        <Ionicons name="trash-outline" size={16} color={theme.colors.background} />
+        <Text
+          variant="body"
+          numberOfLines={1}
+          style={{ flex: 1, color: theme.colors.background }}
+        >
+          {entry.message}
+        </Text>
+        <Pressable
+          onPress={undo}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Undo"
+        >
+          <Text variant="body" style={{ color: theme.colors.accent, fontWeight: '700' }}>
+            Undo
+          </Text>
+        </Pressable>
+        <Pressable onPress={dismiss} hitSlop={8} accessibilityLabel="Dismiss">
+          <Ionicons name="close" size={16} color={theme.colors.background} />
+        </Pressable>
+      </View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 24,
+    alignItems: 'center',
+    zIndex: 1000,
+  },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 999,
+    maxWidth: 480,
+    minWidth: 280,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+});

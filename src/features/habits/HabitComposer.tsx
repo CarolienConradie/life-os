@@ -48,6 +48,8 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   const [scheduleDays, setScheduleDays] = useState<number[]>([1, 3, 5]); // Mon/Wed/Fri
   const [intervalDays, setIntervalDays] = useState(2);
   const [monthDay, setMonthDay] = useState(1);
+  const [nthWeek, setNthWeek] = useState(1); // 1st, 2nd, 3rd, 4th, or -1 for last
+  const [nthWeekday, setNthWeekday] = useState(1); // Monday
   const [reminderEnabled, setReminderEnabled] = useState(false);
   const [reminderTime, setReminderTime] = useState<string>('08:00');
   const [reminderWeekday, setReminderWeekday] = useState<number>(1);
@@ -69,6 +71,8 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setScheduleDays(habit?.scheduleDays ?? [1, 3, 5]);
     setIntervalDays(habit?.intervalDays ?? 2);
     setMonthDay(habit?.monthDay ?? 1);
+    setNthWeek(habit?.nthWeek ?? 1);
+    setNthWeekday(habit?.nthWeekday ?? 1);
     setReminderEnabled(habit?.reminderEnabled ?? false);
     setReminderTime(habit?.reminderTime ?? '08:00');
     setReminderWeekday(habit?.reminderWeekday ?? 1);
@@ -88,6 +92,8 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       scheduleDays: cadence === 'specificDays' ? scheduleDays : undefined,
       intervalDays: cadence === 'interval' ? intervalDays : undefined,
       monthDay: cadence === 'monthly' ? monthDay : undefined,
+      nthWeek: cadence === 'nthWeekday' ? nthWeek : undefined,
+      nthWeekday: cadence === 'nthWeekday' ? nthWeekday : undefined,
       reminderEnabled,
       reminderTime: reminderEnabled ? reminderTime : undefined,
       reminderWeekday: reminderEnabled && cadence === 'weekly' ? reminderWeekday : undefined,
@@ -225,6 +231,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                   <Chip label={`Every ${intervalDays}d`} selected={cadence === 'interval'} onPress={() => setCadence('interval')} />
                   <Chip label="Weekly" selected={cadence === 'weekly'} onPress={() => setCadence('weekly')} />
                   <Chip label="Monthly" selected={cadence === 'monthly'} onPress={() => setCadence('monthly')} />
+                  <Chip label="Nth weekday" selected={cadence === 'nthWeekday'} onPress={() => setCadence('nthWeekday')} />
                 </View>
               </Field>
 
@@ -262,6 +269,41 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                     ))}
                   </View>
                 </Field>
+              )}
+
+              {cadence === 'nthWeekday' && (
+                <>
+                  <Field label="Which occurrence?">
+                    <View style={styles.chips}>
+                      {[
+                        { v: 1, label: '1st' },
+                        { v: 2, label: '2nd' },
+                        { v: 3, label: '3rd' },
+                        { v: 4, label: '4th' },
+                        { v: -1, label: 'Last' },
+                      ].map((o) => (
+                        <Chip
+                          key={o.v}
+                          label={o.label}
+                          selected={nthWeek === o.v}
+                          onPress={() => setNthWeek(o.v)}
+                        />
+                      ))}
+                    </View>
+                  </Field>
+                  <Field label="Which weekday?">
+                    <View style={styles.chips}>
+                      {WEEKDAYS.map((d) => (
+                        <Chip
+                          key={d.value}
+                          label={d.label}
+                          selected={nthWeekday === d.value}
+                          onPress={() => setNthWeekday(d.value)}
+                        />
+                      ))}
+                    </View>
+                  </Field>
+                </>
               )}
 
               {cadence === 'monthly' && (

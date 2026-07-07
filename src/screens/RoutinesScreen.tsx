@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ import { RoutineCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useRoutinesStore, selectActiveRoutines } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useUndoStore } from '@/store/undoStore';
 import { ROUTINE_TYPES, activeRoutineType, type RoutineTypeMeta } from '@/constants/routines';
 import { animateLayout } from '@/utils';
 import type { Routine, RoutineType } from '@/types';
@@ -26,6 +27,8 @@ export function RoutinesScreen() {
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
   const skipToday = useRoutinesStore((s) => s.skipToday);
   const remove = useRoutinesStore((s) => s.remove);
+  const restore = useRoutinesStore((s) => s.restore);
+  const pushUndo = useUndoStore((s) => s.push);
   const customTypes = useSettingsStore((s) => s.customRoutineTypes);
 
   const allTypes = useMemo<RoutineTypeMeta[]>(
@@ -44,21 +47,11 @@ export function RoutinesScreen() {
   );
 
   function confirmDelete(routine: Routine) {
-    if (Platform.OS === 'web') {
-      // eslint-disable-next-line no-alert
-      if (window.confirm(`Remove "${routine.name}"? This cannot be undone.`)) {
-        remove(routine.id);
-      }
-      return;
-    }
-    Alert.alert(
-      'Delete routine',
-      `Remove "${routine.name}"? This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => remove(routine.id) },
-      ]
-    );
+    // Optimistic delete — the toast gives a 5s window to undo.
+    void remove(routine.id);
+    pushUndo(`Deleted "${routine.name}"`, () => {
+      void restore(routine);
+    });
   }
   const nowType = activeRoutineType();
 
@@ -84,6 +77,8 @@ export function RoutinesScreen() {
         <Pressable
           onPress={() => navigation.navigate('RoutineBuilder')}
           style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
+          accessibilityRole="button"
+          accessibilityLabel="Create routine"
         >
           <Ionicons name="add" size={24} color={theme.colors.onPrimary} />
         </Pressable>

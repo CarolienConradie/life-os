@@ -29,6 +29,8 @@ interface TasksState {
   toggle: (id: string) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Reinserts a previously-removed task (used by the undo toast). */
+  restore: (task: Task) => Promise<void>;
 }
 
 function userId(): string | null {
@@ -165,6 +167,19 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         await tasksService.remove(id);
       } catch {
         /* keep local removal */
+      }
+    }
+  },
+
+  async restore(task) {
+    const next = [task, ...get().tasks.filter((t) => t.id !== task.id)];
+    set({ tasks: next });
+    persist(next);
+    if (isSupabaseConfigured && userId()) {
+      try {
+        await tasksService.create(task);
+      } catch {
+        /* keep local; will reconcile next load */
       }
     }
   },

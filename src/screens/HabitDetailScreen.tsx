@@ -12,6 +12,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { HabitHeatmap, HabitComposer } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useUndoStore } from '@/store/undoStore';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { HABIT_CATEGORY_BY_ID, formatReminderTime, WEEKDAYS } from '@/constants/habits';
 import {
@@ -41,6 +42,8 @@ export function HabitDetailScreen() {
   const setReminder = useHabitsStore((s) => s.setReminder);
   const archive = useHabitsStore((s) => s.archive);
   const remove = useHabitsStore((s) => s.remove);
+  const restore = useHabitsStore((s) => s.restore);
+  const pushUndo = useUndoStore((s) => s.push);
   const streakOf = useGraceStreak();
 
   const [editing, setEditing] = useState(false);
@@ -101,17 +104,12 @@ export function HabitDetailScreen() {
   }
 
   function confirmDelete() {
-    Alert.alert('Delete habit', `Permanently remove “${habit!.name}” and its history?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          remove(habit!.id);
-          navigation.goBack();
-        },
-      },
-    ]);
+    const snapshot = habit!;
+    void remove(snapshot.id);
+    pushUndo(`Deleted "${snapshot.name}"`, () => {
+      void restore(snapshot);
+    });
+    navigation.goBack();
   }
 
   const reminderSummary = habit.reminderEnabled

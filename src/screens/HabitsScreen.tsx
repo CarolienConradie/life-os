@@ -70,6 +70,8 @@ export function HabitsScreen() {
         <Pressable
           onPress={() => setComposerOpen(true)}
           style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
+          accessibilityRole="button"
+          accessibilityLabel="Create habit"
         >
           <Ionicons name="add" size={24} color={theme.colors.onPrimary} />
         </Pressable>
