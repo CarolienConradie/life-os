@@ -1,0 +1,182 @@
+import { todayISO } from '@/utils';
+
+import {
+  nextStep,
+  routineAppliesToday,
+  routineProgress,
+  selectActiveRoutines,
+  selectRoutineById,
+  useRoutinesStore,
+} from './routinesStore';
+import type { Routine, RoutineStep } from '@/types';
+
+function step(id: string, title = id): RoutineStep {
+  return { id, title };
+}
+
+function mk(patch: Partial<Routine> = {}): Routine {
+  const now = new Date().toISOString();
+  return {
+    id: `routine_${Math.random().toString(36).slice(2)}`,
+    userId: 'local',
+    name: 'Morning',
+    type: 'morning',
+    days: [],
+    steps: [step('s1'), step('s2'), step('s3')],
+    completedStepIds: [],
+    active: true,
+    createdAt: now,
+    updatedAt: now,
+    ...patch,
+  } as Routine;
+}
+
+beforeEach(() => {
+  useRoutinesStore.setState({ routines: [], loaded: true });
+});
+
+describe('routine mutations', () => {
+  it('add creates a routine with steps and empty completion', async () => {
+    await useRoutinesStore.getState().add({
+      name: 'Wind down',
+      type: 'evening',
+      steps: [{ title: 'Stretch' }, { title: '  ' }, { title: 'Journal' }],
+    });
+    const r = useRoutinesStore.getState().routines[0]!;
+    expect(r.name).toBe('Wind down');
+    // Blank-only steps are stripped by toSteps.
+    expect(r.steps.map((s) => s.title)).toEqual(['Stretch', 'Journal']);
+    expect(r.completedStepIds).toEqual([]);
+    expect(r.active).toBe(true);
+  });
+
+  it('update patches only supplied fields and bumps updatedAt', async () => {
+    const r = mk({ id: 'r1', updatedAt: '2020-01-01' });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().update('r1', { name: 'Renamed' });
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(after.name).toBe('Renamed');
+    expect(after.type).toBe('morning');
+    expect(after.updatedAt > '2020-01-01').toBe(true);
+  });
+
+  it('saveSteps prunes completedStepIds that no longer exist', async () => {
+    const r = mk({
+      id: 'r1',
+      steps: [step('s1'), step('s2'), step('s3')],
+      completedStepIds: ['s1', 's2'],
+    });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().saveSteps('r1', [step('s1'), step('s4')]);
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(after.steps.map((s) => s.id)).toEqual(['s1', 's4']);
+    expect(after.completedStepIds).toEqual(['s1']);
+  });
+
+  it('reorderSteps applies the order and preserves stragglers', async () => {
+    const r = mk({
+      id: 'r1',
+      steps: [step('s1'), step('s2'), step('s3')],
+    });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().reorderSteps('r1', ['s3', 's1']);
+    const ids = useRoutinesStore.getState().routines[0]!.steps.map((s) => s.id);
+    // s2 wasn't in the order list — appended at the end.
+    expect(ids).toEqual(['s3', 's1', 's2']);
+  });
+
+  it('toggleStep toggles inclusion and stamps lastCompletedOn', async () => {
+    const r = mk({ id: 'r1' });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleStep('r1', 's2');
+    let after = useRoutinesStore.getState().routines[0]!;
+    expect(after.completedStepIds).toContain('s2');
+    expect(after.lastCompletedOn).toBe(todayISO());
+
+    await useRoutinesStore.getState().toggleStep('r1', 's2');
+    after = useRoutinesStore.getState().routines[0]!;
+    expect(after.completedStepIds).not.toContain('s2');
+  });
+
+  it('resetCompletion clears completedStepIds and skippedOn', async () => {
+    const r = mk({ id: 'r1', completedStepIds: ['s1', 's2'], skippedOn: todayISO() });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().resetCompletion('r1');
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(after.completedStepIds).toEqual([]);
+    expect(after.skippedOn).toBeUndefined();
+  });
+
+  it('skipToday marks every step done and stamps skippedOn', async () => {
+    const r = mk({ id: 'r1' });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().skipToday('r1');
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(after.completedStepIds.sort()).toEqual(['s1', 's2', 's3']);
+    expect(after.skippedOn).toBe(todayISO());
+  });
+
+  it('remove deletes; restore reinserts', async () => {
+    const r = mk({ id: 'r1' });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().remove('r1');
+    expect(useRoutinesStore.getState().routines).toHaveLength(0);
+
+    await useRoutinesStore.getState().restore(r);
+    expect(useRoutinesStore.getState().routines.find((x) => x.id === 'r1')).toBeDefined();
+  });
+});
+
+describe('routine pure helpers', () => {
+  it('routineProgress is complete/total, 0 when no steps', () => {
+    expect(routineProgress(mk({ completedStepIds: ['s1'] }))).toBeCloseTo(1 / 3);
+    expect(routineProgress(mk({ completedStepIds: ['s1', 's2', 's3'] }))).toBe(1);
+    expect(routineProgress(mk({ steps: [], completedStepIds: [] }))).toBe(0);
+  });
+
+  it('nextStep returns the first not-yet-completed step', () => {
+    expect(nextStep(mk({ completedStepIds: [] }))?.id).toBe('s1');
+    expect(nextStep(mk({ completedStepIds: ['s1'] }))?.id).toBe('s2');
+    expect(nextStep(mk({ completedStepIds: ['s1', 's2', 's3'] }))).toBeNull();
+  });
+
+  it('routineAppliesToday: empty days = every day', () => {
+    expect(routineAppliesToday(mk({ days: [] }), new Date('2026-07-08T12:00:00'))).toBe(true);
+  });
+
+  it('routineAppliesToday: matches the day-of-week list', () => {
+    // 2026-07-08 is a Wednesday (getDay() === 3).
+    const wed = new Date('2026-07-08T12:00:00');
+    expect(routineAppliesToday(mk({ days: [1, 3, 5] }), wed)).toBe(true);
+    expect(routineAppliesToday(mk({ days: [0, 6] }), wed)).toBe(false);
+  });
+});
+
+describe('routine selectors', () => {
+  beforeEach(() => {
+    useRoutinesStore.setState({
+      routines: [
+        mk({ id: 'active', active: true }),
+        mk({ id: 'paused', active: false }),
+      ],
+      loaded: true,
+    });
+  });
+
+  it('selectActiveRoutines excludes inactive', () => {
+    const ids = selectActiveRoutines(useRoutinesStore.getState()).map((r) => r.id);
+    expect(ids).toEqual(['active']);
+  });
+
+  it('selectRoutineById returns match or null', () => {
+    expect(selectRoutineById('active')(useRoutinesStore.getState())?.id).toBe('active');
+    expect(selectRoutineById('missing')(useRoutinesStore.getState())).toBeNull();
+  });
+});

@@ -1,0 +1,178 @@
+import { isPeriodComplete, loggedOn, skipOn, todayISO } from '@/utils';
+
+import {
+  selectActiveHabits,
+  selectHabitById,
+  selectHabitsDoneToday,
+  useHabitsStore,
+} from './habitsStore';
+import type { Habit } from '@/types';
+
+function mk(patch: Partial<Habit> = {}): Habit {
+  const now = new Date().toISOString();
+  return {
+    id: `habit_${Math.random().toString(36).slice(2)}`,
+    userId: 'local',
+    name: 'Read',
+    description: undefined,
+    icon: 'book-outline',
+    color: '#7A8B6F',
+    category: 'growth',
+    cadence: 'daily',
+    targetPerPeriod: 1,
+    scheduleDays: undefined,
+    intervalDays: undefined,
+    intervalStartDate: undefined,
+    monthDay: undefined,
+    nthWeek: undefined,
+    nthWeekday: undefined,
+    completedDates: [],
+    reminderEnabled: false,
+    reminderTime: undefined,
+    reminderWeekday: undefined,
+    linkedGoalIds: undefined,
+    skips: undefined,
+    archived: false,
+    createdAt: now,
+    updatedAt: now,
+    ...patch,
+  } as Habit;
+}
+
+beforeEach(() => {
+  useHabitsStore.setState({ habits: [], loaded: true });
+});
+
+describe('habits mutations', () => {
+  it('add appends a habit and stamps timestamps', async () => {
+    await useHabitsStore.getState().add({
+      name: 'Meditate',
+      icon: 'flower-outline',
+      color: '#7A8B6F',
+      category: 'growth',
+      cadence: 'daily',
+      targetPerPeriod: 1,
+    });
+    const habits = useHabitsStore.getState().habits;
+    expect(habits).toHaveLength(1);
+    expect(habits[0]!.name).toBe('Meditate');
+    expect(habits[0]!.archived).toBe(false);
+    expect(habits[0]!.completedDates).toEqual([]);
+  });
+
+  it('toggleToday adds today when incomplete, removes it when complete', async () => {
+    const h = mk({ id: 'h1' });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().toggleToday('h1');
+    expect(loggedOn(useHabitsStore.getState().habits[0]!, todayISO())).toBe(true);
+
+    await useHabitsStore.getState().toggleToday('h1');
+    expect(loggedOn(useHabitsStore.getState().habits[0]!, todayISO())).toBe(false);
+  });
+
+  it('toggleDate works for arbitrary dates without touching other days', async () => {
+    const yesterday = '2026-07-06';
+    const today = todayISO();
+    const h = mk({ id: 'h1', completedDates: [today] });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().toggleDate('h1', yesterday);
+    const after = useHabitsStore.getState().habits[0]!;
+    expect(after.completedDates).toContain(today);
+    expect(after.completedDates).toContain(yesterday);
+  });
+
+  it('markComplete / undoComplete round-trip today', async () => {
+    const h = mk({ id: 'h1' });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().markComplete('h1');
+    expect(isPeriodComplete(useHabitsStore.getState().habits[0]!, todayISO())).toBe(true);
+
+    await useHabitsStore.getState().undoComplete('h1');
+    expect(isPeriodComplete(useHabitsStore.getState().habits[0]!, todayISO())).toBe(false);
+  });
+
+  it('logSkip clears completions for that date and adds a skip entry', async () => {
+    const today = todayISO();
+    const h = mk({ id: 'h1', completedDates: [today] });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().logSkip('h1', today, true, 'travel day');
+    const after = useHabitsStore.getState().habits[0]!;
+    expect(after.completedDates).not.toContain(today);
+    expect(skipOn(after, today)).toBe('excused');
+    expect(after.skips?.[0]?.note).toBe('travel day');
+  });
+
+  it('logSkip with keepStreak=false records an owned miss', async () => {
+    const today = todayISO();
+    const h = mk({ id: 'h1' });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().logSkip('h1', today, false);
+    expect(skipOn(useHabitsStore.getState().habits[0]!, today)).toBe('miss');
+  });
+
+  it('clearSkip removes any skip on the given date', async () => {
+    const today = todayISO();
+    const h = mk({
+      id: 'h1',
+      skips: [{ date: today, keepStreak: true, createdAt: new Date().toISOString() }],
+    });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().clearSkip('h1', today);
+    expect(useHabitsStore.getState().habits[0]!.skips ?? []).toHaveLength(0);
+  });
+
+  it('archive flips the archived flag', async () => {
+    const h = mk({ id: 'h1' });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().archive('h1');
+    expect(useHabitsStore.getState().habits[0]!.archived).toBe(true);
+  });
+
+  it('remove deletes and restore reinserts', async () => {
+    const h = mk({ id: 'h1', name: 'gone' });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().remove('h1');
+    expect(useHabitsStore.getState().habits).toHaveLength(0);
+
+    await useHabitsStore.getState().restore(h);
+    expect(useHabitsStore.getState().habits.find((x) => x.id === 'h1')).toBeDefined();
+  });
+});
+
+describe('habits selectors', () => {
+  const today = todayISO();
+
+  beforeEach(() => {
+    useHabitsStore.setState({
+      habits: [
+        mk({ id: 'active-empty', name: 'A' }),
+        mk({ id: 'active-done', name: 'B', completedDates: [today] }),
+        mk({ id: 'archived', name: 'C', archived: true, completedDates: [today] }),
+      ],
+      loaded: true,
+    });
+  });
+
+  it('selectActiveHabits excludes archived', () => {
+    const ids = selectActiveHabits(useHabitsStore.getState()).map((h) => h.id);
+    expect(ids.sort()).toEqual(['active-done', 'active-empty']);
+  });
+
+  it('selectHabitsDoneToday includes only unarchived + done', () => {
+    const ids = selectHabitsDoneToday(useHabitsStore.getState()).map((h) => h.id);
+    expect(ids).toEqual(['active-done']);
+  });
+
+  it('selectHabitById returns null when no match', () => {
+    expect(selectHabitById('missing')(useHabitsStore.getState())).toBeNull();
+    expect(selectHabitById('active-empty')(useHabitsStore.getState())?.name).toBe('A');
+  });
+});

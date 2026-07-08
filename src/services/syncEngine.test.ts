@@ -1,0 +1,220 @@
+// Force the engine's isSupabaseConfigured guard to pass without touching a real
+// Supabase client. The actual client construction is skipped by the mock below.
+jest.mock('./supabase', () => ({
+  isSupabaseConfigured: true,
+  supabase: {},
+}));
+
+// Silence the Sentry pipeline — it dynamic-imports the wrapper, which then
+// dynamic-requires @sentry/react-native (not installed in tests).
+jest.mock('./sentry', () => ({
+  captureException: jest.fn(),
+  setUser: jest.fn(),
+  initSentry: jest.fn(),
+  captureMessage: jest.fn(),
+  isSentryEnabled: false,
+}));
+
+// Programmable service mocks — each test wires the implementation it needs.
+const tasksCreate = jest.fn();
+const tasksUpdate = jest.fn();
+const tasksRemove = jest.fn();
+const morningUpsert = jest.fn();
+
+jest.mock('./tasksService', () => ({
+  tasksService: {
+    list: jest.fn(),
+    create: (...args: unknown[]) => tasksCreate(...args),
+    update: (...args: unknown[]) => tasksUpdate(...args),
+    remove: (...args: unknown[]) => tasksRemove(...args),
+  },
+}));
+
+jest.mock('./morningService', () => ({
+  morningService: {
+    list: jest.fn(),
+    upsert: (...args: unknown[]) => morningUpsert(...args),
+  },
+}));
+
+// Prevent the rest of the entity handlers from touching real services when
+// they're accidentally invoked. Any test that needs them can override.
+jest.mock('./habitsService', () => ({
+  habitsService: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
+}));
+jest.mock('./routinesService', () => ({
+  routinesService: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
+}));
+jest.mock('./goalsService', () => ({
+  goalsService: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
+}));
+jest.mock('./valuesService', () => ({
+  valuesService: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
+}));
+jest.mock('./cycleService', () => ({
+  cycleService: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
+}));
+jest.mock('./reflectionService', () => ({
+  reflectionService: { list: jest.fn(), upsert: jest.fn() },
+}));
+jest.mock('./wellnessService', () => ({
+  wellnessService: { list: jest.fn(), upsert: jest.fn() },
+}));
+
+import { flush } from './syncEngine';
+import { useSyncQueue } from './syncQueue';
+
+const UID = 'user_1';
+
+beforeEach(() => {
+  useSyncQueue.setState({ ops: [], hydrated: true });
+  tasksCreate.mockReset();
+  tasksUpdate.mockReset();
+  tasksRemove.mockReset();
+  morningUpsert.mockReset();
+});
+
+describe('syncEngine.flush', () => {
+  it('acks a successful create and empties the queue', async () => {
+    tasksCreate.mockResolvedValue({ id: 't1' });
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'create',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'A' },
+    });
+
+    await flush(UID);
+
+    expect(tasksCreate).toHaveBeenCalledTimes(1);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('fails and schedules a backoff on service error', async () => {
+    tasksUpdate.mockRejectedValue(new Error('boom'));
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'B' },
+    });
+    const before = Date.now();
+
+    await flush(UID);
+
+    const op = useSyncQueue.getState().ops[0]!;
+    expect(op.attempts).toBe(1);
+    expect(op.lastError).toBe('boom');
+    // Backoff schedule is at least 1s; nextAttemptAt should be pushed into the future.
+    expect(op.nextAttemptAt).toBeGreaterThan(before);
+  });
+
+  it('routes upsert to the correct handler', async () => {
+    morningUpsert.mockResolvedValue({ id: 'm1' });
+    useSyncQueue.getState().enqueue({
+      entity: 'morning',
+      kind: 'upsert',
+      recordId: 'm1',
+      userId: UID,
+      payload: { date: '2026-07-08', dailyIntention: 'move gently' },
+    });
+
+    await flush(UID);
+
+    expect(morningUpsert).toHaveBeenCalledTimes(1);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('routes delete to the handler.remove path', async () => {
+    tasksRemove.mockResolvedValue(undefined);
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'delete',
+      recordId: 't1',
+      userId: UID,
+      payload: {},
+    });
+
+    await flush(UID);
+
+    expect(tasksRemove).toHaveBeenCalledWith('t1');
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('routes restore through create', async () => {
+    tasksCreate.mockResolvedValue({ id: 't1' });
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'restore',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'X' },
+    });
+
+    await flush(UID);
+
+    expect(tasksCreate).toHaveBeenCalledTimes(1);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('ignores ops belonging to a different user', async () => {
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'create',
+      recordId: 't1',
+      userId: 'other_user',
+      payload: {},
+    });
+
+    await flush(UID);
+
+    expect(tasksCreate).not.toHaveBeenCalled();
+    expect(useSyncQueue.getState().ops).toHaveLength(1);
+  });
+
+  it('coalesces concurrent flushes', async () => {
+    let resolveIt: (v: unknown) => void = () => {};
+    tasksCreate.mockImplementation(
+      () =>
+        new Promise((r) => {
+          resolveIt = r;
+        }),
+    );
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'create',
+      recordId: 't1',
+      userId: UID,
+      payload: {},
+    });
+
+    const a = flush(UID);
+    const b = flush(UID);
+    expect(a).toBe(b); // returns the same in-flight promise
+    resolveIt({ id: 't1' });
+    await a;
+    expect(tasksCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips ops whose nextAttemptAt is still in the future', async () => {
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'create',
+      recordId: 't1',
+      userId: UID,
+      payload: {},
+    });
+    const opId = useSyncQueue.getState().ops[0]!.id;
+    // Hold it out for 10 minutes.
+    useSyncQueue.getState().fail(opId, 'transient', Date.now() + 10 * 60 * 1000);
+
+    await flush(UID);
+
+    expect(tasksCreate).not.toHaveBeenCalled();
+    // Still in the queue, still 1 attempt.
+    expect(useSyncQueue.getState().ops).toHaveLength(1);
+    expect(useSyncQueue.getState().ops[0]!.attempts).toBe(1);
+  });
+});
