@@ -1,9 +1,15 @@
+import { cycleService } from './cycleService';
+import { goalsService } from './goalsService';
 import { habitsService } from './habitsService';
+import { morningService } from './morningService';
+import { reflectionService } from './reflectionService';
 import { routinesService } from './routinesService';
 import { isSupabaseConfigured } from './supabase';
 import type { SyncEntity, SyncOp } from './syncQueue';
 import { readyOps, useSyncQueue } from './syncQueue';
 import { tasksService } from './tasksService';
+import { valuesService } from './valuesService';
+import { wellnessService } from './wellnessService';
 import { captureException } from './sentry';
 
 /**
@@ -22,10 +28,12 @@ import { captureException } from './sentry';
  */
 
 type EntityHandlers = {
-  create: (payload: any) => Promise<unknown>;
-  update: (id: string, payload: any) => Promise<unknown>;
-  remove: (id: string) => Promise<unknown>;
-  restore: (payload: any) => Promise<unknown>;
+  create?: (payload: any) => Promise<unknown>;
+  update?: (id: string, payload: any) => Promise<unknown>;
+  remove?: (id: string) => Promise<unknown>;
+  restore?: (payload: any) => Promise<unknown>;
+  /** For "one-per-day" upsert-only services (morning, reflection, wellness). */
+  upsert?: (payload: any) => Promise<unknown>;
 };
 
 const HANDLERS: Record<SyncEntity, EntityHandlers> = {
@@ -47,6 +55,33 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
     remove: (id) => routinesService.remove(id),
     restore: (p) => routinesService.create(p),
   },
+  goals: {
+    create: (p) => goalsService.create(p),
+    update: (id, p) => goalsService.update(id, p),
+    remove: (id) => goalsService.remove(id),
+    restore: (p) => goalsService.create(p),
+  },
+  values: {
+    create: (p) => valuesService.create(p),
+    update: (id, p) => valuesService.update(id, p),
+    remove: (id) => valuesService.remove(id),
+    restore: (p) => valuesService.create(p),
+  },
+  cycle: {
+    create: (p) => cycleService.create(p),
+    update: (id, p) => cycleService.update(id, p),
+    remove: (id) => cycleService.remove(id),
+    restore: (p) => cycleService.create(p),
+  },
+  morning: {
+    upsert: (p) => morningService.upsert(p),
+  },
+  reflection: {
+    upsert: (p) => reflectionService.upsert(p),
+  },
+  wellness: {
+    upsert: (p) => wellnessService.upsert(p),
+  },
 };
 
 // Backoff schedule (ms). Index = op.attempts. Capped at 30 minutes for very
@@ -61,10 +96,16 @@ function scheduleFor(attempts: number): number {
 async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: string }> {
   const handlers = HANDLERS[op.entity];
   try {
-    if (op.kind === 'create') await handlers.create(op.payload);
-    else if (op.kind === 'update') await handlers.update(op.recordId, op.payload);
-    else if (op.kind === 'delete') await handlers.remove(op.recordId);
-    else if (op.kind === 'restore') await handlers.restore(op.payload);
+    if (op.kind === 'create' && handlers.create) await handlers.create(op.payload);
+    else if (op.kind === 'update' && handlers.update) await handlers.update(op.recordId, op.payload);
+    else if (op.kind === 'delete' && handlers.remove) await handlers.remove(op.recordId);
+    else if (op.kind === 'restore' && handlers.restore) await handlers.restore(op.payload);
+    else if (op.kind === 'upsert' && handlers.upsert) await handlers.upsert(op.payload);
+    else {
+      // Unknown handler for this entity/kind combination — treat as a
+      // permanent failure so the op is retired rather than looped forever.
+      return { ok: false, error: `no handler for ${op.entity}/${op.kind}` };
+    }
     return { ok: true };
   } catch (err) {
     return { ok: false, error: (err as Error).message ?? 'unknown' };

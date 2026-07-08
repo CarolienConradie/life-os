@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { cache, StorageKeys } from '@/services/storage';
 import { reflectionService } from '@/services/reflectionService';
 import { isSupabaseConfigured } from '@/services/supabase';
+import { useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from './authStore';
 import type { IntentionLived, Reflection } from '@/types';
 import { createId, todayISO } from '@/utils';
@@ -85,7 +86,13 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
         set({ reflections: [saved, ...get().reflections.filter((r) => r.date !== today)] });
         persist(get().reflections);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'reflection',
+          kind: 'upsert',
+          recordId: reflection.id,
+          userId: uid,
+          payload: reflection as unknown as Record<string, unknown>,
+        });
       }
     }
   },

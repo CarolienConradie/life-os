@@ -1,0 +1,145 @@
+import { readyOps, selectPendingCount, useSyncQueue } from './syncQueue';
+
+const UID = 'user_1';
+
+function base() {
+  return {
+    entity: 'tasks' as const,
+    userId: UID,
+    payload: {} as Record<string, unknown>,
+  };
+}
+
+// Reset the store between tests so each starts from a clean state.
+beforeEach(() => {
+  useSyncQueue.setState({ ops: [], hydrated: true });
+});
+
+describe('syncQueue.enqueue', () => {
+  it('appends a new op with attempts=0 and nextAttemptAt in the past', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 't1' });
+    const ops = useSyncQueue.getState().ops;
+    expect(ops).toHaveLength(1);
+    expect(ops[0]!.attempts).toBe(0);
+    expect(ops[0]!.nextAttemptAt).toBeLessThanOrEqual(Date.now());
+    expect(ops[0]!.entity).toBe('tasks');
+    expect(ops[0]!.kind).toBe('create');
+  });
+
+  it('coalesces consecutive updates on the same record', () => {
+    useSyncQueue.getState().enqueue({
+      ...base(),
+      kind: 'update',
+      recordId: 't1',
+      payload: { title: 'first' },
+    });
+    useSyncQueue.getState().enqueue({
+      ...base(),
+      kind: 'update',
+      recordId: 't1',
+      payload: { title: 'second', completed: true },
+    });
+    const ops = useSyncQueue.getState().ops;
+    expect(ops).toHaveLength(1);
+    expect(ops[0]!.payload).toEqual({ title: 'second', completed: true });
+  });
+
+  it('folds an update after a queued create into the create payload', () => {
+    useSyncQueue.getState().enqueue({
+      ...base(),
+      kind: 'create',
+      recordId: 't1',
+      payload: { title: 'a', completed: false },
+    });
+    useSyncQueue.getState().enqueue({
+      ...base(),
+      kind: 'update',
+      recordId: 't1',
+      payload: { completed: true },
+    });
+    const ops = useSyncQueue.getState().ops;
+    expect(ops).toHaveLength(1);
+    expect(ops[0]!.kind).toBe('create');
+    expect(ops[0]!.payload).toEqual({ title: 'a', completed: true });
+  });
+
+  it('cancels a queued create when a delete for the same record arrives', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 't1' });
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'delete', recordId: 't1' });
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('keeps a delete when there is no queued create', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'delete', recordId: 't1' });
+    const ops = useSyncQueue.getState().ops;
+    expect(ops).toHaveLength(1);
+    expect(ops[0]!.kind).toBe('delete');
+  });
+
+  it('does not merge updates across different records', () => {
+    useSyncQueue.getState().enqueue({
+      ...base(),
+      kind: 'update',
+      recordId: 't1',
+      payload: { title: 'a' },
+    });
+    useSyncQueue.getState().enqueue({
+      ...base(),
+      kind: 'update',
+      recordId: 't2',
+      payload: { title: 'b' },
+    });
+    expect(useSyncQueue.getState().ops).toHaveLength(2);
+  });
+});
+
+describe('syncQueue.ack / fail', () => {
+  it('ack removes the op', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 't1' });
+    const opId = useSyncQueue.getState().ops[0]!.id;
+    useSyncQueue.getState().ack(opId);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('fail increments attempts and applies backoff', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 't1' });
+    const opId = useSyncQueue.getState().ops[0]!.id;
+    const later = Date.now() + 5000;
+    useSyncQueue.getState().fail(opId, 'boom', later);
+    const op = useSyncQueue.getState().ops[0]!;
+    expect(op.attempts).toBe(1);
+    expect(op.nextAttemptAt).toBe(later);
+    expect(op.lastError).toBe('boom');
+  });
+});
+
+describe('syncQueue.clearForUser', () => {
+  it('removes only the target user\'s ops', () => {
+    useSyncQueue.getState().enqueue({ ...base(), userId: 'u1', kind: 'create', recordId: 't1' });
+    useSyncQueue.getState().enqueue({ ...base(), userId: 'u2', kind: 'create', recordId: 't2' });
+    useSyncQueue.getState().clearForUser('u1');
+    const ops = useSyncQueue.getState().ops;
+    expect(ops).toHaveLength(1);
+    expect(ops[0]!.userId).toBe('u2');
+  });
+});
+
+describe('selectors', () => {
+  it('selectPendingCount counts only the given user', () => {
+    useSyncQueue.getState().enqueue({ ...base(), userId: 'u1', kind: 'create', recordId: 't1' });
+    useSyncQueue.getState().enqueue({ ...base(), userId: 'u1', kind: 'create', recordId: 't2' });
+    useSyncQueue.getState().enqueue({ ...base(), userId: 'u2', kind: 'create', recordId: 't3' });
+    expect(selectPendingCount('u1')(useSyncQueue.getState())).toBe(2);
+    expect(selectPendingCount('u2')(useSyncQueue.getState())).toBe(1);
+    expect(selectPendingCount(null)(useSyncQueue.getState())).toBe(0);
+  });
+
+  it('readyOps respects nextAttemptAt', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 't1' });
+    const opId = useSyncQueue.getState().ops[0]!.id;
+    useSyncQueue.getState().fail(opId, 'transient', Date.now() + 10_000);
+    const now = Date.now();
+    expect(readyOps(useSyncQueue.getState().ops, UID, now)).toHaveLength(0);
+    expect(readyOps(useSyncQueue.getState().ops, UID, now + 20_000)).toHaveLength(1);
+  });
+});

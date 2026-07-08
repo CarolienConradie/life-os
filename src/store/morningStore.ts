@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { cache, StorageKeys } from '@/services/storage';
 import { morningService } from '@/services/morningService';
 import { isSupabaseConfigured } from '@/services/supabase';
+import { useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from './authStore';
 import type { MorningEntry } from '@/types';
 import { createId, todayISO } from '@/utils';
@@ -88,7 +89,13 @@ export const useMorningStore = create<MorningState>((set, get) => ({
         set({ entries: [saved, ...get().entries.filter((e) => e.date !== today)] });
         persist(get().entries);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'morning',
+          kind: 'upsert',
+          recordId: entry.id,
+          userId: uid,
+          payload: entry as unknown as Record<string, unknown>,
+        });
       }
     }
   },

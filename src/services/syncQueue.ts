@@ -16,8 +16,23 @@ import { create } from 'zustand';
  * payload itself contains — same trust boundary as AsyncStorage generally.
  */
 
-export type SyncEntity = 'tasks' | 'habits' | 'routines';
-export type SyncOpKind = 'create' | 'update' | 'delete' | 'restore';
+export type SyncEntity =
+  | 'tasks'
+  | 'habits'
+  | 'routines'
+  | 'goals'
+  | 'values'
+  | 'cycle'
+  | 'morning'
+  | 'reflection'
+  | 'wellness';
+
+/**
+ * Op kinds. `upsert` covers the "one-per-day" entities (morning, reflection,
+ * wellness) whose service exposes a single upsert endpoint instead of split
+ * create/update.
+ */
+export type SyncOpKind = 'create' | 'update' | 'delete' | 'restore' | 'upsert';
 
 export interface SyncOp {
   id: string;

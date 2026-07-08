@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { cache, StorageKeys } from '@/services/storage';
 import { wellnessService } from '@/services/wellnessService';
 import { isSupabaseConfigured } from '@/services/supabase';
+import { useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from './authStore';
 import type { WellnessCheckIn } from '@/types';
 import { createId, todayISO } from '@/utils';
@@ -79,7 +80,13 @@ export const useWellnessStore = create<WellnessState>((set, get) => ({
         set({ checkIns: [saved, ...get().checkIns.filter((c) => c.date !== today)] });
         persist(get().checkIns);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'wellness',
+          kind: 'upsert',
+          recordId: checkIn.id,
+          userId: uid,
+          payload: checkIn as unknown as Record<string, unknown>,
+        });
       }
     }
   },

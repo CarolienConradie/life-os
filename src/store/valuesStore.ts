@@ -3,9 +3,10 @@ import { create } from 'zustand';
 import { cache, StorageKeys } from '@/services/storage';
 import { valuesService } from '@/services/valuesService';
 import { isSupabaseConfigured } from '@/services/supabase';
+import { useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from './authStore';
 import type { CoreValue } from '@/types';
-import { createId, splitPending } from '@/utils';
+import { createId, mergeByUpdatedAt, splitPending } from '@/utils';
 import { memoSelector } from './selectorCache';
 
 interface ValuesState {
@@ -43,18 +44,11 @@ export const useValuesStore = create<ValuesState>((set, get) => ({
     }
     try {
       const remote = await valuesService.list(uid);
-      const { pending, merged } = splitPending(remote, get().values);
+      const { pending } = splitPending(remote, get().values);
+      void pending;
+      const merged = mergeByUpdatedAt(get().values, remote);
       set({ values: merged, loaded: true });
       persist(merged);
-      for (const p of pending) {
-        try {
-          const saved = await valuesService.create({ ...p, userId: uid });
-          set({ values: get().values.map((v) => (v.id === p.id ? saved : v)) });
-        } catch {
-          /* keep local */
-        }
-      }
-      persist(get().values);
     } catch {
       set({ loaded: true });
     }
@@ -87,7 +81,13 @@ export const useValuesStore = create<ValuesState>((set, get) => ({
         set({ values: get().values.map((v) => (v.id === value.id ? saved : v)) });
         persist(get().values);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'values',
+          kind: 'create',
+          recordId: value.id,
+          userId: uid,
+          payload: value as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -96,11 +96,18 @@ export const useValuesStore = create<ValuesState>((set, get) => ({
     const next = get().values.filter((v) => v.id !== id);
     set({ values: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await valuesService.remove(id);
       } catch {
-        /* keep local removal */
+        useSyncQueue.getState().enqueue({
+          entity: 'values',
+          kind: 'delete',
+          recordId: id,
+          userId: uid,
+          payload: {},
+        });
       }
     }
   },

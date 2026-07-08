@@ -3,9 +3,10 @@ import { create } from 'zustand';
 import { cache, StorageKeys } from '@/services/storage';
 import { goalsService } from '@/services/goalsService';
 import { isSupabaseConfigured } from '@/services/supabase';
+import { useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from './authStore';
 import type { Goal, GoalHorizon, GoalStatus, GoalType } from '@/types';
-import { createId, splitPending } from '@/utils';
+import { createId, mergeByUpdatedAt, splitPending } from '@/utils';
 import { memoSelector } from './selectorCache';
 
 export interface NewGoalInput {
@@ -62,18 +63,11 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
     }
     try {
       const remote = await goalsService.list(uid);
-      const { pending, merged } = splitPending(remote, get().goals);
+      const { pending } = splitPending(remote, get().goals);
+      void pending; // sync engine drains queued creates
+      const merged = mergeByUpdatedAt(get().goals, remote);
       set({ goals: merged, loaded: true });
       persist(merged);
-      for (const p of pending) {
-        try {
-          const saved = await goalsService.create({ ...p, userId: uid });
-          set({ goals: get().goals.map((g) => (g.id === p.id ? saved : g)) });
-        } catch {
-          /* keep local */
-        }
-      }
-      persist(get().goals);
     } catch {
       set({ loaded: true });
     }
@@ -111,7 +105,13 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
         set({ goals: get().goals.map((g) => (g.id === goal.id ? saved : g)) });
         persist(get().goals);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'goals',
+          kind: 'create',
+          recordId: goal.id,
+          userId: uid,
+          payload: goal as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -122,11 +122,18 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
     );
     set({ goals: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await goalsService.update(id, patch);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'goals',
+          kind: 'update',
+          recordId: id,
+          userId: uid,
+          payload: patch as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -194,11 +201,18 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
       .map((g) => (g.parentGoalId === id ? { ...g, parentGoalId: undefined } : g));
     set({ goals: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await goalsService.remove(id);
       } catch {
-        /* keep local removal */
+        useSyncQueue.getState().enqueue({
+          entity: 'goals',
+          kind: 'delete',
+          recordId: id,
+          userId: uid,
+          payload: {},
+        });
       }
     }
   },

@@ -3,10 +3,11 @@ import { create } from 'zustand';
 import { cache, StorageKeys } from '@/services/storage';
 import { cycleService } from '@/services/cycleService';
 import { isSupabaseConfigured } from '@/services/supabase';
+import { useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from './authStore';
 import { memoSelector } from './selectorCache';
 import type { FlowIntensity, PainArea, PeriodEntry } from '@/types';
-import { createId, splitPending } from '@/utils';
+import { createId, mergeByUpdatedAt, splitPending } from '@/utils';
 
 export interface NewPeriodInput {
   startDate: string;
@@ -54,18 +55,11 @@ export const useCycleStore = create<CycleState>((set, get) => ({
     }
     try {
       const remote = await cycleService.list(uid);
-      const { pending, merged } = splitPending(remote, get().periods);
+      const { pending } = splitPending(remote, get().periods);
+      void pending;
+      const merged = mergeByUpdatedAt(get().periods, remote);
       set({ periods: merged, loaded: true });
       persist(merged);
-      for (const p of pending) {
-        try {
-          const saved = await cycleService.create({ ...p, userId: uid });
-          set({ periods: get().periods.map((e) => (e.id === p.id ? saved : e)) });
-        } catch {
-          /* keep local */
-        }
-      }
-      persist(get().periods);
     } catch {
       set({ loaded: true });
     }
@@ -101,7 +95,13 @@ export const useCycleStore = create<CycleState>((set, get) => ({
         set({ periods: get().periods.map((e) => (e.id === entry.id ? saved : e)) });
         persist(get().periods);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'cycle',
+          kind: 'create',
+          recordId: entry.id,
+          userId: uid,
+          payload: entry as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -112,11 +112,18 @@ export const useCycleStore = create<CycleState>((set, get) => ({
     );
     set({ periods: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await cycleService.update(id, patch);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'cycle',
+          kind: 'update',
+          recordId: id,
+          userId: uid,
+          payload: patch as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -125,11 +132,18 @@ export const useCycleStore = create<CycleState>((set, get) => ({
     const next = get().periods.filter((e) => e.id !== id);
     set({ periods: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await cycleService.remove(id);
       } catch {
-        /* keep local removal */
+        useSyncQueue.getState().enqueue({
+          entity: 'cycle',
+          kind: 'delete',
+          recordId: id,
+          userId: uid,
+          payload: {},
+        });
       }
     }
   },
