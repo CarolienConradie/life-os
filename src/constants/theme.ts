@@ -140,12 +140,55 @@ export const shadow = {
   }),
 } as const;
 
+/**
+ * Motion tokens.
+ *
+ * Two axes: how *long* a change takes (`duration`) and how it *shapes* over
+ * time (`easing`, expressed as a bezier tuple). Named by intent, not by
+ * milliseconds — so a call site says "the sheet closes with `motion.exit`"
+ * rather than "with 200ms cubic-bezier(0.4, 0.0, 1, 1)". Prevents drift and
+ * lets a global slow-motion toggle for accessibility live in one place.
+ */
+export const motion = {
+  duration: {
+    fast: 140,
+    base: 220,
+    slow: 320,
+    /** Screen transitions between destinations. */
+    screen: 280,
+  },
+  easing: {
+    /** Default in/out — soft on both ends. */
+    standard: [0.4, 0.0, 0.2, 1] as const,
+    /** Element entering from off-screen — accelerates in. */
+    enter: [0.0, 0.0, 0.2, 1] as const,
+    /** Element leaving to off-screen — decelerates out. */
+    exit: [0.4, 0.0, 1, 1] as const,
+  },
+} as const;
+
+/**
+ * Interaction tokens — small numbers that appear ad-hoc across the codebase.
+ * Naming them here removes the temptation to invent a slightly different
+ * opacity for the next pressable and lets us tune globally.
+ */
+export const interaction = {
+  /** Opacity applied to Pressables while their `pressed` state is true. */
+  pressedOpacity: 0.6,
+  /** Opacity applied to disabled controls. */
+  disabledOpacity: 0.4,
+  /** Standard hitSlop used on small icon-only affordances. */
+  hitSlop: 8,
+} as const;
+
 export interface Theme {
   colors: ThemeColors;
   spacing: typeof spacing;
   radius: typeof radius;
   typography: typeof typography;
   shadow: typeof shadow;
+  motion: typeof motion;
+  interaction: typeof interaction;
   isDark: boolean;
 }
 
@@ -155,6 +198,8 @@ export const lightTheme: Theme = {
   radius,
   typography,
   shadow,
+  motion,
+  interaction,
   isDark: false,
 };
 
@@ -164,6 +209,8 @@ export const darkTheme: Theme = {
   radius,
   typography,
   shadow,
+  motion,
+  interaction,
   isDark: true,
 };
 

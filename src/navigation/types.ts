@@ -46,6 +46,8 @@ export type AppStackParamList = {
   Shopping: undefined;
   Medication: undefined;
   More: undefined;
+  /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */
+  Showcase: undefined;
 };
 
 export type RootStackParamList = {

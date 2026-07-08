@@ -6,6 +6,7 @@ import { MainTabs } from './MainTabs';
 import { WebSidebar } from '@/components/WebSidebar';
 import { CommandPaletteHost } from './CommandPaletteHost';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { motion } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { ValuesScreen } from '@/screens/ValuesScreen';
@@ -27,6 +28,7 @@ import { QuickMoodScreen } from '@/screens/QuickMoodScreen';
 import { ShoppingScreen } from '@/screens/ShoppingScreen';
 import { MedicationScreen } from '@/screens/MedicationScreen';
 import { MoreScreen } from '@/screens/MoreScreen';
+import { ShowcaseScreen } from '@/screens/ShowcaseScreen';
 import type { AppStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -60,7 +62,7 @@ export function AppNavigator() {
         headerShown: false,
         animation: 'slide_from_right', // consistent push feel across iOS + Android
         gestureEnabled: true,
-        animationDuration: 280,
+        animationDuration: motion.duration.screen,
       }}
     >
       <Stack.Screen name="Tabs" component={MainTabs} />
@@ -86,6 +88,8 @@ export function AppNavigator() {
       <Stack.Screen name="Shopping" component={ShoppingScreen} />
       <Stack.Screen name="Medication" component={MedicationScreen} />
       <Stack.Screen name="More" component={MoreScreen} />
+      {/* Dev-only design system gallery. Never registered in production. */}
+      {__DEV__ && <Stack.Screen name="Showcase" component={ShowcaseScreen} />}
     </Stack.Navigator>
   );
 }

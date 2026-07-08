@@ -219,6 +219,16 @@ export function ProfileScreen() {
         onPress={() => navigation.navigate('Settings')}
         style={styles.settingsBtn}
       />
+
+      {__DEV__ && (
+        <Button
+          label="Design system · showcase"
+          variant="ghost"
+          icon="color-palette-outline"
+          onPress={() => navigation.navigate('Showcase')}
+          style={styles.settingsBtn}
+        />
+      )}
     </Screen>
   );
 }
