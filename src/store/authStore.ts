@@ -5,6 +5,8 @@ import { authService } from '@/services/authService';
 import { cache, StorageKeys } from '@/services/storage';
 import { notifications } from '@/services/notifications';
 import { setUser as setSentryUser } from '@/services/sentry';
+import { syncEngine } from '@/services/syncEngine';
+import { useSyncQueue } from '@/services/syncQueue';
 import type { UserProfile } from '@/types';
 
 export type AuthStatus = 'initializing' | 'unauthenticated' | 'authenticated';
@@ -84,6 +86,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const profile = await authService.ensureProfile(session.user.id, email, displayName);
       await cache.set(StorageKeys.profile, profile);
       setSentryUser({ id: session.user.id, email });
+      syncEngine.start(session.user.id);
       set({ status: 'authenticated', session, profile });
     } catch (err) {
       // Offline or transient: trust the cached profile if we have one.
@@ -134,6 +137,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await authService.signOut();
     } finally {
       void notifications.cancelAll();
+      const uid = get().session?.user.id ?? get().profile?.id ?? null;
+      syncEngine.stop();
+      if (uid) useSyncQueue.getState().clearForUser(uid);
       await cache.clearAll();
       setSentryUser(null);
       set({ status: 'unauthenticated', session: null, profile: null, busy: false });

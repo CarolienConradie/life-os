@@ -3,9 +3,17 @@ import { create } from 'zustand';
 import { cache, StorageKeys } from '@/services/storage';
 import { tasksService } from '@/services/tasksService';
 import { isSupabaseConfigured } from '@/services/supabase';
+import { useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from './authStore';
 import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
-import { createId, todayISO, nextOccurrence, isRecurring, splitPending } from '@/utils';
+import {
+  createId,
+  isRecurring,
+  mergeByUpdatedAt,
+  nextOccurrence,
+  splitPending,
+  todayISO,
+} from '@/utils';
 import { memoSelector } from './selectorCache';
 
 export interface NewTaskInput {
@@ -61,19 +69,16 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     }
     try {
       const remote = await tasksService.list(uid);
-      // Preserve (and flush) any tasks created offline that never synced.
-      const { pending, merged } = splitPending(remote, get().tasks);
+      // Preserve locally-created records that never synced, then last-write-
+      // wins merge everything else so a fresher local edit isn't clobbered
+      // by a stale server copy.
+      const { pending } = splitPending(remote, get().tasks);
+      const merged = mergeByUpdatedAt(get().tasks, remote);
+      // `pending` records are already in `merged` (they exist locally); the
+      // sync engine will drain any queued creates on its next tick.
+      void pending;
       set({ tasks: merged, loaded: true });
       persist(merged);
-      for (const p of pending) {
-        try {
-          const saved = await tasksService.create({ ...p, userId: uid });
-          set({ tasks: get().tasks.map((t) => (t.id === p.id ? saved : t)) });
-        } catch {
-          /* still offline for this record; keep local */
-        }
-      }
-      persist(get().tasks);
     } catch {
       set({ loaded: true });
     }
@@ -109,7 +114,14 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         set({ tasks: get().tasks.map((t) => (t.id === task.id ? saved : t)) });
         persist(get().tasks);
       } catch {
-        // Stays local; will reconcile on next successful load.
+        // Queue for background retry — no more silent drops.
+        useSyncQueue.getState().enqueue({
+          entity: 'tasks',
+          kind: 'create',
+          recordId: task.id,
+          userId: uid,
+          payload: task as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -120,11 +132,18 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     );
     set({ tasks: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await tasksService.update(id, patch);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'tasks',
+          kind: 'update',
+          recordId: id,
+          userId: uid,
+          payload: patch as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -162,11 +181,18 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const next = get().tasks.filter((t) => t.id !== id);
     set({ tasks: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await tasksService.remove(id);
       } catch {
-        /* keep local removal */
+        useSyncQueue.getState().enqueue({
+          entity: 'tasks',
+          kind: 'delete',
+          recordId: id,
+          userId: uid,
+          payload: {},
+        });
       }
     }
   },
@@ -175,11 +201,18 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const next = [task, ...get().tasks.filter((t) => t.id !== task.id)];
     set({ tasks: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await tasksService.create(task);
       } catch {
-        /* keep local; will reconcile next load */
+        useSyncQueue.getState().enqueue({
+          entity: 'tasks',
+          kind: 'restore',
+          recordId: task.id,
+          userId: uid,
+          payload: task as unknown as Record<string, unknown>,
+        });
       }
     }
   },

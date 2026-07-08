@@ -21,3 +21,4 @@ export { Heatmap } from './Heatmap';
 export { FadeInView } from './FadeInView';
 export { Skeleton, SkeletonCard } from './Skeleton';
 export { ErrorBoundary } from './ErrorBoundary';
+export { SyncIndicator } from './SyncIndicator';

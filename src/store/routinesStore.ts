@@ -3,9 +3,10 @@ import { create } from 'zustand';
 import { cache, StorageKeys } from '@/services/storage';
 import { routinesService } from '@/services/routinesService';
 import { isSupabaseConfigured } from '@/services/supabase';
+import { useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from './authStore';
 import type { Routine, RoutineStep, RoutineType } from '@/types';
-import { createId, todayISO, splitPending } from '@/utils';
+import { createId, mergeByUpdatedAt, splitPending, todayISO } from '@/utils';
 import { memoSelector } from './selectorCache';
 import { activeRoutineType } from '@/constants/routines';
 
@@ -78,18 +79,11 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     }
     try {
       const remote = await routinesService.list(uid);
-      const { pending, merged } = splitPending(remote.map(withDailyReset), get().routines);
+      const { pending } = splitPending(remote, get().routines);
+      void pending; // sync engine drains queued creates
+      const merged = mergeByUpdatedAt(get().routines, remote).map(withDailyReset);
       set({ routines: merged, loaded: true });
       persist(merged);
-      for (const p of pending) {
-        try {
-          const saved = await routinesService.create({ ...p, userId: uid });
-          set({ routines: get().routines.map((r) => (r.id === p.id ? saved : r)) });
-        } catch {
-          /* keep local */
-        }
-      }
-      persist(get().routines);
     } catch {
       set({ loaded: true });
     }
@@ -120,7 +114,13 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
         set({ routines: get().routines.map((r) => (r.id === routine.id ? saved : r)) });
         persist(get().routines);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'routines',
+          kind: 'create',
+          recordId: routine.id,
+          userId: uid,
+          payload: routine as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -131,11 +131,18 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     );
     set({ routines: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await routinesService.update(id, patch);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'routines',
+          kind: 'update',
+          recordId: id,
+          userId: uid,
+          payload: patch as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -187,11 +194,18 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const next = get().routines.filter((r) => r.id !== id);
     set({ routines: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await routinesService.remove(id);
       } catch {
-        /* keep local removal */
+        useSyncQueue.getState().enqueue({
+          entity: 'routines',
+          kind: 'delete',
+          recordId: id,
+          userId: uid,
+          payload: {},
+        });
       }
     }
   },
@@ -200,11 +214,18 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const next = [...get().routines.filter((r) => r.id !== routine.id), routine];
     set({ routines: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await routinesService.create(routine);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'routines',
+          kind: 'restore',
+          recordId: routine.id,
+          userId: uid,
+          payload: routine as unknown as Record<string, unknown>,
+        });
       }
     }
   },

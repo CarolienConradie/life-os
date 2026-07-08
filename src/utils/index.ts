@@ -9,6 +9,7 @@ export * from './review';
 export * from './alignmentMap';
 export * from './cycle';
 export * from './sync';
+export * from './lww';
 export * from './validation';
 export * from './resolver';
 export * from './haptics';

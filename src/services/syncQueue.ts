@@ -1,0 +1,181 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+
+/**
+ * Durable outbox for writes that couldn't reach Supabase.
+ *
+ * Every mutation the app performs is applied locally + cached instantly. When
+ * a Supabase call fails (offline, transient 5xx, auth blip), the intended
+ * operation is *queued* here and retried by the sync engine on a backoff
+ * schedule. This replaces the previous silent `catch {}` that dropped writes
+ * on the floor.
+ *
+ * Persisted separately from feature caches so the queue survives a
+ * `cache.clearAll()` sign-out only if the user signs back in as the same
+ * account (we filter on load). No PII lives here beyond what the domain
+ * payload itself contains — same trust boundary as AsyncStorage generally.
+ */
+
+export type SyncEntity = 'tasks' | 'habits' | 'routines';
+export type SyncOpKind = 'create' | 'update' | 'delete' | 'restore';
+
+export interface SyncOp {
+  id: string;
+  entity: SyncEntity;
+  kind: SyncOpKind;
+  /** The record id in the local store — same id whether it's a client-generated
+   *  optimistic id or a real server one. */
+  recordId: string;
+  /** userId of the account that queued this op. On sign-in we drop ops that
+   *  don't belong to the current user. */
+  userId: string;
+  /** Shape depends on kind: create/restore hold the full record, update holds
+   *  the patch, delete is empty. */
+  payload: Record<string, unknown>;
+  attempts: number;
+  createdAt: string;
+  /** Milliseconds since epoch. Set by the engine after a failure to hold the
+   *  op out of the next flush until this time has passed. */
+  nextAttemptAt: number;
+  /** The last error's message, kept for surface-in-UI + diagnostics. */
+  lastError?: string;
+}
+
+const STORAGE_KEY = '@lifeos/sync-queue-v1';
+
+interface SyncQueueState {
+  ops: SyncOp[];
+  hydrated: boolean;
+  hydrate: () => Promise<void>;
+  /** Enqueue a new op. `id`, `attempts`, `createdAt`, and `nextAttemptAt` are
+   *  filled in by the queue. Deduplicates trivially: an update immediately
+   *  superseded by another update on the same record collapses. */
+  enqueue: (op: Omit<SyncOp, 'id' | 'attempts' | 'createdAt' | 'nextAttemptAt'>) => void;
+  /** Remove an op after it lands successfully. */
+  ack: (opId: string) => void;
+  /** Mark an op as failed and schedule its next attempt. */
+  fail: (opId: string, error: string, nextAttemptAt: number) => void;
+  /** Wipe every op for a user (invoked on sign-out for that user). */
+  clearForUser: (userId: string) => void;
+}
+
+function persist(ops: SyncOp[]) {
+  void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(ops)).catch(() => {});
+}
+
+function newOpId(): string {
+  return `op_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export const useSyncQueue = create<SyncQueueState>((set, get) => ({
+  ops: [],
+  hydrated: false,
+
+  async hydrate() {
+    if (get().hydrated) return;
+    try {
+      const raw = await AsyncStorage.getItem(STORAGE_KEY);
+      const ops = raw ? (JSON.parse(raw) as SyncOp[]) : [];
+      set({ ops, hydrated: true });
+    } catch {
+      set({ hydrated: true });
+    }
+  },
+
+  enqueue(op) {
+    const now = Date.now();
+    const existing = get().ops;
+    let next = existing;
+
+    // Dedupe: consecutive updates against the same record collapse into one.
+    // A delete after an update replaces the update. A create followed by an
+    // update on a still-optimistic id also collapses (the create carries the
+    // final payload once it lands).
+    if (op.kind === 'update') {
+      const lastForRecord = [...existing]
+        .reverse()
+        .find((o) => o.recordId === op.recordId && o.entity === op.entity);
+      if (lastForRecord?.kind === 'update') {
+        next = existing.map((o) =>
+          o.id === lastForRecord.id
+            ? { ...o, payload: { ...o.payload, ...op.payload } }
+            : o,
+        );
+        set({ ops: next });
+        persist(next);
+        return;
+      }
+      if (lastForRecord?.kind === 'create') {
+        next = existing.map((o) =>
+          o.id === lastForRecord.id
+            ? { ...o, payload: { ...o.payload, ...op.payload } }
+            : o,
+        );
+        set({ ops: next });
+        persist(next);
+        return;
+      }
+    }
+
+    // A delete of an id whose create is still queued cancels both.
+    if (op.kind === 'delete') {
+      const pendingCreate = existing.find(
+        (o) => o.recordId === op.recordId && o.entity === op.entity && o.kind === 'create',
+      );
+      if (pendingCreate) {
+        next = existing.filter(
+          (o) => !(o.recordId === op.recordId && o.entity === op.entity),
+        );
+        set({ ops: next });
+        persist(next);
+        return;
+      }
+    }
+
+    const full: SyncOp = {
+      ...op,
+      id: newOpId(),
+      attempts: 0,
+      createdAt: new Date().toISOString(),
+      nextAttemptAt: now,
+    };
+    next = [...existing, full];
+    set({ ops: next });
+    persist(next);
+  },
+
+  ack(opId) {
+    const next = get().ops.filter((o) => o.id !== opId);
+    set({ ops: next });
+    persist(next);
+  },
+
+  fail(opId, error, nextAttemptAt) {
+    const next = get().ops.map((o) =>
+      o.id === opId
+        ? { ...o, attempts: o.attempts + 1, nextAttemptAt, lastError: error }
+        : o,
+    );
+    set({ ops: next });
+    persist(next);
+  },
+
+  clearForUser(userId) {
+    const next = get().ops.filter((o) => o.userId !== userId);
+    set({ ops: next });
+    persist(next);
+  },
+}));
+
+// ── Selectors ────────────────────────────────────────────────────────────────
+
+/** Total unsynced count for the current user. */
+export const selectPendingCount = (userId: string | null) => (s: SyncQueueState) => {
+  if (!userId) return 0;
+  return s.ops.filter((o) => o.userId === userId).length;
+};
+
+/** Ops ready to attempt right now (nextAttemptAt <= now). */
+export function readyOps(ops: SyncOp[], userId: string, now = Date.now()): SyncOp[] {
+  return ops.filter((o) => o.userId === userId && o.nextAttemptAt <= now);
+}

@@ -12,6 +12,7 @@ import { Divider } from '@/components/Divider';
 import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { IconButton } from '@/components/IconButton';
+import { SyncIndicator } from '@/components/SyncIndicator';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useUpNextItems, type TimePhase } from '@/hooks/useUpNextItems';
 import {
@@ -450,6 +451,7 @@ export function DashboardScreen() {
           </Text>
         </View>
         <View style={styles.headerActions}>
+          <SyncIndicator />
           <IconButton
             icon="options-outline"
             tone="soft"

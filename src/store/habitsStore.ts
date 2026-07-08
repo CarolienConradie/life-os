@@ -3,16 +3,18 @@ import { create } from 'zustand';
 import { cache, StorageKeys } from '@/services/storage';
 import { habitsService } from '@/services/habitsService';
 import { isSupabaseConfigured } from '@/services/supabase';
+import { useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from './authStore';
 import { memoSelector } from './selectorCache';
 import type { Habit, HabitCadence, HabitCategory, HabitSkip } from '@/types';
 import {
-  createId,
-  todayISO,
-  isPeriodComplete,
   addCompletion,
+  createId,
+  isPeriodComplete,
+  mergeByUpdatedAt,
   removeCompletion,
   splitPending,
+  todayISO,
 } from '@/utils';
 
 export interface NewHabitInput {
@@ -84,18 +86,12 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     }
     try {
       const remote = await habitsService.list(uid);
-      const { pending, merged } = splitPending(remote, get().habits);
+      // Preserve locally-created records that never synced; LWW merge the rest.
+      const { pending } = splitPending(remote, get().habits);
+      void pending; // sync engine will drain queued creates
+      const merged = mergeByUpdatedAt(get().habits, remote);
       set({ habits: merged, loaded: true });
       persist(merged);
-      for (const p of pending) {
-        try {
-          const saved = await habitsService.create({ ...p, userId: uid });
-          set({ habits: get().habits.map((h) => (h.id === p.id ? saved : h)) });
-        } catch {
-          /* keep local */
-        }
-      }
-      persist(get().habits);
     } catch {
       set({ loaded: true });
     }
@@ -139,7 +135,13 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
         set({ habits: get().habits.map((h) => (h.id === habit.id ? saved : h)) });
         persist(get().habits);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'habits',
+          kind: 'create',
+          recordId: habit.id,
+          userId: uid,
+          payload: habit as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -150,11 +152,18 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     );
     set({ habits: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await habitsService.update(id, patch);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'habits',
+          kind: 'update',
+          recordId: id,
+          userId: uid,
+          payload: patch as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -201,11 +210,18 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     const next = get().habits.filter((h) => h.id !== id);
     set({ habits: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await habitsService.remove(id);
       } catch {
-        /* keep local removal */
+        useSyncQueue.getState().enqueue({
+          entity: 'habits',
+          kind: 'delete',
+          recordId: id,
+          userId: uid,
+          payload: {},
+        });
       }
     }
   },
@@ -214,11 +230,18 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     const next = [...get().habits.filter((h) => h.id !== habit.id), habit];
     set({ habits: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       try {
         await habitsService.create(habit);
       } catch {
-        /* keep local */
+        useSyncQueue.getState().enqueue({
+          entity: 'habits',
+          kind: 'restore',
+          recordId: habit.id,
+          userId: uid,
+          payload: habit as unknown as Record<string, unknown>,
+        });
       }
     }
   },
@@ -240,16 +263,24 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     });
     set({ habits: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       const patched = next.find((h) => h.id === id);
       if (patched) {
+        const patch = {
+          completedDates: patched.completedDates,
+          skips: patched.skips,
+        } as Partial<Habit>;
         try {
-          await habitsService.update(id, {
-            completedDates: patched.completedDates,
-            skips: patched.skips,
-          } as Partial<Habit>);
+          await habitsService.update(id, patch);
         } catch {
-          /* keep local */
+          useSyncQueue.getState().enqueue({
+            entity: 'habits',
+            kind: 'update',
+            recordId: id,
+            userId: uid,
+            payload: patch as unknown as Record<string, unknown>,
+          });
         }
       }
     }
@@ -267,13 +298,21 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     });
     set({ habits: next });
     persist(next);
-    if (isSupabaseConfigured && userId()) {
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
       const patched = next.find((h) => h.id === id);
       if (patched) {
+        const patch = { skips: patched.skips } as Partial<Habit>;
         try {
-          await habitsService.update(id, { skips: patched.skips } as Partial<Habit>);
+          await habitsService.update(id, patch);
         } catch {
-          /* keep local */
+          useSyncQueue.getState().enqueue({
+            entity: 'habits',
+            kind: 'update',
+            recordId: id,
+            userId: uid,
+            payload: patch as unknown as Record<string, unknown>,
+          });
         }
       }
     }
