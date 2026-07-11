@@ -186,7 +186,7 @@ export function TasksScreen() {
       {/* Sections */}
       {!hasAny ? (
         <EmptyState
-          icon={view === 'weekly' ? 'calendar-outline' : 'cafe-outline'}
+          icon={view === 'today' ? 'cafe-outline' : 'calendar-outline'}
           title="A clear slate"
           message={
             category === 'all'

@@ -177,24 +177,28 @@ export function WeeklyReviewScreen() {
       {/* Section 3 — Behaviour alignment */}
       <SectionTitle index={3} title="Behaviour alignment" />
       <Card padding={18} style={styles.card}>
-        <View style={styles.behaviourRow}>
-          <View style={styles.behaviourStat}>
-            <Text variant="display" style={{ fontSize: 30 }}>
-              {weekly.tasksCompleted}
-            </Text>
-            <Text variant="caption" color="textMuted">
-              tasks completed
-            </Text>
-          </View>
-          <View style={[styles.behaviourStat, { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.border }]}>
-            <Text variant="display" style={{ fontSize: 30 }}>
-              {weekly.habitConsistency != null ? `${Math.round(weekly.habitConsistency * 100)}%` : '—'}
-            </Text>
-            <Text variant="caption" color="textMuted">
-              habit consistency
-            </Text>
-          </View>
-        </View>
+        <BehaviourTrend
+          label="Tasks completed"
+          values={weekly.tasksTrend}
+          summary={String(weekly.tasksCompleted)}
+          delta={weekly.tasksDelta}
+          prior={weekly.tasksCompletedPrior}
+          color={theme.colors.info}
+          higherIsBetter
+          formatDelta={(d) => (d > 0 ? `+${d}` : `${d}`)}
+        />
+        <Divider spacing={16} />
+        <BehaviourTrend
+          label="Habit consistency"
+          values={weekly.habitsTrend}
+          summary={weekly.habitConsistency != null ? `${Math.round(weekly.habitConsistency * 100)}%` : '—'}
+          delta={weekly.habitConsistencyDelta}
+          prior={weekly.habitConsistencyPrior}
+          color={theme.colors.accent}
+          higherIsBetter
+          formatDelta={(d) => `${d > 0 ? '+' : ''}${Math.round(d * 100)}%`}
+          formatPrior={(v) => (v != null ? `${Math.round(v * 100)}%` : '—')}
+        />
       </Card>
 
       {/* Section 4 — Alignment & values */}
@@ -341,6 +345,65 @@ function TrendRow({
   );
 }
 
+function BehaviourTrend({
+  label,
+  values,
+  summary,
+  delta,
+  prior,
+  color,
+  higherIsBetter,
+  formatDelta,
+  formatPrior,
+}: {
+  label: string;
+  values: (number | null)[];
+  summary: string;
+  delta: number | null;
+  prior: number | null;
+  color: string;
+  higherIsBetter: boolean;
+  formatDelta: (d: number) => string;
+  formatPrior?: (v: number | null) => string;
+}) {
+  const theme = useTheme();
+  // Treat a delta close to zero as neutral so a 1-task swing doesn't get a red arrow.
+  const meaningful = delta != null && Math.abs(delta) >= 0.01;
+  const improving = meaningful && (higherIsBetter ? delta! > 0 : delta! < 0);
+  const deltaColor = !meaningful
+    ? theme.colors.textMuted
+    : improving
+      ? theme.colors.success
+      : theme.colors.danger;
+  const priorLabel = formatPrior ? formatPrior(prior) : prior != null ? String(prior) : '—';
+  return (
+    <View>
+      <View style={styles.trendHead}>
+        <Text variant="subheading">{label}</Text>
+        <View style={styles.trendStats}>
+          <Text variant="bodyStrong">{summary}</Text>
+          {meaningful && (
+            <View style={styles.deltaRow}>
+              <Ionicons
+                name={delta! > 0 ? 'arrow-up' : 'arrow-down'}
+                size={12}
+                color={deltaColor}
+              />
+              <Text variant="caption" style={{ color: deltaColor }}>
+                {formatDelta(delta!)}
+              </Text>
+            </View>
+          )}
+        </View>
+      </View>
+      <TrendChart values={values} color={color} labels={DAY_LABELS} height={56} />
+      <Text variant="caption" color="textFaint" style={styles.priorLabel}>
+        Prior week: {priorLabel}
+      </Text>
+    </View>
+  );
+}
+
 function MetricBar({
   label,
   ratio,
@@ -424,4 +487,5 @@ const styles = StyleSheet.create({
   goalPct: { width: 38, textAlign: 'right' },
   actions: { gap: 10, marginTop: 28 },
   footer: { marginTop: 24 },
+  priorLabel: { marginTop: 6 },
 });

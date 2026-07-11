@@ -1,0 +1,147 @@
+# Offline-first sync
+
+LifeOS is designed to work with intermittent or absent connectivity: the
+morning ritual must happen even if you're on a plane, and edits made offline
+must arrive on the server whenever it comes back. This doc describes the
+contract that makes that possible.
+
+## Guarantees
+
+1. **Every mutation is durable.** As soon as a store mutation returns, the
+   change is in memory *and* in AsyncStorage. It survives a crash.
+2. **No write is silently dropped.** If Supabase is unreachable at the moment
+   of a mutation, the intended operation is queued for retry.
+3. **The user can see when writes are outstanding.** The `SyncIndicator` chip
+   in the Dashboard header shows the pending count and taps to flush.
+4. **Fresher local edits win over stale server copies on reconcile.** Load
+   uses last-write-wins by `updated_at`.
+
+## What we don't guarantee
+
+- **Multi-user collaboration.** LWW is fine for one human on multiple
+  devices; it will silently overwrite conflicting edits from a second author.
+- **Field-level merging.** If both sides edit the same record, the winner's
+  fields fully replace the loser's. A CRDT would be needed otherwise.
+- **Ordering across entities.** A task and a habit that were edited in the
+  same second may sync in either order.
+
+## The queue
+
+The queue lives in `src/services/syncQueue.ts`. It's a Zustand store backed
+by AsyncStorage under `@lifeos/sync-queue-v1`, holding a flat list of
+`SyncOp` records:
+
+```ts
+interface SyncOp {
+  id: string;                 // internally-generated op id
+  entity: SyncEntity;         // 'tasks' | 'habits' | 'routines' | …
+  kind: SyncOpKind;           // 'create' | 'update' | 'delete' | 'restore' | 'upsert'
+  recordId: string;           // the domain record id
+  userId: string;             // owner — cleared on sign-out
+  payload: Record<string, unknown>;
+  attempts: number;           // incremented on each failure
+  createdAt: string;
+  nextAttemptAt: number;      // ms since epoch; op is ineligible until now
+  lastError?: string;
+}
+```
+
+### Enqueue dedupe rules
+
+- **Consecutive updates on the same record collapse** into one op, merging
+  their payloads (last writer per key wins).
+- **An update following a queued create folds into the create** — no second
+  op is written; the create's payload absorbs the update.
+- **A delete cancels a still-queued create for the same record** — both ops
+  are dropped, since the server never saw the create.
+
+Rules live in `useSyncQueue.enqueue`; tests in `syncQueue.test.ts`.
+
+## The engine
+
+`src/services/syncEngine.ts` is the worker. Interface:
+
+```ts
+syncEngine.start(userId)   // starts a 10-second flush tick
+syncEngine.stop()          // clears the tick
+syncEngine.flush(userId)   // one-shot flush (used by SyncIndicator tap)
+```
+
+Each due op is dispatched via a per-entity handler map. Success `ack`s the
+op; failure calls `fail(id, err, nextAttemptAt)` where the next attempt time
+is computed from an exponential backoff schedule:
+
+```
+attempts:   0     1     2     3      4       5      6+
+delay:     1s    5s   15s   60s    5m     15m    30m (capped)
+```
+
+Concurrent `flush(uid)` calls coalesce: the second caller receives the same
+in-flight promise rather than starting a second worker.
+
+Only the *first* failure of a given op is forwarded to Sentry, so a
+persistent failure doesn't spam the project every 10 seconds.
+
+## Reconciliation on load
+
+Each store's `load()` follows this pattern:
+
+```ts
+async load() {
+  const cached = await cache.get<Domain[]>(StorageKeys.thing);
+  if (cached) set({ items: cached, loaded: true });  // paint immediately
+
+  if (!userId || !isSupabaseConfigured) return;
+
+  try {
+    const remote = await thingsService.list(userId);
+    const merged = mergeByUpdatedAt(get().items, remote);
+    set({ items: merged, loaded: true });
+    persist(merged);
+  } catch { set({ loaded: true }); }
+}
+```
+
+`mergeByUpdatedAt` (in `src/utils/lww.ts`) preserves any local record whose
+`updatedAt` is newer than the corresponding remote record. Records that only
+exist locally are kept as pending creates; the sync engine will drain them
+on its next tick.
+
+## Auth lifecycle
+
+- On `hydrateFromSession(session)` the auth store calls
+  `syncEngine.start(session.user.id)` — flushes queued ops immediately and
+  begins the periodic tick.
+- On `signOut()` the auth store calls `syncEngine.stop()` and
+  `useSyncQueue.getState().clearForUser(uid)` — the queue is *dropped*
+  because we clear the local cache anyway.
+
+## What's covered
+
+| Store            | Enqueues on failure | LWW merge on load |
+|------------------|---------------------|-------------------|
+| tasks            | ✓                   | ✓                 |
+| habits           | ✓                   | ✓                 |
+| routines         | ✓                   | ✓                 |
+| goals            | ✓                   | ✓                 |
+| values           | ✓                   | ✓                 |
+| cycle            | ✓                   | ✓                 |
+| morning          | ✓ (upsert)          | list-fetch only   |
+| reflection       | ✓ (upsert)          | list-fetch only   |
+| wellness         | ✓ (upsert)          | list-fetch only   |
+| shopping         | client-only         | —                 |
+| medication       | client-only         | —                 |
+| moodCheckIn      | client-only         | —                 |
+
+The three client-only stores have DB tables in the schema but no service
+methods yet — see the note in the README.
+
+## Testing
+
+- `src/utils/lww.test.ts` — merge policy behaviours.
+- `src/services/syncQueue.test.ts` — enqueue dedupe, ack/fail, per-user
+  clear, selectors.
+- `src/services/syncEngine.test.ts` — flush success/failure paths per op
+  kind, coalescing, backoff scheduling, user-scoping.
+
+Run with `npm test`.

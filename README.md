@@ -1,23 +1,39 @@
 # LifeOS
 
-A personal operating system for intentional living — tasks, habits, routines,
-wellness check-ins, reflections and quiet life analytics, in one calm,
-considered space.
+A personal operating system for intentional living — tasks, habits,
+routines, wellness check-ins, reflections and quiet life analytics, in
+one calm, considered space.
 
 Built with **Expo + React Native + TypeScript**, **React Navigation**,
-**Zustand**, **Supabase**, **React Hook Form** and **Zod**, with local
-offline-first caching throughout.
+**Zustand**, **Supabase**, **React Hook Form** and **Zod**, with a
+local-first offline-capable sync layer throughout.
 
 ---
 
-Built on **Expo SDK 54** (React 19, React Native 0.81) — compatible with the
-current Expo Go from the App Store / Play Store.
+## Screenshots
+
+_Placeholder — mobile morning + evening captures live here once EAS is
+wired._
+
+## Documentation
+
+- [Architecture](./docs/architecture.md) — layers, data flow, folder
+  responsibilities.
+- [Sync](./docs/sync.md) — the offline-first contract; how the queue,
+  the engine, and LWW reconciliation fit together.
+- [Architecture Decision Records](./docs/decisions/) — Zustand,
+  local-first, LWW, optional Sentry.
+- [Contributing](./CONTRIBUTING.md) — setup, workflow, conventions.
+
+Built on **Expo SDK 54** (React 19, React Native 0.81) — compatible
+with the current Expo Go from the App Store / Play Store.
 
 ## Requirements
 
-- **Node 20.19.4+** (Node 20 LTS or newer). Older Node will not run Expo SDK 54
-  tooling.
-- iOS Simulator / Android Emulator, or the **Expo Go** app on a physical device.
+- **Node 20.19.4+** (Node 20 LTS or newer). Older Node will not run
+  Expo SDK 54 tooling.
+- iOS Simulator / Android Emulator, or the **Expo Go** app on a
+  physical device.
 
 ```bash
 node --version   # must be >= 20.19.4
@@ -32,104 +48,154 @@ cp .env.example .env      # then add your Supabase credentials (optional)
 npm start                 # press i (iOS), a (Android), or scan the QR in Expo Go
 ```
 
-The app runs **without a backend** in a local-first "demo" mode — every store
-caches to the device, so you can explore the full interface immediately. Connect
-Supabase to enable real accounts and cross-device sync.
+The app runs **without a backend** in a local-first "demo" mode —
+every store caches to the device, so you can explore the full
+interface immediately. Connect Supabase to enable real accounts and
+cross-device sync.
 
-### Useful scripts
+### Scripts
 
-| Script              | What it does                       |
-| ------------------- | ---------------------------------- |
-| `npm start`         | Start the Expo dev server          |
-| `npm run ios`       | Open in the iOS Simulator          |
-| `npm run android`   | Open in the Android Emulator       |
-| `npm run typecheck` | `tsc --noEmit` across the project  |
+| Script                | What it does                        |
+| --------------------- | ----------------------------------- |
+| `npm start`           | Start the Expo dev server           |
+| `npm run ios`         | Open in the iOS Simulator           |
+| `npm run android`     | Open in the Android Emulator        |
+| `npm run typecheck`   | `tsc --noEmit` across the project   |
+| `npm run lint`        | ESLint                              |
+| `npm run lint:fix`    | ESLint with autofix                 |
+| `npm run format`      | Prettier                            |
+| `npm run format:check`| Prettier check (used in CI)         |
+| `npm test`            | Jest                                |
+| `npm run test:watch`  | Jest in watch mode                  |
+| `npm run test:ci`     | Jest with coverage (used in CI)     |
+
+## CI
+
+Every push and PR runs typecheck + lint + format:check + tests via
+[GitHub Actions](./.github/workflows/ci.yml).
+
+## Testing
+
+Unit tests cover the pure utilities, selectors, store mutations, and
+the sync layer:
+
+- `src/utils/lww.test.ts` — LWW merge policy.
+- `src/services/syncQueue.test.ts` — durable outbox with dedupe rules.
+- `src/services/syncEngine.test.ts` — flush behaviour, backoff,
+  handler dispatch.
+- `src/store/tasksStore.test.ts`, `habitsStore.test.ts`,
+  `routinesStore.test.ts` — every mutation path + selectors.
+
+Target thresholds live in `jest.config.js`. Start low, tighten as
+coverage grows.
 
 ---
 
 ## Supabase setup
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open the **SQL editor** and run [`supabase/schema.sql`](supabase/schema.sql).
-   This creates the base tables (`profiles`, `tasks`, `habits`, `routines`,
+2. Open the **SQL editor** and run
+   [`supabase/schema.sql`](supabase/schema.sql). This creates the base
+   tables (`profiles`, `tasks`, `habits`, `routines`,
    `wellness_checkins`, `reflections`), an `updated_at` trigger, and
    **row-level security** scoping every row to its owner.
-3. Apply the migrations in `supabase/migrations/` **in numeric order**. Each
-   file is safe to run repeatedly — they use `if not exists` / `add column if
-   not exists`. The latest is `0013_session_additions.sql`, which adds the
-   task-reminder / custom-recurrence, habit-goal-link, nth-weekday cadence,
-   routine skip marker, medication inventory, and shopping-section columns
-   used by this codebase.
-4. Copy your project URL and anon key (**Settings → API**) into `.env`:
+3. Apply the migrations in `supabase/migrations/` **in numeric
+   order**. Each file is safe to run repeatedly — they use
+   `if not exists` / `add column if not exists`. The latest is
+   `0013_session_additions.sql`.
+4. Copy your project URL and anon key (**Settings → API**) into
+   `.env`:
 
    ```
    EXPO_PUBLIC_SUPABASE_URL=https://your-ref.supabase.co
    EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
    ```
 
-The anon key is safe to ship in the client — all access is gated by RLS.
+The anon key is safe to ship in the client — all access is gated by
+RLS.
+
+The client refuses partial or placeholder configuration at boot
+(dev throws, prod logs) — you can't accidentally point at a fake host.
 
 ### Cross-device sync
 
-Once the URL + anon key are in place and you sign in on both devices with the
-same account, every store hydrates from Supabase on load and writes optimistic
-updates back in the background. If you don't configure Supabase, the app works
-fully offline as a local-first personal instance — no data leaves the device.
+Once the URL + anon key are in place and you sign in on both devices
+with the same account, every store hydrates from Supabase on load and
+writes optimistically back through the sync queue in the background.
+Details: [docs/sync.md](./docs/sync.md).
 
-Note: `shopping_lists`, `shopping_items`, `medications`, `medication_logs`, and
-`mood_checkins` are still client-only in this codebase. Their tables ship in
-the migrations but the services layer doesn't sync them yet — add matching
-service methods (mirroring `tasksService`) if you want those synced too.
+### Client-only stores
+
+`shopping_lists`, `shopping_items`, `medications`, `medication_logs`,
+and `mood_checkins` are still client-only. Their tables ship in the
+migrations but the services layer doesn't sync them yet — add matching
+service methods (mirroring `tasksService`) and extend `SyncEntity` +
+`HANDLERS` (see [docs/sync.md](./docs/sync.md)) to enable sync.
+
+### Optional: Sentry crash reporting
+
+Sentry is wired but **optional**. To activate:
+
+```bash
+npx expo install @sentry/react-native
+# add to app.json plugins: "@sentry/react-native/expo"
+# npx expo prebuild && npx expo run:ios   (Expo Go can't host native crash reporting)
+```
+
+Then set `EXPO_PUBLIC_SENTRY_DSN` in `.env`. Without it the wrapper is
+a silent no-op — see [ADR 0004](./docs/decisions/0004-optional-sentry.md).
 
 ---
 
 ## Architecture
 
+See [docs/architecture.md](./docs/architecture.md) for the full
+picture. Quick summary:
+
 ```
 src/
-├─ components/   Reusable design-system primitives (Text, Card, Button, Input,
-│                ProgressRing, Chip, Checkbox, SegmentedControl, …)
-├─ screens/      The 11 screens (Splash, Welcome, Auth, Onboarding, Dashboard,
-│                Tasks, Habits, Routines, Wellness, Reflection, Profile, Settings)
-├─ features/     Feature-specific composites (TaskRow/Composer, HabitCard/Composer,
-│                RoutineCard/Composer)
-├─ navigation/   Root switch + Auth / App stacks + bottom tabs
-├─ store/        Zustand stores (auth, tasks, habits, routines, wellness,
-│                reflection, settings) — local-first with background sync
-├─ services/     Supabase client, auth, per-entity data services, offline cache,
-│                row ⇄ domain mappers
-├─ hooks/        useTheme (theming), useBootstrap (data load), useDailyOverview
-├─ utils/        Dates, ids, streak math, Zod schemas, RHF resolver, haptics
+├─ components/   Reusable design-system primitives
+├─ features/     Feature-specific composites (TaskRow, HabitCard, IntentionPill, …)
+├─ screens/      Route-level compositions
+├─ navigation/   Root + auth + app + tabs
+├─ store/        Zustand stores (one per domain slice)
+├─ services/     Supabase client, entity services, storage, sync engine, Sentry wrapper
+├─ hooks/        useTheme, useBootstrap, useUpNextItems, useDailyOverview, …
+├─ utils/        Dates, ids, streak math, Zod schemas, LWW merge, RHF resolver, haptics
 ├─ types/        Domain models + database row shapes
-└─ constants/    Theme tokens, colours, options, reflection prompts, config
+└─ constants/    Theme tokens (spacing, radius, motion, colours), options, prompts
 ```
 
 ### Key ideas
 
-- **Local-first.** Every store paints from an AsyncStorage cache on launch, then
-  reconciles with Supabase in the background. Mutations apply optimistically, so
-  the UI stays instant and works fully offline.
-- **Auth drives navigation.** `RootNavigator` renders Splash → Auth → Onboarding
-  → App purely from auth state, so sign-in, sign-out and token expiry re-route
-  automatically.
+- **Local-first.** Every store paints from an AsyncStorage cache on
+  launch, then reconciles with Supabase in the background. Mutations
+  apply optimistically. See [docs/sync.md](./docs/sync.md) and
+  [ADR 0002](./docs/decisions/0002-local-first.md).
+- **Auth drives navigation.** `RootNavigator` renders Splash → Auth →
+  Onboarding → App purely from auth state.
 - **One design system.** A single theme (light + dark) flows through
-  `useTheme()`; components never hard-code colour or spacing.
-- **Typed boundaries.** Snake_case DB rows are mapped to camelCase domain models
-  in `services/mappers.ts`, so the UI only ever sees clean domain types.
+  `useTheme()`; components never hard-code colour or spacing. The
+  `Profile → Design system · showcase` route (dev only) is a live
+  catalogue.
+- **Typed boundaries.** Snake_case DB rows are mapped to camelCase
+  domain models in `services/mappers.ts`.
 
 ### Habit reminders
 
-Habit reminders use **local notifications** (`expo-notifications`) — each habit
-owns one scheduled notification keyed by a stable id, so scheduling is
-idempotent. Permissions are requested only when you enable a reminder, and all
-scheduling is best-effort (it fails silently if denied). Note: local
-notifications are limited in **Expo Go** (especially Android); use a development
-build for full reminder support.
+Habit reminders use **local notifications** (`expo-notifications`) —
+each habit owns one scheduled notification keyed by a stable id, so
+scheduling is idempotent. Permissions are requested only when you
+enable a reminder, and all scheduling is best-effort (it fails
+silently if denied). Note: local notifications are limited in **Expo
+Go** (especially Android); use a development build for full reminder
+support.
 
 ---
 
 ## Design direction
 
-Calm, premium, intentional. A warm paper background, near-black ink, soft
-shadows, generous spacing, and a single sage accent used only to signal meaning.
-Reflective moments use a serif face to feel editorial rather than utilitarian.
+Calm, premium, intentional. A warm paper background, near-black ink,
+soft shadows, generous spacing, and a single sage accent used only to
+signal meaning. Reflective moments use a serif face to feel editorial
+rather than utilitarian.

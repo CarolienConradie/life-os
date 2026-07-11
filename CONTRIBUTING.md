@@ -1,0 +1,83 @@
+# Contributing
+
+Thanks for looking. This is a personal project first, but the code is
+kept tight enough that a second engineer could sit down and work.
+
+## Setup
+
+```bash
+node --version   # must be >= 20.19.4
+npm install
+cp .env.example .env     # add Supabase creds if you want backend sync
+npm start
+```
+
+Details on running against Supabase live in the [README](./README.md).
+
+## The workflow
+
+Every PR must pass the same checks CI runs:
+
+```bash
+npm run typecheck        # tsc --noEmit
+npm run lint             # eslint (ships with autofix on save via your editor)
+npm run format:check     # prettier
+npm test                 # jest
+```
+
+`npm run lint:fix` and `npm run format` fix most warnings automatically.
+
+## Where to add things
+
+Read [docs/architecture.md](./docs/architecture.md) first — it names the
+layer each folder owns. Common cases:
+
+| I want to…                             | Add it to                       |
+|----------------------------------------|---------------------------------|
+| Add a new domain (e.g. "reading list") | `src/store/`, `src/services/`, `src/types/` |
+| Add a screen                           | `src/screens/`, wire in `src/navigation/AppNavigator.tsx` |
+| Add a reusable UI element              | `src/components/`, exported through `src/components/index.ts` |
+| Add a domain-specific composite        | `src/features/<domain>/`        |
+| Change design tokens                   | `src/constants/theme.ts`        |
+| Wire a new sync entity                 | Extend `SyncEntity` in `syncQueue.ts` + `HANDLERS` in `syncEngine.ts` |
+
+## Conventions
+
+- **Local-first, always.** Every store mutation applies locally
+  *before* touching the network. See [docs/sync.md](./docs/sync.md).
+- **No silent catches** on the sync path. If a Supabase call can fail,
+  the store must enqueue the intended op via `useSyncQueue.enqueue`.
+- **Selectors go next to their store.** Memoise with `memoSelector`
+  when consumers subscribe to them.
+- **Snake_case at the DB boundary, camelCase in the app.** Mapping
+  belongs in `src/services/mappers.ts`.
+- **No hard-coded colours or magic numbers in screens.** Read from
+  `useTheme()` and `spacing`/`radius`/`motion` in
+  `src/constants/theme.ts`.
+- **Comments explain the WHY.** Naming explains the WHAT. If a
+  comment is describing what the next line does, delete either the
+  comment or the line.
+
+## Testing
+
+- Store mutations: use `useStore.setState({ ... })` to seed, then call
+  the mutation, then assert. See `src/store/tasksStore.test.ts`.
+- Selectors: pass a synthetic state directly; they're pure.
+- Sync engine: mock the service modules at the boundary with
+  `jest.mock('./thingService', ...)`. See
+  `src/services/syncEngine.test.ts`.
+
+Target coverage lives in `jest.config.js`. Start with 30%; tighten as
+the app grows.
+
+## Loading the design system
+
+`Profile → Design system · showcase` (dev builds only) walks through
+every primitive with the current theme. Use it as a reference when
+introducing new components — if it belongs in the gallery, add it.
+
+## Committing
+
+- Descriptive commit subjects, imperative mood.
+- Small commits over big ones. One logical change per commit.
+- Don't include `--no-verify` — pre-commit hooks exist for a reason.

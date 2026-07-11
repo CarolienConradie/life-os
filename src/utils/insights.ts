@@ -201,7 +201,20 @@ export interface WeeklyReview {
   affirmationConsistency: number; // 0–1
   intentionAlignment: number | null; // 0–1
   tasksCompleted: number;
+  /** Sum of completed tasks over the prior 7 days (days -14 … -8). */
+  tasksCompletedPrior: number;
+  /** last7.tasksCompleted − prior7.tasksCompleted */
+  tasksDelta: number;
+  /** Per-day completion count across the last 7 days (oldest → newest). */
+  tasksTrend: number[];
   habitConsistency: number | null; // 0–1
+  habitConsistencyPrior: number | null;
+  /** habitConsistency − habitConsistencyPrior; null if either week has no
+   *  habit data to average. */
+  habitConsistencyDelta: number | null;
+  /** Per-day habit completion ratio across the last 7 days. Uses null on
+   *  days with no active habits so the chart can gap them. */
+  habitsTrend: (number | null)[];
 }
 
 function avgOf(values: (number | null)[]): number | null {
@@ -219,6 +232,11 @@ export function weeklyReview(input: AnalyticsInput): WeeklyReview {
   const priorMood = avgOf(prior7.map((d) => d.mood));
   const priorStress = avgOf(prior7.map((d) => d.stress));
 
+  const tasksCompleted = last7.reduce((sum, d) => sum + d.tasksCompleted, 0);
+  const tasksCompletedPrior = prior7.reduce((sum, d) => sum + d.tasksCompleted, 0);
+  const habitConsistency = avgOf(last7.map((d) => d.habitRatio));
+  const habitConsistencyPrior = avgOf(prior7.map((d) => d.habitRatio));
+
   return {
     moodTrend: last7.map((d) => d.mood),
     stressTrend: last7.map((d) => d.stress),
@@ -229,8 +247,17 @@ export function weeklyReview(input: AnalyticsInput): WeeklyReview {
     gratitudeConsistency: last7.filter((d) => d.hasGratitude).length / 7,
     affirmationConsistency: last7.filter((d) => d.hasAffirmation).length / 7,
     intentionAlignment: avgOf(last7.map((d) => d.intention)),
-    tasksCompleted: last7.reduce((sum, d) => sum + d.tasksCompleted, 0),
-    habitConsistency: avgOf(last7.map((d) => d.habitRatio)),
+    tasksCompleted,
+    tasksCompletedPrior,
+    tasksDelta: tasksCompleted - tasksCompletedPrior,
+    tasksTrend: last7.map((d) => d.tasksCompleted),
+    habitConsistency,
+    habitConsistencyPrior,
+    habitConsistencyDelta:
+      habitConsistency != null && habitConsistencyPrior != null
+        ? habitConsistency - habitConsistencyPrior
+        : null,
+    habitsTrend: last7.map((d) => d.habitRatio),
   };
 }
 
