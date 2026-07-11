@@ -169,6 +169,7 @@ export function AuthScreen() {
           icon="eye-outline"
           onPress={activateDemo}
           style={{ marginTop: 4 }}
+          testID="auth-demo-button"
         />
       </View>
 

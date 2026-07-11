@@ -89,6 +89,17 @@ the sync layer:
 Target thresholds live in `jest.config.js`. Start low, tighten as
 coverage grows.
 
+### End-to-end
+
+Three golden flows in [`.maestro/`](./.maestro/) — demo mode, add a
+task, log a mood — run via [Maestro](https://maestro.mobile.dev/).
+
+```bash
+npm run test:e2e
+```
+
+Setup and CI wiring: [`.maestro/README.md`](./.maestro/README.md).
+
 ---
 
 ## Supabase setup

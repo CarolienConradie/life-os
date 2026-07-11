@@ -80,6 +80,7 @@ export function InlineMoodRow({ onOpenFull }: InlineMoodRowProps) {
               key={f.mood}
               onPress={() => handleQuickLog(f.mood)}
               hitSlop={4}
+              testID={`mood-face-${f.mood}`}
               accessibilityRole="button"
               accessibilityLabel={`Log mood as ${f.label}`}
               style={({ pressed }) => [

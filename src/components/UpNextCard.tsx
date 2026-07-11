@@ -52,9 +52,10 @@ export function UpNextCard({ items }: UpNextCardProps) {
     <View style={styles.list}>
       {items.map((item, i) => (
         <Card key={item.id} padding={0}>
-          <View style={styles.row}>
+          <View style={styles.row} testID={`up-next-item-${item.id}`}>
             <Pressable
               onPress={item.onPress}
+              testID={`up-next-item-open-${item.id}`}
               accessibilityLabel={`${TYPE_LABELS[item.type]}: ${item.title}`}
               style={({ pressed }) => [styles.rowContent, pressed && { opacity: 0.7 }]}
             >
@@ -97,6 +98,7 @@ export function UpNextCard({ items }: UpNextCardProps) {
               <Pressable
                 onPress={item.onComplete}
                 hitSlop={8}
+                testID={`up-next-item-complete-${item.id}`}
                 accessibilityRole="button"
                 accessibilityLabel={`Complete ${item.title}`}
                 style={[styles.completeBtn, { borderColor: theme.colors.border }]}

@@ -1,0 +1,35 @@
+# Golden flow · add a task, complete it from Up Next
+#
+# Exercises the local-first happy path: add a task through the composer,
+# see it queued in Up Next, tap complete, verify it disappears.
+appId: com.lifeos.app
+---
+- launchApp:
+    clearState: true
+
+- tapOn:
+    id: "auth-demo-button"
+
+- assertVisible: "Up next"
+
+# Open the composer via the "Add task" quick action.
+- tapOn:
+    id: "quick-action-task"
+
+# Type a distinctive title so we can find + assert on it.
+- tapOn:
+    id: "task-composer-title"
+- inputText: "Reply to Marion"
+
+- tapOn:
+    id: "task-composer-submit"
+
+# The composer sheet closes and the task now lives in Up Next.
+- assertVisible: "Reply to Marion"
+
+# Complete it. Testing that the check button dismisses the item is enough —
+# the store's toggle path is unit-tested separately.
+- tapOn:
+    id: ".*complete.*Reply to Marion.*"
+
+- assertNotVisible: "Reply to Marion"

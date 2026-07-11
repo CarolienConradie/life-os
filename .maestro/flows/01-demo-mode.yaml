@@ -1,0 +1,25 @@
+# Golden flow · demo mode → dashboard
+#
+# The most important smoke test: a fresh install can reach the Dashboard
+# through the demo affordance without touching Supabase. Verifies auth
+# routing, onboarding skip (demo activates + marks onboarding complete),
+# and the Dashboard's core surfaces render.
+appId: com.lifeos.app
+---
+- launchApp:
+    clearState: true
+
+# Auth screen renders.
+- assertVisible: "LifeOS"
+
+# Tap the demo affordance. testID lives on `AuthScreen`'s "Explore demo"
+# button; we seed a demo user + local data instead of hitting Supabase.
+- tapOn:
+    id: "auth-demo-button"
+
+# Dashboard is the ultimate destination.
+- assertVisible: "Up next"
+
+# Verify the redesigned Today surfaces are all wired.
+- assertVisible: ".*morning.*"    # greeting phase or ritual card
+- assertVisible: "How are you.*"  # inline mood row (may show as chip if logged today)

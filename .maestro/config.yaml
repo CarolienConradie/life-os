@@ -1,0 +1,7 @@
+# Maestro workspace config.
+# Docs: https://maestro.mobile.dev/api-reference/configuration/workspace
+#
+# `appId` is a fallback for flows that don't declare one. Every flow in this
+# directory targets the LifeOS app id — the same value for iOS + Android in
+# our app.json.
+appId: com.lifeos.app

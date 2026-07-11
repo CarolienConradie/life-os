@@ -147,6 +147,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
         <Button
           label={editing ? 'Save changes' : 'Add task'}
           onPress={handleSubmit(onSubmit)}
+          testID="task-composer-submit"
         />
       }
     >
@@ -163,6 +164,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                     onBlur={onBlur}
                     autoFocus={!editing}
                     error={formState.errors.title?.message}
+                    testID="task-composer-title"
                   />
                 )}
               />

@@ -19,6 +19,8 @@ interface ButtonProps {
   disabled?: boolean;
   fullWidth?: boolean;
   style?: ViewStyle;
+  testID?: string;
+  accessibilityLabel?: string;
 }
 
 export function Button({
@@ -31,6 +33,8 @@ export function Button({
   disabled,
   fullWidth = true,
   style,
+  testID,
+  accessibilityLabel,
 }: ButtonProps) {
   const theme = useTheme();
   const isDisabled = disabled || loading;
@@ -52,6 +56,9 @@ export function Button({
         onPress();
       }}
       disabled={isDisabled}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
       style={({ pressed }) => [
         styles.base,
         {

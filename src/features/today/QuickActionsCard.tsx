@@ -29,6 +29,7 @@ export function QuickActionsCard({ actions }: QuickActionsCardProps) {
           <Pressable
             key={action.id}
             onPress={action.onPress}
+            testID={`quick-action-${action.id}`}
             accessibilityRole="button"
             accessibilityLabel={action.label}
             style={({ pressed }) => [

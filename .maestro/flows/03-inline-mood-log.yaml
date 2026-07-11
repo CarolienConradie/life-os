@@ -1,0 +1,21 @@
+# Golden flow · one-tap mood check-in
+#
+# The redesigned Today puts the mood picker inline, one tap. This flow
+# verifies the "How are you?" row logs a mood and collapses to the chip.
+appId: com.lifeos.app
+---
+- launchApp:
+    clearState: true
+
+- tapOn:
+    id: "auth-demo-button"
+
+- assertVisible: "How are you.*"
+
+# Tap the "Good" face (mood value 4). Faces are 1–5, oldest→newest.
+- tapOn:
+    id: "mood-face-4"
+
+# After a mood is logged the row collapses into a chip whose text starts
+# with "Feeling good" (case-insensitive match, `.` for any character).
+- assertVisible: "Feeling.*"
