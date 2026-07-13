@@ -35,4 +35,5 @@ yarn-error.*
 # IDE
 .idea/
 .vscode/
+.claude/
 *.tsbuildinfo
