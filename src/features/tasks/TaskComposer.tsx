@@ -1,21 +1,21 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { useForm, Controller } from 'react-hook-form';
 import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useState } from 'react';
+import { Controller,useForm } from 'react-hook-form';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
-import { Text } from '@/components/Text';
-import { Input } from '@/components/Input';
+import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { DatePicker } from '@/components/DatePicker';
+import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
+import { Text } from '@/components/Text';
+import { RECURRENCE_OPTIONS,TASK_CATEGORIES, TASK_PRIORITIES } from '@/constants/tasks';
 import { useTheme } from '@/hooks/useTheme';
-import { useTasksStore } from '@/store/tasksStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { TASK_CATEGORIES, TASK_PRIORITIES, RECURRENCE_OPTIONS } from '@/constants/tasks';
-import { zodResolver, taskSchema, todayISO, addDays } from '@/utils';
+import { useTasksStore } from '@/store/tasksStore';
 import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
+import { addDays,taskSchema, todayISO, zodResolver } from '@/utils';
 
 interface TaskComposerProps {
   visible: boolean;
@@ -87,7 +87,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
       close();
     };
     if (Platform.OS === 'web') {
-      // eslint-disable-next-line no-alert -- native Alert.alert doesn't render on web
+       
       if (window.confirm(`Delete "${task.title}"? This can't be undone.`)) doDelete();
       return;
     }

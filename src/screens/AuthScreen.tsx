@@ -1,20 +1,20 @@
+import { type RouteProp,useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
+import { Controller,useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
-import { useRoute, type RouteProp } from '@react-navigation/native';
-import { useForm, Controller } from 'react-hook-form';
 
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { Button } from '@/components/Button';
-import { Input } from '@/components/Input';
-import { Card } from '@/components/Card';
-import { useTheme } from '@/hooks/useTheme';
 import { useResponsive } from '@/hooks/useResponsive';
-import { useAuthStore } from '@/store/authStore';
-import { isSupabaseConfigured } from '@/services/supabase';
-import { activateDemo } from '@/utils/activateDemo';
-import { zodResolver, signInSchema, signUpSchema } from '@/utils';
+import { useTheme } from '@/hooks/useTheme';
 import type { AuthStackParamList } from '@/navigation/types';
+import { isSupabaseConfigured } from '@/services/supabase';
+import { useAuthStore } from '@/store/authStore';
+import { signInSchema, signUpSchema,zodResolver } from '@/utils';
+import { activateDemo } from '@/utils/activateDemo';
 
 type Mode = 'signIn' | 'signUp';
 type AuthRoute = RouteProp<AuthStackParamList, 'Auth'>;

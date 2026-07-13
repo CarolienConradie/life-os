@@ -1,18 +1,18 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
 import { Checkbox } from '@/components/Checkbox';
-import { IconButton } from '@/components/IconButton';
 import { EmptyState } from '@/components/EmptyState';
-import { useTheme } from '@/hooks/useTheme';
-import { useGoalsStore, selectGoalById } from '@/store/goalsStore';
-import { useTasksStore } from '@/store/tasksStore';
-import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
-import { CATEGORY_BY_ID } from '@/constants/tasks';
+import { IconButton } from '@/components/IconButton';
+import { Text } from '@/components/Text';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
+import { CATEGORY_BY_ID } from '@/constants/tasks';
+import { useTheme } from '@/hooks/useTheme';
+import { selectGoalById,useGoalsStore } from '@/store/goalsStore';
+import { selectActiveHabits,useHabitsStore } from '@/store/habitsStore';
+import { useTasksStore } from '@/store/tasksStore';
 
 interface LinkPickerSheetProps {
   visible: boolean;

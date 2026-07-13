@@ -1,11 +1,11 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/Text';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
-import { useTheme } from '@/hooks/useTheme';
+import { Text } from '@/components/Text';
 import { TIME_BLOCKS } from '@/constants/routines';
+import { useTheme } from '@/hooks/useTheme';
 import { formatClock } from '@/utils';
 
 interface TimeBlockSheetProps {

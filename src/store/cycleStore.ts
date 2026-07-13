@@ -1,13 +1,14 @@
 import { create } from 'zustand';
 
-import { cache, StorageKeys } from '@/services/storage';
 import { cycleService } from '@/services/cycleService';
+import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
-import { useAuthStore } from './authStore';
-import { memoSelector } from './selectorCache';
 import type { FlowIntensity, PainArea, PeriodEntry } from '@/types';
 import { createId, mergeByUpdatedAt, splitPending } from '@/utils';
+
+import { useAuthStore } from './authStore';
+import { memoSelector } from './selectorCache';
 
 export interface NewPeriodInput {
   startDate: string;

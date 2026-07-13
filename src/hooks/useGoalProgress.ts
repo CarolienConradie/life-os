@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 
-import { useTasksStore } from '@/store/tasksStore';
-import { useHabitsStore } from '@/store/habitsStore';
 import { useGoalsStore } from '@/store/goalsStore';
-import { goalChildren, goalProgress, rolledUpProgress, type GoalProgress } from '@/utils/goals';
+import { useHabitsStore } from '@/store/habitsStore';
+import { useTasksStore } from '@/store/tasksStore';
 import type { Goal } from '@/types';
+import { goalChildren, type GoalProgress,goalProgress, rolledUpProgress } from '@/utils/goals';
 
 /** Computes a goal's blended progress from milestones + linked tasks/habits. */
 export function useGoalProgress(goal: Goal): GoalProgress {

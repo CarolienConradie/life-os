@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from './Text';
 import { useTheme } from '@/hooks/useTheme';
 import type { ISODateString } from '@/types';
 import { addDays, todayISO, weekStartISO } from '@/utils';
+
+import { Text } from './Text';
 
 interface HeatmapProps {
   /** Intensity 0–1 for a past/today date (0 = empty). */

@@ -1,20 +1,20 @@
+import { Ionicons } from '@expo/vector-icons';
+import { type RouteProp,useNavigation, useRoute } from '@react-navigation/native';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
 import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
-import { useTheme } from '@/hooks/useTheme';
-import { useRoutinesStore, selectRoutineById, routineProgress, nextStep } from '@/store/routinesStore';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
-import { animateLayout, formatClock, haptic } from '@/utils';
+import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { nextStep,routineProgress, selectRoutineById, useRoutinesStore } from '@/store/routinesStore';
+import { animateLayout, formatClock, haptic } from '@/utils';
 
 type PlayerRoute = RouteProp<AppStackParamList, 'RoutinePlayer'>;
 

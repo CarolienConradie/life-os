@@ -1,3 +1,4 @@
+import type { Routine, RoutineStep } from '@/types';
 import { todayISO } from '@/utils';
 
 import {
@@ -8,7 +9,6 @@ import {
   selectRoutineById,
   useRoutinesStore,
 } from './routinesStore';
-import type { Routine, RoutineStep } from '@/types';
 
 function step(id: string, title = id): RoutineStep {
   return { id, title };

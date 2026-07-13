@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { useTheme } from '@/hooks/useTheme';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
+import { useTheme } from '@/hooks/useTheme';
 import type { Habit } from '@/types';
 import { addDays, completionsOn, todayISO, weekStartISO } from '@/utils';
 

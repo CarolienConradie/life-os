@@ -1,20 +1,20 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useForm, Controller } from 'react-hook-form';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Controller,useForm } from 'react-hook-form';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@/components/Text';
-import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
+import { Input } from '@/components/Input';
+import { Text } from '@/components/Text';
+import { GOAL_HORIZONS, GOAL_TYPES, horizonRank, targetDatePresets } from '@/constants/goals';
 import { useTheme } from '@/hooks/useTheme';
 import { useGoalsStore } from '@/store/goalsStore';
-import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
-import { GOAL_TYPES, GOAL_HORIZONS, horizonRank, targetDatePresets } from '@/constants/goals';
-import { zodResolver, goalSchema, createId } from '@/utils';
+import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
 import type { Goal, GoalHorizon, GoalType } from '@/types';
+import { createId,goalSchema, zodResolver } from '@/utils';
 
 interface GoalComposerProps {
   visible: boolean;

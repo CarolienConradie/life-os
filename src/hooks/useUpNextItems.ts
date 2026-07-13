@@ -1,16 +1,16 @@
-import { useMemo } from 'react';
 import type { Ionicons } from '@expo/vector-icons';
+import { useMemo } from 'react';
 
 import type { UpNextItem } from '@/components/UpNextCard';
+import type { Theme } from '@/constants/theme';
 import { useHabitsStore } from '@/store/habitsStore';
-import { useMedicationStore, selectTodayPendingDoses } from '@/store/medicationStore';
-import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
-import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
+import { selectTodayPendingDoses,useMedicationStore } from '@/store/medicationStore';
+import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
+import { selectTodayReflection,useReflectionStore } from '@/store/reflectionStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import type { Habit, Task } from '@/types';
 import { isHabitDueOn, isPeriodComplete, reviewCadence, skipOn, todayISO } from '@/utils';
-import type { Theme } from '@/constants/theme';
 
 export type TimePhase = 'morning' | 'daytime' | 'evening';
 

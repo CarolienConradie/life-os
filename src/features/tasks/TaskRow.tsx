@@ -1,13 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { memo, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
 import { Checkbox } from '@/components/Checkbox';
+import { Text } from '@/components/Text';
+import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
-import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
 import type { Task } from '@/types';
 import { isPast, relativeDay } from '@/utils';
 

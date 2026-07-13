@@ -1,25 +1,25 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
 import { Avatar } from '@/components/Avatar';
+import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
-import { SectionHeader } from '@/components/SectionHeader';
 import { FadeInView } from '@/components/FadeInView';
 import { IconButton } from '@/components/IconButton';
+import { Screen } from '@/components/Screen';
+import { SectionHeader } from '@/components/SectionHeader';
 import { SyncIndicator } from '@/components/SyncIndicator';
-import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
-import { useUpNextItems, type TimePhase } from '@/hooks/useUpNextItems';
+import { Text } from '@/components/Text';
+import { spacing } from '@/constants/theme';
 import {
   ActiveRoutineCard,
   CycleCard,
   DashboardHero,
   DomainFold,
+  type DomainFoldRow,
   EveningReflectionCard,
   GoalsSummary,
   HabitSkipSheet,
@@ -28,33 +28,33 @@ import {
   IntentionPill,
   MorningRitualCard,
   NudgeTray,
+  type QuickAction,
   QuickActionsCard,
   QuickMedLogSheet,
+  type SetupTarget,
   TaskComposer,
   TaskRow,
   UpNextSection,
   WeekStrip,
-  type DomainFoldRow,
-  type QuickAction,
-  type SetupTarget,
 } from '@/features';
-import type { Habit, Task as TaskType } from '@/types';
-import { useTheme } from '@/hooks/useTheme';
-import { useResponsive } from '@/hooks/useResponsive';
+import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
+import { useResponsive } from '@/hooks/useResponsive';
+import { useTheme } from '@/hooks/useTheme';
+import { type TimePhase,useUpNextItems } from '@/hooks/useUpNextItems';
+import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
-import { useTasksStore, selectDueOrOverdue } from '@/store/tasksStore';
-import { useUndoStore } from '@/store/undoStore';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { useRoutinesStore, selectActiveRoutineNow } from '@/store/routinesStore';
-import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
-import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
 import { useMedicationStore } from '@/store/medicationStore';
-import { useSettingsStore, type DashboardSectionId } from '@/store/settingsStore';
-import { greeting, formatLongDate, getTimeOfDay, todayISO } from '@/utils';
-import { spacing } from '@/constants/theme';
-import type { AppStackParamList } from '@/navigation/types';
+import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
+import { selectTodayReflection,useReflectionStore } from '@/store/reflectionStore';
+import { selectActiveRoutineNow,useRoutinesStore } from '@/store/routinesStore';
+import { type DashboardSectionId,useSettingsStore } from '@/store/settingsStore';
+import { selectDueOrOverdue,useTasksStore } from '@/store/tasksStore';
+import { useUndoStore } from '@/store/undoStore';
+import type { Habit, Task as TaskType } from '@/types';
+import { formatLongDate, getTimeOfDay, greeting, todayISO } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 

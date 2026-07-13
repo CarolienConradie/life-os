@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { forwardRef, useState } from 'react';
 import {
   StyleSheet,
@@ -6,9 +7,9 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { useTheme } from '@/hooks/useTheme';
+
 import { Text } from './Text';
 
 interface InputProps extends TextInputProps {

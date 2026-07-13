@@ -1,23 +1,23 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
 import { ProgressRing } from '@/components/ProgressRing';
-import { HabitCard, HabitComposer, HabitSkipSheet, GraceBanner } from '@/features';
-import { useTheme } from '@/hooks/useTheme';
-import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
-import { useSettingsStore } from '@/store/settingsStore';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
 import { HABIT_CATEGORIES } from '@/constants/habits';
-import { addDays, animateLayout, isPeriodComplete, shortWeekday, dayOfMonth, todayISO } from '@/utils';
-import type { Habit, HabitCategory } from '@/types';
+import { GraceBanner,HabitCard, HabitComposer, HabitSkipSheet } from '@/features';
+import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { selectActiveHabits,useHabitsStore } from '@/store/habitsStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import type { Habit, HabitCategory } from '@/types';
+import { addDays, animateLayout, dayOfMonth, isPeriodComplete, shortWeekday, todayISO } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 type Filter = HabitCategory | 'all';

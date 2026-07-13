@@ -1,41 +1,41 @@
-import React from 'react';
-import { Alert, Platform, Pressable, Share, StyleSheet, Switch, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { Alert, Platform, Pressable, Share, StyleSheet, Switch, View } from 'react-native';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
+import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { useTheme } from '@/hooks/useTheme';
-import {
-  useSettingsStore,
-  ALL_MODULES,
-  type CelebrationIntensity,
-  type AppModule,
-  type WeekStartDay,
-} from '@/store/settingsStore';
-import { useAuthStore } from '@/store/authStore';
-import { cache, StorageKeys } from '@/services/storage';
-import { useTasksStore } from '@/store/tasksStore';
-import { useHabitsStore } from '@/store/habitsStore';
-import { useRoutinesStore } from '@/store/routinesStore';
-import { useGoalsStore } from '@/store/goalsStore';
-import { useValuesStore } from '@/store/valuesStore';
-import { useMorningStore } from '@/store/morningStore';
-import { useReflectionStore } from '@/store/reflectionStore';
-import { useWellnessStore } from '@/store/wellnessStore';
-import { useMoodCheckInStore } from '@/store/moodCheckInStore';
-import { useCycleStore } from '@/store/cycleStore';
-import { useShoppingStore } from '@/store/shoppingStore';
-import { useMedicationStore } from '@/store/medicationStore';
+import { Text } from '@/components/Text';
 import { config } from '@/constants/config';
 import type { ThemeMode } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { cache, StorageKeys } from '@/services/storage';
+import { useAuthStore } from '@/store/authStore';
+import { useCycleStore } from '@/store/cycleStore';
+import { useGoalsStore } from '@/store/goalsStore';
+import { useHabitsStore } from '@/store/habitsStore';
+import { useMedicationStore } from '@/store/medicationStore';
+import { useMoodCheckInStore } from '@/store/moodCheckInStore';
+import { useMorningStore } from '@/store/morningStore';
+import { useReflectionStore } from '@/store/reflectionStore';
+import { useRoutinesStore } from '@/store/routinesStore';
+import {
+  ALL_MODULES,
+  type AppModule,
+  type CelebrationIntensity,
+  useSettingsStore,
+  type WeekStartDay,
+} from '@/store/settingsStore';
+import { useShoppingStore } from '@/store/shoppingStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { useValuesStore } from '@/store/valuesStore';
+import { useWellnessStore } from '@/store/wellnessStore';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -130,7 +130,7 @@ export function SettingsScreen() {
       await cache.set(StorageKeys.settings, bundle.settings);
     }
     if (Platform.OS === 'web') {
-      // eslint-disable-next-line no-restricted-globals -- reload picks up the imported state
+       
       window.location.reload();
     } else {
       Alert.alert('Import complete', 'Restart the app to see your imported data.');
@@ -155,11 +155,11 @@ export function SettingsScreen() {
         const text = await file.text();
         const bundle = JSON.parse(text);
         if (!bundle || typeof bundle !== 'object') throw new Error('Invalid file');
-        // eslint-disable-next-line no-alert -- native Alert is a no-op on web
+         
         if (!window.confirm('Replace all local data with this file? This can\'t be undone.')) return;
         await applyImport(bundle);
       } catch (err) {
-        // eslint-disable-next-line no-alert
+         
         window.alert(`Import failed: ${(err as Error).message}`);
       }
     };

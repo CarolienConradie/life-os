@@ -1,16 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
-import { Text } from '@/components/Text';
-import { Input } from '@/components/Input';
 import { Divider } from '@/components/Divider';
+import { Input } from '@/components/Input';
 import { ScaleSelector } from '@/components/ScaleSelector';
-import { useTheme } from '@/hooks/useTheme';
-import { useWellnessStore, selectTodayCheckIn, type WellnessInput } from '@/store/wellnessStore';
-import { useMorningStore, selectTodayMorning, type MorningInput } from '@/store/morningStore';
+import { Text } from '@/components/Text';
 import { MOOD_SCALE } from '@/constants/options';
+import { useTheme } from '@/hooks/useTheme';
+import { type MorningInput,selectTodayMorning, useMorningStore } from '@/store/morningStore';
+import { selectTodayCheckIn, useWellnessStore, type WellnessInput } from '@/store/wellnessStore';
 import { haptic } from '@/utils';
 
 interface QuickLogProps {

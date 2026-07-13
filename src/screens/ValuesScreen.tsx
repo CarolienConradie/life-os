@@ -1,19 +1,19 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
-import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
+import { Input } from '@/components/Input';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { CORE_VALUES, VALUES_PROMPT, VALUES_RECOMMENDED,VISION_PROMPT } from '@/constants/values';
 import { useTheme } from '@/hooks/useTheme';
-import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
 import { useAuthStore } from '@/store/authStore';
-import { CORE_VALUES, VISION_PROMPT, VALUES_PROMPT, VALUES_RECOMMENDED } from '@/constants/values';
+import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
 import { haptic } from '@/utils';
 
 export function ValuesScreen() {

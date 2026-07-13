@@ -1,32 +1,32 @@
+import { Ionicons } from '@expo/vector-icons';
+import { type RouteProp,useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Switch, View } from 'react-native';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
-import { HabitHeatmap, HabitComposer } from '@/features';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { formatReminderTime, HABIT_CATEGORY_BY_ID, WEEKDAYS } from '@/constants/habits';
+import { HabitComposer,HabitHeatmap } from '@/features';
+import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
+import type { AppStackParamList } from '@/navigation/types';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useUndoStore } from '@/store/undoStore';
-import { useGraceStreak } from '@/hooks/useGraceStreak';
-import { HABIT_CATEGORY_BY_ID, formatReminderTime, WEEKDAYS } from '@/constants/habits';
 import {
   animateLayout,
-  longestStreak,
   completeDaysInWeek,
   completionRate,
+  haptic,
+  longestStreak,
   periodCompletions,
   progressForPeriod,
-  totalCompletions,
   todayISO,
-  haptic,
+  totalCompletions,
 } from '@/utils';
-import type { AppStackParamList } from '@/navigation/types';
 
 type DetailRoute = RouteProp<AppStackParamList, 'HabitDetail'>;
 

@@ -2,8 +2,8 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { useTheme } from '@/hooks/useTheme';
 import { MOOD_SCALE } from '@/constants/options';
+import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils';
 
 interface MoodSelectorProps {

@@ -1,18 +1,19 @@
-import { createId } from './id';
 import type {
-  UserProfile,
   CoreValue,
-  Task,
+  Goal,
   Habit,
+  Milestone,
+  MorningEntry,
+  PeriodEntry,
+  Reflection,
   Routine,
   RoutineStep,
-  Goal,
-  Milestone,
+  Task,
+  UserProfile,
   WellnessCheckIn,
-  MorningEntry,
-  Reflection,
-  PeriodEntry,
 } from '@/types';
+
+import { createId } from './id';
 
 const DEMO_USER_ID = 'demo-user-000';
 const now = new Date().toISOString();

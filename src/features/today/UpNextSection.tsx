@@ -1,6 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { memo, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { FadeInView } from '@/components/FadeInView';
 import { SectionHeader } from '@/components/SectionHeader';

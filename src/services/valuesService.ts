@@ -1,6 +1,7 @@
-import { supabase } from './supabase';
-import { mapValue } from './mappers';
 import type { CoreValue } from '@/types';
+
+import { mapValue } from './mappers';
+import { supabase } from './supabase';
 
 const TABLE = 'core_values';
 

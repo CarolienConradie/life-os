@@ -1,17 +1,17 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Card } from '@/components/Card';
-import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
+import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { useSettingsStore } from '@/store/settingsStore';
-import { useHabitsStore } from '@/store/habitsStore';
 import { useGoalsStore } from '@/store/goalsStore';
-import { useValuesStore } from '@/store/valuesStore';
+import { useHabitsStore } from '@/store/habitsStore';
 import { useReflectionStore } from '@/store/reflectionStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import { useValuesStore } from '@/store/valuesStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 import { reviewCadence } from '@/utils';
 

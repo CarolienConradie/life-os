@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 
 import { cache, StorageKeys } from '@/services/storage';
-import { useAuthStore } from './authStore';
 import type { Emotion, MoodCheckIn } from '@/types';
 import { createId, todayISO } from '@/utils';
+
+import { useAuthStore } from './authStore';
 
 export interface MoodCheckInInput {
   mood: number;

@@ -1,5 +1,5 @@
-import type { Task, TaskCategory } from '@/types';
 import { PRIORITY_BY_ID, type TaskSortKey } from '@/constants/tasks';
+import type { Task, TaskCategory } from '@/types';
 import { dateRange, dayHeading, todayISO, toISODate } from '@/utils';
 
 /**

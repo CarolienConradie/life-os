@@ -1,15 +1,15 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
-import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
+import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
+import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
-import { skipOn, isPeriodComplete } from '@/utils';
 import type { Habit } from '@/types';
+import { isPeriodComplete,skipOn } from '@/utils';
 
 interface HabitSkipSheetProps {
   habit: Habit | null;

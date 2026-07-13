@@ -1,21 +1,21 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
-import { Text } from '@/components/Text';
 import { Checkbox } from '@/components/Checkbox';
 import { ProgressBar } from '@/components/ProgressBar';
-import { useTheme } from '@/hooks/useTheme';
+import { Text } from '@/components/Text';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
+import { useTheme } from '@/hooks/useTheme';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function formatDays(days: number[]): string {
   if (days.length === 0) return 'Every day';
   return [...days].sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b)).map((d) => DAY_LABELS[d]).join(' · ');
 }
-import type { Routine } from '@/types';
 import { routineProgress } from '@/store/routinesStore';
+import type { Routine } from '@/types';
 import { formatClock, todayISO } from '@/utils';
 
 interface RoutineCardProps {

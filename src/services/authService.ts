@@ -1,8 +1,9 @@
 import type { Session } from '@supabase/supabase-js';
 
-import { isSupabaseConfigured, supabase } from './supabase';
-import { mapProfile, profileToRow } from './mappers';
 import type { UserProfile } from '@/types';
+
+import { mapProfile, profileToRow } from './mappers';
+import { isSupabaseConfigured, supabase } from './supabase';
 
 export interface AuthResult {
   session: Session | null;

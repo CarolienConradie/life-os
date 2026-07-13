@@ -1,10 +1,10 @@
-import { create } from 'zustand';
 import type { Session } from '@supabase/supabase-js';
+import { create } from 'zustand';
 
 import { authService } from '@/services/authService';
-import { cache, StorageKeys } from '@/services/storage';
 import { notifications } from '@/services/notifications';
 import { setUser as setSentryUser } from '@/services/sentry';
+import { cache, StorageKeys } from '@/services/storage';
 import { syncEngine } from '@/services/syncEngine';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { UserProfile } from '@/types';

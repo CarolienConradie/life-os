@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 
 import { cache, StorageKeys } from '@/services/storage';
-import { useAuthStore } from './authStore';
 import type { ShoppingCategory, ShoppingItem, ShoppingList } from '@/types';
 import { createId } from '@/utils';
+
+import { useAuthStore } from './authStore';
 
 export interface ShoppingItemInput {
   name: string;
@@ -65,10 +66,10 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
 
   async load() {
     const cachedItems = await cache.get<ShoppingItem[]>(StorageKeys.shopping);
-    let cachedLists = await cache.get<ShoppingList[]>(StorageKeys.shoppingLists);
+    const cachedLists = await cache.get<ShoppingList[]>(StorageKeys.shoppingLists);
 
     // Migration: old items without listId get assigned to a default list
-    let lists = ensureDefaultList(cachedLists ?? []);
+    const lists = ensureDefaultList(cachedLists ?? []);
     const defaultListId = lists[0]!.id;
     const items = (cachedItems ?? []).map((i) =>
       i.listId ? i : { ...i, listId: defaultListId }

@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 
+import { reminderScheduler } from '@/services/reminderScheduler';
 import { useAuthStore } from '@/store/authStore';
-import { useSettingsStore } from '@/store/settingsStore';
+import { useCycleStore } from '@/store/cycleStore';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useReflectionStore } from '@/store/reflectionStore';
 import { useRoutinesStore } from '@/store/routinesStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useWellnessStore } from '@/store/wellnessStore';
-import { useReflectionStore } from '@/store/reflectionStore';
-import { useCycleStore } from '@/store/cycleStore';
-import { reminderScheduler } from '@/services/reminderScheduler';
 
 /**
  * Keeps scheduled reminders reconciled with the user's data and preferences.

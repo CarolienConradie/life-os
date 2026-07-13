@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 
 import {
-  ROUTINE_TYPE_BY_ID,
   fallbackRoutineTypeMeta,
+  ROUTINE_TYPE_BY_ID,
   type RoutineTypeMeta,
 } from '@/constants/routines';
 import { useSettingsStore } from '@/store/settingsStore';

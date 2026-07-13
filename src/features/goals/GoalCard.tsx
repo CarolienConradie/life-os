@@ -1,16 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
-import { Text } from '@/components/Text';
 import { ProgressRing } from '@/components/ProgressRing';
-import { useTheme } from '@/hooks/useTheme';
+import { Text } from '@/components/Text';
+import { GOAL_HORIZON_LABEL,GOAL_TYPE_BY_ID } from '@/constants/goals';
 import { useGoalRollup } from '@/hooks/useGoalProgress';
+import { useTheme } from '@/hooks/useTheme';
 import { useValuesStore } from '@/store/valuesStore';
-import { GOAL_TYPE_BY_ID, GOAL_HORIZON_LABEL } from '@/constants/goals';
-import { relativeDay } from '@/utils';
 import type { Goal } from '@/types';
+import { relativeDay } from '@/utils';
 
 export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: () => void }) {
   const theme = useTheme();

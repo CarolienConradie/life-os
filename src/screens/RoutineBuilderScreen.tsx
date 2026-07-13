@@ -1,24 +1,24 @@
+import { Ionicons } from '@expo/vector-icons';
+import { type RouteProp,useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
-import { Input } from '@/components/Input';
+import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
-import { useTheme } from '@/hooks/useTheme';
+import { Input } from '@/components/Input';
+import { Text } from '@/components/Text';
+import { activeRoutineType,ROUTINE_TYPES } from '@/constants/routines';
+import { type DraftStepRow,DraggableStepEditor, TimeBlockSheet } from '@/features';
 import { useResponsive } from '@/hooks/useResponsive';
-import { useRoutinesStore, selectRoutineById } from '@/store/routinesStore';
-import { useSettingsStore } from '@/store/settingsStore';
-import { DraggableStepEditor, TimeBlockSheet, type DraftStepRow } from '@/features';
-import { AddCategorySheet } from '@/components/AddCategorySheet';
-import { ROUTINE_TYPES, activeRoutineType } from '@/constants/routines';
-import { createId } from '@/utils';
-import type { Routine, RoutineType } from '@/types';
+import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { selectRoutineById,useRoutinesStore } from '@/store/routinesStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import type { Routine, RoutineType } from '@/types';
+import { createId } from '@/utils';
 
 type BuilderRoute = RouteProp<AppStackParamList, 'RoutineBuilder'>;
 

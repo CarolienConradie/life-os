@@ -1,16 +1,16 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { useSettingsStore, type AppModule } from '@/store/settingsStore';
 import type { AppStackParamList } from '@/navigation/types';
+import { type AppModule,useSettingsStore } from '@/store/settingsStore';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 

@@ -1,13 +1,13 @@
 import React from 'react';
 import {
+  StyleProp,
   Text as RNText,
   TextProps as RNTextProps,
   TextStyle,
-  StyleProp,
 } from 'react-native';
 
-import { useTheme } from '@/hooks/useTheme';
 import { typography } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Variant =
   | 'display'

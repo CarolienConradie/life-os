@@ -1,4 +1,4 @@
-import { DefaultTheme, DarkTheme, Theme as NavTheme } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, Theme as NavTheme } from '@react-navigation/native';
 
 import { Theme } from '@/constants/theme';
 

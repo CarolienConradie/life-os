@@ -1,6 +1,7 @@
-import { addDays, todayISO } from './date';
-import { weeklyReview, type AnalyticsInput } from './insights';
 import type { Task } from '@/types';
+
+import { addDays, todayISO } from './date';
+import { type AnalyticsInput,weeklyReview } from './insights';
 
 function taskDoneOn(dateISO: string, id = `t_${dateISO}`): Task {
   return {

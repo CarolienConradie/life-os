@@ -1,6 +1,7 @@
-import { supabase } from './supabase';
-import { mapReflection } from './mappers';
 import type { Reflection } from '@/types';
+
+import { mapReflection } from './mappers';
+import { supabase } from './supabase';
 
 const TABLE = 'reflections';
 

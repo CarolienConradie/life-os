@@ -1,19 +1,20 @@
-import React from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import React from 'react';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 
-import { useTheme } from '@/hooks/useTheme';
 import { useResponsive } from '@/hooks/useResponsive';
+import { useTheme } from '@/hooks/useTheme';
+import { AnalyticsScreen } from '@/screens/AnalyticsScreen';
 import { DashboardScreen } from '@/screens/DashboardScreen';
-import { TasksScreen } from '@/screens/TasksScreen';
 import { HabitsScreen } from '@/screens/HabitsScreen';
 import { RoutinesScreen } from '@/screens/RoutinesScreen';
-import { AnalyticsScreen } from '@/screens/AnalyticsScreen';
-import { Pressable, View } from 'react-native';
-import type { MainTabParamList, AppStackParamList } from './types';
+import { TasksScreen } from '@/screens/TasksScreen';
+
+import type { AppStackParamList,MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 

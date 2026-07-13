@@ -1,16 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
-import { useTheme } from '@/hooks/useTheme';
-import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
-import { useAuthStore } from '@/store/authStore';
-import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
 import { affirmationOfTheDay } from '@/constants/mindset';
 import { valueAffirmation } from '@/constants/values';
-import { todayISO, getTimeOfDay } from '@/utils';
+import { useTheme } from '@/hooks/useTheme';
+import { useAuthStore } from '@/store/authStore';
+import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
+import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
+import { getTimeOfDay,todayISO } from '@/utils';
 
 interface MorningRitualCardProps {
   onOpen: () => void;

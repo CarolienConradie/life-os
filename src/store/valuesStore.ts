@@ -1,12 +1,13 @@
 import { create } from 'zustand';
 
 import { cache, StorageKeys } from '@/services/storage';
-import { valuesService } from '@/services/valuesService';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
-import { useAuthStore } from './authStore';
+import { valuesService } from '@/services/valuesService';
 import type { CoreValue } from '@/types';
 import { createId, mergeByUpdatedAt, splitPending } from '@/utils';
+
+import { useAuthStore } from './authStore';
 import { memoSelector } from './selectorCache';
 
 interface ValuesState {

@@ -1,11 +1,9 @@
 import { create } from 'zustand';
 
-import { cache, StorageKeys } from '@/services/storage';
 import { habitsService } from '@/services/habitsService';
+import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
-import { useAuthStore } from './authStore';
-import { memoSelector } from './selectorCache';
 import type { Habit, HabitCadence, HabitCategory, HabitSkip } from '@/types';
 import {
   addCompletion,
@@ -16,6 +14,9 @@ import {
   splitPending,
   todayISO,
 } from '@/utils';
+
+import { useAuthStore } from './authStore';
+import { memoSelector } from './selectorCache';
 
 export interface NewHabitInput {
   name: string;

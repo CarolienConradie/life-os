@@ -1,6 +1,7 @@
-import { supabase } from './supabase';
-import { mapWellness } from './mappers';
 import type { WellnessCheckIn } from '@/types';
+
+import { mapWellness } from './mappers';
+import { supabase } from './supabase';
 
 const TABLE = 'wellness_checkins';
 

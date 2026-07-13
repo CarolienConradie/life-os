@@ -1,6 +1,7 @@
-import { supabase } from './supabase';
-import { mapHabit } from './mappers';
 import type { Habit } from '@/types';
+
+import { mapHabit } from './mappers';
+import { supabase } from './supabase';
 
 const TABLE = 'habits';
 

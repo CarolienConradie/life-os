@@ -47,7 +47,7 @@ if (!bothUnset && !bothPresent) {
   if (__DEV__) {
     throw new Error(message);
   } else {
-    // eslint-disable-next-line no-console
+     
     console.error(message);
   }
 }

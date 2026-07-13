@@ -1,23 +1,23 @@
 import { useMemo } from 'react';
 
-import { useMorningStore } from '@/store/morningStore';
-import { useWellnessStore } from '@/store/wellnessStore';
-import { useTasksStore } from '@/store/tasksStore';
-import { useHabitsStore } from '@/store/habitsStore';
-import { useReflectionStore } from '@/store/reflectionStore';
-import { useGoalsStore } from '@/store/goalsStore';
-import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
 import { useAuthStore } from '@/store/authStore';
+import { useGoalsStore } from '@/store/goalsStore';
+import { useHabitsStore } from '@/store/habitsStore';
+import { useMorningStore } from '@/store/morningStore';
+import { useReflectionStore } from '@/store/reflectionStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
+import { useWellnessStore } from '@/store/wellnessStore';
 import {
-  gratitudeAnalytics,
   affirmationAnalytics,
-  weeklyReview,
-  computeInsights,
-  lifeAlignmentScore,
-  trendSeries,
-  moodVsProductivity,
-  gratitudeCountByDate,
   type AnalyticsInput,
+  computeInsights,
+  gratitudeAnalytics,
+  gratitudeCountByDate,
+  lifeAlignmentScore,
+  moodVsProductivity,
+  trendSeries,
+  weeklyReview,
 } from '@/utils/insights';
 
 /**

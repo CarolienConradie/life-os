@@ -1,22 +1,22 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { useForm, Controller } from 'react-hook-form';
 import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useState } from 'react';
+import { Controller,useForm } from 'react-hook-form';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
-import { Text } from '@/components/Text';
-import { Input } from '@/components/Input';
+import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { AddCategorySheet } from '@/components/AddCategorySheet';
+import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
-import { useTheme } from '@/hooks/useTheme';
-import { useHabitsStore } from '@/store/habitsStore';
-import { useGoalsStore, selectActiveGoals } from '@/store/goalsStore';
-import { useSettingsStore } from '@/store/settingsStore';
-import { zodResolver, habitSchema } from '@/utils';
-import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
+import { Text } from '@/components/Text';
 import { HABIT_CATEGORIES, REMINDER_TIMES, WEEKDAYS } from '@/constants/habits';
+import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
+import { useTheme } from '@/hooks/useTheme';
+import { selectActiveGoals,useGoalsStore } from '@/store/goalsStore';
+import { useHabitsStore } from '@/store/habitsStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit, HabitCadence, HabitCategory } from '@/types';
+import { habitSchema,zodResolver } from '@/utils';
 
 interface HabitComposerProps {
   visible: boolean;

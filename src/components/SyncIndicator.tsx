@@ -1,11 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
+import { useTheme } from '@/hooks/useTheme';
 import { syncEngine } from '@/services/syncEngine';
 import { selectPendingCount, useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from '@/store/authStore';
-import { useTheme } from '@/hooks/useTheme';
+
 import { Text } from './Text';
 
 /**

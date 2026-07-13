@@ -1,16 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { MoodSelector } from '@/components/MoodSelector';
 import { ScaleSelector } from '@/components/ScaleSelector';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { useMoodCheckInStore, type MoodCheckInInput } from '@/store/moodCheckInStore';
+import { type MoodCheckInInput,useMoodCheckInStore } from '@/store/moodCheckInStore';
 import type { Emotion } from '@/types';
 import { haptic } from '@/utils';
 

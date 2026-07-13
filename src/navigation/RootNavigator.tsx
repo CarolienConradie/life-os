@@ -1,14 +1,15 @@
-import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import React from 'react';
 
-import { useTheme } from '@/hooks/useTheme';
 import { useBootstrapData } from '@/hooks/useBootstrap';
 import { useReminderSync } from '@/hooks/useReminderSync';
-import { useAuthStore } from '@/store/authStore';
-import { SplashScreen } from '@/screens/SplashScreen';
+import { useTheme } from '@/hooks/useTheme';
 import { OnboardingScreen } from '@/screens/OnboardingScreen';
-import { AuthNavigator } from './AuthNavigator';
+import { SplashScreen } from '@/screens/SplashScreen';
+import { useAuthStore } from '@/store/authStore';
+
 import { AppNavigator } from './AppNavigator';
+import { AuthNavigator } from './AuthNavigator';
 import { toNavTheme } from './navTheme';
 
 /**

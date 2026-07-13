@@ -1,3 +1,9 @@
+import {
+  affirmationCategoryLabel,
+  categorizeAffirmation,
+  GRATITUDE_STOPWORDS,
+  intentionScore,
+} from '@/constants/mindset';
 import type {
   CoreValue,
   Goal,
@@ -8,15 +14,10 @@ import type {
   Task,
   WellnessCheckIn,
 } from '@/types';
-import {
-  GRATITUDE_STOPWORDS,
-  affirmationCategoryLabel,
-  categorizeAffirmation,
-  intentionScore,
-} from '@/constants/mindset';
-import { addDays, shortWeekday, toISODate, todayISO } from './date';
-import { isPeriodComplete } from './streak';
+
+import { addDays, shortWeekday, todayISO,toISODate } from './date';
 import { goalProgress } from './goals';
+import { isPeriodComplete } from './streak';
 
 /**
  * The mindset ↔ behaviour analytics engine. Everything here is pure: it takes

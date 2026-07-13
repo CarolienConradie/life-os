@@ -1,13 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
-import { useTheme } from '@/hooks/useTheme';
-import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
-import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
+import { useTheme } from '@/hooks/useTheme';
+import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
+import { selectTodayReflection,useReflectionStore } from '@/store/reflectionStore';
 import { getTimeOfDay } from '@/utils';
 
 interface EveningReflectionCardProps {

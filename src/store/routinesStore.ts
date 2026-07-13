@@ -1,14 +1,15 @@
 import { create } from 'zustand';
 
-import { cache, StorageKeys } from '@/services/storage';
+import { activeRoutineType } from '@/constants/routines';
 import { routinesService } from '@/services/routinesService';
+import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
-import { useAuthStore } from './authStore';
 import type { Routine, RoutineStep, RoutineType } from '@/types';
 import { createId, mergeByUpdatedAt, splitPending, todayISO } from '@/utils';
+
+import { useAuthStore } from './authStore';
 import { memoSelector } from './selectorCache';
-import { activeRoutineType } from '@/constants/routines';
 
 export interface DraftStep {
   title: string;

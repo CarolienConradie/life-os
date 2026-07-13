@@ -29,13 +29,13 @@ import type {
 import type {
   GoalRow,
   HabitRow,
-  ValueRow,
   MorningEntryRow,
   PeriodEntryRow,
   ProfileRow,
   ReflectionRow,
   RoutineRow,
   TaskRow,
+  ValueRow,
   WellnessRow,
 } from '@/types/database';
 

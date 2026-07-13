@@ -1,15 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from './Text';
-import { Input } from './Input';
+import { useTheme } from '@/hooks/useTheme';
+import type { CustomCategory } from '@/store/settingsStore';
+import { createId } from '@/utils/id';
+
 import { Button } from './Button';
 import { IconButton } from './IconButton';
-import { useTheme } from '@/hooks/useTheme';
-import { createId } from '@/utils/id';
-import type { CustomCategory } from '@/store/settingsStore';
+import { Input } from './Input';
+import { Text } from './Text';
 
 const COLORS = [
   '#7E9B8A', '#6B86A8', '#C29A3B', '#B5836A', '#8A7CA8',

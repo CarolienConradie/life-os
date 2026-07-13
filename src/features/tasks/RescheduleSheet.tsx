@@ -1,13 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
 import { IconButton } from '@/components/IconButton';
+import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { addDays, todayISO, relativeDay } from '@/utils';
 import type { Task } from '@/types';
+import { addDays, relativeDay,todayISO } from '@/utils';
 
 interface RescheduleSheetProps {
   task: Task | null;

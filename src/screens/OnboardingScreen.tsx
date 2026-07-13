@@ -1,23 +1,23 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
-import { SelectableCard } from '@/components/SelectableCard';
 import { IconButton } from '@/components/IconButton';
 import { ProgressBar } from '@/components/ProgressBar';
-import { useTheme } from '@/hooks/useTheme';
-import { useAuthStore } from '@/store/authStore';
-import { haptic } from '@/utils/haptics';
+import { SelectableCard } from '@/components/SelectableCard';
+import { Text } from '@/components/Text';
 import {
   FOCUS_AREAS,
   ROUTINE_TIMES,
   WELLNESS_PRIORITIES,
 } from '@/constants/options';
-import { useSettingsStore, ALL_MODULES, type AppModule } from '@/store/settingsStore';
+import { useTheme } from '@/hooks/useTheme';
+import { useAuthStore } from '@/store/authStore';
+import { ALL_MODULES, type AppModule,useSettingsStore } from '@/store/settingsStore';
 import type { FocusArea, TimeOfDay, WellnessPriority } from '@/types';
-import { Ionicons } from '@expo/vector-icons';
+import { haptic } from '@/utils/haptics';
 
 type StepId = 'focus' | 'times' | 'habits' | 'wellness' | 'modules';
 

@@ -1,13 +1,14 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
-import { Text } from '@/components/Text';
 import { IconButton } from '@/components/IconButton';
-import { useTheme } from '@/hooks/useTheme';
-import { useCycleStore, selectSortedPeriods } from '@/store/cycleStore';
+import { Text } from '@/components/Text';
 import { PHASE_BY_ID } from '@/constants/cycle';
+import { useTheme } from '@/hooks/useTheme';
+import { selectSortedPeriods,useCycleStore } from '@/store/cycleStore';
+import type { CyclePhase, ISODateString, PeriodEntry } from '@/types';
 import {
   addDays,
   averageCycleLength,
@@ -16,7 +17,6 @@ import {
   todayISO,
   toISODate,
 } from '@/utils';
-import type { CyclePhase, ISODateString, PeriodEntry } from '@/types';
 
 interface CycleCalendarProps {
   onPressDay?: (date: ISODateString, entry: PeriodEntry | null) => void;

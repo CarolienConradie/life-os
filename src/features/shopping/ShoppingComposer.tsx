@@ -1,13 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
-import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
-import { useShoppingStore, selectSectionsInActiveList } from '@/store/shoppingStore';
+import { Text } from '@/components/Text';
+import { selectSectionsInActiveList,useShoppingStore } from '@/store/shoppingStore';
 import type { ShoppingCategory, ShoppingItem } from '@/types';
 
 interface ShoppingComposerProps {

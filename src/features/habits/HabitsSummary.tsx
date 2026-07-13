@@ -1,16 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
-import { Text } from '@/components/Text';
 import { ProgressRing } from '@/components/ProgressRing';
-import { useTheme } from '@/hooks/useTheme';
-import { useHabitsStore, selectActiveHabits } from '@/store/habitsStore';
+import { Text } from '@/components/Text';
+import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
-import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
-import { isPeriodComplete, isHabitDueOn, todayISO } from '@/utils';
+import { useTheme } from '@/hooks/useTheme';
+import { selectActiveHabits,useHabitsStore } from '@/store/habitsStore';
+import { isHabitDueOn, isPeriodComplete, todayISO } from '@/utils';
 import { haptic } from '@/utils/haptics';
 
 /**

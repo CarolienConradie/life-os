@@ -1,11 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
-import { useTheme } from '@/hooks/useTheme';
 import { useGraceMode } from '@/hooks/useGraceMode';
+import { useTheme } from '@/hooks/useTheme';
 
 /**
  * A calm, self-hiding banner that appears only during a grace phase (period /

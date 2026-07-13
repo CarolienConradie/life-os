@@ -1,3 +1,4 @@
+import type { Task } from '@/types';
 import { todayISO } from '@/utils';
 
 import {
@@ -6,7 +7,6 @@ import {
   selectOverdue,
   useTasksStore,
 } from './tasksStore';
-import type { Task } from '@/types';
 
 function mk(patch: Partial<Task> = {}): Task {
   const now = new Date().toISOString();

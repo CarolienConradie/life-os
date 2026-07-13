@@ -1,20 +1,20 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
-import { useTheme } from '@/hooks/useTheme';
-import { useGraceStreak } from '@/hooks/useGraceStreak';
-import { useSettingsStore } from '@/store/settingsStore';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
+import { useGraceStreak } from '@/hooks/useGraceStreak';
+import { useTheme } from '@/hooks/useTheme';
+import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit } from '@/types';
 import {
   addDays,
   completeDaysInWeek,
+  completionsOn,
   isPeriodComplete,
   loggedOn,
-  completionsOn,
   periodCompletions,
   skipOn,
   todayISO,

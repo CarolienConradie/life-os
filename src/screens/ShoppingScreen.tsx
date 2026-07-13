@@ -1,22 +1,22 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { Chip } from '@/components/Chip';
+import { Divider } from '@/components/Divider';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
-import { Divider } from '@/components/Divider';
-import { Chip } from '@/components/Chip';
-import { SheetOrModal } from '@/components/SheetOrModal';
 import { Input } from '@/components/Input';
-import { Button } from '@/components/Button';
-import { useTheme } from '@/hooks/useTheme';
-import { useShoppingStore, selectUnpurchased, selectPurchased, selectActiveLists, selectSectionsInActiveList } from '@/store/shoppingStore';
-import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
+import { Screen } from '@/components/Screen';
+import { SheetOrModal } from '@/components/SheetOrModal';
+import { Text } from '@/components/Text';
 import { ShoppingComposer } from '@/features/shopping/ShoppingComposer';
+import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
+import { useTheme } from '@/hooks/useTheme';
+import { selectActiveLists, selectPurchased, selectSectionsInActiveList,selectUnpurchased, useShoppingStore } from '@/store/shoppingStore';
 import type { ShoppingCategory, ShoppingItem } from '@/types';
 
 const CATEGORY_ORDER: ShoppingCategory[] = [
@@ -141,7 +141,7 @@ export function ShoppingScreen() {
     const name = activeList?.name ?? 'this list';
     const doDelete = () => deleteList(activeListId);
     if (Platform.OS === 'web') {
-      // eslint-disable-next-line no-alert
+       
       if (window.confirm(`Delete "${name}" and all its items?`)) doDelete();
       return;
     }

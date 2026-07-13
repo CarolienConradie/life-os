@@ -1,12 +1,13 @@
 import { create } from 'zustand';
 
 import { cache, StorageKeys } from '@/services/storage';
-import { wellnessService } from '@/services/wellnessService';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
-import { useAuthStore } from './authStore';
+import { wellnessService } from '@/services/wellnessService';
 import type { WellnessCheckIn } from '@/types';
 import { createId, todayISO } from '@/utils';
+
+import { useAuthStore } from './authStore';
 
 export interface WellnessInput {
   mood: number;

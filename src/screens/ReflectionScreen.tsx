@@ -1,26 +1,26 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
-import { Input } from '@/components/Input';
+import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
+import { Input } from '@/components/Input';
 import { MoodSelector } from '@/components/MoodSelector';
 import { ScaleSelector } from '@/components/ScaleSelector';
-import { MorningReviewCard } from '@/features';
-import { useTheme } from '@/hooks/useTheme';
-import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
-import { useReflectionStore, selectTodayReflection } from '@/store/reflectionStore';
-import { useTasksStore, selectDueOrOverdue } from '@/store/tasksStore';
+import { Text } from '@/components/Text';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
-import { formatLongDate, haptic, greeting } from '@/utils';
-import type { IntentionLived } from '@/types';
+import { MorningReviewCard } from '@/features';
+import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
+import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { selectTodayReflection,useReflectionStore } from '@/store/reflectionStore';
+import { selectDueOrOverdue,useTasksStore } from '@/store/tasksStore';
+import type { IntentionLived } from '@/types';
+import { formatLongDate, greeting,haptic } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 

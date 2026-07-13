@@ -1,16 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
-import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { useSettingsStore, type DashboardSectionId } from '@/store/settingsStore';
+import { type DashboardSectionId,useSettingsStore } from '@/store/settingsStore';
 
 interface SectionMeta {
   id: DashboardSectionId;

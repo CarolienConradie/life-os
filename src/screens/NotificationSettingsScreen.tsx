@@ -1,20 +1,20 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { REMINDER_TIME_PRESETS } from '@/constants/reminders';
 import { useTheme } from '@/hooks/useTheme';
+import { notifications, type PermissionStatus,reminderScheduler } from '@/services';
+import { useReflectionStore } from '@/store/reflectionStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useWellnessStore } from '@/store/wellnessStore';
-import { useReflectionStore } from '@/store/reflectionStore';
-import { notifications, reminderScheduler, type PermissionStatus } from '@/services';
-import { REMINDER_TIME_PRESETS } from '@/constants/reminders';
 import { formatClock } from '@/utils';
 
 export function NotificationSettingsScreen() {

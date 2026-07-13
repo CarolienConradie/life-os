@@ -1,25 +1,25 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
+import { Card } from '@/components/Card';
+import { Divider } from '@/components/Divider';
+import { EmptyState } from '@/components/EmptyState';
+import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
-import { EmptyState } from '@/components/EmptyState';
-import { Divider } from '@/components/Divider';
-import { IconButton } from '@/components/IconButton';
+import { MedicationCalendar } from '@/features/medication/MedicationCalendar';
+import { MedicationComposer } from '@/features/medication/MedicationComposer';
+import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import {
-  useMedicationStore,
   selectActiveMedications,
   selectRefillsNeeded,
   selectTodayLogs,
   selectTodayPendingDoses,
+  useMedicationStore,
 } from '@/store/medicationStore';
-import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
-import { MedicationComposer } from '@/features/medication/MedicationComposer';
-import { MedicationCalendar } from '@/features/medication/MedicationCalendar';
 import type { Medication } from '@/types';
 
 export function MedicationScreen() {
@@ -80,7 +80,7 @@ export function MedicationScreen() {
   function promptRefill(med: Medication) {
     const raw =
       Platform.OS === 'web'
-        ? // eslint-disable-next-line no-alert -- native Alert.prompt not available on web
+        ?  
           window.prompt(`How many ${med.name} pills did you pick up?`, '30')
         : null;
     if (raw == null) return;

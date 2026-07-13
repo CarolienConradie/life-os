@@ -1,15 +1,15 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Card } from '@/components/Card';
-import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { ProgressBar } from '@/components/ProgressBar';
-import { useTheme } from '@/hooks/useTheme';
-import { useGoalRollup } from '@/hooks/useGoalProgress';
-import { useGoalsStore, selectActiveGoals } from '@/store/goalsStore';
+import { Text } from '@/components/Text';
 import { GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { useGoalRollup } from '@/hooks/useGoalProgress';
+import { useTheme } from '@/hooks/useTheme';
+import { selectActiveGoals,useGoalsStore } from '@/store/goalsStore';
 import type { Goal } from '@/types';
 
 interface GoalsSummaryProps {

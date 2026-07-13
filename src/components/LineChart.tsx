@@ -3,6 +3,7 @@ import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { useTheme } from '@/hooks/useTheme';
+
 import { Text } from './Text';
 
 export interface LineSeries {

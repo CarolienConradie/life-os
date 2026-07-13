@@ -1,23 +1,23 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { IconButton } from '@/components/IconButton';
+import { Input } from '@/components/Input';
+import { ScaleSelector } from '@/components/ScaleSelector';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
-import { Button } from '@/components/Button';
-import { Input } from '@/components/Input';
-import { IconButton } from '@/components/IconButton';
-import { ScaleSelector } from '@/components/ScaleSelector';
-import { useTheme } from '@/hooks/useTheme';
-import { useWellnessStore, selectTodayCheckIn } from '@/store/wellnessStore';
 import {
-  WELLNESS_DIMENSIONS,
-  WELLNESS_DEFAULT,
   scaleWord,
+  WELLNESS_DEFAULT,
+  WELLNESS_DIMENSIONS,
   type WellnessDimensionId,
 } from '@/constants/wellness';
+import { useTheme } from '@/hooks/useTheme';
+import { selectTodayCheckIn,useWellnessStore } from '@/store/wellnessStore';
 import { haptic } from '@/utils/haptics';
 
 export function WellnessScreen() {

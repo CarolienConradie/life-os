@@ -1,28 +1,28 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
-import { Button } from '@/components/Button';
-import { ProgressBar } from '@/components/ProgressBar';
-import { TrendChart } from '@/components/TrendChart';
 import { IconButton } from '@/components/IconButton';
-import { LifeAlignmentCard } from '@/features/analytics/LifeAlignmentCard';
-import { useTheme } from '@/hooks/useTheme';
-import { useInsights } from '@/hooks/useInsights';
-import { useSettingsStore } from '@/store/settingsStore';
-import { useGoalsStore } from '@/store/goalsStore';
-import { useTasksStore } from '@/store/tasksStore';
-import { useHabitsStore } from '@/store/habitsStore';
-import { addDays, formatDate, reviewCadence, rolledUpProgress, shortWeekday, todayISO } from '@/utils';
+import { ProgressBar } from '@/components/ProgressBar';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { TrendChart } from '@/components/TrendChart';
 import { GOAL_HORIZON_LABEL } from '@/constants/goals';
+import { LifeAlignmentCard } from '@/features/analytics/LifeAlignmentCard';
+import { useInsights } from '@/hooks/useInsights';
+import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { useGoalsStore } from '@/store/goalsStore';
+import { useHabitsStore } from '@/store/habitsStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { addDays, formatDate, reviewCadence, rolledUpProgress, shortWeekday, todayISO } from '@/utils';
 
 const DAY_LABELS = Array.from({ length: 7 }, (_, i) => shortWeekday(addDays(todayISO(), -6 + i)).charAt(0));
 

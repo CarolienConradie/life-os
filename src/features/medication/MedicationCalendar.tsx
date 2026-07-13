@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { addDays, todayISO } from '@/utils';
 import type { MedicationLog } from '@/types';
+import { addDays, todayISO } from '@/utils';
 
 interface MedicationCalendarProps {
   logs: MedicationLog[];

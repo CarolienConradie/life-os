@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/hooks/useTheme';
+
 import { Text } from './Text';
 
 interface AvatarProps {

@@ -1,33 +1,33 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
-import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
+import { Input } from '@/components/Input';
 import { MoodSelector } from '@/components/MoodSelector';
 import { ScaleSelector } from '@/components/ScaleSelector';
-import { useTheme } from '@/hooks/useTheme';
-import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
-import { useMorningStore, selectTodayMorning } from '@/store/morningStore';
-import { useAuthStore } from '@/store/authStore';
+import { Text } from '@/components/Text';
 import {
-  GRATITUDE_PROMPT,
-  GRATITUDE_EXAMPLES,
-  GRATITUDE_SLOTS,
+  affirmationPool,
   DEFAULT_AFFIRMATIONS,
+  GRATITUDE_EXAMPLES,
+  GRATITUDE_PROMPT,
+  GRATITUDE_SLOTS,
   INTENTION_PROMPT,
   INTENTION_SUGGESTIONS,
-  affirmationPool,
 } from '@/constants/mindset';
-import { greeting, haptic } from '@/utils';
-import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
 import { valueAffirmation } from '@/constants/values';
+import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
+import { useTheme } from '@/hooks/useTheme';
+import { useAuthStore } from '@/store/authStore';
+import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
+import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
+import { greeting, haptic } from '@/utils';
 
 type StepId = 'checkin' | 'gratitude' | 'affirmations' | 'intention';
 

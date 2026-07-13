@@ -4,13 +4,13 @@ import { habitsService } from './habitsService';
 import { morningService } from './morningService';
 import { reflectionService } from './reflectionService';
 import { routinesService } from './routinesService';
+import { captureException } from './sentry';
 import { isSupabaseConfigured } from './supabase';
 import type { SyncEntity, SyncOp } from './syncQueue';
 import { readyOps, useSyncQueue } from './syncQueue';
 import { tasksService } from './tasksService';
 import { valuesService } from './valuesService';
 import { wellnessService } from './wellnessService';
-import { captureException } from './sentry';
 
 /**
  * Flushes the offline sync queue.

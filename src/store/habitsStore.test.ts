@@ -1,3 +1,4 @@
+import type { Habit } from '@/types';
 import { isPeriodComplete, loggedOn, skipOn, todayISO } from '@/utils';
 
 import {
@@ -6,7 +7,6 @@ import {
   selectHabitsDoneToday,
   useHabitsStore,
 } from './habitsStore';
-import type { Habit } from '@/types';
 
 function mk(patch: Partial<Habit> = {}): Habit {
   const now = new Date().toISOString();

@@ -1,4 +1,5 @@
 import type { Goal, Habit, Task } from '@/types';
+
 import { completionRate } from './streak';
 
 /**

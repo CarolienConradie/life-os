@@ -1,16 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import {
   PanGestureHandler,
-  State,
   type PanGestureHandlerGestureEvent,
   type PanGestureHandlerStateChangeEvent,
+  State,
 } from 'react-native-gesture-handler';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { haptic, formatClock } from '@/utils';
+import { formatClock,haptic } from '@/utils';
 
 export interface DraftStepRow {
   key: string;

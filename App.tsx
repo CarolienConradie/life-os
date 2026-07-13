@@ -1,14 +1,14 @@
+import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
 
-import { ThemeProvider, useTheme } from '@/hooks/useTheme';
-import { WebFrame } from '@/components/WebFrame';
-import { RootNavigator } from '@/navigation/RootNavigator';
-import { UndoToast } from '@/components/UndoToast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { UndoToast } from '@/components/UndoToast';
+import { WebFrame } from '@/components/WebFrame';
+import { ThemeProvider, useTheme } from '@/hooks/useTheme';
+import { RootNavigator } from '@/navigation/RootNavigator';
 import { SplashScreen } from '@/screens/SplashScreen';
 import { notifications } from '@/services/notifications';
 import { initSentry } from '@/services/sentry';

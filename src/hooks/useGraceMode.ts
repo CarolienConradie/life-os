@@ -1,5 +1,6 @@
-import { useCycle } from './useCycle';
 import type { GraceLevel } from '@/utils';
+
+import { useCycle } from './useCycle';
 
 /**
  * Whether the app should ease up right now, derived from the current cycle

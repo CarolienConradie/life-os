@@ -1,20 +1,20 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
-import { Text } from '@/components/Text';
-import { ProgressBar } from '@/components/ProgressBar';
 import { IconButton } from '@/components/IconButton';
+import { ProgressBar } from '@/components/ProgressBar';
+import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { useValuesStore } from '@/store/valuesStore';
-import { useHabitsStore } from '@/store/habitsStore';
-import { useTasksStore } from '@/store/tasksStore';
-import { useRoutinesStore } from '@/store/routinesStore';
-import { useMorningStore } from '@/store/morningStore';
-import { useWellnessStore } from '@/store/wellnessStore';
 import { useGoalsStore } from '@/store/goalsStore';
+import { useHabitsStore } from '@/store/habitsStore';
+import { useMorningStore } from '@/store/morningStore';
+import { useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { useValuesStore } from '@/store/valuesStore';
+import { useWellnessStore } from '@/store/wellnessStore';
 
 export type SetupTarget = 'values' | 'habits' | 'tasks' | 'routines' | 'morning' | 'wellness' | 'goals';
 

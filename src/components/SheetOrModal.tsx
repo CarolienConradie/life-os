@@ -1,12 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
 import { IconButton } from '@/components/IconButton';
-import { useTheme } from '@/hooks/useTheme';
+import { Text } from '@/components/Text';
 import { useResponsive } from '@/hooks/useResponsive';
+import { useTheme } from '@/hooks/useTheme';
 
 interface SheetOrModalProps {
   visible: boolean;

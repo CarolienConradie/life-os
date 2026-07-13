@@ -1,27 +1,27 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
-import { Chip } from '@/components/Chip';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
+import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
+import { Text } from '@/components/Text';
+import { FOCUS_AREAS, WELLNESS_PRIORITIES } from '@/constants/options';
 import { useTheme } from '@/hooks/useTheme';
+import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
-import { useTasksStore } from '@/store/tasksStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useReflectionStore } from '@/store/reflectionStore';
-import { useWellnessStore } from '@/store/wellnessStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { FOCUS_AREAS, WELLNESS_PRIORITIES } from '@/constants/options';
+import { useTasksStore } from '@/store/tasksStore';
+import { useWellnessStore } from '@/store/wellnessStore';
 import { longestStreak } from '@/utils';
-import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 

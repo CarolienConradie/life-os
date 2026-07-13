@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 
 import { cache, StorageKeys } from '@/services/storage';
-import { useAuthStore } from './authStore';
 import type {
   Medication,
   MedicationFrequency,
@@ -10,6 +9,8 @@ import type {
   MedicationRefill,
 } from '@/types';
 import { createId, daysBetween, todayISO } from '@/utils';
+
+import { useAuthStore } from './authStore';
 
 export interface MedicationInput {
   name: string;

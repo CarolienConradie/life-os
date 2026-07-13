@@ -1,8 +1,9 @@
-import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import React from 'react';
 
-import { WelcomeScreen } from '@/screens/WelcomeScreen';
 import { AuthScreen } from '@/screens/AuthScreen';
+import { WelcomeScreen } from '@/screens/WelcomeScreen';
+
 import type { AuthStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();

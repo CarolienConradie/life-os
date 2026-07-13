@@ -1,22 +1,22 @@
-import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useMemo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { GOAL_HORIZON_LABEL,GOAL_TYPE_BY_ID } from '@/constants/goals';
 import { useTheme } from '@/hooks/useTheme';
-import { useValuesStore, selectOrderedValues } from '@/store/valuesStore';
+import type { AppStackParamList } from '@/navigation/types';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useTasksStore } from '@/store/tasksStore';
+import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
 import { buildAlignmentMap, flattenNodes, type MapGoalNode } from '@/utils';
-import { GOAL_TYPE_BY_ID, GOAL_HORIZON_LABEL } from '@/constants/goals';
-import type { AppStackParamList } from '@/navigation/types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 

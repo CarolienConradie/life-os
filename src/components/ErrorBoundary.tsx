@@ -34,7 +34,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     if (__DEV__) {
-      // eslint-disable-next-line no-console
+       
       console.error(`[ErrorBoundary${this.props.scope ? ` · ${this.props.scope}` : ''}]`, error, info);
     }
     void import('@/services/sentry').then(({ captureException }) => {

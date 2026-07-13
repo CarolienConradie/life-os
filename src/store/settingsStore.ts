@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 
-import { cache, StorageKeys } from '@/services/storage';
-import type { ThemeMode } from '@/constants/theme';
 import { DEFAULT_REMINDER_PREFS, type ReminderPrefs } from '@/constants/reminders';
+import type { ThemeMode } from '@/constants/theme';
+import { cache, StorageKeys } from '@/services/storage';
 import { todayISO } from '@/utils/date';
 
 export interface CustomCategory {

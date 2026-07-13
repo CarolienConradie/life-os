@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
-import { useCycleStore, selectSortedPeriods } from '@/store/cycleStore';
-import { cycleStatus, type CycleStatus } from '@/utils';
+import { selectSortedPeriods,useCycleStore } from '@/store/cycleStore';
+import { type CycleStatus,cycleStatus } from '@/utils';
 
 /** Live cycle snapshot (phase, predictions, grace) derived from logged periods. */
 export function useCycle(): CycleStatus {

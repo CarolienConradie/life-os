@@ -1,11 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
+import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { addDays, todayISO, toISODate } from '@/utils';

@@ -1,24 +1,25 @@
 import { useAuthStore } from '@/store/authStore';
-import { useValuesStore } from '@/store/valuesStore';
-import { useTasksStore } from '@/store/tasksStore';
-import { useHabitsStore } from '@/store/habitsStore';
-import { useRoutinesStore } from '@/store/routinesStore';
+import { useCycleStore } from '@/store/cycleStore';
 import { useGoalsStore } from '@/store/goalsStore';
-import { useWellnessStore } from '@/store/wellnessStore';
+import { useHabitsStore } from '@/store/habitsStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
-import { useCycleStore } from '@/store/cycleStore';
+import { useRoutinesStore } from '@/store/routinesStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { useValuesStore } from '@/store/valuesStore';
+import { useWellnessStore } from '@/store/wellnessStore';
+
 import {
-  demoProfile,
-  demoValues,
-  demoTasks,
-  demoHabits,
-  demoRoutines,
   demoGoals,
-  demoWellness,
+  demoHabits,
   demoMorning,
-  demoReflections,
   demoPeriods,
+  demoProfile,
+  demoReflections,
+  demoRoutines,
+  demoTasks,
+  demoValues,
+  demoWellness,
 } from './demoSeed';
 
 export function activateDemo() {

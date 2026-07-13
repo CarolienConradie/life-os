@@ -1,29 +1,29 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { EmptyState } from '@/components/EmptyState';
-import { SegmentedControl } from '@/components/SegmentedControl';
 import { Input } from '@/components/Input';
+import { Screen } from '@/components/Screen';
+import { SegmentedControl } from '@/components/SegmentedControl';
+import { Text } from '@/components/Text';
+import { SORT_OPTIONS, TASK_CATEGORIES, type TaskSortKey } from '@/constants/tasks';
 import {
-  TaskRow,
-  TaskComposer,
-  RescheduleSheet,
   buildSections,
-  type TaskView,
   type CategoryFilter,
+  RescheduleSheet,
+  TaskComposer,
+  TaskRow,
+  type TaskView,
 } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
-import { useTasksStore } from '@/store/tasksStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { TASK_CATEGORIES, SORT_OPTIONS, type TaskSortKey } from '@/constants/tasks';
-import { animateLayout } from '@/utils';
+import { useTasksStore } from '@/store/tasksStore';
 import type { Task } from '@/types';
+import { animateLayout } from '@/utils';
 
 const SECTION_TONE: Record<NonNullable<ReturnType<typeof buildSections>[number]['accent']>, 'danger' | 'textMuted'> = {
   danger: 'danger',

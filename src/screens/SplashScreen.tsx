@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/hooks/useTheme';
 import { Text } from '@/components/Text';
 import { config } from '@/constants/config';
+import { useTheme } from '@/hooks/useTheme';
 
 /**
  * Brand moment shown while auth state resolves. A single mark that breathes —

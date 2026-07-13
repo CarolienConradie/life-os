@@ -1,22 +1,22 @@
-import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useMemo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { activeRoutineType, ROUTINE_TYPES, type RoutineTypeMeta } from '@/constants/routines';
 import { RoutineCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
-import { useRoutinesStore, selectActiveRoutines } from '@/store/routinesStore';
+import type { AppStackParamList } from '@/navigation/types';
+import { selectActiveRoutines,useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useUndoStore } from '@/store/undoStore';
-import { ROUTINE_TYPES, activeRoutineType, type RoutineTypeMeta } from '@/constants/routines';
-import { animateLayout } from '@/utils';
 import type { Routine, RoutineType } from '@/types';
-import type { AppStackParamList } from '@/navigation/types';
+import { animateLayout } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 

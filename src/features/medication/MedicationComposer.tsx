@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/Text';
-import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { Input } from '@/components/Input';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SheetOrModal } from '@/components/SheetOrModal';
+import { Text } from '@/components/Text';
 import { useMedicationStore } from '@/store/medicationStore';
-import { todayISO } from '@/utils';
 import type { Medication, MedicationFrequency } from '@/types';
+import { todayISO } from '@/utils';
 
 interface MedicationComposerProps {
   visible: boolean;

@@ -1,24 +1,24 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
+import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
-import { TrendChart } from '@/components/TrendChart';
-import { LineChart } from '@/components/LineChart';
 import { Heatmap } from '@/components/Heatmap';
-import { Avatar } from '@/components/Avatar';
+import { LineChart } from '@/components/LineChart';
 import { ProgressBar } from '@/components/ProgressBar';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { TrendChart } from '@/components/TrendChart';
 import { LifeAlignmentCard } from '@/features';
-import { useTheme } from '@/hooks/useTheme';
 import { useInsights } from '@/hooks/useInsights';
-import { useAuthStore } from '@/store/authStore';
-import { useRoutinesStore, selectActiveRoutines, routineProgress } from '@/store/routinesStore';
+import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { useAuthStore } from '@/store/authStore';
+import { routineProgress,selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 

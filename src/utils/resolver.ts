@@ -1,4 +1,4 @@
-import type { Resolver, FieldValues } from 'react-hook-form';
+import type { FieldValues,Resolver } from 'react-hook-form';
 import type { ZodType } from 'zod';
 
 /**

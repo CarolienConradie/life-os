@@ -1,23 +1,23 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
-import { PeriodComposer, CycleCalendar } from '@/features';
-import { useTheme } from '@/hooks/useTheme';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { CYCLE_CAVEAT,FLOW_OPTIONS, PHASE_BY_ID, SYMPTOM_LABEL } from '@/constants/cycle';
+import { CycleCalendar,PeriodComposer } from '@/features';
 import { useCycle } from '@/hooks/useCycle';
-import { useCycleStore, selectSortedPeriods } from '@/store/cycleStore';
+import { useTheme } from '@/hooks/useTheme';
+import { selectSortedPeriods,useCycleStore } from '@/store/cycleStore';
 import { useWellnessStore } from '@/store/wellnessStore';
-import { PHASE_BY_ID, FLOW_OPTIONS, SYMPTOM_LABEL, CYCLE_CAVEAT } from '@/constants/cycle';
-import { cyclePhaseInsights, cycleRegularity, topSymptoms, formatDate, relativeDay, todayISO } from '@/utils';
 import type { PeriodEntry } from '@/types';
+import { cyclePhaseInsights, cycleRegularity, formatDate, relativeDay, todayISO,topSymptoms } from '@/utils';
 
 const flowLabel = (id?: string) => FLOW_OPTIONS.find((f) => f.id === id)?.label;
 

@@ -1,19 +1,19 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
-import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { ScaleSelector } from '@/components/ScaleSelector';
 import { DatePicker } from '@/components/DatePicker';
+import { Input } from '@/components/Input';
+import { ScaleSelector } from '@/components/ScaleSelector';
 import { SheetOrModal } from '@/components/SheetOrModal';
+import { Text } from '@/components/Text';
+import { FLOW_OPTIONS, SYMPTOM_OPTIONS } from '@/constants/cycle';
 import { useTheme } from '@/hooks/useTheme';
 import { useCycleStore } from '@/store/cycleStore';
-import { FLOW_OPTIONS, SYMPTOM_OPTIONS } from '@/constants/cycle';
-import { addDays, formatDate, todayISO } from '@/utils';
 import type { FlowIntensity, PainArea, PeriodEntry } from '@/types';
+import { addDays, formatDate, todayISO } from '@/utils';
 
 const PAIN_AREAS: { id: PainArea; label: string }[] = [
   { id: 'abdomen', label: 'Abdomen' },

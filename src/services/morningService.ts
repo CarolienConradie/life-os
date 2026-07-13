@@ -1,6 +1,7 @@
-import { supabase } from './supabase';
-import { mapMorning } from './mappers';
 import type { MorningEntry } from '@/types';
+
+import { mapMorning } from './mappers';
+import { supabase } from './supabase';
 
 const TABLE = 'morning_entries';
 

@@ -1,13 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
-import { useTheme } from '@/hooks/useTheme';
-import { useCycle } from '@/hooks/useCycle';
-import { useCycleStore } from '@/store/cycleStore';
 import { PHASE_BY_ID } from '@/constants/cycle';
+import { useCycle } from '@/hooks/useCycle';
+import { useTheme } from '@/hooks/useTheme';
+import { useCycleStore } from '@/store/cycleStore';
 import { todayISO } from '@/utils';
 
 /** Friendly countdown to the next predicted period. */

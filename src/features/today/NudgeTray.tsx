@@ -1,22 +1,22 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
-import { Card } from '@/components/Card';
 import { Button } from '@/components/Button';
-import { useTheme } from '@/hooks/useTheme';
-import { useSettingsStore } from '@/store/settingsStore';
-import { useHabitsStore } from '@/store/habitsStore';
-import { useTasksStore } from '@/store/tasksStore';
-import { useRoutinesStore } from '@/store/routinesStore';
-import { useMorningStore } from '@/store/morningStore';
-import { useWellnessStore } from '@/store/wellnessStore';
-import { useGoalsStore } from '@/store/goalsStore';
-import { useValuesStore } from '@/store/valuesStore';
-import { useReflectionStore } from '@/store/reflectionStore';
-import { reviewCadence, todayISO, addDays } from '@/utils';
+import { Card } from '@/components/Card';
 import { FadeInView } from '@/components/FadeInView';
+import { Text } from '@/components/Text';
+import { useTheme } from '@/hooks/useTheme';
+import { useGoalsStore } from '@/store/goalsStore';
+import { useHabitsStore } from '@/store/habitsStore';
+import { useMorningStore } from '@/store/morningStore';
+import { useReflectionStore } from '@/store/reflectionStore';
+import { useRoutinesStore } from '@/store/routinesStore';
+import { useSettingsStore } from '@/store/settingsStore';
+import { useTasksStore } from '@/store/tasksStore';
+import { useValuesStore } from '@/store/valuesStore';
+import { useWellnessStore } from '@/store/wellnessStore';
+import { addDays,reviewCadence, todayISO } from '@/utils';
 
 export type SetupTarget = 'values' | 'habits' | 'tasks' | 'routines' | 'morning' | 'wellness' | 'goals';
 

@@ -1,17 +1,17 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Text } from '@/components/Text';
 import { Card } from '@/components/Card';
 import { SheetOrModal } from '@/components/SheetOrModal';
+import { Text } from '@/components/Text';
+import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import {
-  useMedicationStore,
   selectActiveMedications,
   selectTodayPendingDoses,
+  useMedicationStore,
 } from '@/store/medicationStore';
-import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 
 interface QuickMedLogSheetProps {
   visible: boolean;

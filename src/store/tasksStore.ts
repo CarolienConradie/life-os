@@ -1,10 +1,9 @@
 import { create } from 'zustand';
 
 import { cache, StorageKeys } from '@/services/storage';
-import { tasksService } from '@/services/tasksService';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
-import { useAuthStore } from './authStore';
+import { tasksService } from '@/services/tasksService';
 import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
 import {
   createId,
@@ -14,6 +13,8 @@ import {
   splitPending,
   todayISO,
 } from '@/utils';
+
+import { useAuthStore } from './authStore';
 import { memoSelector } from './selectorCache';
 
 export interface NewTaskInput {

@@ -2,9 +2,9 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
-import { Text } from '@/components/Text';
 import { ProgressBar } from '@/components/ProgressBar';
 import { ProgressRing } from '@/components/ProgressRing';
+import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import type { LifeAlignment } from '@/utils/insights';
 

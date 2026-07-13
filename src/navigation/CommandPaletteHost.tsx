@@ -1,8 +1,9 @@
-import React from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React from 'react';
 
-import { CommandPalette, type Command } from '@/components/CommandPalette';
+import { type Command,CommandPalette } from '@/components/CommandPalette';
+
 import type { AppStackParamList } from './types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;

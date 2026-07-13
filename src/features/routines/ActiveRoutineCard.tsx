@@ -1,14 +1,14 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
-import { Card } from '@/components/Card';
-import { Text } from '@/components/Text';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { ProgressBar } from '@/components/ProgressBar';
+import { Text } from '@/components/Text';
+import { activeRoutineType, fallbackRoutineTypeMeta,ROUTINE_TYPE_BY_ID } from '@/constants/routines';
 import { useTheme } from '@/hooks/useTheme';
-import { useRoutinesStore, selectActiveRoutineNow, routineProgress, nextStep } from '@/store/routinesStore';
-import { ROUTINE_TYPE_BY_ID, activeRoutineType, fallbackRoutineTypeMeta } from '@/constants/routines';
+import { nextStep,routineProgress, selectActiveRoutineNow, useRoutinesStore } from '@/store/routinesStore';
 import { formatClock, todayISO } from '@/utils';
 
 interface ActiveRoutineCardProps {

@@ -1,18 +1,19 @@
-import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useNavigationState } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { useTheme } from '@/hooks/useTheme';
-import { Text } from './Text';
-import { Avatar } from './Avatar';
-import { ProgressRing } from './ProgressRing';
-import { openCommandPalette } from './CommandPalette';
-import { useAuthStore } from '@/store/authStore';
-import { useSettingsStore, type AppModule } from '@/store/settingsStore';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
+import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { useAuthStore } from '@/store/authStore';
+import { type AppModule,useSettingsStore } from '@/store/settingsStore';
+
+import { Avatar } from './Avatar';
+import { openCommandPalette } from './CommandPalette';
+import { ProgressRing } from './ProgressRing';
+import { Text } from './Text';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 

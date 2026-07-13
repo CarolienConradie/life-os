@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';
+
 import { Text } from './Text';
 
 interface Segment<T extends string> {

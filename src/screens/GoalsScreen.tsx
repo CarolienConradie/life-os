@@ -1,17 +1,17 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
 import { GoalCard, GoalComposer } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
-import { useGoalsStore } from '@/store/goalsStore';
 import type { AppStackParamList } from '@/navigation/types';
+import { useGoalsStore } from '@/store/goalsStore';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 

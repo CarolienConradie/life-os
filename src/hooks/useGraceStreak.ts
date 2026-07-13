@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 
-import { useCycleStore, selectSortedPeriods } from '@/store/cycleStore';
-import { currentStreak, averageCycleLength, averagePeriodLength, phaseOnDate } from '@/utils';
+import { selectSortedPeriods,useCycleStore } from '@/store/cycleStore';
 import type { Habit } from '@/types';
+import { averageCycleLength, averagePeriodLength, currentStreak, phaseOnDate } from '@/utils';
 
 /**
  * Returns a streak function that forgives period days — a habit's run isn't
