@@ -11,3 +11,27 @@ console.warn = (...args) => {
 
 // Provide a minimal `__DEV__` since we're in the Jest env, not Metro's.
 if (typeof global.__DEV__ === 'undefined') global.__DEV__ = true;
+
+// Mock AsyncStorage — jest-expo v54 doesn't auto-mock it, and several stores
+// + utils import it transitively through storage.ts / settingsStore.ts.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+// Mock expo-notifications — imported by authStore.ts via notifications.ts
+jest.mock('expo-notifications', () => ({
+  requestPermissionsAsync: jest.fn(() => ({ status: 'granted' })),
+  getPermissionsAsync: jest.fn(() => ({ status: 'granted' })),
+  getExpoPushTokenAsync: jest.fn(() => ({ data: 'mock-token' })),
+  addPushTokenListener: jest.fn(),
+  removePushTokenListener: jest.fn(),
+  setNotificationHandler: jest.fn(),
+  addNotificationResponseReceivedListener: jest.fn(),
+  removeNotificationResponseReceivedListener: jest.fn(),
+  scheduleNotificationAsync: jest.fn(),
+  cancelScheduledNotificationAsync: jest.fn(),
+  cancelAllScheduledNotificationsAsync: jest.fn(),
+  getAllScheduledNotificationsAsync: jest.fn(() => []),
+  setNotificationChannelAsync: jest.fn(),
+  AndroidImportance: { DEFAULT: 3 },
+}));

@@ -16,24 +16,26 @@ jest.mock('./sentry', () => ({
 }));
 
 // Programmable service mocks — each test wires the implementation it needs.
-const tasksCreate = jest.fn();
-const tasksUpdate = jest.fn();
-const tasksRemove = jest.fn();
-const morningUpsert = jest.fn();
+// NOTE: variable names must be prefixed with "mock" so jest.mock() hoisting can
+//       reference them in the factory (https://jestjs.io/docs/manual-mocks).
+const mockTasksCreate = jest.fn();
+const mockTasksUpdate = jest.fn();
+const mockTasksRemove = jest.fn();
+const mockMorningUpsert = jest.fn();
 
 jest.mock('./tasksService', () => ({
   tasksService: {
     list: jest.fn(),
-    create: (...args: unknown[]) => tasksCreate(...args),
-    update: (...args: unknown[]) => tasksUpdate(...args),
-    remove: (...args: unknown[]) => tasksRemove(...args),
+    create: (...args: unknown[]) => mockTasksCreate(...args),
+    update: (...args: unknown[]) => mockTasksUpdate(...args),
+    remove: (...args: unknown[]) => mockTasksRemove(...args),
   },
 }));
 
 jest.mock('./morningService', () => ({
   morningService: {
     list: jest.fn(),
-    upsert: (...args: unknown[]) => morningUpsert(...args),
+    upsert: (...args: unknown[]) => mockMorningUpsert(...args),
   },
 }));
 
@@ -68,15 +70,15 @@ const UID = 'user_1';
 
 beforeEach(() => {
   useSyncQueue.setState({ ops: [], hydrated: true });
-  tasksCreate.mockReset();
-  tasksUpdate.mockReset();
-  tasksRemove.mockReset();
-  morningUpsert.mockReset();
+  mockTasksCreate.mockReset();
+  mockTasksUpdate.mockReset();
+  mockTasksRemove.mockReset();
+  mockMorningUpsert.mockReset();
 });
 
 describe('syncEngine.flush', () => {
   it('acks a successful create and empties the queue', async () => {
-    tasksCreate.mockResolvedValue({ id: 't1' });
+    mockTasksCreate.mockResolvedValue({ id: 't1' });
     useSyncQueue.getState().enqueue({
       entity: 'tasks',
       kind: 'create',
@@ -87,12 +89,12 @@ describe('syncEngine.flush', () => {
 
     await flush(UID);
 
-    expect(tasksCreate).toHaveBeenCalledTimes(1);
+    expect(mockTasksCreate).toHaveBeenCalledTimes(1);
     expect(useSyncQueue.getState().ops).toHaveLength(0);
   });
 
   it('fails and schedules a backoff on service error', async () => {
-    tasksUpdate.mockRejectedValue(new Error('boom'));
+    mockTasksUpdate.mockRejectedValue(new Error('boom'));
     useSyncQueue.getState().enqueue({
       entity: 'tasks',
       kind: 'update',
@@ -112,7 +114,7 @@ describe('syncEngine.flush', () => {
   });
 
   it('routes upsert to the correct handler', async () => {
-    morningUpsert.mockResolvedValue({ id: 'm1' });
+    mockMorningUpsert.mockResolvedValue({ id: 'm1' });
     useSyncQueue.getState().enqueue({
       entity: 'morning',
       kind: 'upsert',
@@ -123,12 +125,12 @@ describe('syncEngine.flush', () => {
 
     await flush(UID);
 
-    expect(morningUpsert).toHaveBeenCalledTimes(1);
+    expect(mockMorningUpsert).toHaveBeenCalledTimes(1);
     expect(useSyncQueue.getState().ops).toHaveLength(0);
   });
 
   it('routes delete to the handler.remove path', async () => {
-    tasksRemove.mockResolvedValue(undefined);
+    mockTasksRemove.mockResolvedValue(undefined);
     useSyncQueue.getState().enqueue({
       entity: 'tasks',
       kind: 'delete',
@@ -139,12 +141,12 @@ describe('syncEngine.flush', () => {
 
     await flush(UID);
 
-    expect(tasksRemove).toHaveBeenCalledWith('t1');
+    expect(mockTasksRemove).toHaveBeenCalledWith('t1');
     expect(useSyncQueue.getState().ops).toHaveLength(0);
   });
 
   it('routes restore through create', async () => {
-    tasksCreate.mockResolvedValue({ id: 't1' });
+    mockTasksCreate.mockResolvedValue({ id: 't1' });
     useSyncQueue.getState().enqueue({
       entity: 'tasks',
       kind: 'restore',
@@ -155,7 +157,7 @@ describe('syncEngine.flush', () => {
 
     await flush(UID);
 
-    expect(tasksCreate).toHaveBeenCalledTimes(1);
+    expect(mockTasksCreate).toHaveBeenCalledTimes(1);
     expect(useSyncQueue.getState().ops).toHaveLength(0);
   });
 
@@ -170,13 +172,13 @@ describe('syncEngine.flush', () => {
 
     await flush(UID);
 
-    expect(tasksCreate).not.toHaveBeenCalled();
+    expect(mockTasksCreate).not.toHaveBeenCalled();
     expect(useSyncQueue.getState().ops).toHaveLength(1);
   });
 
   it('coalesces concurrent flushes', async () => {
     let resolveIt: (v: unknown) => void = () => {};
-    tasksCreate.mockImplementation(
+    mockTasksCreate.mockImplementation(
       () =>
         new Promise((r) => {
           resolveIt = r;
@@ -195,7 +197,7 @@ describe('syncEngine.flush', () => {
     expect(a).toBe(b); // returns the same in-flight promise
     resolveIt({ id: 't1' });
     await a;
-    expect(tasksCreate).toHaveBeenCalledTimes(1);
+    expect(mockTasksCreate).toHaveBeenCalledTimes(1);
   });
 
   it('skips ops whose nextAttemptAt is still in the future', async () => {
@@ -212,7 +214,7 @@ describe('syncEngine.flush', () => {
 
     await flush(UID);
 
-    expect(tasksCreate).not.toHaveBeenCalled();
+    expect(mockTasksCreate).not.toHaveBeenCalled();
     // Still in the queue, still 1 attempt.
     expect(useSyncQueue.getState().ops).toHaveLength(1);
     expect(useSyncQueue.getState().ops[0]!.attempts).toBe(1);
