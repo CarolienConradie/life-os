@@ -1,6 +1,7 @@
 {
   "name": "lifeos",
   "version": "1.0.0",
+  "license": "UNLICENSED",
   "main": "index.ts",
   "engines": {
     "node": ">=20"
