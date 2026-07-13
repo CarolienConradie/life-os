@@ -1,10 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+
+import { useResponsive } from '@/hooks/useResponsive';
+import { useTheme } from '@/hooks/useTheme';
 
 import { Text } from './Text';
-import { useTheme } from '@/hooks/useTheme';
-import { useResponsive } from '@/hooks/useResponsive';
 
 /**
  * Small global signal that any component (e.g. the sidebar's Quick find pill)
@@ -77,6 +78,21 @@ export function CommandPalette({ commands }: CommandPaletteProps) {
 
   useEffect(() => setActiveIdx(0), [query]);
 
+  // Group commands by group for display
+  const grouped = useMemo(() => {
+    const out: { group: string; items: Command[] }[] = [];
+    let lastGroup = '';
+    filtered.forEach((cmd) => {
+      if (cmd.group !== lastGroup) {
+        out.push({ group: cmd.group, items: [cmd] });
+        lastGroup = cmd.group;
+      } else {
+        out[out.length - 1]?.items.push(cmd);
+      }
+    });
+    return out;
+  }, [filtered]);
+
   if (!isWide || Platform.OS !== 'web') return null;
 
   function handleKey(e: any) {
@@ -97,21 +113,6 @@ export function CommandPalette({ commands }: CommandPaletteProps) {
       }
     }
   }
-
-  // Group commands by group for display
-  const grouped = useMemo(() => {
-    const out: { group: string; items: Command[] }[] = [];
-    let lastGroup = '';
-    filtered.forEach((cmd) => {
-      if (cmd.group !== lastGroup) {
-        out.push({ group: cmd.group, items: [cmd] });
-        lastGroup = cmd.group;
-      } else {
-        out[out.length - 1]?.items.push(cmd);
-      }
-    });
-    return out;
-  }, [filtered]);
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>

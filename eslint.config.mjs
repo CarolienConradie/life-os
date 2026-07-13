@@ -75,6 +75,24 @@ export default [
     },
   },
   {
+    files: ['**/*.{js,mjs,cjs}', 'jest.setup.js'],
+    languageOptions: {
+      globals: {
+        module: 'readonly',
+        require: 'readonly',
+        __dirname: 'readonly',
+        global: 'readonly',
+        console: 'readonly',
+        process: 'readonly',
+        exports: 'readonly',
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      'no-undef': 'off',
+    },
+  },
+  {
     files: ['**/*.test.{ts,tsx}', 'jest.setup.js'],
     languageOptions: {
       globals: {
