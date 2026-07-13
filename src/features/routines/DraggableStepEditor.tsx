@@ -10,7 +10,7 @@ import {
 
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { formatClock,haptic } from '@/utils';
+import { formatClock, haptic } from '@/utils';
 
 export interface DraftStepRow {
   key: string;

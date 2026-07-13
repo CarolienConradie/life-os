@@ -52,9 +52,14 @@ export function learnedTime(items: { createdAt: string }[], fallback: string): s
 
 /** Reminder time for a routine: its earliest step time block, else a default. */
 export function routineTime(routine: Routine): string {
-  const times = routine.steps.map((s) => s.timeBlock).filter((t): t is string => !!t).sort();
+  const times = routine.steps
+    .map((s) => s.timeBlock)
+    .filter((t): t is string => !!t)
+    .sort();
   // Custom routine types fall back to 09:00 (a neutral morning default).
-  return times[0] ?? ROUTINE_DEFAULT_TIME[routine.type as keyof typeof ROUTINE_DEFAULT_TIME] ?? '09:00';
+  return (
+    times[0] ?? ROUTINE_DEFAULT_TIME[routine.type as keyof typeof ROUTINE_DEFAULT_TIME] ?? '09:00'
+  );
 }
 
 export interface ReminderSnapshot {
@@ -102,7 +107,13 @@ export const reminderScheduler = {
               : 'A gentle nudge to keep your streak alive.',
         };
         if (h.cadence === 'weekly') {
-          await notifications.scheduleWeekly(`habit-${h.id}`, h.reminderWeekday ?? 1, hour, minute, content);
+          await notifications.scheduleWeekly(
+            `habit-${h.id}`,
+            h.reminderWeekday ?? 1,
+            hour,
+            minute,
+            content,
+          );
         } else {
           await notifications.scheduleDaily(`habit-${h.id}`, hour, minute, content);
         }

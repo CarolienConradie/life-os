@@ -112,9 +112,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
         .find((o) => o.recordId === op.recordId && o.entity === op.entity);
       if (lastForRecord?.kind === 'update') {
         next = existing.map((o) =>
-          o.id === lastForRecord.id
-            ? { ...o, payload: { ...o.payload, ...op.payload } }
-            : o,
+          o.id === lastForRecord.id ? { ...o, payload: { ...o.payload, ...op.payload } } : o,
         );
         set({ ops: next });
         persist(next);
@@ -122,9 +120,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
       }
       if (lastForRecord?.kind === 'create') {
         next = existing.map((o) =>
-          o.id === lastForRecord.id
-            ? { ...o, payload: { ...o.payload, ...op.payload } }
-            : o,
+          o.id === lastForRecord.id ? { ...o, payload: { ...o.payload, ...op.payload } } : o,
         );
         set({ ops: next });
         persist(next);
@@ -138,9 +134,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
         (o) => o.recordId === op.recordId && o.entity === op.entity && o.kind === 'create',
       );
       if (pendingCreate) {
-        next = existing.filter(
-          (o) => !(o.recordId === op.recordId && o.entity === op.entity),
-        );
+        next = existing.filter((o) => !(o.recordId === op.recordId && o.entity === op.entity));
         set({ ops: next });
         persist(next);
         return;
@@ -167,9 +161,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
 
   fail(opId, error, nextAttemptAt) {
     const next = get().ops.map((o) =>
-      o.id === opId
-        ? { ...o, attempts: o.attempts + 1, nextAttemptAt, lastError: error }
-        : o,
+      o.id === opId ? { ...o, attempts: o.attempts + 1, nextAttemptAt, lastError: error } : o,
     );
     set({ ops: next });
     persist(next);

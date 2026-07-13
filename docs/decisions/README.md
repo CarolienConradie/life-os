@@ -4,12 +4,12 @@ Load-bearing choices with the "why" behind them, kept short and dated.
 When a decision is superseded, the old ADR stays (marked `Superseded by
 NNNN`) so future readers can trace the reasoning.
 
-| #    | Title                                                    | Status    |
-|------|----------------------------------------------------------|-----------|
+| #    | Title                                                               | Status   |
+| ---- | ------------------------------------------------------------------- | -------- |
 | 0001 | [Zustand over Redux / TanStack Query](./0001-zustand-over-redux.md) | Accepted |
-| 0002 | [Local-first data](./0002-local-first.md)                | Accepted  |
-| 0003 | [Last-write-wins conflict policy](./0003-lww-conflict-policy.md) | Accepted |
-| 0004 | [Optional Sentry integration](./0004-optional-sentry.md) | Accepted  |
+| 0002 | [Local-first data](./0002-local-first.md)                           | Accepted |
+| 0003 | [Last-write-wins conflict policy](./0003-lww-conflict-policy.md)    | Accepted |
+| 0004 | [Optional Sentry integration](./0004-optional-sentry.md)            | Accepted |
 
 ## Writing a new ADR
 

@@ -131,7 +131,7 @@ export const notifications = {
     jsWeekday: number,
     hour: number,
     minute: number,
-    content: ReminderContent
+    content: ReminderContent,
   ) {
     try {
       await Notifications.scheduleNotificationAsync({

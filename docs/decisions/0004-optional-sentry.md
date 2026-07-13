@@ -17,16 +17,17 @@ straightforward integration:
 ## Decision
 
 `src/services/sentry.ts` is a **wrapper** that dynamically requires
-`@sentry/react-native` only when `EXPO_PUBLIC_SENTRY_DSN` is set *and*
+`@sentry/react-native` only when `EXPO_PUBLIC_SENTRY_DSN` is set _and_
 the package is installed. Every public method (`initSentry`,
 `captureException`, `captureMessage`, `setUser`) short-circuits to a
 no-op otherwise.
 
 The wrapper is called from:
+
 - `App.tsx` — `initSentry()` on boot.
 - `ErrorBoundary` — `captureException` in `componentDidCatch`.
 - `authStore` — `setUser` on sign-in, `setUser(null)` on sign-out.
-- `syncEngine` — `captureException` on the *first* failure of each op
+- `syncEngine` — `captureException` on the _first_ failure of each op
   (persistent failures don't spam the project).
 
 ## Consequences

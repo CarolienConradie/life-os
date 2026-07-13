@@ -65,10 +65,7 @@ export function MedicationCalendar({ logs, weeks = 6 }: MedicationCalendarProps)
     return { bg: theme.colors.accent, opacity: stops[idx]! };
   }
 
-  const totalTaken = useMemo(
-    () => logs.filter((l) => l.status === 'taken').length,
-    [logs]
-  );
+  const totalTaken = useMemo(() => logs.filter((l) => l.status === 'taken').length, [logs]);
 
   return (
     <View style={styles.wrap}>
@@ -104,9 +101,7 @@ export function MedicationCalendar({ logs, weeks = 6 }: MedicationCalendarProps)
                         borderWidth: isToday ? 1.5 : 0,
                       },
                     ]}
-                    accessibilityLabel={`${d.date}: ${
-                      tally.get(d.date)?.taken ?? 0
-                    } taken`}
+                    accessibilityLabel={`${d.date}: ${tally.get(d.date)?.taken ?? 0} taken`}
                   />
                 );
               })}

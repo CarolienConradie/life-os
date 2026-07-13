@@ -27,10 +27,7 @@ function startOfWeek(anchor: string, weekStart: WeekStartDay): string {
  * Tapping a day emits it via `onSelect`; without a handler the strip is a
  * read-only orientation aid. Respects the user's week-start preference.
  */
-export const WeekStrip = memo(function WeekStrip({
-  selectedDate,
-  onSelect,
-}: WeekStripProps) {
+export const WeekStrip = memo(function WeekStrip({ selectedDate, onSelect }: WeekStripProps) {
   const theme = useTheme();
   const weekStart = useSettingsStore((s) => s.dateTimePrefs.weekStartDay);
   const today = todayISO();
@@ -50,19 +47,13 @@ export const WeekStrip = memo(function WeekStrip({
         const dow = new Date(iso + 'T00:00:00').getDay();
         const isPast = iso < today;
 
-        const bg = isToday
-          ? theme.colors.text
-          : isSelected
-            ? theme.colors.surface
-            : 'transparent';
+        const bg = isToday ? theme.colors.text : isSelected ? theme.colors.surface : 'transparent';
         const dayColor = isToday
           ? theme.colors.background
           : isPast
             ? theme.colors.textFaint
             : theme.colors.text;
-        const dowColor = isToday
-          ? theme.colors.background
-          : theme.colors.textFaint;
+        const dowColor = isToday ? theme.colors.background : theme.colors.textFaint;
 
         return (
           <Pressable

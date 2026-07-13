@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { type RouteProp,useNavigation, useRoute } from '@react-navigation/native';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,12 +10,12 @@ import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
-import { activeRoutineType,ROUTINE_TYPES } from '@/constants/routines';
-import { type DraftStepRow,DraggableStepEditor, TimeBlockSheet } from '@/features';
+import { activeRoutineType, ROUTINE_TYPES } from '@/constants/routines';
+import { type DraftStepRow, DraggableStepEditor, TimeBlockSheet } from '@/features';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { selectRoutineById,useRoutinesStore } from '@/store/routinesStore';
+import { selectRoutineById, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Routine, RoutineType } from '@/types';
 import { createId } from '@/utils';
@@ -57,7 +57,7 @@ export function RoutineBuilderScreen() {
   const [steps, setSteps] = useState<DraftStepRow[]>(() =>
     routine && routine.steps.length
       ? routine.steps.map((s) => ({ key: s.id, title: s.title, timeBlock: s.timeBlock }))
-      : [newRow(), newRow()]
+      : [newRow(), newRow()],
   );
   const [dragging, setDragging] = useState(false);
   const [timeForKey, setTimeForKey] = useState<string | null>(null);
@@ -89,7 +89,7 @@ export function RoutineBuilderScreen() {
       await update(routine.id, { name: name.trim(), type, days } as Partial<Routine>);
       await saveSteps(
         routine.id,
-        cleaned.map((s) => ({ id: s.key, title: s.title.trim(), timeBlock: s.timeBlock }))
+        cleaned.map((s) => ({ id: s.key, title: s.title.trim(), timeBlock: s.timeBlock })),
       );
     } else {
       await add({
@@ -110,7 +110,12 @@ export function RoutineBuilderScreen() {
         styles.safe,
         { backgroundColor: theme.colors.background },
         // Desktop: dim the surrounding page so the builder reads as a floating panel.
-        isWide && { backgroundColor: 'rgba(20,18,15,0.4)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+        isWide && {
+          backgroundColor: 'rgba(20,18,15,0.4)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: 24,
+        },
       ]}
       edges={isWide ? [] : ['top']}
     >
@@ -130,155 +135,163 @@ export function RoutineBuilderScreen() {
           isWide ? { flexShrink: 1 } : { flex: 1 },
         ]}
       >
-      <View style={styles.header}>
-        <IconButton icon="close" onPress={() => navigation.goBack()} />
-        <Text variant="heading">{editing ? 'Edit routine' : 'New routine'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
-
-      <ScrollView
-        scrollEnabled={!dragging}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Input
-          label="Name"
-          placeholder="e.g. Morning reset"
-          value={name}
-          onChangeText={(t) => {
-            setName(t);
-            setError(null);
-          }}
-          containerStyle={styles.field}
-        />
-
-        <View style={styles.field}>
-          <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-            Routine type
-          </Text>
-          <View style={styles.chips}>
-            {ROUTINE_TYPES.map((t) => (
-              <Chip
-                key={t.id}
-                label={t.label}
-                icon={t.icon as keyof typeof Ionicons.glyphMap}
-                tone={t.color}
-                selected={type === t.id}
-                onPress={() => setType(t.id)}
-              />
-            ))}
-            {customTypes.map((c) => (
-              <View key={c.id} style={styles.customChipWrap}>
-                <Chip
-                  label={c.label}
-                  icon={c.icon as keyof typeof Ionicons.glyphMap}
-                  tone={c.color}
-                  selected={type === c.id}
-                  onPress={() => setType(c.id as RoutineType)}
-                />
-                <Pressable
-                  onPress={() => {
-                    if (type === c.id) setType(activeRoutineType());
-                    removeCustomType(c.id);
-                  }}
-                  style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
-                  accessibilityLabel={`Remove ${c.label}`}
-                >
-                  <Ionicons name="close" size={10} color={theme.colors.textMuted} />
-                </Pressable>
-              </View>
-            ))}
-            <Chip label="Add" icon="add-outline" onPress={() => setShowAddType(true)} />
-          </View>
+        <View style={styles.header}>
+          <IconButton icon="close" onPress={() => navigation.goBack()} />
+          <Text variant="heading">{editing ? 'Edit routine' : 'New routine'}</Text>
+          <View style={{ width: 40 }} />
         </View>
 
-        <View style={styles.field}>
-          <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-            Which days?{' '}
-            <Text variant="caption" color="textFaint">
-              {days.length === 0 ? '(every day)' : ''}
-            </Text>
-          </Text>
-          <View style={styles.dayChips}>
-            {DAY_OPTIONS.map((d) => {
-              const selected = days.includes(d.value);
-              return (
-                <Pressable
-                  key={d.value}
-                  onPress={() =>
-                    setDays((prev) =>
-                      prev.includes(d.value) ? prev.filter((v) => v !== d.value) : [...prev, d.value]
-                    )
-                  }
-                  style={[
-                    styles.dayChip,
-                    { borderColor: selected ? theme.colors.primary : theme.colors.border },
-                    selected && { backgroundColor: theme.colors.primary + '22' },
-                  ]}
-                >
-                  <Text
-                    variant="caption"
-                    style={{ color: selected ? theme.colors.primary : theme.colors.textMuted, fontWeight: selected ? '700' : '400' }}
-                  >
-                    {d.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.field}>
-          <View style={styles.stepsHeader}>
-            <Text variant="label" color="textMuted">
-              Steps · drag to reorder
-            </Text>
-            <Text variant="caption" color="textFaint">
-              {steps.filter((s) => s.title.trim()).length}
-            </Text>
-          </View>
-          <DraggableStepEditor
-            steps={steps}
-            onReorder={setSteps}
-            onEditTitle={editTitle}
-            onSetTime={(key) => setTimeForKey(key)}
-            onDelete={deleteRow}
-            onDraggingChange={setDragging}
+        <ScrollView
+          scrollEnabled={!dragging}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Input
+            label="Name"
+            placeholder="e.g. Morning reset"
+            value={name}
+            onChangeText={(t) => {
+              setName(t);
+              setError(null);
+            }}
+            containerStyle={styles.field}
           />
-          <Pressable onPress={() => setSteps((prev) => [...prev, newRow()])} style={styles.addStep}>
-            <Ionicons name="add" size={18} color={theme.colors.accentDeep} />
-            <Text variant="bodyStrong" color="accentDeep">
-              Add step
+
+          <View style={styles.field}>
+            <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+              Routine type
             </Text>
-          </Pressable>
+            <View style={styles.chips}>
+              {ROUTINE_TYPES.map((t) => (
+                <Chip
+                  key={t.id}
+                  label={t.label}
+                  icon={t.icon as keyof typeof Ionicons.glyphMap}
+                  tone={t.color}
+                  selected={type === t.id}
+                  onPress={() => setType(t.id)}
+                />
+              ))}
+              {customTypes.map((c) => (
+                <View key={c.id} style={styles.customChipWrap}>
+                  <Chip
+                    label={c.label}
+                    icon={c.icon as keyof typeof Ionicons.glyphMap}
+                    tone={c.color}
+                    selected={type === c.id}
+                    onPress={() => setType(c.id as RoutineType)}
+                  />
+                  <Pressable
+                    onPress={() => {
+                      if (type === c.id) setType(activeRoutineType());
+                      removeCustomType(c.id);
+                    }}
+                    style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                    accessibilityLabel={`Remove ${c.label}`}
+                  >
+                    <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                  </Pressable>
+                </View>
+              ))}
+              <Chip label="Add" icon="add-outline" onPress={() => setShowAddType(true)} />
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+              Which days?{' '}
+              <Text variant="caption" color="textFaint">
+                {days.length === 0 ? '(every day)' : ''}
+              </Text>
+            </Text>
+            <View style={styles.dayChips}>
+              {DAY_OPTIONS.map((d) => {
+                const selected = days.includes(d.value);
+                return (
+                  <Pressable
+                    key={d.value}
+                    onPress={() =>
+                      setDays((prev) =>
+                        prev.includes(d.value)
+                          ? prev.filter((v) => v !== d.value)
+                          : [...prev, d.value],
+                      )
+                    }
+                    style={[
+                      styles.dayChip,
+                      { borderColor: selected ? theme.colors.primary : theme.colors.border },
+                      selected && { backgroundColor: theme.colors.primary + '22' },
+                    ]}
+                  >
+                    <Text
+                      variant="caption"
+                      style={{
+                        color: selected ? theme.colors.primary : theme.colors.textMuted,
+                        fontWeight: selected ? '700' : '400',
+                      }}
+                    >
+                      {d.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <View style={styles.stepsHeader}>
+              <Text variant="label" color="textMuted">
+                Steps · drag to reorder
+              </Text>
+              <Text variant="caption" color="textFaint">
+                {steps.filter((s) => s.title.trim()).length}
+              </Text>
+            </View>
+            <DraggableStepEditor
+              steps={steps}
+              onReorder={setSteps}
+              onEditTitle={editTitle}
+              onSetTime={(key) => setTimeForKey(key)}
+              onDelete={deleteRow}
+              onDraggingChange={setDragging}
+            />
+            <Pressable
+              onPress={() => setSteps((prev) => [...prev, newRow()])}
+              style={styles.addStep}
+            >
+              <Ionicons name="add" size={18} color={theme.colors.accentDeep} />
+              <Text variant="bodyStrong" color="accentDeep">
+                Add step
+              </Text>
+            </Pressable>
+          </View>
+
+          {error && (
+            <Text variant="caption" color="danger" style={styles.error}>
+              {error}
+            </Text>
+          )}
+        </ScrollView>
+
+        <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
+          <Button label={editing ? 'Save changes' : 'Create routine'} onPress={save} />
         </View>
 
-        {error && (
-          <Text variant="caption" color="danger" style={styles.error}>
-            {error}
-          </Text>
-        )}
-      </ScrollView>
-
-      <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
-        <Button label={editing ? 'Save changes' : 'Create routine'} onPress={save} />
-      </View>
-
-      <TimeBlockSheet
-        visible={timeForKey !== null}
-        current={currentTime}
-        onPick={pickTime}
-        onClose={() => setTimeForKey(null)}
-      />
-      <AddCategorySheet
-        visible={showAddType}
-        onClose={() => setShowAddType(false)}
-        onAdd={(cat) => {
-          addCustomType(cat);
-          setType(cat.id as RoutineType);
-        }}
-      />
+        <TimeBlockSheet
+          visible={timeForKey !== null}
+          current={currentTime}
+          onPick={pickTime}
+          onClose={() => setTimeForKey(null)}
+        />
+        <AddCategorySheet
+          visible={showAddType}
+          onClose={() => setShowAddType(false)}
+          onAdd={(cat) => {
+            addCustomType(cat);
+            setType(cat.id as RoutineType);
+          }}
+        />
       </View>
     </SafeAreaView>
   );

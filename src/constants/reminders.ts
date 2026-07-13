@@ -46,5 +46,12 @@ export const ROUTINE_DEFAULT_TIME: Record<RoutineType, string> = {
 };
 
 export const REMINDER_TIME_PRESETS: string[] = [
-  '06:30', '07:00', '08:00', '12:00', '18:00', '20:00', '21:00', '22:00',
+  '06:30',
+  '07:00',
+  '08:00',
+  '12:00',
+  '18:00',
+  '20:00',
+  '21:00',
+  '22:00',
 ];

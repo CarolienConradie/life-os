@@ -63,7 +63,8 @@ export interface AlignmentMap {
 
 // Horizons longest → shortest, inlined to avoid a utils→constants dependency.
 const HORIZON_RANK: Record<string, number> = { vision: 0, year: 1, quarter: 2, month: 3, week: 4 };
-const byHorizon = (a: Goal, b: Goal) => (HORIZON_RANK[a.horizon] ?? 9) - (HORIZON_RANK[b.horizon] ?? 9);
+const byHorizon = (a: Goal, b: Goal) =>
+  (HORIZON_RANK[a.horizon] ?? 9) - (HORIZON_RANK[b.horizon] ?? 9);
 
 export function buildAlignmentMap(input: {
   values: CoreValue[];
@@ -85,9 +86,10 @@ export function buildAlignmentMap(input: {
     const t = tasksById.get(id);
     return t ? { id: t.id, title: t.title, completed: t.completed } : null;
   };
-  const notNull = <T,>(x: T | null): x is T => x != null;
+  const notNull = <T>(x: T | null): x is T => x != null;
 
-  const childrenOf = (goalId: string) => active.filter((g) => g.parentGoalId === goalId).sort(byHorizon);
+  const childrenOf = (goalId: string) =>
+    active.filter((g) => g.parentGoalId === goalId).sort(byHorizon);
 
   function buildNode(goal: Goal, depth: number, seen: Set<string>): MapGoalNode {
     seen.add(goal.id);
@@ -111,7 +113,8 @@ export function buildAlignmentMap(input: {
   // Safety net: surface any goal stranded by a parent cycle as its own root.
   for (const g of active) if (!seen.has(g.id)) rootNodes.push(buildNode(g, 0, seen));
 
-  const countNodes = (n: MapGoalNode): number => 1 + n.children.reduce((s, c) => s + countNodes(c), 0);
+  const countNodes = (n: MapGoalNode): number =>
+    1 + n.children.reduce((s, c) => s + countNodes(c), 0);
   const valueIds = new Set(values.map((v) => v.id));
 
   const groups: MapValueGroup[] = values.map((value) => {

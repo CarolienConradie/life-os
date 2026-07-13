@@ -1,12 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { forwardRef, useState } from 'react';
-import {
-  StyleSheet,
-  TextInput,
-  TextInputProps,
-  View,
-  ViewStyle,
-} from 'react-native';
+import { StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 
 import { useTheme } from '@/hooks/useTheme';
 
@@ -26,7 +20,7 @@ interface InputProps extends TextInputProps {
  */
 export const Input = forwardRef<TextInput, InputProps>(function Input(
   { label, error, icon, hint, containerStyle, multiline, style, onFocus, onBlur, ...rest },
-  ref
+  ref,
 ) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);

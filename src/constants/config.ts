@@ -47,7 +47,6 @@ if (!bothUnset && !bothPresent) {
   if (__DEV__) {
     throw new Error(message);
   } else {
-     
     console.error(message);
   }
 }

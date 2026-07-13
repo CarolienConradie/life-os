@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Text } from '@/components/Text';
-import { GOAL_HORIZON_LABEL,GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { GOAL_HORIZON_LABEL, GOAL_TYPE_BY_ID } from '@/constants/goals';
 import { useGoalRollup } from '@/hooks/useGoalProgress';
 import { useTheme } from '@/hooks/useTheme';
 import { useValuesStore } from '@/store/valuesStore';
@@ -19,7 +19,7 @@ export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: () => void }
   const done = goal.status === 'completed';
   const milestonesDone = goal.milestones.filter((m) => m.completed).length;
   const valueName = useValuesStore((s) =>
-    goal.valueId ? (s.values.find((v) => v.id === goal.valueId)?.name ?? undefined) : undefined
+    goal.valueId ? (s.values.find((v) => v.id === goal.valueId)?.name ?? undefined) : undefined,
   );
 
   return (

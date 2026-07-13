@@ -16,9 +16,10 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useValuesStore } from '@/store/valuesStore';
 import { useWellnessStore } from '@/store/wellnessStore';
-import { addDays,reviewCadence, todayISO } from '@/utils';
+import { addDays, reviewCadence, todayISO } from '@/utils';
 
-export type SetupTarget = 'values' | 'habits' | 'tasks' | 'routines' | 'morning' | 'wellness' | 'goals';
+export type SetupTarget =
+  'values' | 'habits' | 'tasks' | 'routines' | 'morning' | 'wellness' | 'goals';
 
 interface Nudge {
   id: string;
@@ -78,7 +79,8 @@ export function NudgeTray({ onOpenReview, onRevisitValues, onNavigateSetup }: Nu
 
   const cadence = reviewCadence({ lastWeeklyReviewAt, lastQuarterlyReviewAt, weeklyReviewDay });
   const hasHistory = habitCount > 0 || goalCount > 0 || reflectionCount > 0 || checkInCount > 0;
-  const showQuarterly = !reviewSnoozed && cadence.quarterlyDue && (valueCount > 0 || goalCount > 0) && hasHistory;
+  const showQuarterly =
+    !reviewSnoozed && cadence.quarterlyDue && (valueCount > 0 || goalCount > 0) && hasHistory;
   const showWeekly = !reviewSnoozed && cadence.weeklyDue && hasHistory && !showQuarterly;
 
   // Getting started — show until all major modules touched
@@ -114,9 +116,15 @@ export function NudgeTray({ onOpenReview, onRevisitValues, onNavigateSetup }: Nu
       title: `A new quarter — ${cadence.quarterLabel}`,
       subtitle: 'Revisit your values and reset goal horizons.',
       primaryLabel: 'Review the quarter',
-      onPrimary: () => { setOpen(false); onOpenReview(); },
+      onPrimary: () => {
+        setOpen(false);
+        onOpenReview();
+      },
       secondaryLabel: 'Revisit values',
-      onSecondary: () => { setOpen(false); onRevisitValues(); },
+      onSecondary: () => {
+        setOpen(false);
+        onRevisitValues();
+      },
       onDismiss: markQuarterlyReviewed,
       onSnooze: snoozeReview,
     });
@@ -128,7 +136,10 @@ export function NudgeTray({ onOpenReview, onRevisitValues, onNavigateSetup }: Nu
       title: 'Your week in review',
       subtitle: `${cadence.weekRangeLabel} · See your patterns.`,
       primaryLabel: 'Review your week',
-      onPrimary: () => { setOpen(false); onOpenReview(); },
+      onPrimary: () => {
+        setOpen(false);
+        onOpenReview();
+      },
       onDismiss: markWeeklyReviewed,
       onSnooze: snoozeReview,
     });
@@ -152,7 +163,10 @@ export function NudgeTray({ onOpenReview, onRevisitValues, onNavigateSetup }: Nu
         title: `Getting started · ${setupDone}/${setupTotal}`,
         subtitle: `Next: ${nextStep.label}`,
         primaryLabel: nextStep.action,
-        onPrimary: () => { setOpen(false); onNavigateSetup(nextStep.target); },
+        onPrimary: () => {
+          setOpen(false);
+          onNavigateSetup(nextStep.target);
+        },
         onDismiss: () => setSetting({ gettingStartedDismissed: true }),
         onSnooze: snoozeGettingStarted,
       });
@@ -160,8 +174,7 @@ export function NudgeTray({ onOpenReview, onRevisitValues, onNavigateSetup }: Nu
   }
 
   const count = nudges.length;
-  const hasDismissedItems =
-    gettingStartedDismissed || reviewSnoozed || gsSnoozed;
+  const hasDismissedItems = gettingStartedDismissed || reviewSnoozed || gsSnoozed;
 
   // Nothing to show + nothing to restore = hide entirely
   if (count === 0 && !hasDismissedItems) return null;
@@ -184,8 +197,7 @@ export function NudgeTray({ onOpenReview, onRevisitValues, onNavigateSetup }: Nu
           style={[
             styles.triggerIcon,
             {
-              backgroundColor:
-                count > 0 ? theme.colors.accent + '22' : 'transparent',
+              backgroundColor: count > 0 ? theme.colors.accent + '22' : 'transparent',
             },
           ]}
         >
@@ -200,11 +212,7 @@ export function NudgeTray({ onOpenReview, onRevisitValues, onNavigateSetup }: Nu
           color={count > 0 ? 'accentDeep' : 'textMuted'}
           style={styles.triggerLabel}
         >
-          {count === 0
-            ? 'No suggestions'
-            : count === 1
-              ? '1 suggestion'
-              : `${count} suggestions`}
+          {count === 0 ? 'No suggestions' : count === 1 ? '1 suggestion' : `${count} suggestions`}
         </Text>
         <Ionicons
           name={open ? 'chevron-up' : 'chevron-down'}
@@ -263,7 +271,9 @@ function NudgeItem({ nudge }: { nudge: Nudge }) {
           <Ionicons name={nudge.icon} size={16} color={theme.colors.accentDeep} />
         </View>
         <View style={styles.nudgeText}>
-          <Text variant="bodyStrong" numberOfLines={1}>{nudge.title}</Text>
+          <Text variant="bodyStrong" numberOfLines={1}>
+            {nudge.title}
+          </Text>
           <Text variant="caption" color="textMuted" numberOfLines={2}>
             {nudge.subtitle}
           </Text>
@@ -291,11 +301,15 @@ function NudgeItem({ nudge }: { nudge: Nudge }) {
       <View style={styles.nudgeFooter}>
         <Pressable onPress={nudge.onSnooze} hitSlop={8} style={styles.linkBtn}>
           <Ionicons name="time-outline" size={12} color={theme.colors.textMuted} />
-          <Text variant="caption" color="textMuted">Snooze</Text>
+          <Text variant="caption" color="textMuted">
+            Snooze
+          </Text>
         </Pressable>
         <Pressable onPress={nudge.onDismiss} hitSlop={8} style={styles.linkBtn}>
           <Ionicons name="close-outline" size={12} color={theme.colors.textMuted} />
-          <Text variant="caption" color="textMuted">Dismiss</Text>
+          <Text variant="caption" color="textMuted">
+            Dismiss
+          </Text>
         </Pressable>
       </View>
     </Card>
@@ -315,7 +329,8 @@ function getNextSetupStep(have: {
   if (!have.hasHabits) return { label: 'Create a habit', action: 'Add habit', target: 'habits' };
   if (!have.hasTasks) return { label: 'Capture a task', action: 'Add task', target: 'tasks' };
   if (!have.hasMorning) return { label: 'Morning mindset', action: 'Try it', target: 'morning' };
-  if (!have.hasCheckin) return { label: 'Log how you feel', action: 'Check in', target: 'wellness' };
+  if (!have.hasCheckin)
+    return { label: 'Log how you feel', action: 'Check in', target: 'wellness' };
   if (!have.hasRoutines) return { label: 'Build a routine', action: 'Build', target: 'routines' };
   if (!have.hasGoals) return { label: 'Set a goal', action: 'Add goal', target: 'goals' };
   return null;
@@ -362,8 +377,11 @@ const styles = StyleSheet.create({
   nudgeCard: { gap: 12 },
   nudgeHeader: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   nudgeIcon: {
-    width: 32, height: 32, borderRadius: 10,
-    alignItems: 'center', justifyContent: 'center',
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   nudgeText: { flex: 1, gap: 2 },
   nudgeActions: { flexDirection: 'row', gap: 8, alignItems: 'center' },

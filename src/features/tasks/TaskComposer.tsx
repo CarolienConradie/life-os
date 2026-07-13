@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Controller,useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
@@ -10,12 +10,12 @@ import { DatePicker } from '@/components/DatePicker';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
-import { RECURRENCE_OPTIONS,TASK_CATEGORIES, TASK_PRIORITIES } from '@/constants/tasks';
+import { RECURRENCE_OPTIONS, TASK_CATEGORIES, TASK_PRIORITIES } from '@/constants/tasks';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
-import { addDays,taskSchema, todayISO, zodResolver } from '@/utils';
+import { addDays, taskSchema, todayISO, zodResolver } from '@/utils';
 
 interface TaskComposerProps {
   visible: boolean;
@@ -87,7 +87,6 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
       close();
     };
     if (Platform.OS === 'web') {
-       
       if (window.confirm(`Delete "${task.title}"? This can't be undone.`)) doDelete();
       return;
     }
@@ -122,215 +121,216 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
 
   return (
     <>
-    <SheetOrModal
-      visible={visible}
-      onClose={close}
-      title={editing ? 'Edit task' : 'New task'}
-      headerRight={
-        editing ? (
-          <Pressable
-            onPress={confirmDelete}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Delete task"
-            style={({ pressed }) => [
-              styles.deleteBtn,
-              { backgroundColor: theme.colors.dangerSoft },
-              pressed && { opacity: 0.75 },
-            ]}
-          >
-            <Ionicons name="trash-outline" size={16} color={theme.colors.danger} />
-          </Pressable>
-        ) : undefined
-      }
-      footer={
-        <Button
-          label={editing ? 'Save changes' : 'Add task'}
-          onPress={handleSubmit(onSubmit)}
-          testID="task-composer-submit"
-        />
-      }
-    >
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }}>
-        <View style={styles.form}>
-              <Controller
-                control={control}
-                name="title"
-                render={({ field: { onChange, value, onBlur } }) => (
-                  <Input
-                    placeholder="What needs doing?"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    autoFocus={!editing}
-                    error={formState.errors.title?.message}
-                    testID="task-composer-title"
-                  />
-                )}
-              />
-              <Controller
-                control={control}
-                name="description"
-                render={({ field: { onChange, value, onBlur } }) => (
-                  <Input
-                    placeholder="Add detail (optional)"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    multiline
-                  />
-                )}
-              />
+      <SheetOrModal
+        visible={visible}
+        onClose={close}
+        title={editing ? 'Edit task' : 'New task'}
+        headerRight={
+          editing ? (
+            <Pressable
+              onPress={confirmDelete}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Delete task"
+              style={({ pressed }) => [
+                styles.deleteBtn,
+                { backgroundColor: theme.colors.dangerSoft },
+                pressed && { opacity: 0.75 },
+              ]}
+            >
+              <Ionicons name="trash-outline" size={16} color={theme.colors.danger} />
+            </Pressable>
+          ) : undefined
+        }
+        footer={
+          <Button
+            label={editing ? 'Save changes' : 'Add task'}
+            onPress={handleSubmit(onSubmit)}
+            testID="task-composer-submit"
+          />
+        }
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={{ maxHeight: 520 }}
+        >
+          <View style={styles.form}>
+            <Controller
+              control={control}
+              name="title"
+              render={({ field: { onChange, value, onBlur } }) => (
+                <Input
+                  placeholder="What needs doing?"
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  autoFocus={!editing}
+                  error={formState.errors.title?.message}
+                  testID="task-composer-title"
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="description"
+              render={({ field: { onChange, value, onBlur } }) => (
+                <Input
+                  placeholder="Add detail (optional)"
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  multiline
+                />
+              )}
+            />
 
-              <Field label="Category">
-                <View style={styles.chips}>
-                  {TASK_CATEGORIES.map((c) => (
+            <Field label="Category">
+              <View style={styles.chips}>
+                {TASK_CATEGORIES.map((c) => (
+                  <Chip
+                    key={c.id}
+                    label={c.label}
+                    icon={c.icon as keyof typeof Ionicons.glyphMap}
+                    tone={c.color}
+                    selected={category === c.id}
+                    onPress={() => setCategory(c.id)}
+                  />
+                ))}
+                {customCats.map((c) => (
+                  <View key={c.id} style={styles.customChipWrap}>
                     <Chip
-                      key={c.id}
                       label={c.label}
                       icon={c.icon as keyof typeof Ionicons.glyphMap}
                       tone={c.color}
                       selected={category === c.id}
-                      onPress={() => setCategory(c.id)}
+                      onPress={() => setCategory(c.id as TaskCategory)}
                     />
-                  ))}
-                  {customCats.map((c) => (
-                    <View key={c.id} style={styles.customChipWrap}>
-                      <Chip
-                        label={c.label}
-                        icon={c.icon as keyof typeof Ionicons.glyphMap}
-                        tone={c.color}
-                        selected={category === c.id}
-                        onPress={() => setCategory(c.id as TaskCategory)}
-                      />
-                      <Pressable
-                        onPress={() => {
-                          if (category === c.id) setCategory('personal');
-                          removeCustomCat(c.id);
-                        }}
-                        style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
-                      >
-                        <Ionicons name="close" size={10} color={theme.colors.textMuted} />
-                      </Pressable>
-                    </View>
-                  ))}
-                  <Chip
-                    label="Add"
-                    icon="add-outline"
-                    onPress={() => setShowAddCat(true)}
-                  />
-                </View>
-              </Field>
-
-              <Field label="Priority">
-                <View style={styles.chips}>
-                  {TASK_PRIORITIES.map((p) => (
-                    <Chip
-                      key={p.id}
-                      label={p.label}
-                      selected={priority === p.id}
-                      tone={theme.colors[p.tone]}
-                      onPress={() => setPriority(p.id)}
-                    />
-                  ))}
-                </View>
-              </Field>
-
-              <Field label="Due">
-                <View style={styles.chips}>
-                  {DUE_PRESETS.map((o) => (
-                    <Chip
-                      key={o.label}
-                      label={o.label}
-                      selected={due === o.value}
-                      onPress={() => setDue(o.value)}
-                    />
-                  ))}
-                </View>
-                <View style={styles.datePickerWrap}>
-                  <DatePicker value={due} onChange={setDue} label="Pick a specific date" />
-                </View>
-              </Field>
-
-              <Field label="Repeat">
-                <View style={styles.chips}>
-                  {RECURRENCE_OPTIONS.map((r) => (
-                    <Chip
-                      key={r.id}
-                      label={r.label}
-                      icon={r.icon as keyof typeof Ionicons.glyphMap}
-                      selected={recurrence === r.id}
-                      onPress={() => setRecurrence(r.id)}
-                    />
-                  ))}
-                  <Chip
-                    label="Custom days"
-                    icon="calendar-outline"
-                    selected={recurrence === 'custom'}
-                    onPress={() => setRecurrence('custom')}
-                  />
-                </View>
-                {recurrence === 'custom' && (
-                  <View style={[styles.chips, { marginTop: 8 }]}>
-                    {[
-                      { d: 1, label: 'Mon' },
-                      { d: 2, label: 'Tue' },
-                      { d: 3, label: 'Wed' },
-                      { d: 4, label: 'Thu' },
-                      { d: 5, label: 'Fri' },
-                      { d: 6, label: 'Sat' },
-                      { d: 0, label: 'Sun' },
-                    ].map((w) => (
-                      <Chip
-                        key={w.d}
-                        label={w.label}
-                        selected={recurrenceDays.includes(w.d)}
-                        onPress={() =>
-                          setRecurrenceDays((prev) =>
-                            prev.includes(w.d) ? prev.filter((x) => x !== w.d) : [...prev, w.d].sort()
-                          )
-                        }
-                      />
-                    ))}
+                    <Pressable
+                      onPress={() => {
+                        if (category === c.id) setCategory('personal');
+                        removeCustomCat(c.id);
+                      }}
+                      style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                    >
+                      <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                    </Pressable>
                   </View>
-                )}
-              </Field>
+                ))}
+                <Chip label="Add" icon="add-outline" onPress={() => setShowAddCat(true)} />
+              </View>
+            </Field>
 
-              <Field label="Time · optional">
-                <Input
-                  placeholder="e.g. 14:30"
-                  value={dueTime}
-                  onChangeText={setDueTime}
-                  keyboardType="numbers-and-punctuation"
-                />
-              </Field>
+            <Field label="Priority">
+              <View style={styles.chips}>
+                {TASK_PRIORITIES.map((p) => (
+                  <Chip
+                    key={p.id}
+                    label={p.label}
+                    selected={priority === p.id}
+                    tone={theme.colors[p.tone]}
+                    onPress={() => setPriority(p.id)}
+                  />
+                ))}
+              </View>
+            </Field>
 
-              <View style={styles.reminderRow}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodyStrong">Reminder</Text>
-                  <Text variant="caption" color="textMuted">
-                    Nudge me at the time above
-                  </Text>
-                </View>
-                <Switch
-                  value={reminderEnabled}
-                  onValueChange={setReminderEnabled}
-                  trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-                  thumbColor={theme.colors.surface}
+            <Field label="Due">
+              <View style={styles.chips}>
+                {DUE_PRESETS.map((o) => (
+                  <Chip
+                    key={o.label}
+                    label={o.label}
+                    selected={due === o.value}
+                    onPress={() => setDue(o.value)}
+                  />
+                ))}
+              </View>
+              <View style={styles.datePickerWrap}>
+                <DatePicker value={due} onChange={setDue} label="Pick a specific date" />
+              </View>
+            </Field>
+
+            <Field label="Repeat">
+              <View style={styles.chips}>
+                {RECURRENCE_OPTIONS.map((r) => (
+                  <Chip
+                    key={r.id}
+                    label={r.label}
+                    icon={r.icon as keyof typeof Ionicons.glyphMap}
+                    selected={recurrence === r.id}
+                    onPress={() => setRecurrence(r.id)}
+                  />
+                ))}
+                <Chip
+                  label="Custom days"
+                  icon="calendar-outline"
+                  selected={recurrence === 'custom'}
+                  onPress={() => setRecurrence('custom')}
                 />
               </View>
+              {recurrence === 'custom' && (
+                <View style={[styles.chips, { marginTop: 8 }]}>
+                  {[
+                    { d: 1, label: 'Mon' },
+                    { d: 2, label: 'Tue' },
+                    { d: 3, label: 'Wed' },
+                    { d: 4, label: 'Thu' },
+                    { d: 5, label: 'Fri' },
+                    { d: 6, label: 'Sat' },
+                    { d: 0, label: 'Sun' },
+                  ].map((w) => (
+                    <Chip
+                      key={w.d}
+                      label={w.label}
+                      selected={recurrenceDays.includes(w.d)}
+                      onPress={() =>
+                        setRecurrenceDays((prev) =>
+                          prev.includes(w.d)
+                            ? prev.filter((x) => x !== w.d)
+                            : [...prev, w.d].sort(),
+                        )
+                      }
+                    />
+                  ))}
+                </View>
+              )}
+            </Field>
 
-        </View>
-      </ScrollView>
-    </SheetOrModal>
-    <AddCategorySheet
-      visible={showAddCat}
-      onClose={() => setShowAddCat(false)}
-      onAdd={(cat) => {
-        addCustomCat(cat);
-        setCategory(cat.id as TaskCategory);
-      }}
-    />
+            <Field label="Time · optional">
+              <Input
+                placeholder="e.g. 14:30"
+                value={dueTime}
+                onChangeText={setDueTime}
+                keyboardType="numbers-and-punctuation"
+              />
+            </Field>
+
+            <View style={styles.reminderRow}>
+              <View style={{ flex: 1 }}>
+                <Text variant="bodyStrong">Reminder</Text>
+                <Text variant="caption" color="textMuted">
+                  Nudge me at the time above
+                </Text>
+              </View>
+              <Switch
+                value={reminderEnabled}
+                onValueChange={setReminderEnabled}
+                trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
+                thumbColor={theme.colors.surface}
+              />
+            </View>
+          </View>
+        </ScrollView>
+      </SheetOrModal>
+      <AddCategorySheet
+        visible={showAddCat}
+        onClose={() => setShowAddCat(false)}
+        onAdd={(cat) => {
+          addCustomCat(cat);
+          setCategory(cat.id as TaskCategory);
+        }}
+      />
     </>
   );
 }

@@ -40,7 +40,8 @@ export function CycleCard({ onOpen }: { onOpen: () => void }) {
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">Track your cycle</Text>
             <Text variant="caption" color="textMuted">
-              Log your period to see your phase, prepare ahead, and know when to give yourself grace.
+              Log your period to see your phase, prepare ahead, and know when to give yourself
+              grace.
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
@@ -52,7 +53,9 @@ export function CycleCard({ onOpen }: { onOpen: () => void }) {
   const meta = PHASE_BY_ID[status.phase];
   const today = todayISO();
   const fertileNow =
-    !!status.fertileWindow && today >= status.fertileWindow.start && today <= status.fertileWindow.end;
+    !!status.fertileWindow &&
+    today >= status.fertileWindow.start &&
+    today <= status.fertileWindow.end;
   // Prefer "X days late" over any other status when overdue — that's the
   // most important thing to surface, and stops us saying "on your period"
   // when the user hasn't logged the next start.
@@ -69,7 +72,11 @@ export function CycleCard({ onOpen }: { onOpen: () => void }) {
     <Card onPress={onOpen} padding={18}>
       <View style={styles.row}>
         <View style={[styles.icon, { backgroundColor: meta.color + '22' }]}>
-          <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={18} color={meta.color} />
+          <Ionicons
+            name={meta.icon as keyof typeof Ionicons.glyphMap}
+            size={18}
+            color={meta.color}
+          />
         </View>
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
@@ -118,8 +125,22 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, flexWrap: 'wrap' },
   footItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  fertile: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  fertile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
 });

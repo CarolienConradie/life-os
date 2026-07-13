@@ -4,7 +4,8 @@
 const originalWarn = console.warn;
 console.warn = (...args) => {
   const first = typeof args[0] === 'string' ? args[0] : '';
-  if (first.includes('An update to') && first.includes('inside a test was not wrapped in act')) return;
+  if (first.includes('An update to') && first.includes('inside a test was not wrapped in act'))
+    return;
   originalWarn(...args);
 };
 

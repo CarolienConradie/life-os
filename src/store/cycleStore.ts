@@ -109,7 +109,7 @@ export const useCycleStore = create<CycleState>((set, get) => ({
 
   async update(id, patch) {
     const next = get().periods.map((e) =>
-      e.id === id ? { ...e, ...patch, updatedAt: new Date().toISOString() } : e
+      e.id === id ? { ...e, ...patch, updatedAt: new Date().toISOString() } : e,
     );
     set({ periods: next });
     persist(next);
@@ -155,5 +155,7 @@ export const useCycleStore = create<CycleState>((set, get) => ({
 export const selectSortedPeriods = memoSelector(
   (s: CycleState) => s.periods,
   (s: CycleState) =>
-    [...s.periods].sort((a, b) => (a.startDate < b.startDate ? 1 : a.startDate > b.startDate ? -1 : 0))
+    [...s.periods].sort((a, b) =>
+      a.startDate < b.startDate ? 1 : a.startDate > b.startDate ? -1 : 0,
+    ),
 );

@@ -56,7 +56,7 @@ export const authService = {
           habitGoal: 3,
           wellnessPriorities: [],
           onboardingComplete: false,
-        })
+        }),
       );
     }
 
@@ -95,7 +95,7 @@ export const authService = {
           habitGoal: 3,
           wellnessPriorities: [],
           onboardingComplete: false,
-        })
+        }),
       )
       .select('*')
       .single();

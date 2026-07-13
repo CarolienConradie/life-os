@@ -1,12 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  PressableProps,
-  StyleSheet,
-  View,
-  ViewStyle,
-} from 'react-native';
+import { Platform, Pressable, PressableProps, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { useTheme } from '@/hooks/useTheme';
 
@@ -40,12 +33,10 @@ export function Card({
     borderColor: theme.colors.border,
     padding,
     ...(elevated ? (theme.shadow.sm as object) : {}),
-    ...(isWeb ? { transition: 'box-shadow 0.2s ease, transform 0.15s ease' } as any : {}),
+    ...(isWeb ? ({ transition: 'box-shadow 0.2s ease, transform 0.15s ease' } as any) : {}),
   };
 
-  const hoverStyle: ViewStyle | object = isWeb && hovered
-    ? { ...(theme.shadow.md as object) }
-    : {};
+  const hoverStyle: ViewStyle | object = isWeb && hovered ? { ...(theme.shadow.md as object) } : {};
 
   const webHoverProps = isWeb
     ? { onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false) }

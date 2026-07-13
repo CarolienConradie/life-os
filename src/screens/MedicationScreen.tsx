@@ -47,7 +47,7 @@ export function MedicationScreen() {
         const freq = m.frequency ?? (m.asNeeded ? 'asNeeded' : 'daily');
         return freq !== 'asNeeded';
       }),
-    [meds]
+    [meds],
   );
   const asNeeded = useMemo(
     () =>
@@ -55,7 +55,7 @@ export function MedicationScreen() {
         const freq = m.frequency ?? (m.asNeeded ? 'asNeeded' : 'daily');
         return freq === 'asNeeded';
       }),
-    [meds]
+    [meds],
   );
 
   function openAdd() {
@@ -80,14 +80,12 @@ export function MedicationScreen() {
   function promptRefill(med: Medication) {
     const raw =
       Platform.OS === 'web'
-        ?  
-          window.prompt(`How many ${med.name} pills did you pick up?`, '30')
+        ? window.prompt(`How many ${med.name} pills did you pick up?`, '30')
         : null;
     if (raw == null) return;
     const qty = parseInt(raw, 10);
     if (Number.isFinite(qty) && qty > 0) refill(med.id, qty);
   }
-
 
   function confirmRemove(med: Medication) {
     Alert.alert(med.name, 'Archive this medication or delete it permanently?', [
@@ -153,7 +151,10 @@ export function MedicationScreen() {
                       onPress={() => promptRefill(m)}
                       style={[styles.logBtn, { borderColor: theme.colors.warning }]}
                     >
-                      <Text variant="caption" style={{ color: theme.colors.warning, fontWeight: '600' }}>
+                      <Text
+                        variant="caption"
+                        style={{ color: theme.colors.warning, fontWeight: '600' }}
+                      >
                         Refill
                       </Text>
                     </Pressable>
@@ -174,10 +175,7 @@ export function MedicationScreen() {
                     {i > 0 && <Divider />}
                     <View style={styles.doseRow}>
                       <View
-                        style={[
-                          styles.timeChip,
-                          { backgroundColor: theme.colors.accent + '18' },
-                        ]}
+                        style={[styles.timeChip, { backgroundColor: theme.colors.accent + '18' }]}
                       >
                         <Text variant="caption" color="accentDeep">
                           {p.time}
@@ -203,10 +201,7 @@ export function MedicationScreen() {
                       </Pressable>
                       <Pressable
                         onPress={() => markTaken(p.medication.id, p.time)}
-                        style={[
-                          styles.takenBtn,
-                          { backgroundColor: theme.colors.accent },
-                        ]}
+                        style={[styles.takenBtn, { backgroundColor: theme.colors.accent }]}
                         accessibilityLabel={`Mark ${p.medication.name} taken at ${p.time}`}
                       >
                         <Ionicons name="checkmark" size={16} color={theme.colors.onPrimary} />
@@ -330,7 +325,8 @@ function MedicationCard({
 }) {
   const theme = useTheme();
   const showInventory = med.quantityRemaining != null;
-  const low = showInventory && med.refillThreshold != null && med.quantityRemaining! <= med.refillThreshold;
+  const low =
+    showInventory && med.refillThreshold != null && med.quantityRemaining! <= med.refillThreshold;
   const inventoryColor = low ? theme.colors.warning : theme.colors.textMuted;
   return (
     <Card padding={0}>

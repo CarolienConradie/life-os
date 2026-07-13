@@ -20,7 +20,7 @@ state that lives outside the user's own account.
 2. **TanStack Query** — great for server state, would collapse the
    load-and-cache boilerplate. But it doesn't own optimistic UI state
    the way our stores need to (undo, cross-store selectors, offline
-   mutations that survive a cold start), and layering it *on top of*
+   mutations that survive a cold start), and layering it _on top of_
    Zustand for the offline queue would duplicate cache responsibilities.
 3. **Zustand** — hooks-first, no boilerplate, tiny footprint, no
    context provider needed, selectors are plain functions. Works

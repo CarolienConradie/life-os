@@ -8,14 +8,14 @@ appId: com.lifeos.app
     clearState: true
 
 - tapOn:
-    id: "auth-demo-button"
+    id: 'auth-demo-button'
 
-- assertVisible: "How are you.*"
+- assertVisible: 'How are you.*'
 
 # Tap the "Good" face (mood value 4). Faces are 1–5, oldest→newest.
 - tapOn:
-    id: "mood-face-4"
+    id: 'mood-face-4'
 
 # After a mood is logged the row collapses into a chip whose text starts
 # with "Feeling good" (case-insensitive match, `.` for any character).
-- assertVisible: "Feeling.*"
+- assertVisible: 'Feeling.*'

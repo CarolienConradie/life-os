@@ -34,7 +34,7 @@ export const wellnessService = {
           note: input.note ?? null,
           created_at: input.createdAt,
         },
-        { onConflict: 'user_id,date' }
+        { onConflict: 'user_id,date' },
       )
       .select('*')
       .single();

@@ -149,7 +149,9 @@ interface SettingsState extends Settings {
   resetDashboard: () => void;
 }
 
-const DEFAULT_ENABLED_MODULES: AppModule[] = ALL_MODULES.filter((m) => m.defaultOn).map((m) => m.id);
+const DEFAULT_ENABLED_MODULES: AppModule[] = ALL_MODULES.filter((m) => m.defaultOn).map(
+  (m) => m.id,
+);
 
 /** Bumped whenever a NEW module is flipped to defaultOn. Existing users with a
  *  stored version < this get the newly-introduced default-on modules merged
@@ -281,7 +283,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   toggleDashboardSection(id) {
     const next = get().dashboardSections.map((s) =>
-      s.id === id ? { ...s, enabled: !s.enabled } : s
+      s.id === id ? { ...s, enabled: !s.enabled } : s,
     );
     set({ dashboardSections: next });
     persist(get());

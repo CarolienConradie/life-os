@@ -91,7 +91,13 @@ export function GoalsScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 16, gap: 8 },
   titles: { flex: 1 },
-  addBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  addBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   list: { gap: 12 },
   section: { marginTop: 24 },
   sectionLabel: { marginBottom: 10, marginLeft: 4 },

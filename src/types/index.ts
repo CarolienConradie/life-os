@@ -15,24 +15,10 @@ export type ISODateTimeString = string; // e.g. 2026-06-01T08:30:00.000Z
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type FocusArea =
-  | 'health'
-  | 'mind'
-  | 'work'
-  | 'relationships'
-  | 'growth'
-  | 'finances'
-  | 'creativity'
-  | 'home';
+  'health' | 'mind' | 'work' | 'relationships' | 'growth' | 'finances' | 'creativity' | 'home';
 
 export type WellnessPriority =
-  | 'sleep'
-  | 'energy'
-  | 'mood'
-  | 'stress'
-  | 'movement'
-  | 'nutrition'
-  | 'focus'
-  | 'connection';
+  'sleep' | 'energy' | 'mood' | 'stress' | 'movement' | 'nutrition' | 'focus' | 'connection';
 
 export type TimeOfDay = 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
 
@@ -74,9 +60,27 @@ export interface CoreValue {
 
 export type TaskPriority = 'none' | 'low' | 'medium' | 'high';
 
-export type TaskCategory = 'work' | 'health' | 'personal' | 'learning' | 'social' | 'finance' | 'home' | 'errands' | (string & {});
+export type TaskCategory =
+  | 'work'
+  | 'health'
+  | 'personal'
+  | 'learning'
+  | 'social'
+  | 'finance'
+  | 'home'
+  | 'errands'
+  | (string & {});
 
-export type TaskRecurrence = 'none' | 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly' | 'custom';
+export type TaskRecurrence =
+  | 'none'
+  | 'daily'
+  | 'weekdays'
+  | 'weekly'
+  | 'biweekly'
+  | 'monthly'
+  | 'quarterly'
+  | 'yearly'
+  | 'custom';
 
 export interface Task {
   id: ID;
@@ -103,9 +107,18 @@ export interface Task {
 // Habits
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type HabitCadence = 'daily' | 'weekly' | 'specificDays' | 'interval' | 'monthly' | 'nthWeekday';
+export type HabitCadence =
+  'daily' | 'weekly' | 'specificDays' | 'interval' | 'monthly' | 'nthWeekday';
 
-export type HabitCategory = 'health' | 'focus' | 'learning' | 'movement' | 'wellness' | 'creativity' | 'social' | (string & {});
+export type HabitCategory =
+  | 'health'
+  | 'focus'
+  | 'learning'
+  | 'movement'
+  | 'wellness'
+  | 'creativity'
+  | 'social'
+  | (string & {});
 
 export interface HabitSkip {
   date: ISODateString;
@@ -309,13 +322,7 @@ export interface Goal {
 export type FlowIntensity = 'light' | 'medium' | 'heavy';
 export type CyclePhase = 'menstrual' | 'follicular' | 'ovulatory' | 'luteal';
 
-export type PainArea =
-  | 'abdomen'
-  | 'lowerBack'
-  | 'headache'
-  | 'legs'
-  | 'breasts'
-  | 'pelvis';
+export type PainArea = 'abdomen' | 'lowerBack' | 'headache' | 'legs' | 'breasts' | 'pelvis';
 
 export interface PeriodEntry {
   id: ID;
@@ -373,14 +380,7 @@ export interface MoodCheckIn {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type ShoppingCategory =
-  | 'produce'
-  | 'dairy'
-  | 'meat'
-  | 'pantry'
-  | 'frozen'
-  | 'household'
-  | 'personal'
-  | 'other';
+  'produce' | 'dairy' | 'meat' | 'pantry' | 'frozen' | 'household' | 'personal' | 'other';
 
 export interface ShoppingList {
   id: ID;

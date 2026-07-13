@@ -29,57 +29,57 @@ export function WelcomeScreen() {
   return (
     <Screen scroll narrow>
       <View style={[styles.center, isWide && styles.centerDesktop]}>
-      <View style={styles.hero}>
-        <View style={[styles.mark, { borderColor: theme.colors.accent }]}>
-          <View style={[styles.dot, { backgroundColor: theme.colors.accent }]} />
-        </View>
-        <Text variant="display" style={styles.title}>
-          A calmer way{'\n'}to live on purpose.
-        </Text>
-        <Text variant="body" color="textSecondary" style={styles.subtitle}>
-          LifeOS brings your tasks, habits, routines and reflections into one
-          quiet, considered space.
-        </Text>
-      </View>
-
-      <View style={styles.pillars}>
-        {PILLARS.map((p) => (
-          <View key={p.label} style={styles.pillar}>
-            <View style={[styles.pillarIcon, { backgroundColor: theme.colors.accentSoft }]}>
-              <Ionicons
-                name={p.icon as keyof typeof Ionicons.glyphMap}
-                size={20}
-                color={theme.colors.accentDeep}
-              />
-            </View>
-            <View style={styles.pillarText}>
-              <Text variant="bodyStrong">{p.label}</Text>
-              <Text variant="caption" color="textMuted">
-                {p.copy}
-              </Text>
-            </View>
+        <View style={styles.hero}>
+          <View style={[styles.mark, { borderColor: theme.colors.accent }]}>
+            <View style={[styles.dot, { backgroundColor: theme.colors.accent }]} />
           </View>
-        ))}
-      </View>
+          <Text variant="display" style={styles.title}>
+            A calmer way{'\n'}to live on purpose.
+          </Text>
+          <Text variant="body" color="textSecondary" style={styles.subtitle}>
+            LifeOS brings your tasks, habits, routines and reflections into one quiet, considered
+            space.
+          </Text>
+        </View>
 
-      <View style={styles.actions}>
-        <Button
-          label="Get started"
-          onPress={() => navigation.navigate('Auth', { mode: 'signUp' })}
-        />
-        <Button
-          label="I already have an account"
-          variant="ghost"
-          onPress={() => navigation.navigate('Auth', { mode: 'signIn' })}
-        />
-        <Button
-          label="Explore demo"
-          variant="secondary"
-          size="md"
-          icon="eye-outline"
-          onPress={activateDemo}
-        />
-      </View>
+        <View style={styles.pillars}>
+          {PILLARS.map((p) => (
+            <View key={p.label} style={styles.pillar}>
+              <View style={[styles.pillarIcon, { backgroundColor: theme.colors.accentSoft }]}>
+                <Ionicons
+                  name={p.icon as keyof typeof Ionicons.glyphMap}
+                  size={20}
+                  color={theme.colors.accentDeep}
+                />
+              </View>
+              <View style={styles.pillarText}>
+                <Text variant="bodyStrong">{p.label}</Text>
+                <Text variant="caption" color="textMuted">
+                  {p.copy}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        <View style={styles.actions}>
+          <Button
+            label="Get started"
+            onPress={() => navigation.navigate('Auth', { mode: 'signUp' })}
+          />
+          <Button
+            label="I already have an account"
+            variant="ghost"
+            onPress={() => navigation.navigate('Auth', { mode: 'signIn' })}
+          />
+          <Button
+            label="Explore demo"
+            variant="secondary"
+            size="md"
+            icon="eye-outline"
+            onPress={activateDemo}
+          />
+        </View>
       </View>
     </Screen>
   );

@@ -9,7 +9,7 @@ import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
 import type { Habit } from '@/types';
-import { isPeriodComplete,skipOn } from '@/utils';
+import { isPeriodComplete, skipOn } from '@/utils';
 
 interface HabitSkipSheetProps {
   habit: Habit | null;

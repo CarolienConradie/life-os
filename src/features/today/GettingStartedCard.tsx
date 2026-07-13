@@ -16,7 +16,8 @@ import { useTasksStore } from '@/store/tasksStore';
 import { useValuesStore } from '@/store/valuesStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 
-export type SetupTarget = 'values' | 'habits' | 'tasks' | 'routines' | 'morning' | 'wellness' | 'goals';
+export type SetupTarget =
+  'values' | 'habits' | 'tasks' | 'routines' | 'morning' | 'wellness' | 'goals';
 
 interface Step {
   target: SetupTarget;
@@ -52,13 +53,55 @@ export function GettingStartedCard({ onNavigate }: { onNavigate: (t: SetupTarget
   const hasGoals = useGoalsStore((s) => s.goals.length > 0);
 
   const steps: Step[] = [
-    { target: 'values', icon: 'compass-outline', label: 'Define your values', desc: 'The foundation everything ladders up to', done: hasValues },
-    { target: 'habits', icon: 'repeat-outline', label: 'Create your first habit', desc: 'One small thing, done consistently', done: hasHabits },
-    { target: 'tasks', icon: 'checkmark-circle-outline', label: 'Capture a task', desc: 'Get it out of your head', done: hasTasks },
-    { target: 'morning', icon: 'partly-sunny-outline', label: 'Try the morning mindset', desc: 'Gratitude, an affirmation, an intention', done: hasMorning },
-    { target: 'wellness', icon: 'pulse-outline', label: 'Log how you feel', desc: 'A quick wellness check-in', done: hasCheckin },
-    { target: 'routines', icon: 'time-outline', label: 'Build a routine', desc: 'Anchor your morning or evening', done: hasRoutines },
-    { target: 'goals', icon: 'flag-outline', label: 'Set a goal', desc: 'Something you’re working toward', done: hasGoals },
+    {
+      target: 'values',
+      icon: 'compass-outline',
+      label: 'Define your values',
+      desc: 'The foundation everything ladders up to',
+      done: hasValues,
+    },
+    {
+      target: 'habits',
+      icon: 'repeat-outline',
+      label: 'Create your first habit',
+      desc: 'One small thing, done consistently',
+      done: hasHabits,
+    },
+    {
+      target: 'tasks',
+      icon: 'checkmark-circle-outline',
+      label: 'Capture a task',
+      desc: 'Get it out of your head',
+      done: hasTasks,
+    },
+    {
+      target: 'morning',
+      icon: 'partly-sunny-outline',
+      label: 'Try the morning mindset',
+      desc: 'Gratitude, an affirmation, an intention',
+      done: hasMorning,
+    },
+    {
+      target: 'wellness',
+      icon: 'pulse-outline',
+      label: 'Log how you feel',
+      desc: 'A quick wellness check-in',
+      done: hasCheckin,
+    },
+    {
+      target: 'routines',
+      icon: 'time-outline',
+      label: 'Build a routine',
+      desc: 'Anchor your morning or evening',
+      done: hasRoutines,
+    },
+    {
+      target: 'goals',
+      icon: 'flag-outline',
+      label: 'Set a goal',
+      desc: 'Something you’re working toward',
+      done: hasGoals,
+    },
   ];
 
   const doneCount = steps.filter((s) => s.done).length;
@@ -124,6 +167,12 @@ const styles = StyleSheet.create({
   count: { width: 30, textAlign: 'right' },
   steps: { gap: 4 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  stepIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  stepIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   stepText: { flex: 1, gap: 2 },
 });

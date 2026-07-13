@@ -126,7 +126,7 @@ export function skipOn(habit: Habit, date: ISODateString): 'excused' | 'miss' | 
 
 export function currentStreak(
   habit: Habit,
-  opts?: { isGraceDay?: (date: ISODateString) => boolean }
+  opts?: { isGraceDay?: (date: ISODateString) => boolean },
 ): number {
   if (habit.completedDates.length === 0) return 0;
 
@@ -219,7 +219,7 @@ export function longestStreak(habit: Habit): number {
 /** Days completed in the current Mon–Sun week so far (0–7) — the honest, soft metric. */
 export function completeDaysInWeek(
   habit: Habit,
-  weekStart: ISODateString = weekStartISO(todayISO())
+  weekStart: ISODateString = weekStartISO(todayISO()),
 ): number {
   const today = todayISO();
   let n = 0;
@@ -253,12 +253,18 @@ export function totalCompletions(habit: Habit): number {
 
 // ── Mutation helpers (pure) ──────────────────────────────────────────────────
 /** Append one completion for today. */
-export function addCompletion(dates: ISODateString[], date: ISODateString = todayISO()): ISODateString[] {
+export function addCompletion(
+  dates: ISODateString[],
+  date: ISODateString = todayISO(),
+): ISODateString[] {
   return [...dates, date];
 }
 
 /** Remove a single completion for `date` (the most recent matching entry). */
-export function removeCompletion(dates: ISODateString[], date: ISODateString = todayISO()): ISODateString[] {
+export function removeCompletion(
+  dates: ISODateString[],
+  date: ISODateString = todayISO(),
+): ISODateString[] {
   const idx = dates.lastIndexOf(date);
   if (idx === -1) return dates;
   return [...dates.slice(0, idx), ...dates.slice(idx + 1)];

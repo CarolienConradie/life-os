@@ -77,7 +77,7 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
 
   function toggleWeekday(day: number) {
     setWeekdays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort(),
     );
   }
 
@@ -106,9 +106,7 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
       weekdays: frequency === 'weekdays' ? weekdays : undefined,
       intervalDays: frequency === 'interval' ? intervalDays : undefined,
       intervalStartDate:
-        frequency === 'interval'
-          ? medication?.intervalStartDate ?? todayISO()
-          : undefined,
+        frequency === 'interval' ? (medication?.intervalStartDate ?? todayISO()) : undefined,
       quantityRemaining: trackInventory && quantity ? parseInt(quantity, 10) : undefined,
       refillThreshold: trackInventory && threshold ? parseInt(threshold, 10) : undefined,
     };
@@ -126,11 +124,7 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
       onClose={onClose}
       title={editing ? 'Edit medication' : 'Add medication'}
       footer={
-        <Button
-          label={editing ? 'Save' : 'Add medication'}
-          onPress={save}
-          disabled={!canSave}
-        />
+        <Button label={editing ? 'Save' : 'Add medication'} onPress={save} disabled={!canSave} />
       }
     >
       <ScrollView
@@ -169,7 +163,8 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
         <Text variant="caption" color="textFaint" style={styles.hint}>
           {frequency === 'daily' && 'Take every day at the times below.'}
           {frequency === 'weekdays' && 'Take on the selected days of the week.'}
-          {frequency === 'interval' && `Take every ${intervalDays} day${intervalDays === 1 ? '' : 's'}, starting today.`}
+          {frequency === 'interval' &&
+            `Take every ${intervalDays} day${intervalDays === 1 ? '' : 's'}, starting today.`}
           {frequency === 'asNeeded' && 'No fixed schedule — log doses when you take them.'}
         </Text>
 

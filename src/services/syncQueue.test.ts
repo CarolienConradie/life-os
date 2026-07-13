@@ -114,7 +114,7 @@ describe('syncQueue.ack / fail', () => {
 });
 
 describe('syncQueue.clearForUser', () => {
-  it('removes only the target user\'s ops', () => {
+  it("removes only the target user's ops", () => {
     useSyncQueue.getState().enqueue({ ...base(), userId: 'u1', kind: 'create', recordId: 't1' });
     useSyncQueue.getState().enqueue({ ...base(), userId: 'u2', kind: 'create', recordId: 't2' });
     useSyncQueue.getState().clearForUser('u1');

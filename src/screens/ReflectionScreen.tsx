@@ -17,10 +17,10 @@ import { MorningReviewCard } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { selectTodayReflection,useReflectionStore } from '@/store/reflectionStore';
-import { selectDueOrOverdue,useTasksStore } from '@/store/tasksStore';
+import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
+import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import type { IntentionLived } from '@/types';
-import { formatLongDate, greeting,haptic } from '@/utils';
+import { formatLongDate, greeting, haptic } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -29,7 +29,11 @@ type StepId = 'checkin' | 'review' | 'gratitude' | 'tomorrow';
 const STEPS: { id: StepId; title: string; subtitle: string }[] = [
   { id: 'checkin', title: 'How are you now?', subtitle: 'Check in with yourself after today.' },
   { id: 'review', title: "Today's review", subtitle: 'Look back on how the day unfolded.' },
-  { id: 'gratitude', title: 'Gratitude & growth', subtitle: 'What are you grateful for? What did you learn?' },
+  {
+    id: 'gratitude',
+    title: 'Gratitude & growth',
+    subtitle: 'What are you grateful for? What did you learn?',
+  },
   { id: 'tomorrow', title: 'Tomorrow', subtitle: 'Set yourself up for a good day ahead.' },
 ];
 
@@ -45,12 +49,12 @@ export function ReflectionScreen() {
   const [mood, setMood] = useState<number | null>(existing?.mood ?? null);
   const [energy, setEnergy] = useState(existing?.energy ?? 5);
   const [intentionLived, setIntentionLived] = useState<IntentionLived | null>(
-    existing?.intentionLived ?? null
+    existing?.intentionLived ?? null,
   );
   const [wentWell, setWentWell] = useState(existing?.wentWell ?? '');
   const [challenged, setChallenged] = useState(existing?.challenged ?? '');
   const [gratitude, setGratitude] = useState<string[]>(
-    existing?.gratitude?.length ? existing.gratitude : ['', '', '']
+    existing?.gratitude?.length ? existing.gratitude : ['', '', ''],
   );
   const [learned, setLearned] = useState(existing?.learned ?? '');
   const [tomorrowNotes, setTomorrowNotes] = useState(existing?.tomorrowNotes ?? '');
@@ -91,7 +95,10 @@ export function ReflectionScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]} edges={['top']}>
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: theme.colors.background }]}
+      edges={['top']}
+    >
       <View style={styles.topBar}>
         <IconButton icon="close" onPress={() => navigation.goBack()} />
         <View style={styles.dots}>
@@ -115,7 +122,11 @@ export function ReflectionScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text variant="caption" color="accentDeep" style={styles.kicker}>
           {formatLongDate()} · Evening reflection
         </Text>
@@ -177,7 +188,11 @@ export function ReflectionScreen() {
                         size={20}
                         color={active ? theme.colors.accentDeep : theme.colors.textMuted}
                       />
-                      <Text variant="caption" color={active ? 'accentDeep' : 'textMuted'} style={{ fontWeight: '600' }}>
+                      <Text
+                        variant="caption"
+                        color={active ? 'accentDeep' : 'textMuted'}
+                        style={{ fontWeight: '600' }}
+                      >
                         {opt.label}
                       </Text>
                     </Pressable>
@@ -214,7 +229,10 @@ export function ReflectionScreen() {
               <Input
                 key={i}
                 icon="heart-outline"
-                placeholder={['Something that made you smile', 'Someone you appreciate', 'A small win'][i] ?? 'Something good'}
+                placeholder={
+                  ['Something that made you smile', 'Someone you appreciate', 'A small win'][i] ??
+                  'Something good'
+                }
                 value={value}
                 onChangeText={(t) => setGratitudeAt(i, t)}
               />
@@ -316,7 +334,13 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  weeklyLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8 },
+  weeklyLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+  },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',

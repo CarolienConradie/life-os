@@ -37,11 +37,11 @@ the directory and runs every `.yaml` in it.
 
 ## Flows
 
-| File                                | What it covers                                    |
-|-------------------------------------|---------------------------------------------------|
-| `flows/01-demo-mode.yaml`           | Auth → demo → Dashboard renders                   |
-| `flows/02-add-task-and-complete.yaml` | Composer → Up Next → complete → row disappears  |
-| `flows/03-inline-mood-log.yaml`     | Inline mood face → row collapses to chip          |
+| File                                  | What it covers                                 |
+| ------------------------------------- | ---------------------------------------------- |
+| `flows/01-demo-mode.yaml`             | Auth → demo → Dashboard renders                |
+| `flows/02-add-task-and-complete.yaml` | Composer → Up Next → complete → row disappears |
+| `flows/03-inline-mood-log.yaml`       | Inline mood face → row collapses to chip       |
 
 ## Selectors
 
@@ -70,7 +70,7 @@ they require an API key + billing. When ready, add:
 - uses: mobile-dev-inc/action-maestro-cloud@v1
   with:
     api-key: ${{ secrets.MAESTRO_CLOUD_API_KEY }}
-    app-file: build/lifeos.app   # or .apk
+    app-file: build/lifeos.app # or .apk
 ```
 
 Local runs work today; cloud is opt-in.

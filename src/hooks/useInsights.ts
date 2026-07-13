@@ -6,7 +6,7 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useTasksStore } from '@/store/tasksStore';
-import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
+import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 import {
   affirmationAnalytics,
@@ -34,9 +34,7 @@ export function useInsights() {
   const reflections = useReflectionStore((s) => s.reflections);
   const goals = useGoalsStore((s) => s.goals);
   const values = useValuesStore(selectOrderedValues);
-  const customAffirmationCount = useAuthStore(
-    (s) => s.profile?.customAffirmations.length ?? 0
-  );
+  const customAffirmationCount = useAuthStore((s) => s.profile?.customAffirmations.length ?? 0);
 
   return useMemo(() => {
     const input: AnalyticsInput = { morning, checkIns, tasks, habits, reflections, goals, values };

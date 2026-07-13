@@ -10,7 +10,7 @@ import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { type DashboardSectionId,useSettingsStore } from '@/store/settingsStore';
+import { type DashboardSectionId, useSettingsStore } from '@/store/settingsStore';
 
 interface SectionMeta {
   id: DashboardSectionId;
@@ -21,15 +21,56 @@ interface SectionMeta {
 }
 
 const SECTION_META: SectionMeta[] = [
-  { id: 'suggestions', label: 'Suggestions', description: 'Review nudges and setup prompts', icon: 'notifications-outline' },
-  { id: 'hero', label: 'Today at a glance', description: 'Progress ring & quick stats', icon: 'speedometer-outline', locked: true },
-  { id: 'morning', label: 'Morning ritual', description: 'Gratitude, affirmation, intention', icon: 'partly-sunny-outline' },
-  { id: 'checkin', label: 'Wellness check-in', description: 'Mood and energy quick log', icon: 'heart-circle-outline' },
-  { id: 'evening', label: 'Evening reflection', description: 'Close your day mindfully', icon: 'moon-outline' },
-  { id: 'routine', label: 'Right now (routine)', description: 'Active routine for this time of day', icon: 'time-outline' },
-  { id: 'tasks', label: 'Due today', description: "Today's tasks", icon: 'checkmark-circle-outline' },
+  {
+    id: 'suggestions',
+    label: 'Suggestions',
+    description: 'Review nudges and setup prompts',
+    icon: 'notifications-outline',
+  },
+  {
+    id: 'hero',
+    label: 'Today at a glance',
+    description: 'Progress ring & quick stats',
+    icon: 'speedometer-outline',
+    locked: true,
+  },
+  {
+    id: 'morning',
+    label: 'Morning ritual',
+    description: 'Gratitude, affirmation, intention',
+    icon: 'partly-sunny-outline',
+  },
+  {
+    id: 'checkin',
+    label: 'Wellness check-in',
+    description: 'Mood and energy quick log',
+    icon: 'heart-circle-outline',
+  },
+  {
+    id: 'evening',
+    label: 'Evening reflection',
+    description: 'Close your day mindfully',
+    icon: 'moon-outline',
+  },
+  {
+    id: 'routine',
+    label: 'Right now (routine)',
+    description: 'Active routine for this time of day',
+    icon: 'time-outline',
+  },
+  {
+    id: 'tasks',
+    label: 'Due today',
+    description: "Today's tasks",
+    icon: 'checkmark-circle-outline',
+  },
   { id: 'cycle', label: 'Cycle', description: 'Phase, day, next period', icon: 'leaf-outline' },
-  { id: 'habits', label: 'Habit rhythm', description: 'Daily habit progress', icon: 'repeat-outline' },
+  {
+    id: 'habits',
+    label: 'Habit rhythm',
+    description: 'Daily habit progress',
+    icon: 'repeat-outline',
+  },
   { id: 'goals', label: 'Goals', description: 'The bigger picture', icon: 'flag-outline' },
 ];
 
@@ -189,7 +230,7 @@ export function CustomizeDashboardScreen() {
                   borderRadius: 8,
                 },
               },
-              rowInner
+              rowInner,
             )
           ) : (
             <View style={rowStyle}>{rowInner}</View>
@@ -205,18 +246,14 @@ export function CustomizeDashboardScreen() {
       </Card>
 
       <View style={styles.footer}>
-        <Button
-          label="Reset to default"
-          variant="ghost"
-          icon="refresh-outline"
-          onPress={reset}
-        />
+        <Button label="Reset to default" variant="ghost" icon="refresh-outline" onPress={reset} />
       </View>
 
       <View style={styles.hint}>
         <Ionicons name="information-circle-outline" size={14} color={theme.colors.textFaint} />
         <Text variant="caption" color="textFaint" style={{ flex: 1 }}>
-          {isWeb ? 'Drag rows to reorder, or use the arrows. ' : ''}Hidden sections stay available — turn them back on any time. "Today at a glance" stays visible to keep your bearings.
+          {isWeb ? 'Drag rows to reorder, or use the arrows. ' : ''}Hidden sections stay available —
+          turn them back on any time. "Today at a glance" stays visible to keep your bearings.
         </Text>
       </View>
     </Screen>
@@ -240,7 +277,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconBox: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  iconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rowBody: { flex: 1, gap: 2 },
   reorder: { gap: 2 },
   toggle: {

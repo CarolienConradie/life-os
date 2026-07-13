@@ -1,10 +1,7 @@
 import { LayoutAnimation, Platform, UIManager } from 'react-native';
 
 // Enable LayoutAnimation on old-architecture Android (no-op elsewhere).
-if (
-  Platform.OS === 'android' &&
-  UIManager.setLayoutAnimationEnabledExperimental
-) {
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
@@ -18,7 +15,7 @@ export function animateLayout() {
     LayoutAnimation.create(
       220,
       LayoutAnimation.Types.easeInEaseOut,
-      LayoutAnimation.Properties.opacity
-    )
+      LayoutAnimation.Properties.opacity,
+    ),
   );
 }

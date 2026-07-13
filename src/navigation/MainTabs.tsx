@@ -14,7 +14,7 @@ import { HabitsScreen } from '@/screens/HabitsScreen';
 import { RoutinesScreen } from '@/screens/RoutinesScreen';
 import { TasksScreen } from '@/screens/TasksScreen';
 
-import type { AppStackParamList,MainTabParamList } from './types';
+import type { AppStackParamList, MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -78,11 +78,7 @@ export function MainTabs() {
       <Tab.Screen name="Tasks" component={TasksScreen} />
       <Tab.Screen name="Habits" component={HabitsScreen} />
       <Tab.Screen name="Routines" component={RoutinesScreen} />
-      <Tab.Screen
-        name="Analytics"
-        component={AnalyticsScreen}
-        options={{ title: 'Insights' }}
-      />
+      <Tab.Screen name="Analytics" component={AnalyticsScreen} options={{ title: 'Insights' }} />
       <Tab.Screen
         name="MoreTab"
         component={MoreTabPlaceholder}
@@ -107,4 +103,3 @@ export function MainTabs() {
 function MoreTabPlaceholder() {
   return <View />;
 }
-

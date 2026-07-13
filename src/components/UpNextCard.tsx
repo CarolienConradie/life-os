@@ -63,7 +63,11 @@ export function UpNextCard({ items }: UpNextCardProps) {
                 <Ionicons name={item.icon} size={20} color={item.color} />
               </View>
               <View style={styles.textCol}>
-                <Text variant="caption" color="textMuted" style={{ textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 10 }}>
+                <Text
+                  variant="caption"
+                  color="textMuted"
+                  style={{ textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 10 }}
+                >
                   {TYPE_LABELS[item.type]}
                 </Text>
                 <Text variant="bodyStrong" numberOfLines={1}>

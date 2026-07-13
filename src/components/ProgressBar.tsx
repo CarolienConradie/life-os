@@ -18,7 +18,11 @@ export function ProgressBar({ progress, color, trackColor, height = 8 }: Progres
     <View
       style={[
         styles.track,
-        { height, borderRadius: height / 2, backgroundColor: trackColor ?? theme.colors.backgroundDim },
+        {
+          height,
+          borderRadius: height / 2,
+          backgroundColor: trackColor ?? theme.colors.backgroundDim,
+        },
       ]}
     >
       <View

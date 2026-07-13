@@ -24,14 +24,24 @@ const QUICK_OPTIONS = (): { label: string; value: string | undefined }[] => {
   return [
     { label: 'Today', value: today },
     { label: 'Tomorrow', value: addDays(today, 1) },
-    { label: 'This weekend', value: addDays(today, ((6 - new Date().getDay() + 7) % 7) || 7) },
+    { label: 'This weekend', value: addDays(today, (6 - new Date().getDay() + 7) % 7 || 7) },
     { label: 'Next week', value: addDays(today, 7) },
   ];
 };
 
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 const WEEKDAY_ROW = (weekStart: number): string[] => {
@@ -39,7 +49,12 @@ const WEEKDAY_ROW = (weekStart: number): string[] => {
   return [...days.slice(weekStart), ...days.slice(0, weekStart)];
 };
 
-export function DatePicker({ value, onChange, label = 'Pick a date', allowClear = true }: DatePickerProps) {
+export function DatePicker({
+  value,
+  onChange,
+  label = 'Pick a date',
+  allowClear = true,
+}: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const theme = useTheme();
   const weekStart = useSettingsStore((s) => s.dateTimePrefs.weekStartDay);
@@ -175,12 +190,7 @@ function DatePickerModal({
 
           <View style={styles.weekdayRow}>
             {WEEKDAY_ROW(weekStart).map((w, i) => (
-              <Text
-                key={i}
-                variant="caption"
-                color="textFaint"
-                style={styles.weekdayCell}
-              >
+              <Text key={i} variant="caption" color="textFaint" style={styles.weekdayCell}>
                 {w}
               </Text>
             ))}
@@ -200,7 +210,8 @@ function DatePickerModal({
                     style={[
                       styles.cell,
                       isSelected && { backgroundColor: theme.colors.accent },
-                      !isSelected && isToday && { borderColor: theme.colors.accent, borderWidth: 1 },
+                      !isSelected &&
+                        isToday && { borderColor: theme.colors.accent, borderWidth: 1 },
                     ]}
                     accessibilityLabel={d.toDateString()}
                   >

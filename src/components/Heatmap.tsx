@@ -47,7 +47,11 @@ export function Heatmap({ getIntensity, weeks = 12, color, legend = true }: Heat
                   style={[
                     styles.cell,
                     {
-                      backgroundColor: filled ? color : future ? 'transparent' : theme.colors.backgroundDim,
+                      backgroundColor: filled
+                        ? color
+                        : future
+                          ? 'transparent'
+                          : theme.colors.backgroundDim,
                       opacity: filled ? 0.35 + 0.65 * intensity : future ? 0 : 1,
                       borderColor: date === today ? color : 'transparent',
                       borderWidth: date === today ? 1 : 0,

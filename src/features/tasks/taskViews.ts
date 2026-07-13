@@ -59,7 +59,7 @@ export function buildSections(
   tasks: Task[],
   view: TaskView,
   filter: CategoryFilter,
-  sort: TaskSortKey
+  sort: TaskSortKey,
 ): TaskSection[] {
   const today = todayISO();
   const cmp = makeComparator(sort);
@@ -77,14 +77,32 @@ export function buildSections(
 
     const sections: TaskSection[] = [];
     if (overdue.length) {
-      sections.push({ key: 'overdue', title: 'Overdue', subtitle: `${overdue.length}`, accent: 'danger', data: overdue });
+      sections.push({
+        key: 'overdue',
+        title: 'Overdue',
+        subtitle: `${overdue.length}`,
+        accent: 'danger',
+        data: overdue,
+      });
     }
     sections.push({ key: 'today', title: 'Today', subtitle: `${dueToday.length}`, data: dueToday });
     if (anytime.length) {
-      sections.push({ key: 'anytime', title: 'Anytime', subtitle: `${anytime.length}`, accent: 'muted', data: anytime });
+      sections.push({
+        key: 'anytime',
+        title: 'Anytime',
+        subtitle: `${anytime.length}`,
+        accent: 'muted',
+        data: anytime,
+      });
     }
     if (done.length) {
-      sections.push({ key: 'done', title: 'Completed', subtitle: `${done.length}`, accent: 'muted', data: done });
+      sections.push({
+        key: 'done',
+        title: 'Completed',
+        subtitle: `${done.length}`,
+        accent: 'muted',
+        data: done,
+      });
     }
     return sections;
   }
@@ -100,7 +118,13 @@ export function buildSections(
 
     const sections: TaskSection[] = [];
     if (overdue.length) {
-      sections.push({ key: 'overdue', title: 'Overdue', subtitle: `${overdue.length}`, accent: 'danger', data: overdue });
+      sections.push({
+        key: 'overdue',
+        title: 'Overdue',
+        subtitle: `${overdue.length}`,
+        accent: 'danger',
+        data: overdue,
+      });
     }
     for (const [date, list] of byDay) {
       sections.push({ key: date, title: dayHeading(date), data: [...list].sort(cmp) });
@@ -111,7 +135,13 @@ export function buildSections(
   // All — everything in one list, grouped by status
   const sections: TaskSection[] = [];
   if (overdue.length) {
-    sections.push({ key: 'overdue', title: 'Overdue', subtitle: `${overdue.length}`, accent: 'danger', data: overdue });
+    sections.push({
+      key: 'overdue',
+      title: 'Overdue',
+      subtitle: `${overdue.length}`,
+      accent: 'danger',
+      data: overdue,
+    });
   }
   const dueToday = open.filter((t) => t.dueDate === today).sort(cmp);
   if (dueToday.length) {
@@ -119,17 +149,37 @@ export function buildSections(
   }
   const upcoming = open.filter((t) => t.dueDate && t.dueDate > today).sort(dueAsc);
   if (upcoming.length) {
-    sections.push({ key: 'upcoming', title: 'Upcoming', subtitle: `${upcoming.length}`, accent: 'muted', data: upcoming });
+    sections.push({
+      key: 'upcoming',
+      title: 'Upcoming',
+      subtitle: `${upcoming.length}`,
+      accent: 'muted',
+      data: upcoming,
+    });
   }
   const anytime = open.filter((t) => !t.dueDate).sort(cmp);
   if (anytime.length) {
-    sections.push({ key: 'anytime', title: 'Anytime', subtitle: `${anytime.length}`, accent: 'muted', data: anytime });
+    sections.push({
+      key: 'anytime',
+      title: 'Anytime',
+      subtitle: `${anytime.length}`,
+      accent: 'muted',
+      data: anytime,
+    });
   }
   const done = scoped
     .filter((t) => t.completed)
-    .sort((a, b) => (a.completedAt && b.completedAt ? (a.completedAt < b.completedAt ? 1 : -1) : 0));
+    .sort((a, b) =>
+      a.completedAt && b.completedAt ? (a.completedAt < b.completedAt ? 1 : -1) : 0,
+    );
   if (done.length) {
-    sections.push({ key: 'done', title: 'Completed', subtitle: `${done.length}`, accent: 'muted', data: done.slice(0, 50) });
+    sections.push({
+      key: 'done',
+      title: 'Completed',
+      subtitle: `${done.length}`,
+      accent: 'muted',
+      data: done.slice(0, 50),
+    });
   }
   return sections;
 }

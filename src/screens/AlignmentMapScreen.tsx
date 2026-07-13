@@ -9,13 +9,13 @@ import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { GOAL_HORIZON_LABEL,GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { GOAL_HORIZON_LABEL, GOAL_TYPE_BY_ID } from '@/constants/goals';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useTasksStore } from '@/store/tasksStore';
-import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
+import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
 import { buildAlignmentMap, flattenNodes, type MapGoalNode } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -38,7 +38,7 @@ export function AlignmentMapScreen() {
 
   const map = useMemo(
     () => buildAlignmentMap({ values, goals, habits, tasks }),
-    [values, goals, habits, tasks]
+    [values, goals, habits, tasks],
   );
   const { coherence: c } = map;
 
@@ -62,17 +62,27 @@ export function AlignmentMapScreen() {
       {isEmpty ? (
         <Card tone="muted" padding={20} style={styles.block}>
           <Text variant="body" color="textMuted" style={{ marginBottom: 14 }}>
-            Your map is empty. Name a value or set a goal, then link the habits and tasks that bring it
-            to life — the connections will appear here.
+            Your map is empty. Name a value or set a goal, then link the habits and tasks that bring
+            it to life — the connections will appear here.
           </Text>
           <View style={styles.emptyActions}>
-            <Pressable style={[styles.emptyBtn, { backgroundColor: theme.colors.accentSoft }]} onPress={() => navigation.navigate('Values')}>
+            <Pressable
+              style={[styles.emptyBtn, { backgroundColor: theme.colors.accentSoft }]}
+              onPress={() => navigation.navigate('Values')}
+            >
               <Ionicons name="compass-outline" size={15} color={theme.colors.accentDeep} />
-              <Text variant="bodyStrong" color="accentDeep">Values</Text>
+              <Text variant="bodyStrong" color="accentDeep">
+                Values
+              </Text>
             </Pressable>
-            <Pressable style={[styles.emptyBtn, { backgroundColor: theme.colors.accentSoft }]} onPress={() => navigation.navigate('Goals')}>
+            <Pressable
+              style={[styles.emptyBtn, { backgroundColor: theme.colors.accentSoft }]}
+              onPress={() => navigation.navigate('Goals')}
+            >
               <Ionicons name="flag-outline" size={15} color={theme.colors.accentDeep} />
-              <Text variant="bodyStrong" color="accentDeep">Goals</Text>
+              <Text variant="bodyStrong" color="accentDeep">
+                Goals
+              </Text>
             </Pressable>
           </View>
         </Card>
@@ -90,7 +100,9 @@ export function AlignmentMapScreen() {
                 caption="/ 100"
               />
               <View style={styles.coherenceText}>
-                <Text variant="label" color="textMuted">Life coherence</Text>
+                <Text variant="label" color="textMuted">
+                  Life coherence
+                </Text>
                 <Text variant="heading">{coherenceLabel(c.score)}</Text>
                 <Text variant="caption" color="textMuted">
                   How much of each layer connects to the next
@@ -100,7 +112,11 @@ export function AlignmentMapScreen() {
             <View style={styles.stats}>
               <StatRow label="Values with goals" have={c.valuesWithGoals} total={c.totalValues} />
               <StatRow label="Goals tied to a value" have={c.goalsWithValue} total={c.totalGoals} />
-              <StatRow label="Habits linked to a goal" have={c.habitsLinked} total={c.totalHabits} />
+              <StatRow
+                label="Habits linked to a goal"
+                have={c.habitsLinked}
+                total={c.totalHabits}
+              />
               <StatRow label="Open tasks linked" have={c.tasksLinked} total={c.totalTasks} />
             </View>
           </Card>
@@ -126,7 +142,12 @@ export function AlignmentMapScreen() {
                   </Text>
                 ) : (
                   flattenNodes(group.goals).map((node) => (
-                    <GoalRow key={node.goal.id} node={node} onOpen={() => navigation.push('GoalDetail', { goalId: node.goal.id })} onOpenHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })} />
+                    <GoalRow
+                      key={node.goal.id}
+                      node={node}
+                      onOpen={() => navigation.push('GoalDetail', { goalId: node.goal.id })}
+                      onOpenHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })}
+                    />
                   ))
                 )}
               </Card>
@@ -146,7 +167,12 @@ export function AlignmentMapScreen() {
               </View>
               <Card padding={6}>
                 {flattenNodes(map.unaligned).map((node) => (
-                  <GoalRow key={node.goal.id} node={node} onOpen={() => navigation.push('GoalDetail', { goalId: node.goal.id })} onOpenHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })} />
+                  <GoalRow
+                    key={node.goal.id}
+                    node={node}
+                    onOpen={() => navigation.push('GoalDetail', { goalId: node.goal.id })}
+                    onOpenHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })}
+                  />
                 ))}
               </Card>
             </View>
@@ -165,7 +191,8 @@ export function AlignmentMapScreen() {
               </View>
               <Card padding={16}>
                 <Text variant="caption" color="textMuted" style={styles.looseCopy}>
-                  These aren’t linked to any goal. Connect them from a goal to fold them into the picture.
+                  These aren’t linked to any goal. Connect them from a goal to fold them into the
+                  picture.
                 </Text>
                 <View style={styles.pills}>
                   {map.looseHabits.map((h) => (
@@ -174,12 +201,19 @@ export function AlignmentMapScreen() {
                       style={[styles.pill, { backgroundColor: theme.colors.backgroundDim }]}
                       onPress={() => navigation.navigate('HabitDetail', { habitId: h.id })}
                     >
-                      <Ionicons name={(h.icon as keyof typeof Ionicons.glyphMap) ?? 'repeat-outline'} size={13} color={h.color} />
+                      <Ionicons
+                        name={(h.icon as keyof typeof Ionicons.glyphMap) ?? 'repeat-outline'}
+                        size={13}
+                        color={h.color}
+                      />
                       <Text variant="caption">{h.name}</Text>
                     </Pressable>
                   ))}
                   {map.looseTasks.map((t) => (
-                    <View key={t.id} style={[styles.pill, { backgroundColor: theme.colors.backgroundDim }]}>
+                    <View
+                      key={t.id}
+                      style={[styles.pill, { backgroundColor: theme.colors.backgroundDim }]}
+                    >
                       <Ionicons name="ellipse-outline" size={13} color={theme.colors.textMuted} />
                       <Text variant="caption" numberOfLines={1}>
                         {t.title}
@@ -253,7 +287,11 @@ function GoalRow({
                   style={[styles.conn, { backgroundColor: theme.colors.backgroundDim }]}
                   onPress={() => onOpenHabit(h.id)}
                 >
-                  <Ionicons name={(h.icon as keyof typeof Ionicons.glyphMap) ?? 'repeat-outline'} size={11} color={h.color} />
+                  <Ionicons
+                    name={(h.icon as keyof typeof Ionicons.glyphMap) ?? 'repeat-outline'}
+                    size={11}
+                    color={h.color}
+                  />
                   <Text variant="caption" color="textMuted">
                     {h.name}
                   </Text>
@@ -261,7 +299,11 @@ function GoalRow({
               ))}
               {openTasks > 0 && (
                 <View style={[styles.conn, { backgroundColor: theme.colors.backgroundDim }]}>
-                  <Ionicons name="checkmark-circle-outline" size={11} color={theme.colors.textMuted} />
+                  <Ionicons
+                    name="checkmark-circle-outline"
+                    size={11}
+                    color={theme.colors.textMuted}
+                  />
                   <Text variant="caption" color="textMuted">
                     {openTasks} {openTasks === 1 ? 'task' : 'tasks'}
                   </Text>
@@ -285,9 +327,21 @@ const styles = StyleSheet.create({
   statRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   group: { marginTop: 14, gap: 10 },
   valueHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginLeft: 2 },
-  valueIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  valueIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   emptyHint: { padding: 12 },
-  goalRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 10, paddingHorizontal: 8 },
+  goalRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+  },
   connector: {
     position: 'absolute',
     left: -8,
@@ -298,11 +352,33 @@ const styles = StyleSheet.create({
   goalDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   goalTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   conns: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  conn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  conn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
   looseCopy: { marginBottom: 12 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, maxWidth: '100%' },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    maxWidth: '100%',
+  },
   emptyActions: { flexDirection: 'row', gap: 10 },
-  emptyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12 },
+  emptyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
   footer: { marginTop: 28 },
 });

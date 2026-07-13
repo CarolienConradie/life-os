@@ -161,10 +161,7 @@ export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps)
                     >
                       {dayLabel}
                     </Text>
-                    <Text
-                      variant="bodyStrong"
-                      color={isSelected ? 'onPrimary' : 'text'}
-                    >
+                    <Text variant="bodyStrong" color={isSelected ? 'onPrimary' : 'text'}>
                       {dayNum}
                     </Text>
                   </Pressable>
@@ -262,7 +259,11 @@ export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps)
           {/* Cramps + pain areas */}
           <Section title="Cramp intensity (optional)">
             <View style={styles.chips}>
-              <Chip label="—" selected={!crampIntensity} onPress={() => setCrampIntensity(undefined)} />
+              <Chip
+                label="—"
+                selected={!crampIntensity}
+                onPress={() => setCrampIntensity(undefined)}
+              />
               {CRAMP_LEVELS.map((n) => (
                 <Chip
                   key={n}
@@ -288,11 +289,23 @@ export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps)
           </Section>
 
           <Section title="Sleep quality (optional)">
-            <ScaleSelector value={sleepQuality ?? 0} onChange={setSleepQuality} min={1} max={10} label="Sleep quality" />
+            <ScaleSelector
+              value={sleepQuality ?? 0}
+              onChange={setSleepQuality}
+              min={1}
+              max={10}
+              label="Sleep quality"
+            />
           </Section>
 
           <Section title="Energy (optional)">
-            <ScaleSelector value={energy ?? 0} onChange={setEnergy} min={1} max={10} label="Energy" />
+            <ScaleSelector
+              value={energy ?? 0}
+              onChange={setEnergy}
+              min={1}
+              max={10}
+              label="Energy"
+            />
           </Section>
 
           <Section title="Mood (optional)">
@@ -308,7 +321,12 @@ export function PeriodComposer({ visible, onClose, entry }: PeriodComposerProps)
           </Section>
 
           <Section title="Notes (optional)">
-            <Input placeholder="Anything you want to remember" value={notes} onChangeText={setNotes} multiline />
+            <Input
+              placeholder="Anything you want to remember"
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+            />
           </Section>
         </View>
       </ScrollView>

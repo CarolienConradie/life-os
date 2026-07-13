@@ -68,12 +68,7 @@ export function QuickMedLogSheet({ visible, onClose }: QuickMedLogSheetProps) {
                       accessibilityRole="button"
                       accessibilityLabel={`Log ${p.medication.name} at ${p.time} as taken`}
                     >
-                      <View
-                        style={[
-                          styles.time,
-                          { backgroundColor: theme.colors.accent + '18' },
-                        ]}
-                      >
+                      <View style={[styles.time, { backgroundColor: theme.colors.accent + '18' }]}>
                         <Text variant="caption" color="accentDeep">
                           {p.time}
                         </Text>
@@ -87,11 +82,7 @@ export function QuickMedLogSheet({ visible, onClose }: QuickMedLogSheetProps) {
                         </Text>
                       </View>
                       <View style={[styles.check, { backgroundColor: theme.colors.accent }]}>
-                        <Ionicons
-                          name="checkmark"
-                          size={16}
-                          color={theme.colors.onPrimary}
-                        />
+                        <Ionicons name="checkmark" size={16} color={theme.colors.onPrimary} />
                       </View>
                     </Pressable>
                   ))}
@@ -116,11 +107,7 @@ export function QuickMedLogSheet({ visible, onClose }: QuickMedLogSheetProps) {
                       accessibilityLabel={`Log ${m.name} as taken`}
                     >
                       <View style={[styles.time, { backgroundColor: theme.colors.backgroundDim }]}>
-                        <Ionicons
-                          name="medical-outline"
-                          size={16}
-                          color={theme.colors.textMuted}
-                        />
+                        <Ionicons name="medical-outline" size={16} color={theme.colors.textMuted} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text variant="bodyStrong" numberOfLines={1}>
@@ -131,11 +118,7 @@ export function QuickMedLogSheet({ visible, onClose }: QuickMedLogSheetProps) {
                         </Text>
                       </View>
                       <View style={[styles.check, { backgroundColor: theme.colors.accent }]}>
-                        <Ionicons
-                          name="checkmark"
-                          size={16}
-                          color={theme.colors.onPrimary}
-                        />
+                        <Ionicons name="checkmark" size={16} color={theme.colors.onPrimary} />
                       </View>
                     </Pressable>
                   ))}

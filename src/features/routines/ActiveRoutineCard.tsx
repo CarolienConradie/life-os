@@ -6,9 +6,18 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Text } from '@/components/Text';
-import { activeRoutineType, fallbackRoutineTypeMeta,ROUTINE_TYPE_BY_ID } from '@/constants/routines';
+import {
+  activeRoutineType,
+  fallbackRoutineTypeMeta,
+  ROUTINE_TYPE_BY_ID,
+} from '@/constants/routines';
 import { useTheme } from '@/hooks/useTheme';
-import { nextStep,routineProgress, selectActiveRoutineNow, useRoutinesStore } from '@/store/routinesStore';
+import {
+  nextStep,
+  routineProgress,
+  selectActiveRoutineNow,
+  useRoutinesStore,
+} from '@/store/routinesStore';
 import { formatClock, todayISO } from '@/utils';
 
 interface ActiveRoutineCardProps {
@@ -36,7 +45,11 @@ export function ActiveRoutineCard({ onOpen, onBuild, hideWhenEmpty }: ActiveRout
       <Card tone="muted" padding={16}>
         <View style={styles.emptyRow}>
           <View style={[styles.icon, { backgroundColor: theme.colors.backgroundDim }]}>
-            <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={18} color={theme.colors.textMuted} />
+            <Ionicons
+              name={meta.icon as keyof typeof Ionicons.glyphMap}
+              size={18}
+              color={theme.colors.textMuted}
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">No {meta.label.toLowerCase()} routine yet</Text>
@@ -45,7 +58,14 @@ export function ActiveRoutineCard({ onOpen, onBuild, hideWhenEmpty }: ActiveRout
             </Text>
           </View>
         </View>
-        <Button label="Build routine" variant="secondary" size="sm" icon="add" onPress={onBuild} style={styles.buildBtn} />
+        <Button
+          label="Build routine"
+          variant="secondary"
+          size="sm"
+          icon="add"
+          onPress={onBuild}
+          style={styles.buildBtn}
+        />
       </Card>
     );
   }
@@ -85,10 +105,17 @@ export function ActiveRoutineCard({ onOpen, onBuild, hideWhenEmpty }: ActiveRout
       </View>
 
       <View style={styles.progress}>
-        <ProgressBar progress={progress} color={skipped ? theme.colors.textFaint : complete ? theme.colors.success : accent} />
+        <ProgressBar
+          progress={progress}
+          color={skipped ? theme.colors.textFaint : complete ? theme.colors.success : accent}
+        />
       </View>
 
-      <Text variant="caption" color={skipped ? 'textMuted' : complete ? 'success' : 'textSecondary'} style={styles.next}>
+      <Text
+        variant="caption"
+        color={skipped ? 'textMuted' : complete ? 'success' : 'textSecondary'}
+        style={styles.next}
+      >
         {skipped
           ? 'Skipped for today'
           : complete

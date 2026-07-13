@@ -8,14 +8,10 @@ import { IconButton } from '@/components/IconButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { SelectableCard } from '@/components/SelectableCard';
 import { Text } from '@/components/Text';
-import {
-  FOCUS_AREAS,
-  ROUTINE_TIMES,
-  WELLNESS_PRIORITIES,
-} from '@/constants/options';
+import { FOCUS_AREAS, ROUTINE_TIMES, WELLNESS_PRIORITIES } from '@/constants/options';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
-import { ALL_MODULES, type AppModule,useSettingsStore } from '@/store/settingsStore';
+import { ALL_MODULES, type AppModule, useSettingsStore } from '@/store/settingsStore';
 import type { FocusArea, TimeOfDay, WellnessPriority } from '@/types';
 import { haptic } from '@/utils/haptics';
 
@@ -63,7 +59,7 @@ export function OnboardingScreen() {
   const [habitGoal, setHabitGoal] = useState(3);
   const [wellness, setWellness] = useState<WellnessPriority[]>([]);
   const [enabledModules, setEnabledModules] = useState<AppModule[]>(
-    ALL_MODULES.filter((m) => m.defaultOn).map((m) => m.id)
+    ALL_MODULES.filter((m) => m.defaultOn).map((m) => m.id),
   );
 
   const step = STEPS[stepIndex]!;
@@ -124,12 +120,10 @@ export function OnboardingScreen() {
         </Text>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text variant="caption" color="accentDeep" style={styles.kicker}>
-          {profile?.displayName ? `Hi ${profile.displayName.split(' ')[0]} ·` : ''} Let's set the tone
+          {profile?.displayName ? `Hi ${profile.displayName.split(' ')[0]} ·` : ''} Let's set the
+          tone
         </Text>
         <Text variant="title" style={styles.title}>
           {step.title}
@@ -163,9 +157,7 @@ export function OnboardingScreen() {
               />
             ))}
 
-          {step.id === 'habits' && (
-            <HabitGoalStepper value={habitGoal} onChange={setHabitGoal} />
-          )}
+          {step.id === 'habits' && <HabitGoalStepper value={habitGoal} onChange={setHabitGoal} />}
 
           {step.id === 'wellness' &&
             WELLNESS_PRIORITIES.map((o) => (
@@ -204,32 +196,23 @@ export function OnboardingScreen() {
   );
 }
 
-function HabitGoalStepper({
-  value,
-  onChange,
-}: {
-  value: number;
-  onChange: (n: number) => void;
-}) {
+function HabitGoalStepper({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   const theme = useTheme();
   return (
-    <View style={[styles.stepper, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-      <IconButton
-        icon="remove"
-        tone="soft"
-        onPress={() => onChange(Math.max(1, value - 1))}
-      />
+    <View
+      style={[
+        styles.stepper,
+        { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+      ]}
+    >
+      <IconButton icon="remove" tone="soft" onPress={() => onChange(Math.max(1, value - 1))} />
       <View style={styles.stepperValue}>
         <Text variant="display">{value}</Text>
         <Text variant="caption" color="textMuted">
           habit{value === 1 ? '' : 's'} a day
         </Text>
       </View>
-      <IconButton
-        icon="add"
-        tone="soft"
-        onPress={() => onChange(Math.min(12, value + 1))}
-      />
+      <IconButton icon="add" tone="soft" onPress={() => onChange(Math.min(12, value + 1))} />
     </View>
   );
 }

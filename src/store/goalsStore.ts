@@ -119,7 +119,7 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
 
   async update(id, patch) {
     const next = get().goals.map((g) =>
-      g.id === id ? { ...g, ...patch, updatedAt: new Date().toISOString() } : g
+      g.id === id ? { ...g, ...patch, updatedAt: new Date().toISOString() } : g,
     );
     set({ goals: next });
     persist(next);
@@ -152,8 +152,12 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
       ...g,
       milestones: g.milestones.map((m) =>
         m.id === milestoneId
-          ? { ...m, completed: !m.completed, completedAt: !m.completed ? new Date().toISOString() : null }
-          : m
+          ? {
+              ...m,
+              completed: !m.completed,
+              completedAt: !m.completed ? new Date().toISOString() : null,
+            }
+          : m,
       ),
     }));
     if (goal) await get().update(goalId, { milestones: goal.milestones });
@@ -222,7 +226,7 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
 // ── Selectors ────────────────────────────────────────────────────────────────
 export const selectActiveGoals = memoSelector(
   (s: GoalsState) => s.goals,
-  (s: GoalsState) => s.goals.filter((g) => g.status === 'active')
+  (s: GoalsState) => s.goals.filter((g) => g.status === 'active'),
 );
 export const selectGoalById = (id: string) => (s: GoalsState) =>
   s.goals.find((g) => g.id === id) ?? null;

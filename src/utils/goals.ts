@@ -45,7 +45,13 @@ export function goalProgress(goal: Goal, tasks: Task[], habits: Habit[]): GoalPr
   const signals = [milestones, tasksRatio, habitsRatio].filter((v): v is number => v != null);
   const overall = goal.status === 'completed' ? 1 : signals.length ? mean(signals) : 0;
 
-  return { overall, milestones, tasks: tasksRatio, habits: habitsRatio, hasSignals: signals.length > 0 };
+  return {
+    overall,
+    milestones,
+    tasks: tasksRatio,
+    habits: habitsRatio,
+    hasSignals: signals.length > 0,
+  };
 }
 
 export function nextMilestone(goal: Goal): Goal['milestones'][number] | null {
@@ -71,7 +77,7 @@ export function rolledUpProgress(
   allGoals: Goal[],
   tasks: Task[],
   habits: Habit[],
-  seen: Set<string> = new Set()
+  seen: Set<string> = new Set(),
 ): number {
   if (goal.status === 'completed') return 1;
   if (seen.has(goal.id)) return 0; // never recurse into a cycle

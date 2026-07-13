@@ -26,10 +26,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   // Ensure viewport-fit=cover for safe-area support on mobile web
   const viewport = document.querySelector('meta[name="viewport"]');
   if (viewport && !viewport.getAttribute('content')?.includes('viewport-fit')) {
-    viewport.setAttribute(
-      'content',
-      viewport.getAttribute('content') + ', viewport-fit=cover'
-    );
+    viewport.setAttribute('content', viewport.getAttribute('content') + ', viewport-fit=cover');
   }
 }
 

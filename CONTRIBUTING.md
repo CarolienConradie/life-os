@@ -32,19 +32,19 @@ npm test                 # jest
 Read [docs/architecture.md](./docs/architecture.md) first — it names the
 layer each folder owns. Common cases:
 
-| I want to…                             | Add it to                       |
-|----------------------------------------|---------------------------------|
-| Add a new domain (e.g. "reading list") | `src/store/`, `src/services/`, `src/types/` |
-| Add a screen                           | `src/screens/`, wire in `src/navigation/AppNavigator.tsx` |
-| Add a reusable UI element              | `src/components/`, exported through `src/components/index.ts` |
-| Add a domain-specific composite        | `src/features/<domain>/`        |
-| Change design tokens                   | `src/constants/theme.ts`        |
+| I want to…                             | Add it to                                                             |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| Add a new domain (e.g. "reading list") | `src/store/`, `src/services/`, `src/types/`                           |
+| Add a screen                           | `src/screens/`, wire in `src/navigation/AppNavigator.tsx`             |
+| Add a reusable UI element              | `src/components/`, exported through `src/components/index.ts`         |
+| Add a domain-specific composite        | `src/features/<domain>/`                                              |
+| Change design tokens                   | `src/constants/theme.ts`                                              |
 | Wire a new sync entity                 | Extend `SyncEntity` in `syncQueue.ts` + `HANDLERS` in `syncEngine.ts` |
 
 ## Conventions
 
 - **Local-first, always.** Every store mutation applies locally
-  *before* touching the network. See [docs/sync.md](./docs/sync.md).
+  _before_ touching the network. See [docs/sync.md](./docs/sync.md).
 - **No silent catches** on the sync path. If a Supabase call can fail,
   the store must enqueue the intended op via `useSyncQueue.enqueue`.
 - **Selectors go next to their store.** Memoise with `memoSelector`

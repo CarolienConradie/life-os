@@ -4,7 +4,7 @@ import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import type { Goal } from '@/types';
-import { goalChildren, type GoalProgress,goalProgress, rolledUpProgress } from '@/utils/goals';
+import { goalChildren, type GoalProgress, goalProgress, rolledUpProgress } from '@/utils/goals';
 
 /** Computes a goal's blended progress from milestones + linked tasks/habits. */
 export function useGoalProgress(goal: Goal): GoalProgress {
@@ -34,7 +34,10 @@ export function useGoalRollup(goal: Goal): GoalRollup {
   return useMemo(() => {
     const direct = goalProgress(goal, tasks, habits);
     const kids = goalChildren(goal.id, goals);
-    const children = kids.map((c) => ({ goal: c, overall: rolledUpProgress(c, goals, tasks, habits) }));
+    const children = kids.map((c) => ({
+      goal: c,
+      overall: rolledUpProgress(c, goals, tasks, habits),
+    }));
     const overall = rolledUpProgress(goal, goals, tasks, habits);
     return { overall, direct, children, childCount: kids.length };
   }, [goal, goals, tasks, habits]);

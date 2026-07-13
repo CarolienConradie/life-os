@@ -130,7 +130,6 @@ export function SettingsScreen() {
       await cache.set(StorageKeys.settings, bundle.settings);
     }
     if (Platform.OS === 'web') {
-       
       window.location.reload();
     } else {
       Alert.alert('Import complete', 'Restart the app to see your imported data.');
@@ -141,7 +140,7 @@ export function SettingsScreen() {
     if (Platform.OS !== 'web') {
       Alert.alert(
         'Import on device',
-        'File-picker import is only wired up on web for now. Use the web app to restore an export.'
+        'File-picker import is only wired up on web for now. Use the web app to restore an export.',
       );
       return;
     }
@@ -155,11 +154,10 @@ export function SettingsScreen() {
         const text = await file.text();
         const bundle = JSON.parse(text);
         if (!bundle || typeof bundle !== 'object') throw new Error('Invalid file');
-         
-        if (!window.confirm('Replace all local data with this file? This can\'t be undone.')) return;
+
+        if (!window.confirm("Replace all local data with this file? This can't be undone.")) return;
         await applyImport(bundle);
       } catch (err) {
-         
         window.alert(`Import failed: ${(err as Error).message}`);
       }
     };
@@ -314,7 +312,10 @@ export function SettingsScreen() {
         Notifications
       </Text>
       <Card padding={4} style={styles.card}>
-        <Pressable style={styles.toggleRow} onPress={() => navigation.navigate('NotificationSettings')}>
+        <Pressable
+          style={styles.toggleRow}
+          onPress={() => navigation.navigate('NotificationSettings')}
+        >
           <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
             <Ionicons name="notifications-outline" size={18} color={theme.colors.textSecondary} />
           </View>
@@ -333,7 +334,10 @@ export function SettingsScreen() {
         Dashboard
       </Text>
       <Card padding={4} style={styles.card}>
-        <Pressable style={styles.toggleRow} onPress={() => navigation.navigate('CustomizeDashboard')}>
+        <Pressable
+          style={styles.toggleRow}
+          onPress={() => navigation.navigate('CustomizeDashboard')}
+        >
           <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
             <Ionicons name="options-outline" size={18} color={theme.colors.textSecondary} />
           </View>
@@ -471,7 +475,11 @@ function ModuleRow({
   return (
     <View style={styles.toggleRow}>
       <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
-        <Ionicons name={icon} size={18} color={enabled ? theme.colors.accentDeep : theme.colors.textFaint} />
+        <Ionicons
+          name={icon}
+          size={18}
+          color={enabled ? theme.colors.accentDeep : theme.colors.textFaint}
+        />
       </View>
       <View style={styles.toggleText}>
         <Text variant="bodyStrong" color={enabled ? 'text' : 'textMuted'}>

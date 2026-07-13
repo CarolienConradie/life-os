@@ -39,7 +39,7 @@ interface MedicationState {
     medicationId: string,
     scheduledTime: string,
     status: MedicationLogStatus,
-    notes?: string
+    notes?: string,
   ) => void;
   removeLog: (logId: string) => void;
   /** Add stock to a medication (e.g. after picking up a prescription refill). */
@@ -89,9 +89,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
       weekdays: input.frequency === 'weekdays' ? input.weekdays : undefined,
       intervalDays: input.frequency === 'interval' ? input.intervalDays : undefined,
       intervalStartDate:
-        input.frequency === 'interval'
-          ? input.intervalStartDate ?? todayISO()
-          : undefined,
+        input.frequency === 'interval' ? (input.intervalStartDate ?? todayISO()) : undefined,
       asNeeded,
       active: true,
       notes: input.notes?.trim() || undefined,
@@ -108,7 +106,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
 
   update(id, patch) {
     const next = get().medications.map((m) =>
-      m.id === id ? { ...m, ...patch, updatedAt: new Date().toISOString() } : m
+      m.id === id ? { ...m, ...patch, updatedAt: new Date().toISOString() } : m,
     );
     set({ medications: next });
     persistMeds(next);
@@ -116,7 +114,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
 
   archive(id) {
     const next = get().medications.map((m) =>
-      m.id === id ? { ...m, active: false, updatedAt: new Date().toISOString() } : m
+      m.id === id ? { ...m, active: false, updatedAt: new Date().toISOString() } : m,
     );
     set({ medications: next });
     persistMeds(next);
@@ -199,7 +197,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
   setQuantity(medicationId, quantity) {
     const now = new Date().toISOString();
     const nextMeds = get().medications.map((m) =>
-      m.id === medicationId ? { ...m, quantityRemaining: quantity, updatedAt: now } : m
+      m.id === medicationId ? { ...m, quantityRemaining: quantity, updatedAt: now } : m,
     );
     set({ medications: nextMeds });
     persistMeds(nextMeds);
@@ -243,7 +241,7 @@ export const selectRefillsNeeded = (s: MedicationState): Medication[] => {
       m.active &&
       m.quantityRemaining != null &&
       m.refillThreshold != null &&
-      m.quantityRemaining <= m.refillThreshold
+      m.quantityRemaining <= m.refillThreshold,
   );
   refillCache = { source: s.medications, result };
   return result;
@@ -291,9 +289,7 @@ export function selectTodayPendingDoses(s: MedicationState): {
     if (!med.active) continue;
     if (!isScheduledOn(med, today)) continue;
     for (const time of med.times) {
-      const logged = todayLogs.some(
-        (l) => l.medicationId === med.id && l.scheduledTime === time
-      );
+      const logged = todayLogs.some((l) => l.medicationId === med.id && l.scheduledTime === time);
       if (!logged) pending.push({ medication: med, time });
     }
   }

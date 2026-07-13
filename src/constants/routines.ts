@@ -56,7 +56,7 @@ export const ROUTINE_TYPE_BY_ID: Record<string, RoutineTypeMeta> = ROUTINE_TYPES
     acc[t.id] = t;
     return acc;
   },
-  {} as Record<string, RoutineTypeMeta>
+  {} as Record<string, RoutineTypeMeta>,
 );
 
 /** Fallback meta for user-defined routine types that aren't in ROUTINE_TYPES.
@@ -84,7 +84,27 @@ export function activeRoutineType(date: Date = new Date()): RoutineType {
 
 /** Preset time blocks offered when assigning a time to a step. */
 export const TIME_BLOCKS: string[] = [
-  '05:30', '06:00', '06:30', '07:00', '07:30', '08:00', '08:30', '09:00',
-  '09:30', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00',
-  '17:00', '18:00', '19:00', '20:00', '21:00', '21:30', '22:00',
+  '05:30',
+  '06:00',
+  '06:30',
+  '07:00',
+  '07:30',
+  '08:00',
+  '08:30',
+  '09:00',
+  '09:30',
+  '10:00',
+  '11:00',
+  '12:00',
+  '13:00',
+  '14:00',
+  '15:00',
+  '16:00',
+  '17:00',
+  '18:00',
+  '19:00',
+  '20:00',
+  '21:00',
+  '21:30',
+  '22:00',
 ];

@@ -7,9 +7,7 @@ import { z } from 'zod';
 
 export const emailSchema = z.string().trim().email('Enter a valid email address');
 
-export const passwordSchema = z
-  .string()
-  .min(8, 'Use at least 8 characters');
+export const passwordSchema = z.string().min(8, 'Use at least 8 characters');
 
 export const signInSchema = z.object({
   email: emailSchema,
@@ -29,7 +27,16 @@ export const taskSchema = z.object({
   description: z.string().trim().max(500).optional().or(z.literal('')),
   category: z.string().min(1),
   priority: z.enum(['low', 'medium', 'high']),
-  recurrence: z.enum(['none', 'daily', 'weekdays', 'weekly', 'biweekly', 'monthly', 'quarterly', 'yearly']),
+  recurrence: z.enum([
+    'none',
+    'daily',
+    'weekdays',
+    'weekly',
+    'biweekly',
+    'monthly',
+    'quarterly',
+    'yearly',
+  ]),
   dueDate: z.string().optional(),
 });
 export type TaskValues = z.infer<typeof taskSchema>;

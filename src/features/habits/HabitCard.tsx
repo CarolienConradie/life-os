@@ -43,14 +43,25 @@ function streakLabel(habit: Habit, streak: number): string {
   return `${streak} ${unit}${streak === 1 ? '' : 's'} streak`;
 }
 
-function HabitCardImpl({ habit, date, onToggleToday, onToggle, onPress, onLongPress }: HabitCardProps) {
+function HabitCardImpl({
+  habit,
+  date,
+  onToggleToday,
+  onToggle,
+  onPress,
+  onLongPress,
+}: HabitCardProps) {
   const theme = useTheme();
   const viewDate = date ?? todayISO();
   const handleToggle = onToggle ?? onToggleToday ?? (() => {});
   const customCats = useSettingsStore((s) => s.customHabitCategories);
-  const category = HABIT_CATEGORY_BY_ID[habit.category]
-    ?? customCats.find((c) => c.id === habit.category)
-    ?? { label: habit.category, color: theme.colors.textMuted, icon: 'ellipse-outline', id: habit.category };
+  const category = HABIT_CATEGORY_BY_ID[habit.category] ??
+    customCats.find((c) => c.id === habit.category) ?? {
+      label: habit.category,
+      color: theme.colors.textMuted,
+      icon: 'ellipse-outline',
+      id: habit.category,
+    };
   const accent = habit.color || category.color;
   const complete = isPeriodComplete(habit, viewDate);
   const todaySkip = skipOn(habit, viewDate);
@@ -121,11 +132,7 @@ function HabitCardImpl({ habit, date, onToggleToday, onToggle, onPress, onLongPr
             accessibilityLabel={`More options for ${habit.name}`}
             style={styles.moreBtn}
           >
-            <Ionicons
-              name="ellipsis-horizontal"
-              size={18}
-              color={theme.colors.textFaint}
-            />
+            <Ionicons name="ellipsis-horizontal" size={18} color={theme.colors.textFaint} />
           </Pressable>
         )}
 
@@ -170,7 +177,8 @@ function HabitCardImpl({ habit, date, onToggleToday, onToggle, onPress, onLongPr
           const count = completionsOn(habit, d);
           const filled = loggedOn(habit, d);
           // Opacity scales gently with how much of the daily target was met.
-          const intensity = habit.cadence === 'daily' ? Math.min(1, count / target) : filled ? 1 : 0;
+          const intensity =
+            habit.cadence === 'daily' ? Math.min(1, count / target) : filled ? 1 : 0;
           return (
             <View
               key={d}

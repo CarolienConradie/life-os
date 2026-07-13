@@ -8,9 +8,9 @@ import { affirmationOfTheDay } from '@/constants/mindset';
 import { valueAffirmation } from '@/constants/values';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
-import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
-import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
-import { getTimeOfDay,todayISO } from '@/utils';
+import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
+import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
+import { getTimeOfDay, todayISO } from '@/utils';
 
 interface MorningRitualCardProps {
   onOpen: () => void;
@@ -26,7 +26,7 @@ export function MorningRitualCard({ onOpen }: MorningRitualCardProps) {
     todayISO(),
     profile?.customAffirmations ?? [],
     profile?.favoriteAffirmations ?? [],
-    orderedValues.map((v) => valueAffirmation(v.name))
+    orderedValues.map((v) => valueAffirmation(v.name)),
   );
 
   const isMorning = getTimeOfDay() === 'morning';
@@ -115,7 +115,9 @@ function DoneState({
         <View style={styles.metaChip}>
           <Ionicons name="sparkles-outline" size={12} color={theme.colors.accent} />
           <Text variant="caption" color="textMuted" numberOfLines={1} style={{ flex: 1 }}>
-            {displayAffirmation.length > 40 ? displayAffirmation.slice(0, 40) + '…' : displayAffirmation}
+            {displayAffirmation.length > 40
+              ? displayAffirmation.slice(0, 40) + '…'
+              : displayAffirmation}
           </Text>
         </View>
       </View>

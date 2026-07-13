@@ -18,7 +18,7 @@ import { useInsights } from '@/hooks/useInsights';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
-import { routineProgress,selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
+import { routineProgress, selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -34,8 +34,17 @@ export function AnalyticsScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const profile = useAuthStore((s) => s.profile);
-  const { alignment, trends, moodProductivity, gratitude, affirmations, weekly, insights, gratitudeCounts, daysTracked } =
-    useInsights();
+  const {
+    alignment,
+    trends,
+    moodProductivity,
+    gratitude,
+    affirmations,
+    weekly,
+    insights,
+    gratitudeCounts,
+    daysTracked,
+  } = useInsights();
 
   const routines = useRoutinesStore(selectActiveRoutines);
   const routineAdherence = routines.length
@@ -161,7 +170,13 @@ export function AnalyticsScreen() {
           label="Mindset consistency"
           value={`${Math.round((avgOf(trends.mindset) ?? 0) * 100)}%`}
         />
-        <TrendChart values={trends.mindset} max={1} color={theme.colors.accentDeep} height={56} labels={labels} />
+        <TrendChart
+          values={trends.mindset}
+          max={1}
+          color={theme.colors.accentDeep}
+          height={56}
+          labels={labels}
+        />
       </Card>
 
       {/* Mood vs productivity */}
@@ -188,7 +203,10 @@ export function AnalyticsScreen() {
       {/* Gratitude streak heatmap */}
       <SectionLabel text="Gratitude streak" />
       <Card padding={18} style={styles.block}>
-        <ChartTitle label={`${gratitude.streak}-day streak`} value={`${gratitude.totalItems} noted`} />
+        <ChartTitle
+          label={`${gratitude.streak}-day streak`}
+          value={`${gratitude.totalItems} noted`}
+        />
         <Heatmap
           color={theme.colors.accent}
           getIntensity={(date) => {
@@ -376,25 +394,56 @@ const styles = StyleSheet.create({
   },
   block: { marginBottom: 12 },
   mapRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  mapIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  mapIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sectionLabel: { marginTop: 18, marginBottom: 10, marginLeft: 4 },
   streams: { gap: 10 },
   streamCard: { gap: 12 },
   streamHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  streamIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  streamIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   metrics: { gap: 8 },
   metricRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chartTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
   legend: { flexDirection: 'row', gap: 16, marginTop: 12, justifyContent: 'center' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
-  insightLine: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, marginTop: 14 },
+  insightLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    marginTop: 14,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   insights: { gap: 10 },
   insightCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  insightIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  insightIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   warmHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  warmIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  warmIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   warmMsg: { marginBottom: 14 },
   warmCount: { marginTop: 8 },
   footer: { marginTop: 28 },

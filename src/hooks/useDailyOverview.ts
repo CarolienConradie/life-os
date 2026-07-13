@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 
 import { useHabitsStore } from '@/store/habitsStore';
 import { useReflectionStore } from '@/store/reflectionStore';
-import { routineProgress,useRoutinesStore } from '@/store/routinesStore';
+import { routineProgress, useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 import type { DailyOverview } from '@/types';
-import { isPeriodComplete,todayISO } from '@/utils';
+import { isPeriodComplete, todayISO } from '@/utils';
 
 /**
  * Single derived snapshot of "today" used by the dashboard. Recomputes from the
@@ -25,7 +25,7 @@ export function useDailyOverview(): DailyOverview {
     const habitsCompleted = activeHabits.filter((h) => isPeriodComplete(h, today)).length;
     const activeRoutines = routines.filter((r) => r.active);
     const routinesCompleted = activeRoutines.filter(
-      (r) => r.steps.length > 0 && routineProgress(r) >= 1
+      (r) => r.steps.length > 0 && routineProgress(r) >= 1,
     ).length;
 
     return {

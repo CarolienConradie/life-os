@@ -17,7 +17,7 @@ import {
   type WellnessDimensionId,
 } from '@/constants/wellness';
 import { useTheme } from '@/hooks/useTheme';
-import { selectTodayCheckIn,useWellnessStore } from '@/store/wellnessStore';
+import { selectTodayCheckIn, useWellnessStore } from '@/store/wellnessStore';
 import { haptic } from '@/utils/haptics';
 
 export function WellnessScreen() {
@@ -70,7 +70,11 @@ export function WellnessScreen() {
             <Card key={dim.id} padding={18} style={styles.dimCard}>
               <View style={styles.dimHead}>
                 <View style={[styles.dimIcon, { backgroundColor: tone + '1A' }]}>
-                  <Ionicons name={dim.icon as keyof typeof Ionicons.glyphMap} size={17} color={tone} />
+                  <Ionicons
+                    name={dim.icon as keyof typeof Ionicons.glyphMap}
+                    size={17}
+                    color={tone}
+                  />
                 </View>
                 <Text variant="subheading" style={{ flex: 1 }}>
                   {dim.label}
@@ -108,7 +112,11 @@ export function WellnessScreen() {
         />
       </View>
 
-      <Button label={existing ? 'Update check-in' : 'Save check-in'} onPress={save} loading={saving} />
+      <Button
+        label={existing ? 'Update check-in' : 'Save check-in'}
+        onPress={save}
+        loading={saving}
+      />
       <Text variant="caption" color="textFaint" center style={styles.skip}>
         You can skip this anytime — it’s here when you need it.
       </Text>
@@ -117,13 +125,25 @@ export function WellnessScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: 8, marginBottom: 20, gap: 12 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingTop: 8,
+    marginBottom: 20,
+    gap: 12,
+  },
   kicker: { fontWeight: '600', marginBottom: 4 },
   sub: { marginTop: 6 },
   list: { gap: 12 },
   dimCard: { gap: 14 },
   dimHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dimIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  dimIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   scaleLabels: { flexDirection: 'row', justifyContent: 'space-between' },
   noteBlock: { marginTop: 16, marginBottom: 20 },
   skip: { marginTop: 16 },

@@ -16,11 +16,24 @@ import { Text } from '@/components/Text';
 import { ShoppingComposer } from '@/features/shopping/ShoppingComposer';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
-import { selectActiveLists, selectPurchased, selectSectionsInActiveList,selectUnpurchased, useShoppingStore } from '@/store/shoppingStore';
+import {
+  selectActiveLists,
+  selectPurchased,
+  selectSectionsInActiveList,
+  selectUnpurchased,
+  useShoppingStore,
+} from '@/store/shoppingStore';
 import type { ShoppingCategory, ShoppingItem } from '@/types';
 
 const CATEGORY_ORDER: ShoppingCategory[] = [
-  'produce', 'dairy', 'meat', 'pantry', 'frozen', 'household', 'personal', 'other',
+  'produce',
+  'dairy',
+  'meat',
+  'pantry',
+  'frozen',
+  'household',
+  'personal',
+  'other',
 ];
 
 const CATEGORY_LABELS: Record<ShoppingCategory, string> = {
@@ -141,7 +154,6 @@ export function ShoppingScreen() {
     const name = activeList?.name ?? 'this list';
     const doDelete = () => deleteList(activeListId);
     if (Platform.OS === 'web') {
-       
       if (window.confirm(`Delete "${name}" and all its items?`)) doDelete();
       return;
     }
@@ -187,7 +199,10 @@ export function ShoppingScreen() {
         <Chip
           label="+ New list"
           icon="add-outline"
-          onPress={() => { setNewListName(''); setNewListSheetOpen(true); }}
+          onPress={() => {
+            setNewListName('');
+            setNewListSheetOpen(true);
+          }}
         />
       </ScrollView>
 
@@ -195,14 +210,21 @@ export function ShoppingScreen() {
       {activeList && (
         <View style={styles.listActions}>
           <Pressable
-            onPress={() => { setRenameValue(activeList.name); setRenameSheetOpen(true); }}
+            onPress={() => {
+              setRenameValue(activeList.name);
+              setRenameSheetOpen(true);
+            }}
             hitSlop={8}
           >
-            <Text variant="caption" color="textMuted">Rename</Text>
+            <Text variant="caption" color="textMuted">
+              Rename
+            </Text>
           </Pressable>
           {lists.length > 1 && (
             <Pressable onPress={confirmDeleteList} hitSlop={8}>
-              <Text variant="caption" color="danger">Delete list</Text>
+              <Text variant="caption" color="danger">
+                Delete list
+              </Text>
             </Pressable>
           )}
         </View>
@@ -221,11 +243,7 @@ export function ShoppingScreen() {
           {groups.map(({ title, icon, key, items: groupItems }) => (
             <View key={key} style={styles.section}>
               <View style={styles.sectionHeader}>
-                <Ionicons
-                  name={icon}
-                  size={16}
-                  color={theme.colors.textMuted}
-                />
+                <Ionicons name={icon} size={16} color={theme.colors.textMuted} />
                 <Text variant="label" color="textMuted">
                   {title} · {groupItems.length}
                 </Text>
@@ -292,7 +310,10 @@ export function ShoppingScreen() {
                         style={[
                           styles.checkbox,
                           styles.checkboxChecked,
-                          { backgroundColor: theme.colors.accent, borderColor: theme.colors.accent },
+                          {
+                            backgroundColor: theme.colors.accent,
+                            borderColor: theme.colors.accent,
+                          },
                         ]}
                         accessibilityLabel={`Unmark ${it.name}`}
                       >
@@ -328,13 +349,7 @@ export function ShoppingScreen() {
         visible={newListSheetOpen}
         onClose={() => setNewListSheetOpen(false)}
         title="New list"
-        footer={
-          <Button
-            label="Create"
-            onPress={handleCreateList}
-            disabled={!newListName.trim()}
-          />
-        }
+        footer={<Button label="Create" onPress={handleCreateList} disabled={!newListName.trim()} />}
       >
         <View style={styles.sheetBody}>
           <Input
@@ -351,13 +366,7 @@ export function ShoppingScreen() {
         visible={renameSheetOpen}
         onClose={() => setRenameSheetOpen(false)}
         title="Rename list"
-        footer={
-          <Button
-            label="Save"
-            onPress={handleRenameList}
-            disabled={!renameValue.trim()}
-          />
-        }
+        footer={<Button label="Save" onPress={handleRenameList} disabled={!renameValue.trim()} />}
       >
         <View style={styles.sheetBody}>
           <Input

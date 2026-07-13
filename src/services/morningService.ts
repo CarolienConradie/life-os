@@ -32,7 +32,7 @@ export const morningService = {
           daily_intention: input.dailyIntention,
           created_at: input.createdAt,
         },
-        { onConflict: 'user_id,date' }
+        { onConflict: 'user_id,date' },
       )
       .select('*')
       .single();

@@ -9,7 +9,7 @@ import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
-import { selectActiveHabits,useHabitsStore } from '@/store/habitsStore';
+import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
 import { isHabitDueOn, isPeriodComplete, todayISO } from '@/utils';
 import { haptic } from '@/utils/haptics';
 
@@ -48,13 +48,17 @@ export function HabitsSummary({
   const bestStreak = habits.reduce((max, h) => Math.max(max, streakOf(h)), 0);
 
   const headline = ratio >= 1 ? 'All done today' : `${done} of ${habits.length} today`;
-  const subline =
-    bestStreak > 0 ? `Longest active streak · ${bestStreak}` : 'Tap a habit to begin';
+  const subline = bestStreak > 0 ? `Longest active streak · ${bestStreak}` : 'Tap a habit to begin';
 
   return (
     <Card padding={18}>
       <View style={styles.top}>
-        <ProgressRing progress={ratio} size={72} strokeWidth={7} label={`${done}/${habits.length}`} />
+        <ProgressRing
+          progress={ratio}
+          size={72}
+          strokeWidth={7}
+          label={`${done}/${habits.length}`}
+        />
         <View style={styles.summary}>
           <Text variant="subheading">{headline}</Text>
           <View style={styles.streakRow}>
@@ -66,7 +70,11 @@ export function HabitsSummary({
         </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.pills}
+      >
         {habits.map((habit) => {
           const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || '#7E9B8A';
           const complete = isPeriodComplete(habit, today);

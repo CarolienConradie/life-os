@@ -48,14 +48,16 @@ function persistItems(items: ShoppingItem[]) {
 function ensureDefaultList(lists: ShoppingList[]): ShoppingList[] {
   if (lists.length > 0) return lists;
   const now = new Date().toISOString();
-  return [{
-    id: createId('slist'),
-    userId: userId() ?? 'local',
-    name: 'Shopping list',
-    archived: false,
-    createdAt: now,
-    updatedAt: now,
-  }];
+  return [
+    {
+      id: createId('slist'),
+      userId: userId() ?? 'local',
+      name: 'Shopping list',
+      archived: false,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
 }
 
 export const useShoppingStore = create<ShoppingState>((set, get) => ({
@@ -71,9 +73,7 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
     // Migration: old items without listId get assigned to a default list
     const lists = ensureDefaultList(cachedLists ?? []);
     const defaultListId = lists[0]!.id;
-    const items = (cachedItems ?? []).map((i) =>
-      i.listId ? i : { ...i, listId: defaultListId }
-    );
+    const items = (cachedItems ?? []).map((i) => (i.listId ? i : { ...i, listId: defaultListId }));
 
     set({
       lists,
@@ -103,7 +103,7 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
 
   renameList(id, name) {
     const next = get().lists.map((l) =>
-      l.id === id ? { ...l, name: name.trim(), updatedAt: new Date().toISOString() } : l
+      l.id === id ? { ...l, name: name.trim(), updatedAt: new Date().toISOString() } : l,
     );
     set({ lists: next });
     persistLists(next);
@@ -111,11 +111,10 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
 
   archiveList(id) {
     const next = get().lists.map((l) =>
-      l.id === id ? { ...l, archived: true, updatedAt: new Date().toISOString() } : l
+      l.id === id ? { ...l, archived: true, updatedAt: new Date().toISOString() } : l,
     );
-    const active = get().activeListId === id
-      ? next.find((l) => !l.archived)?.id ?? null
-      : get().activeListId;
+    const active =
+      get().activeListId === id ? (next.find((l) => !l.archived)?.id ?? null) : get().activeListId;
     set({ lists: next, activeListId: active });
     persistLists(next);
   },
@@ -123,9 +122,10 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
   deleteList(id) {
     const nextLists = get().lists.filter((l) => l.id !== id);
     const nextItems = get().items.filter((i) => i.listId !== id);
-    const active = get().activeListId === id
-      ? nextLists.find((l) => !l.archived)?.id ?? null
-      : get().activeListId;
+    const active =
+      get().activeListId === id
+        ? (nextLists.find((l) => !l.archived)?.id ?? null)
+        : get().activeListId;
     set({ lists: nextLists, items: nextItems, activeListId: active });
     persistLists(nextLists);
     persistItems(nextItems);
@@ -160,7 +160,7 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
 
   update(id, patch) {
     const next = get().items.map((i) =>
-      i.id === id ? { ...i, ...patch, updatedAt: new Date().toISOString() } : i
+      i.id === id ? { ...i, ...patch, updatedAt: new Date().toISOString() } : i,
     );
     set({ items: next });
     persistItems(next);
@@ -176,7 +176,7 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
             purchasedAt: !i.purchased ? now : undefined,
             updatedAt: now,
           }
-        : i
+        : i,
     );
     set({ items: next });
     persistItems(next);
@@ -190,7 +190,7 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
 
   moveItem(itemId, targetListId) {
     const next = get().items.map((i) =>
-      i.id === itemId ? { ...i, listId: targetListId, updatedAt: new Date().toISOString() } : i
+      i.id === itemId ? { ...i, listId: targetListId, updatedAt: new Date().toISOString() } : i,
     );
     set({ items: next });
     persistItems(next);
@@ -198,15 +198,25 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
 
   clearPurchased(listId) {
     const targetList = listId ?? get().activeListId;
-    const next = get().items.filter((i) => !(i.purchased && (!targetList || i.listId === targetList)));
+    const next = get().items.filter(
+      (i) => !(i.purchased && (!targetList || i.listId === targetList)),
+    );
     set({ items: next });
     persistItems(next);
   },
 }));
 
-let unpurchasedCache: { items: ShoppingItem[]; listId: string | null; result: ShoppingItem[] } | null = null;
+let unpurchasedCache: {
+  items: ShoppingItem[];
+  listId: string | null;
+  result: ShoppingItem[];
+} | null = null;
 export const selectUnpurchased = (s: ShoppingState): ShoppingItem[] => {
-  if (unpurchasedCache && unpurchasedCache.items === s.items && unpurchasedCache.listId === s.activeListId) {
+  if (
+    unpurchasedCache &&
+    unpurchasedCache.items === s.items &&
+    unpurchasedCache.listId === s.activeListId
+  ) {
     return unpurchasedCache.result;
   }
   const listId = s.activeListId;
@@ -215,9 +225,17 @@ export const selectUnpurchased = (s: ShoppingState): ShoppingItem[] => {
   return result;
 };
 
-let purchasedCache: { items: ShoppingItem[]; listId: string | null; result: ShoppingItem[] } | null = null;
+let purchasedCache: {
+  items: ShoppingItem[];
+  listId: string | null;
+  result: ShoppingItem[];
+} | null = null;
 export const selectPurchased = (s: ShoppingState): ShoppingItem[] => {
-  if (purchasedCache && purchasedCache.items === s.items && purchasedCache.listId === s.activeListId) {
+  if (
+    purchasedCache &&
+    purchasedCache.items === s.items &&
+    purchasedCache.listId === s.activeListId
+  ) {
     return purchasedCache.result;
   }
   const listId = s.activeListId;

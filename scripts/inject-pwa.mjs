@@ -49,7 +49,7 @@ const swReg = `<script>if('serviceWorker' in navigator){window.addEventListener(
 // Fix viewport for safe-area support on mobile
 html = html.replace(
   'content="width=device-width, initial-scale=1, shrink-to-fit=no"',
-  'content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, shrink-to-fit=no"'
+  'content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, shrink-to-fit=no"',
 );
 
 // Inject global CSS to remove browser focus outlines and pad for safe areas
@@ -66,7 +66,7 @@ if (!html.includes('lifeos-global')) {
 if (!html.includes('rel="manifest"')) {
   html = html.replace('</head>', `${head}\n  </head>`);
 }
-if (!html.includes("serviceWorker.register")) {
+if (!html.includes('serviceWorker.register')) {
   html = html.replace('</body>', `  ${swReg}\n</body>`);
 }
 

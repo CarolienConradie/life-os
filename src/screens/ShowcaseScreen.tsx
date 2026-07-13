@@ -75,9 +75,7 @@ export function ShowcaseScreen() {
           <Text variant="label" color="textFaint">
             LABEL 11 — uppercase eyebrows
           </Text>
-          <Text variant="serif">
-            Serif — reserved for reflective moments and intentions.
-          </Text>
+          <Text variant="serif">Serif — reserved for reflective moments and intentions.</Text>
         </View>
       </ShowcaseSection>
 
@@ -112,12 +110,7 @@ export function ShowcaseScreen() {
             onPress={() => {}}
             accessibilityLabel="Options"
           />
-          <IconButton
-            icon="close"
-            tone="soft"
-            onPress={() => {}}
-            accessibilityLabel="Close"
-          />
+          <IconButton icon="close" tone="soft" onPress={() => {}} accessibilityLabel="Close" />
         </View>
       </ShowcaseSection>
 

@@ -116,5 +116,5 @@ export const useValuesStore = create<ValuesState>((set, get) => ({
 
 export const selectOrderedValues = memoSelector(
   (s: ValuesState) => s.values,
-  (s: ValuesState) => [...s.values].sort((a, b) => a.order - b.order)
+  (s: ValuesState) => [...s.values].sort((a, b) => a.order - b.order),
 );

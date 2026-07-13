@@ -38,7 +38,5 @@ export function RootNavigator() {
     return <AppNavigator />;
   }
 
-  return (
-    <NavigationContainer theme={toNavTheme(theme)}>{renderZone()}</NavigationContainer>
-  );
+  return <NavigationContainer theme={toNavTheme(theme)}>{renderZone()}</NavigationContainer>;
 }

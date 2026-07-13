@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { type RouteProp,useNavigation, useRoute } from '@react-navigation/native';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -12,12 +12,12 @@ import { Input } from '@/components/Input';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { GOAL_HORIZON_LABEL,GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { GOAL_HORIZON_LABEL, GOAL_TYPE_BY_ID } from '@/constants/goals';
 import { GoalComposer, LinkPickerSheet } from '@/features';
 import { useGoalRollup } from '@/hooks/useGoalProgress';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { selectGoalById,useGoalsStore } from '@/store/goalsStore';
+import { selectGoalById, useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useValuesStore } from '@/store/valuesStore';
@@ -32,7 +32,7 @@ export function GoalDetailScreen() {
   const route = useRoute<DetailRoute>();
   const goal = useGoalsStore(selectGoalById(route.params.goalId));
   const parent = useGoalsStore((s) =>
-    goal?.parentGoalId ? (s.goals.find((g) => g.id === goal.parentGoalId) ?? null) : null
+    goal?.parentGoalId ? (s.goals.find((g) => g.id === goal.parentGoalId) ?? null) : null,
   );
   const addMilestone = useGoalsStore((s) => s.addMilestone);
   const toggleMilestone = useGoalsStore((s) => s.toggleMilestone);
@@ -45,9 +45,18 @@ export function GoalDetailScreen() {
   const tasks = useTasksStore((s) => s.tasks);
   const habits = useHabitsStore((s) => s.habits);
   const valueName = useValuesStore((s) =>
-    goal?.valueId ? (s.values.find((v) => v.id === goal.valueId)?.name ?? undefined) : undefined
+    goal?.valueId ? (s.values.find((v) => v.id === goal.valueId)?.name ?? undefined) : undefined,
   );
-  const rollup = useGoalRollup(goal ?? ({ id: '', milestones: [], linkedTaskIds: [], linkedHabitIds: [], status: 'active' } as never));
+  const rollup = useGoalRollup(
+    goal ??
+      ({
+        id: '',
+        milestones: [],
+        linkedTaskIds: [],
+        linkedHabitIds: [],
+        status: 'active',
+      } as never),
+  );
   const progress = rollup.direct;
 
   const [editing, setEditing] = useState(false);
@@ -75,7 +84,7 @@ export function GoalDetailScreen() {
   // LinkPickerSheet flow) or the habit tags this goal (new habit-composer
   // "Linked goals" chip). Union both so either direction shows up here.
   const linkedHabits = habits.filter(
-    (h) => goal.linkedHabitIds.includes(h.id) || (h.linkedGoalIds ?? []).includes(goal.id)
+    (h) => goal.linkedHabitIds.includes(h.id) || (h.linkedGoalIds ?? []).includes(goal.id),
   );
   const childMean = rollup.childCount
     ? rollup.children.reduce((s, c) => s + c.overall, 0) / rollup.childCount
@@ -107,7 +116,12 @@ export function GoalDetailScreen() {
     <Screen scroll>
       <View style={styles.header}>
         <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
-        <IconButton icon="create-outline" tone="surface" size={18} onPress={() => setEditing(true)} />
+        <IconButton
+          icon="create-outline"
+          tone="surface"
+          size={18}
+          onPress={() => setEditing(true)}
+        />
       </View>
 
       {/* Identity */}
@@ -180,7 +194,9 @@ export function GoalDetailScreen() {
                 style={styles.feedRow}
                 onPress={() => navigation.push('GoalDetail', { goalId: child.id })}
               >
-                <View style={[styles.feedDot, { backgroundColor: GOAL_TYPE_BY_ID[child.type].color }]} />
+                <View
+                  style={[styles.feedDot, { backgroundColor: GOAL_TYPE_BY_ID[child.type].color }]}
+                />
                 <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
                   {child.title}
                 </Text>
@@ -218,7 +234,13 @@ export function GoalDetailScreen() {
             />
             <Text
               variant="body"
-              style={[styles.msTitle, m.completed && { color: theme.colors.textFaint, textDecorationLine: 'line-through' }]}
+              style={[
+                styles.msTitle,
+                m.completed && {
+                  color: theme.colors.textFaint,
+                  textDecorationLine: 'line-through',
+                },
+              ]}
               numberOfLines={2}
             >
               {m.title}
@@ -320,7 +342,12 @@ export function GoalDetailScreen() {
         />
         <View style={styles.actionRow}>
           <View style={{ flex: 1 }}>
-            <Button label="Archive" variant="ghost" size="md" onPress={() => setStatus(goal.id, 'archived')} />
+            <Button
+              label="Archive"
+              variant="ghost"
+              size="md"
+              onPress={() => setStatus(goal.id, 'archived')}
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Button label="Delete" variant="danger" size="md" onPress={confirmDelete} />
@@ -330,7 +357,12 @@ export function GoalDetailScreen() {
 
       <GoalComposer visible={editing} goal={goal} onClose={() => setEditing(false)} />
       {linkSheet && (
-        <LinkPickerSheet visible goalId={goal.id} type={linkSheet} onClose={() => setLinkSheet(null)} />
+        <LinkPickerSheet
+          visible
+          goalId={goal.id}
+          type={linkSheet}
+          onClose={() => setLinkSheet(null)}
+        />
       )}
     </Screen>
   );
@@ -371,9 +403,21 @@ function LinkedRow({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 8,
+  },
   identity: { alignItems: 'center', gap: 6, marginTop: 8, marginBottom: 20 },
-  icon: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  icon: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
   description: { maxWidth: 300, marginTop: 4 },
   progressCard: { flexDirection: 'row', alignItems: 'center', gap: 18 },
@@ -391,11 +435,29 @@ const styles = StyleSheet.create({
   linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   block: {},
   emptyInline: { padding: 8 },
-  msRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 8 },
+  msRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+  },
   msTitle: { flex: 1 },
   addMsRow: { flexDirection: 'row', paddingHorizontal: 4, paddingTop: 4 },
-  linkedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 8 },
-  feedRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 8 },
+  linkedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+  },
+  feedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+  },
   feedDot: { width: 8, height: 8, borderRadius: 4 },
   feedPct: { width: 44, textAlign: 'right' },
   actions: { marginTop: 28, gap: 10 },

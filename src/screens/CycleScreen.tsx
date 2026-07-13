@@ -10,14 +10,21 @@ import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { CYCLE_CAVEAT,FLOW_OPTIONS, PHASE_BY_ID, SYMPTOM_LABEL } from '@/constants/cycle';
-import { CycleCalendar,PeriodComposer } from '@/features';
+import { CYCLE_CAVEAT, FLOW_OPTIONS, PHASE_BY_ID, SYMPTOM_LABEL } from '@/constants/cycle';
+import { CycleCalendar, PeriodComposer } from '@/features';
 import { useCycle } from '@/hooks/useCycle';
 import { useTheme } from '@/hooks/useTheme';
-import { selectSortedPeriods,useCycleStore } from '@/store/cycleStore';
+import { selectSortedPeriods, useCycleStore } from '@/store/cycleStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 import type { PeriodEntry } from '@/types';
-import { cyclePhaseInsights, cycleRegularity, formatDate, relativeDay, todayISO,topSymptoms } from '@/utils';
+import {
+  cyclePhaseInsights,
+  cycleRegularity,
+  formatDate,
+  relativeDay,
+  todayISO,
+  topSymptoms,
+} from '@/utils';
 
 const flowLabel = (id?: string) => FLOW_OPTIONS.find((f) => f.id === id)?.label;
 
@@ -56,7 +63,10 @@ export function CycleScreen() {
     wellbeingTrends.energy !== null ||
     wellbeingTrends.mood !== null;
 
-  const [composer, setComposer] = useState<{ open: boolean; entry: PeriodEntry | null }>({ open: false, entry: null });
+  const [composer, setComposer] = useState<{ open: boolean; entry: PeriodEntry | null }>({
+    open: false,
+    entry: null,
+  });
 
   const meta = status.phase ? PHASE_BY_ID[status.phase] : null;
   const ringProgress = status.cycleDay ? Math.min(1, status.cycleDay / status.avgCycleLength) : 0;
@@ -130,8 +140,8 @@ export function CycleScreen() {
               Track your cycle
             </Text>
             <Text variant="caption" color="textMuted" center style={{ maxWidth: 280 }}>
-              Log your period and the app will learn your rhythm — showing your phase, predicting ahead, and
-              easing up when you need grace.
+              Log your period and the app will learn your rhythm — showing your phase, predicting
+              ahead, and easing up when you need grace.
             </Text>
           </View>
         )}
@@ -139,9 +149,19 @@ export function CycleScreen() {
 
       {/* Log actions */}
       <View style={styles.actions}>
-        <Button label="Log a period" icon="add" onPress={() => setComposer({ open: true, entry: null })} />
+        <Button
+          label="Log a period"
+          icon="add"
+          onPress={() => setComposer({ open: true, entry: null })}
+        />
         {status.isOngoing && (
-          <Button label="Mark period ended today" variant="secondary" size="md" icon="checkmark" onPress={markEndedToday} />
+          <Button
+            label="Mark period ended today"
+            variant="secondary"
+            size="md"
+            icon="checkmark"
+            onPress={markEndedToday}
+          />
         )}
       </View>
 
@@ -169,17 +189,37 @@ export function CycleScreen() {
             What's ahead
           </Text>
           <Card padding={18} style={styles.block}>
-            <PredRow icon="calendar-outline" label="Next period" value={status.nextStart ? `${formatDate(status.nextStart)} · ${relativeDay(status.nextStart)}` : '—'} />
+            <PredRow
+              icon="calendar-outline"
+              label="Next period"
+              value={
+                status.nextStart
+                  ? `${formatDate(status.nextStart)} · ${relativeDay(status.nextStart)}`
+                  : '—'
+              }
+            />
             <Divider spacing={12} />
-            <PredRow icon="ellipse-outline" label="Ovulation (est.)" value={status.ovulation ? formatDate(status.ovulation) : '—'} />
+            <PredRow
+              icon="ellipse-outline"
+              label="Ovulation (est.)"
+              value={status.ovulation ? formatDate(status.ovulation) : '—'}
+            />
             <Divider spacing={12} />
             <PredRow
               icon="flower-outline"
               label="Fertile window (est.)"
-              value={status.fertileWindow ? `${formatDate(status.fertileWindow.start)} – ${formatDate(status.fertileWindow.end)}` : '—'}
+              value={
+                status.fertileWindow
+                  ? `${formatDate(status.fertileWindow.start)} – ${formatDate(status.fertileWindow.end)}`
+                  : '—'
+              }
             />
             <View style={styles.caveat}>
-              <Ionicons name="information-circle-outline" size={13} color={theme.colors.textFaint} />
+              <Ionicons
+                name="information-circle-outline"
+                size={13}
+                color={theme.colors.textFaint}
+              />
               <Text variant="caption" color="textFaint" style={{ flex: 1 }}>
                 {CYCLE_CAVEAT}
                 {!status.confident ? ' Predictions sharpen as you log more cycles.' : ''}
@@ -195,7 +235,11 @@ export function CycleScreen() {
             <View style={styles.avgRow}>
               <Avg value={`${status.avgCycleLength}`} unit="days" label="Cycle" />
               <Avg value={`${status.avgPeriodLength}`} unit="days" label="Period" />
-              <Avg value={`${status.cyclesLogged}`} unit={status.cyclesLogged === 1 ? 'cycle' : 'cycles'} label="Logged" />
+              <Avg
+                value={`${status.cyclesLogged}`}
+                unit={status.cyclesLogged === 1 ? 'cycle' : 'cycles'}
+                label="Logged"
+              />
             </View>
             {regularity.label && (
               <View style={[styles.regularity, { borderTopColor: theme.colors.borderSoft }]}>
@@ -220,7 +264,10 @@ export function CycleScreen() {
               <Card padding={14} style={styles.block}>
                 <View style={styles.symChips}>
                   {commonSymptoms.map((s) => (
-                    <View key={s.id} style={[styles.symChip, { backgroundColor: theme.colors.backgroundDim }]}>
+                    <View
+                      key={s.id}
+                      style={[styles.symChip, { backgroundColor: theme.colors.backgroundDim }]}
+                    >
                       <Text variant="caption" color="textSecondary">
                         {SYMPTOM_LABEL[s.id] ?? s.id}
                       </Text>
@@ -272,15 +319,17 @@ export function CycleScreen() {
               {patterns.length === 0 ? (
                 <Card tone="muted" padding={16} style={styles.block}>
                   <Text variant="caption" color="textMuted">
-                    Keep logging your cycle and daily check-ins — patterns between your phase and how you
-                    feel will appear here.
+                    Keep logging your cycle and daily check-ins — patterns between your phase and
+                    how you feel will appear here.
                   </Text>
                 </Card>
               ) : (
                 <View style={styles.patterns}>
                   {patterns.map((p) => (
                     <Card key={p.id} padding={14} style={styles.patternCard}>
-                      <View style={[styles.patternIcon, { backgroundColor: theme.colors.accentSoft }]}>
+                      <View
+                        style={[styles.patternIcon, { backgroundColor: theme.colors.accentSoft }]}
+                      >
                         <Ionicons name="pulse-outline" size={15} color={theme.colors.accentDeep} />
                       </View>
                       <View style={{ flex: 1 }}>
@@ -304,7 +353,10 @@ export function CycleScreen() {
             {periods.map((p, i) => (
               <View key={p.id}>
                 {i > 0 && <Divider />}
-                <Pressable style={styles.histRow} onPress={() => setComposer({ open: true, entry: p })}>
+                <Pressable
+                  style={styles.histRow}
+                  onPress={() => setComposer({ open: true, entry: p })}
+                >
                   <View style={[styles.histDot, { backgroundColor: theme.colors.accent }]} />
                   <View style={{ flex: 1 }}>
                     <Text variant="body">
@@ -322,7 +374,12 @@ export function CycleScreen() {
                       </Text>
                     )}
                   </View>
-                  <IconButton icon="trash-outline" size={16} color={theme.colors.textFaint} onPress={() => confirmDelete(p)} />
+                  <IconButton
+                    icon="trash-outline"
+                    size={16}
+                    color={theme.colors.textFaint}
+                    onPress={() => confirmDelete(p)}
+                  />
                 </Pressable>
               </View>
             ))}
@@ -330,12 +387,24 @@ export function CycleScreen() {
         </>
       )}
 
-      <PeriodComposer visible={composer.open} entry={composer.entry} onClose={() => setComposer({ open: false, entry: null })} />
+      <PeriodComposer
+        visible={composer.open}
+        entry={composer.entry}
+        onClose={() => setComposer({ open: false, entry: null })}
+      />
     </Screen>
   );
 }
 
-function PredRow({ icon, label, value }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string }) {
+function PredRow({
+  icon,
+  label,
+  value,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
+}) {
   const theme = useTheme();
   return (
     <View style={styles.predRow}>
@@ -386,9 +455,23 @@ const styles = StyleSheet.create({
   statusCard: { marginBottom: 14 },
   statusTop: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   statusText: { flex: 1, gap: 3 },
-  graceLine: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, marginTop: 16 },
+  graceLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    marginTop: 16,
+  },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 8 },
-  emptyIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
   actions: { gap: 10 },
   sectionLabel: { marginTop: 24, marginBottom: 10, marginLeft: 4 },
   block: { marginBottom: 4 },
@@ -398,8 +481,21 @@ const styles = StyleSheet.create({
   avg: { flex: 1, alignItems: 'center', gap: 2 },
   patterns: { gap: 10 },
   patternCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  patternIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  regularity: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  patternIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  regularity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   symChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   trendGrid: {
     flexDirection: 'row',
@@ -410,7 +506,20 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 2,
   },
-  symChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
-  histRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 8 },
+  symChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  histRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+  },
   histDot: { width: 8, height: 8, borderRadius: 4 },
 });

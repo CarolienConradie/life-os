@@ -29,7 +29,7 @@ export const CATEGORY_BY_ID: Record<TaskCategory, CategoryMeta> = TASK_CATEGORIE
     acc[c.id] = c;
     return acc;
   },
-  {} as Record<TaskCategory, CategoryMeta>
+  {} as Record<TaskCategory, CategoryMeta>,
 );
 
 export interface PriorityMeta {
@@ -52,7 +52,7 @@ export const PRIORITY_BY_ID: Record<TaskPriority, PriorityMeta> = TASK_PRIORITIE
     acc[p.id] = p;
     return acc;
   },
-  {} as Record<TaskPriority, PriorityMeta>
+  {} as Record<TaskPriority, PriorityMeta>,
 );
 
 export interface RecurrenceMeta {
@@ -77,7 +77,7 @@ export const RECURRENCE_BY_ID: Record<TaskRecurrence, RecurrenceMeta> = RECURREN
     acc[r.id] = r;
     return acc;
   },
-  {} as Record<TaskRecurrence, RecurrenceMeta>
+  {} as Record<TaskRecurrence, RecurrenceMeta>,
 );
 
 export type TaskSortKey = 'due' | 'priority' | 'created';

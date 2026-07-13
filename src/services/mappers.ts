@@ -89,8 +89,7 @@ export function profileToRow(profile: Partial<UserProfile>): Partial<ProfileRow>
     row.custom_affirmations = profile.customAffirmations;
   if (profile.favoriteAffirmations !== undefined)
     row.favorite_affirmations = profile.favoriteAffirmations;
-  if (profile.visionStatement !== undefined)
-    row.vision_statement = profile.visionStatement || null;
+  if (profile.visionStatement !== undefined) row.vision_statement = profile.visionStatement || null;
   if (profile.onboardingComplete !== undefined)
     row.onboarding_complete = profile.onboardingComplete;
   row.updated_at = new Date().toISOString();

@@ -87,10 +87,16 @@ export function LineChart({ series, min = 0, max = 1, height = 120, labels }: Li
                     />
                   )}
                   {run.map((p, pi) => (
-                    <Circle key={pi} cx={p.x} cy={p.y} r={run.length === 1 ? 3 : 2.5} fill={s.color} />
+                    <Circle
+                      key={pi}
+                      cx={p.x}
+                      cy={p.y}
+                      r={run.length === 1 ? 3 : 2.5}
+                      fill={s.color}
+                    />
                   ))}
                 </React.Fragment>
-              ))
+              )),
             )}
           </Svg>
         )}

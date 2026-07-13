@@ -19,7 +19,14 @@ interface ScaleSelectorProps {
  * value. Tapping a segment sets the value; the whole control is one gentle,
  * legible gesture target.
  */
-export function ScaleSelector({ value, onChange, min = 1, max = 10, color, label }: ScaleSelectorProps) {
+export function ScaleSelector({
+  value,
+  onChange,
+  min = 1,
+  max = 10,
+  color,
+  label,
+}: ScaleSelectorProps) {
   const theme = useTheme();
   const accent = color ?? theme.colors.accent;
   const segments = Array.from({ length: max - min + 1 }, (_, i) => i + min);

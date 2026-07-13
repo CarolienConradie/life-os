@@ -10,8 +10,8 @@ import { Text } from '@/components/Text';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { CATEGORY_BY_ID } from '@/constants/tasks';
 import { useTheme } from '@/hooks/useTheme';
-import { selectGoalById,useGoalsStore } from '@/store/goalsStore';
-import { selectActiveHabits,useHabitsStore } from '@/store/habitsStore';
+import { selectGoalById, useGoalsStore } from '@/store/goalsStore';
+import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
 import { useTasksStore } from '@/store/tasksStore';
 
 interface LinkPickerSheetProps {
@@ -50,14 +50,29 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
           <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
             {type === 'task' ? (
               taskOptions.length === 0 ? (
-                <EmptyState icon="checkmark-circle-outline" title="No open tasks" message="Create a task, then link it to this goal." />
+                <EmptyState
+                  icon="checkmark-circle-outline"
+                  title="No open tasks"
+                  message="Create a task, then link it to this goal."
+                />
               ) : (
                 taskOptions.map((task) => {
                   const linked = linkedTasks.includes(task.id);
-                  const cat = CATEGORY_BY_ID[task.category] ?? { label: task.category, color: '#7E9B8A' };
+                  const cat = CATEGORY_BY_ID[task.category] ?? {
+                    label: task.category,
+                    color: '#7E9B8A',
+                  };
                   return (
-                    <Pressable key={task.id} style={styles.row} onPress={() => toggleTask(goalId, task.id)}>
-                      <Checkbox checked={linked} onToggle={() => toggleTask(goalId, task.id)} color={cat.color} />
+                    <Pressable
+                      key={task.id}
+                      style={styles.row}
+                      onPress={() => toggleTask(goalId, task.id)}
+                    >
+                      <Checkbox
+                        checked={linked}
+                        onToggle={() => toggleTask(goalId, task.id)}
+                        color={cat.color}
+                      />
                       <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
                         {task.title}
                       </Text>
@@ -67,14 +82,27 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
                 })
               )
             ) : habits.length === 0 ? (
-              <EmptyState icon="repeat-outline" title="No habits yet" message="Create a habit, then link it to this goal." />
+              <EmptyState
+                icon="repeat-outline"
+                title="No habits yet"
+                message="Create a habit, then link it to this goal."
+              />
             ) : (
               habits.map((habit) => {
                 const linked = linkedHabits.includes(habit.id);
-                const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || '#7E9B8A';
+                const accent =
+                  habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || '#7E9B8A';
                 return (
-                  <Pressable key={habit.id} style={styles.row} onPress={() => toggleHabit(goalId, habit.id)}>
-                    <Checkbox checked={linked} onToggle={() => toggleHabit(goalId, habit.id)} color={accent} />
+                  <Pressable
+                    key={habit.id}
+                    style={styles.row}
+                    onPress={() => toggleHabit(goalId, habit.id)}
+                  >
+                    <Checkbox
+                      checked={linked}
+                      onToggle={() => toggleHabit(goalId, habit.id)}
+                      color={accent}
+                    />
                     <Ionicons
                       name={(habit.icon as keyof typeof Ionicons.glyphMap) ?? 'sparkles-outline'}
                       size={16}
@@ -105,8 +133,20 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 16,
   },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#0000001A', marginBottom: 12 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#0000001A',
+    marginBottom: 12,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
   scroll: { flexGrow: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   dot: { width: 8, height: 8, borderRadius: 4 },

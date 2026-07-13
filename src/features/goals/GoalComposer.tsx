@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Controller,useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,9 +12,9 @@ import { Text } from '@/components/Text';
 import { GOAL_HORIZONS, GOAL_TYPES, horizonRank, targetDatePresets } from '@/constants/goals';
 import { useTheme } from '@/hooks/useTheme';
 import { useGoalsStore } from '@/store/goalsStore';
-import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
+import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
 import type { Goal, GoalHorizon, GoalType } from '@/types';
-import { createId,goalSchema, zodResolver } from '@/utils';
+import { createId, goalSchema, zodResolver } from '@/utils';
 
 interface GoalComposerProps {
   visible: boolean;
@@ -55,14 +55,19 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
   const parentCandidates = useMemo(
     () =>
       goals.filter(
-        (g) => g.id !== goal?.id && g.status !== 'archived' && horizonRank(g.horizon) < horizonRank(horizon)
+        (g) =>
+          g.id !== goal?.id &&
+          g.status !== 'archived' &&
+          horizonRank(g.horizon) < horizonRank(horizon),
       ),
-    [goals, goal?.id, horizon]
+    [goals, goal?.id, horizon],
   );
 
   // If the horizon changes so the chosen parent is no longer higher, drop it.
   useEffect(() => {
-    setParentGoalId((cur) => (cur && !parentCandidates.some((g) => g.id === cur) ? undefined : cur));
+    setParentGoalId((cur) =>
+      cur && !parentCandidates.some((g) => g.id === cur) ? undefined : cur,
+    );
   }, [parentCandidates]);
   const [milestones, setMilestones] = useState<MilestoneRow[]>([newRow(), newRow()]);
 
@@ -179,7 +184,11 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
               {parentCandidates.length > 0 && (
                 <Field label="Rolls up to">
                   <View style={styles.chips}>
-                    <Chip label="Nothing" selected={!parentGoalId} onPress={() => setParentGoalId(undefined)} />
+                    <Chip
+                      label="Nothing"
+                      selected={!parentGoalId}
+                      onPress={() => setParentGoalId(undefined)}
+                    />
                     {parentCandidates.map((g) => (
                       <Chip
                         key={g.id}
@@ -226,7 +235,9 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
                   <View style={styles.milestones}>
                     {milestones.map((row, i) => (
                       <View key={row.key} style={styles.msRow}>
-                        <View style={[styles.msIndex, { backgroundColor: theme.colors.backgroundDim }]}>
+                        <View
+                          style={[styles.msIndex, { backgroundColor: theme.colors.backgroundDim }]}
+                        >
                           <Text variant="caption" color="textMuted">
                             {i + 1}
                           </Text>
@@ -236,7 +247,9 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
                           placeholder={`Milestone ${i + 1}`}
                           value={row.title}
                           onChangeText={(t) =>
-                            setMilestones((prev) => prev.map((m) => (m.key === row.key ? { ...m, title: t } : m)))
+                            setMilestones((prev) =>
+                              prev.map((m) => (m.key === row.key ? { ...m, title: t } : m)),
+                            )
                           }
                         />
                         {milestones.length > 1 && (
@@ -244,13 +257,18 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
                             icon="remove-circle-outline"
                             size={20}
                             color={theme.colors.textMuted}
-                            onPress={() => setMilestones((prev) => prev.filter((m) => m.key !== row.key))}
+                            onPress={() =>
+                              setMilestones((prev) => prev.filter((m) => m.key !== row.key))
+                            }
                           />
                         )}
                       </View>
                     ))}
                   </View>
-                  <Pressable onPress={() => setMilestones((prev) => [...prev, newRow()])} style={styles.addMs}>
+                  <Pressable
+                    onPress={() => setMilestones((prev) => [...prev, newRow()])}
+                    style={styles.addMs}
+                  >
                     <Ionicons name="add" size={16} color={theme.colors.accentDeep} />
                     <Text variant="bodyStrong" color="accentDeep">
                       Add milestone
@@ -294,14 +312,32 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 16,
   },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#0000001A', marginBottom: 12 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#0000001A',
+    marginBottom: 12,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
   form: { gap: 18, paddingBottom: 12 },
   fieldLabel: { marginBottom: 8, marginLeft: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   milestones: { gap: 10 },
   msRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  msIndex: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  msIndex: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   addMs: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, marginLeft: 2 },
   submit: { marginTop: 8 },
 });

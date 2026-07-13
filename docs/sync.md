@@ -8,7 +8,7 @@ contract that makes that possible.
 ## Guarantees
 
 1. **Every mutation is durable.** As soon as a store mutation returns, the
-   change is in memory *and* in AsyncStorage. It survives a crash.
+   change is in memory _and_ in AsyncStorage. It survives a crash.
 2. **No write is silently dropped.** If Supabase is unreachable at the moment
    of a mutation, the intended operation is queued for retry.
 3. **The user can see when writes are outstanding.** The `SyncIndicator` chip
@@ -33,15 +33,15 @@ by AsyncStorage under `@lifeos/sync-queue-v1`, holding a flat list of
 
 ```ts
 interface SyncOp {
-  id: string;                 // internally-generated op id
-  entity: SyncEntity;         // 'tasks' | 'habits' | 'routines' | …
-  kind: SyncOpKind;           // 'create' | 'update' | 'delete' | 'restore' | 'upsert'
-  recordId: string;           // the domain record id
-  userId: string;             // owner — cleared on sign-out
+  id: string; // internally-generated op id
+  entity: SyncEntity; // 'tasks' | 'habits' | 'routines' | …
+  kind: SyncOpKind; // 'create' | 'update' | 'delete' | 'restore' | 'upsert'
+  recordId: string; // the domain record id
+  userId: string; // owner — cleared on sign-out
   payload: Record<string, unknown>;
-  attempts: number;           // incremented on each failure
+  attempts: number; // incremented on each failure
   createdAt: string;
-  nextAttemptAt: number;      // ms since epoch; op is ineligible until now
+  nextAttemptAt: number; // ms since epoch; op is ineligible until now
   lastError?: string;
 }
 ```
@@ -62,9 +62,9 @@ Rules live in `useSyncQueue.enqueue`; tests in `syncQueue.test.ts`.
 `src/services/syncEngine.ts` is the worker. Interface:
 
 ```ts
-syncEngine.start(userId)   // starts a 10-second flush tick
-syncEngine.stop()          // clears the tick
-syncEngine.flush(userId)   // one-shot flush (used by SyncIndicator tap)
+syncEngine.start(userId); // starts a 10-second flush tick
+syncEngine.stop(); // clears the tick
+syncEngine.flush(userId); // one-shot flush (used by SyncIndicator tap)
 ```
 
 Each due op is dispatched via a per-entity handler map. Success `ack`s the
@@ -79,7 +79,7 @@ delay:     1s    5s   15s   60s    5m     15m    30m (capped)
 Concurrent `flush(uid)` calls coalesce: the second caller receives the same
 in-flight promise rather than starting a second worker.
 
-Only the *first* failure of a given op is forwarded to Sentry, so a
+Only the _first_ failure of a given op is forwarded to Sentry, so a
 persistent failure doesn't spam the project every 10 seconds.
 
 ## Reconciliation on load
@@ -113,25 +113,25 @@ on its next tick.
   `syncEngine.start(session.user.id)` — flushes queued ops immediately and
   begins the periodic tick.
 - On `signOut()` the auth store calls `syncEngine.stop()` and
-  `useSyncQueue.getState().clearForUser(uid)` — the queue is *dropped*
+  `useSyncQueue.getState().clearForUser(uid)` — the queue is _dropped_
   because we clear the local cache anyway.
 
 ## What's covered
 
-| Store            | Enqueues on failure | LWW merge on load |
-|------------------|---------------------|-------------------|
-| tasks            | ✓                   | ✓                 |
-| habits           | ✓                   | ✓                 |
-| routines         | ✓                   | ✓                 |
-| goals            | ✓                   | ✓                 |
-| values           | ✓                   | ✓                 |
-| cycle            | ✓                   | ✓                 |
-| morning          | ✓ (upsert)          | list-fetch only   |
-| reflection       | ✓ (upsert)          | list-fetch only   |
-| wellness         | ✓ (upsert)          | list-fetch only   |
-| shopping         | client-only         | —                 |
-| medication       | client-only         | —                 |
-| moodCheckIn      | client-only         | —                 |
+| Store       | Enqueues on failure | LWW merge on load |
+| ----------- | ------------------- | ----------------- |
+| tasks       | ✓                   | ✓                 |
+| habits      | ✓                   | ✓                 |
+| routines    | ✓                   | ✓                 |
+| goals       | ✓                   | ✓                 |
+| values      | ✓                   | ✓                 |
+| cycle       | ✓                   | ✓                 |
+| morning     | ✓ (upsert)          | list-fetch only   |
+| reflection  | ✓ (upsert)          | list-fetch only   |
+| wellness    | ✓ (upsert)          | list-fetch only   |
+| shopping    | client-only         | —                 |
+| medication  | client-only         | —                 |
+| moodCheckIn | client-only         | —                 |
 
 The three client-only stores have DB tables in the schema but no service
 methods yet — see the note in the README.

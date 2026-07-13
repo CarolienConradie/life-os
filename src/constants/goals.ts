@@ -50,7 +50,7 @@ export const GOAL_TYPE_BY_ID: Record<GoalType, GoalTypeMeta> = GOAL_TYPES.reduce
     acc[t.id] = t;
     return acc;
   },
-  {} as Record<GoalType, GoalTypeMeta>
+  {} as Record<GoalType, GoalTypeMeta>,
 );
 
 /** Adds whole months to an ISO date, clamping the day to the target month. */

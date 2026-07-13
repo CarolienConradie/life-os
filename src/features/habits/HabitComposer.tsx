@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Controller,useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
@@ -12,11 +12,11 @@ import { Text } from '@/components/Text';
 import { HABIT_CATEGORIES, REMINDER_TIMES, WEEKDAYS } from '@/constants/habits';
 import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
 import { useTheme } from '@/hooks/useTheme';
-import { selectActiveGoals,useGoalsStore } from '@/store/goalsStore';
+import { selectActiveGoals, useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit, HabitCadence, HabitCategory } from '@/types';
-import { habitSchema,zodResolver } from '@/utils';
+import { habitSchema, zodResolver } from '@/utils';
 
 interface HabitComposerProps {
   visible: boolean;
@@ -110,307 +110,340 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
 
   return (
     <>
-    <SheetOrModal
-      visible={visible}
-      onClose={onClose}
-      title={editing ? 'Edit habit' : 'New habit'}
-      footer={
-        <Button
-          label={editing ? 'Save changes' : 'Create habit'}
-          onPress={handleSubmit(onSubmit)}
-        />
-      }
-    >
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: 560 }}>
-        <View style={styles.form}>
-              <Controller
-                control={control}
-                name="name"
-                render={({ field: { onChange, value, onBlur } }) => (
-                  <Input
-                    placeholder="e.g. Drink water, Read 10 pages"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    error={formState.errors.name?.message}
-                  />
-                )}
-              />
+      <SheetOrModal
+        visible={visible}
+        onClose={onClose}
+        title={editing ? 'Edit habit' : 'New habit'}
+        footer={
+          <Button
+            label={editing ? 'Save changes' : 'Create habit'}
+            onPress={handleSubmit(onSubmit)}
+          />
+        }
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={{ maxHeight: 560 }}
+        >
+          <View style={styles.form}>
+            <Controller
+              control={control}
+              name="name"
+              render={({ field: { onChange, value, onBlur } }) => (
+                <Input
+                  placeholder="e.g. Drink water, Read 10 pages"
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={formState.errors.name?.message}
+                />
+              )}
+            />
 
-              <Field label="Category">
-                <View style={styles.chips}>
-                  {HABIT_CATEGORIES.map((c) => (
+            <Field label="Category">
+              <View style={styles.chips}>
+                {HABIT_CATEGORIES.map((c) => (
+                  <Chip
+                    key={c.id}
+                    label={c.label}
+                    icon={c.icon as keyof typeof Ionicons.glyphMap}
+                    tone={c.color}
+                    selected={category === c.id}
+                    onPress={() => {
+                      setCategory(c.id);
+                      setColor(c.color);
+                    }}
+                  />
+                ))}
+                {customCats.map((c) => (
+                  <View key={c.id} style={styles.customChipWrap}>
                     <Chip
-                      key={c.id}
                       label={c.label}
                       icon={c.icon as keyof typeof Ionicons.glyphMap}
                       tone={c.color}
                       selected={category === c.id}
                       onPress={() => {
-                        setCategory(c.id);
+                        setCategory(c.id as HabitCategory);
                         setColor(c.color);
                       }}
                     />
-                  ))}
-                  {customCats.map((c) => (
-                    <View key={c.id} style={styles.customChipWrap}>
-                      <Chip
-                        label={c.label}
-                        icon={c.icon as keyof typeof Ionicons.glyphMap}
-                        tone={c.color}
-                        selected={category === c.id}
-                        onPress={() => {
-                          setCategory(c.id as HabitCategory);
-                          setColor(c.color);
-                        }}
-                      />
-                      <Pressable
-                        onPress={() => {
-                          if (category === c.id) setCategory('health');
-                          removeCustomCat(c.id);
-                        }}
-                        style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
-                      >
-                        <Ionicons name="close" size={10} color={theme.colors.textMuted} />
-                      </Pressable>
-                    </View>
-                  ))}
-                  <Chip
-                    label="Add"
-                    icon="add-outline"
-                    onPress={() => setShowAddCat(true)}
-                  />
-                </View>
-              </Field>
-
-              <Field label="Icon">
-                <View style={styles.iconGrid}>
-                  {HABIT_ICONS.map((name) => {
-                    const active = icon === name;
-                    return (
-                      <Pressable
-                        key={name}
-                        onPress={() => setIcon(name)}
-                        style={[
-                          styles.iconTile,
-                          {
-                            backgroundColor: active ? color + '22' : theme.colors.backgroundDim,
-                            borderColor: active ? color : 'transparent',
-                          },
-                        ]}
-                      >
-                        <Ionicons
-                          name={name as keyof typeof Ionicons.glyphMap}
-                          size={20}
-                          color={active ? color : theme.colors.textMuted}
-                        />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </Field>
-
-              <Field label="Colour">
-                <View style={styles.colorRow}>
-                  {HABIT_COLORS.map((c) => (
                     <Pressable
-                      key={c}
-                      onPress={() => setColor(c)}
+                      onPress={() => {
+                        if (category === c.id) setCategory('health');
+                        removeCustomCat(c.id);
+                      }}
+                      style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                    >
+                      <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                    </Pressable>
+                  </View>
+                ))}
+                <Chip label="Add" icon="add-outline" onPress={() => setShowAddCat(true)} />
+              </View>
+            </Field>
+
+            <Field label="Icon">
+              <View style={styles.iconGrid}>
+                {HABIT_ICONS.map((name) => {
+                  const active = icon === name;
+                  return (
+                    <Pressable
+                      key={name}
+                      onPress={() => setIcon(name)}
                       style={[
-                        styles.swatch,
-                        { backgroundColor: c, borderColor: color === c ? theme.colors.text : 'transparent' },
+                        styles.iconTile,
+                        {
+                          backgroundColor: active ? color + '22' : theme.colors.backgroundDim,
+                          borderColor: active ? color : 'transparent',
+                        },
                       ]}
+                    >
+                      <Ionicons
+                        name={name as keyof typeof Ionicons.glyphMap}
+                        size={20}
+                        color={active ? color : theme.colors.textMuted}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </Field>
+
+            <Field label="Colour">
+              <View style={styles.colorRow}>
+                {HABIT_COLORS.map((c) => (
+                  <Pressable
+                    key={c}
+                    onPress={() => setColor(c)}
+                    style={[
+                      styles.swatch,
+                      {
+                        backgroundColor: c,
+                        borderColor: color === c ? theme.colors.text : 'transparent',
+                      },
+                    ]}
+                  />
+                ))}
+              </View>
+            </Field>
+
+            <Field label="Frequency">
+              <View style={styles.chips}>
+                <Chip
+                  label="Daily"
+                  selected={cadence === 'daily'}
+                  onPress={() => setCadence('daily')}
+                />
+                <Chip
+                  label="Specific days"
+                  selected={cadence === 'specificDays'}
+                  onPress={() => setCadence('specificDays')}
+                />
+                <Chip
+                  label={`Every ${intervalDays}d`}
+                  selected={cadence === 'interval'}
+                  onPress={() => setCadence('interval')}
+                />
+                <Chip
+                  label="Weekly"
+                  selected={cadence === 'weekly'}
+                  onPress={() => setCadence('weekly')}
+                />
+                <Chip
+                  label="Monthly"
+                  selected={cadence === 'monthly'}
+                  onPress={() => setCadence('monthly')}
+                />
+                <Chip
+                  label="Nth weekday"
+                  selected={cadence === 'nthWeekday'}
+                  onPress={() => setCadence('nthWeekday')}
+                />
+              </View>
+            </Field>
+
+            {cadence === 'specificDays' && (
+              <Field label="Which days?">
+                <View style={styles.chips}>
+                  {WEEKDAYS.map((d) => (
+                    <Chip
+                      key={d.value}
+                      label={d.label}
+                      selected={scheduleDays.includes(d.value)}
+                      onPress={() =>
+                        setScheduleDays((prev) =>
+                          prev.includes(d.value)
+                            ? prev.filter((v) => v !== d.value)
+                            : [...prev, d.value].sort(),
+                        )
+                      }
                     />
                   ))}
                 </View>
               </Field>
+            )}
 
-              <Field label="Frequency">
+            {cadence === 'interval' && (
+              <Field label="Repeat every">
                 <View style={styles.chips}>
-                  <Chip label="Daily" selected={cadence === 'daily'} onPress={() => setCadence('daily')} />
-                  <Chip label="Specific days" selected={cadence === 'specificDays'} onPress={() => setCadence('specificDays')} />
-                  <Chip label={`Every ${intervalDays}d`} selected={cadence === 'interval'} onPress={() => setCadence('interval')} />
-                  <Chip label="Weekly" selected={cadence === 'weekly'} onPress={() => setCadence('weekly')} />
-                  <Chip label="Monthly" selected={cadence === 'monthly'} onPress={() => setCadence('monthly')} />
-                  <Chip label="Nth weekday" selected={cadence === 'nthWeekday'} onPress={() => setCadence('nthWeekday')} />
+                  {[2, 3, 4, 5, 7, 10, 14].map((n) => (
+                    <Chip
+                      key={n}
+                      label={`${n} days`}
+                      selected={intervalDays === n}
+                      onPress={() => setIntervalDays(n)}
+                    />
+                  ))}
                 </View>
               </Field>
+            )}
 
-              {cadence === 'specificDays' && (
-                <Field label="Which days?">
+            {cadence === 'nthWeekday' && (
+              <>
+                <Field label="Which occurrence?">
+                  <View style={styles.chips}>
+                    {[
+                      { v: 1, label: '1st' },
+                      { v: 2, label: '2nd' },
+                      { v: 3, label: '3rd' },
+                      { v: 4, label: '4th' },
+                      { v: -1, label: 'Last' },
+                    ].map((o) => (
+                      <Chip
+                        key={o.v}
+                        label={o.label}
+                        selected={nthWeek === o.v}
+                        onPress={() => setNthWeek(o.v)}
+                      />
+                    ))}
+                  </View>
+                </Field>
+                <Field label="Which weekday?">
                   <View style={styles.chips}>
                     {WEEKDAYS.map((d) => (
                       <Chip
                         key={d.value}
                         label={d.label}
-                        selected={scheduleDays.includes(d.value)}
-                        onPress={() =>
-                          setScheduleDays((prev) =>
-                            prev.includes(d.value)
-                              ? prev.filter((v) => v !== d.value)
-                              : [...prev, d.value].sort()
-                          )
-                        }
+                        selected={nthWeekday === d.value}
+                        onPress={() => setNthWeekday(d.value)}
                       />
                     ))}
                   </View>
                 </Field>
-              )}
+              </>
+            )}
 
-              {cadence === 'interval' && (
-                <Field label="Repeat every">
+            {cadence === 'monthly' && (
+              <Field label="Day of month">
+                <View style={styles.chips}>
+                  {[1, 5, 10, 15, 20, 25].map((n) => (
+                    <Chip
+                      key={n}
+                      label={`${n}${n === 1 ? 'st' : n === 5 ? 'th' : 'th'}`}
+                      selected={monthDay === n}
+                      onPress={() => setMonthDay(n)}
+                    />
+                  ))}
+                </View>
+              </Field>
+            )}
+
+            <Field
+              label={`Target · ${target}× per ${cadence === 'weekly' ? 'week' : cadence === 'monthly' ? 'month' : 'day'}`}
+            >
+              <View style={styles.chips}>
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                  <Chip
+                    key={n}
+                    label={`${n}`}
+                    selected={target === n}
+                    onPress={() => setTarget(n)}
+                  />
+                ))}
+              </View>
+            </Field>
+
+            {/* Reminder */}
+            <View style={styles.reminderHeader}>
+              <View style={{ flex: 1 }}>
+                <Text variant="bodyStrong">Reminder</Text>
+                <Text variant="caption" color="textMuted">
+                  A gentle nudge at your chosen time
+                </Text>
+              </View>
+              <Switch
+                value={reminderEnabled}
+                onValueChange={setReminderEnabled}
+                trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
+                thumbColor={theme.colors.surface}
+              />
+            </View>
+
+            {goals.length > 0 && (
+              <Field label="Linked goals · optional">
+                <Text variant="caption" color="textMuted" style={{ marginBottom: 8 }}>
+                  Tag this habit to the goals it supports.
+                </Text>
+                <View style={styles.chips}>
+                  {goals.map((g) => (
+                    <Chip
+                      key={g.id}
+                      label={g.title}
+                      selected={linkedGoalIds.includes(g.id)}
+                      onPress={() =>
+                        setLinkedGoalIds((prev) =>
+                          prev.includes(g.id) ? prev.filter((x) => x !== g.id) : [...prev, g.id],
+                        )
+                      }
+                    />
+                  ))}
+                </View>
+              </Field>
+            )}
+
+            {reminderEnabled && (
+              <>
+                <Field label="Time">
                   <View style={styles.chips}>
-                    {[2, 3, 4, 5, 7, 10, 14].map((n) => (
+                    {REMINDER_TIMES.map((t) => (
                       <Chip
-                        key={n}
-                        label={`${n} days`}
-                        selected={intervalDays === n}
-                        onPress={() => setIntervalDays(n)}
+                        key={t.value}
+                        label={t.label}
+                        selected={reminderTime === t.value}
+                        onPress={() => setReminderTime(t.value)}
                       />
                     ))}
                   </View>
                 </Field>
-              )}
-
-              {cadence === 'nthWeekday' && (
-                <>
-                  <Field label="Which occurrence?">
-                    <View style={styles.chips}>
-                      {[
-                        { v: 1, label: '1st' },
-                        { v: 2, label: '2nd' },
-                        { v: 3, label: '3rd' },
-                        { v: 4, label: '4th' },
-                        { v: -1, label: 'Last' },
-                      ].map((o) => (
-                        <Chip
-                          key={o.v}
-                          label={o.label}
-                          selected={nthWeek === o.v}
-                          onPress={() => setNthWeek(o.v)}
-                        />
-                      ))}
-                    </View>
-                  </Field>
-                  <Field label="Which weekday?">
+                {cadence === 'weekly' && (
+                  <Field label="Day">
                     <View style={styles.chips}>
                       {WEEKDAYS.map((d) => (
                         <Chip
                           key={d.value}
                           label={d.label}
-                          selected={nthWeekday === d.value}
-                          onPress={() => setNthWeekday(d.value)}
+                          selected={reminderWeekday === d.value}
+                          onPress={() => setReminderWeekday(d.value)}
                         />
                       ))}
                     </View>
                   </Field>
-                </>
-              )}
-
-              {cadence === 'monthly' && (
-                <Field label="Day of month">
-                  <View style={styles.chips}>
-                    {[1, 5, 10, 15, 20, 25].map((n) => (
-                      <Chip
-                        key={n}
-                        label={`${n}${n === 1 ? 'st' : n === 5 ? 'th' : 'th'}`}
-                        selected={monthDay === n}
-                        onPress={() => setMonthDay(n)}
-                      />
-                    ))}
-                  </View>
-                </Field>
-              )}
-
-              <Field label={`Target · ${target}× per ${cadence === 'weekly' ? 'week' : cadence === 'monthly' ? 'month' : 'day'}`}>
-                <View style={styles.chips}>
-                  {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                    <Chip key={n} label={`${n}`} selected={target === n} onPress={() => setTarget(n)} />
-                  ))}
-                </View>
-              </Field>
-
-              {/* Reminder */}
-              <View style={styles.reminderHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodyStrong">Reminder</Text>
-                  <Text variant="caption" color="textMuted">
-                    A gentle nudge at your chosen time
-                  </Text>
-                </View>
-                <Switch
-                  value={reminderEnabled}
-                  onValueChange={setReminderEnabled}
-                  trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-                  thumbColor={theme.colors.surface}
-                />
-              </View>
-
-              {goals.length > 0 && (
-                <Field label="Linked goals · optional">
-                  <Text variant="caption" color="textMuted" style={{ marginBottom: 8 }}>
-                    Tag this habit to the goals it supports.
-                  </Text>
-                  <View style={styles.chips}>
-                    {goals.map((g) => (
-                      <Chip
-                        key={g.id}
-                        label={g.title}
-                        selected={linkedGoalIds.includes(g.id)}
-                        onPress={() =>
-                          setLinkedGoalIds((prev) =>
-                            prev.includes(g.id) ? prev.filter((x) => x !== g.id) : [...prev, g.id]
-                          )
-                        }
-                      />
-                    ))}
-                  </View>
-                </Field>
-              )}
-
-              {reminderEnabled && (
-                <>
-                  <Field label="Time">
-                    <View style={styles.chips}>
-                      {REMINDER_TIMES.map((t) => (
-                        <Chip
-                          key={t.value}
-                          label={t.label}
-                          selected={reminderTime === t.value}
-                          onPress={() => setReminderTime(t.value)}
-                        />
-                      ))}
-                    </View>
-                  </Field>
-                  {cadence === 'weekly' && (
-                    <Field label="Day">
-                      <View style={styles.chips}>
-                        {WEEKDAYS.map((d) => (
-                          <Chip
-                            key={d.value}
-                            label={d.label}
-                            selected={reminderWeekday === d.value}
-                            onPress={() => setReminderWeekday(d.value)}
-                          />
-                        ))}
-                      </View>
-                    </Field>
-                  )}
-                </>
-              )}
-
-        </View>
-      </ScrollView>
-    </SheetOrModal>
-    <AddCategorySheet
-      visible={showAddCat}
-      onClose={() => setShowAddCat(false)}
-      onAdd={(cat) => {
-        addCustomCat(cat);
-        setCategory(cat.id as HabitCategory);
-        setColor(cat.color);
-      }}
-    />
+                )}
+              </>
+            )}
+          </View>
+        </ScrollView>
+      </SheetOrModal>
+      <AddCategorySheet
+        visible={showAddCat}
+        onClose={() => setShowAddCat(false)}
+        onAdd={(cat) => {
+          addCustomCat(cat);
+          setCategory(cat.id as HabitCategory);
+          setColor(cat.color);
+        }}
+      />
     </>
   );
 }

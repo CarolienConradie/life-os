@@ -56,7 +56,7 @@ interface HabitsState {
   clearSkip: (id: string, date: string) => Promise<void>;
   setReminder: (
     id: string,
-    reminder: { enabled: boolean; time?: string; weekday?: number }
+    reminder: { enabled: boolean; time?: string; weekday?: number },
   ) => Promise<void>;
   archive: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -113,7 +113,8 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       targetPerPeriod: input.targetPerPeriod,
       scheduleDays: input.cadence === 'specificDays' ? input.scheduleDays : undefined,
       intervalDays: input.cadence === 'interval' ? input.intervalDays : undefined,
-      intervalStartDate: input.cadence === 'interval' ? (input.intervalStartDate ?? todayISO()) : undefined,
+      intervalStartDate:
+        input.cadence === 'interval' ? (input.intervalStartDate ?? todayISO()) : undefined,
       monthDay: input.cadence === 'monthly' ? input.monthDay : undefined,
       nthWeek: input.cadence === 'nthWeekday' ? input.nthWeek : undefined,
       nthWeekday: input.cadence === 'nthWeekday' ? input.nthWeekday : undefined,
@@ -149,7 +150,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 
   async update(id, patch) {
     const next = get().habits.map((h) =>
-      h.id === id ? { ...h, ...patch, updatedAt: new Date().toISOString() } : h
+      h.id === id ? { ...h, ...patch, updatedAt: new Date().toISOString() } : h,
     );
     set({ habits: next });
     persist(next);
@@ -323,12 +324,12 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 // ── Selectors ────────────────────────────────────────────────────────────────
 export const selectActiveHabits = memoSelector(
   (s: HabitsState) => s.habits,
-  (s: HabitsState) => s.habits.filter((h) => !h.archived)
+  (s: HabitsState) => s.habits.filter((h) => !h.archived),
 );
 
 export const selectHabitsDoneToday = memoSelector(
   (s: HabitsState) => s.habits,
-  (s: HabitsState) => s.habits.filter((h) => !h.archived && isPeriodComplete(h, todayISO()))
+  (s: HabitsState) => s.habits.filter((h) => !h.archived && isPeriodComplete(h, todayISO())),
 );
 
 export const selectHabitById = (id: string) => (s: HabitsState) =>

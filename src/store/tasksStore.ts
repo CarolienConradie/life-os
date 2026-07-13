@@ -129,7 +129,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
 
   async update(id, patch) {
     const next = get().tasks.map((t) =>
-      t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t
+      t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t,
     );
     set({ tasks: next });
     persist(next);
@@ -225,26 +225,26 @@ export const useTasksStore = create<TasksState>((set, get) => ({
  *  Dashboard "Up next" queue where both belong. */
 export const selectDueOrOverdue = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= todayISO())
+  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= todayISO()),
 );
 
 /** Open tasks whose dueDate is strictly today. */
 export const selectDueToday = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate === todayISO())
+  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate === todayISO()),
 );
 
 /** Open tasks whose dueDate is strictly before today. */
 export const selectOverdue = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate < todayISO())
+  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate < todayISO()),
 );
 
 export const selectOpenTasks = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => !t.completed)
+  (s: TasksState) => s.tasks.filter((t) => !t.completed),
 );
 export const selectCompletedTasks = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => t.completed)
+  (s: TasksState) => s.tasks.filter((t) => t.completed),
 );

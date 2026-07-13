@@ -162,10 +162,7 @@ describe('routine pure helpers', () => {
 describe('routine selectors', () => {
   beforeEach(() => {
     useRoutinesStore.setState({
-      routines: [
-        mk({ id: 'active', active: true }),
-        mk({ id: 'paused', active: false }),
-      ],
+      routines: [mk({ id: 'active', active: true }), mk({ id: 'paused', active: false })],
       loaded: true,
     });
   });

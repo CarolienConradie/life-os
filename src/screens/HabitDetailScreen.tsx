@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { type RouteProp,useNavigation, useRoute } from '@react-navigation/native';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Switch, View } from 'react-native';
 
@@ -10,7 +10,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { formatReminderTime, HABIT_CATEGORY_BY_ID, WEEKDAYS } from '@/constants/habits';
-import { HabitComposer,HabitHeatmap } from '@/features';
+import { HabitComposer, HabitHeatmap } from '@/features';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -61,7 +61,12 @@ export function HabitDetailScreen() {
     );
   }
 
-  const category = HABIT_CATEGORY_BY_ID[habit.category] ?? { label: habit.category, color: '#7E9B8A', icon: 'ellipse-outline', id: habit.category };
+  const category = HABIT_CATEGORY_BY_ID[habit.category] ?? {
+    label: habit.category,
+    color: '#7E9B8A',
+    icon: 'ellipse-outline',
+    id: habit.category,
+  };
   const accent = habit.color || category.color;
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, todayISO());
@@ -123,7 +128,12 @@ export function HabitDetailScreen() {
       {/* Header */}
       <View style={styles.header}>
         <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
-        <IconButton icon="create-outline" tone="surface" size={18} onPress={() => setEditing(true)} />
+        <IconButton
+          icon="create-outline"
+          tone="surface"
+          size={18}
+          onPress={() => setEditing(true)}
+        />
       </View>
 
       {/* Identity */}
@@ -174,18 +184,43 @@ export function HabitDetailScreen() {
             size="md"
             variant={done >= target ? 'secondary' : 'primary'}
           />
-          <IconButton icon="add" tone="soft" onPress={onMark} accessibilityLabel="Add one completion" />
+          <IconButton
+            icon="add"
+            tone="soft"
+            onPress={onMark}
+            accessibilityLabel="Add one completion"
+          />
         </View>
       </Card>
 
       {/* Streak stats */}
       <View style={styles.statRow}>
-        <Stat label="Current" value={`${streakOf(habit)}${streakUnit}`} icon="flame-outline" tone={accent} />
-        <Stat label="Longest" value={`${longestStreak(habit)}${streakUnit}`} icon="trophy-outline" tone={theme.colors.warning} />
+        <Stat
+          label="Current"
+          value={`${streakOf(habit)}${streakUnit}`}
+          icon="flame-outline"
+          tone={accent}
+        />
+        <Stat
+          label="Longest"
+          value={`${longestStreak(habit)}${streakUnit}`}
+          icon="trophy-outline"
+          tone={theme.colors.warning}
+        />
         {isDaily ? (
-          <Stat label="This week" value={`${weekDays}/7`} icon="calendar-outline" tone={theme.colors.info} />
+          <Stat
+            label="This week"
+            value={`${weekDays}/7`}
+            icon="calendar-outline"
+            tone={theme.colors.info}
+          />
         ) : (
-          <Stat label="Total" value={`${totalCompletions(habit)}`} icon="checkmark-done-outline" tone={theme.colors.info} />
+          <Stat
+            label="Total"
+            value={`${totalCompletions(habit)}`}
+            icon="checkmark-done-outline"
+            tone={theme.colors.info}
+          />
         )}
         <Stat
           label="Last 30"
@@ -251,7 +286,12 @@ export function HabitDetailScreen() {
 
       {/* Management */}
       <View style={styles.manage}>
-        <Button label="Edit habit" variant="secondary" icon="create-outline" onPress={() => setEditing(true)} />
+        <Button
+          label="Edit habit"
+          variant="secondary"
+          icon="create-outline"
+          onPress={() => setEditing(true)}
+        />
         <View style={styles.manageRow}>
           <View style={{ flex: 1 }}>
             <Button label="Archive" variant="ghost" size="md" onPress={confirmArchive} />
@@ -312,7 +352,13 @@ const styles = StyleSheet.create({
   progressCard: { alignItems: 'center', gap: 18 },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   statRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
-  graceNote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingHorizontal: 4 },
+  graceNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingHorizontal: 4,
+  },
   stat: { flex: 1, gap: 4, alignItems: 'flex-start' },
   statIcon: {
     width: 28,

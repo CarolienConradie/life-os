@@ -42,9 +42,7 @@ export function ProfileScreen() {
     const bestStreak = habits.reduce((max, h) => Math.max(max, longestStreak(h)), 0);
     const recentMoods = checkIns.slice(0, 7).map((c) => c.mood);
     const avgMood =
-      recentMoods.length > 0
-        ? recentMoods.reduce((a, b) => a + b, 0) / recentMoods.length
-        : 0;
+      recentMoods.length > 0 ? recentMoods.reduce((a, b) => a + b, 0) / recentMoods.length : 0;
     return {
       tasksDone,
       bestStreak,
@@ -91,17 +89,42 @@ export function ProfileScreen() {
       <View style={styles.section}>
         <SectionHeader title="Life analytics" caption="Your quiet progress" />
         <View style={styles.statGrid}>
-          <StatTile icon="checkmark-done-outline" value={`${analytics.tasksDone}`} label="Tasks done" tone={theme.colors.info} />
-          <StatTile icon="flame-outline" value={`${analytics.bestStreak}`} label="Best streak" tone={theme.colors.danger} />
-          <StatTile icon="repeat-outline" value={`${analytics.habitsActive}`} label="Active habits" tone={theme.colors.accent} />
-          <StatTile icon="moon-outline" value={`${analytics.reflections}`} label="Reflections" tone={theme.colors.accentDeep} />
+          <StatTile
+            icon="checkmark-done-outline"
+            value={`${analytics.tasksDone}`}
+            label="Tasks done"
+            tone={theme.colors.info}
+          />
+          <StatTile
+            icon="flame-outline"
+            value={`${analytics.bestStreak}`}
+            label="Best streak"
+            tone={theme.colors.danger}
+          />
+          <StatTile
+            icon="repeat-outline"
+            value={`${analytics.habitsActive}`}
+            label="Active habits"
+            tone={theme.colors.accent}
+          />
+          <StatTile
+            icon="moon-outline"
+            value={`${analytics.reflections}`}
+            label="Reflections"
+            tone={theme.colors.accentDeep}
+          />
           <StatTile
             icon="happy-outline"
             value={analytics.avgMood ? analytics.avgMood.toFixed(1) : '—'}
             label="Avg mood (7d)"
             tone={theme.colors.warning}
           />
-          <StatTile icon="pulse-outline" value={`${checkIns.length}`} label="Check-ins" tone={theme.colors.success} />
+          <StatTile
+            icon="pulse-outline"
+            value={`${checkIns.length}`}
+            label="Check-ins"
+            tone={theme.colors.success}
+          />
         </View>
 
         <Card onPress={() => navigation.navigate('Values')} padding={16} style={styles.reviewCard}>
@@ -130,7 +153,11 @@ export function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
         </Card>
 
-        <Card onPress={() => navigation.navigate('WeeklyReview')} padding={16} style={styles.reviewCard}>
+        <Card
+          onPress={() => navigation.navigate('WeeklyReview')}
+          padding={16}
+          style={styles.reviewCard}
+        >
           <View style={[styles.reviewIcon, { backgroundColor: theme.colors.accentSoft }]}>
             <Ionicons name="stats-chart-outline" size={18} color={theme.colors.accentDeep} />
           </View>
@@ -144,7 +171,11 @@ export function ProfileScreen() {
         </Card>
 
         {settings.enabledModules.includes('shopping') && (
-          <Card onPress={() => navigation.navigate('Shopping')} padding={16} style={styles.reviewCard}>
+          <Card
+            onPress={() => navigation.navigate('Shopping')}
+            padding={16}
+            style={styles.reviewCard}
+          >
             <View style={[styles.reviewIcon, { backgroundColor: theme.colors.accentSoft }]}>
               <Ionicons name="basket-outline" size={18} color={theme.colors.accentDeep} />
             </View>
@@ -159,7 +190,11 @@ export function ProfileScreen() {
         )}
 
         {settings.enabledModules.includes('medication') && (
-          <Card onPress={() => navigation.navigate('Medication')} padding={16} style={styles.reviewCard}>
+          <Card
+            onPress={() => navigation.navigate('Medication')}
+            padding={16}
+            style={styles.reviewCard}
+          >
             <View style={[styles.reviewIcon, { backgroundColor: theme.colors.accentSoft }]}>
               <Ionicons name="medical-outline" size={18} color={theme.colors.accentDeep} />
             </View>
@@ -184,7 +219,12 @@ export function ProfileScreen() {
             </Text>
           ) : (
             focusLabels.map((f) => (
-              <Chip key={f!.id} label={f!.label} icon={f!.icon as keyof typeof Ionicons.glyphMap} selected />
+              <Chip
+                key={f!.id}
+                label={f!.label}
+                icon={f!.icon as keyof typeof Ionicons.glyphMap}
+                selected
+              />
             ))
           )}
         </View>
@@ -273,7 +313,13 @@ const styles = StyleSheet.create({
   section: { marginTop: 24, gap: 12 },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   reviewCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12 },
-  reviewIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  reviewIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   statTile: { width: '31.5%', gap: 6 },
   statIcon: {
     width: 30,

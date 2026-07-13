@@ -11,7 +11,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { REMINDER_TIME_PRESETS } from '@/constants/reminders';
 import { useTheme } from '@/hooks/useTheme';
-import { notifications, type PermissionStatus,reminderScheduler } from '@/services';
+import { notifications, type PermissionStatus, reminderScheduler } from '@/services';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useWellnessStore } from '@/store/wellnessStore';
@@ -78,7 +78,10 @@ export function NotificationSettingsScreen() {
         </View>
 
         {showPermissionWarning && (
-          <Pressable onPress={() => Linking.openSettings()} style={[styles.warning, { backgroundColor: theme.colors.warningSoft }]}>
+          <Pressable
+            onPress={() => Linking.openSettings()}
+            style={[styles.warning, { backgroundColor: theme.colors.warningSoft }]}
+          >
             <Ionicons name="alert-circle-outline" size={16} color={theme.colors.warning} />
             <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
               Notifications are turned off for LifeOS. Tap to enable them in system settings.
@@ -145,7 +148,11 @@ export function NotificationSettingsScreen() {
             onToggle={(v) => setReminders({ checkin: v })}
             time={prefs.checkin && !prefs.adaptive ? prefs.checkinTime : undefined}
             onPickTime={(t) => setReminders({ checkinTime: t })}
-            adaptiveLabel={prefs.checkin && prefs.adaptive ? `Adapts to you · ~${formatClock(checkinTime)}` : undefined}
+            adaptiveLabel={
+              prefs.checkin && prefs.adaptive
+                ? `Adapts to you · ~${formatClock(checkinTime)}`
+                : undefined
+            }
           />
           <ReminderCategory
             icon="moon-outline"
@@ -155,7 +162,11 @@ export function NotificationSettingsScreen() {
             onToggle={(v) => setReminders({ reflection: v })}
             time={prefs.reflection && !prefs.adaptive ? prefs.reflectionTime : undefined}
             onPickTime={(t) => setReminders({ reflectionTime: t })}
-            adaptiveLabel={prefs.reflection && prefs.adaptive ? `Adapts to you · ~${formatClock(reflectionTime)}` : undefined}
+            adaptiveLabel={
+              prefs.reflection && prefs.adaptive
+                ? `Adapts to you · ~${formatClock(reflectionTime)}`
+                : undefined
+            }
           />
           <ReminderCategory
             icon="heart-outline"
@@ -225,7 +236,12 @@ function ReminderCategory({
           <Divider spacing={12} />
           <View style={styles.times}>
             {REMINDER_TIME_PRESETS.map((t) => (
-              <Chip key={t} label={formatClock(t)} selected={time === t} onPress={() => onPickTime(t)} />
+              <Chip
+                key={t}
+                label={formatClock(t)}
+                selected={time === t}
+                onPress={() => onPickTime(t)}
+              />
             ))}
           </View>
         </>
@@ -240,7 +256,14 @@ const styles = StyleSheet.create({
   card: { marginBottom: 12 },
   masterRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  warning: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, marginTop: 12 },
+  warning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    marginTop: 12,
+  },
   sectionLabel: { marginTop: 12, marginBottom: 10, marginLeft: 4 },
   adaptive: { marginTop: 12, marginLeft: 2 },
   times: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

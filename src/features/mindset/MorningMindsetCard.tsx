@@ -9,8 +9,8 @@ import { affirmationOfTheDay } from '@/constants/mindset';
 import { valueAffirmation } from '@/constants/values';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
-import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
-import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
+import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
+import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
 import { todayISO } from '@/utils';
 
 /**
@@ -28,7 +28,7 @@ export function MorningMindsetCard({ onOpen }: { onOpen: () => void }) {
     todayISO(),
     profile?.customAffirmations ?? [],
     profile?.favoriteAffirmations ?? [],
-    orderedValues.map((v) => valueAffirmation(v.name))
+    orderedValues.map((v) => valueAffirmation(v.name)),
   );
   const done = !!entry;
   const gratitudeCount = entry?.gratitudeList.filter((g) => g.trim()).length ?? 0;
@@ -69,12 +69,18 @@ export function MorningMindsetCard({ onOpen }: { onOpen: () => void }) {
         <View style={styles.status}>
           <Ionicons name="leaf-outline" size={15} color={theme.colors.textMuted} />
           <Text variant="caption" color="textMuted" numberOfLines={1}>
-            {gratitudeCount > 0 ? `${gratitudeCount} gratitude${gratitudeCount === 1 ? '' : 's'}` : 'Add gratitude'}
+            {gratitudeCount > 0
+              ? `${gratitudeCount} gratitude${gratitudeCount === 1 ? '' : 's'}`
+              : 'Add gratitude'}
           </Text>
         </View>
         <View style={[styles.status, styles.statusRight]}>
           <Ionicons name="compass-outline" size={15} color={theme.colors.textMuted} />
-          <Text variant="caption" color={intention ? 'textSecondary' : 'textMuted'} numberOfLines={1}>
+          <Text
+            variant="caption"
+            color={intention ? 'textSecondary' : 'textMuted'}
+            numberOfLines={1}
+          >
             {intention ? intention : 'Set intention'}
           </Text>
         </View>

@@ -1,10 +1,5 @@
 import React from 'react';
-import {
-  StyleProp,
-  Text as RNText,
-  TextProps as RNTextProps,
-  TextStyle,
-} from 'react-native';
+import { StyleProp, Text as RNText, TextProps as RNTextProps, TextStyle } from 'react-native';
 
 import { typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -42,13 +37,7 @@ interface TextProps extends RNTextProps {
  * consistent and theme-aware. `fontFamily` is a nested object in some variants
  * (e.g. `serif`) which spreads cleanly into the style.
  */
-export function Text({
-  variant = 'body',
-  color = 'text',
-  center,
-  style,
-  ...rest
-}: TextProps) {
+export function Text({ variant = 'body', color = 'text', center, style, ...rest }: TextProps) {
   const theme = useTheme();
   const variantStyle = variant === 'serif' ? typography.serif : typography[variant];
 

@@ -47,7 +47,7 @@ export function useCompletionFeedback() {
 
       return { shouldAnimate, intensity };
     },
-    [hapticsEnabled, feedback]
+    [hapticsEnabled, feedback],
   );
 
   return { fire };

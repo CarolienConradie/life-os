@@ -28,7 +28,7 @@ export const HABIT_CATEGORY_BY_ID: Record<HabitCategory, HabitCategoryMeta> =
       acc[c.id] = c;
       return acc;
     },
-    {} as Record<HabitCategory, HabitCategoryMeta>
+    {} as Record<HabitCategory, HabitCategoryMeta>,
   );
 
 /** Common reminder times offered as presets (24h 'HH:mm'). */

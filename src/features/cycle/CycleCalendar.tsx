@@ -7,7 +7,7 @@ import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
 import { PHASE_BY_ID } from '@/constants/cycle';
 import { useTheme } from '@/hooks/useTheme';
-import { selectSortedPeriods,useCycleStore } from '@/store/cycleStore';
+import { selectSortedPeriods, useCycleStore } from '@/store/cycleStore';
 import type { CyclePhase, ISODateString, PeriodEntry } from '@/types';
 import {
   addDays,
@@ -55,7 +55,7 @@ export function CycleCalendar({ onPressDay }: CycleCalendarProps) {
 
   const monthLabel = useMemo(
     () => monthStart.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
-    [monthStart]
+    [monthStart],
   );
 
   const cells = useMemo(() => buildMonthCells(monthStart, periods), [monthStart, periods]);
@@ -114,9 +114,7 @@ function DayButton({ cell, onPress }: { cell: DayCell; onPress: () => void }) {
 
   // Background tint by phase (very subtle), only on in-month days
   const bgTint =
-    cell.inMonth && phaseMeta
-      ? phaseMeta.color + (cell.isToday ? '33' : '14')
-      : 'transparent';
+    cell.inMonth && phaseMeta ? phaseMeta.color + (cell.isToday ? '33' : '14') : 'transparent';
 
   const dotColor = isPeriod || isPredicted ? '#B5677D' : isOvulation ? '#C29A3B' : null;
   const ringColor = isFertile && !isOvulation ? '#C29A3B' : null;
@@ -167,7 +165,17 @@ function DayButton({ cell, onPress }: { cell: DayCell; onPress: () => void }) {
   );
 }
 
-function LegendItem({ color, label, outlined, ring }: { color: string; label: string; outlined?: boolean; ring?: boolean }) {
+function LegendItem({
+  color,
+  label,
+  outlined,
+  ring,
+}: {
+  color: string;
+  label: string;
+  outlined?: boolean;
+  ring?: boolean;
+}) {
   return (
     <View style={styles.legendItem}>
       <View

@@ -47,5 +47,9 @@ export function FadeInView({ children, delay = 0, offset = 10, style }: FadeInVi
     return () => animation.stop();
   }, [reduced, delay, opacity, translateY]);
 
-  return <Animated.View style={[{ opacity, transform: [{ translateY }] }, style]}>{children}</Animated.View>;
+  return (
+    <Animated.View style={[{ opacity, transform: [{ translateY }] }, style]}>
+      {children}
+    </Animated.View>
+  );
 }

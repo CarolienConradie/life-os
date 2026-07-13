@@ -48,12 +48,12 @@ layer is where offline-first policy lives, and it stays testable in isolation.
 
 `RootNavigator` renders one of four zones purely from `authStore.status`:
 
-| status                                    | zone                |
-|-------------------------------------------|---------------------|
-| `initializing`                            | `SplashScreen`      |
-| `unauthenticated`                         | `AuthNavigator`     |
-| `authenticated` + `!onboardingComplete`   | `OnboardingScreen`  |
-| `authenticated` + `onboardingComplete`    | `AppNavigator`      |
+| status                                  | zone               |
+| --------------------------------------- | ------------------ |
+| `initializing`                          | `SplashScreen`     |
+| `unauthenticated`                       | `AuthNavigator`    |
+| `authenticated` + `!onboardingComplete` | `OnboardingScreen` |
+| `authenticated` + `onboardingComplete`  | `AppNavigator`     |
 
 Sign-in, sign-out, and token expiry all re-route automatically — no
 imperative navigation calls anywhere.
@@ -86,18 +86,18 @@ copy. Details: [docs/sync.md](./sync.md).
 
 ## What each folder owns
 
-| Folder            | Owns                                                                  |
-|-------------------|------------------------------------------------------------------------|
-| `screens/`        | Route-level compositions; navigation params; screen-local UI state    |
-| `features/`       | Domain-specific composites (task rows, habit cards, ritual cards)     |
-| `components/`     | Design-system primitives; nothing here knows about tasks / habits     |
-| `navigation/`     | Route tables, navigators, sidebar chrome                              |
-| `store/`          | Zustand stores, one per domain; selectors sit next to their store     |
-| `services/`       | Network I/O, storage, notifications, sync engine, crash reporting     |
-| `hooks/`          | Cross-cutting hooks that don't warrant their own store                |
-| `utils/`          | Pure functions — dates, IDs, streak math, LWW merge                   |
-| `constants/`      | Design tokens, options tables, static config                          |
-| `types/`          | Domain models + DB row shapes                                         |
+| Folder        | Owns                                                               |
+| ------------- | ------------------------------------------------------------------ |
+| `screens/`    | Route-level compositions; navigation params; screen-local UI state |
+| `features/`   | Domain-specific composites (task rows, habit cards, ritual cards)  |
+| `components/` | Design-system primitives; nothing here knows about tasks / habits  |
+| `navigation/` | Route tables, navigators, sidebar chrome                           |
+| `store/`      | Zustand stores, one per domain; selectors sit next to their store  |
+| `services/`   | Network I/O, storage, notifications, sync engine, crash reporting  |
+| `hooks/`      | Cross-cutting hooks that don't warrant their own store             |
+| `utils/`      | Pure functions — dates, IDs, streak math, LWW merge                |
+| `constants/`  | Design tokens, options tables, static config                       |
+| `types/`      | Domain models + DB row shapes                                      |
 
 ## Key design decisions
 

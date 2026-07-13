@@ -22,9 +22,18 @@ import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
-import { addDays, formatDate, reviewCadence, rolledUpProgress, shortWeekday, todayISO } from '@/utils';
+import {
+  addDays,
+  formatDate,
+  reviewCadence,
+  rolledUpProgress,
+  shortWeekday,
+  todayISO,
+} from '@/utils';
 
-const DAY_LABELS = Array.from({ length: 7 }, (_, i) => shortWeekday(addDays(todayISO(), -6 + i)).charAt(0));
+const DAY_LABELS = Array.from({ length: 7 }, (_, i) =>
+  shortWeekday(addDays(todayISO(), -6 + i)).charAt(0),
+);
 
 export function WeeklyReviewScreen() {
   const theme = useTheme();
@@ -99,12 +108,24 @@ export function WeeklyReviewScreen() {
       {/* Section 2 — Mindset consistency */}
       <SectionTitle index={2} title="Mindset consistency" />
       <Card padding={18} style={styles.card}>
-        <MetricBar label="Gratitude" ratio={weekly.gratitudeConsistency} caption={`${Math.round(weekly.gratitudeConsistency * 7)}/7 days`} />
-        <MetricBar label="Affirmations" ratio={weekly.affirmationConsistency} caption={`${Math.round(weekly.affirmationConsistency * 7)}/7 days`} />
+        <MetricBar
+          label="Gratitude"
+          ratio={weekly.gratitudeConsistency}
+          caption={`${Math.round(weekly.gratitudeConsistency * 7)}/7 days`}
+        />
+        <MetricBar
+          label="Affirmations"
+          ratio={weekly.affirmationConsistency}
+          caption={`${Math.round(weekly.affirmationConsistency * 7)}/7 days`}
+        />
         <MetricBar
           label="Intention alignment"
           ratio={weekly.intentionAlignment ?? 0}
-          caption={weekly.intentionAlignment != null ? `${Math.round(weekly.intentionAlignment * 100)}%` : 'No data'}
+          caption={
+            weekly.intentionAlignment != null
+              ? `${Math.round(weekly.intentionAlignment * 100)}%`
+              : 'No data'
+          }
           muted={weekly.intentionAlignment == null}
         />
       </Card>
@@ -116,7 +137,11 @@ export function WeeklyReviewScreen() {
           <Text variant="subheading">Gratitude continuity</Text>
         </View>
         <View style={styles.streakRow}>
-          <StatChip icon="flame-outline" value={`${gratitude.streak}`} label={`day${gratitude.streak === 1 ? '' : 's'} streak`} />
+          <StatChip
+            icon="flame-outline"
+            value={`${gratitude.streak}`}
+            label={`day${gratitude.streak === 1 ? '' : 's'} streak`}
+          />
           <StatChip icon="albums-outline" value={`${gratitude.totalItems}`} label="things noted" />
         </View>
         {gratitude.themes.length > 0 ? (
@@ -191,7 +216,9 @@ export function WeeklyReviewScreen() {
         <BehaviourTrend
           label="Habit consistency"
           values={weekly.habitsTrend}
-          summary={weekly.habitConsistency != null ? `${Math.round(weekly.habitConsistency * 100)}%` : '—'}
+          summary={
+            weekly.habitConsistency != null ? `${Math.round(weekly.habitConsistency * 100)}%` : '—'
+          }
           delta={weekly.habitConsistencyDelta}
           prior={weekly.habitConsistencyPrior}
           color={theme.colors.accent}
@@ -244,7 +271,8 @@ export function WeeklyReviewScreen() {
       {insights.length === 0 ? (
         <Card tone="muted" padding={18}>
           <Text variant="body" color="textMuted">
-            Keep journaling — patterns between your mindset and your days appear here as the data grows.
+            Keep journaling — patterns between your mindset and your days appear here as the data
+            grows.
           </Text>
         </Card>
       ) : (
@@ -328,11 +356,7 @@ function TrendRow({
           <Text variant="bodyStrong">{avg != null ? avg.toFixed(1) : '—'}</Text>
           {delta != null && Math.abs(delta) >= 0.05 && (
             <View style={styles.deltaRow}>
-              <Ionicons
-                name={delta > 0 ? 'arrow-up' : 'arrow-down'}
-                size={12}
-                color={deltaColor}
-              />
+              <Ionicons name={delta > 0 ? 'arrow-up' : 'arrow-down'} size={12} color={deltaColor} />
               <Text variant="caption" style={{ color: deltaColor }}>
                 {Math.abs(delta).toFixed(1)}
               </Text>
@@ -429,7 +453,15 @@ function MetricBar({
   );
 }
 
-function StatChip({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMap; value: string; label: string }) {
+function StatChip({
+  icon,
+  value,
+  label,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  value: string;
+  label: string;
+}) {
   const theme = useTheme();
   return (
     <View style={[styles.statChip, { backgroundColor: theme.colors.backgroundDim }]}>
@@ -445,9 +477,21 @@ function StatChip({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMap
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 8 },
   headerTitles: { flex: 1, alignItems: 'center', gap: 2 },
-  sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 24, marginBottom: 10, marginLeft: 4 },
+  sectionTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 24,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
   card: { marginBottom: 12 },
-  trendHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  trendHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
   trendStats: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   metric: { marginBottom: 16, gap: 8 },
@@ -480,7 +524,13 @@ const styles = StyleSheet.create({
   behaviourStat: { flex: 1, alignItems: 'center', gap: 4 },
   insights: { gap: 10 },
   insightCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  insightIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  insightIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   quarterChip: { marginTop: 8 },
   goalHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   goalBar: { flexDirection: 'row', alignItems: 'center', gap: 10 },

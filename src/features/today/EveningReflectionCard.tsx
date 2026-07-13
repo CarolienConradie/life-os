@@ -6,8 +6,8 @@ import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
 import { useTheme } from '@/hooks/useTheme';
-import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
-import { selectTodayReflection,useReflectionStore } from '@/store/reflectionStore';
+import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
+import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { getTimeOfDay } from '@/utils';
 
 interface EveningReflectionCardProps {
@@ -33,8 +33,17 @@ export function EveningReflectionCard({ onOpen }: EveningReflectionCardProps) {
   return (
     <Card onPress={onOpen} padding={18}>
       <View style={styles.header}>
-        <View style={[styles.icon, { backgroundColor: theme.colors.warningSoft ?? theme.colors.accentSoft }]}>
-          <Ionicons name="moon-outline" size={18} color={theme.colors.warning ?? theme.colors.accentDeep} />
+        <View
+          style={[
+            styles.icon,
+            { backgroundColor: theme.colors.warningSoft ?? theme.colors.accentSoft },
+          ]}
+        >
+          <Ionicons
+            name="moon-outline"
+            size={18}
+            color={theme.colors.warning ?? theme.colors.accentDeep}
+          />
         </View>
         <Text variant="bodyStrong" style={{ flex: 1 }}>
           Close your day

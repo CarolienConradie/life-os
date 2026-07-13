@@ -9,7 +9,7 @@ import { Text } from '@/components/Text';
 import { GOAL_TYPE_BY_ID } from '@/constants/goals';
 import { useGoalRollup } from '@/hooks/useGoalProgress';
 import { useTheme } from '@/hooks/useTheme';
-import { selectActiveGoals,useGoalsStore } from '@/store/goalsStore';
+import { selectActiveGoals, useGoalsStore } from '@/store/goalsStore';
 import type { Goal } from '@/types';
 
 interface GoalsSummaryProps {
@@ -25,9 +25,17 @@ export function GoalsSummary({ onOpenGoal, onAdd }: GoalsSummaryProps) {
     return (
       <Card tone="muted" padding={16}>
         <Text variant="body" color="textMuted" style={styles.emptyText}>
-          No goals yet. Name something you’re working toward — then connect your daily habits and tasks to it.
+          No goals yet. Name something you’re working toward — then connect your daily habits and
+          tasks to it.
         </Text>
-        <Button label="Set a goal" variant="secondary" size="sm" icon="flag-outline" fullWidth={false} onPress={onAdd} />
+        <Button
+          label="Set a goal"
+          variant="secondary"
+          size="sm"
+          icon="flag-outline"
+          fullWidth={false}
+          onPress={onAdd}
+        />
       </Card>
     );
   }
@@ -49,7 +57,13 @@ function GoalRow({ goal, first, onPress }: { goal: Goal; first: boolean; onPress
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.row, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft }]}
+      style={[
+        styles.row,
+        !first && {
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: theme.colors.borderSoft,
+        },
+      ]}
     >
       <View style={[styles.icon, { backgroundColor: meta.color + '22' }]}>
         <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={16} color={meta.color} />
@@ -71,7 +85,13 @@ function GoalRow({ goal, first, onPress }: { goal: Goal; first: boolean; onPress
 
 const styles = StyleSheet.create({
   emptyText: { marginBottom: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 10 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+  },
   icon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, gap: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

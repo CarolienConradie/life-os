@@ -10,7 +10,7 @@ import { addDays, toISODate } from './date';
 export function nextOccurrence(
   from: ISODateString,
   recurrence: TaskRecurrence,
-  recurrenceDays?: number[]
+  recurrenceDays?: number[],
 ): ISODateString {
   switch (recurrence) {
     case 'daily':

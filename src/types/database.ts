@@ -155,10 +155,26 @@ export interface Database {
       habits: { Row: HabitRow; Insert: Partial<HabitRow>; Update: Partial<HabitRow> };
       routines: { Row: RoutineRow; Insert: Partial<RoutineRow>; Update: Partial<RoutineRow> };
       goals: { Row: GoalRow; Insert: Partial<GoalRow>; Update: Partial<GoalRow> };
-      wellness_checkins: { Row: WellnessRow; Insert: Partial<WellnessRow>; Update: Partial<WellnessRow> };
-      morning_entries: { Row: MorningEntryRow; Insert: Partial<MorningEntryRow>; Update: Partial<MorningEntryRow> };
-      reflections: { Row: ReflectionRow; Insert: Partial<ReflectionRow>; Update: Partial<ReflectionRow> };
-      period_entries: { Row: PeriodEntryRow; Insert: Partial<PeriodEntryRow>; Update: Partial<PeriodEntryRow> };
+      wellness_checkins: {
+        Row: WellnessRow;
+        Insert: Partial<WellnessRow>;
+        Update: Partial<WellnessRow>;
+      };
+      morning_entries: {
+        Row: MorningEntryRow;
+        Insert: Partial<MorningEntryRow>;
+        Update: Partial<MorningEntryRow>;
+      };
+      reflections: {
+        Row: ReflectionRow;
+        Insert: Partial<ReflectionRow>;
+        Update: Partial<ReflectionRow>;
+      };
+      period_entries: {
+        Row: PeriodEntryRow;
+        Insert: Partial<PeriodEntryRow>;
+        Update: Partial<PeriodEntryRow>;
+      };
     };
   };
 }

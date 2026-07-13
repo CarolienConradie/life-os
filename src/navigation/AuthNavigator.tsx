@@ -12,7 +12,11 @@ export function AuthNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
-      <Stack.Screen name="Auth" component={AuthScreen} options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen
+        name="Auth"
+        component={AuthScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
     </Stack.Navigator>
   );
 }

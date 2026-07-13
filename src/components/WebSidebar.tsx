@@ -8,7 +8,7 @@ import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
-import { type AppModule,useSettingsStore } from '@/store/settingsStore';
+import { type AppModule, useSettingsStore } from '@/store/settingsStore';
 
 import { Avatar } from './Avatar';
 import { openCommandPalette } from './CommandPalette';
@@ -26,11 +26,29 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { key: 'dashboard', label: 'Today', icon: 'aperture-outline', iconActive: 'aperture', tab: 'Dashboard' },
-  { key: 'tasks', label: 'Tasks', icon: 'checkmark-circle-outline', iconActive: 'checkmark-circle', tab: 'Tasks' },
+  {
+    key: 'dashboard',
+    label: 'Today',
+    icon: 'aperture-outline',
+    iconActive: 'aperture',
+    tab: 'Dashboard',
+  },
+  {
+    key: 'tasks',
+    label: 'Tasks',
+    icon: 'checkmark-circle-outline',
+    iconActive: 'checkmark-circle',
+    tab: 'Tasks',
+  },
   { key: 'habits', label: 'Habits', icon: 'repeat-outline', iconActive: 'repeat', tab: 'Habits' },
   { key: 'routines', label: 'Routines', icon: 'time-outline', iconActive: 'time', tab: 'Routines' },
-  { key: 'analytics', label: 'Insights', icon: 'stats-chart-outline', iconActive: 'stats-chart', tab: 'Analytics' },
+  {
+    key: 'analytics',
+    label: 'Insights',
+    icon: 'stats-chart-outline',
+    iconActive: 'stats-chart',
+    tab: 'Analytics',
+  },
 ];
 
 /** Rows in the "Life" sidebar section. A `module` value means the row only
@@ -44,8 +62,20 @@ const EXTRA_ITEMS: {
 }[] = [
   { key: 'goals', label: 'Goals', icon: 'flag-outline', screen: 'Goals', module: 'goals' },
   { key: 'cycle', label: 'Cycle', icon: 'leaf-outline', screen: 'Cycle', module: 'cycle' },
-  { key: 'shopping', label: 'Shopping', icon: 'basket-outline', screen: 'Shopping', module: 'shopping' },
-  { key: 'medication', label: 'Medication', icon: 'medical-outline', screen: 'Medication', module: 'medication' },
+  {
+    key: 'shopping',
+    label: 'Shopping',
+    icon: 'basket-outline',
+    screen: 'Shopping',
+    module: 'shopping',
+  },
+  {
+    key: 'medication',
+    label: 'Medication',
+    icon: 'medical-outline',
+    screen: 'Medication',
+    module: 'medication',
+  },
   { key: 'values', label: 'Values', icon: 'heart-outline', screen: 'Values' },
 ];
 
@@ -57,7 +87,7 @@ export function WebSidebar() {
   const overview = useDailyOverview();
 
   const visibleExtras = EXTRA_ITEMS.filter(
-    (item) => !item.module || enabledModules.includes(item.module)
+    (item) => !item.module || enabledModules.includes(item.module),
   );
 
   const currentRoute = useNavigationState((state) => {
@@ -76,19 +106,28 @@ export function WebSidebar() {
   });
 
   const habitRatio = overview.habitsTarget ? overview.habitsCompleted / overview.habitsTarget : 0;
-  const routineRatio = overview.routinesActive ? overview.routinesCompleted / overview.routinesActive : 0;
+  const routineRatio = overview.routinesActive
+    ? overview.routinesCompleted / overview.routinesActive
+    : 0;
   const taskTotal = overview.tasksDue + overview.tasksCompleted;
   const taskRatio = taskTotal > 0 ? overview.tasksCompleted / taskTotal : 0;
   const dayProgress = (habitRatio + routineRatio + taskRatio) / 3;
 
   return (
-    <View style={[styles.sidebar, { backgroundColor: theme.colors.surface, borderRightColor: theme.colors.border }]}>
+    <View
+      style={[
+        styles.sidebar,
+        { backgroundColor: theme.colors.surface, borderRightColor: theme.colors.border },
+      ]}
+    >
       {/* Logo */}
       <View style={styles.logoWrap}>
         <View style={[styles.logoCircle, { backgroundColor: theme.colors.accentSoft }]}>
           <Ionicons name="aperture" size={22} color={theme.colors.accentDeep} />
         </View>
-        <Text variant="subheading" style={{ letterSpacing: -0.3 }}>LifeOS</Text>
+        <Text variant="subheading" style={{ letterSpacing: -0.3 }}>
+          LifeOS
+        </Text>
       </View>
 
       {/* Today's progress */}
@@ -108,7 +147,9 @@ export function WebSidebar() {
           labelSize={13}
         />
         <View style={styles.progressText}>
-          <Text variant="bodyStrong" style={styles.progressTitle}>Today</Text>
+          <Text variant="bodyStrong" style={styles.progressTitle}>
+            Today
+          </Text>
           <Text variant="caption" color="textMuted">
             {overview.tasksCompleted}t · {overview.habitsCompleted}h · {overview.routinesCompleted}r
           </Text>
@@ -130,14 +171,23 @@ export function WebSidebar() {
         <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
           Quick find
         </Text>
-        <View style={[styles.kbd, { borderColor: theme.colors.border, backgroundColor: theme.colors.surface }]}>
-          <Text variant="caption" color="textMuted" style={{ fontWeight: '600', fontSize: 11 }}>⌘K</Text>
+        <View
+          style={[
+            styles.kbd,
+            { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
+          ]}
+        >
+          <Text variant="caption" color="textMuted" style={{ fontWeight: '600', fontSize: 11 }}>
+            ⌘K
+          </Text>
         </View>
       </Pressable>
 
       {/* Main nav */}
       <View style={styles.navSection}>
-        <Text variant="label" color="textFaint" style={styles.sectionLabel}>NAVIGATE</Text>
+        <Text variant="label" color="textFaint" style={styles.sectionLabel}>
+          NAVIGATE
+        </Text>
         {NAV_ITEMS.map((item) => {
           const active = currentRoute === item.tab;
           return (
@@ -174,7 +224,9 @@ export function WebSidebar() {
 
       {/* Extra screens */}
       <View style={styles.navSection}>
-        <Text variant="label" color="textFaint" style={styles.sectionLabel}>LIFE</Text>
+        <Text variant="label" color="textFaint" style={styles.sectionLabel}>
+          LIFE
+        </Text>
         {visibleExtras.map((item) => {
           const active = currentRoute === item.screen;
           return (

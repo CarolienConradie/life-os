@@ -13,15 +13,35 @@ import { Input } from './Input';
 import { Text } from './Text';
 
 const COLORS = [
-  '#7E9B8A', '#6B86A8', '#C29A3B', '#B5836A', '#8A7CA8',
-  '#5E9A8E', '#9B6B8A', '#6A8AB5', '#7A8A9B', '#5E7A6A',
+  '#7E9B8A',
+  '#6B86A8',
+  '#C29A3B',
+  '#B5836A',
+  '#8A7CA8',
+  '#5E9A8E',
+  '#9B6B8A',
+  '#6A8AB5',
+  '#7A8A9B',
+  '#5E7A6A',
 ];
 
 const ICONS: (keyof typeof Ionicons.glyphMap)[] = [
-  'folder-outline', 'star-outline', 'flag-outline', 'bulb-outline',
-  'rocket-outline', 'gift-outline', 'paw-outline', 'game-controller-outline',
-  'musical-notes-outline', 'camera-outline', 'globe-outline', 'sparkles-outline',
-  'cart-outline', 'construct-outline', 'school-outline', 'airplane-outline',
+  'folder-outline',
+  'star-outline',
+  'flag-outline',
+  'bulb-outline',
+  'rocket-outline',
+  'gift-outline',
+  'paw-outline',
+  'game-controller-outline',
+  'musical-notes-outline',
+  'camera-outline',
+  'globe-outline',
+  'sparkles-outline',
+  'cart-outline',
+  'construct-outline',
+  'school-outline',
+  'airplane-outline',
 ];
 
 interface Props {
@@ -63,14 +83,11 @@ export function AddCategorySheet({ visible, onClose, onAdd }: Props) {
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <Input
-              placeholder="Category name"
-              value={name}
-              onChangeText={setName}
-              autoFocus
-            />
+            <Input placeholder="Category name" value={name} onChangeText={setName} autoFocus />
 
-            <Text variant="label" color="textMuted" style={styles.sectionLabel}>Icon</Text>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Icon
+            </Text>
             <View style={styles.iconGrid}>
               {ICONS.map((ic) => {
                 const active = icon === ic;
@@ -86,17 +103,15 @@ export function AddCategorySheet({ visible, onClose, onAdd }: Props) {
                       },
                     ]}
                   >
-                    <Ionicons
-                      name={ic}
-                      size={18}
-                      color={active ? color : theme.colors.textMuted}
-                    />
+                    <Ionicons name={ic} size={18} color={active ? color : theme.colors.textMuted} />
                   </Pressable>
                 );
               })}
             </View>
 
-            <Text variant="label" color="textMuted" style={styles.sectionLabel}>Colour</Text>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Colour
+            </Text>
             <View style={styles.colorRow}>
               {COLORS.map((c) => (
                 <Pressable
@@ -104,17 +119,16 @@ export function AddCategorySheet({ visible, onClose, onAdd }: Props) {
                   onPress={() => setColor(c)}
                   style={[
                     styles.swatch,
-                    { backgroundColor: c, borderColor: color === c ? theme.colors.text : 'transparent' },
+                    {
+                      backgroundColor: c,
+                      borderColor: color === c ? theme.colors.text : 'transparent',
+                    },
                   ]}
                 />
               ))}
             </View>
 
-            <Button
-              label="Add category"
-              onPress={handleAdd}
-              style={styles.submit}
-            />
+            <Button label="Add category" onPress={handleAdd} style={styles.submit} />
           </ScrollView>
         </View>
       </SafeAreaView>

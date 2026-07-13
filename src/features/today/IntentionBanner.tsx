@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
+import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 
 interface IntentionBannerProps {
   onPress?: () => void;
@@ -40,7 +40,12 @@ export function IntentionBanner({ onPress }: IntentionBannerProps) {
           {intention}
         </Text>
       ) : affirmation ? (
-        <Text variant="body" color="accentDeep" numberOfLines={1} style={[styles.text, { fontStyle: 'italic' }]}>
+        <Text
+          variant="body"
+          color="accentDeep"
+          numberOfLines={1}
+          style={[styles.text, { fontStyle: 'italic' }]}
+        >
           "{affirmation}"
         </Text>
       ) : null}

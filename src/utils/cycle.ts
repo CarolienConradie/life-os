@@ -25,7 +25,9 @@ function clamp(n: number, lo: number, hi: number): number {
 
 /** Periods sorted newest-first by start date. */
 export function sortedPeriods(entries: PeriodEntry[]): PeriodEntry[] {
-  return [...entries].sort((a, b) => (a.startDate < b.startDate ? 1 : a.startDate > b.startDate ? -1 : 0));
+  return [...entries].sort((a, b) =>
+    a.startDate < b.startDate ? 1 : a.startDate > b.startDate ? -1 : 0,
+  );
 }
 
 /** Mean gap between consecutive period starts (most recent cycles), clamped to a sane range. */
@@ -61,7 +63,11 @@ export function cyclesLogged(entries: PeriodEntry[]): number {
  * Ovulation is anchored ~14 days before the *next* period (luteal phase is the
  * stable part), so the follicular phase absorbs cycle-length variation.
  */
-export function phaseForCycleDay(cycleDay: number, avgCycle: number, periodLength: number): CyclePhase {
+export function phaseForCycleDay(
+  cycleDay: number,
+  avgCycle: number,
+  periodLength: number,
+): CyclePhase {
   const ovulationDay = avgCycle - LUTEAL_LENGTH; // 1-indexed cycle day of ovulation
   if (cycleDay <= periodLength) return 'menstrual';
   if (cycleDay >= ovulationDay - 1 && cycleDay <= ovulationDay + 1) return 'ovulatory';
@@ -104,7 +110,10 @@ export interface CycleStatus {
  * false), and degrades to sane defaults (28-day cycle, 5-day period) before the
  * user has logged enough to personalise.
  */
-export function cycleStatus(entries: PeriodEntry[], today: ISODateString = todayISO()): CycleStatus {
+export function cycleStatus(
+  entries: PeriodEntry[],
+  today: ISODateString = todayISO(),
+): CycleStatus {
   const sorted = sortedPeriods(entries);
   const last = sorted[0] ?? null;
 
@@ -174,7 +183,7 @@ export function phaseOnDate(
   date: ISODateString,
   periods: PeriodEntry[],
   avgCycle: number,
-  avgPeriod: number
+  avgPeriod: number,
 ): CyclePhase | null {
   const starts = sortedPeriods(periods).map((p) => p.startDate); // newest-first
   let start: ISODateString | null = null;
@@ -199,7 +208,10 @@ export interface PhaseWellness {
 }
 
 /** Average mood/energy/stress for the check-ins that fall in each cycle phase. */
-export function phaseWellnessStats(periods: PeriodEntry[], checkIns: WellnessCheckIn[]): PhaseWellness[] {
+export function phaseWellnessStats(
+  periods: PeriodEntry[],
+  checkIns: WellnessCheckIn[],
+): PhaseWellness[] {
   const avgCycle = averageCycleLength(periods);
   const avgPeriod = averagePeriodLength(periods);
   const order: CyclePhase[] = ['menstrual', 'follicular', 'ovulatory', 'luteal'];
@@ -216,7 +228,8 @@ export function phaseWellnessStats(periods: PeriodEntry[], checkIns: WellnessChe
     buckets[phase].energy.push(c.energy);
     buckets[phase].stress.push(c.stress);
   }
-  const mean = (a: number[]): number | null => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const mean = (a: number[]): number | null =>
+    a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   return order.map((phase) => ({
     phase,
     days: buckets[phase].mood.length,
@@ -238,7 +251,10 @@ export interface CycleInsight {
  * another by a meaningful margin (≥1 on the 1–10 scale) and each compared phase
  * has at least a few check-ins, so it stays honest rather than noisy.
  */
-export function cyclePhaseInsights(periods: PeriodEntry[], checkIns: WellnessCheckIn[]): CycleInsight[] {
+export function cyclePhaseInsights(
+  periods: PeriodEntry[],
+  checkIns: WellnessCheckIn[],
+): CycleInsight[] {
   const stats = phaseWellnessStats(periods, checkIns).filter((s) => s.days >= 3);
   if (stats.length < 2) return [];
   const out: CycleInsight[] = [];

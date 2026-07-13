@@ -10,8 +10,8 @@ import { affirmationOfTheDay } from '@/constants/mindset';
 import { valueAffirmation } from '@/constants/values';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
-import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
-import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
+import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
+import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
 import { todayISO } from '@/utils';
 
 /**
@@ -53,7 +53,7 @@ export function MorningReviewCard({ onStartMorning }: { onStartMorning: () => vo
       todayISO(),
       profile?.customAffirmations ?? [],
       profile?.favoriteAffirmations ?? [],
-      orderedValues.map((v) => valueAffirmation(v.name))
+      orderedValues.map((v) => valueAffirmation(v.name)),
     );
 
   return (

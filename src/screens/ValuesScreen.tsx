@@ -10,10 +10,10 @@ import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { CORE_VALUES, VALUES_PROMPT, VALUES_RECOMMENDED,VISION_PROMPT } from '@/constants/values';
+import { CORE_VALUES, VALUES_PROMPT, VALUES_RECOMMENDED, VISION_PROMPT } from '@/constants/values';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
-import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
+import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
 import { haptic } from '@/utils';
 
 export function ValuesScreen() {
@@ -33,7 +33,7 @@ export function ValuesScreen() {
 
   const idByName = useMemo(
     () => new Map(values.map((v) => [v.name.toLowerCase(), v.id])),
-    [values]
+    [values],
   );
   const isSelected = (name: string) => idByName.has(name.toLowerCase());
 
@@ -70,8 +70,8 @@ export function ValuesScreen() {
       </View>
 
       <Text variant="body" color="textMuted" style={styles.intro}>
-        The foundation of intentional living. Everything else — your goals, habits and days —
-        is in service of these.
+        The foundation of intentional living. Everything else — your goals, habits and days — is in
+        service of these.
       </Text>
 
       {/* Vision */}
@@ -111,7 +111,10 @@ export function ValuesScreen() {
               key={v.id}
               style={[
                 styles.selectedRow,
-                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+                i > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: theme.colors.borderSoft,
+                },
               ]}
             >
               <View style={[styles.rank, { backgroundColor: theme.colors.accentSoft }]}>
@@ -122,7 +125,12 @@ export function ValuesScreen() {
               <Text variant="bodyStrong" style={{ flex: 1 }}>
                 {v.name}
               </Text>
-              <IconButton icon="close" size={16} color={theme.colors.textFaint} onPress={() => removeValue(v.id)} />
+              <IconButton
+                icon="close"
+                size={16}
+                color={theme.colors.textFaint}
+                onPress={() => removeValue(v.id)}
+              />
             </View>
           ))}
         </Card>
@@ -130,7 +138,12 @@ export function ValuesScreen() {
 
       <View style={styles.chips}>
         {CORE_VALUES.map((v) => (
-          <Chip key={v.name} label={v.name} selected={isSelected(v.name)} onPress={() => toggle(v.name)} />
+          <Chip
+            key={v.name}
+            label={v.name}
+            selected={isSelected(v.name)}
+            onPress={() => toggle(v.name)}
+          />
         ))}
       </View>
 
@@ -175,10 +188,23 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   helper: { marginTop: 4, marginBottom: 12, marginLeft: 4 },
-  selectedRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 4 },
+  selectedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+  },
   rank: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   customRow: { flexDirection: 'row', marginBottom: 16 },
-  tieIn: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, marginBottom: 20 },
+  tieIn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 20,
+  },
   done: { marginTop: 4 },
 });

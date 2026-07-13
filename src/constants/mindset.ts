@@ -36,7 +36,7 @@ export const INTENTION_SUGGESTIONS = [
 export function affirmationPool(
   custom: string[] = [],
   favorites: string[] = [],
-  values: string[] = []
+  values: string[] = [],
 ): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -61,7 +61,7 @@ export function affirmationOfTheDay(
   date: string,
   custom: string[] = [],
   favorites: string[] = [],
-  values: string[] = []
+  values: string[] = [],
 ): string {
   // Prefer favourites, then values-based affirmations, then defaults.
   const pool = favorites.length > 0 ? favorites : values.length > 0 ? values : DEFAULT_AFFIRMATIONS;
@@ -70,7 +70,12 @@ export function affirmationOfTheDay(
 }
 
 // ── Reflection: "did you live your intention?" ───────────────────────────────
-export const INTENTION_LIVED_OPTIONS: { id: IntentionLived; label: string; icon: string; score: number }[] = [
+export const INTENTION_LIVED_OPTIONS: {
+  id: IntentionLived;
+  label: string;
+  icon: string;
+  score: number;
+}[] = [
   { id: 'yes', label: 'Yes', icon: 'checkmark-circle-outline', score: 1 },
   { id: 'partly', label: 'Somewhat', icon: 'remove-circle-outline', score: 0.5 },
   { id: 'no', label: 'Not really', icon: 'ellipse-outline', score: 0 },
@@ -83,10 +88,51 @@ export function intentionScore(value: IntentionLived | null | undefined): number
 
 // ── Theme extraction helpers ─────────────────────────────────────────────────
 export const GRATITUDE_STOPWORDS = new Set([
-  'my', 'the', 'a', 'an', 'of', 'for', 'to', 'and', 'is', 'i', 'am', 'that', 'this',
-  'with', 'in', 'on', 'it', 'today', 'grateful', 'have', 'had', 'being', 'able', 'was',
-  'were', 'our', 'we', 'me', 'myself', 'so', 'just', 'really', 'about', 'all', 'be',
-  'at', 'as', 'are', 'get', 'got', 'has', 'how', 'new', 'some', 'from',
+  'my',
+  'the',
+  'a',
+  'an',
+  'of',
+  'for',
+  'to',
+  'and',
+  'is',
+  'i',
+  'am',
+  'that',
+  'this',
+  'with',
+  'in',
+  'on',
+  'it',
+  'today',
+  'grateful',
+  'have',
+  'had',
+  'being',
+  'able',
+  'was',
+  'were',
+  'our',
+  'we',
+  'me',
+  'myself',
+  'so',
+  'just',
+  'really',
+  'about',
+  'all',
+  'be',
+  'at',
+  'as',
+  'are',
+  'get',
+  'got',
+  'has',
+  'how',
+  'new',
+  'some',
+  'from',
 ]);
 
 /**
@@ -94,17 +140,52 @@ export const GRATITUDE_STOPWORDS = new Set([
  * "You often use affirmations related to discipline and focus."
  */
 export const AFFIRMATION_CATEGORIES: { id: string; label: string; keywords: string[] }[] = [
-  { id: 'discipline', label: 'discipline', keywords: ['discipline', 'consistent', 'consistency', 'action', 'commit', 'show up', 'every day', 'small'] },
-  { id: 'focus', label: 'focus', keywords: ['focus', 'intentional', 'clear', 'present', 'attention'] },
-  { id: 'calm', label: 'calm', keywords: ['calm', 'peace', 'breathe', 'ease', 'gentle', 'patient', 'patience', 'still'] },
-  { id: 'growth', label: 'growth', keywords: ['growth', 'grow', 'learn', 'better', 'progress', 'process', 'build'] },
-  { id: 'confidence', label: 'confidence', keywords: ['capable', 'strong', 'confident', 'worthy', 'enough', 'can ', 'deserve', 'powerful'] },
-  { id: 'gratitude', label: 'gratitude', keywords: ['grateful', 'gratitude', 'thankful', 'appreciate', 'abundance', 'blessed'] },
+  {
+    id: 'discipline',
+    label: 'discipline',
+    keywords: [
+      'discipline',
+      'consistent',
+      'consistency',
+      'action',
+      'commit',
+      'show up',
+      'every day',
+      'small',
+    ],
+  },
+  {
+    id: 'focus',
+    label: 'focus',
+    keywords: ['focus', 'intentional', 'clear', 'present', 'attention'],
+  },
+  {
+    id: 'calm',
+    label: 'calm',
+    keywords: ['calm', 'peace', 'breathe', 'ease', 'gentle', 'patient', 'patience', 'still'],
+  },
+  {
+    id: 'growth',
+    label: 'growth',
+    keywords: ['growth', 'grow', 'learn', 'better', 'progress', 'process', 'build'],
+  },
+  {
+    id: 'confidence',
+    label: 'confidence',
+    keywords: ['capable', 'strong', 'confident', 'worthy', 'enough', 'can ', 'deserve', 'powerful'],
+  },
+  {
+    id: 'gratitude',
+    label: 'gratitude',
+    keywords: ['grateful', 'gratitude', 'thankful', 'appreciate', 'abundance', 'blessed'],
+  },
 ];
 
 export function categorizeAffirmation(text: string): string[] {
   const lower = ` ${text.toLowerCase()} `;
-  return AFFIRMATION_CATEGORIES.filter((cat) => cat.keywords.some((k) => lower.includes(k))).map((c) => c.id);
+  return AFFIRMATION_CATEGORIES.filter((cat) => cat.keywords.some((k) => lower.includes(k))).map(
+    (c) => c.id,
+  );
 }
 
 export function affirmationCategoryLabel(id: string): string {

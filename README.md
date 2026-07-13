@@ -55,19 +55,19 @@ cross-device sync.
 
 ### Scripts
 
-| Script                | What it does                        |
-| --------------------- | ----------------------------------- |
-| `npm start`           | Start the Expo dev server           |
-| `npm run ios`         | Open in the iOS Simulator           |
-| `npm run android`     | Open in the Android Emulator        |
-| `npm run typecheck`   | `tsc --noEmit` across the project   |
-| `npm run lint`        | ESLint                              |
-| `npm run lint:fix`    | ESLint with autofix                 |
-| `npm run format`      | Prettier                            |
-| `npm run format:check`| Prettier check (used in CI)         |
-| `npm test`            | Jest                                |
-| `npm run test:watch`  | Jest in watch mode                  |
-| `npm run test:ci`     | Jest with coverage (used in CI)     |
+| Script                 | What it does                      |
+| ---------------------- | --------------------------------- |
+| `npm start`            | Start the Expo dev server         |
+| `npm run ios`          | Open in the iOS Simulator         |
+| `npm run android`      | Open in the Android Emulator      |
+| `npm run typecheck`    | `tsc --noEmit` across the project |
+| `npm run lint`         | ESLint                            |
+| `npm run lint:fix`     | ESLint with autofix               |
+| `npm run format`       | Prettier                          |
+| `npm run format:check` | Prettier check (used in CI)       |
+| `npm test`             | Jest                              |
+| `npm run test:watch`   | Jest in watch mode                |
+| `npm run test:ci`      | Jest with coverage (used in CI)   |
 
 ## CI
 

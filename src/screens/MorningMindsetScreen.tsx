@@ -25,14 +25,18 @@ import { valueAffirmation } from '@/constants/values';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
-import { selectTodayMorning,useMorningStore } from '@/store/morningStore';
-import { selectOrderedValues,useValuesStore } from '@/store/valuesStore';
+import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
+import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
 import { greeting, haptic } from '@/utils';
 
 type StepId = 'checkin' | 'gratitude' | 'affirmations' | 'intention';
 
 const STEPS: { id: StepId; title: string; subtitle: string }[] = [
-  { id: 'checkin', title: 'How are you?', subtitle: 'A quick check-in to start your day with awareness.' },
+  {
+    id: 'checkin',
+    title: 'How are you?',
+    subtitle: 'A quick check-in to start your day with awareness.',
+  },
   { id: 'gratitude', title: 'Gratitude', subtitle: GRATITUDE_PROMPT },
   {
     id: 'affirmations',
@@ -142,7 +146,10 @@ export function MorningMindsetScreen() {
     .filter(Boolean);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]} edges={['top']}>
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: theme.colors.background }]}
+      edges={['top']}
+    >
       <View style={styles.topBar}>
         <IconButton icon="close" onPress={() => navigation.goBack()} />
         <View style={styles.dots}>
@@ -166,7 +173,11 @@ export function MorningMindsetScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text variant="caption" color="accentDeep" style={styles.kicker}>
           {greeting()} · Morning mindset
         </Text>
@@ -198,7 +209,13 @@ export function MorningMindsetScreen() {
                 Sleep
               </Text>
               <View style={{ flex: 1 }}>
-                <ScaleSelector value={sleepQuality} onChange={setSleepQuality} min={1} max={10} color={theme.colors.info} />
+                <ScaleSelector
+                  value={sleepQuality}
+                  onChange={setSleepQuality}
+                  min={1}
+                  max={10}
+                  color={theme.colors.info}
+                />
               </View>
             </View>
 
@@ -218,7 +235,9 @@ export function MorningMindsetScreen() {
               <Input
                 key={i}
                 icon="leaf-outline"
-                placeholder={GRATITUDE_EXAMPLES[i] ? `e.g. ${GRATITUDE_EXAMPLES[i]}` : 'Something good'}
+                placeholder={
+                  GRATITUDE_EXAMPLES[i] ? `e.g. ${GRATITUDE_EXAMPLES[i]}` : 'Something good'
+                }
                 value={value}
                 onChangeText={(t) => setGratitudeAt(i, t)}
               />
@@ -260,7 +279,13 @@ export function MorningMindsetScreen() {
               />
             </View>
             {newAffirmation.trim().length > 0 && (
-              <Button label="Add affirmation" variant="secondary" size="sm" icon="add" onPress={addCustomAffirmation} />
+              <Button
+                label="Add affirmation"
+                variant="secondary"
+                size="sm"
+                icon="add"
+                onPress={addCustomAffirmation}
+              />
             )}
           </View>
         )}
@@ -302,7 +327,11 @@ export function MorningMindsetScreen() {
           />
         )}
         <View style={{ flex: 1 }}>
-          <Button label={isLast ? 'Complete morning' : 'Continue'} onPress={next} loading={saving} />
+          <Button
+            label={isLast ? 'Complete morning' : 'Continue'}
+            onPress={next}
+            loading={saving}
+          />
         </View>
       </View>
     </SafeAreaView>

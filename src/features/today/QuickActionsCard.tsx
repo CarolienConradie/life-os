@@ -41,7 +41,11 @@ export function QuickActionsCard({ actions }: QuickActionsCardProps) {
             <View style={[styles.iconWrap, { backgroundColor: action.tone + '22' }]}>
               <Ionicons name={action.icon} size={20} color={action.tone} />
             </View>
-            <Text variant="caption" style={{ color: theme.colors.textSecondary, fontWeight: '600', textAlign: 'center' }} numberOfLines={2}>
+            <Text
+              variant="caption"
+              style={{ color: theme.colors.textSecondary, fontWeight: '600', textAlign: 'center' }}
+              numberOfLines={2}
+            >
               {action.label}
             </Text>
           </Pressable>

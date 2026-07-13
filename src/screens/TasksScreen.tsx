@@ -25,7 +25,10 @@ import { useTasksStore } from '@/store/tasksStore';
 import type { Task } from '@/types';
 import { animateLayout } from '@/utils';
 
-const SECTION_TONE: Record<NonNullable<ReturnType<typeof buildSections>[number]['accent']>, 'danger' | 'textMuted'> = {
+const SECTION_TONE: Record<
+  NonNullable<ReturnType<typeof buildSections>[number]['accent']>,
+  'danger' | 'textMuted'
+> = {
   danger: 'danger',
   accent: 'textMuted',
   muted: 'textMuted',
@@ -53,14 +56,12 @@ export function TasksScreen() {
     const q = search.trim().toLowerCase();
     if (!q) return tasks;
     return tasks.filter(
-      (t) =>
-        t.title.toLowerCase().includes(q) ||
-        (t.description ?? '').toLowerCase().includes(q)
+      (t) => t.title.toLowerCase().includes(q) || (t.description ?? '').toLowerCase().includes(q),
     );
   }, [tasks, search]);
   const sections = useMemo(
     () => buildSections(filteredTasks, view, category, sort),
-    [filteredTasks, view, category, sort]
+    [filteredTasks, view, category, sort],
   );
   const hasAny = sections.some((s) => s.data.length > 0);
   const openCount = tasks.filter((t) => !t.completed).length;
@@ -124,11 +125,7 @@ export function TasksScreen() {
 
       {/* Search */}
       <View style={styles.searchWrap}>
-        <Input
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search tasks…"
-        />
+        <Input value={search} onChangeText={setSearch} placeholder="Search tasks…" />
       </View>
 
       {/* View switch */}
@@ -175,7 +172,13 @@ export function TasksScreen() {
             ))}
           </ScrollView>
         </View>
-        <Pressable onPress={openSort} style={[styles.sortBtn, { borderColor: theme.colors.border, backgroundColor: theme.colors.background }]}>
+        <Pressable
+          onPress={openSort}
+          style={[
+            styles.sortBtn,
+            { borderColor: theme.colors.border, backgroundColor: theme.colors.background },
+          ]}
+        >
           <Ionicons name="swap-vertical-outline" size={15} color={theme.colors.textSecondary} />
           <Text variant="caption" color="textSecondary" style={{ fontWeight: '600' }}>
             {currentSortLabel}

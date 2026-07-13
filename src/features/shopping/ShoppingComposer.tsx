@@ -7,7 +7,7 @@ import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
-import { selectSectionsInActiveList,useShoppingStore } from '@/store/shoppingStore';
+import { selectSectionsInActiveList, useShoppingStore } from '@/store/shoppingStore';
 import type { ShoppingCategory, ShoppingItem } from '@/types';
 
 interface ShoppingComposerProps {
@@ -16,16 +16,17 @@ interface ShoppingComposerProps {
   item?: ShoppingItem | null;
 }
 
-const CATEGORIES: { id: ShoppingCategory; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { id: 'produce', label: 'Produce', icon: 'leaf-outline' },
-  { id: 'dairy', label: 'Dairy', icon: 'cafe-outline' },
-  { id: 'meat', label: 'Meat & fish', icon: 'restaurant-outline' },
-  { id: 'pantry', label: 'Pantry', icon: 'file-tray-outline' },
-  { id: 'frozen', label: 'Frozen', icon: 'snow-outline' },
-  { id: 'household', label: 'Household', icon: 'home-outline' },
-  { id: 'personal', label: 'Personal', icon: 'person-outline' },
-  { id: 'other', label: 'Other', icon: 'ellipsis-horizontal' },
-];
+const CATEGORIES: { id: ShoppingCategory; label: string; icon: keyof typeof Ionicons.glyphMap }[] =
+  [
+    { id: 'produce', label: 'Produce', icon: 'leaf-outline' },
+    { id: 'dairy', label: 'Dairy', icon: 'cafe-outline' },
+    { id: 'meat', label: 'Meat & fish', icon: 'restaurant-outline' },
+    { id: 'pantry', label: 'Pantry', icon: 'file-tray-outline' },
+    { id: 'frozen', label: 'Frozen', icon: 'snow-outline' },
+    { id: 'household', label: 'Household', icon: 'home-outline' },
+    { id: 'personal', label: 'Personal', icon: 'person-outline' },
+    { id: 'other', label: 'Other', icon: 'ellipsis-horizontal' },
+  ];
 
 export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerProps) {
   const add = useShoppingStore((s) => s.add);
@@ -73,7 +74,11 @@ export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerPro
         <Button label={editing ? 'Save' : 'Add item'} onPress={save} disabled={!name.trim()} />
       }
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" style={{ maxHeight: 460 }}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        style={{ maxHeight: 460 }}
+      >
         <Input label="Item" value={name} onChangeText={setName} placeholder="Bananas" autoFocus />
         <Input
           label="Quantity"
@@ -106,20 +111,10 @@ export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerPro
         {knownSections.length > 0 && (
           <View style={styles.chipRow}>
             {knownSections.map((s) => (
-              <Chip
-                key={s}
-                label={s}
-                selected={section === s}
-                onPress={() => setSection(s)}
-              />
+              <Chip key={s} label={s} selected={section === s} onPress={() => setSection(s)} />
             ))}
             {section.length > 0 && !knownSections.includes(section) && (
-              <Chip
-                label={`New: ${section}`}
-                selected
-                onPress={() => {}}
-                icon="add-outline"
-              />
+              <Chip label={`New: ${section}`} selected onPress={() => {}} icon="add-outline" />
             )}
           </View>
         )}

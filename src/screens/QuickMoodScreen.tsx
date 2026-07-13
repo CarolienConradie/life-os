@@ -10,7 +10,7 @@ import { ScaleSelector } from '@/components/ScaleSelector';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import { type MoodCheckInInput,useMoodCheckInStore } from '@/store/moodCheckInStore';
+import { type MoodCheckInInput, useMoodCheckInStore } from '@/store/moodCheckInStore';
 import type { Emotion } from '@/types';
 import { haptic } from '@/utils';
 
@@ -56,7 +56,12 @@ export function QuickMoodScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+        <Pressable
+          onPress={() => navigation.goBack()}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        >
           <Ionicons name="close" size={24} color={theme.colors.text} />
         </Pressable>
         <Text variant="subheading" style={{ flex: 1, textAlign: 'center' }}>
@@ -126,7 +131,14 @@ export function QuickMoodScreen() {
               Stress
             </Text>
             <View style={{ flex: 1 }}>
-              <ScaleSelector value={stress} onChange={setStress} min={1} max={10} color={theme.colors.warning} label="Stress" />
+              <ScaleSelector
+                value={stress}
+                onChange={setStress}
+                min={1}
+                max={10}
+                color={theme.colors.warning}
+                label="Stress"
+              />
             </View>
           </View>
         </Card>

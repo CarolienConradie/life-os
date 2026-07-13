@@ -7,7 +7,7 @@ import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import type { Task } from '@/types';
-import { addDays, relativeDay,todayISO } from '@/utils';
+import { addDays, relativeDay, todayISO } from '@/utils';
 
 interface RescheduleSheetProps {
   task: Task | null;
@@ -25,11 +25,33 @@ function nextSaturday(): string {
 export function RescheduleSheet({ task, onClose, onPick }: RescheduleSheetProps) {
   const theme = useTheme();
 
-  const options: { key: string; label: string; sublabel?: string; icon: keyof typeof Ionicons.glyphMap; value?: string }[] = [
+  const options: {
+    key: string;
+    label: string;
+    sublabel?: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    value?: string;
+  }[] = [
     { key: 'today', label: 'Today', icon: 'today-outline', value: todayISO() },
-    { key: 'tomorrow', label: 'Tomorrow', icon: 'arrow-forward-outline', value: addDays(todayISO(), 1) },
-    { key: 'weekend', label: 'This weekend', sublabel: relativeDay(nextSaturday()), icon: 'sunny-outline', value: nextSaturday() },
-    { key: 'nextweek', label: 'Next week', icon: 'calendar-outline', value: addDays(todayISO(), 7) },
+    {
+      key: 'tomorrow',
+      label: 'Tomorrow',
+      icon: 'arrow-forward-outline',
+      value: addDays(todayISO(), 1),
+    },
+    {
+      key: 'weekend',
+      label: 'This weekend',
+      sublabel: relativeDay(nextSaturday()),
+      icon: 'sunny-outline',
+      value: nextSaturday(),
+    },
+    {
+      key: 'nextweek',
+      label: 'Next week',
+      icon: 'calendar-outline',
+      value: addDays(todayISO(), 7),
+    },
     { key: 'clear', label: 'Remove date', icon: 'close-circle-outline', value: undefined },
   ];
 

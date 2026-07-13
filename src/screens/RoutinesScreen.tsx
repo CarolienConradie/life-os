@@ -12,7 +12,7 @@ import { activeRoutineType, ROUTINE_TYPES, type RoutineTypeMeta } from '@/consta
 import { RoutineCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { selectActiveRoutines,useRoutinesStore } from '@/store/routinesStore';
+import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Routine, RoutineType } from '@/types';
@@ -43,7 +43,7 @@ export function RoutinesScreen() {
         window: '',
       })),
     ],
-    [customTypes]
+    [customTypes],
   );
 
   function confirmDelete(routine: Routine) {
@@ -131,7 +131,9 @@ export function RoutinesScreen() {
                         toggleStep(routine.id, stepId);
                       }}
                       onOpen={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
-                      onEdit={() => navigation.navigate('RoutineBuilder', { routineId: routine.id })}
+                      onEdit={() =>
+                        navigation.navigate('RoutineBuilder', { routineId: routine.id })
+                      }
                       onSkip={() => skipToday(routine.id)}
                       onDelete={() => confirmDelete(routine)}
                     />

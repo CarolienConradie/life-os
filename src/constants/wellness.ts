@@ -16,10 +16,29 @@ export interface WellnessDimension {
 
 export const WELLNESS_DIMENSIONS: WellnessDimension[] = [
   { id: 'mood', label: 'Mood', icon: 'happy-outline', lowLabel: 'Low', highLabel: 'Bright' },
-  { id: 'energy', label: 'Energy', icon: 'flash-outline', lowLabel: 'Drained', highLabel: 'Vibrant' },
+  {
+    id: 'energy',
+    label: 'Energy',
+    icon: 'flash-outline',
+    lowLabel: 'Drained',
+    highLabel: 'Vibrant',
+  },
   { id: 'focus', label: 'Focus', icon: 'eye-outline', lowLabel: 'Scattered', highLabel: 'Sharp' },
-  { id: 'stress', label: 'Stress', icon: 'pulse-outline', lowLabel: 'Calm', highLabel: 'Tense', inverse: true },
-  { id: 'sleepQuality', label: 'Sleep quality', icon: 'moon-outline', lowLabel: 'Restless', highLabel: 'Restful' },
+  {
+    id: 'stress',
+    label: 'Stress',
+    icon: 'pulse-outline',
+    lowLabel: 'Calm',
+    highLabel: 'Tense',
+    inverse: true,
+  },
+  {
+    id: 'sleepQuality',
+    label: 'Sleep quality',
+    icon: 'moon-outline',
+    lowLabel: 'Restless',
+    highLabel: 'Restful',
+  },
 ];
 
 export const WELLNESS_SCALE_MIN = 1;

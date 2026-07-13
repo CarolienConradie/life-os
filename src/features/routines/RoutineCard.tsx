@@ -12,7 +12,10 @@ import { useTheme } from '@/hooks/useTheme';
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function formatDays(days: number[]): string {
   if (days.length === 0) return 'Every day';
-  return [...days].sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b)).map((d) => DAY_LABELS[d]).join(' · ');
+  return [...days]
+    .sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b))
+    .map((d) => DAY_LABELS[d])
+    .join(' · ');
 }
 import { routineProgress } from '@/store/routinesStore';
 import type { Routine } from '@/types';
@@ -27,7 +30,14 @@ interface RoutineCardProps {
   onSkip?: () => void;
 }
 
-function RoutineCardImpl({ routine, onToggleStep, onOpen, onEdit, onDelete, onSkip }: RoutineCardProps) {
+function RoutineCardImpl({
+  routine,
+  onToggleStep,
+  onOpen,
+  onEdit,
+  onDelete,
+  onSkip,
+}: RoutineCardProps) {
   const theme = useTheme();
   const meta = useRoutineTypeMeta(routine.type);
   const accent = meta.color;
@@ -45,7 +55,8 @@ function RoutineCardImpl({ routine, onToggleStep, onOpen, onEdit, onDelete, onSk
           <View style={styles.headTitles}>
             <Text variant="bodyStrong">{routine.name}</Text>
             <Text variant="caption" color="textMuted">
-              {meta.label} · {skipped ? 'Skipped today' : `${completed}/${routine.steps.length} done`}
+              {meta.label} ·{' '}
+              {skipped ? 'Skipped today' : `${completed}/${routine.steps.length} done`}
             </Text>
             <Text variant="caption" color="textFaint">
               {formatDays(routine.days ?? [])}
@@ -60,7 +71,11 @@ function RoutineCardImpl({ routine, onToggleStep, onOpen, onEdit, onDelete, onSk
                 accessibilityRole="button"
                 accessibilityLabel={`Skip ${routine.name} today`}
               >
-                <Ionicons name="play-skip-forward-outline" size={16} color={theme.colors.textMuted} />
+                <Ionicons
+                  name="play-skip-forward-outline"
+                  size={16}
+                  color={theme.colors.textMuted}
+                />
               </Pressable>
             )}
             {onEdit && (
@@ -89,10 +104,7 @@ function RoutineCardImpl({ routine, onToggleStep, onOpen, onEdit, onDelete, onSk
         </View>
 
         <View style={styles.progress}>
-          <ProgressBar
-            progress={progress}
-            color={progress >= 1 ? theme.colors.success : accent}
-          />
+          <ProgressBar progress={progress} color={progress >= 1 ? theme.colors.success : accent} />
         </View>
       </Pressable>
 
@@ -101,7 +113,12 @@ function RoutineCardImpl({ routine, onToggleStep, onOpen, onEdit, onDelete, onSk
           const done = routine.completedStepIds.includes(step.id);
           return (
             <View key={step.id} style={styles.step}>
-              <Checkbox size={22} checked={done} onToggle={() => onToggleStep(step.id)} color={accent} />
+              <Checkbox
+                size={22}
+                checked={done}
+                onToggle={() => onToggleStep(step.id)}
+                color={accent}
+              />
               <Text
                 variant="body"
                 style={[

@@ -15,7 +15,7 @@ import type {
   WellnessCheckIn,
 } from '@/types';
 
-import { addDays, shortWeekday, todayISO,toISODate } from './date';
+import { addDays, shortWeekday, todayISO, toISODate } from './date';
 import { goalProgress } from './goals';
 import { isPeriodComplete } from './streak';
 
@@ -144,7 +144,12 @@ export function gratitudeAnalytics(morning: MorningEntry[]): GratitudeAnalytics 
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
 
-  return { streak: streakFromDates(active), totalEntries: withGratitude.length, totalItems, themes };
+  return {
+    streak: streakFromDates(active),
+    totalEntries: withGratitude.length,
+    totalItems,
+    themes,
+  };
 }
 
 // ── Affirmation tracking ─────────────────────────────────────────────────────
@@ -273,7 +278,7 @@ export interface Insight {
 function compareMean(
   days: DayData[],
   predicate: (d: DayData) => boolean,
-  value: (d: DayData) => number | null
+  value: (d: DayData) => number | null,
 ) {
   const withVals: number[] = [];
   const withoutVals: number[] = [];
@@ -295,7 +300,11 @@ export function computeInsights(input: AnalyticsInput): Insight[] {
   const insights: Insight[] = [];
 
   // Gratitude → task completion
-  const g = compareMean(days, (d) => d.hasGratitude, (d) => d.tasksCompleted);
+  const g = compareMean(
+    days,
+    (d) => d.hasGratitude,
+    (d) => d.tasksCompleted,
+  );
   if (g.withMean != null && g.withoutMean != null && g.nWith >= 3 && g.nWithout >= 2) {
     if (g.withMean - g.withoutMean >= 0.5) {
       insights.push({
@@ -308,7 +317,11 @@ export function computeInsights(input: AnalyticsInput): Insight[] {
   }
 
   // Morning intention → focus
-  const f = compareMean(days, (d) => d.hasIntention, (d) => d.focus);
+  const f = compareMean(
+    days,
+    (d) => d.hasIntention,
+    (d) => d.focus,
+  );
   if (f.withMean != null && f.withoutMean != null && f.nWith >= 3 && f.nWithout >= 2) {
     if (f.withMean - f.withoutMean >= 0.6) {
       insights.push({
@@ -321,7 +334,11 @@ export function computeInsights(input: AnalyticsInput): Insight[] {
   }
 
   // Affirmations → habit consistency
-  const a = compareMean(days, (d) => d.hasAffirmation, (d) => d.habitRatio);
+  const a = compareMean(
+    days,
+    (d) => d.hasAffirmation,
+    (d) => d.habitRatio,
+  );
   if (a.withMean != null && a.withoutMean != null && a.nWith >= 3 && a.nWithout >= 2) {
     if (a.withMean - a.withoutMean >= 0.1) {
       insights.push({
@@ -334,7 +351,11 @@ export function computeInsights(input: AnalyticsInput): Insight[] {
   }
 
   // Gratitude → mood
-  const m = compareMean(days, (d) => d.hasGratitude, (d) => d.mood);
+  const m = compareMean(
+    days,
+    (d) => d.hasGratitude,
+    (d) => d.mood,
+  );
   if (m.withMean != null && m.withoutMean != null && m.nWith >= 3 && m.nWithout >= 2) {
     if (m.withMean - m.withoutMean >= 0.6) {
       insights.push({
@@ -347,7 +368,11 @@ export function computeInsights(input: AnalyticsInput): Insight[] {
   }
 
   // Morning intention → habit completion
-  const ih = compareMean(days, (d) => d.hasIntention, (d) => d.habitRatio);
+  const ih = compareMean(
+    days,
+    (d) => d.hasIntention,
+    (d) => d.habitRatio,
+  );
   if (ih.withMean != null && ih.withoutMean != null && ih.nWith >= 3 && ih.nWithout >= 2) {
     if (ih.withMean - ih.withoutMean >= 0.1) {
       insights.push({
@@ -360,7 +385,11 @@ export function computeInsights(input: AnalyticsInput): Insight[] {
   }
 
   // Affirmations → mood stability
-  const am = compareMean(days, (d) => d.hasAffirmation, (d) => d.mood);
+  const am = compareMean(
+    days,
+    (d) => d.hasAffirmation,
+    (d) => d.mood,
+  );
   if (am.withMean != null && am.withoutMean != null && am.nWith >= 3 && am.nWithout >= 2) {
     if (am.withMean - am.withoutMean >= 0.6) {
       insights.push({
@@ -453,20 +482,43 @@ export function lifeAlignmentScore(input: AnalyticsInput, days = 14): LifeAlignm
 
   const raw: { key: string; label: string; value: number | null }[] = [
     { key: 'values', label: 'Values alignment', value: valuesAlignmentScore(input) },
-    { key: 'habits', label: 'Habit consistency', value: habitConsistency.length ? mean(habitConsistency) : null },
+    {
+      key: 'habits',
+      label: 'Habit consistency',
+      value: habitConsistency.length ? mean(habitConsistency) : null,
+    },
     { key: 'tasks', label: 'Task completion', value: taskCompletionRate(input, days) },
-    { key: 'mood', label: 'Mood stability', value: moodVals.length >= 2 ? clamp01(1 - stdev(moodVals) / 3) : null },
-    { key: 'gratitude', label: 'Gratitude consistency', value: data.filter((d) => d.hasGratitude).length / days },
-    { key: 'intention', label: 'Intention alignment', value: intentionVals.length ? mean(intentionVals) : null },
+    {
+      key: 'mood',
+      label: 'Mood stability',
+      value: moodVals.length >= 2 ? clamp01(1 - stdev(moodVals) / 3) : null,
+    },
+    {
+      key: 'gratitude',
+      label: 'Gratitude consistency',
+      value: data.filter((d) => d.hasGratitude).length / days,
+    },
+    {
+      key: 'intention',
+      label: 'Intention alignment',
+      value: intentionVals.length ? mean(intentionVals) : null,
+    },
   ];
 
   const available = raw.filter((c) => c.value != null);
-  const overall = available.length ? Math.round(mean(available.map((c) => c.value as number)) * 100) : 0;
+  const overall = available.length
+    ? Math.round(mean(available.map((c) => c.value as number)) * 100)
+    : 0;
 
   return {
     overall,
     available: available.length >= 2,
-    components: raw.map((c) => ({ key: c.key, label: c.label, value: c.value ?? 0, available: c.value != null })),
+    components: raw.map((c) => ({
+      key: c.key,
+      label: c.label,
+      value: c.value ?? 0,
+      available: c.value != null,
+    })),
   };
 }
 
@@ -490,10 +542,12 @@ export function trendSeries(input: AnalyticsInput, days = 14): TrendSeries {
     mood: data.map((d) => d.mood),
     energy: data.map((d) => d.energy),
     stress: data.map((d) => d.stress),
-    productivity: data.map((d) => (d.tasksCompleted > 0 ? Math.min(1, d.tasksCompleted / maxTasks) : 0)),
+    productivity: data.map((d) =>
+      d.tasksCompleted > 0 ? Math.min(1, d.tasksCompleted / maxTasks) : 0,
+    ),
     habitAdherence: data.map((d) => d.habitRatio),
     mindset: data.map(
-      (d) => (Number(d.hasGratitude) + Number(d.hasAffirmation) + Number(d.hasIntention)) / 3
+      (d) => (Number(d.hasGratitude) + Number(d.hasAffirmation) + Number(d.hasIntention)) / 3,
     ),
     affirmationCounts: data.map((d) => d.affirmationsUsed.length),
   };
@@ -531,7 +585,10 @@ export function moodVsProductivity(input: AnalyticsInput, days = 21): MoodProduc
   const data = buildDayData(input, days);
   const maxTasks = Math.max(1, ...data.map((d) => d.tasksCompleted));
   const pairs = data.filter((d) => d.mood != null);
-  const r = correlation(pairs.map((p) => p.mood as number), pairs.map((p) => p.tasksCompleted));
+  const r = correlation(
+    pairs.map((p) => p.mood as number),
+    pairs.map((p) => p.tasksCompleted),
+  );
 
   const strength = Math.abs(r);
   const dir = r >= 0 ? 'positive' : 'negative';

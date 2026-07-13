@@ -8,7 +8,7 @@ import { isLocalId } from './id';
  */
 export function splitPending<T extends { id: string }>(
   remote: T[],
-  local: T[]
+  local: T[],
 ): { pending: T[]; merged: T[] } {
   const remoteIds = new Set(remote.map((r) => r.id));
   const pending = local.filter((i) => isLocalId(i.id) && !remoteIds.has(i.id));

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { type RouteProp,useNavigation, useRoute } from '@react-navigation/native';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -13,7 +13,12 @@ import { Text } from '@/components/Text';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { nextStep,routineProgress, selectRoutineById, useRoutinesStore } from '@/store/routinesStore';
+import {
+  nextStep,
+  routineProgress,
+  selectRoutineById,
+  useRoutinesStore,
+} from '@/store/routinesStore';
 import { animateLayout, formatClock, haptic } from '@/utils';
 
 type PlayerRoute = RouteProp<AppStackParamList, 'RoutinePlayer'>;
@@ -135,7 +140,12 @@ export function RoutinePlayerScreen() {
       </Card>
 
       {complete ? (
-        <Button label="Done" icon="checkmark" onPress={() => navigation.goBack()} style={styles.cta} />
+        <Button
+          label="Done"
+          icon="checkmark"
+          onPress={() => navigation.goBack()}
+          style={styles.cta}
+        />
       ) : (
         <Button
           label="Mark done & continue"
@@ -166,7 +176,9 @@ export function RoutinePlayerScreen() {
               <View style={styles.stepBody}>
                 <Text
                   variant="body"
-                  style={[done && { color: theme.colors.textFaint, textDecorationLine: 'line-through' }]}
+                  style={[
+                    done && { color: theme.colors.textFaint, textDecorationLine: 'line-through' },
+                  ]}
                   numberOfLines={2}
                 >
                   {step.title}

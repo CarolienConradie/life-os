@@ -34,7 +34,9 @@ export function UndoToast() {
         styles.wrap,
         {
           opacity: anim,
-          transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }],
+          transform: [
+            { translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) },
+          ],
         },
       ]}
     >
@@ -48,19 +50,10 @@ export function UndoToast() {
         ]}
       >
         <Ionicons name="trash-outline" size={16} color={theme.colors.background} />
-        <Text
-          variant="body"
-          numberOfLines={1}
-          style={{ flex: 1, color: theme.colors.background }}
-        >
+        <Text variant="body" numberOfLines={1} style={{ flex: 1, color: theme.colors.background }}>
           {entry.message}
         </Text>
-        <Pressable
-          onPress={undo}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Undo"
-        >
+        <Pressable onPress={undo} hitSlop={8} accessibilityRole="button" accessibilityLabel="Undo">
           <Text variant="body" style={{ color: theme.colors.accent, fontWeight: '700' }}>
             Undo
           </Text>

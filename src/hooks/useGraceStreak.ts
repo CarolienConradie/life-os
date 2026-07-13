@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { selectSortedPeriods,useCycleStore } from '@/store/cycleStore';
+import { selectSortedPeriods, useCycleStore } from '@/store/cycleStore';
 import type { Habit } from '@/types';
 import { averageCycleLength, averagePeriodLength, currentStreak, phaseOnDate } from '@/utils';
 

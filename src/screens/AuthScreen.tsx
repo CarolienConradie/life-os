@@ -1,6 +1,6 @@
-import { type RouteProp,useRoute } from '@react-navigation/native';
+import { type RouteProp, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { Controller,useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -13,7 +13,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AuthStackParamList } from '@/navigation/types';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from '@/store/authStore';
-import { signInSchema, signUpSchema,zodResolver } from '@/utils';
+import { signInSchema, signUpSchema, zodResolver } from '@/utils';
 import { activateDemo } from '@/utils/activateDemo';
 
 type Mode = 'signIn' | 'signUp';

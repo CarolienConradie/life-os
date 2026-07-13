@@ -71,7 +71,10 @@ export function CommandPalette({ commands }: CommandPaletteProps) {
     const q = query.trim().toLowerCase();
     if (!q) return commands;
     return commands.filter((c) => {
-      const haystack = [c.label, c.hint, c.group, ...(c.keywords ?? [])].filter(Boolean).join(' ').toLowerCase();
+      const haystack = [c.label, c.hint, c.group, ...(c.keywords ?? [])]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
       return haystack.includes(q);
     });
   }, [commands, query]);
@@ -140,14 +143,18 @@ export function CommandPalette({ commands }: CommandPaletteProps) {
               style={[styles.input, { color: theme.colors.text }]}
             />
             <View style={[styles.kbd, { borderColor: theme.colors.border }]}>
-              <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>esc</Text>
+              <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
+                esc
+              </Text>
             </View>
           </View>
 
           <View style={styles.results}>
             {filtered.length === 0 ? (
               <View style={styles.emptyRow}>
-                <Text variant="body" color="textMuted">No matches.</Text>
+                <Text variant="body" color="textMuted">
+                  No matches.
+                </Text>
               </View>
             ) : (
               grouped.map((g) => (
@@ -203,18 +210,28 @@ export function CommandPalette({ commands }: CommandPaletteProps) {
           <View style={[styles.footer, { borderTopColor: theme.colors.borderSoft }]}>
             <View style={styles.hint}>
               <View style={[styles.kbd, { borderColor: theme.colors.border }]}>
-                <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>↑↓</Text>
+                <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
+                  ↑↓
+                </Text>
               </View>
-              <Text variant="caption" color="textMuted">navigate</Text>
+              <Text variant="caption" color="textMuted">
+                navigate
+              </Text>
             </View>
             <View style={styles.hint}>
               <View style={[styles.kbd, { borderColor: theme.colors.border }]}>
-                <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>↵</Text>
+                <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
+                  ↵
+                </Text>
               </View>
-              <Text variant="caption" color="textMuted">select</Text>
+              <Text variant="caption" color="textMuted">
+                select
+              </Text>
             </View>
             <View style={{ flex: 1 }} />
-            <Text variant="caption" color="textFaint">⌘K to toggle</Text>
+            <Text variant="caption" color="textFaint">
+              ⌘K to toggle
+            </Text>
           </View>
         </Pressable>
       </Pressable>

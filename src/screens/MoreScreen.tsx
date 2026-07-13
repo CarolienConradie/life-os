@@ -10,7 +10,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { type AppModule,useSettingsStore } from '@/store/settingsStore';
+import { type AppModule, useSettingsStore } from '@/store/settingsStore';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -23,21 +23,70 @@ interface MoreLink {
 }
 
 const LIFE_LINKS: MoreLink[] = [
-  { key: 'Goals', label: 'Goals', description: 'The bigger picture', icon: 'flag-outline', module: 'goals' },
-  { key: 'Values', label: 'Values & vision', description: 'The foundation everything ladders up to', icon: 'heart-outline' },
-  { key: 'Cycle', label: 'Cycle', description: 'Phase, day, next period', icon: 'leaf-outline', module: 'cycle' },
-  { key: 'Shopping', label: 'Shopping', description: 'Keep the essentials in one place', icon: 'basket-outline', module: 'shopping' },
-  { key: 'Medication', label: 'Medication', description: 'Track schedules and log doses', icon: 'medical-outline', module: 'medication' },
+  {
+    key: 'Goals',
+    label: 'Goals',
+    description: 'The bigger picture',
+    icon: 'flag-outline',
+    module: 'goals',
+  },
+  {
+    key: 'Values',
+    label: 'Values & vision',
+    description: 'The foundation everything ladders up to',
+    icon: 'heart-outline',
+  },
+  {
+    key: 'Cycle',
+    label: 'Cycle',
+    description: 'Phase, day, next period',
+    icon: 'leaf-outline',
+    module: 'cycle',
+  },
+  {
+    key: 'Shopping',
+    label: 'Shopping',
+    description: 'Keep the essentials in one place',
+    icon: 'basket-outline',
+    module: 'shopping',
+  },
+  {
+    key: 'Medication',
+    label: 'Medication',
+    description: 'Track schedules and log doses',
+    icon: 'medical-outline',
+    module: 'medication',
+  },
 ];
 
 const REVIEW_LINKS: MoreLink[] = [
-  { key: 'WeeklyReview', label: 'Weekly review', description: 'Patterns, mindset consistency, insights', icon: 'stats-chart-outline' },
-  { key: 'AlignmentMap', label: 'Alignment map', description: 'How values, goals and daily work connect', icon: 'git-network-outline' },
+  {
+    key: 'WeeklyReview',
+    label: 'Weekly review',
+    description: 'Patterns, mindset consistency, insights',
+    icon: 'stats-chart-outline',
+  },
+  {
+    key: 'AlignmentMap',
+    label: 'Alignment map',
+    description: 'How values, goals and daily work connect',
+    icon: 'git-network-outline',
+  },
 ];
 
 const ACCOUNT_LINKS: MoreLink[] = [
-  { key: 'Profile', label: 'Profile', description: 'Focus areas, priorities, analytics', icon: 'person-outline' },
-  { key: 'Settings', label: 'Settings', description: 'Appearance, feedback, modules', icon: 'settings-outline' },
+  {
+    key: 'Profile',
+    label: 'Profile',
+    description: 'Focus areas, priorities, analytics',
+    icon: 'person-outline',
+  },
+  {
+    key: 'Settings',
+    label: 'Settings',
+    description: 'Appearance, feedback, modules',
+    icon: 'settings-outline',
+  },
 ];
 
 export function MoreScreen() {

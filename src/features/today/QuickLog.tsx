@@ -9,7 +9,7 @@ import { ScaleSelector } from '@/components/ScaleSelector';
 import { Text } from '@/components/Text';
 import { MOOD_SCALE } from '@/constants/options';
 import { useTheme } from '@/hooks/useTheme';
-import { type MorningInput,selectTodayMorning, useMorningStore } from '@/store/morningStore';
+import { type MorningInput, selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayCheckIn, useWellnessStore, type WellnessInput } from '@/store/wellnessStore';
 import { haptic } from '@/utils';
 
@@ -177,7 +177,13 @@ function DeepLink({ label, onPress }: { label: string; onPress: () => void }) {
 const styles = StyleSheet.create({
   wrap: { marginBottom: 4 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
-  badge: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   label: { marginBottom: 10 },
   moods: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   mood: {

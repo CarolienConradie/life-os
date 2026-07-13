@@ -50,7 +50,7 @@ export const PHASE_BY_ID: Record<CyclePhase, CyclePhaseMeta> = CYCLE_PHASES.redu
     acc[p.id] = p;
     return acc;
   },
-  {} as Record<CyclePhase, CyclePhaseMeta>
+  {} as Record<CyclePhase, CyclePhaseMeta>,
 );
 
 export interface FlowOption {
@@ -103,7 +103,7 @@ export const SYMPTOM_LABEL: Record<string, string> = SYMPTOM_OPTIONS.reduce(
     acc[s.id] = s.label;
     return acc;
   },
-  {} as Record<string, string>
+  {} as Record<string, string>,
 );
 
 /** Shown wherever predictions / fertility appear — important, non-negotiable. */

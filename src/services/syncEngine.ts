@@ -97,7 +97,8 @@ async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: st
   const handlers = HANDLERS[op.entity];
   try {
     if (op.kind === 'create' && handlers.create) await handlers.create(op.payload);
-    else if (op.kind === 'update' && handlers.update) await handlers.update(op.recordId, op.payload);
+    else if (op.kind === 'update' && handlers.update)
+      await handlers.update(op.recordId, op.payload);
     else if (op.kind === 'delete' && handlers.remove) await handlers.remove(op.recordId);
     else if (op.kind === 'restore' && handlers.restore) await handlers.restore(op.payload);
     else if (op.kind === 'upsert' && handlers.upsert) await handlers.upsert(op.payload);
@@ -160,7 +161,10 @@ let tickHandle: ReturnType<typeof setInterval> | null = null;
  */
 export function start(userId: string) {
   stop();
-  void useSyncQueue.getState().hydrate().then(() => void flush(userId));
+  void useSyncQueue
+    .getState()
+    .hydrate()
+    .then(() => void flush(userId));
   tickHandle = setInterval(() => void flush(userId), 10_000);
 }
 

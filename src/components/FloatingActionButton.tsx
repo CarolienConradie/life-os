@@ -77,11 +77,7 @@ export function FloatingActionButton({ primary, actions = [] }: FloatingActionBu
         ]}
         accessibilityLabel={primary.label}
       >
-        <Ionicons
-          name={open ? 'close' : primary.icon}
-          size={26}
-          color={theme.colors.onPrimary}
-        />
+        <Ionicons name={open ? 'close' : primary.icon} size={26} color={theme.colors.onPrimary} />
       </Pressable>
     </View>
   );

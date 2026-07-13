@@ -128,7 +128,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
 
   async update(id, patch) {
     const next = get().routines.map((r) =>
-      r.id === id ? { ...r, ...patch, updatedAt: new Date().toISOString() } : r
+      r.id === id ? { ...r, ...patch, updatedAt: new Date().toISOString() } : r,
     );
     set({ routines: next });
     persist(next);
@@ -177,7 +177,11 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   },
 
   async resetCompletion(id) {
-    await get().update(id, { completedStepIds: [], lastCompletedOn: todayISO(), skippedOn: undefined });
+    await get().update(id, {
+      completedStepIds: [],
+      lastCompletedOn: todayISO(),
+      skippedOn: undefined,
+    });
   },
 
   async skipToday(id) {
@@ -235,7 +239,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
 // ── Selectors ────────────────────────────────────────────────────────────────
 export const selectActiveRoutines = memoSelector(
   (s: RoutinesState) => s.routines,
-  (s: RoutinesState) => s.routines.filter((r) => r.active)
+  (s: RoutinesState) => s.routines.filter((r) => r.active),
 );
 
 export const selectRoutineById = (id: string) => (s: RoutinesState) =>
@@ -251,7 +255,7 @@ export const selectActiveRoutineNow = (s: RoutinesState): Routine | null => {
   const type = activeRoutineType();
   const today = new Date();
   const matches = s.routines.filter(
-    (r) => r.active && r.type === type && r.steps.length > 0 && routineAppliesToday(r, today)
+    (r) => r.active && r.type === type && r.steps.length > 0 && routineAppliesToday(r, today),
   );
   if (matches.length === 0) return null;
   // Prefer one still in progress today, else the first.

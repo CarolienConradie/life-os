@@ -71,9 +71,7 @@ export function Screen({
             {content}
           </ScrollView>
         ) : (
-          <View style={[styles.flex, isWide && styles.wideContainer]}>
-            {content}
-          </View>
+          <View style={[styles.flex, isWide && styles.wideContainer]}>{content}</View>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -11,13 +11,20 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORIES } from '@/constants/habits';
-import { GraceBanner,HabitCard, HabitComposer, HabitSkipSheet } from '@/features';
+import { GraceBanner, HabitCard, HabitComposer, HabitSkipSheet } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { selectActiveHabits,useHabitsStore } from '@/store/habitsStore';
+import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit, HabitCategory } from '@/types';
-import { addDays, animateLayout, dayOfMonth, isPeriodComplete, shortWeekday, todayISO } from '@/utils';
+import {
+  addDays,
+  animateLayout,
+  dayOfMonth,
+  isPeriodComplete,
+  shortWeekday,
+  todayISO,
+} from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 type Filter = HabitCategory | 'all';
@@ -28,7 +35,7 @@ function useDayStrip() {
   const today = todayISO();
   return useMemo(
     () => Array.from({ length: DAY_COUNT }, (_, i) => addDays(today, i - DAY_COUNT + 1)),
-    [today]
+    [today],
   );
 }
 
@@ -50,7 +57,7 @@ export function HabitsScreen() {
 
   const habits = useMemo(
     () => (filter === 'all' ? allHabits : allHabits.filter((h) => h.category === filter)),
-    [allHabits, filter]
+    [allHabits, filter],
   );
 
   const doneOnDate = allHabits.filter((h) => isPeriodComplete(h, selectedDate)).length;
@@ -95,10 +102,7 @@ export function HabitsScreen() {
             <Pressable
               key={d}
               onPress={() => setSelectedDate(d)}
-              style={[
-                styles.dayCell,
-                active && { backgroundColor: theme.colors.primary },
-              ]}
+              style={[styles.dayCell, active && { backgroundColor: theme.colors.primary }]}
             >
               <Text
                 variant="caption"
@@ -113,7 +117,11 @@ export function HabitsScreen() {
               <Text
                 variant="bodyStrong"
                 style={{
-                  color: active ? theme.colors.onPrimary : isT ? theme.colors.text : theme.colors.textSecondary,
+                  color: active
+                    ? theme.colors.onPrimary
+                    : isT
+                      ? theme.colors.text
+                      : theme.colors.textSecondary,
                   fontSize: 16,
                 }}
               >
@@ -166,7 +174,9 @@ export function HabitsScreen() {
             </Text>
             <Text variant="body" color="textMuted">
               {ratio >= 1
-                ? isViewingToday ? 'Every habit honoured today.' : 'Every habit honoured that day.'
+                ? isViewingToday
+                  ? 'Every habit honoured today.'
+                  : 'Every habit honoured that day.'
                 : 'Small, repeatable actions compound. Tap a habit to open it.'}
             </Text>
           </View>

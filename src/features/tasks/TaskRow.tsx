@@ -31,9 +31,11 @@ function TaskRowImpl({ task, onToggle, onPress, onEdit, onDelete, onReschedule }
   const theme = useTheme();
   const swipeRef = useRef<Swipeable>(null);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
-  const category = CATEGORY_BY_ID[task.category]
-    ?? customCats.find((c) => c.id === task.category)
-    ?? { label: task.category, color: theme.colors.textMuted };
+  const category = CATEGORY_BY_ID[task.category] ??
+    customCats.find((c) => c.id === task.category) ?? {
+      label: task.category,
+      color: theme.colors.textMuted,
+    };
   const priority = PRIORITY_BY_ID[task.priority] ?? { tone: 'textFaint' as const };
   const recurrence = RECURRENCE_BY_ID[task.recurrence];
   const overdue = !task.completed && isPast(task.dueDate);
@@ -161,7 +163,11 @@ function TaskRowImpl({ task, onToggle, onPress, onEdit, onDelete, onReschedule }
             )}
             {task.completed && task.completedAt && (
               <View style={styles.metaItem}>
-                <Ionicons name="checkmark-circle-outline" size={12} color={theme.colors.textFaint} />
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={12}
+                  color={theme.colors.textFaint}
+                />
                 <Text variant="caption" color="textFaint">
                   Done {relativeDay(task.completedAt.slice(0, 10))}
                 </Text>
@@ -209,7 +215,13 @@ function ActionButton({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, paddingHorizontal: 8 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+  },
   body: { flex: 1, gap: 3 },
   title: { lineHeight: 20 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
@@ -230,6 +242,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
-
 
 export const TaskRow = memo(TaskRowImpl);
