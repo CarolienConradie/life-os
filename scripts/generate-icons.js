@@ -63,7 +63,17 @@ function png(size, pixelFn) {
 
 const CHARCOAL = [44, 42, 38, 255];
 const SAGE = [126, 155, 138, 255];
+const CREAM = [247, 246, 242, 255];
 const CLEAR = [0, 0, 0, 0];
+
+function lerp(a, b, t) {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t),
+    Math.round(a[3] + (b[3] - a[3]) * t),
+  ];
+}
 
 /** Soft-edged filled circle over a background. */
 function dot(bg, fg, radiusRatio) {
@@ -76,14 +86,45 @@ function dot(bg, fg, radiusRatio) {
       const edge = r - d;
       if (edge >= 1) return fg;
       if (edge <= -1) return bg;
-      // 2px anti-aliased ring
       const t = (edge + 1) / 2;
-      return [
-        Math.round(bg[0] + (fg[0] - bg[0]) * t),
-        Math.round(bg[1] + (fg[1] - bg[1]) * t),
-        Math.round(bg[2] + (fg[2] - bg[2]) * t),
-        Math.round(bg[3] + (fg[3] - bg[3]) * t),
-      ];
+      return lerp(bg, fg, t);
+    };
+  };
+}
+
+/**
+ * Full-bleed icon: charcoal background with a large sage circle, a cream
+ * highlight in the top-left for depth, and subtle darkening at the bottom
+ * edge. Fills the whole canvas so macOS's built-in rounded-corner masking
+ * produces a clean, proportional dock icon that looks native.
+ */
+function fullIcon(radiusRatio) {
+  return (size) => {
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = size * radiusRatio;
+    // Highlight (light reflection) offset to top-left inside the sage circle
+    const lx = cx - r * 0.3;
+    const ly = cy - r * 0.35;
+    const lr = r * 0.55;
+    return (x, y) => {
+      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+      const edge = r - d;
+      if (edge <= -1) return CHARCOAL;
+      if (edge >= 1) {
+        let c = SAGE;
+        // Cream highlight gradient in top-left
+        const ld = Math.hypot(x + 0.5 - lx, y + 0.5 - ly);
+        if (ld < lr) {
+          const t = Math.max(0, 1 - ld / lr);
+          c = lerp(c, CREAM, t * t * 0.3);
+        }
+        // Subtle darkening toward the bottom edge for depth
+        const down = Math.max(0, (d - r * 0.5) / (r * 0.5));
+        c = lerp(c, CHARCOAL, down * down * 0.08);
+        return c;
+      }
+      return lerp(CHARCOAL, SAGE, (edge + 1) / 2);
     };
   };
 }
@@ -91,16 +132,18 @@ function dot(bg, fg, radiusRatio) {
 const outDir = path.join(__dirname, '..', 'assets');
 fs.mkdirSync(outDir, { recursive: true });
 
+// All full-bleed icons use the polished fullIcon design — charcoal bg with a
+// large sage circle + subtle cream reflection. These fill the canvas so macOS
+// and iOS can apply their natural rounded-corner masking cleanly.
+const full = fullIcon(0.35);
 const targets = [
-  { file: 'icon.png', size: 1024, fn: dot(CHARCOAL, SAGE, 0.26) },
+  { file: 'icon.png', size: 1024, fn: full },
   { file: 'adaptive-icon.png', size: 1024, fn: dot(CLEAR, SAGE, 0.18) },
   { file: 'splash-icon.png', size: 1024, fn: dot(CLEAR, SAGE, 0.16) },
-  { file: 'favicon.png', size: 48, fn: dot(CHARCOAL, SAGE, 0.32) },
-  // Web/PWA icons with transparent bg — dot is larger (40%) so it fills the
-  // dock icon nicely instead of being a tiny speck on a giant transparent canvas.
-  { file: '../public/icon-192.png', size: 192, fn: dot(CLEAR, SAGE, 0.4) },
-  { file: '../public/icon-512.png', size: 512, fn: dot(CLEAR, SAGE, 0.4) },
-  { file: '../public/apple-touch-icon.png', size: 180, fn: dot(CLEAR, SAGE, 0.4) },
+  { file: 'favicon.png', size: 48, fn: full },
+  { file: '../public/icon-192.png', size: 192, fn: full },
+  { file: '../public/icon-512.png', size: 512, fn: full },
+  { file: '../public/apple-touch-icon.png', size: 180, fn: full },
 ];
 
 for (const { file, size, fn } of targets) {

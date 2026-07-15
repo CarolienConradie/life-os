@@ -65,7 +65,10 @@ export function initSentry() {
 
 export function captureException(error: unknown, context?: Record<string, unknown>) {
   const s = tryLoad();
-  if (!s) return;
+  if (!s) {
+    console.error('[LifeOS]', error, context ?? '');
+    return;
+  }
   s.captureException(error, context ? { extra: context } : undefined);
 }
 
