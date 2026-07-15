@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
@@ -36,25 +36,13 @@ const TYPE_LABELS: Record<UpNextItem['type'], string> = {
 export function UpNextCard({ items }: UpNextCardProps) {
   const theme = useTheme();
   const [completingIds, setCompletingIds] = useState<Set<string>>(new Set());
-  const rowAnims = useRef<Map<string, Animated.Value>>(new Map());
   const completingRef = useRef<Set<string>>(new Set());
 
   const handleComplete = useCallback((item: UpNextItem) => {
     if (completingRef.current.has(item.id)) return;
     completingRef.current.add(item.id);
     setCompletingIds((prev) => new Set(prev).add(item.id));
-
-    if (!rowAnims.current.has(item.id)) {
-      rowAnims.current.set(item.id, new Animated.Value(1));
-    }
-    const anim = rowAnims.current.get(item.id)!;
-
-    Animated.sequence([
-      Animated.delay(280),
-      Animated.timing(anim, { toValue: 0, duration: 200, useNativeDriver: true }),
-    ]).start(() => {
-      item.onComplete?.();
-    });
+    setTimeout(() => item.onComplete?.(), 300);
   }, []);
 
   if (items.length === 0) {
@@ -74,73 +62,67 @@ export function UpNextCard({ items }: UpNextCardProps) {
     <View style={styles.list}>
       {items.map((item, i) => {
         const completing = completingIds.has(item.id);
-        const rowAnim = rowAnims.current.get(item.id);
         return (
-          <Animated.View
-            key={item.id}
-            style={completing && rowAnim ? { opacity: rowAnim } : undefined}
-          >
-            <Card padding={0}>
-              <View style={styles.row} testID={`up-next-item-${item.id}`}>
-                <Pressable
-                  onPress={item.onPress}
-                  testID={`up-next-item-open-${item.id}`}
-                  accessibilityLabel={`${TYPE_LABELS[item.type]}: ${item.title}`}
-                  style={({ pressed }) => [styles.rowContent, pressed && { opacity: 0.7 }]}
-                >
-                  <View style={[styles.iconWrap, { backgroundColor: item.color + '18' }]}>
-                    <Ionicons name={item.icon} size={20} color={item.color} />
-                  </View>
-                  <View style={styles.textCol}>
-                    <Text
-                      variant="caption"
-                      color="textMuted"
-                      style={{ textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 10 }}
-                    >
-                      {TYPE_LABELS[item.type]}
-                    </Text>
-                    <Text variant="bodyStrong" numberOfLines={1}>
-                      {item.title}
-                    </Text>
-                    {item.subtitle && (
-                      <Text variant="caption" color="textMuted" numberOfLines={1}>
-                        {item.subtitle}
-                      </Text>
-                    )}
-                  </View>
-                  {!item.onComplete && (
-                    <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
-                  )}
-                </Pressable>
-                {item.onSkip && (
-                  <Pressable
-                    onPress={item.onSkip}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Skip ${item.title}`}
-                    style={[styles.skipBtn, { borderColor: theme.colors.border }]}
+          <Card key={item.id} padding={0}>
+            <View style={styles.row} testID={`up-next-item-${item.id}`}>
+              <Pressable
+                onPress={item.onPress}
+                testID={`up-next-item-open-${item.id}`}
+                accessibilityLabel={`${TYPE_LABELS[item.type]}: ${item.title}`}
+                style={({ pressed }) => [styles.rowContent, pressed && { opacity: 0.7 }]}
+              >
+                <View style={[styles.iconWrap, { backgroundColor: item.color + '18' }]}>
+                  <Ionicons name={item.icon} size={20} color={item.color} />
+                </View>
+                <View style={styles.textCol}>
+                  <Text
+                    variant="caption"
+                    color="textMuted"
+                    style={{ textTransform: 'uppercase', letterSpacing: 0.5, fontSize: 10 }}
                   >
-                    <Ionicons
-                      name="play-skip-forward-outline"
-                      size={14}
-                      color={theme.colors.textMuted}
-                    />
-                  </Pressable>
+                    {TYPE_LABELS[item.type]}
+                  </Text>
+                  <Text variant="bodyStrong" numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                  {item.subtitle && (
+                    <Text variant="caption" color="textMuted" numberOfLines={1}>
+                      {item.subtitle}
+                    </Text>
+                  )}
+                </View>
+                {!item.onComplete && (
+                  <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
                 )}
-                {item.onComplete && (
-                  <Checkbox
-                    checked={completing}
-                    onToggle={() => handleComplete(item)}
-                    size={28}
-                    color={item.color}
+              </Pressable>
+              {item.onSkip && (
+                <Pressable
+                  onPress={item.onSkip}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Skip ${item.title}`}
+                  style={[styles.skipBtn, { borderColor: theme.colors.border }]}
+                >
+                  <Ionicons
+                    name="play-skip-forward-outline"
+                    size={14}
+                    color={theme.colors.textMuted}
                   />
-                )}
-              </View>
-              {i < items.length - 1 && (
-                <View style={[styles.divider, { backgroundColor: theme.colors.borderSoft }]} />
+                </Pressable>
               )}
-            </Card>
-          </Animated.View>
+              {item.onComplete && (
+                <Checkbox
+                  checked={completing}
+                  onToggle={() => handleComplete(item)}
+                  size={28}
+                  color={item.color}
+                />
+              )}
+            </View>
+            {i < items.length - 1 && (
+              <View style={[styles.divider, { backgroundColor: theme.colors.borderSoft }]} />
+            )}
+          </Card>
         );
       })}
     </View>

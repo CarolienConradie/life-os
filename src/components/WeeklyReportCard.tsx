@@ -120,7 +120,7 @@ export function WeeklyReportCard({ onOpenReport }: WeeklyReportCardProps) {
     report.reflectionsDone > 0;
 
   return (
-    <Card padding={16}>
+    <Card padding={20}>
       <Pressable
         onPress={onOpenReport}
         accessibilityRole="button"
