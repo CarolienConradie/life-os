@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/hooks/useTheme';
 import { syncEngine } from '@/services/syncEngine';
@@ -12,10 +12,8 @@ import { Text } from './Text';
 /**
  * Small chip that renders only when there are outstanding writes in the sync
  * queue. Tapping asks the engine to flush immediately (bypassing the backoff
- * wait) — the user gets a way to say "try again now" without any settings dive.
- *
- * Shows the last error message after a failed retry so you can debug without
- * needing the browser console.
+ * wait). If the retry fails, a tooltip drops down with the error message for a
+ * few seconds so you can debug without the browser console.
  */
 export function SyncIndicator() {
   const theme = useTheme();
@@ -25,46 +23,71 @@ export function SyncIndicator() {
     (s) => s.ops.find((o) => o.userId === userId && o.lastError)?.lastError ?? null,
   );
   const [showError, setShowError] = useState(false);
+  const tooltipOpacity = useRef(new Animated.Value(0)).current;
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   if (!userId || count === 0) return null;
 
+  const show = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setShowError(true);
+    Animated.timing(tooltipOpacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
+    timerRef.current = setTimeout(() => {
+      Animated.timing(tooltipOpacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(
+        () => setShowError(false),
+      );
+    }, 4000);
+  };
+
   return (
-    <Pressable
-      onPress={() => {
-        if (showError) setShowError(false);
-        void syncEngine.flush(userId, true);
-        setShowError(true);
-        setTimeout(() => setShowError(false), 4000);
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${count} unsynced changes. Tap to retry. Last error: ${firstError ?? 'none'}`}
-      style={({ pressed }) => [
-        styles.chip,
-        {
-          backgroundColor:
-            showError && firstError
-              ? (theme.colors.dangerSoft ?? '#3a1a1a')
-              : (theme.colors.warningSoft ?? theme.colors.backgroundDim),
-          borderColor: theme.colors.border,
-        },
-        pressed && { opacity: 0.75 },
-      ]}
-    >
-      <View
-        style={[
-          styles.dot,
-          { backgroundColor: showError && firstError ? theme.colors.danger : theme.colors.warning },
+    <View style={styles.wrapper}>
+      <Pressable
+        onPress={() => {
+          void syncEngine.flush(userId, true);
+          if (firstError) show();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${count} unsynced changes. Tap to retry.`}
+        style={({ pressed }) => [
+          styles.chip,
+          {
+            backgroundColor: theme.colors.warningSoft ?? theme.colors.backgroundDim,
+            borderColor: theme.colors.border,
+          },
+          pressed && { opacity: 0.75 },
         ]}
-      />
-      <Text variant="caption" style={{ color: theme.colors.text, fontWeight: '600' }}>
-        {showError && firstError ? `${firstError}` : `${count} unsynced`}
-      </Text>
-      <Ionicons name="refresh" size={12} color={theme.colors.textMuted} />
-    </Pressable>
+      >
+        <View style={[styles.dot, { backgroundColor: theme.colors.warning }]} />
+        <Text variant="caption" style={{ color: theme.colors.text, fontWeight: '600' }}>
+          {count} unsynced
+        </Text>
+        <Ionicons name="refresh" size={12} color={theme.colors.textMuted} />
+      </Pressable>
+      {showError && firstError && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.tooltip,
+            {
+              backgroundColor: theme.colors.dangerSoft ?? theme.colors.error,
+              opacity: tooltipOpacity,
+            },
+          ]}
+        >
+          <Text
+            variant="caption"
+            style={{ color: theme.colors.text, fontSize: 11, lineHeight: 15 }}
+          >
+            {firstError.length > 120 ? firstError.slice(0, 117) + '…' : firstError}
+          </Text>
+        </Animated.View>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: { alignItems: 'flex-end' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -78,5 +101,12 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
+  },
+  tooltip: {
+    marginTop: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    maxWidth: 260,
   },
 });
