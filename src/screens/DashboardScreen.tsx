@@ -610,7 +610,7 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   trayWrap: { marginBottom: spacing.md },
   bannerWrap: { marginBottom: spacing.sm },
-  section: { marginTop: spacing.xl, gap: spacing.md },
+  section: { marginTop: spacing.xl, marginBottom: spacing.md, gap: spacing.md },
   grid2: { flexDirection: 'row', gap: spacing.lg },
   gridItem: { flex: 1 },
   listCard: { paddingHorizontal: spacing.md },
