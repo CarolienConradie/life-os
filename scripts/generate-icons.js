@@ -96,10 +96,11 @@ const targets = [
   { file: 'adaptive-icon.png', size: 1024, fn: dot(CLEAR, SAGE, 0.18) },
   { file: 'splash-icon.png', size: 1024, fn: dot(CLEAR, SAGE, 0.16) },
   { file: 'favicon.png', size: 48, fn: dot(CHARCOAL, SAGE, 0.32) },
-  // Web/PWA icons with transparent bg so macOS/iOS dock masking looks natural
-  { file: '../public/icon-192.png', size: 192, fn: dot(CLEAR, SAGE, 0.26) },
-  { file: '../public/icon-512.png', size: 512, fn: dot(CLEAR, SAGE, 0.26) },
-  { file: '../public/apple-touch-icon.png', size: 180, fn: dot(CLEAR, SAGE, 0.26) },
+  // Web/PWA icons with transparent bg — dot is larger (40%) so it fills the
+  // dock icon nicely instead of being a tiny speck on a giant transparent canvas.
+  { file: '../public/icon-192.png', size: 192, fn: dot(CLEAR, SAGE, 0.4) },
+  { file: '../public/icon-512.png', size: 512, fn: dot(CLEAR, SAGE, 0.4) },
+  { file: '../public/apple-touch-icon.png', size: 180, fn: dot(CLEAR, SAGE, 0.4) },
 ];
 
 for (const { file, size, fn } of targets) {
