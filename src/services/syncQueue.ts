@@ -93,7 +93,15 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
     if (get().hydrated) return;
     try {
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
-      const ops = raw ? (JSON.parse(raw) as SyncOp[]) : [];
+      let ops: SyncOp[] = raw ? (JSON.parse(raw) as SyncOp[]) : [];
+      // Migration: drop ops with nanoid-style recordIds from before the UUID
+      // migration (commit 3554444). PostgreSQL rejects non-UUID values in uuid
+      // columns, so these ops would loop forever.
+      const before = ops.length;
+      ops = ops.filter((o) => isValidUUID(o.recordId));
+      if (ops.length !== before) {
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(ops));
+      }
       set({ ops, hydrated: true });
     } catch {
       set({ hydrated: true });
@@ -197,4 +205,10 @@ export const selectPendingCount = (userId: string | null) => (s: SyncQueueState)
 /** Ops ready to attempt right now (nextAttemptAt <= now). */
 export function readyOps(ops: SyncOp[], userId: string, now = Date.now()): SyncOp[] {
   return ops.filter((o) => o.userId === userId && o.nextAttemptAt <= now);
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isValidUUID(id: string): boolean {
+  return UUID_RE.test(id);
 }
