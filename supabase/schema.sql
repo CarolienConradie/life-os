@@ -45,7 +45,7 @@ create table if not exists public.tasks (
   category text not null default 'personal'
     check (category in ('work','health','personal','learning','social')),
   priority text not null default 'medium'
-    check (priority in ('low','medium','high')),
+    check (priority in ('none','low','medium','high')),
   recurrence text not null default 'none'
     check (recurrence in ('none','daily','weekdays','weekly','monthly')),
   due_date date,
