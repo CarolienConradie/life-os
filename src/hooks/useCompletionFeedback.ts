@@ -3,6 +3,7 @@ import { AccessibilityInfo, Platform } from 'react-native';
 
 import { useSettingsStore } from '@/store/settingsStore';
 import { haptic } from '@/utils';
+import { webAudio } from '@/utils/webAudio';
 
 type FeedbackEvent =
   | 'taskComplete'
@@ -37,9 +38,28 @@ export function useCompletionFeedback() {
         }
       }
 
-      if (feedback.sounds && Platform.OS !== 'web') {
-        // Sound playback would use expo-av here when the dependency is added.
-        // For now, haptics provide the primary feedback.
+      if (feedback.sounds) {
+        // Web Audio API for PWA; falls back silently on native where expo-av
+        // would be needed for full sound file playback.
+        if (Platform.OS === 'web') {
+          switch (event) {
+            case 'taskComplete':
+            case 'habitLogged':
+            case 'routineStepDone':
+              webAudio.success();
+              break;
+            case 'routineFinished':
+              webAudio.celebrate();
+              break;
+            case 'streakMilestone':
+              webAudio.notify();
+              break;
+            case 'morningComplete':
+            case 'eveningComplete':
+              webAudio.tap();
+              break;
+          }
+        }
       }
 
       const shouldAnimate = feedback.animations && !reduceMotion;

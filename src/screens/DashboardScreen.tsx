@@ -13,6 +13,7 @@ import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
+import { WeeklyReportCard } from '@/components/WeeklyReportCard';
 import { spacing } from '@/constants/theme';
 import {
   ActiveRoutineCard,
@@ -561,6 +562,11 @@ export function DashboardScreen() {
 
       {/* Up Next — the primary object of the redesigned Today. */}
       <UpNextSection items={upNextItems} />
+
+      {/* Weekly summary — compact stats card showing this week's progress. */}
+      <View style={styles.section}>
+        <WeeklyReportCard onOpenReport={() => navigation.navigate('WeeklyReview')} />
+      </View>
 
       {/* Render enabled sections in user-defined order */}
       {orderedSections.map((s) => {

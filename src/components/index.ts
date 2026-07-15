@@ -22,3 +22,4 @@ export { Skeleton, SkeletonCard } from './Skeleton';
 export { SyncIndicator } from './SyncIndicator';
 export { Text } from './Text';
 export { TrendChart } from './TrendChart';
+export { WeeklyReportCard } from './WeeklyReportCard';

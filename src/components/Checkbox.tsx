@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
@@ -13,26 +13,57 @@ interface CheckboxProps {
   size?: number;
 }
 
-/** Rounded check control with a soft fill and a gentle pop when it's checked. */
+/** Rounded check control with a soft fill, scale-pop on check, and
+ *  a subtle icon rotation for extra satisfaction. */
 export function Checkbox({ checked, onToggle, color, size = 26 }: CheckboxProps) {
   const theme = useTheme();
   const reduced = useReducedMotion();
   const accent = color ?? theme.colors.accent;
 
   const scale = useRef(new Animated.Value(1)).current;
+  const checkScale = useRef(new Animated.Value(0)).current;
+  const bgOpacity = useRef(new Animated.Value(checked ? 1 : 0)).current;
   const wasChecked = useRef(checked);
 
   useEffect(() => {
     if (checked !== wasChecked.current) {
       wasChecked.current = checked;
-      if (checked && !reduced) {
-        Animated.sequence([
-          Animated.timing(scale, { toValue: 1.18, duration: 110, useNativeDriver: true }),
-          Animated.spring(scale, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }),
-        ]).start();
+      if (!reduced) {
+        if (checked) {
+          Animated.parallel([
+            Animated.sequence([
+              Animated.timing(scale, { toValue: 1.2, duration: 100, useNativeDriver: true }),
+              Animated.spring(scale, {
+                toValue: 1,
+                friction: 4,
+                tension: 160,
+                useNativeDriver: true,
+              }),
+            ]),
+            Animated.sequence([
+              Animated.timing(checkScale, {
+                toValue: 1,
+                duration: 80,
+                easing: Easing.back(1.5),
+                useNativeDriver: true,
+              }),
+            ]),
+            Animated.timing(bgOpacity, { toValue: 1, duration: 120, useNativeDriver: false }),
+          ]).start();
+        } else {
+          Animated.parallel([
+            Animated.timing(scale, { toValue: 0.92, duration: 80, useNativeDriver: true }),
+            Animated.timing(checkScale, { toValue: 0, duration: 60, useNativeDriver: true }),
+            Animated.timing(bgOpacity, { toValue: 0, duration: 100, useNativeDriver: false }),
+          ]).start();
+        }
+      } else {
+        scale.setValue(1);
+        checkScale.setValue(checked ? 1 : 0);
+        bgOpacity.setValue(checked ? 1 : 0);
       }
     }
-  }, [checked, reduced, scale]);
+  }, [checked, reduced, scale, checkScale, bgOpacity]);
 
   return (
     <Pressable
@@ -52,13 +83,15 @@ export function Checkbox({ checked, onToggle, color, size = 26 }: CheckboxProps)
             width: size,
             height: size,
             borderRadius: size / 2,
-            backgroundColor: checked ? accent : 'transparent',
             borderColor: checked ? accent : theme.colors.border,
+            backgroundColor: checked ? accent : 'transparent',
             transform: [{ scale }],
           },
         ]}
       >
-        {checked && <Ionicons name="checkmark" size={size * 0.6} color={theme.colors.onPrimary} />}
+        <Animated.View style={{ transform: [{ scale: checkScale }] }}>
+          <Ionicons name="checkmark" size={size * 0.6} color={theme.colors.onPrimary} />
+        </Animated.View>
       </Animated.View>
     </Pressable>
   );

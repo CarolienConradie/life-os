@@ -13,3 +13,4 @@ export * from './review';
 export * from './streak';
 export * from './sync';
 export * from './validation';
+export * from './webAudio';
