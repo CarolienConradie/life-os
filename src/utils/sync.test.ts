@@ -14,15 +14,17 @@ describe('splitPending', () => {
     expect(merged).toHaveLength(2);
   });
 
-  it('extracts local-only items as pending', () => {
+  it('extracts local-only items as pending (by remote presence, not id format)', () => {
     const remote = [makeServer('a')];
     const clientId = createId();
     const local = [makeLocal('a'), makeLocal(clientId)];
     const { pending, merged } = splitPending(remote, local);
 
+    // clientId is a UUID not in remote → identified as pending
     expect(pending).toHaveLength(1);
     expect(pending[0]!.id).toBe(clientId);
-    expect(merged).toContainEqual(pending[0]);
+    // merged = [...pending, ...remote]
+    expect(merged).toHaveLength(2);
   });
 
   it('includes pending items at the front of the merged array', () => {
@@ -31,6 +33,7 @@ describe('splitPending', () => {
     const local = [makeLocal(clientId), makeLocal('b')];
     const { merged } = splitPending(remote, local);
 
+    // pending (clientId, not in remote) comes first
     expect(merged[0]!.id).toBe(clientId);
     expect(merged).toHaveLength(2);
   });

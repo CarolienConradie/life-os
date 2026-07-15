@@ -1,14 +1,20 @@
 /**
  * Lightweight unique id generator for optimistic / offline-first creation.
- * Server rows use Postgres `gen_random_uuid()`; locally created entities get a
- * client id so they can be rendered before a round-trip completes.
+ * Generates a valid UUID v4 so the id can be passed through to the database
+ * directly — this ensures the id is consistent between client and server
+ * regardless of whether creation was direct or via the sync engine.
  */
-export function createId(prefix = 'id'): string {
-  const random = Math.random().toString(36).slice(2, 10);
-  const time = Date.now().toString(36);
-  return `${prefix}_${time}${random}`;
+export function createId(_prefix = 'id'): string {
+  const hex = '0123456789abcdef';
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return c === 'x' ? hex[r]! : hex[(r & 0x3) | 0x8]!;
+  });
 }
 
-export function isLocalId(id: string): boolean {
-  return id.includes('_') && !/^[0-9a-f]{8}-/i.test(id);
+export function isLocalId(_id: string): boolean {
+  // Both client and server ids are now UUID v4 — indistinguishable by format.
+  // Callers should rely on the sync queue / server response set to determine
+  // whether a record is pending.
+  return false;
 }

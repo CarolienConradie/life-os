@@ -20,7 +20,9 @@ export const goalsService = {
     const { data, error } = await supabase
       .from(TABLE)
       .insert({
-        // id omitted — DB generates the uuid; store swaps the optimistic id.
+        // id passed through — client generates a valid UUID v4 so the id is
+        // consistent regardless of direct or sync-engine retry.
+        id: input.id,
         user_id: input.userId,
         title: input.title,
         description: input.description ?? null,

@@ -23,7 +23,9 @@ export const morningService = {
       .from(TABLE)
       .upsert(
         {
-          // id omitted — DB generates uuid on insert; kept on (user_id,date) conflict.
+          // id passed through — client generates a valid UUID v4 so the id is
+          // consistent regardless of direct or sync-engine retry.
+          id: input.id,
           user_id: input.userId,
           date: input.date,
           gratitude_list: input.gratitudeList,

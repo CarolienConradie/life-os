@@ -20,8 +20,9 @@ export const tasksService = {
     const { data, error } = await supabase
       .from(TABLE)
       .insert({
-        // id is intentionally omitted — Postgres generates the uuid and the
-        // store swaps the optimistic client id for the returned row.
+        // id is now passed through — client generates a valid UUID v4 so the
+        // id is consistent regardless of direct or sync-engine retry.
+        id: input.id,
         user_id: input.userId,
         title: input.title,
         description: input.description ?? null,

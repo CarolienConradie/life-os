@@ -1,14 +1,18 @@
 import { createId, isLocalId } from './id';
 
 describe('createId', () => {
-  it('returns a string with the default prefix', () => {
+  it('returns a UUID v4 string', () => {
     const id = createId();
-    expect(id).toMatch(/^id_/);
+    expect(id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
   });
 
-  it('uses a custom prefix when provided', () => {
+  it('uses a custom prefix when provided (ignored, returns UUID)', () => {
     const id = createId('task');
-    expect(id).toMatch(/^task_/);
+    expect(id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
   });
 
   it('generates unique values on successive calls', () => {
@@ -16,18 +20,12 @@ describe('createId', () => {
     const b = createId();
     expect(a).not.toBe(b);
   });
-
-  it('includes a time component (alphanumeric after prefix)', () => {
-    const id = createId();
-    const suffix = id.slice(3);
-    expect(suffix.length).toBeGreaterThanOrEqual(12);
-  });
 });
 
 describe('isLocalId', () => {
-  it('returns true for a client-generated id', () => {
-    expect(isLocalId(createId())).toBe(true);
-    expect(isLocalId(createId('task'))).toBe(true);
+  it('returns false for a client-generated id (indistinguishable from server)', () => {
+    expect(isLocalId(createId())).toBe(false);
+    expect(isLocalId(createId('task'))).toBe(false);
   });
 
   it('returns false for a UUID-style id', () => {
