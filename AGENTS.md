@@ -4,8 +4,8 @@
 
 | Branch                                   | Environment | Deploys to                                                                                 |
 | ---------------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
-| `main`                                   | Production  | `https://planner-app.vercel.app` (or custom domain)                                        |
-| `staging`                                | Staging     | Deploys to preview — assign a fixed domain like `staging.planner-app.vercel.app` in Vercel |
+| `main`                                   | Production  | `https://life-os.vercel.app` (or custom domain)                                        |
+| `staging`                                | Staging     | Deploys to preview — assign a fixed domain like `staging.life-os.vercel.app` in Vercel |
 | `feature/*`, `fix/*`, etc. (PR branches) | Preview     | Unique Vercel Preview URL per PR                                                           |
 
 ## How It Works
@@ -47,7 +47,7 @@ You can use the same Supabase project for both, or set up separate ones for isol
 4. Vercel's GitHub app will automatically:
    - Deploy every PR → Preview URL (with comment on the PR)
    - Deploy `main` → Production
-   - Deploy `staging` → Preview (assign a fixed domain like `staging-planner-app.vercel.app` via Vercel → Domains → Assign to `staging` branch)
+   - Deploy `staging` → Preview (assign a fixed domain like `staging-life-os.vercel.app` via Vercel → Domains → Assign to `staging` branch)
 
 ## Branch Protection (recommended)
 

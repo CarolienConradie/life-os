@@ -42,7 +42,7 @@ node --version   # must be >= 20.19.4
 ## Getting started
 
 ```bash
-cd planner-app
+cd life-os
 npm install
 cp .env.example .env      # then add your Supabase credentials (optional)
 npm start                 # press i (iOS), a (Android), or scan the QR in Expo Go
