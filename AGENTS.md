@@ -2,11 +2,11 @@
 
 ## Branch Strategy
 
-| Branch                                   | Environment | Deploys to                                                                                 |
-| ---------------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| Branch                                   | Environment | Deploys to                                                                             |
+| ---------------------------------------- | ----------- | -------------------------------------------------------------------------------------- |
 | `main`                                   | Production  | `https://life-os.vercel.app` (or custom domain)                                        |
 | `staging`                                | Staging     | Deploys to preview — assign a fixed domain like `staging.life-os.vercel.app` in Vercel |
-| `feature/*`, `fix/*`, etc. (PR branches) | Preview     | Unique Vercel Preview URL per PR                                                           |
+| `feature/*`, `fix/*`, etc. (PR branches) | Preview     | Unique Vercel Preview URL per PR                                                       |
 
 ## How It Works
 
