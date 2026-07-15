@@ -124,6 +124,43 @@ describe('syncQueue.clearForUser', () => {
   });
 });
 
+describe('syncQueue.retryAll', () => {
+  it('resets nextAttemptAt to now for all ops of the user', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 't1' });
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 't2' });
+    const future = Date.now() + 10 * 60 * 1000;
+    // Fail both ops with a distant backoff
+    const [op1, op2] = useSyncQueue.getState().ops;
+    useSyncQueue.getState().fail(op1!.id, 'err', future);
+    useSyncQueue.getState().fail(op2!.id, 'err', future);
+    // Ops are in the future before retryAll
+    const before = useSyncQueue.getState().ops;
+    expect(before.every((o) => o.nextAttemptAt >= future)).toBe(true);
+
+    useSyncQueue.getState().retryAll(UID);
+
+    const after = useSyncQueue.getState().ops;
+    expect(after).toHaveLength(2);
+    expect(after.every((o) => o.nextAttemptAt <= Date.now())).toBe(true);
+  });
+
+  it('does not touch ops of other users', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 't1' });
+    useSyncQueue.getState().enqueue({ ...base(), userId: 'other', kind: 'create', recordId: 't2' });
+    const future = Date.now() + 10 * 60 * 1000;
+    useSyncQueue.getState().fail(useSyncQueue.getState().ops[0]!.id, 'err', future);
+    useSyncQueue.getState().fail(useSyncQueue.getState().ops[1]!.id, 'err', future);
+
+    useSyncQueue.getState().retryAll(UID);
+
+    const after = useSyncQueue.getState().ops;
+    const userOp = after.find((o) => o.userId === UID);
+    const otherOp = after.find((o) => o.userId === 'other');
+    expect(userOp!.nextAttemptAt).toBeLessThanOrEqual(Date.now());
+    expect(otherOp!.nextAttemptAt).toBeGreaterThan(Date.now());
+  });
+});
+
 describe('selectors', () => {
   it('selectPendingCount counts only the given user', () => {
     useSyncQueue.getState().enqueue({ ...base(), userId: 'u1', kind: 'create', recordId: 't1' });

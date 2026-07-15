@@ -27,7 +27,7 @@ export function SyncIndicator() {
 
   return (
     <Pressable
-      onPress={() => userId && void syncEngine.flush(userId)}
+      onPress={() => userId && void syncEngine.flush(userId, true)}
       accessibilityRole="button"
       accessibilityLabel={`${count} unsynced changes. Tap to retry.`}
       style={({ pressed }) => [

@@ -72,6 +72,9 @@ interface SyncQueueState {
   fail: (opId: string, error: string, nextAttemptAt: number) => void;
   /** Wipe every op for a user (invoked on sign-out for that user). */
   clearForUser: (userId: string) => void;
+  /** Reset `nextAttemptAt` to now for all ops of a user, bypassing backoff.
+   *  Used when the user manually taps the sync indicator to retry. */
+  retryAll: (userId: string) => void;
 }
 
 function persist(ops: SyncOp[]) {
@@ -169,6 +172,17 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
 
   clearForUser(userId) {
     const next = get().ops.filter((o) => o.userId !== userId);
+    set({ ops: next });
+    persist(next);
+  },
+
+  retryAll(userId) {
+    const now = Date.now();
+    const next = get().ops.map((o) =>
+      o.userId === userId && o.nextAttemptAt > now
+        ? { ...o, nextAttemptAt: now }
+        : o,
+    );
     set({ ops: next });
     persist(next);
   },

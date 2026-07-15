@@ -219,4 +219,24 @@ describe('syncEngine.flush', () => {
     expect(useSyncQueue.getState().ops).toHaveLength(1);
     expect(useSyncQueue.getState().ops[0]!.attempts).toBe(1);
   });
+
+  it('force=true retries ops even when nextAttemptAt is in the future', async () => {
+    mockTasksCreate.mockResolvedValue({ id: 't1' });
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'create',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'force-me' },
+    });
+    const opId = useSyncQueue.getState().ops[0]!.id;
+    // Hold it out for 10 minutes — a normal flush would skip it.
+    useSyncQueue.getState().fail(opId, 'transient', Date.now() + 10 * 60 * 1000);
+
+    await flush(UID, true);
+
+    // force should reset nextAttemptAt and retry immediately
+    expect(mockTasksCreate).toHaveBeenCalledTimes(1);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
 });

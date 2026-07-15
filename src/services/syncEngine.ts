@@ -119,11 +119,18 @@ let flushInFlight: Promise<void> | null = null;
  * Attempt every due op for `userId`. Coalesces overlapping calls — if a flush
  * is already running, callers get its promise back rather than starting a
  * second one that would race the queue.
+ *
+ * Pass `force = true` to bypass the backoff schedule and retry *all* pending
+ * ops for the user immediately. This is used when the user taps the sync
+ * indicator — they're saying "try again now" regardless of backoff.
  */
-export function flush(userId: string): Promise<void> {
+export function flush(userId: string, force = false): Promise<void> {
   if (!isSupabaseConfigured) return Promise.resolve();
   if (flushInFlight) return flushInFlight;
   flushInFlight = (async () => {
+    if (force) {
+      useSyncQueue.getState().retryAll(userId);
+    }
     const ops = readyOps(useSyncQueue.getState().ops, userId);
     if (ops.length === 0) return;
     for (const op of ops) {
