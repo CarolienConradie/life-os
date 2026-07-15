@@ -179,9 +179,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
   retryAll(userId) {
     const now = Date.now();
     const next = get().ops.map((o) =>
-      o.userId === userId && o.nextAttemptAt > now
-        ? { ...o, nextAttemptAt: now }
-        : o,
+      o.userId === userId && o.nextAttemptAt > now ? { ...o, nextAttemptAt: now } : o,
     );
     set({ ops: next });
     persist(next);
