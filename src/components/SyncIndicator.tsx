@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/hooks/useTheme';
@@ -14,34 +14,50 @@ import { Text } from './Text';
  * queue. Tapping asks the engine to flush immediately (bypassing the backoff
  * wait) — the user gets a way to say "try again now" without any settings dive.
  *
- * Deliberately minimal: no expanded panel, no per-record detail. The point is
- * to make otherwise-invisible failed writes visible; anything richer would
- * belong on a dedicated diagnostics screen.
+ * Shows the last error message after a failed retry so you can debug without
+ * needing the browser console.
  */
 export function SyncIndicator() {
   const theme = useTheme();
   const userId = useAuthStore((s) => s.session?.user.id ?? s.profile?.id ?? null);
   const count = useSyncQueue(selectPendingCount(userId));
+  const firstError = useSyncQueue(
+    (s) => s.ops.find((o) => o.userId === userId && o.lastError)?.lastError ?? null,
+  );
+  const [showError, setShowError] = useState(false);
 
   if (!userId || count === 0) return null;
 
   return (
     <Pressable
-      onPress={() => userId && void syncEngine.flush(userId, true)}
+      onPress={() => {
+        if (showError) setShowError(false);
+        void syncEngine.flush(userId, true);
+        setShowError(true);
+        setTimeout(() => setShowError(false), 4000);
+      }}
       accessibilityRole="button"
-      accessibilityLabel={`${count} unsynced changes. Tap to retry.`}
+      accessibilityLabel={`${count} unsynced changes. Tap to retry. Last error: ${firstError ?? 'none'}`}
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: theme.colors.warningSoft ?? theme.colors.backgroundDim,
+          backgroundColor:
+            showError && firstError
+              ? (theme.colors.dangerSoft ?? '#3a1a1a')
+              : (theme.colors.warningSoft ?? theme.colors.backgroundDim),
           borderColor: theme.colors.border,
         },
         pressed && { opacity: 0.75 },
       ]}
     >
-      <View style={[styles.dot, { backgroundColor: theme.colors.warning }]} />
+      <View
+        style={[
+          styles.dot,
+          { backgroundColor: showError && firstError ? theme.colors.danger : theme.colors.warning },
+        ]}
+      />
       <Text variant="caption" style={{ color: theme.colors.text, fontWeight: '600' }}>
-        {count} unsynced
+        {showError && firstError ? `${firstError}` : `${count} unsynced`}
       </Text>
       <Ionicons name="refresh" size={12} color={theme.colors.textMuted} />
     </Pressable>
