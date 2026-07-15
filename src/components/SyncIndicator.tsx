@@ -69,7 +69,7 @@ export function SyncIndicator() {
           style={[
             styles.tooltip,
             {
-              backgroundColor: theme.colors.dangerSoft ?? theme.colors.error,
+              backgroundColor: theme.colors.dangerSoft,
               opacity: tooltipOpacity,
             },
           ]}
