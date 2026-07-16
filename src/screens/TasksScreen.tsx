@@ -27,7 +27,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
-import type { Task } from '@/types';
+import type { Task, TaskCategory } from '@/types';
 import { animateLayout } from '@/utils';
 import type { TaskOccurrence } from '@/utils/recurrence';
 
