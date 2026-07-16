@@ -4,10 +4,19 @@ import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
 import { tasksService } from '@/services/tasksService';
-import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
+import type {
+  ISODateString,
+  ISODateTimeString,
+  Task,
+  TaskCategory,
+  TaskLogEntry,
+  TaskPriority,
+  TaskRecurrence,
+} from '@/types';
 import {
   createId,
   isRecurring,
+  logForDate,
   mergeByUpdatedAt,
   nextOccurrence,
   splitPending,
@@ -29,6 +38,9 @@ export interface NewTaskInput {
   recurrenceDays?: number[];
 }
 
+/** How far ahead to check for "next pending" roll-forward. */
+const MAX_ROLL_GUARD = 60;
+
 interface TasksState {
   tasks: Task[];
   loaded: boolean;
@@ -36,6 +48,8 @@ interface TasksState {
   add: (input: NewTaskInput) => Promise<void>;
   update: (id: string, patch: Partial<Task>) => Promise<void>;
   toggle: (id: string) => Promise<void>;
+  /** Log an occurrence for a recurring task: completed / skipped / missed. */
+  logOccurrence: (id: string, date: ISODateString, status: TaskLogEntry['status'], note?: string) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /** Reinserts a previously-removed task (used by the undo toast). */
@@ -153,15 +167,12 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const task = get().tasks.find((t) => t.id === id);
     if (!task) return;
 
-    // Completing a recurring task rolls it forward to its next occurrence and
-    // leaves it open, rather than marking it permanently done.
+    // Recurring task: log the occurrence for today and roll forward.
     if (!task.completed && isRecurring(task.recurrence)) {
-      const base = task.dueDate ?? todayISO();
-      await get().update(id, {
-        dueDate: nextOccurrence(base, task.recurrence, task.recurrenceDays),
-        completed: false,
-        completedAt: null,
-      });
+      const today = todayISO();
+      // If already logged for today, don't double-log.
+      if (logForDate(task, today)) return;
+      await get().logOccurrence(id, today, 'completed');
       return;
     }
 
@@ -170,6 +181,41 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       completed,
       completedAt: completed ? new Date().toISOString() : null,
     });
+  },
+
+  async logOccurrence(id, date, status, note) {
+    const task = get().tasks.find((t) => t.id === id);
+    if (!task || !isRecurring(task.recurrence)) return;
+
+    const now = new Date().toISOString();
+    const entry: TaskLogEntry = { date, status, completedAt: now };
+    if (note) entry.note = note;
+
+    // Replace existing log for same date, or append.
+    const log = task.completionLog ?? [];
+    const idx = log.findIndex((e) => e.date === date);
+    const nextLog = idx >= 0
+      ? [...log.slice(0, idx), entry, ...log.slice(idx + 1)]
+      : [...log, entry];
+
+    // Determine the next pending date: roll forward from the logged date
+    // past any dates that are already in the log.
+    let cursor = date;
+    let guard = 0;
+    while (guard < MAX_ROLL_GUARD) {
+      const logged = nextLog.find((e) => e.date === cursor);
+      if (!logged) break;
+      cursor = nextOccurrence(cursor, task.recurrence, task.recurrenceDays);
+      guard++;
+    }
+
+    const patch: Partial<Task> = {
+      completionLog: nextLog,
+      dueDate: cursor,
+      completed: false,
+      completedAt: null,
+    };
+    await get().update(id, patch);
   },
 
   async reschedule(id, dueDate) {
@@ -221,23 +267,36 @@ export const useTasksStore = create<TasksState>((set, get) => ({
 
 // ── Selectors ────────────────────────────────────────────────────────────────
 
+function notLoggedForToday(task: Task): boolean {
+  const today = todayISO();
+  // For recurring tasks, exclude if today's occurrence is already logged.
+  if (task.completionLog?.some((e) => e.date === today)) return false;
+  return !task.completed;
+}
+
 /** Open tasks due today OR earlier (overdue). Named for its usage in the
  *  Dashboard "Up next" queue where both belong. */
 export const selectDueOrOverdue = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= todayISO()),
+  (s: TasksState) => s.tasks.filter(
+    (t) => notLoggedForToday(t) && t.dueDate && t.dueDate <= todayISO(),
+  ),
 );
 
 /** Open tasks whose dueDate is strictly today. */
 export const selectDueToday = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate === todayISO()),
+  (s: TasksState) => s.tasks.filter(
+    (t) => notLoggedForToday(t) && t.dueDate === todayISO(),
+  ),
 );
 
 /** Open tasks whose dueDate is strictly before today. */
 export const selectOverdue = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => !t.completed && t.dueDate && t.dueDate < todayISO()),
+  (s: TasksState) => s.tasks.filter(
+    (t) => notLoggedForToday(t) && t.dueDate && t.dueDate < todayISO(),
+  ),
 );
 
 export const selectOpenTasks = memoSelector(

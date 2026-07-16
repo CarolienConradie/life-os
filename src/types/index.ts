@@ -82,6 +82,17 @@ export type TaskRecurrence =
   | 'yearly'
   | 'custom';
 
+export interface TaskLogEntry {
+  /** The date this occurrence was due (ISO date string). */
+  date: ISODateString;
+  /** completed = done, skipped = excused (streak kept), missed = owned miss. */
+  status: 'completed' | 'skipped' | 'missed';
+  /** When the user tapped complete / skip. */
+  completedAt: ISODateTimeString;
+  /** Optional short reason (e.g. "Sick", "Travel"). */
+  note?: string;
+}
+
 export interface Task {
   id: ID;
   userId: ID;
@@ -99,6 +110,8 @@ export interface Task {
   recurrenceDays?: number[];
   completed: boolean;
   completedAt?: ISODateTimeString | null;
+  /** Log of past occurrences for recurring tasks — completed, skipped, or missed. */
+  completionLog?: TaskLogEntry[];
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
 }

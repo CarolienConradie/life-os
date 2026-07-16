@@ -7,6 +7,7 @@ export * from './haptics';
 export * from './id';
 export * from './insights';
 export * from './lww';
+export type { TaskOccurrence } from './recurrence';
 export * from './recurrence';
 export * from './resolver';
 export * from './review';

@@ -20,8 +20,6 @@ export const tasksService = {
     const { data, error } = await supabase
       .from(TABLE)
       .insert({
-        // id is now passed through — client generates a valid UUID v4 so the
-        // id is consistent regardless of direct or sync-engine retry.
         id: input.id,
         user_id: input.userId,
         title: input.title,
@@ -32,6 +30,7 @@ export const tasksService = {
         due_date: input.dueDate ?? null,
         completed: input.completed,
         completed_at: input.completedAt ?? null,
+        completion_log: input.completionLog ?? [],
         created_at: input.createdAt,
         updated_at: input.updatedAt,
       })
@@ -42,10 +41,6 @@ export const tasksService = {
   },
 
   async update(id: string, patch: Partial<Task>): Promise<Task> {
-    // Write only keys present in the patch so a partial update (e.g. toggling
-    // completion) never clobbers untouched columns. Presence is checked with
-    // `in` rather than `!== undefined` so a field can be explicitly *cleared*
-    // (e.g. removing a due date) by passing it as undefined.
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if ('title' in patch) payload.title = patch.title;
     if ('description' in patch) payload.description = patch.description ?? null;
@@ -55,6 +50,7 @@ export const tasksService = {
     if ('dueDate' in patch) payload.due_date = patch.dueDate ?? null;
     if ('completed' in patch) payload.completed = patch.completed;
     if ('completedAt' in patch) payload.completed_at = patch.completedAt ?? null;
+    if ('completionLog' in patch) payload.completion_log = patch.completionLog ?? [];
 
     const { data, error } = await supabase
       .from(TABLE)

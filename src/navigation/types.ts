@@ -44,6 +44,7 @@ export type AppStackParamList = {
   CustomizeDashboard: undefined;
   QuickMood: undefined;
   Shopping: undefined;
+  TaskHistory: undefined;
   Medication: undefined;
   More: undefined;
   /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */

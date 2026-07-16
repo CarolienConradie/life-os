@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -17,12 +19,16 @@ import {
   RescheduleSheet,
   TaskComposer,
   TaskRow,
+  TaskSkipSheet,
   type TaskView,
 } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
+import type { AppStackParamList } from '@/navigation/types';
 import type { Task } from '@/types';
+import type { SectionItem } from '@/features/tasks/taskViews';
+import type { TaskOccurrence } from '@/utils/recurrence';
 import { animateLayout } from '@/utils';
 
 const SECTION_TONE: Record<
@@ -36,8 +42,10 @@ const SECTION_TONE: Record<
 
 export function TasksScreen() {
   const theme = useTheme();
+  const nav = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const tasks = useTasksStore((s) => s.tasks);
   const toggle = useTasksStore((s) => s.toggle);
+  const logOccurrence = useTasksStore((s) => s.logOccurrence);
   const remove = useTasksStore((s) => s.remove);
   const reschedule = useTasksStore((s) => s.reschedule);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
@@ -51,6 +59,7 @@ export function TasksScreen() {
     task: null,
   });
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
+  const [skipOccurrence, setSkipOccurrence] = useState<TaskOccurrence | null>(null);
 
   const filteredTasks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -66,9 +75,18 @@ export function TasksScreen() {
   const hasAny = sections.some((s) => s.data.length > 0);
   const openCount = tasks.filter((t) => !t.completed).length;
 
-  function handleToggle(id: string) {
+  function handleToggle(item: SectionItem) {
     animateLayout();
-    toggle(id);
+    if ('task' in item) {
+      // Occurrence of a recurring task — log it directly.
+      logOccurrence(item.task.id, item.date, 'completed');
+    } else {
+      toggle(item.id);
+    }
+  }
+
+  function handleOccurrenceLongPress(occurrence: TaskOccurrence) {
+    setSkipOccurrence(occurrence);
   }
 
   function confirmDelete(task: Task) {
@@ -113,14 +131,24 @@ export function TasksScreen() {
             {openCount === 0 ? 'All clear' : `${openCount} open`}
           </Text>
         </View>
-        <Pressable
-          onPress={() => setComposer({ open: true, task: null })}
-          style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
-          accessibilityRole="button"
-          accessibilityLabel="Add task"
-        >
-          <Ionicons name="add" size={24} color={theme.colors.onPrimary} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            onPress={() => nav.navigate('TaskHistory')}
+            style={[styles.iconBtn, { borderColor: theme.colors.border }]}
+            accessibilityRole="button"
+            accessibilityLabel="Task history"
+          >
+            <Ionicons name="calendar-outline" size={20} color={theme.colors.textSecondary} />
+          </Pressable>
+          <Pressable
+            onPress={() => setComposer({ open: true, task: null })}
+            style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
+            accessibilityRole="button"
+            accessibilityLabel="Add task"
+          >
+            <Ionicons name="add" size={24} color={theme.colors.onPrimary} />
+          </Pressable>
+        </View>
       </View>
 
       {/* Search */}
@@ -222,19 +250,36 @@ export function TasksScreen() {
               </Text>
             ) : (
               <Card padding={4} style={styles.listCard}>
-                {section.data.map((task, i) => (
-                  <View key={task.id}>
-                    {i > 0 && <Divider />}
-                    <TaskRow
-                      task={task}
-                      onToggle={() => handleToggle(task.id)}
-                      onPress={() => setComposer({ open: true, task })}
-                      onEdit={() => setComposer({ open: true, task })}
-                      onDelete={() => confirmDelete(task)}
-                      onReschedule={() => setRescheduleTask(task)}
-                    />
-                  </View>
-                ))}
+                {section.data.map((item, i) => {
+                  if ('task' in item) {
+                    // Occurrence of a recurring task
+                    return (
+                      <View key={item.key}>
+                        {i > 0 && <Divider />}
+                        <TaskRow
+                          task={item.task}
+                          occurrenceDate={item.date}
+                          occurrenceLog={item.log}
+                          onToggle={() => handleToggle(item)}
+                          onPress={() => handleOccurrenceLongPress(item)}
+                        />
+                      </View>
+                    );
+                  }
+                  return (
+                    <View key={item.id}>
+                      {i > 0 && <Divider />}
+                      <TaskRow
+                        task={item}
+                        onToggle={() => handleToggle(item)}
+                        onPress={() => setComposer({ open: true, task: item })}
+                        onEdit={() => setComposer({ open: true, task: item })}
+                        onDelete={() => confirmDelete(item)}
+                        onReschedule={() => setRescheduleTask(item)}
+                      />
+                    </View>
+                  );
+                })}
               </Card>
             )}
           </View>
@@ -251,6 +296,10 @@ export function TasksScreen() {
         onClose={() => setRescheduleTask(null)}
         onPick={onPickReschedule}
       />
+      <TaskSkipSheet
+        task={skipOccurrence}
+        onClose={() => setSkipOccurrence(null)}
+      />
     </Screen>
   );
 }
@@ -262,6 +311,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 12,
     marginBottom: 16,
+  },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  iconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
   },
   addBtn: {
     width: 46,

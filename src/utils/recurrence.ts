@@ -1,4 +1,4 @@
-import { ISODateString, TaskRecurrence } from '@/types';
+import { ISODateString, Task, TaskLogEntry, TaskRecurrence } from '@/types';
 
 import { addDays, toISODate } from './date';
 
@@ -69,4 +69,58 @@ export function nextOccurrence(
 
 export function isRecurring(recurrence: TaskRecurrence): boolean {
   return recurrence !== 'none';
+}
+
+// ── Occurrence generation ────────────────────────────────────────────────────
+
+export interface TaskOccurrence {
+  task: Task;
+  date: ISODateString;
+  log?: TaskLogEntry;
+  /** Unique key for rendering, e.g. "task-{id}-{date}" */
+  key: string;
+}
+
+/**
+ * Generate N future occurrences of a recurring task starting from its current
+ * `dueDate`. Each occurrence includes the matching log entry (if any).
+ * Returns an empty array for non-recurring tasks.
+ */
+export function generateOccurrences(
+  task: Task,
+  count = 14,
+): TaskOccurrence[] {
+  if (!isRecurring(task.recurrence) || !task.dueDate) return [];
+
+  const result: TaskOccurrence[] = [];
+  let cursor = task.dueDate;
+
+  for (let i = 0; i < count; i++) {
+    const log = logForDate(task, cursor);
+    result.push({
+      task,
+      date: cursor,
+      log,
+      key: `${task.id}-${cursor}`,
+    });
+    cursor = nextOccurrence(cursor, task.recurrence, task.recurrenceDays);
+  }
+  return result;
+}
+
+/** Get the log entry for a specific date, if one exists. */
+export function logForDate(task: Task, date: ISODateString): TaskLogEntry | undefined {
+  return task.completionLog?.find((e) => e.date === date);
+}
+
+/** True if the task has a completed log entry for the given date. */
+export function isTaskCompletedOn(task: Task, date: ISODateString): boolean {
+  const log = logForDate(task, date);
+  return log?.status === 'completed';
+}
+
+/** True if the task has a skipped or missed log entry for the given date. */
+export function isTaskSkippedOn(task: Task, date: ISODateString): boolean {
+  const log = logForDate(task, date);
+  return log?.status === 'skipped' || log?.status === 'missed';
 }

@@ -8,11 +8,15 @@ import { Text } from '@/components/Text';
 import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
-import type { Task } from '@/types';
+import type { ISODateString, Task, TaskLogEntry } from '@/types';
 import { isPast, relativeDay } from '@/utils';
 
 interface TaskRowProps {
   task: Task;
+  /** When set, this row represents a single occurrence of a recurring task. */
+  occurrenceDate?: ISODateString;
+  /** The log entry for this occurrence, if one exists. */
+  occurrenceLog?: TaskLogEntry;
   onToggle: () => void;
   onPress?: () => void;
   onEdit?: () => void;
@@ -27,7 +31,16 @@ interface TaskRowProps {
  * Falls back to a plain row when action handlers aren't provided (e.g. on the
  * dashboard, where only completion is wired up).
  */
-function TaskRowImpl({ task, onToggle, onPress, onEdit, onDelete, onReschedule }: TaskRowProps) {
+function TaskRowImpl({
+  task,
+  occurrenceDate,
+  occurrenceLog,
+  onToggle,
+  onPress,
+  onEdit,
+  onDelete,
+  onReschedule,
+}: TaskRowProps) {
   const theme = useTheme();
   const swipeRef = useRef<Swipeable>(null);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
@@ -38,7 +51,14 @@ function TaskRowImpl({ task, onToggle, onPress, onEdit, onDelete, onReschedule }
     };
   const priority = PRIORITY_BY_ID[task.priority] ?? { tone: 'textFaint' as const };
   const recurrence = RECURRENCE_BY_ID[task.recurrence];
-  const overdue = !task.completed && isPast(task.dueDate);
+
+  // For occurrence rows, derive completed/overdue from the occurrence log.
+  const isOccurrence = !!occurrenceDate;
+  const effectiveCompleted = isOccurrence
+    ? occurrenceLog?.status === 'completed'
+    : task.completed;
+  const effectiveDue = isOccurrence ? occurrenceDate : task.dueDate;
+  const overdue = !effectiveCompleted && isPast(effectiveDue);
   const dueTone = overdue ? theme.colors.danger : theme.colors.textMuted;
 
   const hasRightActions = !!(onReschedule || onEdit || onDelete);
@@ -130,13 +150,13 @@ function TaskRowImpl({ task, onToggle, onPress, onEdit, onDelete, onReschedule }
           pressed && onPress ? { opacity: 0.85 } : null,
         ]}
       >
-        <Checkbox checked={task.completed} onToggle={onToggle} color={category.color} />
+        <Checkbox checked={effectiveCompleted} onToggle={onToggle} color={category.color} />
         <View style={styles.body}>
           <Text
             variant="body"
             style={[
               styles.title,
-              task.completed && {
+              effectiveCompleted && {
                 textDecorationLine: 'line-through',
                 color: theme.colors.textFaint,
               },
@@ -153,15 +173,39 @@ function TaskRowImpl({ task, onToggle, onPress, onEdit, onDelete, onReschedule }
                 {category.label}
               </Text>
             </View>
-            {task.dueDate && !task.completed && (
+            {effectiveDue && !effectiveCompleted && !isOccurrence && (
               <View style={styles.metaItem}>
                 <Ionicons name="calendar-outline" size={12} color={dueTone} />
                 <Text variant="caption" style={{ color: dueTone }}>
-                  {relativeDay(task.dueDate)}
+                  {relativeDay(effectiveDue)}
                 </Text>
               </View>
             )}
-            {task.completed && task.completedAt && (
+            {isOccurrence && (
+              <View style={styles.metaItem}>
+                <Ionicons name="calendar-outline" size={12} color={theme.colors.textMuted} />
+                <Text variant="caption" color="textMuted">
+                  {relativeDay(occurrenceDate)}
+                </Text>
+              </View>
+            )}
+            {occurrenceLog?.status === 'skipped' && (
+              <View style={styles.metaItem}>
+                <Ionicons name="pause-circle-outline" size={12} color={theme.colors.accent} />
+                <Text variant="caption" color="accent">
+                  Skipped
+                </Text>
+              </View>
+            )}
+            {occurrenceLog?.status === 'missed' && (
+              <View style={styles.metaItem}>
+                <Ionicons name="close-circle-outline" size={12} color={theme.colors.danger} />
+                <Text variant="caption" color="danger">
+                  Missed
+                </Text>
+              </View>
+            )}
+            {effectiveCompleted && !isOccurrence && task.completedAt && (
               <View style={styles.metaItem}>
                 <Ionicons
                   name="checkmark-circle-outline"
@@ -173,7 +217,7 @@ function TaskRowImpl({ task, onToggle, onPress, onEdit, onDelete, onReschedule }
                 </Text>
               </View>
             )}
-            {task.recurrence !== 'none' && (
+            {!isOccurrence && task.recurrence !== 'none' && (
               <View style={styles.metaItem}>
                 <Ionicons name="repeat" size={12} color={theme.colors.textFaint} />
                 <Text variant="caption" color="textFaint">

@@ -19,6 +19,7 @@ import type {
   RoutineType,
   Task,
   TaskCategory,
+  TaskLogEntry,
   TaskPriority,
   TaskRecurrence,
   TimeOfDay,
@@ -108,9 +109,27 @@ export function mapTask(row: TaskRow): Task {
     dueDate: row.due_date ?? undefined,
     completed: row.completed,
     completedAt: row.completed_at,
+    completionLog: parseCompletionLog(row.completion_log),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+/** Safely parse the jsonb completion_log from the DB. */
+function parseCompletionLog(raw: unknown): TaskLogEntry[] | undefined {
+  if (!raw) return undefined;
+  if (Array.isArray(raw)) {
+    const valid = raw.filter(
+      (e): e is TaskLogEntry =>
+        typeof e === 'object' &&
+        e !== null &&
+        typeof (e as TaskLogEntry).date === 'string' &&
+        typeof (e as TaskLogEntry).status === 'string' &&
+        typeof (e as TaskLogEntry).completedAt === 'string',
+    );
+    return valid.length > 0 ? valid : undefined;
+  }
+  return undefined;
 }
 
 export function mapHabit(row: HabitRow): Habit {

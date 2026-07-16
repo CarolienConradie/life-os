@@ -23,6 +23,7 @@ export { TimeBlockSheet } from './routines/TimeBlockSheet';
 export { RescheduleSheet } from './tasks/RescheduleSheet';
 export { TaskComposer } from './tasks/TaskComposer';
 export { TaskRow } from './tasks/TaskRow';
+export { TaskSkipSheet } from './tasks/TaskSkipSheet';
 export type { CategoryFilter, TaskSection, TaskView } from './tasks/taskViews';
 export { buildSections, makeComparator } from './tasks/taskViews';
 export { DashboardHero } from './today/DashboardHero';

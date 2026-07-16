@@ -23,6 +23,7 @@ import { RoutineBuilderScreen } from '@/screens/RoutineBuilderScreen';
 import { RoutinePlayerScreen } from '@/screens/RoutinePlayerScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { ShoppingScreen } from '@/screens/ShoppingScreen';
+import { TaskHistoryScreen } from '@/screens/TaskHistoryScreen';
 import { ShowcaseScreen } from '@/screens/ShowcaseScreen';
 import { ValuesScreen } from '@/screens/ValuesScreen';
 import { WeeklyReviewScreen } from '@/screens/WeeklyReviewScreen';
@@ -87,6 +88,7 @@ export function AppNavigator() {
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
       <Stack.Screen name="CustomizeDashboard" component={CustomizeDashboardScreen} />
       <Stack.Screen name="Shopping" component={ShoppingScreen} />
+      <Stack.Screen name="TaskHistory" component={TaskHistoryScreen} />
       <Stack.Screen name="Medication" component={MedicationScreen} />
       <Stack.Screen name="More" component={MoreScreen} />
       {/* Dev-only design system gallery. Never registered in production. */}

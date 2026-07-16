@@ -1,0 +1,282 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Card } from '@/components/Card';
+import { Divider } from '@/components/Divider';
+import { EmptyState } from '@/components/EmptyState';
+import { IconButton } from '@/components/IconButton';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { CATEGORY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
+import { useTheme } from '@/hooks/useTheme';
+import { useTasksStore } from '@/store/tasksStore';
+import type { ISODateString, Task, TaskLogEntry } from '@/types';
+import { addDays, todayISO } from '@/utils';
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+interface DayEntry {
+  date: ISODateString;
+  count: number;
+  byStatus: { completed: number; skipped: number; missed: number };
+}
+
+export function TaskHistoryScreen() {
+  const theme = useTheme();
+  const tasks = useTasksStore((s) => s.tasks);
+  const today = todayISO();
+
+  // Navigate months
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [month, setMonth] = useState(() => new Date().getMonth());
+  const [selected, setSelected] = useState<ISODateString>(today);
+
+  // Build a {date -> entries} map from all task completionLogs
+  const logByDate = useMemo(() => {
+    const map = new Map<ISODateString, { task: Task; log: TaskLogEntry }[]>();
+    for (const task of tasks) {
+      if (!task.completionLog) continue;
+      for (const log of task.completionLog) {
+        const list = map.get(log.date) ?? [];
+        list.push({ task, log });
+        map.set(log.date, list);
+      }
+    }
+    return map;
+  }, [tasks]);
+
+  // Calendar days for the current month view
+  const calendarDays = useMemo(() => {
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const days: (ISODateString | null)[] = [];
+
+    // Leading blanks
+    for (let i = 0; i < firstDay; i++) days.push(null);
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const y = year;
+      const m = String(month + 1).padStart(2, '0');
+      const day = String(d).padStart(2, '0');
+      days.push(`${y}-${m}-${day}`);
+    }
+    return days;
+  }, [year, month]);
+
+  // Build summary entries for visible days
+  const dayEntries = useMemo(() => {
+    const entries = new Map<ISODateString, DayEntry>();
+    for (const [date, logs] of logByDate) {
+      let completed = 0;
+      let skipped = 0;
+      let missed = 0;
+      for (const { log: l } of logs) {
+        if (l.status === 'completed') completed++;
+        else if (l.status === 'skipped') skipped++;
+        else if (l.status === 'missed') missed++;
+      }
+      entries.set(date, { date, count: logs.length, byStatus: { completed, skipped, missed } });
+    }
+    return entries;
+  }, [logByDate]);
+
+  const selectedLogs = logByDate.get(selected) ?? [];
+
+  function prevMonth() {
+    if (month === 0) { setYear(y => y - 1); setMonth(11); }
+    else setMonth(m => m - 1);
+  }
+
+  function nextMonth() {
+    if (month === 11) { setYear(y => y + 1); setMonth(0); }
+    else setMonth(m => m + 1);
+  }
+
+  return (
+    <Screen scroll>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <Text variant="title">Task History</Text>
+        </View>
+      </View>
+
+      {/* Month navigation */}
+      <View style={styles.monthNav}>
+        <IconButton icon="chevron-back-outline" tone="soft" size={18} onPress={prevMonth} />
+        <Text variant="heading">
+          {MONTHS[month]} {year}
+        </Text>
+        <IconButton icon="chevron-forward-outline" tone="soft" size={18} onPress={nextMonth} />
+      </View>
+
+      {/* Calendar grid */}
+      <Card padding={12} style={styles.calendarCard}>
+        <View style={styles.weekdayRow}>
+          {DAYS.map((d) => (
+            <View key={d} style={styles.weekdayCell}>
+              <Text variant="caption" color="textFaint" style={{ fontWeight: '600' }}>
+                {d}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View style={styles.daysGrid}>
+          {calendarDays.map((date, i) => {
+            if (!date) return <View key={`blank-${i}`} style={styles.dayCell} />;
+            const entry = dayEntries.get(date);
+            const isToday = date === today;
+            const isSelected = date === selected;
+            return (
+              <Pressable
+                key={date}
+                onPress={() => setSelected(date)}
+                style={[
+                  styles.dayCell,
+                  isSelected && { backgroundColor: theme.colors.accentDeep + '22', borderRadius: 8 },
+                ]}
+              >
+                <Text
+                  variant="caption"
+                  style={{
+                    color: isToday ? theme.colors.accentDeep : theme.colors.textSecondary,
+                    fontWeight: isToday ? '700' : '400',
+                  }}
+                >
+                  {date.split('-')[2]}
+                </Text>
+                {entry && (
+                  <View style={styles.dotRow}>
+                    {entry.byStatus.completed > 0 && (
+                      <View style={[styles.dot, { backgroundColor: theme.colors.success }]} />
+                    )}
+                    {entry.byStatus.skipped > 0 && (
+                      <View style={[styles.dot, { backgroundColor: theme.colors.accent }]} />
+                    )}
+                    {entry.byStatus.missed > 0 && (
+                      <View style={[styles.dot, { backgroundColor: theme.colors.danger }]} />
+                    )}
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </Card>
+
+      {/* Selected date detail */}
+      <View style={styles.detailSection}>
+        <Text variant="label" color="textMuted" style={styles.detailTitle}>
+          {selected === today ? 'Today' : selected}
+        </Text>
+        {selectedLogs.length === 0 ? (
+          <EmptyState
+            icon="calendar-outline"
+            title="Nothing logged"
+            message="No task completions on this day."
+          />
+        ) : (
+          <Card padding={4}>
+            {selectedLogs.map(({ task, log }, i) => {
+              const catMeta = CATEGORY_BY_ID[task.category];
+              const categoryLabel = catMeta?.label ?? task.category;
+              const catColor = catMeta?.color ?? theme.colors.textMuted;
+              const recurrence = RECURRENCE_BY_ID[task.recurrence];
+              return (
+                <View key={`${task.id}-${log.date}`}>
+                  {i > 0 && <Divider />}
+                  <View style={styles.logRow}>
+                    <View
+                      style={[
+                        styles.statusDot,
+                        {
+                          backgroundColor:
+                            log.status === 'completed'
+                              ? theme.colors.success
+                              : log.status === 'skipped'
+                                ? theme.colors.accent
+                                : theme.colors.danger,
+                        },
+                      ]}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.logTitleRow}>
+                        <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
+                          {task.title}
+                        </Text>
+                        <Text variant="caption" color="textFaint">
+                          {log.status}
+                        </Text>
+                      </View>
+                      <View style={styles.logMeta}>
+                        <View style={[styles.catDot, { backgroundColor: catColor }]} />
+                        <Text variant="caption" color="textMuted">
+                          {categoryLabel}
+                        </Text>
+                        {recurrence && (
+                          <>
+                            <Text variant="caption" color="textFaint">
+                              ·
+                            </Text>
+                            <Text variant="caption" color="textFaint">
+                              {recurrence.label}
+                            </Text>
+                          </>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
+          </Card>
+        )}
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 12,
+    marginBottom: 16,
+  },
+  monthNav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+  calendarCard: { marginBottom: 20 },
+  weekdayRow: { flexDirection: 'row', marginBottom: 8 },
+  weekdayCell: { flex: 1, alignItems: 'center', paddingVertical: 4 },
+  daysGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  dayCell: {
+    width: '14.28%',
+    aspectRatio: 1.1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  dotRow: { flexDirection: 'row', gap: 2 },
+  dot: { width: 4, height: 4, borderRadius: 2 },
+  detailSection: { gap: 8, paddingBottom: 24 },
+  detailTitle: { marginLeft: 4 },
+  logRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+  },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  logTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logMeta: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  catDot: { width: 6, height: 6, borderRadius: 3 },
+});

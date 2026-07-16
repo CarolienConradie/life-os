@@ -1,6 +1,7 @@
 import { PRIORITY_BY_ID, type TaskSortKey } from '@/constants/tasks';
 import type { Task, TaskCategory } from '@/types';
 import { dateRange, dayHeading, todayISO, toISODate } from '@/utils';
+import { generateOccurrences, isRecurring, type TaskOccurrence } from '@/utils/recurrence';
 
 /**
  * Pure view logic for the Tasks screen. Given the raw task list plus the active
@@ -11,6 +12,9 @@ import { dateRange, dayHeading, todayISO, toISODate } from '@/utils';
 export type TaskView = 'today' | 'upcoming' | 'all';
 export type CategoryFilter = TaskCategory | 'all';
 
+/** A section item can be a whole task or a single occurrence of a recurring task. */
+export type SectionItem = Task | TaskOccurrence;
+
 export interface TaskSection {
   key: string;
   title: string;
@@ -18,28 +22,41 @@ export interface TaskSection {
   accent?: 'danger' | 'accent' | 'muted';
   /** Marks a day section with no tasks (weekly agenda placeholders). */
   empty?: boolean;
-  data: Task[];
+  data: SectionItem[];
 }
+
+/** How many future occurrence days to show per recurring task in the Upcoming view. */
+const OCCURRENCE_LOOKAHEAD = 30;
 
 const FAR_FUTURE = '9999-12-31';
 
-function dueAsc(a: Task, b: Task): number {
-  const ad = a.dueDate ?? FAR_FUTURE;
-  const bd = b.dueDate ?? FAR_FUTURE;
+/** Extract the effective date from either a Task or TaskOccurrence. */
+function itemDate(item: SectionItem): string {
+  if ('task' in item) return item.date;
+  return item.dueDate ?? FAR_FUTURE;
+}
+
+function dueAsc(a: SectionItem, b: SectionItem): number {
+  const ad = itemDate(a);
+  const bd = itemDate(b);
   return ad < bd ? -1 : ad > bd ? 1 : 0;
 }
 
-function priorityAsc(a: Task, b: Task): number {
-  return PRIORITY_BY_ID[a.priority].weight - PRIORITY_BY_ID[b.priority].weight;
+function priorityAsc(a: SectionItem, b: SectionItem): number {
+  const taskA = 'task' in a ? a.task : a;
+  const taskB = 'task' in b ? b.task : b;
+  return PRIORITY_BY_ID[taskA.priority].weight - PRIORITY_BY_ID[taskB.priority].weight;
 }
 
-export function makeComparator(sort: TaskSortKey): (a: Task, b: Task) => number {
+export function makeComparator(sort: TaskSortKey): (a: SectionItem, b: SectionItem) => number {
   return (a, b) => {
     switch (sort) {
       case 'priority':
         return priorityAsc(a, b) || dueAsc(a, b);
       case 'created':
-        return a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
+        const taskA = 'task' in a ? a.task : a;
+        const taskB = 'task' in b ? b.task : b;
+        return taskA.createdAt < taskB.createdAt ? 1 : taskA.createdAt > taskB.createdAt ? -1 : 0;
       case 'due':
       default:
         return dueAsc(a, b) || priorityAsc(a, b);
@@ -47,8 +64,16 @@ export function makeComparator(sort: TaskSortKey): (a: Task, b: Task) => number 
   };
 }
 
-function matchesCategory(task: Task, filter: CategoryFilter): boolean {
+function matchesCategory(item: SectionItem, filter: CategoryFilter): boolean {
+  const task = 'task' in item ? item.task : item;
   return filter === 'all' || task.category === filter;
+}
+
+function isItemCompleted(item: SectionItem): boolean {
+  if ('task' in item) {
+    return item.log?.status === 'completed';
+  }
+  return item.completed;
 }
 
 function completedOnDate(task: Task, date: string): boolean {
@@ -66,12 +91,14 @@ export function buildSections(
   const scoped = tasks.filter((t) => matchesCategory(t, filter));
   const open = scoped.filter((t) => !t.completed);
 
-  const overdue = open.filter((t) => t.dueDate && t.dueDate < today).sort(cmp);
+  const overdue: SectionItem[] = open
+    .filter((t) => t.dueDate && t.dueDate < today)
+    .sort(cmp);
 
   if (view === 'today') {
-    const dueToday = open.filter((t) => t.dueDate === today).sort(cmp);
-    const anytime = open.filter((t) => !t.dueDate).sort(cmp);
-    const done = scoped
+    const dueToday: SectionItem[] = open.filter((t) => t.dueDate === today).sort(cmp);
+    const anytime: SectionItem[] = open.filter((t) => !t.dueDate).sort(cmp);
+    const done: SectionItem[] = scoped
       .filter((t) => completedOnDate(t, today))
       .sort((a, b) => (a.completedAt! < b.completedAt! ? 1 : -1));
 
@@ -108,12 +135,29 @@ export function buildSections(
   }
 
   if (view === 'upcoming') {
-    const future = open.filter((t) => t.dueDate && t.dueDate > today).sort(dueAsc);
-    const byDay = new Map<string, Task[]>();
-    for (const task of future) {
-      const list = byDay.get(task.dueDate!) ?? [];
-      list.push(task);
-      byDay.set(task.dueDate!, list);
+    // Separate recurring and one-time tasks.
+    const oneTime = open.filter((t) => !isRecurring(t.recurrence) && t.dueDate && t.dueDate > today);
+    const recurring = open.filter((t) => isRecurring(t.recurrence));
+
+    // Expand recurring tasks into individual occurrences.
+    const occurrences: TaskOccurrence[] = [];
+    for (const task of recurring) {
+      const occs = generateOccurrences(task, OCCURRENCE_LOOKAHEAD);
+      // Only include occurrences that are in the future and not completed.
+      for (const occ of occs) {
+        if (occ.date > today && occ.log?.status !== 'completed') {
+          occurrences.push(occ);
+        }
+      }
+    }
+
+    const futureItems: SectionItem[] = [...oneTime, ...occurrences].sort(cmp);
+    const byDay = new Map<string, SectionItem[]>();
+    for (const item of futureItems) {
+      const date = itemDate(item);
+      const list = byDay.get(date) ?? [];
+      list.push(item);
+      byDay.set(date, list);
     }
 
     const sections: TaskSection[] = [];
@@ -143,21 +187,23 @@ export function buildSections(
       data: overdue,
     });
   }
-  const dueToday = open.filter((t) => t.dueDate === today).sort(cmp);
+  const dueToday: SectionItem[] = open.filter((t) => t.dueDate === today).sort(cmp);
   if (dueToday.length) {
     sections.push({ key: 'today', title: 'Today', subtitle: `${dueToday.length}`, data: dueToday });
   }
-  const upcoming = open.filter((t) => t.dueDate && t.dueDate > today).sort(dueAsc);
-  if (upcoming.length) {
+  const upcomingItems: SectionItem[] = open
+    .filter((t) => t.dueDate && t.dueDate > today)
+    .sort(dueAsc);
+  if (upcomingItems.length) {
     sections.push({
       key: 'upcoming',
       title: 'Upcoming',
-      subtitle: `${upcoming.length}`,
+      subtitle: `${upcomingItems.length}`,
       accent: 'muted',
-      data: upcoming,
+      data: upcomingItems,
     });
   }
-  const anytime = open.filter((t) => !t.dueDate).sort(cmp);
+  const anytime: SectionItem[] = open.filter((t) => !t.dueDate).sort(cmp);
   if (anytime.length) {
     sections.push({
       key: 'anytime',
@@ -167,7 +213,7 @@ export function buildSections(
       data: anytime,
     });
   }
-  const done = scoped
+  const done: SectionItem[] = scoped
     .filter((t) => t.completed)
     .sort((a, b) =>
       a.completedAt && b.completedAt ? (a.completedAt < b.completedAt ? 1 : -1) : 0,

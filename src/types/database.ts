@@ -42,6 +42,8 @@ export interface TaskRow {
   due_date: string | null;
   completed: boolean;
   completed_at: string | null;
+  /** JSONB array of TaskLogEntry: [{date, status, completedAt, note?}] */
+  completion_log: unknown; // jsonb
   created_at: string;
   updated_at: string;
 }

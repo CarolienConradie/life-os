@@ -96,7 +96,7 @@ describe('task mutations (local)', () => {
     expect(after.completedAt).not.toBeNull();
   });
 
-  it('toggle on a recurring task rolls the due date forward and keeps it open', async () => {
+  it('toggle on a recurring task logs today and rolls due date forward', async () => {
     const t = mk({
       id: 'r1',
       dueDate: '2026-07-08',
@@ -106,6 +106,43 @@ describe('task mutations (local)', () => {
     await useTasksStore.getState().toggle('r1');
     const after = useTasksStore.getState().tasks[0]!;
     expect(after.completed).toBe(false);
+    // Should log today as completed and roll forward one day
+    const today = todayISO();
+    expect(after.completionLog).toBeDefined();
+    expect(after.completionLog![0]!.date).toBe(today);
+    expect(after.completionLog![0]!.status).toBe('completed');
+    // dueDate rolls forward from today past logged dates to tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowISO = tomorrow.toISOString().slice(0, 10);
+    expect(after.dueDate).toBe(tomorrowISO);
+  });
+
+  it('logOccurrence logs a specific date and rolls forward from it', async () => {
+    const t = mk({
+      id: 'r2',
+      dueDate: '2026-07-08',
+      recurrence: 'daily',
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().logOccurrence('r2', '2026-07-20', 'completed');
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.completionLog).toHaveLength(1);
+    expect(after.completionLog![0]!.date).toBe('2026-07-20');
+    // Roll forward from 2026-07-20 → next daily is 2026-07-21
+    expect(after.dueDate).toBe('2026-07-21');
+  });
+
+  it('logOccurrence with skip marks the date and rolls forward', async () => {
+    const t = mk({
+      id: 'r3',
+      dueDate: '2026-07-08',
+      recurrence: 'daily',
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().logOccurrence('r3', '2026-07-08', 'skipped');
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.completionLog![0]!.status).toBe('skipped');
     expect(after.dueDate).toBe('2026-07-09');
   });
 

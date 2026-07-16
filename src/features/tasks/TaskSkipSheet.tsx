@@ -1,0 +1,193 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { Input } from '@/components/Input';
+import { SheetOrModal } from '@/components/SheetOrModal';
+import { Text } from '@/components/Text';
+import { useTheme } from '@/hooks/useTheme';
+import { useTasksStore } from '@/store/tasksStore';
+import type { TaskLogEntry } from '@/types';
+import { relativeDay } from '@/utils';
+import { logForDate } from '@/utils/recurrence';
+
+interface TaskSkipSheetProps {
+  task: TaskOccurrence | null;
+  onClose: () => void;
+}
+
+import type { TaskOccurrence } from '@/utils/recurrence';
+
+/**
+ * Action sheet for a single occurrence of a recurring task.
+ * Lets the user: Complete, Skip (keep streak), Miss (owned), or Clear.
+ */
+export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps) {
+  const theme = useTheme();
+  const logOccurrence = useTasksStore((s) => s.logOccurrence);
+  const [note, setNote] = useState('');
+
+  if (!occurrence) return null;
+  const { task: t, date: d } = occurrence;
+
+  const existingLog = logForDate(t, d);
+  const isDone = existingLog?.status === 'completed';
+  const isSkipped = existingLog?.status === 'skipped' || existingLog?.status === 'missed';
+
+  async function handleComplete() {
+    await logOccurrence(t.id, d, 'completed', note.trim() || undefined);
+    onClose();
+  }
+
+  async function handleSkip(keepStreak: boolean) {
+    await logOccurrence(t.id, d, keepStreak ? 'skipped' : 'missed', note.trim() || undefined);
+    onClose();
+  }
+
+  async function handleClear() {
+    const store = useTasksStore.getState();
+    const task = store.tasks.find((s) => s.id === t.id);
+    if (!task) return;
+    const nextLog = (task.completionLog ?? []).filter((e) => e.date !== d);
+    const { isRecurring: isRec, nextOccurrence: nextOcc } = await import('@/utils/recurrence');
+    if (isRec(task.recurrence) && task.dueDate) {
+      let cursor = d;
+      let guard = 0;
+      while (guard < 60) {
+        const logged = nextLog.find((e) => e.date === cursor);
+        if (!logged) break;
+        cursor = nextOcc(cursor, task.recurrence, task.recurrenceDays);
+        guard++;
+      }
+      await store.update(task.id, { completionLog: nextLog, dueDate: cursor });
+    } else {
+      await store.update(task.id, { completionLog: nextLog });
+    }
+    onClose();
+  }
+
+  return (
+    <SheetOrModal visible={!!occurrence} onClose={onClose} title={t.title}>
+      <View style={styles.body}>
+        <Text variant="caption" color="textMuted" style={styles.hint}>
+          {relativeDay(d)} — how was it?
+        </Text>
+
+        <ActionRow
+          icon="checkmark-circle"
+          iconColor={theme.colors.success}
+          title="Complete"
+          subtitle="Mark this occurrence done"
+          active={isDone}
+          onPress={handleComplete}
+        />
+
+        <ActionRow
+          icon="pause-circle-outline"
+          iconColor={theme.colors.accent}
+          title="Skip (keep streak)"
+          subtitle="Excused — sick, travel, planned pause"
+          active={existingLog?.status === 'skipped'}
+          onPress={() => handleSkip(true)}
+        />
+
+        <ActionRow
+          icon="close-circle-outline"
+          iconColor={theme.colors.danger}
+          title="Skip (miss)"
+          subtitle="Own it — just didn't happen"
+          active={existingLog?.status === 'missed'}
+          onPress={() => handleSkip(false)}
+        />
+
+        <Text variant="label" color="textMuted" style={styles.noteLabel}>
+          Note (optional)
+        </Text>
+        <Input
+          value={note}
+          onChangeText={setNote}
+          placeholder="e.g. Sick, busy day, forgot"
+          multiline
+        />
+
+        {(isDone || isSkipped) && (
+          <Button
+            label="Clear"
+            variant="ghost"
+            icon="refresh-outline"
+            onPress={handleClear}
+            style={styles.clearBtn}
+          />
+        )}
+      </View>
+    </SheetOrModal>
+  );
+}
+
+function ActionRow({
+  icon,
+  iconColor,
+  title,
+  subtitle,
+  active,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  iconColor: string;
+  title: string;
+  subtitle: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          borderColor: active ? iconColor : theme.colors.border,
+          backgroundColor: active ? iconColor + '18' : theme.colors.surface,
+        },
+        pressed && { opacity: 0.85 },
+      ]}
+    >
+      <View style={[styles.iconWrap, { backgroundColor: iconColor + '22' }]}>
+        <Ionicons name={icon} size={20} color={iconColor} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text variant="bodyStrong">{title}</Text>
+        <Text variant="caption" color="textMuted">
+          {subtitle}
+        </Text>
+      </View>
+      {active && <Ionicons name="checkmark" size={18} color={iconColor} />}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { paddingHorizontal: 20, paddingBottom: 20, gap: 12 },
+  hint: { marginTop: -4, marginBottom: 4 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  iconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noteLabel: { marginTop: 8 },
+  clearBtn: { marginTop: 4 },
+});
