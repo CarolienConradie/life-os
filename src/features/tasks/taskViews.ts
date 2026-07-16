@@ -1,6 +1,6 @@
 import { PRIORITY_BY_ID, type TaskSortKey } from '@/constants/tasks';
 import type { Task, TaskCategory } from '@/types';
-import { dateRange, dayHeading, todayISO, toISODate } from '@/utils';
+import { dayHeading, todayISO, toISODate } from '@/utils';
 import { generateOccurrences, isRecurring, type TaskOccurrence } from '@/utils/recurrence';
 
 /**
@@ -53,10 +53,11 @@ export function makeComparator(sort: TaskSortKey): (a: SectionItem, b: SectionIt
     switch (sort) {
       case 'priority':
         return priorityAsc(a, b) || dueAsc(a, b);
-      case 'created':
+      case 'created': {
         const taskA = 'task' in a ? a.task : a;
         const taskB = 'task' in b ? b.task : b;
         return taskA.createdAt < taskB.createdAt ? 1 : taskA.createdAt > taskB.createdAt ? -1 : 0;
+      }
       case 'due':
       default:
         return dueAsc(a, b) || priorityAsc(a, b);
@@ -67,13 +68,6 @@ export function makeComparator(sort: TaskSortKey): (a: SectionItem, b: SectionIt
 function matchesCategory(item: SectionItem, filter: CategoryFilter): boolean {
   const task = 'task' in item ? item.task : item;
   return filter === 'all' || task.category === filter;
-}
-
-function isItemCompleted(item: SectionItem): boolean {
-  if ('task' in item) {
-    return item.log?.status === 'completed';
-  }
-  return item.completed;
 }
 
 function completedOnDate(task: Task, date: string): boolean {

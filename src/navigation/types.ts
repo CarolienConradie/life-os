@@ -20,6 +20,9 @@ export type MainTabParamList = {
   Tasks: undefined;
   Habits: undefined;
   Routines: undefined;
+  Shopping: undefined;
+  Medication: undefined;
+  Goals: undefined;
   Analytics: undefined;
   MoreTab: undefined;
 };

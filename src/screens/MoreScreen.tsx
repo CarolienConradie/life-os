@@ -24,13 +24,6 @@ interface MoreLink {
 
 const LIFE_LINKS: MoreLink[] = [
   {
-    key: 'Goals',
-    label: 'Goals',
-    description: 'The bigger picture',
-    icon: 'flag-outline',
-    module: 'goals',
-  },
-  {
     key: 'Values',
     label: 'Values & vision',
     description: 'The foundation everything ladders up to',
@@ -42,20 +35,6 @@ const LIFE_LINKS: MoreLink[] = [
     description: 'Phase, day, next period',
     icon: 'leaf-outline',
     module: 'cycle',
-  },
-  {
-    key: 'Shopping',
-    label: 'Shopping',
-    description: 'Keep the essentials in one place',
-    icon: 'basket-outline',
-    module: 'shopping',
-  },
-  {
-    key: 'Medication',
-    label: 'Medication',
-    description: 'Track schedules and log doses',
-    icon: 'medical-outline',
-    module: 'medication',
   },
 ];
 

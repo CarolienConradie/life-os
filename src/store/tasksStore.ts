@@ -6,7 +6,6 @@ import { useSyncQueue } from '@/services/syncQueue';
 import { tasksService } from '@/services/tasksService';
 import type {
   ISODateString,
-  ISODateTimeString,
   Task,
   TaskCategory,
   TaskLogEntry,

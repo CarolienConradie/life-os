@@ -8,7 +8,6 @@ import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import { useTasksStore } from '@/store/tasksStore';
-import type { TaskLogEntry } from '@/types';
 import { relativeDay } from '@/utils';
 import { logForDate } from '@/utils/recurrence';
 

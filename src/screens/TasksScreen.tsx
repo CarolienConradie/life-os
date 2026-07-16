@@ -22,14 +22,14 @@ import {
   TaskSkipSheet,
   type TaskView,
 } from '@/features';
+import type { SectionItem } from '@/features/tasks/taskViews';
 import { useTheme } from '@/hooks/useTheme';
+import type { AppStackParamList } from '@/navigation/types';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
-import type { AppStackParamList } from '@/navigation/types';
 import type { Task } from '@/types';
-import type { SectionItem } from '@/features/tasks/taskViews';
-import type { TaskOccurrence } from '@/utils/recurrence';
 import { animateLayout } from '@/utils';
+import type { TaskOccurrence } from '@/utils/recurrence';
 
 const SECTION_TONE: Record<
   NonNullable<ReturnType<typeof buildSections>[number]['accent']>,
@@ -195,7 +195,7 @@ export function TasksScreen() {
                 icon={c.icon as keyof typeof Ionicons.glyphMap}
                 tone={c.color}
                 selected={category === c.id}
-                onPress={() => setCategory(c.id as any)}
+                onPress={() => setCategory(c.id as TaskCategory)}
               />
             ))}
           </ScrollView>

@@ -27,7 +27,9 @@ export function GoalsScreen() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        {navigation.canGoBack() && (
+          <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        )}
         <View style={styles.titles}>
           <Text variant="title">Goals</Text>
           <Text variant="caption" color="textMuted">
