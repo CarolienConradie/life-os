@@ -22,6 +22,8 @@ interface TaskRowProps {
   onEdit?: () => void;
   onDelete?: () => void;
   onReschedule?: () => void;
+  /** Skip action shown in swipe-left for recurring occurrences. */
+  onSkip?: () => void;
 }
 
 /**
@@ -40,6 +42,7 @@ function TaskRowImpl({
   onEdit,
   onDelete,
   onReschedule,
+  onSkip,
 }: TaskRowProps) {
   const theme = useTheme();
   const swipeRef = useRef<Swipeable>(null);
@@ -59,7 +62,7 @@ function TaskRowImpl({
   const overdue = !effectiveCompleted && isPast(effectiveDue);
   const dueTone = overdue ? theme.colors.danger : theme.colors.textMuted;
 
-  const hasRightActions = !!(onReschedule || onEdit || onDelete);
+  const hasRightActions = !!(onReschedule || onEdit || onDelete || onSkip);
 
   function close() {
     swipeRef.current?.close();
@@ -86,7 +89,18 @@ function TaskRowImpl({
 
   const renderRightActions = () => (
     <View style={styles.rightActions}>
-      {onReschedule && (
+      {onSkip && isOccurrence && (
+        <ActionButton
+          icon="pause-outline"
+          bg={theme.colors.accentSoft}
+          fg={theme.colors.accent}
+          onPress={() => {
+            close();
+            onSkip();
+          }}
+        />
+      )}
+      {onReschedule && !isOccurrence && (
         <ActionButton
           icon="time-outline"
           bg={theme.colors.infoSoft}

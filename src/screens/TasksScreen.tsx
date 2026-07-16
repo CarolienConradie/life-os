@@ -85,7 +85,7 @@ export function TasksScreen() {
     }
   }
 
-  function handleOccurrenceLongPress(occurrence: TaskOccurrence) {
+  function handleOccurrenceSkip(occurrence: TaskOccurrence) {
     setSkipOccurrence(occurrence);
   }
 
@@ -261,7 +261,10 @@ export function TasksScreen() {
                           occurrenceDate={item.date}
                           occurrenceLog={item.log}
                           onToggle={() => handleToggle(item)}
-                          onPress={() => handleOccurrenceLongPress(item)}
+                          onPress={() => setComposer({ open: true, task: item.task })}
+                          onEdit={() => setComposer({ open: true, task: item.task })}
+                          onDelete={() => confirmDelete(item.task)}
+                          onSkip={() => handleOccurrenceSkip(item)}
                         />
                       </View>
                     );
