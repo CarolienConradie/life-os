@@ -296,10 +296,7 @@ export function TasksScreen() {
         onClose={() => setRescheduleTask(null)}
         onPick={onPickReschedule}
       />
-      <TaskSkipSheet
-        task={skipOccurrence}
-        onClose={() => setSkipOccurrence(null)}
-      />
+      <TaskSkipSheet task={skipOccurrence} onClose={() => setSkipOccurrence(null)} />
     </Screen>
   );
 }

@@ -54,9 +54,7 @@ function TaskRowImpl({
 
   // For occurrence rows, derive completed/overdue from the occurrence log.
   const isOccurrence = !!occurrenceDate;
-  const effectiveCompleted = isOccurrence
-    ? occurrenceLog?.status === 'completed'
-    : task.completed;
+  const effectiveCompleted = isOccurrence ? occurrenceLog?.status === 'completed' : task.completed;
   const effectiveDue = isOccurrence ? occurrenceDate : task.dueDate;
   const overdue = !effectiveCompleted && isPast(effectiveDue);
   const dueTone = overdue ? theme.colors.danger : theme.colors.textMuted;

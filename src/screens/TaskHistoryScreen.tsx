@@ -84,13 +84,17 @@ export function TaskHistoryScreen() {
   const selectedLogs = logByDate.get(selected) ?? [];
 
   function prevMonth() {
-    if (month === 0) { setYear(y => y - 1); setMonth(11); }
-    else setMonth(m => m - 1);
+    if (month === 0) {
+      setYear((y) => y - 1);
+      setMonth(11);
+    } else setMonth((m) => m - 1);
   }
 
   function nextMonth() {
-    if (month === 11) { setYear(y => y + 1); setMonth(0); }
-    else setMonth(m => m + 1);
+    if (month === 11) {
+      setYear((y) => y + 1);
+      setMonth(0);
+    } else setMonth((m) => m + 1);
   }
 
   return (
@@ -134,7 +138,10 @@ export function TaskHistoryScreen() {
                 onPress={() => setSelected(date)}
                 style={[
                   styles.dayCell,
-                  isSelected && { backgroundColor: theme.colors.accentDeep + '22', borderRadius: 8 },
+                  isSelected && {
+                    backgroundColor: theme.colors.accentDeep + '22',
+                    borderRadius: 8,
+                  },
                 ]}
               >
                 <Text

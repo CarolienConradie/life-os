@@ -48,7 +48,12 @@ interface TasksState {
   update: (id: string, patch: Partial<Task>) => Promise<void>;
   toggle: (id: string) => Promise<void>;
   /** Log an occurrence for a recurring task: completed / skipped / missed. */
-  logOccurrence: (id: string, date: ISODateString, status: TaskLogEntry['status'], note?: string) => Promise<void>;
+  logOccurrence: (
+    id: string,
+    date: ISODateString,
+    status: TaskLogEntry['status'],
+    note?: string,
+  ) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /** Reinserts a previously-removed task (used by the undo toast). */
@@ -193,9 +198,8 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // Replace existing log for same date, or append.
     const log = task.completionLog ?? [];
     const idx = log.findIndex((e) => e.date === date);
-    const nextLog = idx >= 0
-      ? [...log.slice(0, idx), entry, ...log.slice(idx + 1)]
-      : [...log, entry];
+    const nextLog =
+      idx >= 0 ? [...log.slice(0, idx), entry, ...log.slice(idx + 1)] : [...log, entry];
 
     // Determine the next pending date: roll forward from the logged date
     // past any dates that are already in the log.
@@ -277,25 +281,21 @@ function notLoggedForToday(task: Task): boolean {
  *  Dashboard "Up next" queue where both belong. */
 export const selectDueOrOverdue = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter(
-    (t) => notLoggedForToday(t) && t.dueDate && t.dueDate <= todayISO(),
-  ),
+  (s: TasksState) =>
+    s.tasks.filter((t) => notLoggedForToday(t) && t.dueDate && t.dueDate <= todayISO()),
 );
 
 /** Open tasks whose dueDate is strictly today. */
 export const selectDueToday = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter(
-    (t) => notLoggedForToday(t) && t.dueDate === todayISO(),
-  ),
+  (s: TasksState) => s.tasks.filter((t) => notLoggedForToday(t) && t.dueDate === todayISO()),
 );
 
 /** Open tasks whose dueDate is strictly before today. */
 export const selectOverdue = memoSelector(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter(
-    (t) => notLoggedForToday(t) && t.dueDate && t.dueDate < todayISO(),
-  ),
+  (s: TasksState) =>
+    s.tasks.filter((t) => notLoggedForToday(t) && t.dueDate && t.dueDate < todayISO()),
 );
 
 export const selectOpenTasks = memoSelector(

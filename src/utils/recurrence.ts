@@ -86,10 +86,7 @@ export interface TaskOccurrence {
  * `dueDate`. Each occurrence includes the matching log entry (if any).
  * Returns an empty array for non-recurring tasks.
  */
-export function generateOccurrences(
-  task: Task,
-  count = 14,
-): TaskOccurrence[] {
+export function generateOccurrences(task: Task, count = 14): TaskOccurrence[] {
   if (!isRecurring(task.recurrence) || !task.dueDate) return [];
 
   const result: TaskOccurrence[] = [];

@@ -85,7 +85,11 @@ export function MainTabs() {
       <Tab.Screen name="Habits" component={HabitsScreen} />
       <Tab.Screen name="Routines" component={RoutinesScreen} />
       <Tab.Screen name="Shopping" component={ShoppingScreen} options={{ title: 'Shopping' }} />
-      <Tab.Screen name="Medication" component={MedicationScreen} options={{ title: 'Medication' }} />
+      <Tab.Screen
+        name="Medication"
+        component={MedicationScreen}
+        options={{ title: 'Medication' }}
+      />
       <Tab.Screen name="Goals" component={GoalsScreen} options={{ title: 'Goals' }} />
       <Tab.Screen name="Analytics" component={AnalyticsScreen} options={{ title: 'Insights' }} />
       <Tab.Screen

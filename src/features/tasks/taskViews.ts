@@ -85,9 +85,7 @@ export function buildSections(
   const scoped = tasks.filter((t) => matchesCategory(t, filter));
   const open = scoped.filter((t) => !t.completed);
 
-  const overdue: SectionItem[] = open
-    .filter((t) => t.dueDate && t.dueDate < today)
-    .sort(cmp);
+  const overdue: SectionItem[] = open.filter((t) => t.dueDate && t.dueDate < today).sort(cmp);
 
   if (view === 'today') {
     const dueToday: SectionItem[] = open.filter((t) => t.dueDate === today).sort(cmp);
@@ -130,7 +128,9 @@ export function buildSections(
 
   if (view === 'upcoming') {
     // Separate recurring and one-time tasks.
-    const oneTime = open.filter((t) => !isRecurring(t.recurrence) && t.dueDate && t.dueDate > today);
+    const oneTime = open.filter(
+      (t) => !isRecurring(t.recurrence) && t.dueDate && t.dueDate > today,
+    );
     const recurring = open.filter((t) => isRecurring(t.recurrence));
 
     // Expand recurring tasks into individual occurrences.
