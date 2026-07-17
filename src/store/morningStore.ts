@@ -13,11 +13,13 @@ export interface MorningInput {
   mood?: number;
   energy?: number;
   sleepQuality?: number;
+  excitement?: number;
   morningNote?: string;
   gratitudeList: string[];
   affirmationsUsed: string[];
   customAffirmations: string[];
   dailyIntention: string;
+  todayFocus?: string;
 }
 
 interface MorningState {
@@ -73,11 +75,13 @@ export const useMorningStore = create<MorningState>((set, get) => ({
       mood: input.mood,
       energy: input.energy,
       sleepQuality: input.sleepQuality,
+      excitement: input.excitement,
       morningNote: input.morningNote?.trim() || undefined,
       gratitudeList: input.gratitudeList.map((g) => g.trim()).filter(Boolean),
       affirmationsUsed: input.affirmationsUsed,
       customAffirmations: input.customAffirmations,
       dailyIntention: input.dailyIntention.trim(),
+      todayFocus: input.todayFocus?.trim() || undefined,
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     };
     const next = [entry, ...get().entries.filter((e) => e.date !== today)];

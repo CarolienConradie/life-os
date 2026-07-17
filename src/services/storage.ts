@@ -40,6 +40,7 @@ export const StorageKeys = {
   shoppingLists: 'shoppingLists',
   medications: 'medications',
   medicationLogs: 'medicationLogs',
+  events: 'events',
 } as const;
 
 export type StorageKey = (typeof StorageKeys)[keyof typeof StorageKeys];

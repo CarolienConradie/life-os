@@ -254,11 +254,13 @@ export interface MorningEntry {
   mood?: number; // 1–5 (emoji scale)
   energy?: number; // 1–10
   sleepQuality?: number; // 1–10
+  excitement?: number; // 1–10
   morningNote?: string;
   gratitudeList: string[];
   affirmationsUsed: string[];
   customAffirmations: string[];
   dailyIntention: string;
+  todayFocus?: string;
   createdAt: ISODateTimeString;
 }
 
@@ -386,6 +388,8 @@ export interface MoodCheckIn {
   energy: number; // 1–10
   stress: number; // 1–10
   note?: string;
+  cause?: string;
+  action?: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

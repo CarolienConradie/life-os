@@ -9,6 +9,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { AlignmentMapScreen } from '@/screens/AlignmentMapScreen';
 import { CustomizeDashboardScreen } from '@/screens/CustomizeDashboardScreen';
 import { CycleScreen } from '@/screens/CycleScreen';
+import { DailyOverviewScreen } from '@/screens/DailyOverviewScreen';
 import { GoalDetailScreen } from '@/screens/GoalDetailScreen';
 import { GoalsScreen } from '@/screens/GoalsScreen';
 import { HabitDetailScreen } from '@/screens/HabitDetailScreen';
@@ -83,6 +84,7 @@ export function AppNavigator() {
         <Stack.Screen name="MorningMindset" component={MorningMindsetScreen} />
         <Stack.Screen name="Reflection" component={ReflectionScreen} />
         <Stack.Screen name="QuickMood" component={QuickMoodScreen} />
+        <Stack.Screen name="DailyOverview" component={DailyOverviewScreen} />
       </Stack.Group>
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />

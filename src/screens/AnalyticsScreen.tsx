@@ -15,6 +15,7 @@ import { Text } from '@/components/Text';
 import { TrendChart } from '@/components/TrendChart';
 import { LifeAlignmentCard } from '@/features';
 import { useInsights } from '@/hooks/useInsights';
+import { useMoodAnalytics } from '@/hooks/useMoodAnalytics';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
@@ -51,6 +52,7 @@ export function AnalyticsScreen() {
     ? routines.reduce((sum, r) => sum + routineProgress(r), 0) / routines.length
     : null;
 
+  const moodAnalytics = useMoodAnalytics();
   const taskComp = alignment.components.find((c) => c.key === 'tasks');
   const labels = dayLabels(trends.labels);
 
@@ -131,6 +133,99 @@ export function AnalyticsScreen() {
           ]}
         />
       </View>
+
+      {/* Mood insights — emotion frequency, best/worst days, stability */}
+      {moodAnalytics.totalCheckIns > 0 && (
+        <>
+          <SectionLabel text="Mood insights" />
+          <Card padding={16} style={styles.block}>
+            <View style={styles.moodInsightHead}>
+              <Text variant="bodyStrong">Emotional snapshot</Text>
+              <Text variant="caption" color="textMuted">
+                {moodAnalytics.totalCheckIns} check-ins
+              </Text>
+            </View>
+            <View style={styles.moodInsightGrid}>
+              {moodAnalytics.moodFrequencies.slice(0, 5).map((f) => (
+                <View key={f.label} style={styles.moodFreqRow}>
+                  <Text variant="bodyStrong" style={{ fontSize: 13, flex: 1 }}>{f.label}</Text>
+                  <View style={[styles.moodFreqBar, { backgroundColor: theme.colors.backgroundDim }]}>
+                    <View
+                      style={[
+                        styles.moodFreqFill,
+                        {
+                          width: `${Math.round(f.share * 100)}%`,
+                          backgroundColor: theme.colors.accent,
+                        },
+                      ]}
+                    />
+                  </View>
+                  <Text variant="caption" color="textMuted" style={{ minWidth: 28, textAlign: 'right' }}>
+                    {f.count}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <View style={styles.moodMetaRow}>
+              <View style={styles.moodMeta}>
+                <Text variant="caption" color="textMuted">Stability</Text>
+                <Text variant="bodyStrong">
+                  {moodAnalytics.stability >= 0.7 ? 'Stable' : moodAnalytics.stability >= 0.4 ? 'Variable' : 'Volatile'}
+                </Text>
+              </View>
+              {moodAnalytics.weeklyAvg && (
+                <View style={styles.moodMeta}>
+                  <Text variant="caption" color="textMuted">Weekly avg</Text>
+                  <Text variant="bodyStrong">{moodAnalytics.weeklyAvg.toFixed(1)}</Text>
+                </View>
+              )}
+              {moodAnalytics.monthlyAvg && (
+                <View style={styles.moodMeta}>
+                  <Text variant="caption" color="textMuted">Monthly avg</Text>
+                  <Text variant="bodyStrong">{moodAnalytics.monthlyAvg.toFixed(1)}</Text>
+                </View>
+              )}
+            </View>
+          </Card>
+
+          {moodAnalytics.causeFrequencies.length > 0 && (
+            <Card padding={16} style={styles.block}>
+              <Text variant="bodyStrong" style={{ marginBottom: 10 }}>Common triggers</Text>
+              <View style={styles.causeList}>
+                {moodAnalytics.causeFrequencies.map((c) => (
+                  <View key={c.cause} style={styles.causeRow}>
+                    <Text variant="body" color="textSecondary" style={{ flex: 1 }}>{c.cause}</Text>
+                    <Text variant="caption" color="textMuted">{c.count}x</Text>
+                  </View>
+                ))}
+              </View>
+            </Card>
+          )}
+
+          {moodAnalytics.bestDays.length > 0 && (
+            <Card padding={16} style={styles.block}>
+              <View style={styles.bestWorstRow}>
+                <View style={{ flex: 1 }}>
+                  <Text variant="caption" color="textMuted" style={{ fontWeight: '600', marginBottom: 6 }}>Best days</Text>
+                  {moodAnalytics.bestDays.map((d) => (
+                    <Text key={d.date} variant="caption" color="textSecondary">
+                      {d.date.slice(5)} · {d.avgMood.toFixed(1)}
+                    </Text>
+                  ))}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text variant="caption" color="textMuted" style={{ fontWeight: '600', marginBottom: 6 }}>Toughest days</Text>
+                  {moodAnalytics.worstDays.map((d) => (
+                    <Text key={d.date} variant="caption" color="textSecondary">
+                      {d.date.slice(5)} · {d.avgMood.toFixed(1)}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+            </Card>
+          )}
+        </>
+      )}
 
       {/* Core trends */}
       <SectionLabel text="Trends · last 14 days" />
@@ -393,6 +488,16 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   block: { marginBottom: 12 },
+  moodInsightHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  moodInsightGrid: { gap: 8, marginBottom: 14 },
+  moodFreqRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  moodFreqBar: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  moodFreqFill: { height: '100%', borderRadius: 3 },
+  moodMetaRow: { flexDirection: 'row', gap: 20 },
+  moodMeta: { gap: 2 },
+  causeList: { gap: 8 },
+  causeRow: { flexDirection: 'row', alignItems: 'center' },
+  bestWorstRow: { flexDirection: 'row', gap: 16 },
   mapRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   mapIcon: {
     width: 38,

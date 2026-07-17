@@ -8,7 +8,6 @@ import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { FadeInView } from '@/components/FadeInView';
-import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SyncIndicator } from '@/components/SyncIndicator';
@@ -52,6 +51,7 @@ import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectActiveRoutineNow, useRoutinesStore } from '@/store/routinesStore';
 import { type DashboardSectionId, useSettingsStore } from '@/store/settingsStore';
+import { selectTodayMoodCheckIns, useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Habit, Task as TaskType } from '@/types';
@@ -64,6 +64,15 @@ function getTimePhase(): TimePhase {
   if (slot === 'morning') return 'morning';
   if (slot === 'evening' || slot === 'night') return 'evening';
   return 'daytime';
+}
+
+const MOOD_FACES: Record<number, string> = {
+  1: '😞', 2: '🙁', 3: '😐', 4: '🙂', 5: '😄',
+};
+
+function moodGlyph(val: number): string {
+  const rounded = Math.round(val);
+  return MOOD_FACES[rounded] ?? MOOD_FACES[3] ?? '😐';
 }
 
 export function DashboardScreen() {
@@ -89,6 +98,7 @@ export function DashboardScreen() {
   const reflectionDone = useReflectionStore(selectTodayReflection);
   const logMedication = useMedicationStore((s) => s.logDose);
   const activeRoutine = useRoutinesStore(selectActiveRoutineNow);
+  const todayMoodCheckIns = useMoodCheckInStore(selectTodayMoodCheckIns);
   const activeGoalsCount = useGoalsStore(
     (s) => s.goals.filter((g) => g.status === 'active').length,
   );
@@ -516,25 +526,22 @@ export function DashboardScreen() {
 
   return (
     <Screen scroll>
-      {/* Greeting + customize */}
+      {/* Interactive header — greeting + avatar. Tapping the greeting opens
+          today's Daily Overview. */}
       <View style={styles.header}>
-        <View style={styles.greeting}>
+        <Pressable
+          onPress={() => navigation.navigate('DailyOverview', { date: todayISO() })}
+          style={styles.greeting}
+        >
           <Text variant="caption" color="textMuted">
             {formatLongDate()}
           </Text>
           <Text variant="title">
             {greeting()}, {firstName}.
           </Text>
-        </View>
+        </Pressable>
         <View style={styles.headerActions}>
           <SyncIndicator />
-          <IconButton
-            icon="options-outline"
-            tone="soft"
-            size={18}
-            accessibilityLabel="Customize dashboard"
-            onPress={() => navigation.navigate('CustomizeDashboard')}
-          />
           <Pressable
             onPress={() => navigation.navigate('Profile')}
             accessibilityLabel="Open profile"
@@ -544,18 +551,74 @@ export function DashboardScreen() {
         </View>
       </View>
 
-      {/* Intention pill — always visible eye-level reminder when set.
-          Replaces the old MorningArtifacts/IntentionBanner split; the richer
-          artifacts still live inside the Morning Mindset screen. */}
+      {/* Horizontal scroll of mini summary cards — each card is tappable
+          and shows a quick stat. Replaces the old static greeting area. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.summaryScroll}
+        contentContainerStyle={styles.summaryScrollContent}
+      >
+        {todayMoodCheckIns.length > 0 ? (
+          <SummaryCard
+            icon="happy-outline"
+            label="Mood"
+            value={moodGlyph(todayMoodCheckIns[0]?.mood ?? 3)}
+            color={theme.colors.accent}
+            onPress={() => navigation.navigate('QuickMood')}
+          />
+        ) : (
+          <SummaryCard
+            icon="happy-outline"
+            label="Log mood"
+            value={'Tap'}
+            color={theme.colors.accent}
+            onPress={() => navigation.navigate('QuickMood')}
+          />
+        )}
+        <SummaryCard
+          icon="checkmark-circle-outline"
+          label="Tasks"
+          value={`${overview.tasksCompleted}/${overview.tasksDue + overview.tasksCompleted}`}
+          color={theme.colors.info}
+          onPress={() => navigation.navigate('Tabs', { screen: 'Tasks' })}
+        />
+        <SummaryCard
+          icon="repeat-outline"
+          label="Habits"
+          value={`${overview.habitsCompleted}/${overview.habitsTarget}`}
+          color={theme.colors.accent}
+          onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })}
+        />
+        {activeRoutine && (
+          <SummaryCard
+            icon="time-outline"
+            label="Routine"
+            value={`${activeRoutine.completedStepIds.length}/${activeRoutine.steps.length}`}
+            color={theme.colors.warning}
+            onPress={() => navigation.navigate('RoutinePlayer', { routineId: activeRoutine.id })}
+          />
+        )}
+        {morningDone && (
+          <SummaryCard
+            icon="compass-outline"
+            label="Intention"
+            value={'Set'}
+            color={theme.colors.accentDeep}
+            onPress={() => navigation.navigate('MorningMindset')}
+          />
+        )}
+      </ScrollView>
+
+      {/* Intention pill — always visible eye-level reminder when set. */}
       {morningDone && (
         <View style={styles.bannerWrap}>
           <IntentionPill onPress={() => navigation.navigate('MorningMindset')} />
         </View>
       )}
 
-      {/* 7-day strip — a compact orientation aid. Read-only for now; day-tap
-          preview is left for a follow-up. */}
-      <WeekStrip />
+      {/* 7-day strip — tappable days open the Daily Overview. */}
+      <WeekStrip onSelect={(d) => navigation.navigate('DailyOverview', { date: d })} />
 
       {/* Inline mood — one-tap check-in, collapses to a subtle chip once done. */}
       <InlineMoodRow onOpenFull={() => navigation.navigate('QuickMood')} />
@@ -598,16 +661,75 @@ export function DashboardScreen() {
   );
 }
 
+function SummaryCard({
+  icon, label, value, color, onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: string;
+  color: string;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+      style={({ pressed }) => [
+        styles.summaryPill,
+        {
+          backgroundColor: theme.colors.surface,
+          borderColor: theme.colors.border,
+        },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <View style={[styles.summaryIcon, { backgroundColor: color + '18' }]}>
+        <Ionicons name={icon} size={18} color={color} />
+      </View>
+      <Text variant="caption" color="textFaint" style={{ fontSize: 10, letterSpacing: 0.5 }}>
+        {label}
+      </Text>
+      <Text variant="bodyStrong" style={{ fontSize: 15 }}>
+        {value}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: spacing.md,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.md,
   },
   greeting: { gap: spacing.xs, flex: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  summaryScroll: { marginBottom: spacing.md, marginLeft: -20 },
+  summaryScrollContent: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 20,
+  },
+  summaryPill: {
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    minWidth: 76,
+  },
+  summaryIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   trayWrap: { marginBottom: spacing.md },
   bannerWrap: { marginBottom: spacing.sm },
   section: { marginTop: spacing.xl, marginBottom: spacing.md, gap: spacing.md },

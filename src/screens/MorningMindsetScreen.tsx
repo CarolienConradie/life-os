@@ -65,6 +65,7 @@ export function MorningMindsetScreen() {
   const [mood, setMood] = useState<number | null>(existing?.mood ?? null);
   const [energy, setEnergy] = useState(existing?.energy ?? 5);
   const [sleepQuality, setSleepQuality] = useState(existing?.sleepQuality ?? 5);
+  const [excitement, setExcitement] = useState(existing?.excitement ?? 5);
   const [morningNote, setMorningNote] = useState(existing?.morningNote ?? '');
   const seedGratitude = () => {
     const base = existing?.gratitudeList ?? [];
@@ -72,6 +73,7 @@ export function MorningMindsetScreen() {
   };
   const [gratitude, setGratitude] = useState<string[]>(seedGratitude);
   const [intention, setIntention] = useState(existing?.dailyIntention ?? '');
+  const [todayFocus, setTodayFocus] = useState(existing?.todayFocus ?? '');
   const [newAffirmation, setNewAffirmation] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -121,12 +123,14 @@ export function MorningMindsetScreen() {
       mood: mood ?? undefined,
       energy,
       sleepQuality,
+      excitement,
       morningNote: morningNote || undefined,
       gratitudeList: gratitude,
       affirmationsUsed:
         favorites.length > 0 ? favorites : valueAffs.length > 0 ? valueAffs : DEFAULT_AFFIRMATIONS,
       customAffirmations: customs,
       dailyIntention: intention,
+      todayFocus: todayFocus || undefined,
     });
     navigation.goBack();
   }
@@ -167,8 +171,8 @@ export function MorningMindsetScreen() {
           ))}
         </View>
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.skip}>
-          <Text variant="bodyStrong" color="textMuted">
-            Skip
+          <Text variant="caption" color="textFaint">
+            Close
           </Text>
         </Pressable>
       </View>
@@ -215,6 +219,21 @@ export function MorningMindsetScreen() {
                   min={1}
                   max={10}
                   color={theme.colors.info}
+                />
+              </View>
+            </View>
+
+            <View style={styles.scaleRow}>
+              <Text variant="body" style={{ width: 80 }}>
+                Excited
+              </Text>
+              <View style={{ flex: 1 }}>
+                <ScaleSelector
+                  value={excitement}
+                  onChange={setExcitement}
+                  min={1}
+                  max={10}
+                  color={theme.colors.warning}
                 />
               </View>
             </View>
@@ -312,6 +331,14 @@ export function MorningMindsetScreen() {
                 />
               ))}
             </View>
+            <Input
+              icon="eye-outline"
+              placeholder="Today's focus — what matters most?"
+              value={todayFocus}
+              onChangeText={setTodayFocus}
+              multiline
+              containerStyle={{ marginTop: 8 }}
+            />
           </View>
         )}
       </ScrollView>

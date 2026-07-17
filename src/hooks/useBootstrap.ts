@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { useAuthStore } from '@/store/authStore';
 import { useCycleStore } from '@/store/cycleStore';
+import { useEventsStore } from '@/store/eventsStore';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMedicationStore } from '@/store/medicationStore';
@@ -57,6 +58,8 @@ export function useBootstrapData() {
       // Mood check-ins are lightweight and referenced from analytics + quick
       // mood; load them regardless in the deferred wave.
       void useMoodCheckInStore.getState().load();
+      // Events are lightweight and always loaded.
+      void useEventsStore.getState().load();
     }, 0);
 
     return () => clearTimeout(deferHandle);

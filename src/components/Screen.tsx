@@ -26,11 +26,12 @@ export function Screen({
   children,
   scroll = false,
   padded = true,
-  edges = ['top'],
+  edges,
   contentContainerStyle,
   background = 'background',
   narrow = false,
 }: ScreenProps) {
+  const safeEdges = edges ?? (Platform.OS === 'web' ? [] : ['top', 'bottom']);
   const theme = useTheme();
   const { isWide } = useResponsive();
   const bg = theme.colors[background];
@@ -52,7 +53,7 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView edges={isWide ? [] : edges} style={[styles.flex, { backgroundColor: bg }]}>
+    <SafeAreaView edges={isWide ? [] : safeEdges} style={[styles.flex, { backgroundColor: bg }]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -82,7 +83,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   padded: { paddingHorizontal: 20 },
   desktopPadded: { paddingHorizontal: 32, paddingTop: 12 },
-  scrollContent: { paddingBottom: 48 },
+  scrollContent: { paddingBottom: 24 },
   scrollContentWide: { alignItems: 'center' },
   wideContainer: { alignItems: 'center' },
 });

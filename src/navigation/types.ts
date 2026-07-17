@@ -46,6 +46,7 @@ export type AppStackParamList = {
   NotificationSettings: undefined;
   CustomizeDashboard: undefined;
   QuickMood: undefined;
+  DailyOverview: { date: string };
   Shopping: undefined;
   TaskHistory: undefined;
   Medication: undefined;

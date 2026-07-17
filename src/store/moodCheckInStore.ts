@@ -12,6 +12,8 @@ export interface MoodCheckInInput {
   energy: number;
   stress: number;
   note?: string;
+  cause?: string;
+  action?: string;
 }
 
 interface MoodCheckInState {
@@ -50,6 +52,8 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
       energy: input.energy,
       stress: input.stress,
       note: input.note?.trim() || undefined,
+      cause: input.cause?.trim() || undefined,
+      action: input.action?.trim() || undefined,
     };
     const next = [entry, ...get().checkIns];
     set({ checkIns: next });

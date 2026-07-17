@@ -116,8 +116,8 @@ export function ReflectionScreen() {
           ))}
         </View>
         <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.skip}>
-          <Text variant="bodyStrong" color="textMuted">
-            Skip
+          <Text variant="caption" color="textFaint">
+            Close
           </Text>
         </Pressable>
       </View>
