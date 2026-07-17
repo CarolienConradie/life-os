@@ -1,5 +1,5 @@
 import type { Task } from '@/types';
-import { todayISO } from '@/utils';
+import { addDays, todayISO } from '@/utils';
 
 import { selectDueOrOverdue, selectDueToday, selectOverdue, useTasksStore } from './tasksStore';
 
@@ -111,11 +111,11 @@ describe('task mutations (local)', () => {
     expect(after.completionLog).toBeDefined();
     expect(after.completionLog![0]!.date).toBe(today);
     expect(after.completionLog![0]!.status).toBe('completed');
-    // dueDate rolls forward from today past logged dates to tomorrow
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowISO = tomorrow.toISOString().slice(0, 10);
-    expect(after.dueDate).toBe(tomorrowISO);
+    // dueDate rolls forward from today past logged dates to tomorrow.
+    // Use the same local-timezone date math the store uses (addDays), not
+    // toISOString() which is UTC — otherwise this assertion flakes across the
+    // local/UTC midnight boundary.
+    expect(after.dueDate).toBe(addDays(today, 1));
   });
 
   it('logOccurrence logs a specific date and rolls forward from it', async () => {

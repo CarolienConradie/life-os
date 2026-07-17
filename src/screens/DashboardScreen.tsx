@@ -12,30 +12,23 @@ import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
-import { WeeklyReportCard } from '@/components/WeeklyReportCard';
 import { spacing } from '@/constants/theme';
 import {
   ActiveRoutineCard,
-  CycleCard,
   DashboardHero,
   DomainFold,
   type DomainFoldRow,
   EveningReflectionCard,
-  GoalsSummary,
   HabitSkipSheet,
   HabitsSummary,
   InlineMoodRow,
   IntentionPill,
   MorningRitualCard,
-  NudgeTray,
   type QuickAction,
   QuickActionsCard,
-  QuickMedLogSheet,
-  type SetupTarget,
   TaskComposer,
   TaskRow,
   UpNextSection,
-  WeekStrip,
 } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
@@ -44,14 +37,12 @@ import { useTheme } from '@/hooks/useTheme';
 import { type TimePhase, useUpNextItems } from '@/hooks/useUpNextItems';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
-import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { useMedicationStore } from '@/store/medicationStore';
+import { selectTodayMoodCheckIns, useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectActiveRoutineNow, useRoutinesStore } from '@/store/routinesStore';
 import { type DashboardSectionId, useSettingsStore } from '@/store/settingsStore';
-import { selectTodayMoodCheckIns, useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Habit, Task as TaskType } from '@/types';
@@ -67,7 +58,11 @@ function getTimePhase(): TimePhase {
 }
 
 const MOOD_FACES: Record<number, string> = {
-  1: '😞', 2: '🙁', 3: '😐', 4: '🙂', 5: '😄',
+  1: '😞',
+  2: '🙁',
+  3: '😐',
+  4: '🙂',
+  5: '😄',
 };
 
 function moodGlyph(val: number): string {
@@ -81,7 +76,6 @@ export function DashboardScreen() {
   const { isDesktop } = useResponsive();
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskType | null>(null);
-  const [medSheetOpen, setMedSheetOpen] = useState(false);
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
 
   const profile = useAuthStore((s) => s.profile);
@@ -96,14 +90,9 @@ export function DashboardScreen() {
   const toggleHabit = useHabitsStore((s) => s.toggleToday);
   const morningDone = useMorningStore(selectTodayMorning);
   const reflectionDone = useReflectionStore(selectTodayReflection);
-  const logMedication = useMedicationStore((s) => s.logDose);
   const activeRoutine = useRoutinesStore(selectActiveRoutineNow);
   const todayMoodCheckIns = useMoodCheckInStore(selectTodayMoodCheckIns);
-  const activeGoalsCount = useGoalsStore(
-    (s) => s.goals.filter((g) => g.status === 'active').length,
-  );
   const sectionPrefs = useSettingsStore((s) => s.dashboardSections);
-  const enabledModules = useSettingsStore((s) => s.enabledModules);
   const { fire: fireFeedback } = useCompletionFeedback();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
@@ -124,25 +113,6 @@ export function DashboardScreen() {
     });
   }
 
-  function goToSetup(target: SetupTarget) {
-    switch (target) {
-      case 'values':
-        return navigation.navigate('Values');
-      case 'habits':
-        return navigation.navigate('Tabs', { screen: 'Habits' });
-      case 'tasks':
-        return navigation.navigate('Tabs', { screen: 'Tasks' });
-      case 'routines':
-        return navigation.navigate('Tabs', { screen: 'Routines' });
-      case 'morning':
-        return navigation.navigate('MorningMindset');
-      case 'wellness':
-        return navigation.navigate('Wellness');
-      case 'goals':
-        return navigation.navigate('Goals');
-    }
-  }
-
   const habitRatio = overview.habitsTarget ? overview.habitsCompleted / overview.habitsTarget : 0;
   const routineRatio = overview.routinesActive
     ? overview.routinesCompleted / overview.routinesActive
@@ -156,13 +126,10 @@ export function DashboardScreen() {
   const dayProgress = (habitRatio + routineRatio + taskRatio) / 3;
 
   const showFullMorningCard = isEnabled('morning') && !morningDone;
-  const showIntentionBanner = !!morningDone && isEnabled('morning');
   const showEveningProminent = isEnabled('evening') && phase === 'evening' && !reflectionDone;
 
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
-  const onOpenMedication = useCallback(() => navigation.navigate('Medication'), [navigation]);
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
-  const onOpenReview = useCallback(() => navigation.navigate('WeeklyReview'), [navigation]);
   const onOpenTask = useCallback((task: TaskType) => {
     setEditingTask(task);
     setComposerOpen(true);
@@ -186,27 +153,16 @@ export function DashboardScreen() {
     [toggleHabit, fireFeedback],
   );
   const onSkipHabitCb = useCallback((habit: Habit) => setSkipHabit(habit), []);
-  const onCompleteMedication = useCallback(
-    (medicationId: string, time: string) => {
-      void logMedication(medicationId, time, 'taken');
-      fireFeedback('taskComplete');
-    },
-    [logMedication, fireFeedback],
-  );
-
   const upNextItems = useUpNextItems({
     phase,
     theme,
     onOpenMorning,
-    onOpenMedication,
     onOpenReflection,
     onOpenTask,
     onCompleteTask,
     onOpenHabit,
     onCompleteHabit,
     onSkipHabit: onSkipHabitCb,
-    onCompleteMedication,
-    onOpenReview,
   });
 
   const domainRows: DomainFoldRow[] = useMemo(() => {
@@ -222,25 +178,8 @@ export function DashboardScreen() {
         onPress: () => navigation.navigate('RoutinePlayer', { routineId: activeRoutine.id }),
       });
     }
-    if (enabledModules.includes('goals')) {
-      rows.push({
-        id: 'goals',
-        icon: 'flag-outline',
-        name: 'Goals',
-        status: activeGoalsCount === 1 ? '1 active' : `${activeGoalsCount} active`,
-        onPress: () => navigation.navigate('Goals'),
-      });
-    }
-    if (enabledModules.includes('cycle')) {
-      rows.push({
-        id: 'cycle',
-        icon: 'water-outline',
-        name: 'Cycle',
-        onPress: () => navigation.navigate('Cycle'),
-      });
-    }
     return rows;
-  }, [activeRoutine, activeGoalsCount, enabledModules, navigation]);
+  }, [activeRoutine, navigation]);
 
   const quickActions: QuickAction[] = [
     {
@@ -258,35 +197,6 @@ export function DashboardScreen() {
       onPress: () => setComposerOpen(true),
     },
     {
-      id: 'wellness',
-      icon: 'heart-circle-outline',
-      label: 'Wellness',
-      tone: theme.colors.danger,
-      onPress: () => navigation.navigate('Wellness'),
-    },
-    ...(enabledModules.includes('medication')
-      ? [
-          {
-            id: 'med',
-            icon: 'medical-outline' as const,
-            label: 'Log meds',
-            tone: theme.colors.info,
-            onPress: () => setMedSheetOpen(true),
-          },
-        ]
-      : []),
-    ...(enabledModules.includes('cycle')
-      ? [
-          {
-            id: 'period',
-            icon: 'water-outline' as const,
-            label: 'Log period',
-            tone: theme.colors.warning,
-            onPress: () => navigation.navigate('Cycle'),
-          },
-        ]
-      : []),
-    {
       id: 'note',
       icon: 'journal-outline',
       label: 'Reflect',
@@ -296,17 +206,7 @@ export function DashboardScreen() {
   ];
 
   // Render registry — each enabled section is rendered in order
-  const sectionRenderers: Record<DashboardSectionId, () => React.ReactNode> = {
-    suggestions: () => (
-      <View key="suggestions" style={styles.trayWrap}>
-        <NudgeTray
-          onOpenReview={() => navigation.navigate('WeeklyReview')}
-          onRevisitValues={() => navigation.navigate('Values')}
-          onNavigateSetup={goToSetup}
-        />
-      </View>
-    ),
-
+  const sectionRenderers: Partial<Record<DashboardSectionId, () => React.ReactNode>> = {
     hero: () => (
       <View key="hero">
         <DashboardHero
@@ -405,18 +305,9 @@ export function DashboardScreen() {
       );
     },
 
-    cycle: () => (
-      <FadeInView key="cycle" delay={120} style={styles.section}>
-        <CycleCard onOpen={() => navigation.navigate('Cycle')} />
-      </FadeInView>
-    ),
-
     habits: () => {
-      const goalsEnabled = isEnabled('goals');
       const block = (
-        <View
-          style={isDesktop && goalsEnabled ? [styles.section, styles.gridItem] : styles.section}
-        >
+        <View style={styles.section}>
           <SectionHeader
             title="Habit rhythm"
             caption={
@@ -436,23 +327,7 @@ export function DashboardScreen() {
           />
         </View>
       );
-      if (!isDesktop || !goalsEnabled) return <View key="habits">{block}</View>;
-      return (
-        <View key="habits" style={styles.grid2}>
-          {block}
-          <View style={[styles.section, styles.gridItem]}>{renderGoalsBlock()}</View>
-        </View>
-      );
-    },
-
-    goals: () => {
-      const renderedAlongsideHabits = isDesktop && isEnabled('habits');
-      if (renderedAlongsideHabits) return null;
-      return (
-        <View key="goals" style={styles.section}>
-          {renderGoalsBlock()}
-        </View>
-      );
+      return <View key="habits">{block}</View>;
     },
   };
 
@@ -507,39 +382,19 @@ export function DashboardScreen() {
     );
   }
 
-  function renderGoalsBlock() {
-    return (
-      <>
-        <SectionHeader
-          title="Goals"
-          caption="The bigger picture"
-          actionLabel="View all"
-          onAction={() => navigation.navigate('Goals')}
-        />
-        <GoalsSummary
-          onOpenGoal={(id) => navigation.navigate('GoalDetail', { goalId: id })}
-          onAdd={() => navigation.navigate('Goals')}
-        />
-      </>
-    );
-  }
-
   return (
     <Screen scroll>
       {/* Interactive header — greeting + avatar. Tapping the greeting opens
           today's Daily Overview. */}
       <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation.navigate('DailyOverview', { date: todayISO() })}
-          style={styles.greeting}
-        >
+        <View style={styles.greeting}>
           <Text variant="caption" color="textMuted">
             {formatLongDate()}
           </Text>
           <Text variant="title">
             {greeting()}, {firstName}.
           </Text>
-        </Pressable>
+        </View>
         <View style={styles.headerActions}>
           <SyncIndicator />
           <Pressable
@@ -617,19 +472,11 @@ export function DashboardScreen() {
         </View>
       )}
 
-      {/* 7-day strip — tappable days open the Daily Overview. */}
-      <WeekStrip onSelect={(d) => navigation.navigate('DailyOverview', { date: d })} />
-
       {/* Inline mood — one-tap check-in, collapses to a subtle chip once done. */}
       <InlineMoodRow onOpenFull={() => navigation.navigate('QuickMood')} />
 
       {/* Up Next — the primary object of the redesigned Today. */}
       <UpNextSection items={upNextItems} />
-
-      {/* Weekly summary — compact stats card showing this week's progress. */}
-      <View style={styles.section}>
-        <WeeklyReportCard onOpenReport={() => navigation.navigate('WeeklyReview')} />
-      </View>
 
       {/* Render enabled sections in user-defined order */}
       {orderedSections.map((s) => {
@@ -654,15 +501,17 @@ export function DashboardScreen() {
         defaultDueToday={!editingTask}
       />
 
-      <QuickMedLogSheet visible={medSheetOpen} onClose={() => setMedSheetOpen(false)} />
-
       <HabitSkipSheet habit={skipHabit} date={todayISO()} onClose={() => setSkipHabit(null)} />
     </Screen>
   );
 }
 
 function SummaryCard({
-  icon, label, value, color, onPress,
+  icon,
+  label,
+  value,
+  color,
+  onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;

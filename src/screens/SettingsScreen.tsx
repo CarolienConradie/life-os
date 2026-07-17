@@ -26,9 +26,9 @@ import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import {
-  ALL_MODULES,
   type AppModule,
   type CelebrationIntensity,
+  SETTINGS_MODULES,
   useSettingsStore,
   type WeekStartDay,
 } from '@/store/settingsStore';
@@ -247,7 +247,7 @@ export function SettingsScreen() {
         Modules
       </Text>
       <Card padding={4} style={styles.card}>
-        {ALL_MODULES.map((mod, i) => (
+        {SETTINGS_MODULES.map((mod, i) => (
           <React.Fragment key={mod.id}>
             {i > 0 && <Divider />}
             <ModuleRow
@@ -323,28 +323,6 @@ export function SettingsScreen() {
             <Text variant="bodyStrong">Reminders</Text>
             <Text variant="caption" color="textMuted">
               {settings.reminders.enabled ? 'On · tasks, habits, routines & more' : 'Off'}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
-        </Pressable>
-      </Card>
-
-      {/* Dashboard */}
-      <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-        Dashboard
-      </Text>
-      <Card padding={4} style={styles.card}>
-        <Pressable
-          style={styles.toggleRow}
-          onPress={() => navigation.navigate('CustomizeDashboard')}
-        >
-          <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
-            <Ionicons name="options-outline" size={18} color={theme.colors.textSecondary} />
-          </View>
-          <View style={styles.toggleText}>
-            <Text variant="bodyStrong">Customize sections</Text>
-            <Text variant="caption" color="textMuted">
-              Reorder and toggle dashboard cards
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />

@@ -270,13 +270,13 @@ export function ReflectionScreen() {
             />
 
             <Pressable
-              onPress={() => navigation.navigate('WeeklyReview')}
+              onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })}
               style={styles.weeklyLink}
               hitSlop={8}
             >
-              <Ionicons name="stats-chart-outline" size={16} color={theme.colors.accentDeep} />
+              <Ionicons name="repeat-outline" size={16} color={theme.colors.accentDeep} />
               <Text variant="bodyStrong" color="accentDeep">
-                See your weekly review
+                See your habit rhythm
               </Text>
             </Pressable>
           </View>

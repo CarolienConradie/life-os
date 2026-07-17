@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { AppStackParamList, MainTabParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
 import { type AppModule, useSettingsStore } from '@/store/settingsStore';
 
@@ -22,7 +22,7 @@ interface NavItem {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   iconActive: keyof typeof Ionicons.glyphMap;
-  tab: 'Dashboard' | 'Tasks' | 'Habits' | 'Routines' | 'Analytics';
+  tab: keyof MainTabParamList;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -42,42 +42,24 @@ const NAV_ITEMS: NavItem[] = [
   },
   { key: 'habits', label: 'Habits', icon: 'repeat-outline', iconActive: 'repeat', tab: 'Habits' },
   { key: 'routines', label: 'Routines', icon: 'time-outline', iconActive: 'time', tab: 'Routines' },
-  {
-    key: 'analytics',
-    label: 'Insights',
-    icon: 'stats-chart-outline',
-    iconActive: 'stats-chart',
-    tab: 'Analytics',
-  },
 ];
 
-/** Rows in the "Life" sidebar section. A `module` value means the row only
- *  appears when that module is enabled in Settings. */
+/**
+ * Rows in the "Life" sidebar section. A `module` value means the row only
+ * appears when that module is enabled in Settings.
+ *
+ * Empty while the product is scoped to its six core experiences — every row
+ * this list used to hold (Goals, Cycle, Shopping, Medication, Values) belongs
+ * to a retired module. Kept as the extension point: a revived feature adds its
+ * row back here with its `module` id and the filter below does the rest.
+ */
 const EXTRA_ITEMS: {
   key: string;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   screen: keyof AppStackParamList;
   module?: AppModule;
-}[] = [
-  { key: 'goals', label: 'Goals', icon: 'flag-outline', screen: 'Goals', module: 'goals' },
-  { key: 'cycle', label: 'Cycle', icon: 'leaf-outline', screen: 'Cycle', module: 'cycle' },
-  {
-    key: 'shopping',
-    label: 'Shopping',
-    icon: 'basket-outline',
-    screen: 'Shopping',
-    module: 'shopping',
-  },
-  {
-    key: 'medication',
-    label: 'Medication',
-    icon: 'medical-outline',
-    screen: 'Medication',
-    module: 'medication',
-  },
-  { key: 'values', label: 'Values', icon: 'heart-outline', screen: 'Values' },
-];
+}[] = [];
 
 export function WebSidebar() {
   const theme = useTheme();

@@ -11,14 +11,14 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { GOAL_HORIZON_LABEL, GOAL_TYPE_BY_ID } from '@/constants/goals';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { RetiredScreenParamList } from '@/navigation/types';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
 import { buildAlignmentMap, flattenNodes, type MapGoalNode } from '@/utils';
 
-type Nav = NativeStackNavigationProp<AppStackParamList>;
+type Nav = NativeStackNavigationProp<RetiredScreenParamList>;
 
 function coherenceLabel(score: number): string {
   if (score >= 0.8) return 'Beautifully connected';

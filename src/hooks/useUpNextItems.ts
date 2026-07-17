@@ -4,13 +4,11 @@ import { useMemo } from 'react';
 import type { UpNextItem } from '@/components/UpNextCard';
 import type { Theme } from '@/constants/theme';
 import { useHabitsStore } from '@/store/habitsStore';
-import { selectTodayPendingDoses, useMedicationStore } from '@/store/medicationStore';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
-import { useSettingsStore } from '@/store/settingsStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import type { Habit, Task } from '@/types';
-import { isHabitDueOn, isPeriodComplete, reviewCadence, skipOn, todayISO } from '@/utils';
+import { isHabitDueOn, isPeriodComplete, skipOn, todayISO } from '@/utils';
 
 export type TimePhase = 'morning' | 'daytime' | 'evening';
 
@@ -18,15 +16,12 @@ interface UpNextConfig {
   phase: TimePhase;
   theme: Theme;
   onOpenMorning: () => void;
-  onOpenMedication: () => void;
   onOpenReflection: () => void;
   onOpenTask: (task: Task) => void;
   onCompleteTask: (task: Task) => void;
   onOpenHabit: (habit: Habit) => void;
   onCompleteHabit: (habit: Habit) => void;
   onSkipHabit: (habit: Habit) => void;
-  onCompleteMedication: (medicationId: string, time: string) => void;
-  onOpenReview: () => void;
 }
 
 /**
@@ -34,35 +29,26 @@ interface UpNextConfig {
  * "Up next" section. Extracted from DashboardScreen so the ranking logic is
  * testable in isolation and the screen stays readable.
  *
- * Order:  morning ritual → medications due within 30 min → overdue tasks
- *         (priority-sorted) → active habits → evening reflection.
+ * Order:  morning ritual → due/overdue tasks (priority-sorted) → active
+ *         habits → evening reflection.
  */
 export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
   const {
     phase,
     theme,
     onOpenMorning,
-    onOpenMedication,
     onOpenReflection,
     onOpenTask,
     onCompleteTask,
     onOpenHabit,
     onCompleteHabit,
     onSkipHabit,
-    onCompleteMedication,
-    onOpenReview,
   } = config;
 
   const dueOrOverdue = useTasksStore(selectDueOrOverdue);
   const habits = useHabitsStore((s) => s.habits);
   const morningDone = useMorningStore(selectTodayMorning);
   const reflectionDone = useReflectionStore(selectTodayReflection);
-  const pendingDoses = useMedicationStore(selectTodayPendingDoses);
-  const enabledModules = useSettingsStore((s) => s.enabledModules);
-  const lastWeeklyReviewAt = useSettingsStore((s) => s.lastWeeklyReviewAt);
-  const lastQuarterlyReviewAt = useSettingsStore((s) => s.lastQuarterlyReviewAt);
-  const weeklyReviewDay = useSettingsStore((s) => s.weeklyReviewDay);
-  const reviewSnoozedUntil = useSettingsStore((s) => s.reviewSnoozedUntil);
 
   return useMemo((): UpNextItem[] => {
     const items: UpNextItem[] = [];
@@ -78,26 +64,6 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
         color: theme.colors.accent,
         onPress: onOpenMorning,
       });
-    }
-
-    if (enabledModules.includes('medication')) {
-      const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
-      const due = pendingDoses.filter((p) => {
-        const [h, m] = p.time.split(':').map(Number);
-        return (h ?? 0) * 60 + (m ?? 0) <= nowMinutes + 30;
-      });
-      for (const dose of due) {
-        items.push({
-          id: `med-${dose.medication.id}-${dose.time}`,
-          type: 'medication',
-          title: dose.medication.name,
-          subtitle: `${dose.time} · ${dose.medication.dosage}`,
-          icon: 'medical-outline',
-          color: theme.colors.info,
-          onPress: onOpenMedication,
-          onComplete: () => onCompleteMedication(dose.medication.id, dose.time),
-        });
-      }
     }
 
     const overdue = dueOrOverdue
@@ -153,28 +119,6 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
       });
     }
 
-    // Low-priority tail: surface a review nudge inside the same queue instead
-    // of on a separate suggestions section (redesign §7 · "one list").
-    const reviewSnoozed = reviewSnoozedUntil ? reviewSnoozedUntil >= today : false;
-    if (!reviewSnoozed) {
-      const cadence = reviewCadence({
-        lastWeeklyReviewAt,
-        lastQuarterlyReviewAt,
-        weeklyReviewDay,
-      });
-      if (cadence.quarterlyDue || cadence.weeklyDue) {
-        items.push({
-          id: 'review-due',
-          type: 'evening',
-          title: cadence.quarterlyDue ? 'Quarterly review is ready' : 'Weekly review is ready',
-          subtitle: 'A few quiet minutes to look back',
-          icon: 'compass-outline',
-          color: theme.colors.accent,
-          onPress: onOpenReview,
-        });
-      }
-    }
-
     return items;
   }, [
     morningDone,
@@ -183,21 +127,12 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
     dueOrOverdue,
     habits,
     theme,
-    enabledModules,
-    pendingDoses,
-    lastWeeklyReviewAt,
-    lastQuarterlyReviewAt,
-    weeklyReviewDay,
-    reviewSnoozedUntil,
     onOpenMorning,
-    onOpenMedication,
     onOpenReflection,
     onOpenTask,
     onCompleteTask,
     onOpenHabit,
     onCompleteHabit,
     onSkipHabit,
-    onCompleteMedication,
-    onOpenReview,
   ]);
 }

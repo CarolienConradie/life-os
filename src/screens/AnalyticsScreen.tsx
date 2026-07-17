@@ -17,11 +17,11 @@ import { LifeAlignmentCard } from '@/features';
 import { useInsights } from '@/hooks/useInsights';
 import { useMoodAnalytics } from '@/hooks/useMoodAnalytics';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { RetiredScreenParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
 import { routineProgress, selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 
-type Nav = NativeStackNavigationProp<AppStackParamList>;
+type Nav = NativeStackNavigationProp<RetiredScreenParamList>;
 
 function avgOf(values: (number | null)[]): number | null {
   const nums = values.filter((v): v is number => v != null);

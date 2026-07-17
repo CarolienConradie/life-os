@@ -17,10 +17,9 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useReflectionStore } from '@/store/reflectionStore';
-import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
-import { useWellnessStore } from '@/store/wellnessStore';
 import { longestStreak } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -33,8 +32,7 @@ export function ProfileScreen() {
   const tasks = useTasksStore((s) => s.tasks);
   const habits = useHabitsStore((s) => s.habits);
   const reflections = useReflectionStore((s) => s.reflections);
-  const checkIns = useWellnessStore((s) => s.checkIns);
-  const settings = useSettingsStore();
+  const checkIns = useMoodCheckInStore((s) => s.checkIns);
 
   // ── Life analytics ─────────────────────────────────────────────────────────
   const analytics = useMemo(() => {
@@ -126,87 +124,6 @@ export function ProfileScreen() {
             tone={theme.colors.success}
           />
         </View>
-
-        <Card onPress={() => navigation.navigate('Values')} padding={16} style={styles.reviewCard}>
-          <View style={[styles.reviewIcon, { backgroundColor: theme.colors.accentSoft }]}>
-            <Ionicons name="compass-outline" size={18} color={theme.colors.accentDeep} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text variant="bodyStrong">Values & vision</Text>
-            <Text variant="caption" color="textMuted">
-              The foundation everything ladders up to
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
-        </Card>
-
-        <Card onPress={() => navigation.navigate('Goals')} padding={16} style={styles.reviewCard}>
-          <View style={[styles.reviewIcon, { backgroundColor: theme.colors.accentSoft }]}>
-            <Ionicons name="flag-outline" size={18} color={theme.colors.accentDeep} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text variant="bodyStrong">Goals</Text>
-            <Text variant="caption" color="textMuted">
-              Long-term goals, milestones & connected work
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
-        </Card>
-
-        <Card
-          onPress={() => navigation.navigate('WeeklyReview')}
-          padding={16}
-          style={styles.reviewCard}
-        >
-          <View style={[styles.reviewIcon, { backgroundColor: theme.colors.accentSoft }]}>
-            <Ionicons name="stats-chart-outline" size={18} color={theme.colors.accentDeep} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text variant="bodyStrong">Weekly review</Text>
-            <Text variant="caption" color="textMuted">
-              Emotional patterns, mindset consistency & insights
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
-        </Card>
-
-        {settings.enabledModules.includes('shopping') && (
-          <Card
-            onPress={() => navigation.navigate('Shopping')}
-            padding={16}
-            style={styles.reviewCard}
-          >
-            <View style={[styles.reviewIcon, { backgroundColor: theme.colors.accentSoft }]}>
-              <Ionicons name="basket-outline" size={18} color={theme.colors.accentDeep} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="bodyStrong">Shopping</Text>
-              <Text variant="caption" color="textMuted">
-                Keep the essentials in one place
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
-          </Card>
-        )}
-
-        {settings.enabledModules.includes('medication') && (
-          <Card
-            onPress={() => navigation.navigate('Medication')}
-            padding={16}
-            style={styles.reviewCard}
-          >
-            <View style={[styles.reviewIcon, { backgroundColor: theme.colors.accentSoft }]}>
-              <Ionicons name="medical-outline" size={18} color={theme.colors.accentDeep} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="bodyStrong">Medication</Text>
-              <Text variant="caption" color="textMuted">
-                Track schedules and log doses
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
-          </Card>
-        )}
       </View>
 
       {/* Focus areas */}
@@ -284,7 +201,6 @@ function StatTile({
   label: string;
   tone: string;
 }) {
-  const theme = useTheme();
   return (
     <Card padding={16} style={styles.statTile}>
       <View style={[styles.statIcon, { backgroundColor: tone + '1A' }]}>

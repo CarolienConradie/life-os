@@ -39,23 +39,75 @@ export type AppModule =
   | 'medication'
   | 'analytics';
 
-// The five defaults are the essentials for the "calm daily planner" experience.
-// Everything else is progressive disclosure — users opt in from settings as
-// their practice deepens. This is a deliberate onboarding trim; the old
-// all-on defaults overwhelmed new users on day one.
-export const ALL_MODULES: { id: AppModule; label: string; icon: string; defaultOn: boolean }[] = [
-  { id: 'tasks', label: 'Tasks', icon: 'checkmark-circle-outline', defaultOn: true },
-  { id: 'habits', label: 'Habits', icon: 'repeat-outline', defaultOn: true },
-  { id: 'routines', label: 'Routines', icon: 'time-outline', defaultOn: true },
-  { id: 'morning', label: 'Morning mindset', icon: 'partly-sunny-outline', defaultOn: true },
-  { id: 'evening', label: 'Evening reflection', icon: 'moon-outline', defaultOn: true },
-  { id: 'goals', label: 'Goals', icon: 'flag-outline', defaultOn: false },
-  { id: 'wellness', label: 'Wellness check-ins', icon: 'heart-circle-outline', defaultOn: false },
-  { id: 'cycle', label: 'Cycle tracking', icon: 'leaf-outline', defaultOn: false },
-  { id: 'shopping', label: 'Shopping', icon: 'basket-outline', defaultOn: false },
-  { id: 'medication', label: 'Medication', icon: 'medical-outline', defaultOn: false },
-  { id: 'analytics', label: 'Insights', icon: 'stats-chart-outline', defaultOn: false },
+/**
+ * The full module registry.
+ *
+ * `core: true` marks a module as part of the shipped product. LifeOS revolves
+ * around six experiences — Habits, Routines, Tasks, Mood, Morning Review and
+ * Evening Reflection — and Mood is unconditional (it has no flag), so the five
+ * flagged core modules below are the whole surface area.
+ *
+ * Non-core modules stay fully present in the repo: their screens, stores,
+ * services and tests all still compile and run. They are simply unreachable —
+ * `enabledModules` can never contain them (see `coreOnly`), which removes them
+ * from navigation, the web sidebar, the dashboard and the bootstrap load.
+ *
+ * To revive a feature: flip its `core` to `true` and re-register its route in
+ * `AppNavigator`. Nothing has to be un-commented or resurrected from git.
+ */
+export const ALL_MODULES: {
+  id: AppModule;
+  label: string;
+  icon: string;
+  defaultOn: boolean;
+  core: boolean;
+}[] = [
+  { id: 'tasks', label: 'Tasks', icon: 'checkmark-circle-outline', defaultOn: true, core: true },
+  { id: 'habits', label: 'Habits', icon: 'repeat-outline', defaultOn: true, core: true },
+  { id: 'routines', label: 'Routines', icon: 'time-outline', defaultOn: true, core: true },
+  {
+    id: 'morning',
+    label: 'Morning mindset',
+    icon: 'partly-sunny-outline',
+    defaultOn: true,
+    core: true,
+  },
+  { id: 'evening', label: 'Evening reflection', icon: 'moon-outline', defaultOn: true, core: true },
+  { id: 'goals', label: 'Goals', icon: 'flag-outline', defaultOn: false, core: false },
+  {
+    id: 'wellness',
+    label: 'Wellness check-ins',
+    icon: 'heart-circle-outline',
+    defaultOn: false,
+    core: false,
+  },
+  { id: 'cycle', label: 'Cycle tracking', icon: 'leaf-outline', defaultOn: false, core: false },
+  { id: 'shopping', label: 'Shopping', icon: 'basket-outline', defaultOn: false, core: false },
+  { id: 'medication', label: 'Medication', icon: 'medical-outline', defaultOn: false, core: false },
+  {
+    id: 'analytics',
+    label: 'Insights',
+    icon: 'stats-chart-outline',
+    defaultOn: false,
+    core: false,
+  },
 ];
+
+/** Ids of the modules that ship. The single source of truth for product scope. */
+export const CORE_MODULES: AppModule[] = ALL_MODULES.filter((m) => m.core).map((m) => m.id);
+
+export function isCoreModule(id: AppModule): boolean {
+  return CORE_MODULES.includes(id);
+}
+
+/** The modules a user may toggle in Settings. Non-core modules aren't offered. */
+export const SETTINGS_MODULES = ALL_MODULES.filter((m) => m.core);
+
+/** Drops any non-core module. Applied on hydrate and on every toggle so a
+ *  stored preference from an older build can't resurrect a retired feature. */
+function coreOnly(modules: AppModule[]): AppModule[] {
+  return modules.filter(isCoreModule);
+}
 
 export type WeekStartDay = 0 | 1 | 6; // Sun, Mon, Sat
 
@@ -80,6 +132,21 @@ export interface DashboardSectionPref {
   id: DashboardSectionId;
   enabled: boolean;
   order: number;
+}
+
+/**
+ * Dashboard sections that are not part of the core product.
+ *
+ * `cycle` and `goals` render retired modules. `suggestions` (the NudgeTray) is
+ * a prompt surface for weekly review and values — both retired — and it was
+ * already `enabled: false` by default. The ids stay in `DashboardSectionId` so
+ * a stored preference containing one still typechecks; they are filtered out of
+ * the effective section list on hydrate.
+ */
+const RETIRED_SECTIONS: DashboardSectionId[] = ['suggestions', 'cycle', 'goals'];
+
+export function isCoreSection(id: DashboardSectionId): boolean {
+  return !RETIRED_SECTIONS.includes(id);
 }
 
 // Section defaults for the redesigned Today (§7):
@@ -149,8 +216,8 @@ interface SettingsState extends Settings {
   resetDashboard: () => void;
 }
 
-const DEFAULT_ENABLED_MODULES: AppModule[] = ALL_MODULES.filter((m) => m.defaultOn).map(
-  (m) => m.id,
+const DEFAULT_ENABLED_MODULES: AppModule[] = coreOnly(
+  ALL_MODULES.filter((m) => m.defaultOn).map((m) => m.id),
 );
 
 /** Bumped whenever a NEW module is flipped to defaultOn. Existing users with a
@@ -172,7 +239,7 @@ const DEFAULTS: Settings = {
   customTaskCategories: [],
   customHabitCategories: [],
   customRoutineTypes: [],
-  dashboardSections: DEFAULT_DASHBOARD_SECTIONS,
+  dashboardSections: DEFAULT_DASHBOARD_SECTIONS.filter((s) => isCoreSection(s.id)),
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -183,7 +250,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const stored = await cache.get<Partial<Settings>>(StorageKeys.settings);
     // Merge dashboard sections so any newly-added section appears even after upgrades.
     const storedSections = stored?.dashboardSections ?? [];
-    const mergedSections: DashboardSectionPref[] = DEFAULT_DASHBOARD_SECTIONS.map((d) => {
+    const mergedSections: DashboardSectionPref[] = DEFAULT_DASHBOARD_SECTIONS.filter((d) =>
+      isCoreSection(d.id),
+    ).map((d) => {
       const found = storedSections.find((s) => s.id === d.id);
       return found ?? d;
     });
@@ -198,6 +267,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       const missing = DEFAULT_ENABLED_MODULES.filter((m) => !mergedModules.includes(m));
       if (missing.length > 0) mergedModules = [...mergedModules, ...missing];
     }
+    // A build that ships fewer modules than the one that wrote this cache must
+    // not resurrect a retired feature from a stale preference.
+    mergedModules = coreOnly(mergedModules);
 
     const next: SettingsState = {
       ...DEFAULTS,
@@ -236,6 +308,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   toggleModule(id) {
+    // Non-core modules aren't part of the product surface; ignore attempts to
+    // enable one rather than letting a stale caller re-expose it.
+    if (!isCoreModule(id)) return;
     const current = get().enabledModules;
     const next = current.includes(id) ? current.filter((m) => m !== id) : [...current, id];
     set({ enabledModules: next });
@@ -243,7 +318,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   isModuleEnabled(id) {
-    return get().enabledModules.includes(id);
+    return isCoreModule(id) && get().enabledModules.includes(id);
   },
 
   markWeeklyReviewed() {

@@ -12,7 +12,7 @@ import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { RetiredScreenParamList } from '@/navigation/types';
 import { useEventsStore } from '@/store/eventsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { selectTodayMoodCheckIns } from '@/store/moodCheckInStore';
@@ -25,8 +25,8 @@ import { useWellnessStore } from '@/store/wellnessStore';
 import type { MoodCheckIn, MorningEntry, Reflection, WellnessCheckIn } from '@/types';
 import { formatLongDate, isPeriodComplete, shortWeekday } from '@/utils';
 
-type Nav = NativeStackNavigationProp<AppStackParamList>;
-type OverviewRoute = RouteProp<AppStackParamList, 'DailyOverview'>;
+type Nav = NativeStackNavigationProp<RetiredScreenParamList>;
+type OverviewRoute = RouteProp<RetiredScreenParamList, 'DailyOverview'>;
 
 const MOOD_FACES: Record<number, string> = {
   1: '😞', 2: '🙁', 3: '😐', 4: '🙂', 5: '😄',

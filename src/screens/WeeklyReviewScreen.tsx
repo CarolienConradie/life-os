@@ -17,7 +17,7 @@ import { GOAL_HORIZON_LABEL } from '@/constants/goals';
 import { LifeAlignmentCard } from '@/features/analytics/LifeAlignmentCard';
 import { useInsights } from '@/hooks/useInsights';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { RetiredScreenParamList } from '@/navigation/types';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -37,7 +37,7 @@ const DAY_LABELS = Array.from({ length: 7 }, (_, i) =>
 
 export function WeeklyReviewScreen() {
   const theme = useTheme();
-  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<RetiredScreenParamList>>();
   const { gratitude, affirmations, weekly, insights, alignment } = useInsights();
 
   const lastWeeklyReviewAt = useSettingsStore((s) => s.lastWeeklyReviewAt);
