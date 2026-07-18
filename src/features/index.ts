@@ -26,6 +26,7 @@ export { TaskRow } from './tasks/TaskRow';
 export { TaskSkipSheet } from './tasks/TaskSkipSheet';
 export type { CategoryFilter, TaskSection, TaskView } from './tasks/taskViews';
 export { buildSections, makeComparator } from './tasks/taskViews';
+export { DashboardColumns } from './today/DashboardColumns';
 export { DashboardHero } from './today/DashboardHero';
 export { DomainFold, type DomainFoldRow } from './today/DomainFold';
 export { EveningReflectionCard } from './today/EveningReflectionCard';

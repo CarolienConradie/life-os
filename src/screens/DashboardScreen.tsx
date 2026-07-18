@@ -2,33 +2,33 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
-import { FadeInView } from '@/components/FadeInView';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
-import { spacing } from '@/constants/theme';
+import { radius, spacing } from '@/constants/theme';
 import {
   ActiveRoutineCard,
+  DashboardColumns,
   DashboardHero,
-  DomainFold,
-  type DomainFoldRow,
   EveningReflectionCard,
   HabitSkipSheet,
   HabitsSummary,
   InlineMoodRow,
-  IntentionPill,
+  MorningArtifacts,
   MorningRitualCard,
   type QuickAction,
   QuickActionsCard,
   TaskComposer,
   TaskRow,
   UpNextSection,
+  WeekStrip,
 } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
@@ -38,11 +38,9 @@ import { type TimePhase, useUpNextItems } from '@/hooks/useUpNextItems';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { selectTodayMoodCheckIns, useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectActiveRoutineNow, useRoutinesStore } from '@/store/routinesStore';
-import { type DashboardSectionId, useSettingsStore } from '@/store/settingsStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Habit, Task as TaskType } from '@/types';
@@ -57,26 +55,37 @@ function getTimePhase(): TimePhase {
   return 'daytime';
 }
 
-const MOOD_FACES: Record<number, string> = {
-  1: '😞',
-  2: '🙁',
-  3: '😐',
-  4: '🙂',
-  5: '😄',
-};
+/** How many task rows the dashboard shows inline before deferring to the Tasks
+ *  tab. Kept small so the card never turns into a scroll-trap (audit H4). */
+const MAX_INLINE_TASKS = 6;
 
-function moodGlyph(val: number): string {
-  const rounded = Math.round(val);
-  return MOOD_FACES[rounded] ?? MOOD_FACES[3] ?? '😐';
+/** Column count from the *measured* content width (not the window — the
+ *  dashboard sits beside a 240px sidebar on web, and `Screen` caps its content
+ *  at 960px minus 64px padding ≈ 896px, so three columns must fit within that
+ *  ceiling). */
+function columnsForWidth(width: number): 1 | 2 | 3 {
+  if (width >= 860) return 3;
+  if (width >= 620) return 2;
+  return 1;
 }
 
 export function DashboardScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const { isDesktop } = useResponsive();
+
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskType | null>(null);
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
+  const [fabOpen, setFabOpen] = useState(false);
+  // Measured width of the content area, feeding the responsive column count.
+  // Seeded from the window breakpoint so the first paint isn't visibly wrong.
+  const [contentWidth, setContentWidth] = useState(isDesktop ? 960 : 375);
+  const onMeasure = useCallback((e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    setContentWidth((prev) => (Math.abs(prev - w) > 1 ? w : prev));
+  }, []);
+  const columns = columnsForWidth(contentWidth);
 
   const profile = useAuthStore((s) => s.profile);
   const overview = useDailyOverview();
@@ -91,59 +100,48 @@ export function DashboardScreen() {
   const morningDone = useMorningStore(selectTodayMorning);
   const reflectionDone = useReflectionStore(selectTodayReflection);
   const activeRoutine = useRoutinesStore(selectActiveRoutineNow);
-  const todayMoodCheckIns = useMoodCheckInStore(selectTodayMoodCheckIns);
-  const sectionPrefs = useSettingsStore((s) => s.dashboardSections);
   const { fire: fireFeedback } = useCompletionFeedback();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
   const phase = getTimePhase();
+  const eveningProminent = phase === 'evening' && !reflectionDone;
 
-  const orderedSections = useMemo(
-    () => [...sectionPrefs].sort((a, b) => a.order - b.order).filter((s) => s.enabled),
-    [sectionPrefs],
-  );
-  const isEnabled = (id: DashboardSectionId) => orderedSections.some((s) => s.id === id);
+  const dayProgress = useMemo(() => {
+    const habitRatio = overview.habitsTarget ? overview.habitsCompleted / overview.habitsTarget : 0;
+    const routineRatio = overview.routinesActive
+      ? overview.routinesCompleted / overview.routinesActive
+      : 0;
+    const totalTasks = overview.tasksDue + overview.tasksCompleted;
+    const taskRatio = totalTasks > 0 ? overview.tasksCompleted / totalTasks : 0;
+    return (habitRatio + routineRatio + taskRatio) / 3;
+  }, [overview]);
 
-  function confirmDeleteTask(task: TaskType) {
-    // Optimistic delete with undo toast — no confirm dialog needed since the
-    // action is easily reversible for 5 seconds.
-    void removeTask(task.id);
-    pushUndo(`Deleted "${task.title}"`, () => {
-      void restoreTask(task);
-    });
-  }
-
-  const habitRatio = overview.habitsTarget ? overview.habitsCompleted / overview.habitsTarget : 0;
-  const routineRatio = overview.routinesActive
-    ? overview.routinesCompleted / overview.routinesActive
-    : 0;
-  const taskRatio =
-    overview.tasksDue + overview.tasksCompleted > 0
-      ? overview.tasksCompleted / (overview.tasksDue + overview.tasksCompleted)
-      : overview.tasksCompleted > 0
-        ? 1
-        : 0;
-  const dayProgress = (habitRatio + routineRatio + taskRatio) / 3;
-
-  const showFullMorningCard = isEnabled('morning') && !morningDone;
-  const showEveningProminent = isEnabled('evening') && phase === 'evening' && !reflectionDone;
-
-  const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
-  const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
-  const onOpenTask = useCallback((task: TaskType) => {
-    setEditingTask(task);
+  // ── Stable handlers ────────────────────────────────────────────────────────
+  const openComposer = useCallback((task?: TaskType) => {
+    setEditingTask(task ?? null);
     setComposerOpen(true);
   }, []);
+  const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
+  const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
+  const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
+  const onOpenHabitsTab = useCallback(
+    () => navigation.navigate('Tabs', { screen: 'Habits' }),
+    [navigation],
+  );
+  const onOpenTasksTab = useCallback(
+    () => navigation.navigate('Tabs', { screen: 'Tasks' }),
+    [navigation],
+  );
+  const onOpenHabit = useCallback(
+    (habit: Habit) => navigation.navigate('HabitDetail', { habitId: habit.id }),
+    [navigation],
+  );
   const onCompleteTask = useCallback(
     (task: TaskType) => {
       void toggleTask(task.id);
       fireFeedback('taskComplete');
     },
     [toggleTask, fireFeedback],
-  );
-  const onOpenHabit = useCallback(
-    (habit: Habit) => navigation.navigate('HabitDetail', { habitId: habit.id }),
-    [navigation],
   );
   const onCompleteHabit = useCallback(
     (habit: Habit) => {
@@ -153,62 +151,146 @@ export function DashboardScreen() {
     [toggleHabit, fireFeedback],
   );
   const onSkipHabitCb = useCallback((habit: Habit) => setSkipHabit(habit), []);
+
+  const confirmDeleteTask = useCallback(
+    (task: TaskType) => {
+      // Optimistic delete with undo toast — reversible for 5s, so no dialog.
+      void removeTask(task.id);
+      pushUndo(`Deleted "${task.title}"`, () => void restoreTask(task));
+    },
+    [removeTask, restoreTask, pushUndo],
+  );
+
   const upNextItems = useUpNextItems({
     phase,
     theme,
     onOpenMorning,
     onOpenReflection,
-    onOpenTask,
+    onOpenTask: openComposer,
     onCompleteTask,
     onOpenHabit,
     onCompleteHabit,
     onSkipHabit: onSkipHabitCb,
   });
 
-  const domainRows: DomainFoldRow[] = useMemo(() => {
-    const rows: DomainFoldRow[] = [];
-    if (activeRoutine) {
-      const total = activeRoutine.steps.length;
-      const done = activeRoutine.completedStepIds.length;
-      rows.push({
-        id: 'right-now',
-        icon: 'time-outline',
-        name: `Right now — ${activeRoutine.name}`,
-        status: `${done}/${total}`,
-        onPress: () => navigation.navigate('RoutinePlayer', { routineId: activeRoutine.id }),
-      });
-    }
-    return rows;
-  }, [activeRoutine, navigation]);
+  // ── Quick actions (shared by the desktop rail card and the mobile FAB) ───────
+  const quickActions: QuickAction[] = useMemo(
+    () => [
+      {
+        id: 'task',
+        icon: 'add-circle-outline',
+        label: 'Add task',
+        tone: theme.colors.info,
+        onPress: () => openComposer(),
+      },
+      {
+        id: 'habit',
+        icon: 'repeat-outline',
+        label: 'Add habit',
+        tone: theme.colors.accent,
+        onPress: onOpenHabitsTab,
+      },
+      {
+        id: 'mood',
+        icon: 'happy-outline',
+        label: 'Log mood',
+        tone: theme.colors.accentDeep,
+        onPress: onOpenQuickMood,
+      },
+      {
+        id: 'reflect',
+        icon: 'journal-outline',
+        label: 'Reflect',
+        tone: theme.colors.warning,
+        onPress: onOpenReflection,
+      },
+    ],
+    [theme, openComposer, onOpenHabitsTab, onOpenQuickMood, onOpenReflection],
+  );
 
-  const quickActions: QuickAction[] = [
-    {
-      id: 'mood',
-      icon: 'happy-outline',
-      label: 'Log feeling',
-      tone: theme.colors.accent,
-      onPress: () => navigation.navigate('QuickMood'),
-    },
-    {
-      id: 'task',
-      icon: 'add-circle-outline',
-      label: 'Add task',
-      tone: theme.colors.info,
-      onPress: () => setComposerOpen(true),
-    },
-    {
-      id: 'note',
-      icon: 'journal-outline',
-      label: 'Reflect',
-      tone: theme.colors.warning,
-      onPress: () => navigation.navigate('Reflection'),
-    },
-  ];
+  // ── Blocks: every card defined exactly once, keyed by a stable id ────────────
+  const blocks: Partial<Record<string, React.ReactNode>> = {
+    morning: morningDone ? (
+      <MorningArtifacts variant={columns === 3 ? 'panel' : 'strip'} />
+    ) : (
+      <MorningRitualCard onOpen={onOpenMorning} />
+    ),
 
-  // Render registry — each enabled section is rendered in order
-  const sectionRenderers: Partial<Record<DashboardSectionId, () => React.ReactNode>> = {
-    hero: () => (
-      <View key="hero">
+    week: <WeekStrip />,
+
+    upnext: upNextItems.length > 0 ? <UpNextSection items={upNextItems} /> : null,
+
+    tasks: (
+      <TasksBlock
+        tasks={dueOrOverdue}
+        onAdd={() => openComposer()}
+        onToggle={onCompleteTask}
+        onOpen={openComposer}
+        onDelete={confirmDeleteTask}
+        onViewAll={onOpenTasksTab}
+      />
+    ),
+
+    habits: (
+      <View style={styles.section}>
+        <SectionHeader
+          title="Habit rhythm"
+          caption={
+            overview.habitsTarget > 0
+              ? `${overview.habitsCompleted} of ${overview.habitsTarget} done`
+              : 'No habits yet'
+          }
+          actionLabel="View all"
+          onAction={onOpenHabitsTab}
+        />
+        <HabitsSummary
+          onPressHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })}
+          onSkipHabit={(id) => setSkipHabit(habits.find((h) => h.id === id) ?? null)}
+        />
+      </View>
+    ),
+
+    routine: activeRoutine ? (
+      <View style={styles.section}>
+        <SectionHeader
+          title="Right now"
+          actionLabel="All routines"
+          onAction={() => navigation.navigate('Tabs', { screen: 'Routines' })}
+        />
+        <ActiveRoutineCard
+          hideWhenEmpty
+          onOpen={(routineId) => navigation.navigate('RoutinePlayer', { routineId })}
+          onBuild={() => navigation.navigate('RoutineBuilder')}
+        />
+      </View>
+    ) : null,
+
+    evening: reflectionDone ? (
+      <ReflectionDoneCard />
+    ) : eveningProminent ? (
+      <EveningReflectionCard onOpen={onOpenReflection} />
+    ) : null,
+
+    mood: (
+      <View style={styles.section}>
+        <SectionHeader title="Mood" />
+        <InlineMoodRow onOpenFull={onOpenQuickMood} />
+      </View>
+    ),
+
+    // Quick actions live in a rail card on multi-column layouts; in a single
+    // column they collapse into the FAB, so the block is absent there.
+    quickActions:
+      columns === 1 ? null : (
+        <View style={styles.section}>
+          <SectionHeader title="Quick actions" />
+          <QuickActionsCard actions={quickActions} />
+        </View>
+      ),
+
+    stats: (
+      <View style={styles.section}>
+        <SectionHeader title="Today at a glance" />
         <DashboardHero
           loaded={tasksLoaded}
           dayProgress={dayProgress}
@@ -218,278 +300,66 @@ export function DashboardScreen() {
           habitsTarget={overview.habitsTarget}
           routinesCompleted={overview.routinesCompleted}
           routinesActive={overview.routinesActive}
-          onPressTasks={() => navigation.navigate('Tabs', { screen: 'Tasks' })}
-          onPressHabits={() => navigation.navigate('Tabs', { screen: 'Habits' })}
+          onPressTasks={onOpenTasksTab}
+          onPressHabits={onOpenHabitsTab}
           onPressRoutines={() => navigation.navigate('Tabs', { screen: 'Routines' })}
         />
       </View>
     ),
-
-    morning: () => {
-      if (!showFullMorningCard) return null;
-      const checkinEnabled = isEnabled('checkin');
-      return (
-        <View key="morning" style={isDesktop && checkinEnabled ? styles.grid2 : undefined}>
-          <FadeInView
-            delay={40}
-            style={isDesktop && checkinEnabled ? [styles.section, styles.gridItem] : styles.section}
-          >
-            <MorningRitualCard onOpen={() => navigation.navigate('MorningMindset')} />
-          </FadeInView>
-          {isDesktop && checkinEnabled && (
-            <FadeInView delay={60} style={[styles.section, styles.gridItem]}>
-              <SectionHeader title="Quick actions" />
-              <QuickActionsCard actions={quickActions} />
-            </FadeInView>
-          )}
-        </View>
-      );
-    },
-
-    checkin: () => {
-      // Renamed conceptually to "Quick actions" — a compact grid of common logs.
-      const renderedAlongsideMorning = isDesktop && showFullMorningCard && isEnabled('morning');
-      if (renderedAlongsideMorning) return null;
-      return (
-        <FadeInView key="checkin" delay={40} style={styles.section}>
-          <SectionHeader title="Quick actions" />
-          <QuickActionsCard actions={quickActions} />
-        </FadeInView>
-      );
-    },
-
-    evening: () => (
-      <FadeInView key="evening" delay={80} style={styles.section}>
-        <EveningReflectionCard onOpen={() => navigation.navigate('Reflection')} />
-      </FadeInView>
-    ),
-
-    routine: () => {
-      // Hide routine section entirely when no matching routine for the current time.
-      if (!activeRoutine) return null;
-      const tasksEnabled = isEnabled('tasks');
-      const block = (
-        <FadeInView
-          delay={100}
-          style={isDesktop && tasksEnabled ? [styles.section, styles.gridItem] : styles.section}
-        >
-          <SectionHeader
-            title="Right now"
-            actionLabel="All routines"
-            onAction={() => navigation.navigate('Tabs', { screen: 'Routines' })}
-          />
-          <ActiveRoutineCard
-            onOpen={(routineId) => navigation.navigate('RoutinePlayer', { routineId })}
-            onBuild={() => navigation.navigate('RoutineBuilder')}
-          />
-        </FadeInView>
-      );
-      if (!isDesktop || !tasksEnabled) return <View key="routine">{block}</View>;
-      return (
-        <View key="routine" style={styles.grid2}>
-          {block}
-          <View style={[styles.section, styles.gridItem]}>{renderTasksBlock()}</View>
-        </View>
-      );
-    },
-
-    tasks: () => {
-      // If routine + tasks both enabled and desktop AND there's an active routine,
-      // tasks are already rendered alongside routine.
-      const renderedAlongsideRoutine = isDesktop && isEnabled('routine') && !!activeRoutine;
-      if (renderedAlongsideRoutine) return null;
-      return (
-        <View key="tasks" style={styles.section}>
-          {renderTasksBlock()}
-        </View>
-      );
-    },
-
-    habits: () => {
-      const block = (
-        <View style={styles.section}>
-          <SectionHeader
-            title="Habit rhythm"
-            caption={
-              overview.habitsTarget > 0
-                ? `${overview.habitsCompleted} of ${overview.habitsTarget} done`
-                : 'No habits yet'
-            }
-            actionLabel="View all"
-            onAction={() => navigation.navigate('Tabs', { screen: 'Habits' })}
-          />
-          <HabitsSummary
-            onPressHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })}
-            onSkipHabit={(id) => {
-              const h = habits.find((x) => x.id === id);
-              if (h) setSkipHabit(h);
-            }}
-          />
-        </View>
-      );
-      return <View key="habits">{block}</View>;
-    },
   };
 
-  function renderTasksBlock() {
-    return (
-      <>
-        <SectionHeader
-          title="Today's tasks"
-          caption={dueOrOverdue.length > 0 ? `${dueOrOverdue.length} left` : undefined}
-          actionLabel="Add"
-          onAction={() => setComposerOpen(true)}
-        />
-        <Card padding={4} style={styles.listCard}>
-          {dueOrOverdue.length === 0 ? (
-            <View style={styles.emptyInline}>
-              <Ionicons name="sunny-outline" size={18} color={theme.colors.textMuted} />
-              <Text variant="body" color="textMuted">
-                Nothing due — a clear, open day.
-              </Text>
-            </View>
-          ) : (
-            <ScrollView
-              style={dueOrOverdue.length > 4 ? styles.tasksScroll : undefined}
-              showsVerticalScrollIndicator={dueOrOverdue.length > 4}
-              nestedScrollEnabled
-            >
-              {dueOrOverdue.map((task, i) => (
-                <View key={task.id}>
-                  {i > 0 && <Divider />}
-                  <TaskRow
-                    task={task}
-                    onToggle={() => {
-                      toggleTask(task.id);
-                      fireFeedback('taskComplete');
-                    }}
-                    onPress={() => {
-                      setEditingTask(task);
-                      setComposerOpen(true);
-                    }}
-                    onEdit={() => {
-                      setEditingTask(task);
-                      setComposerOpen(true);
-                    }}
-                    onDelete={() => confirmDeleteTask(task)}
-                  />
-                </View>
-              ))}
-            </ScrollView>
-          )}
-        </Card>
-      </>
-    );
-  }
+  // ── Column plans (see DashboardColumns for how these collapse) ───────────────
+  const left = ['morning'];
+  const centerBase = ['week', 'upnext', 'tasks', 'habits', 'routine'];
+  // Evening leads the centre when it's a prominent, unfinished reflection;
+  // otherwise it trails as a quiet summary.
+  const center = eveningProminent ? ['evening', ...centerBase] : [...centerBase, 'evening'];
+  const right = ['quickActions', 'mood', 'stats'];
+  const mobileOrder = eveningProminent
+    ? ['evening', 'week', 'mood', 'upnext', 'morning', 'routine', 'tasks', 'habits', 'stats']
+    : ['week', 'mood', 'upnext', 'morning', 'routine', 'tasks', 'habits', 'evening', 'stats'];
 
   return (
-    <Screen scroll>
-      {/* Interactive header — greeting + avatar. Tapping the greeting opens
-          today's Daily Overview. */}
-      <View style={styles.header}>
-        <View style={styles.greeting}>
-          <Text variant="caption" color="textMuted">
-            {formatLongDate()}
-          </Text>
-          <Text variant="title">
-            {greeting()}, {firstName}.
-          </Text>
+    <View style={styles.root}>
+      <Screen scroll>
+        <View style={styles.header}>
+          <View style={styles.greeting}>
+            <Text variant="caption" color="textMuted">
+              {formatLongDate()}
+            </Text>
+            <Text variant="title">
+              {greeting()}, {firstName}.
+            </Text>
+          </View>
+          <View style={styles.headerActions}>
+            <SyncIndicator />
+            <Pressable
+              onPress={() => navigation.navigate('Profile')}
+              accessibilityRole="button"
+              accessibilityLabel="Open profile"
+              hitSlop={theme.interaction.hitSlop}
+            >
+              <Avatar name={profile?.displayName ?? 'You'} />
+            </Pressable>
+          </View>
         </View>
-        <View style={styles.headerActions}>
-          <SyncIndicator />
-          <Pressable
-            onPress={() => navigation.navigate('Profile')}
-            accessibilityLabel="Open profile"
-          >
-            <Avatar name={profile?.displayName ?? 'You'} />
-          </Pressable>
+
+        <View onLayout={onMeasure}>
+          <DashboardColumns
+            columns={columns}
+            blocks={blocks}
+            left={left}
+            center={center}
+            right={right}
+            mobileOrder={mobileOrder}
+          />
         </View>
-      </View>
+      </Screen>
 
-      {/* Horizontal scroll of mini summary cards — each card is tappable
-          and shows a quick stat. Replaces the old static greeting area. */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.summaryScroll}
-        contentContainerStyle={styles.summaryScrollContent}
-      >
-        {todayMoodCheckIns.length > 0 ? (
-          <SummaryCard
-            icon="happy-outline"
-            label="Mood"
-            value={moodGlyph(todayMoodCheckIns[0]?.mood ?? 3)}
-            color={theme.colors.accent}
-            onPress={() => navigation.navigate('QuickMood')}
-          />
-        ) : (
-          <SummaryCard
-            icon="happy-outline"
-            label="Log mood"
-            value={'Tap'}
-            color={theme.colors.accent}
-            onPress={() => navigation.navigate('QuickMood')}
-          />
-        )}
-        <SummaryCard
-          icon="checkmark-circle-outline"
-          label="Tasks"
-          value={`${overview.tasksCompleted}/${overview.tasksDue + overview.tasksCompleted}`}
-          color={theme.colors.info}
-          onPress={() => navigation.navigate('Tabs', { screen: 'Tasks' })}
-        />
-        <SummaryCard
-          icon="repeat-outline"
-          label="Habits"
-          value={`${overview.habitsCompleted}/${overview.habitsTarget}`}
-          color={theme.colors.accent}
-          onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })}
-        />
-        {activeRoutine && (
-          <SummaryCard
-            icon="time-outline"
-            label="Routine"
-            value={`${activeRoutine.completedStepIds.length}/${activeRoutine.steps.length}`}
-            color={theme.colors.warning}
-            onPress={() => navigation.navigate('RoutinePlayer', { routineId: activeRoutine.id })}
-          />
-        )}
-        {morningDone && (
-          <SummaryCard
-            icon="compass-outline"
-            label="Intention"
-            value={'Set'}
-            color={theme.colors.accentDeep}
-            onPress={() => navigation.navigate('MorningMindset')}
-          />
-        )}
-      </ScrollView>
-
-      {/* Intention pill — always visible eye-level reminder when set. */}
-      {morningDone && (
-        <View style={styles.bannerWrap}>
-          <IntentionPill onPress={() => navigation.navigate('MorningMindset')} />
-        </View>
-      )}
-
-      {/* Inline mood — one-tap check-in, collapses to a subtle chip once done. */}
-      <InlineMoodRow onOpenFull={() => navigation.navigate('QuickMood')} />
-
-      {/* Up Next — the primary object of the redesigned Today. */}
-      <UpNextSection items={upNextItems} />
-
-      {/* Render enabled sections in user-defined order */}
-      {orderedSections.map((s) => {
-        // Skip evening here if it's already rendered prominently above
-        if (s.id === 'evening' && showEveningProminent) return null;
-        return sectionRenderers[s.id]?.();
-      })}
-
-      {/* Collapsed domain summaries — one-line at-a-glance rows for domains
-          that don't need to live open on the Dashboard. */}
-      <View style={styles.section}>
-        <DomainFold rows={domainRows} />
-      </View>
+      {/* Single-column quick-action launcher, floating over the viewport (kept
+          outside the ScrollView so it stays fixed). Multi-column layouts show
+          the quick-actions rail card instead. */}
+      {columns === 1 && <QuickActionFab onPress={() => setFabOpen(true)} />}
 
       <TaskComposer
         visible={composerOpen}
@@ -502,95 +372,207 @@ export function DashboardScreen() {
       />
 
       <HabitSkipSheet habit={skipHabit} date={todayISO()} onClose={() => setSkipHabit(null)} />
-    </Screen>
+
+      <SheetOrModal visible={fabOpen} onClose={() => setFabOpen(false)} title="Quick actions">
+        <View style={styles.fabSheet}>
+          {quickActions.map((a) => (
+            <Pressable
+              key={a.id}
+              onPress={() => {
+                setFabOpen(false);
+                a.onPress();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={a.label}
+              style={({ pressed }) => [
+                styles.fabRow,
+                { borderColor: theme.colors.border },
+                pressed && { opacity: theme.interaction.pressedOpacity },
+              ]}
+            >
+              <View style={[styles.fabIcon, { backgroundColor: a.tone + '18' }]}>
+                <Ionicons name={a.icon} size={20} color={a.tone} />
+              </View>
+              <Text variant="bodyStrong">{a.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </SheetOrModal>
+    </View>
   );
 }
 
-function SummaryCard({
-  icon,
-  label,
-  value,
-  color,
-  onPress,
+/** Today's due + overdue tasks, capped so the card never becomes a scroll-trap. */
+function TasksBlock({
+  tasks,
+  onAdd,
+  onToggle,
+  onOpen,
+  onDelete,
+  onViewAll,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  value: string;
-  color: string;
-  onPress: () => void;
+  tasks: TaskType[];
+  onAdd: () => void;
+  onToggle: (task: TaskType) => void;
+  onOpen: (task: TaskType) => void;
+  onDelete: (task: TaskType) => void;
+  onViewAll: () => void;
 }) {
+  const theme = useTheme();
+  const shown = tasks.slice(0, MAX_INLINE_TASKS);
+  const overflow = tasks.length - shown.length;
+
+  return (
+    <View style={styles.section}>
+      <SectionHeader
+        title="Today's tasks"
+        caption={tasks.length > 0 ? `${tasks.length} left` : undefined}
+        actionLabel="Add"
+        onAction={onAdd}
+      />
+      <Card padding={spacing.xs} style={styles.listCard}>
+        {tasks.length === 0 ? (
+          <View style={styles.emptyInline}>
+            <Ionicons name="sunny-outline" size={18} color={theme.colors.textMuted} />
+            <Text variant="body" color="textMuted">
+              Nothing due — a clear, open day.
+            </Text>
+          </View>
+        ) : (
+          <>
+            {shown.map((task, i) => (
+              <View key={task.id}>
+                {i > 0 && <Divider />}
+                <TaskRow
+                  task={task}
+                  onToggle={() => onToggle(task)}
+                  onPress={() => onOpen(task)}
+                  onEdit={() => onOpen(task)}
+                  onDelete={() => onDelete(task)}
+                />
+              </View>
+            ))}
+            {overflow > 0 && (
+              <Pressable
+                onPress={onViewAll}
+                accessibilityRole="button"
+                accessibilityLabel={`View all tasks, ${overflow} more`}
+                style={({ pressed }) => [
+                  styles.overflowRow,
+                  pressed && { opacity: theme.interaction.pressedOpacity },
+                ]}
+              >
+                <Text variant="caption" color="accentDeep">
+                  +{overflow} more in Tasks
+                </Text>
+              </Pressable>
+            )}
+          </>
+        )}
+      </Card>
+    </View>
+  );
+}
+
+/** Quiet confirmation that today's reflection is already written. */
+function ReflectionDoneCard() {
+  const theme = useTheme();
+  return (
+    <Card padding={spacing.lg}>
+      <View style={styles.doneRow}>
+        <View style={[styles.doneIcon, { backgroundColor: theme.colors.successSoft }]}>
+          <Ionicons name="checkmark" size={16} color={theme.colors.success} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text variant="bodyStrong">Day reflected</Text>
+          <Text variant="caption" color="textMuted">
+            Your evening reflection is saved.
+          </Text>
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+/** Mobile floating action button that opens the quick-action sheet. */
+function QuickActionFab({ onPress }: { onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${value}`}
+      accessibilityLabel="Quick actions"
       style={({ pressed }) => [
-        styles.summaryPill,
-        {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.border,
-        },
-        pressed && { opacity: 0.7 },
+        styles.fab,
+        theme.shadow.lg as object,
+        { backgroundColor: theme.colors.accent },
+        pressed && { opacity: theme.interaction.pressedOpacity },
       ]}
     >
-      <View style={[styles.summaryIcon, { backgroundColor: color + '18' }]}>
-        <Ionicons name={icon} size={18} color={color} />
-      </View>
-      <Text variant="caption" color="textFaint" style={{ fontSize: 10, letterSpacing: 0.5 }}>
-        {label}
-      </Text>
-      <Text variant="bodyStrong" style={{ fontSize: 15 }}>
-        {value}
-      </Text>
+      <Ionicons name="add" size={28} color={theme.colors.onPrimary} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: spacing.md,
-    marginBottom: spacing.md,
+    marginBottom: spacing['2xl'],
   },
   greeting: { gap: spacing.xs, flex: 1 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  summaryScroll: { marginBottom: spacing.md, marginLeft: -20 },
-  summaryScrollContent: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 20,
-  },
-  summaryPill: {
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    minWidth: 76,
-  },
-  summaryIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  trayWrap: { marginBottom: spacing.md },
-  bannerWrap: { marginBottom: spacing.sm },
-  section: { marginTop: spacing.xl, marginBottom: spacing.md, gap: spacing.md },
-  grid2: { flexDirection: 'row', gap: spacing.lg },
-  gridItem: { flex: 1 },
+  section: { gap: spacing.md },
   listCard: { paddingHorizontal: spacing.md },
-  tasksScroll: { maxHeight: 360 },
   emptyInline: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 18,
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
     paddingHorizontal: spacing.sm,
+  },
+  overflowRow: {
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
+  },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  doneIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fab: {
+    position: 'absolute',
+    right: spacing.xl,
+    bottom: spacing.xl,
+    width: 56,
+    height: 56,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fabSheet: { gap: spacing.sm, paddingBottom: spacing.md },
+  fabRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 44,
+  },
+  fabIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

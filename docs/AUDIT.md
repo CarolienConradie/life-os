@@ -6,12 +6,12 @@ No code was modified for this report.
 
 ## Baseline health
 
-| Check              | Result                                    |
-| ------------------ | ----------------------------------------- |
+| Check              | Result                                       |
+| ------------------ | -------------------------------------------- |
 | `tsc --noEmit`     | ✅ clean (strict + noUncheckedIndexedAccess) |
-| `jest`             | ✅ 120 tests / 14 suites pass              |
-| `eslint .`         | ⚠️ 0 errors, 61 warnings                   |
-| `prettier --check` | ⚠️ 5 files unformatted                     |
+| `jest`             | ✅ 120 tests / 14 suites pass                |
+| `eslint .`         | ⚠️ 0 errors, 61 warnings                     |
+| `prettier --check` | ⚠️ 5 files unformatted                       |
 
 The foundation is better than the feature sprawl suggests. `tsconfig` is genuinely
 strict, the date utilities are timezone-correct, RLS is uniformly applied, and the
@@ -28,20 +28,20 @@ calendar day changes**. Every "today" value is computed at render or at store lo
 and then cached against a key that has no time component.
 
 This only manifests when the app stays open across midnight — which for a PWA tab
-or a backgrounded phone app is the *normal* case, not an edge case.
+or a backgrounded phone app is the _normal_ case, not an edge case.
 
-| # | Symptom | Mechanism |
-|---|---------|-----------|
-| 1 | Yesterday's tasks still show as "due today" | `memoSelector` (`store/selectorCache.ts:16`) caches on the `tasks` array reference only; `selectDueToday`/`selectOverdue`/`selectHabitsDoneToday` all call `todayISO()` inside the derive, so the cache is stale until an unrelated write changes the array identity. |
-| 2 | Completed routine never resets | `withDailyReset` (`store/routinesStore.ts:52`) is applied **only** in `load()` (lines 74, 85). `selectActiveRoutineNow` reads `completedStepIds` raw. Cross midnight without a reload → yesterday's steps stay ticked and the routine is treated as already finished. |
-| 3 | Evening reflection card doesn't appear at 6pm | `getTimePhase()` is called during `DashboardScreen` render with no timer; the phase only advances when something else re-renders the screen. |
-| 4 | Mood check-ins land on the wrong day | See "Mood timezone" below — a genuine data-correctness bug, not just staleness. |
-| 5 | Streak/heatmap boundaries drift | Same `todayISO()`-at-render pattern throughout `utils/streak.ts` consumers. |
+| #   | Symptom                                       | Mechanism                                                                                                                                                                                                                                                             |
+| --- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Yesterday's tasks still show as "due today"   | `memoSelector` (`store/selectorCache.ts:16`) caches on the `tasks` array reference only; `selectDueToday`/`selectOverdue`/`selectHabitsDoneToday` all call `todayISO()` inside the derive, so the cache is stale until an unrelated write changes the array identity. |
+| 2   | Completed routine never resets                | `withDailyReset` (`store/routinesStore.ts:52`) is applied **only** in `load()` (lines 74, 85). `selectActiveRoutineNow` reads `completedStepIds` raw. Cross midnight without a reload → yesterday's steps stay ticked and the routine is treated as already finished. |
+| 3   | Evening reflection card doesn't appear at 6pm | `getTimePhase()` is called during `DashboardScreen` render with no timer; the phase only advances when something else re-renders the screen.                                                                                                                          |
+| 4   | Mood check-ins land on the wrong day          | See "Mood timezone" below — a genuine data-correctness bug, not just staleness.                                                                                                                                                                                       |
+| 5   | Streak/heatmap boundaries drift               | Same `todayISO()`-at-render pattern throughout `utils/streak.ts` consumers.                                                                                                                                                                                           |
 
 **Recommended fix (Phase 7):** a single `useToday()` hook backed by a small store
 that holds the current ISO date and schedules a timer to the next local midnight
 (plus an AppState `active` re-check to cover backgrounded/suspended timers). Feed
-that date *into* the selectors as a parameter instead of letting them read the clock
+that date _into_ the selectors as a parameter instead of letting them read the clock
 themselves. That converts a hidden time dependency into an explicit one and makes
 all five bugs testable.
 
@@ -54,6 +54,7 @@ retired or made date-aware.
 ## CRITICAL
 
 ### C1 — Mood is local-only. Every mood check-in is lost on device loss.
+
 `store/moodCheckInStore.ts` has no service, no Supabase call, no sync queue entry.
 `load()` reads AsyncStorage and stops. `'mood'` is not a member of `SyncEntity`
 (`services/syncQueue.ts:19`) and there is no `mood_check_ins` table in
@@ -61,6 +62,7 @@ retired or made date-aware.
 it is the only one that does not survive a reinstall.
 
 ### C2 — Mood check-ins are attributed to the wrong calendar day.
+
 `selectTodayMoodCheckIns` filters with `c.timestamp.startsWith(today)`, where
 `timestamp` is `new Date().toISOString()` (**UTC**) and `today` is `todayISO()`
 (**local**). These only agree in UTC±0.
@@ -76,8 +78,9 @@ as `morning_entries` and `reflections` already do. This is the pattern the rest 
 the codebase uses; mood is the outlier.
 
 ### C3 — Failed sync ops never retire and retry forever.
-`syncEngine.ts:105` comments *"treat as a permanent failure so the op is retired
-rather than looped forever"* — but the code path calls `fail()`, which only
+
+`syncEngine.ts:105` comments _"treat as a permanent failure so the op is retired
+rather than looped forever"_ — but the code path calls `fail()`, which only
 increments `attempts` and reschedules. There is no max-attempt cap anywhere in the
 queue or the engine (`grep MAX_ATTEMPTS` → no matches). A poison op (schema
 mismatch, deleted parent row, unknown entity/kind) retries every 30 minutes for the
@@ -90,17 +93,19 @@ intended behaviour; the implementation never had it.
 ## HIGH
 
 ### H1 — Duplicate route names across navigators make `navigate()` ambiguous.
+
 `Goals`, `Shopping`, and `Medication` are registered in **both** `MainTabParamList`
 and `AppStackParamList` (`navigation/types.ts:24-60`). Screens cast
 `useNavigation<NativeStackNavigationProp<AppStackParamList>>()`, so
 `navigation.navigate('Goals')` in `DashboardScreen.tsx:142` type-checks as a stack
-push but at runtime React Navigation resolves the *nearest* match — the tab. The
+push but at runtime React Navigation resolves the _nearest_ match — the tab. The
 cast is a type-lie: TypeScript cannot catch this because the param lists were
 written independently. It happens to look right only because both routes mount the
 same component. Phase 2 removes most of these routes, which dissolves the problem —
 but the remaining ones need one canonical home each.
 
 ### H2 — Morning and Reflection `load()` clobber local state (no LWW merge).
+
 `tasksStore`/`habitsStore`/`routinesStore` all merge remote into local with
 `mergeByUpdatedAt`. `morningStore.ts` and `reflectionStore.ts` instead do
 `set({ entries: remote })`, discarding any local edit that hasn't synced yet. If a
@@ -109,12 +114,19 @@ local copy is replaced by the stale server copy — the queued op still lands la
 so the data isn't permanently lost, but the user watches their reflection vanish
 and reappear. Four stores, two different merge strategies, no stated reason.
 
-### H3 — The Dashboard has no information architecture.
+### H3 — The Dashboard has no information architecture. ✅ FIXED (Phase 3)
+
+Resolved by the Phase 3 rewrite: the dashboard now declares placement as data
+(`left`/`center`/`right` id arrays fed to `DashboardColumns`), each card is
+defined exactly once, and the column count comes from the *measured* content
+width. The hand-rolled pairing logic and every duplicated fact below are gone.
+Original finding preserved for the record:
+
 `DashboardScreen.tsx` (747 lines) shows the **same fact up to four times**:
 
-- mood → `SummaryCard` (line 562) *and* `InlineMoodRow` (624)
-- intention → `SummaryCard` (602) *and* `IntentionPill` (616) *and* `MorningRitualCard`
-- tasks → `SummaryCard` (579) *and* `DashboardHero` (315) *and* the tasks section (396) *and* `UpNextSection` (627)
+- mood → `SummaryCard` (line 562) _and_ `InlineMoodRow` (624)
+- intention → `SummaryCard` (602) _and_ `IntentionPill` (616) _and_ `MorningRitualCard`
+- tasks → `SummaryCard` (579) _and_ `DashboardHero` (315) _and_ the tasks section (396) _and_ `UpNextSection` (627)
 
 Layout is a hand-rolled pairing system: each renderer asks `isDesktop && isEnabled(x)`
 and decides whether its neighbour already rendered it (`renderedAlongsideRoutine`,
@@ -124,18 +136,22 @@ render twice or not at all depending on the order the user chose in
 `CustomizeDashboardScreen`. This is the single strongest argument for the Phase 3
 first-principles rewrite: the bug class disappears with an explicit column model.
 
-### H4 — Nested vertical ScrollView inside the screen ScrollView.
-`DashboardScreen.tsx:477` renders a `maxHeight: 360` `ScrollView` with
-`nestedScrollEnabled` inside `<Screen scroll>`. Nested same-axis scrolling is
-unreliable on Android, traps wheel events on web, and hides tasks behind an
-invisible scroll region. The Phase 3 layout should let the list grow and cap by
-count, not by pixels.
+### H4 — Nested vertical ScrollView inside the screen ScrollView. ✅ FIXED (Phase 3)
+
+The dashboard tasks card now caps at `MAX_INLINE_TASKS` (6) rows with a
+"+N more in Tasks" link instead of a nested `maxHeight: 360` `ScrollView`. No
+same-axis nesting remains.
+
+Original: `DashboardScreen.tsx:477` rendered a `maxHeight: 360` `ScrollView` with
+`nestedScrollEnabled` inside `<Screen scroll>` — unreliable on Android, traps
+wheel events on web, hides tasks behind an invisible scroll region.
 
 ---
 
 ## MEDIUM
 
 ### M1 — Every store re-implements the same mutation envelope.
+
 `optimistic set → persist → if (uid && configured) try service catch enqueue` is
 copy-pasted ~40 times across 15 stores (habitsStore has it 6×). Each copy is a
 chance to forget the `catch`, which is exactly the bug the sync queue was built to
@@ -144,24 +160,28 @@ fix. This should be one `syncedMutation()` helper. ~400 lines collapse and the
 in one place instead of twenty.
 
 ### M2 — `any` in the sync engine's handler table.
+
 `syncEngine.ts:30-37` types every handler `(payload: any)`, which is the 4 of the
 32 `any`s that matter — they sit exactly where a wrong payload shape becomes a
 silent server-side failure. Fixable with a generic `EntityHandlers<T>` keyed by
 entity.
 
 ### M3 — Zero `FlatList` in the app.
+
 23 files render lists with `ScrollView` + `.map()`. Correct for the ≤20-item lists
 that dominate today, but `TaskHistoryScreen` and `HabitHeatmap` grow unbounded with
 use. Phase 6 asks for FlatList; recommend applying it only where a list is
 genuinely unbounded rather than mechanically everywhere.
 
 ### M4 — `@/features` barrel defeats code-splitting.
+
 `DashboardScreen` imports from the `@/features` barrel (43 re-exports), which pulls
 cycle, goals, medication and shopping components into the initial web bundle even
 for users who have those modules disabled. Relevant to Phase 2: disabling a feature
 in navigation does not currently stop it being downloaded.
 
 ### M5 — `Card` rebuilds its style object every render.
+
 `components/Card.tsx:29` constructs `base` (with a spread of `theme.shadow`) on
 every render, unmemoised, and `Card` is the most-rendered component in the app.
 Same for the `quickActions` array and `sectionRenderers` record in `DashboardScreen`,
@@ -169,6 +189,7 @@ both rebuilt per render and passed straight into children as fresh references,
 which defeats any `React.memo` downstream.
 
 ### M6 — `useResponsive` subscribes per-consumer.
+
 Each caller holds its own `useState` + `Dimensions` listener; `AppNavigator`,
 `MainTabs`, `Screen` and `DashboardScreen` all call it, so one resize triggers
 several independent re-render cascades. A context/`useSyncExternalStore` would
@@ -200,6 +221,21 @@ consumed, and both are web-gated — but it's a trap).
 
 ---
 
+## Web animation bug (found in Phase 3, partially fixed)
+
+`useNativeDriver: true` cannot run on react-native-web — the animation never
+ticks and the view is frozen at its _initial_ value. For any opacity-from-0
+animation that means the content is **permanently invisible on web**. This is
+why `UpNextSection` (which self-wraps in `FadeInView`) rendered as blank space on
+the redesigned dashboard.
+
+Fixed in Phase 3: `FadeInView`, `UndoToast` (both now gate the driver on
+`Platform.OS !== 'web'`). **Still to audit in Phase 7** (grep
+`useNativeDriver: true`): `SplashScreen` (logo opacity 0→1), `Checkbox`
+(checkmark scale 0→1), `SyncIndicator` (tooltip), `Skeleton` (pulse). The proper
+fix is a single shared `USE_NATIVE_DRIVER` constant instead of the literal
+scattered across ~6 files.
+
 ## What is genuinely good (do not "fix" these)
 
 - `utils/date.ts` — correct local-timezone handling via `new Date('YYYY-MM-DDT00:00:00')`.
@@ -209,7 +245,7 @@ consumed, and both are web-gated — but it's a trap).
   loop in `schema.sql:226` so a new table can't be added without a policy. Verified
   every migration-created table individually. No RLS gap found.
 - **The habit data model already supports multi-completion.** `completedDates` is
-  documented and implemented as a *multiset*, with `targetPerPeriod`,
+  documented and implemented as a _multiset_, with `targetPerPeriod`,
   `completionsOn`, `periodCompletions` and `completionsInWeek` all in place and
   unit-tested. Phase 4's "3 / 8 water" requirement needs **no schema or model
   change** — only a stepper UI and an `increment`/`decrement` action, because

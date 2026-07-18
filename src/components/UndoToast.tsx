@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
@@ -21,7 +21,9 @@ export function UndoToast() {
     Animated.timing(anim, {
       toValue: entry ? 1 : 0,
       duration: 180,
-      useNativeDriver: true,
+      // Native driver can't run on react-native-web — it would leave the toast
+      // frozen at opacity 0 (invisible). JS driver on web.
+      useNativeDriver: Platform.OS !== 'web',
     }).start();
   }, [entry, anim]);
 
