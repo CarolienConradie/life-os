@@ -36,6 +36,7 @@ import { useShoppingStore } from '@/store/shoppingStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useValuesStore } from '@/store/valuesStore';
 import { useWellnessStore } from '@/store/wellnessStore';
+import { confirmDialog } from '@/utils/confirm';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -45,11 +46,14 @@ export function SettingsScreen() {
   const settings = useSettingsStore();
   const signOut = useAuthStore((s) => s.signOut);
 
-  function confirmSignOut() {
-    Alert.alert('Sign out', 'You can sign back in anytime.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
-    ]);
+  async function confirmSignOut() {
+    const ok = await confirmDialog({
+      title: 'Sign out',
+      message: 'You can sign back in anytime.',
+      confirmLabel: 'Sign out',
+      destructive: true,
+    });
+    if (ok) void signOut();
   }
 
   async function exportData() {

@@ -72,6 +72,8 @@ export interface ThemeColors {
   dangerSoft: string;
   info: string;
   infoSoft: string;
+  /** Backdrop behind modals and bottom sheets. */
+  scrim: string;
   mood: readonly string[];
 }
 
@@ -100,6 +102,7 @@ export const lightColors: ThemeColors = {
   dangerSoft: palette.dangerSoft,
   info: palette.info,
   infoSoft: palette.infoSoft,
+  scrim: 'rgba(20, 18, 15, 0.35)',
   mood: palette.mood,
 };
 
@@ -128,6 +131,8 @@ export const darkColors: ThemeColors = {
   dangerSoft: '#352723',
   info: '#86A0BF',
   infoSoft: '#222B33',
+  // Heavier on dark: the light scrim is nearly invisible against a dark surface.
+  scrim: 'rgba(0, 0, 0, 0.55)',
   mood: palette.mood,
 };
 

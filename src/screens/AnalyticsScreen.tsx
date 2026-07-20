@@ -148,8 +148,12 @@ export function AnalyticsScreen() {
             <View style={styles.moodInsightGrid}>
               {moodAnalytics.moodFrequencies.slice(0, 5).map((f) => (
                 <View key={f.label} style={styles.moodFreqRow}>
-                  <Text variant="bodyStrong" style={{ fontSize: 13, flex: 1 }}>{f.label}</Text>
-                  <View style={[styles.moodFreqBar, { backgroundColor: theme.colors.backgroundDim }]}>
+                  <Text variant="bodyStrong" style={{ fontSize: 13, flex: 1 }}>
+                    {f.label}
+                  </Text>
+                  <View
+                    style={[styles.moodFreqBar, { backgroundColor: theme.colors.backgroundDim }]}
+                  >
                     <View
                       style={[
                         styles.moodFreqFill,
@@ -160,7 +164,11 @@ export function AnalyticsScreen() {
                       ]}
                     />
                   </View>
-                  <Text variant="caption" color="textMuted" style={{ minWidth: 28, textAlign: 'right' }}>
+                  <Text
+                    variant="caption"
+                    color="textMuted"
+                    style={{ minWidth: 28, textAlign: 'right' }}
+                  >
                     {f.count}
                   </Text>
                 </View>
@@ -168,20 +176,30 @@ export function AnalyticsScreen() {
             </View>
             <View style={styles.moodMetaRow}>
               <View style={styles.moodMeta}>
-                <Text variant="caption" color="textMuted">Stability</Text>
+                <Text variant="caption" color="textMuted">
+                  Stability
+                </Text>
                 <Text variant="bodyStrong">
-                  {moodAnalytics.stability >= 0.7 ? 'Stable' : moodAnalytics.stability >= 0.4 ? 'Variable' : 'Volatile'}
+                  {moodAnalytics.stability >= 0.7
+                    ? 'Stable'
+                    : moodAnalytics.stability >= 0.4
+                      ? 'Variable'
+                      : 'Volatile'}
                 </Text>
               </View>
               {moodAnalytics.weeklyAvg && (
                 <View style={styles.moodMeta}>
-                  <Text variant="caption" color="textMuted">Weekly avg</Text>
+                  <Text variant="caption" color="textMuted">
+                    Weekly avg
+                  </Text>
                   <Text variant="bodyStrong">{moodAnalytics.weeklyAvg.toFixed(1)}</Text>
                 </View>
               )}
               {moodAnalytics.monthlyAvg && (
                 <View style={styles.moodMeta}>
-                  <Text variant="caption" color="textMuted">Monthly avg</Text>
+                  <Text variant="caption" color="textMuted">
+                    Monthly avg
+                  </Text>
                   <Text variant="bodyStrong">{moodAnalytics.monthlyAvg.toFixed(1)}</Text>
                 </View>
               )}
@@ -190,12 +208,18 @@ export function AnalyticsScreen() {
 
           {moodAnalytics.causeFrequencies.length > 0 && (
             <Card padding={16} style={styles.block}>
-              <Text variant="bodyStrong" style={{ marginBottom: 10 }}>Common triggers</Text>
+              <Text variant="bodyStrong" style={{ marginBottom: 10 }}>
+                Common triggers
+              </Text>
               <View style={styles.causeList}>
                 {moodAnalytics.causeFrequencies.map((c) => (
                   <View key={c.cause} style={styles.causeRow}>
-                    <Text variant="body" color="textSecondary" style={{ flex: 1 }}>{c.cause}</Text>
-                    <Text variant="caption" color="textMuted">{c.count}x</Text>
+                    <Text variant="body" color="textSecondary" style={{ flex: 1 }}>
+                      {c.cause}
+                    </Text>
+                    <Text variant="caption" color="textMuted">
+                      {c.count}x
+                    </Text>
                   </View>
                 ))}
               </View>
@@ -206,7 +230,13 @@ export function AnalyticsScreen() {
             <Card padding={16} style={styles.block}>
               <View style={styles.bestWorstRow}>
                 <View style={{ flex: 1 }}>
-                  <Text variant="caption" color="textMuted" style={{ fontWeight: '600', marginBottom: 6 }}>Best days</Text>
+                  <Text
+                    variant="caption"
+                    color="textMuted"
+                    style={{ fontWeight: '600', marginBottom: 6 }}
+                  >
+                    Best days
+                  </Text>
                   {moodAnalytics.bestDays.map((d) => (
                     <Text key={d.date} variant="caption" color="textSecondary">
                       {d.date.slice(5)} · {d.avgMood.toFixed(1)}
@@ -214,7 +244,13 @@ export function AnalyticsScreen() {
                   ))}
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text variant="caption" color="textMuted" style={{ fontWeight: '600', marginBottom: 6 }}>Toughest days</Text>
+                  <Text
+                    variant="caption"
+                    color="textMuted"
+                    style={{ fontWeight: '600', marginBottom: 6 }}
+                  >
+                    Toughest days
+                  </Text>
                   {moodAnalytics.worstDays.map((d) => (
                     <Text key={d.date} variant="caption" color="textSecondary">
                       {d.date.slice(5)} · {d.avgMood.toFixed(1)}
@@ -488,7 +524,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   block: { marginBottom: 12 },
-  moodInsightHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  moodInsightHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
   moodInsightGrid: { gap: 8, marginBottom: 14 },
   moodFreqRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   moodFreqBar: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },

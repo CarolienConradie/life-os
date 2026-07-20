@@ -1,5 +1,6 @@
 export * from './alignmentMap';
 export * from './animation';
+export * from './confirm';
 export * from './cycle';
 export * from './date';
 export * from './goals';

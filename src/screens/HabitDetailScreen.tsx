@@ -20,6 +20,7 @@ import {
   animateLayout,
   completeDaysInWeek,
   completionRate,
+  confirmDialog,
   haptic,
   longestStreak,
   periodCompletions,
@@ -63,7 +64,7 @@ export function HabitDetailScreen() {
 
   const category = HABIT_CATEGORY_BY_ID[habit.category] ?? {
     label: habit.category,
-    color: '#7E9B8A',
+    color: theme.colors.accent,
     icon: 'ellipse-outline',
     id: habit.category,
   };
@@ -95,17 +96,15 @@ export function HabitDetailScreen() {
     });
   }
 
-  function confirmArchive() {
-    Alert.alert('Archive habit', `Hide “${habit!.name}” from your active list?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Archive',
-        onPress: () => {
-          archive(habit!.id);
-          navigation.goBack();
-        },
-      },
-    ]);
+  async function confirmArchive() {
+    const ok = await confirmDialog({
+      title: 'Archive habit',
+      message: `Hide “${habit!.name}” from your active list?`,
+      confirmLabel: 'Archive',
+    });
+    if (!ok) return;
+    archive(habit!.id);
+    navigation.goBack();
   }
 
   function confirmDelete() {

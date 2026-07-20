@@ -57,7 +57,6 @@ retired or made date-aware.
 
 Added `mood_check_ins` (migration 0018) with RLS + user/date indexes, a `moodService`, `'mood'` as a `SyncEntity` with engine handlers, and store-level queue fallback. Mood now survives reinstall and syncs across devices.
 
-
 `store/moodCheckInStore.ts` has no service, no Supabase call, no sync queue entry.
 `load()` reads AsyncStorage and stops. `'mood'` is not a member of `SyncEntity`
 (`services/syncQueue.ts:19`) and there is no `mood_check_ins` table in
@@ -67,7 +66,6 @@ it is the only one that does not survive a reinstall.
 ### C2 — Mood check-ins are attributed to the wrong calendar day. ✅ FIXED (Phase 5)
 
 `MoodCheckIn` now stores an explicit local `date` (matching the `morning_entries` / `reflections` pattern); `selectTodayMoodCheckIns` matches on it instead of the UTC timestamp prefix. Existing local-only entries are backfilled once on load by converting their stored instant to its local day. Covered by 4 tests.
-
 
 `selectTodayMoodCheckIns` filters with `c.timestamp.startsWith(today)`, where
 `timestamp` is `new Date().toISOString()` (**UTC**) and `today` is `todayISO()`
@@ -86,7 +84,6 @@ the codebase uses; mood is the outlier.
 ### C3 — Failed sync ops never retire and retry forever. ✅ FIXED (Phase 5)
 
 Added `MAX_ATTEMPTS = 8` plus immediate retirement for permanently-unrunnable ops (no handler for entity/kind). Retired ops are acked off the queue and reported to Sentry with `retired: true`. Covered by 2 tests.
-
 
 `syncEngine.ts:105` comments _"treat as a permanent failure so the op is retired
 rather than looped forever"_ — but the code path calls `fail()`, which only
@@ -117,7 +114,6 @@ but the remaining ones need one canonical home each.
 
 Added `mergeByDate` (remote wins per day, local-only days preserved) and applied it in both stores. These slices have no `updatedAt`, so `mergeByUpdatedAt` didn't apply. Covered by 3 tests.
 
-
 `tasksStore`/`habitsStore`/`routinesStore` all merge remote into local with
 `mergeByUpdatedAt`. `morningStore.ts` and `reflectionStore.ts` instead do
 `set({ entries: remote })`, discarding any local edit that hasn't synced yet. If a
@@ -130,7 +126,7 @@ and reappear. Four stores, two different merge strategies, no stated reason.
 
 Resolved by the Phase 3 rewrite: the dashboard now declares placement as data
 (`left`/`center`/`right` id arrays fed to `DashboardColumns`), each card is
-defined exactly once, and the column count comes from the *measured* content
+defined exactly once, and the column count comes from the _measured_ content
 width. The hand-rolled pairing logic and every duplicated fact below are gone.
 Original finding preserved for the record:
 
@@ -241,12 +237,18 @@ animation that means the content is **permanently invisible on web**. This is
 why `UpNextSection` (which self-wraps in `FadeInView`) rendered as blank space on
 the redesigned dashboard.
 
-Fixed in Phase 3: `FadeInView`, `UndoToast` (both now gate the driver on
-`Platform.OS !== 'web'`). **Still to audit in Phase 7** (grep
-`useNativeDriver: true`): `SplashScreen` (logo opacity 0→1), `Checkbox`
-(checkmark scale 0→1), `SyncIndicator` (tooltip), `Skeleton` (pulse). The proper
-fix is a single shared `USE_NATIVE_DRIVER` constant instead of the literal
-scattered across ~6 files.
+Fixed in Phase 3: `FadeInView`, `UndoToast`. **Completed in Phase 6:** the
+literal is gone from the codebase entirely — a single shared
+`USE_NATIVE_DRIVER` constant now lives in `utils/animation.ts` and is used by
+`FadeInView`, `UndoToast`, `SplashScreen`, `Checkbox`, `Skeleton`,
+`SyncIndicator` and `HabitStepper`.
+
+One further finding: even on the **JS** driver, react-native-web did not
+reliably tick `Animated.spring` in testing — the habit stepper's pop stayed
+frozen at `scale(0.86)`, a permanently shrunken control. Decorative animations
+that shrink or hide their target are therefore gated to native, and the stepper
+resets to its resting scale on any interruption. Verified: the control now
+rests at `scale(1)` on web.
 
 ## What is genuinely good (do not "fix" these)
 

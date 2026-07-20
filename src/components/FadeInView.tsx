@@ -1,15 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, ViewStyle } from 'react-native';
+import { Animated, Easing, ViewStyle } from 'react-native';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-
-/**
- * react-native-web cannot drive Animated on the native thread, so a
- * `useNativeDriver: true` opacity/transform animation there never ticks and the
- * view is left frozen at its *initial* value (opacity 0) — permanently
- * invisible. Use the JS driver on web, the native driver everywhere else.
- */
-const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+import { USE_NATIVE_DRIVER } from '@/utils/animation';
 
 interface FadeInViewProps {
   children: React.ReactNode;
@@ -21,8 +14,17 @@ interface FadeInViewProps {
 
 /**
  * Fades + lifts its children into place on mount. Used to stagger dashboard
- * sections for a calm, composed entrance. Honours Reduce Motion (renders
- * instantly with no animation).
+ * sections for a calm, composed entrance.
+ *
+ * Renders instantly — no animation — when Reduce Motion is on, **and on web**.
+ *
+ * The web case is a correctness guard, not a preference. This view starts at
+ * `opacity: 0`, so the content is only visible if the animation actually
+ * finishes. react-native-web does not reliably run `Animated` to completion:
+ * with the native driver it never ticks at all, and even on the JS driver we
+ * measured this wrapper stranded at `opacity: 0.07`, which blanked the
+ * dashboard's entire "Up next" section. An entrance flourish is never worth a
+ * chance of invisible content, so on web we skip straight to the final state.
  */
 export function FadeInView({ children, delay = 0, offset = 10, style }: FadeInViewProps) {
   const reduced = useReducedMotion();
@@ -30,7 +32,7 @@ export function FadeInView({ children, delay = 0, offset = 10, style }: FadeInVi
   const translateY = useRef(new Animated.Value(offset)).current;
 
   useEffect(() => {
-    if (reduced) {
+    if (reduced || !USE_NATIVE_DRIVER) {
       opacity.setValue(1);
       translateY.setValue(0);
       return;

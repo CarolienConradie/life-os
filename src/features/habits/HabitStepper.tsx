@@ -7,7 +7,7 @@ import { Text } from '@/components/Text';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import type { Habit } from '@/types';
-import { isPeriodComplete, periodCompletions, skipOn, todayISO } from '@/utils';
+import { isPeriodComplete, periodCompletions, skipOn, todayISO, USE_NATIVE_DRIVER } from '@/utils';
 
 interface HabitStepperProps {
   habit: Habit;
@@ -51,8 +51,14 @@ export function HabitStepper({
   const skip = skipOn(habit, viewDate);
   const multi = target > 1;
 
-  // A gentle pop whenever the logged count changes — the "proper animation" the
-  // stepper needs to feel responsive without a heavy library.
+  // A gentle pop whenever the logged count changes.
+  //
+  // Deliberately native-only. The pop shrinks the control and springs it back,
+  // so it is only safe where the animation is guaranteed to finish: on
+  // react-native-web the JS-driven spring does not reliably tick, which leaves
+  // the stepper permanently at 0.86 — a visibly shrunken control, which is far
+  // worse than no animation. The cleanup restores the resting scale on any
+  // interruption so the control can never be left mid-pop.
   const scale = useRef(new Animated.Value(1)).current;
   const firstRun = useRef(true);
   useEffect(() => {
@@ -60,14 +66,24 @@ export function HabitStepper({
       firstRun.current = false;
       return;
     }
-    if (reduced) return;
+    if (reduced || !USE_NATIVE_DRIVER) {
+      scale.setValue(1);
+      return;
+    }
     scale.setValue(0.86);
-    Animated.spring(scale, {
+    const anim = Animated.spring(scale, {
       toValue: 1,
       friction: 5,
       tension: 140,
-      useNativeDriver: true,
-    }).start();
+      useNativeDriver: USE_NATIVE_DRIVER,
+    });
+    anim.start(({ finished }) => {
+      if (!finished) scale.setValue(1);
+    });
+    return () => {
+      anim.stop();
+      scale.setValue(1);
+    };
   }, [done, reduced, scale]);
 
   const dashed = skip != null;

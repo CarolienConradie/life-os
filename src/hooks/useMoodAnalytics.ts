@@ -21,7 +21,11 @@ export interface DayRating {
 }
 
 const MOOD_LABELS: Record<number, string> = {
-  1: 'Rough', 2: 'Low', 3: 'Okay', 4: 'Good', 5: 'Great',
+  1: 'Rough',
+  2: 'Low',
+  3: 'Okay',
+  4: 'Good',
+  5: 'Great',
 };
 
 export function useMoodAnalytics() {

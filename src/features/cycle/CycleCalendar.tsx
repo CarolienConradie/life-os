@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
-import { PHASE_BY_ID } from '@/constants/cycle';
+import { CYCLE_MARKER_COLORS, PHASE_BY_ID } from '@/constants/cycle';
 import { useTheme } from '@/hooks/useTheme';
 import { selectSortedPeriods, useCycleStore } from '@/store/cycleStore';
 import type { CyclePhase, ISODateString, PeriodEntry } from '@/types';
@@ -93,10 +93,10 @@ export function CycleCalendar({ onPressDay }: CycleCalendarProps) {
       </View>
 
       <View style={[styles.legend, { borderTopColor: theme.colors.borderSoft }]}>
-        <LegendItem color="#B5677D" label="Period" />
-        <LegendItem color="#B5677D" label="Predicted" outlined />
-        <LegendItem color="#C29A3B" label="Ovulation" />
-        <LegendItem color="#C29A3B" label="Fertile" ring />
+        <LegendItem color={CYCLE_MARKER_COLORS.period} label="Period" />
+        <LegendItem color={CYCLE_MARKER_COLORS.period} label="Predicted" outlined />
+        <LegendItem color={CYCLE_MARKER_COLORS.ovulation} label="Ovulation" />
+        <LegendItem color={CYCLE_MARKER_COLORS.ovulation} label="Fertile" ring />
       </View>
     </Card>
   );
@@ -116,8 +116,13 @@ function DayButton({ cell, onPress }: { cell: DayCell; onPress: () => void }) {
   const bgTint =
     cell.inMonth && phaseMeta ? phaseMeta.color + (cell.isToday ? '33' : '14') : 'transparent';
 
-  const dotColor = isPeriod || isPredicted ? '#B5677D' : isOvulation ? '#C29A3B' : null;
-  const ringColor = isFertile && !isOvulation ? '#C29A3B' : null;
+  const dotColor =
+    isPeriod || isPredicted
+      ? CYCLE_MARKER_COLORS.period
+      : isOvulation
+        ? CYCLE_MARKER_COLORS.ovulation
+        : null;
+  const ringColor = isFertile && !isOvulation ? CYCLE_MARKER_COLORS.ovulation : null;
 
   return (
     <Pressable

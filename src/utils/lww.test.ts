@@ -1,4 +1,4 @@
-import { mergeByUpdatedAt, mergeByDate } from './lww';
+import { mergeByDate, mergeByUpdatedAt } from './lww';
 
 interface R {
   id: string;

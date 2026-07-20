@@ -2,23 +2,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
-import { DraggableList } from '@/components/DraggableList';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
+import { DraggableList } from '@/components/DraggableList';
 import { EmptyState } from '@/components/EmptyState';
 import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
-import { SheetOrModal } from '@/components/SheetOrModal';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { SORT_OPTIONS, TASK_CATEGORIES, type TaskSortKey } from '@/constants/tasks';
 import {
   buildSections,
-  makeComparator,
   type CategoryFilter,
+  makeComparator,
   RescheduleSheet,
   TaskComposer,
   TaskRow,
@@ -31,7 +31,7 @@ import type { AppStackParamList } from '@/navigation/types';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import type { Task, TaskCategory } from '@/types';
-import { animateLayout } from '@/utils';
+import { animateLayout, confirmDialog } from '@/utils';
 import type { TaskOccurrence } from '@/utils/recurrence';
 
 const SECTION_TONE: Record<
@@ -109,18 +109,16 @@ export function TasksScreen() {
     setSkipOccurrence(occurrence);
   }
 
-  function confirmDelete(task: Task) {
-    Alert.alert('Delete task', `Remove “${task.title}”?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          animateLayout();
-          remove(task.id);
-        },
-      },
-    ]);
+  async function confirmDelete(task: Task) {
+    const ok = await confirmDialog({
+      title: 'Delete task',
+      message: `Remove “${task.title}”?`,
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
+    animateLayout();
+    remove(task.id);
   }
 
   function onPickReschedule(dueDate?: string) {

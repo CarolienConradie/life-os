@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,7 +50,10 @@ export function SheetOrModal({
   if (isWide) {
     return (
       <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-        <Pressable style={styles.centerBackdrop} onPress={onClose}>
+        <Pressable
+          style={[styles.centerBackdrop, { backgroundColor: theme.colors.scrim }]}
+          onPress={onClose}
+        >
           <Pressable
             onPress={(e) => e.stopPropagation()}
             style={[
@@ -74,7 +76,10 @@ export function SheetOrModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.mobileBackdrop} onPress={onClose} />
+      <Pressable
+        style={[styles.mobileBackdrop, { backgroundColor: theme.colors.scrim }]}
+        onPress={onClose}
+      />
       <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
         <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
           <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
@@ -90,7 +95,7 @@ export function SheetOrModal({
 const styles = StyleSheet.create({
   centerBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(20,18,15,0.4)',
+
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
@@ -105,7 +110,6 @@ const styles = StyleSheet.create({
   },
   mobileBackdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(20,18,15,0.35)',
   },
   sheetWrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: {

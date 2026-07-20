@@ -1,3 +1,16 @@
+import type {
+  CoreValue,
+  Goal,
+  Habit,
+  MoodCheckIn,
+  MorningEntry,
+  PeriodEntry,
+  Reflection,
+  Routine,
+  Task,
+  WellnessCheckIn,
+} from '@/types';
+
 import { cycleService } from './cycleService';
 import { goalsService } from './goalsService';
 import { habitsService } from './habitsService';
@@ -28,66 +41,85 @@ import { wellnessService } from './wellnessService';
  * on read. Fine for single-user-multi-device, which is LifeOS's model.
  */
 
+/**
+ * The queue persists payloads as JSON, so by the time an op is replayed its
+ * domain type has been erased to a plain record. Handlers therefore speak this
+ * shape, and the two adapters below re-apply the concrete type in exactly one
+ * place per entity — instead of an `any` at every call site, which is where a
+ * wrong payload would otherwise turn into a silent server-side failure.
+ */
+type SyncPayload = Record<string, unknown>;
+
 type EntityHandlers = {
-  create?: (payload: any) => Promise<unknown>;
-  update?: (id: string, payload: any) => Promise<unknown>;
+  create?: (payload: SyncPayload) => Promise<unknown>;
+  update?: (id: string, payload: SyncPayload) => Promise<unknown>;
   remove?: (id: string) => Promise<unknown>;
-  restore?: (payload: any) => Promise<unknown>;
+  restore?: (payload: SyncPayload) => Promise<unknown>;
   /** For "one-per-day" upsert-only services (morning, reflection, wellness). */
-  upsert?: (payload: any) => Promise<unknown>;
+  upsert?: (payload: SyncPayload) => Promise<unknown>;
 };
+
+/** Adapt a typed create/upsert/restore service call to the erased payload. */
+function payloadOf<T>(fn: (payload: T) => Promise<unknown>) {
+  return (payload: SyncPayload) => fn(payload as T);
+}
+
+/** Adapt a typed (id, patch) update service call to the erased payload. */
+function patchOf<T>(fn: (id: string, patch: T) => Promise<unknown>) {
+  return (id: string, payload: SyncPayload) => fn(id, payload as T);
+}
 
 const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   tasks: {
-    create: (p) => tasksService.create(p),
-    update: (id, p) => tasksService.update(id, p),
+    create: payloadOf<Task>((p) => tasksService.create(p)),
+    update: patchOf<Partial<Task>>((id, p) => tasksService.update(id, p)),
     remove: (id) => tasksService.remove(id),
-    restore: (p) => tasksService.create(p),
+    restore: payloadOf<Task>((p) => tasksService.create(p)),
   },
   habits: {
-    create: (p) => habitsService.create(p),
-    update: (id, p) => habitsService.update(id, p),
+    create: payloadOf<Habit>((p) => habitsService.create(p)),
+    update: patchOf<Partial<Habit>>((id, p) => habitsService.update(id, p)),
     remove: (id) => habitsService.remove(id),
-    restore: (p) => habitsService.create(p),
+    restore: payloadOf<Habit>((p) => habitsService.create(p)),
   },
   routines: {
-    create: (p) => routinesService.create(p),
-    update: (id, p) => routinesService.update(id, p),
+    create: payloadOf<Routine>((p) => routinesService.create(p)),
+    update: patchOf<Partial<Routine>>((id, p) => routinesService.update(id, p)),
     remove: (id) => routinesService.remove(id),
-    restore: (p) => routinesService.create(p),
+    restore: payloadOf<Routine>((p) => routinesService.create(p)),
   },
   goals: {
-    create: (p) => goalsService.create(p),
-    update: (id, p) => goalsService.update(id, p),
+    create: payloadOf<Goal>((p) => goalsService.create(p)),
+    update: patchOf<Partial<Goal>>((id, p) => goalsService.update(id, p)),
     remove: (id) => goalsService.remove(id),
-    restore: (p) => goalsService.create(p),
+    restore: payloadOf<Goal>((p) => goalsService.create(p)),
   },
   values: {
-    create: (p) => valuesService.create(p),
-    update: (id, p) => valuesService.update(id, p),
+    create: payloadOf<CoreValue>((p) => valuesService.create(p)),
+    update: patchOf<Partial<CoreValue>>((id, p) => valuesService.update(id, p)),
     remove: (id) => valuesService.remove(id),
-    restore: (p) => valuesService.create(p),
+    restore: payloadOf<CoreValue>((p) => valuesService.create(p)),
   },
   cycle: {
-    create: (p) => cycleService.create(p),
-    update: (id, p) => cycleService.update(id, p),
+    create: payloadOf<PeriodEntry>((p) => cycleService.create(p)),
+    update: patchOf<Partial<PeriodEntry>>((id, p) => cycleService.update(id, p)),
     remove: (id) => cycleService.remove(id),
-    restore: (p) => cycleService.create(p),
+    restore: payloadOf<PeriodEntry>((p) => cycleService.create(p)),
   },
   mood: {
     // Append-only: check-ins are created and (rarely) deleted, never patched.
-    create: (p) => moodService.create(p),
+    create: payloadOf<MoodCheckIn>((p) => moodService.create(p)),
     remove: (id) => moodService.remove(id),
-    restore: (p) => moodService.create(p),
+    restore: payloadOf<MoodCheckIn>((p) => moodService.create(p)),
   },
   morning: {
-    upsert: (p) => morningService.upsert(p),
+    upsert: payloadOf<MorningEntry>((p) => morningService.upsert(p)),
   },
   reflection: {
-    upsert: (p) => reflectionService.upsert(p),
+    upsert: payloadOf<Reflection>((p) => reflectionService.upsert(p)),
   },
   wellness: {
-    upsert: (p) => wellnessService.upsert(p),
+    upsert: payloadOf<WellnessCheckIn>((p) => wellnessService.upsert(p)),
   },
 };
 

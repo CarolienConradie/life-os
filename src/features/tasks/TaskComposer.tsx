@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
@@ -15,7 +15,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
-import { addDays, taskSchema, todayISO, zodResolver } from '@/utils';
+import { addDays, confirmDialog, taskSchema, todayISO, zodResolver } from '@/utils';
 
 interface TaskComposerProps {
   visible: boolean;
@@ -86,14 +86,14 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
       await remove(task.id);
       close();
     };
-    if (Platform.OS === 'web') {
-      if (window.confirm(`Delete "${task.title}"? This can't be undone.`)) doDelete();
-      return;
-    }
-    Alert.alert('Delete task', `Delete "${task.title}"? This can't be undone.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: doDelete },
-    ]);
+    void confirmDialog({
+      title: 'Delete task',
+      message: `Delete "${task.title}"? This can't be undone.`,
+      confirmLabel: 'Delete',
+      destructive: true,
+    }).then((ok) => {
+      if (ok) doDelete();
+    });
   }
 
   function onSubmit(values: FormValues) {

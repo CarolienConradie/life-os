@@ -115,10 +115,13 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
+      <Pressable
+        style={[styles.backdrop, { backgroundColor: theme.colors.scrim }]}
+        onPress={onClose}
+      />
       <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
         <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
-          <View style={styles.handle} />
+          <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
           <View style={styles.header}>
             <Text variant="heading">{editing ? 'Edit goal' : 'New goal'}</Text>
             <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
@@ -302,7 +305,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
+  backdrop: { ...StyleSheet.absoluteFillObject },
   sheetWrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '90%',
@@ -317,7 +320,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#0000001A',
+    // colour applied inline from the theme (see the handle View)
     marginBottom: 12,
   },
   header: {

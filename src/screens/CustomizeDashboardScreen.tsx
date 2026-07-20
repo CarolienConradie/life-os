@@ -169,7 +169,7 @@ export function CustomizeDashboardScreen() {
                   style={[
                     styles.toggleKnob,
                     {
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: theme.colors.surface,
                       transform: [{ translateX: section.enabled ? 18 : 2 }],
                     },
                   ]}

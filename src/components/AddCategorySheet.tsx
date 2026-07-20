@@ -9,21 +9,12 @@ import { createId } from '@/utils/id';
 
 import { Button } from './Button';
 import { IconButton } from './IconButton';
+import { SWATCH_COLORS } from '@/constants/prompts';
+
 import { Input } from './Input';
 import { Text } from './Text';
 
-const COLORS = [
-  '#7E9B8A',
-  '#6B86A8',
-  '#C29A3B',
-  '#B5836A',
-  '#8A7CA8',
-  '#5E9A8E',
-  '#9B6B8A',
-  '#6A8AB5',
-  '#7A8A9B',
-  '#5E7A6A',
-];
+const COLORS = SWATCH_COLORS;
 
 const ICONS: (keyof typeof Ionicons.glyphMap)[] = [
   'folder-outline',
@@ -54,7 +45,7 @@ export function AddCategorySheet({ visible, onClose, onAdd }: Props) {
   const theme = useTheme();
   const [name, setName] = useState('');
   const [icon, setIcon] = useState<string>(ICONS[0]!);
-  const [color, setColor] = useState(COLORS[0]!);
+  const [color, setColor] = useState<string>(COLORS[0]!);
 
   function handleAdd() {
     const trimmed = name.trim();
@@ -73,10 +64,13 @@ export function AddCategorySheet({ visible, onClose, onAdd }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
+      <Pressable
+        style={[styles.backdrop, { backgroundColor: theme.colors.scrim }]}
+        onPress={onClose}
+      />
       <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
         <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
-          <View style={styles.handle} />
+          <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
           <View style={styles.header}>
             <Text variant="heading">New category</Text>
             <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
@@ -137,7 +131,7 @@ export function AddCategorySheet({ visible, onClose, onAdd }: Props) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
+  backdrop: { ...StyleSheet.absoluteFillObject },
   sheetWrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '85%',
@@ -152,7 +146,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#0000001A',
+    // colour applied inline from the theme (see the handle View)
     marginBottom: 12,
   },
   header: {

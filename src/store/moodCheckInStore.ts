@@ -5,7 +5,7 @@ import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { Emotion, MoodCheckIn } from '@/types';
-import { createId, toISODate, todayISO } from '@/utils';
+import { createId, todayISO, toISODate } from '@/utils';
 
 import { useAuthStore } from './authStore';
 
