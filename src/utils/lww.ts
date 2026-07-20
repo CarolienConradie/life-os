@@ -35,3 +35,21 @@ export function mergeByUpdatedAt<T extends Timestamped>(local: T[], remote: T[])
   }
   return Array.from(byId.values());
 }
+
+/**
+ * Merge for the one-row-per-day slices (morning entries, reflections) whose
+ * natural key is `date` and which carry no `updatedAt` to compare.
+ *
+ * Remote wins where a day exists on both sides — the server copy is canonical
+ * once it has one. Local-only days are **kept**, which is the whole point:
+ * these stores previously did `set({ entries: remote })`, so a reflection
+ * written offline vanished from the UI the moment a load ran before the sync
+ * queue had drained. It reappeared once the queued write landed, but watching
+ * your own writing disappear is alarming and reads as data loss.
+ */
+export function mergeByDate<T extends { date: string }>(local: T[], remote: T[]): T[] {
+  const byDate = new Map<string, T>();
+  for (const l of local) byDate.set(l.date, l);
+  for (const r of remote) byDate.set(r.date, r);
+  return Array.from(byDate.values()).sort((a, b) => (a.date < b.date ? 1 : -1));
+}

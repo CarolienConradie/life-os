@@ -25,7 +25,8 @@ export type SyncEntity =
   | 'cycle'
   | 'morning'
   | 'reflection'
-  | 'wellness';
+  | 'wellness'
+  | 'mood';
 
 /**
  * Op kinds. `upsert` covers the "one-per-day" entities (morning, reflection,

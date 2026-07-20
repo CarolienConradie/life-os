@@ -1,5 +1,6 @@
 import type {
   CoreValue,
+  Emotion,
   FlowIntensity,
   FocusArea,
   Goal,
@@ -11,6 +12,7 @@ import type {
   HabitCategory,
   IntentionLived,
   Milestone,
+  MoodCheckIn,
   MorningEntry,
   PeriodEntry,
   Reflection,
@@ -30,6 +32,7 @@ import type {
 import type {
   GoalRow,
   HabitRow,
+  MoodCheckInRow,
   MorningEntryRow,
   PeriodEntryRow,
   ProfileRow,
@@ -230,6 +233,22 @@ export function mapReflection(row: ReflectionRow): Reflection {
     learned: row.learned ?? '',
     note: row.note ?? undefined,
     createdAt: row.created_at,
+  };
+}
+
+export function mapMoodCheckIn(row: MoodCheckInRow): MoodCheckIn {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    date: row.date,
+    timestamp: row.logged_at,
+    mood: row.mood,
+    emotions: (row.emotions ?? []) as Emotion[],
+    energy: row.energy,
+    stress: row.stress,
+    note: row.note ?? undefined,
+    cause: row.cause ?? undefined,
+    action: row.action ?? undefined,
   };
 }
 

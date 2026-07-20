@@ -1,8 +1,11 @@
 import { create } from 'zustand';
 
+import { moodService } from '@/services/moodService';
 import { cache, StorageKeys } from '@/services/storage';
+import { isSupabaseConfigured } from '@/services/supabase';
+import { useSyncQueue } from '@/services/syncQueue';
 import type { Emotion, MoodCheckIn } from '@/types';
-import { createId, todayISO } from '@/utils';
+import { createId, toISODate, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 
@@ -21,6 +24,7 @@ interface MoodCheckInState {
   loaded: boolean;
   load: () => Promise<void>;
   add: (input: MoodCheckInInput) => Promise<void>;
+  remove: (id: string) => Promise<void>;
 }
 
 function userId(): string | null {
@@ -31,22 +35,64 @@ function persist(checkIns: MoodCheckIn[]) {
   void cache.set(StorageKeys.moodCheckIns, checkIns);
 }
 
+/**
+ * Backfills the local `date` on check-ins written before the field existed.
+ *
+ * Those entries only carried a UTC `timestamp`, and the app compared its UTC
+ * prefix against a *local* date — so evening check-ins were filed a day late
+ * (and after-midnight ones a day early). Converting the stored instant to its
+ * local calendar day recovers the day the user actually meant.
+ */
+function withLocalDate(entry: MoodCheckIn): MoodCheckIn {
+  if (entry.date) return entry;
+  return { ...entry, date: toISODate(new Date(entry.timestamp)) };
+}
+
+/** Union merge on id, preferring the server copy. Mood rows are append-only —
+ *  they're never edited — so there's no last-write-wins field to compare. */
+function mergeById(local: MoodCheckIn[], remote: MoodCheckIn[]): MoodCheckIn[] {
+  const byId = new Map(local.map((c) => [c.id, c]));
+  for (const r of remote) byId.set(r.id, r);
+  return [...byId.values()].sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1));
+}
+
 export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
   checkIns: [],
   loaded: false,
 
   async load() {
     const cached = await cache.get<MoodCheckIn[]>(StorageKeys.moodCheckIns);
-    if (cached) set({ checkIns: cached, loaded: true });
-    set({ loaded: true });
+    if (cached) {
+      const repaired = cached.map(withLocalDate);
+      set({ checkIns: repaired, loaded: true });
+      // Persist the backfill so the repair runs once, not on every launch.
+      if (repaired.some((c, i) => c !== cached[i])) persist(repaired);
+    }
+
+    const uid = userId();
+    if (!uid || !isSupabaseConfigured) {
+      set({ loaded: true });
+      return;
+    }
+    try {
+      const remote = await moodService.list(uid);
+      const merged = mergeById(get().checkIns, remote);
+      set({ checkIns: merged, loaded: true });
+      persist(merged);
+    } catch {
+      set({ loaded: true });
+    }
   },
 
   async add(input) {
     const uid = userId();
+    const now = new Date();
     const entry: MoodCheckIn = {
       id: createId('mood'),
       userId: uid ?? 'local',
-      timestamp: new Date().toISOString(),
+      timestamp: now.toISOString(),
+      // The local day, not the UTC one — see `withLocalDate`.
+      date: todayISO(),
       mood: input.mood,
       emotions: input.emotions,
       energy: input.energy,
@@ -58,16 +104,62 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
     const next = [entry, ...get().checkIns];
     set({ checkIns: next });
     persist(next);
+
+    if (uid && isSupabaseConfigured) {
+      try {
+        const saved = await moodService.create(entry);
+        set({ checkIns: get().checkIns.map((c) => (c.id === entry.id ? saved : c)) });
+        persist(get().checkIns);
+      } catch {
+        useSyncQueue.getState().enqueue({
+          entity: 'mood',
+          kind: 'create',
+          recordId: entry.id,
+          userId: uid,
+          payload: entry as unknown as Record<string, unknown>,
+        });
+      }
+    }
+  },
+
+  async remove(id) {
+    const next = get().checkIns.filter((c) => c.id !== id);
+    set({ checkIns: next });
+    persist(next);
+    const uid = userId();
+    if (isSupabaseConfigured && uid) {
+      try {
+        await moodService.remove(id);
+      } catch {
+        useSyncQueue.getState().enqueue({
+          entity: 'mood',
+          kind: 'delete',
+          recordId: id,
+          userId: uid,
+          payload: {},
+        });
+      }
+    }
   },
 }));
 
+// ── Selectors ────────────────────────────────────────────────────────────────
+
 let todayCache: { source: MoodCheckIn[]; date: string; result: MoodCheckIn[] } | null = null;
+
+/**
+ * Today's check-ins, matched on the stored **local** `date`.
+ *
+ * Previously this compared `timestamp.startsWith(todayISO())` — a UTC string
+ * against a local date — which silently misfiled every check-in made outside
+ * UTC±0 near a day boundary.
+ */
 export const selectTodayMoodCheckIns = (s: MoodCheckInState): MoodCheckIn[] => {
   const today = todayISO();
   if (todayCache && todayCache.source === s.checkIns && todayCache.date === today) {
     return todayCache.result;
   }
-  const result = s.checkIns.filter((c) => c.timestamp.startsWith(today));
+  const result = s.checkIns.filter((c) => c.date === today);
   todayCache = { source: s.checkIns, date: today, result };
   return result;
 };

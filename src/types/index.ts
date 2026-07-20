@@ -389,6 +389,16 @@ export interface MoodCheckIn {
   id: ID;
   userId: ID;
   timestamp: ISODateTimeString;
+  /**
+   * The **local** calendar day this check-in belongs to (YYYY-MM-DD).
+   *
+   * `timestamp` is UTC, so deriving the day from it misfiles check-ins made
+   * either side of local midnight — a 20:00 check-in in UTC-5 lands on
+   * *tomorrow*, a 00:30 check-in in UTC+2 vanishes from *today*. Storing the
+   * local day explicitly is the same pattern `morning_entries` and
+   * `reflections` already use.
+   */
+  date: ISODateString;
   mood: number; // 1–5 (emoji scale)
   emotions: Emotion[];
   energy: number; // 1–10

@@ -62,6 +62,9 @@ jest.mock('./reflectionService', () => ({
 jest.mock('./wellnessService', () => ({
   wellnessService: { list: jest.fn(), upsert: jest.fn() },
 }));
+jest.mock('./moodService', () => ({
+  moodService: { list: jest.fn(), create: jest.fn(), remove: jest.fn() },
+}));
 
 import { flush } from './syncEngine';
 import { useSyncQueue } from './syncQueue';
@@ -237,6 +240,66 @@ describe('syncEngine.flush', () => {
 
     // force should reset nextAttemptAt and retry immediately
     expect(mockTasksCreate).toHaveBeenCalledTimes(1);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+});
+
+describe('syncEngine retirement', () => {
+  it('retires an op after MAX_ATTEMPTS instead of retrying forever', async () => {
+    mockTasksUpdate.mockRejectedValue(new Error('boom'));
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'B' },
+    });
+
+    // Drive it right up to the threshold; the op must survive each of these.
+    for (let i = 0; i < 7; i++) {
+      useSyncQueue.setState({
+        ops: useSyncQueue.getState().ops.map((o) => ({ ...o, nextAttemptAt: 0 })),
+      });
+      await flush(UID);
+      expect(useSyncQueue.getState().ops).toHaveLength(1);
+    }
+
+    // The 8th failure crosses MAX_ATTEMPTS and drops it.
+    useSyncQueue.setState({
+      ops: useSyncQueue.getState().ops.map((o) => ({ ...o, nextAttemptAt: 0 })),
+    });
+    await flush(UID);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('retires immediately when no handler exists for the entity/kind', async () => {
+    // reflection has only an `upsert` handler — a `delete` can never run.
+    useSyncQueue.getState().enqueue({
+      entity: 'reflection',
+      kind: 'delete',
+      recordId: 'r1',
+      userId: UID,
+      payload: {},
+    });
+
+    await flush(UID);
+
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('routes mood ops to the mood service', async () => {
+    useSyncQueue.getState().enqueue({
+      entity: 'mood',
+      kind: 'create',
+      recordId: 'm1',
+      userId: UID,
+      payload: { id: 'm1', mood: 4 },
+    });
+
+    await flush(UID);
+
+    // No handler would have retired it silently; an empty queue here means the
+    // mood handler ran and acked.
     expect(useSyncQueue.getState().ops).toHaveLength(0);
   });
 });

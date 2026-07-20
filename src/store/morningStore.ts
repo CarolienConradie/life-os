@@ -5,7 +5,7 @@ import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { MorningEntry } from '@/types';
-import { createId, todayISO } from '@/utils';
+import { createId, mergeByDate, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 
@@ -57,8 +57,11 @@ export const useMorningStore = create<MorningState>((set, get) => ({
     }
     try {
       const remote = await morningService.list(uid);
-      set({ entries: remote, loaded: true });
-      persist(remote);
+      // Merge rather than replace: a local entry that hasn't synced yet must
+      // not disappear from the UI while its queued write is still in flight.
+      const merged = mergeByDate(get().entries, remote);
+      set({ entries: merged, loaded: true });
+      persist(merged);
     } catch {
       set({ loaded: true });
     }

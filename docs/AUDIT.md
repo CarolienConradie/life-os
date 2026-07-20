@@ -53,7 +53,10 @@ retired or made date-aware.
 
 ## CRITICAL
 
-### C1 — Mood is local-only. Every mood check-in is lost on device loss.
+### C1 — Mood is local-only. Every mood check-in is lost on device loss. ✅ FIXED (Phase 5)
+
+Added `mood_check_ins` (migration 0018) with RLS + user/date indexes, a `moodService`, `'mood'` as a `SyncEntity` with engine handlers, and store-level queue fallback. Mood now survives reinstall and syncs across devices.
+
 
 `store/moodCheckInStore.ts` has no service, no Supabase call, no sync queue entry.
 `load()` reads AsyncStorage and stops. `'mood'` is not a member of `SyncEntity`
@@ -61,7 +64,10 @@ retired or made date-aware.
 `supabase/schema.sql` or any migration. Mood is one of the six core experiences and
 it is the only one that does not survive a reinstall.
 
-### C2 — Mood check-ins are attributed to the wrong calendar day.
+### C2 — Mood check-ins are attributed to the wrong calendar day. ✅ FIXED (Phase 5)
+
+`MoodCheckIn` now stores an explicit local `date` (matching the `morning_entries` / `reflections` pattern); `selectTodayMoodCheckIns` matches on it instead of the UTC timestamp prefix. Existing local-only entries are backfilled once on load by converting their stored instant to its local day. Covered by 4 tests.
+
 
 `selectTodayMoodCheckIns` filters with `c.timestamp.startsWith(today)`, where
 `timestamp` is `new Date().toISOString()` (**UTC**) and `today` is `todayISO()`
@@ -77,7 +83,10 @@ Fix: store an explicit local `date: ISODateString` field alongside the timestamp
 as `morning_entries` and `reflections` already do. This is the pattern the rest of
 the codebase uses; mood is the outlier.
 
-### C3 — Failed sync ops never retire and retry forever.
+### C3 — Failed sync ops never retire and retry forever. ✅ FIXED (Phase 5)
+
+Added `MAX_ATTEMPTS = 8` plus immediate retirement for permanently-unrunnable ops (no handler for entity/kind). Retired ops are acked off the queue and reported to Sentry with `retired: true`. Covered by 2 tests.
+
 
 `syncEngine.ts:105` comments _"treat as a permanent failure so the op is retired
 rather than looped forever"_ — but the code path calls `fail()`, which only
@@ -104,7 +113,10 @@ written independently. It happens to look right only because both routes mount t
 same component. Phase 2 removes most of these routes, which dissolves the problem —
 but the remaining ones need one canonical home each.
 
-### H2 — Morning and Reflection `load()` clobber local state (no LWW merge).
+### H2 — Morning and Reflection `load()` clobber local state (no LWW merge). ✅ FIXED (Phase 5)
+
+Added `mergeByDate` (remote wins per day, local-only days preserved) and applied it in both stores. These slices have no `updatedAt`, so `mergeByUpdatedAt` didn't apply. Covered by 3 tests.
+
 
 `tasksStore`/`habitsStore`/`routinesStore` all merge remote into local with
 `mergeByUpdatedAt`. `morningStore.ts` and `reflectionStore.ts` instead do

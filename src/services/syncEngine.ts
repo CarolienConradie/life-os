@@ -1,6 +1,7 @@
 import { cycleService } from './cycleService';
 import { goalsService } from './goalsService';
 import { habitsService } from './habitsService';
+import { moodService } from './moodService';
 import { morningService } from './morningService';
 import { reflectionService } from './reflectionService';
 import { routinesService } from './routinesService';
@@ -73,6 +74,12 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
     remove: (id) => cycleService.remove(id),
     restore: (p) => cycleService.create(p),
   },
+  mood: {
+    // Append-only: check-ins are created and (rarely) deleted, never patched.
+    create: (p) => moodService.create(p),
+    remove: (id) => moodService.remove(id),
+    restore: (p) => moodService.create(p),
+  },
   morning: {
     upsert: (p) => morningService.upsert(p),
   },
@@ -93,6 +100,22 @@ function scheduleFor(attempts: number): number {
   return Date.now() + step;
 }
 
+/**
+ * How many times an op may fail before it's dropped from the queue.
+ *
+ * With the backoff schedule above, 8 attempts spans roughly an hour and a half
+ * of real retrying — comfortably past any transient outage. Beyond that the
+ * failure is structural (schema mismatch, deleted parent row, malformed
+ * payload) and retrying forever just pins the sync indicator to a permanent
+ * error the user cannot clear.
+ */
+const MAX_ATTEMPTS = 8;
+
+/** A failure that will never succeed on retry, no matter how long we wait. */
+function isPermanent(error: string): boolean {
+  return /no handler for/i.test(error);
+}
+
 async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: string }> {
   const handlers = HANDLERS[op.entity];
   try {
@@ -103,8 +126,8 @@ async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: st
     else if (op.kind === 'restore' && handlers.restore) await handlers.restore(op.payload);
     else if (op.kind === 'upsert' && handlers.upsert) await handlers.upsert(op.payload);
     else {
-      // Unknown handler for this entity/kind combination — treat as a
-      // permanent failure so the op is retired rather than looped forever.
+      // Unknown handler for this entity/kind combination — permanently
+      // unrunnable, so it's retired immediately rather than looped forever.
       return { ok: false, error: `no handler for ${op.entity}/${op.kind}` };
     }
     return { ok: true };
@@ -137,18 +160,41 @@ export function flush(userId: string, force = false): Promise<void> {
       const result = await runOne(op);
       if (result.ok) {
         useSyncQueue.getState().ack(op.id);
-      } else {
-        useSyncQueue.getState().fail(op.id, result.error, scheduleFor(op.attempts + 1));
-        // Send only the *first* failure of a given op to Sentry so a persistent
-        // failure doesn't spam the project once per tick.
-        if (op.attempts === 0) {
-          captureException(new Error(`sync ${op.entity} ${op.kind} failed: ${result.error}`), {
+        continue;
+      }
+
+      const attempts = op.attempts + 1;
+      const retire = isPermanent(result.error) || attempts >= MAX_ATTEMPTS;
+
+      if (retire) {
+        // Drop it. A poison op that can never land would otherwise re-run every
+        // 30 minutes for the life of the install and permanently pin the sync
+        // indicator to an error the user has no way to clear.
+        useSyncQueue.getState().ack(op.id);
+        captureException(
+          new Error(`sync ${op.entity} ${op.kind} retired after ${attempts}: ${result.error}`),
+          {
             opId: op.id,
             entity: op.entity,
             kind: op.kind,
             recordId: op.recordId,
-          });
-        }
+            attempts,
+            retired: true,
+          },
+        );
+        continue;
+      }
+
+      useSyncQueue.getState().fail(op.id, result.error, scheduleFor(attempts));
+      // Send only the *first* failure of a given op to Sentry so a persistent
+      // failure doesn't spam the project once per tick.
+      if (op.attempts === 0) {
+        captureException(new Error(`sync ${op.entity} ${op.kind} failed: ${result.error}`), {
+          opId: op.id,
+          entity: op.entity,
+          kind: op.kind,
+          recordId: op.recordId,
+        });
       }
     }
   })().finally(() => {

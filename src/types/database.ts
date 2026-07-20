@@ -138,6 +138,23 @@ export interface ReflectionRow {
   created_at: string;
 }
 
+export interface MoodCheckInRow {
+  id: string;
+  user_id: string;
+  /** Local calendar day (see migration 0018). */
+  date: string;
+  /** Absolute instant the check-in was recorded. */
+  logged_at: string;
+  mood: number;
+  emotions: string[];
+  energy: number;
+  stress: number;
+  note: string | null;
+  cause: string | null;
+  action: string | null;
+  created_at: string;
+}
+
 export interface PeriodEntryRow {
   id: string;
   user_id: string;
@@ -173,6 +190,11 @@ export interface Database {
         Row: ReflectionRow;
         Insert: Partial<ReflectionRow>;
         Update: Partial<ReflectionRow>;
+      };
+      mood_check_ins: {
+        Row: MoodCheckInRow;
+        Insert: Partial<MoodCheckInRow>;
+        Update: Partial<MoodCheckInRow>;
       };
       period_entries: {
         Row: PeriodEntryRow;

@@ -5,7 +5,7 @@ import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { IntentionLived, Reflection } from '@/types';
-import { createId, todayISO } from '@/utils';
+import { createId, mergeByDate, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 
@@ -51,8 +51,10 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
     }
     try {
       const remote = await reflectionService.list(uid);
-      set({ reflections: remote, loaded: true });
-      persist(remote);
+      // Merge rather than replace — see morningStore.load().
+      const merged = mergeByDate(get().reflections, remote);
+      set({ reflections: merged, loaded: true });
+      persist(merged);
     } catch {
       set({ loaded: true });
     }
