@@ -55,6 +55,12 @@ interface TasksState {
     note?: string,
   ) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
+  /**
+   * Persist a hand-chosen order. `orderedIds` is the full visible list after the
+   * drag; every id in it is assigned a dense `sortIndex` so the order survives
+   * reload and sync. Tasks outside the list keep whatever index they had.
+   */
+  reorder: (orderedIds: string[]) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /** Reinserts a previously-removed task (used by the undo toast). */
   restore: (task: Task) => Promise<void>;
@@ -225,6 +231,41 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // `dueDate` undefined clears the date (handled via key-presence in the
     // service update).
     await get().update(id, { dueDate });
+  },
+
+  async reorder(orderedIds) {
+    const position = new Map(orderedIds.map((id, i) => [id, i]));
+    const now = new Date().toISOString();
+
+    // Apply the whole reorder to local state in one commit so the list doesn't
+    // visibly settle row-by-row, then persist each changed row individually
+    // (there's no bulk endpoint, and per-row updates dedupe in the sync queue).
+    const changed: { id: string; idx: number }[] = [];
+    const next = get().tasks.map((t) => {
+      const idx = position.get(t.id);
+      if (idx === undefined || t.sortIndex === idx) return t;
+      changed.push({ id: t.id, idx });
+      return { ...t, sortIndex: idx, updatedAt: now };
+    });
+    if (changed.length === 0) return;
+    set({ tasks: next });
+    persist(next);
+
+    const uid = userId();
+    if (!isSupabaseConfigured || !uid) return;
+    for (const { id, idx } of changed) {
+      try {
+        await tasksService.update(id, { sortIndex: idx });
+      } catch {
+        useSyncQueue.getState().enqueue({
+          entity: 'tasks',
+          kind: 'update',
+          recordId: id,
+          userId: uid,
+          payload: { sortIndex: idx },
+        });
+      }
+    }
   },
 
   async remove(id) {

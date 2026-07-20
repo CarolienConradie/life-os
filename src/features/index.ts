@@ -12,6 +12,7 @@ export { HabitComposer } from './habits/HabitComposer';
 export { HabitHeatmap } from './habits/HabitHeatmap';
 export { HabitSkipSheet } from './habits/HabitSkipSheet';
 export { HabitsSummary } from './habits/HabitsSummary';
+export { HabitStepper } from './habits/HabitStepper';
 export { MedicationCalendar } from './medication/MedicationCalendar';
 export { QuickMedLogSheet } from './medication/QuickMedLogSheet';
 export { MorningReviewCard } from './reflection/MorningReviewCard';

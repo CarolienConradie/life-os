@@ -162,3 +162,44 @@ describe('task mutations (local)', () => {
     expect(useTasksStore.getState().tasks[0]!.dueDate).toBe('2026-12-25');
   });
 });
+
+describe('reorder', () => {
+  it('assigns dense sortIndex values in the given order', async () => {
+    useTasksStore.setState({
+      tasks: [mk({ id: 'a' }), mk({ id: 'b' }), mk({ id: 'c' })],
+      loaded: true,
+    });
+
+    await useTasksStore.getState().reorder(['c', 'a', 'b']);
+
+    const byId = Object.fromEntries(useTasksStore.getState().tasks.map((t) => [t.id, t.sortIndex]));
+    expect(byId).toEqual({ c: 0, a: 1, b: 2 });
+  });
+
+  it('leaves tasks outside the reordered list untouched', async () => {
+    useTasksStore.setState({
+      tasks: [mk({ id: 'a' }), mk({ id: 'b' }), mk({ id: 'other', sortIndex: 99 })],
+      loaded: true,
+    });
+
+    await useTasksStore.getState().reorder(['b', 'a']);
+
+    const tasks = useTasksStore.getState().tasks;
+    expect(tasks.find((t) => t.id === 'b')!.sortIndex).toBe(0);
+    expect(tasks.find((t) => t.id === 'a')!.sortIndex).toBe(1);
+    expect(tasks.find((t) => t.id === 'other')!.sortIndex).toBe(99);
+  });
+
+  it('is a no-op when the order is unchanged', async () => {
+    useTasksStore.setState({
+      tasks: [mk({ id: 'a', sortIndex: 0 }), mk({ id: 'b', sortIndex: 1 })],
+      loaded: true,
+    });
+    const before = useTasksStore.getState().tasks;
+
+    await useTasksStore.getState().reorder(['a', 'b']);
+
+    // Same array reference proves no state churn / no redundant writes.
+    expect(useTasksStore.getState().tasks).toBe(before);
+  });
+});

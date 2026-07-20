@@ -9,7 +9,7 @@ import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/ta
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
-import { isPast, relativeDay } from '@/utils';
+import { isPast, isToday, relativeDay } from '@/utils';
 
 interface TaskRowProps {
   task: Task;
@@ -60,7 +60,14 @@ function TaskRowImpl({
   const effectiveCompleted = isOccurrence ? occurrenceLog?.status === 'completed' : task.completed;
   const effectiveDue = isOccurrence ? occurrenceDate : task.dueDate;
   const overdue = !effectiveCompleted && isPast(effectiveDue);
-  const dueTone = overdue ? theme.colors.danger : theme.colors.textMuted;
+  const dueToday = !effectiveCompleted && !overdue && isToday(effectiveDue);
+  // Three states, three weights: overdue shouts, due-today leans in, the rest
+  // stays quiet. Anything further out is deliberately low-contrast.
+  const dueTone = overdue
+    ? theme.colors.danger
+    : dueToday
+      ? theme.colors.accentDeep
+      : theme.colors.textMuted;
 
   const hasRightActions = !!(onReschedule || onEdit || onDelete || onSkip);
 
@@ -187,8 +194,15 @@ function TaskRowImpl({
             </View>
             {effectiveDue && !effectiveCompleted && !isOccurrence && (
               <View style={styles.metaItem}>
-                <Ionicons name="calendar-outline" size={12} color={dueTone} />
-                <Text variant="caption" style={{ color: dueTone }}>
+                <Ionicons
+                  name={overdue ? 'alert-circle-outline' : 'calendar-outline'}
+                  size={12}
+                  color={dueTone}
+                />
+                <Text
+                  variant="caption"
+                  style={{ color: dueTone, fontWeight: overdue || dueToday ? '600' : '400' }}
+                >
                   {relativeDay(effectiveDue)}
                 </Text>
               </View>

@@ -219,6 +219,19 @@ function buildStreak(days: number, skipDays: number[] = []): string[] {
   return dates;
 }
 
+/**
+ * History for a multi-completion habit: `perDay` completions on each of the last
+ * `days` days, then `todayCount` completions so far today (a partial ring).
+ */
+function buildMultiStreak(days: number, perDay: number, todayCount: number): string[] {
+  const dates: string[] = [];
+  for (let i = days; i >= 1; i--) {
+    for (let n = 0; n < perDay; n++) dates.push(daysAgo(i));
+  }
+  for (let n = 0; n < todayCount; n++) dates.push(daysAgo(0));
+  return dates;
+}
+
 export const demoHabits: Habit[] = [
   {
     id: createId('hab'),
@@ -273,14 +286,15 @@ export const demoHabits: Habit[] = [
   {
     id: createId('hab'),
     userId: DEMO_USER_ID,
-    name: 'Drink 2L water',
-    description: 'Stay hydrated',
+    name: 'Drink water',
+    description: 'Eight glasses a day',
     icon: 'water-outline',
     color: '#5E7A6A',
     category: 'health',
     cadence: 'daily',
-    targetPerPeriod: 1,
-    completedDates: buildStreak(10),
+    targetPerPeriod: 8,
+    // Full days behind, partway through today (3/8) to show the stepper ring.
+    completedDates: buildMultiStreak(10, 8, 3),
     reminderEnabled: false,
     archived: false,
     createdAt: now,

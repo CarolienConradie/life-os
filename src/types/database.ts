@@ -44,6 +44,8 @@ export interface TaskRow {
   completed_at: string | null;
   /** JSONB array of TaskLogEntry: [{date, status, completedAt, note?}] */
   completion_log: unknown; // jsonb
+  /** Manual drag-order position; null when never hand-ordered. */
+  sort_index: number | null;
   created_at: string;
   updated_at: string;
 }

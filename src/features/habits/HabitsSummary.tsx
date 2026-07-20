@@ -10,8 +10,7 @@ import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
-import { isHabitDueOn, isPeriodComplete, todayISO } from '@/utils';
-import { haptic } from '@/utils/haptics';
+import { isHabitDueOn, isPeriodComplete, periodCompletions, todayISO } from '@/utils';
 
 /**
  * Dashboard habit module: a progress ring for today, a streak summary, and
@@ -28,7 +27,7 @@ export function HabitsSummary({
   const theme = useTheme();
   const allHabits = useHabitsStore(selectActiveHabits);
   const habits = allHabits.filter((h) => isHabitDueOn(h, todayISO()));
-  const toggleToday = useHabitsStore((s) => s.toggleToday);
+  const increment = useHabitsStore((s) => s.increment);
   const { fire: fireFeedback } = useCompletionFeedback();
   const streakOf = useGraceStreak();
 
@@ -76,18 +75,29 @@ export function HabitsSummary({
         contentContainerStyle={styles.pills}
       >
         {habits.map((habit) => {
-          const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || '#7E9B8A';
+          const accent =
+            habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || theme.colors.accent;
           const complete = isPeriodComplete(habit, today);
+          const target = Math.max(1, habit.targetPerPeriod);
+          const done = periodCompletions(habit, today);
           const streak = streakOf(habit);
           return (
             <Pressable
               key={habit.id}
               onPress={() => {
-                toggleToday(habit.id);
+                // Tap logs one (capped at target). A quick-add surface, so no
+                // decrement here — that lives on the card and detail steppers.
+                void increment(habit.id);
                 fireFeedback('habitLogged');
               }}
               onLongPress={() => (onSkipHabit ? onSkipHabit(habit.id) : onPressHabit?.(habit.id))}
               delayLongPress={300}
+              accessibilityRole="button"
+              accessibilityLabel={
+                target > 1
+                  ? `${habit.name}, ${done} of ${target} today. Tap to add one.`
+                  : `${habit.name}${complete ? ', done' : ''}. Tap to complete.`
+              }
               style={[
                 styles.pill,
                 {
@@ -115,10 +125,17 @@ export function HabitsSummary({
               >
                 {habit.name}
               </Text>
-              {streak > 0 && !complete && (
+              {target > 1 && !complete ? (
                 <Text variant="caption" color="textFaint">
-                  {streak}
+                  {done}/{target}
                 </Text>
+              ) : (
+                streak > 0 &&
+                !complete && (
+                  <Text variant="caption" color="textFaint">
+                    {streak}
+                  </Text>
+                )
               )}
             </Pressable>
           );

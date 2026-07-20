@@ -13,20 +13,21 @@ import {
   addDays,
   completeDaysInWeek,
   completionsOn,
-  isPeriodComplete,
   loggedOn,
   periodCompletions,
-  skipOn,
   todayISO,
 } from '@/utils';
 
+import { HabitStepper } from './HabitStepper';
+
 interface HabitCardProps {
   habit: Habit;
-  /** ISO date to display/toggle. Defaults to today. */
+  /** ISO date to display/act on. Defaults to today. */
   date?: string;
-  onToggleToday?: () => void;
-  /** Generic toggle callback (preferred over onToggleToday). */
-  onToggle?: () => void;
+  /** Add one completion for the shown date (capped at target by the store). */
+  onIncrement?: () => void;
+  /** Remove one completion for the shown date (stepper long-press). */
+  onDecrement?: () => void;
   onPress?: () => void;
   /** Optional: opens the skip picker (long-press / "..." menu). */
   onLongPress?: () => void;
@@ -46,14 +47,13 @@ function streakLabel(habit: Habit, streak: number): string {
 function HabitCardImpl({
   habit,
   date,
-  onToggleToday,
-  onToggle,
+  onIncrement,
+  onDecrement,
   onPress,
   onLongPress,
 }: HabitCardProps) {
   const theme = useTheme();
   const viewDate = date ?? todayISO();
-  const handleToggle = onToggle ?? onToggleToday ?? (() => {});
   const customCats = useSettingsStore((s) => s.customHabitCategories);
   const category = HABIT_CATEGORY_BY_ID[habit.category] ??
     customCats.find((c) => c.id === habit.category) ?? {
@@ -63,8 +63,6 @@ function HabitCardImpl({
       id: habit.category,
     };
   const accent = habit.color || category.color;
-  const complete = isPeriodComplete(habit, viewDate);
-  const todaySkip = skipOn(habit, viewDate);
   const streak = useGraceStreak()(habit);
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, viewDate);
@@ -136,39 +134,12 @@ function HabitCardImpl({
           </Pressable>
         )}
 
-        <Pressable
-          onPress={handleToggle}
-          hitSlop={8}
-          style={[
-            styles.toggle,
-            {
-              backgroundColor: complete && !todaySkip ? accent : 'transparent',
-              borderColor:
-                todaySkip === 'excused'
-                  ? theme.colors.accent
-                  : todaySkip === 'miss'
-                    ? theme.colors.danger
-                    : complete
-                      ? accent
-                      : theme.colors.border,
-              borderStyle: todaySkip ? 'dashed' : 'solid',
-            },
-          ]}
-        >
-          {todaySkip === 'excused' ? (
-            <Ionicons name="pause" size={16} color={theme.colors.accentDeep} />
-          ) : todaySkip === 'miss' ? (
-            <Ionicons name="close" size={18} color={theme.colors.danger} />
-          ) : complete ? (
-            <Ionicons name="checkmark" size={20} color={theme.colors.onPrimary} />
-          ) : target > 1 && done > 0 ? (
-            <Text variant="bodyStrong" style={{ color: accent }}>
-              {done}
-            </Text>
-          ) : (
-            <Ionicons name="add" size={20} color={theme.colors.textMuted} />
-          )}
-        </Pressable>
+        <HabitStepper
+          habit={habit}
+          date={viewDate}
+          onIncrement={onIncrement ?? (() => {})}
+          onDecrement={onDecrement ?? (() => {})}
+        />
       </View>
 
       <View style={styles.strip}>
@@ -217,14 +188,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: -4,
-  },
-  toggle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   strip: { flexDirection: 'row', gap: 7, marginTop: 16 },
   dot: { flex: 1, height: 8, borderRadius: 4 },

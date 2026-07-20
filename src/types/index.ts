@@ -112,6 +112,12 @@ export interface Task {
   completedAt?: ISODateTimeString | null;
   /** Log of past occurrences for recurring tasks — completed, skipped, or missed. */
   completionLog?: TaskLogEntry[];
+  /**
+   * Manual ordering position within a list. Lower sorts first. `undefined` means
+   * the task has never been hand-ordered and falls back to the natural
+   * (due date → priority) sort behind any explicitly-ordered tasks.
+   */
+  sortIndex?: number;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
 }

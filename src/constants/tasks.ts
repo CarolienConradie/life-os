@@ -80,10 +80,13 @@ export const RECURRENCE_BY_ID: Record<TaskRecurrence, RecurrenceMeta> = RECURREN
   {} as Record<TaskRecurrence, RecurrenceMeta>,
 );
 
-export type TaskSortKey = 'due' | 'priority' | 'created';
+export type TaskSortKey = 'due' | 'priority' | 'created' | 'manual';
 
 export const SORT_OPTIONS: { id: TaskSortKey; label: string }[] = [
   { id: 'due', label: 'Due date' },
   { id: 'priority', label: 'Priority' },
   { id: 'created', label: 'Recently added' },
+  // Drag-to-reorder is only offered here: in any other mode the comparator
+  // would immediately re-sort the list out from under the drag.
+  { id: 'manual', label: 'Custom order' },
 ];

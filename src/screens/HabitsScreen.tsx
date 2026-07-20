@@ -43,7 +43,8 @@ export function HabitsScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const allHabits = useHabitsStore(selectActiveHabits);
-  const toggleDate = useHabitsStore((s) => s.toggleDate);
+  const increment = useHabitsStore((s) => s.increment);
+  const decrement = useHabitsStore((s) => s.decrement);
   const customCats = useSettingsStore((s) => s.customHabitCategories);
   const [composerOpen, setComposerOpen] = useState(false);
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
@@ -228,9 +229,13 @@ export function HabitsScreen() {
               key={habit.id}
               habit={habit}
               date={selectedDate}
-              onToggle={() => {
+              onIncrement={() => {
                 animateLayout();
-                toggleDate(habit.id, selectedDate);
+                void increment(habit.id, selectedDate);
+              }}
+              onDecrement={() => {
+                animateLayout();
+                void decrement(habit.id, selectedDate);
               }}
               onPress={() => navigation.navigate('HabitDetail', { habitId: habit.id })}
               onLongPress={() => setSkipHabit(habit)}

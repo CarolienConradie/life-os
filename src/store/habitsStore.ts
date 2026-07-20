@@ -48,6 +48,11 @@ interface HabitsState {
   toggleDate: (id: string, date: string) => Promise<void>;
   markComplete: (id: string) => Promise<void>;
   undoComplete: (id: string) => Promise<void>;
+  /** Add one completion for `date` (default today), capped at the period target
+   *  so a stepper can't overshoot 8/8. No-op once the period is complete. */
+  increment: (id: string, date?: string) => Promise<void>;
+  /** Remove one completion for `date` (default today); floors at zero. */
+  decrement: (id: string, date?: string) => Promise<void>;
   /** Log or update a skip for the given date. keepStreak=true is an excused
    *  skip; keepStreak=false is an owned miss. Also clears any completion for
    *  that date. */
@@ -184,15 +189,26 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   },
 
   async markComplete(id) {
-    const habit = get().habits.find((h) => h.id === id);
-    if (!habit) return;
-    await get().update(id, { completedDates: addCompletion(habit.completedDates, todayISO()) });
+    await get().increment(id);
   },
 
   async undoComplete(id) {
+    await get().decrement(id);
+  },
+
+  async increment(id, date = todayISO()) {
     const habit = get().habits.find((h) => h.id === id);
     if (!habit) return;
-    await get().update(id, { completedDates: removeCompletion(habit.completedDates, todayISO()) });
+    // Cap at the period target: for a daily 8× habit that's 8 per day, for a
+    // weekly 3× habit that's 3 per week. `isPeriodComplete` encodes both.
+    if (isPeriodComplete(habit, date)) return;
+    await get().update(id, { completedDates: addCompletion(habit.completedDates, date) });
+  },
+
+  async decrement(id, date = todayISO()) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    await get().update(id, { completedDates: removeCompletion(habit.completedDates, date) });
   },
 
   async setReminder(id, reminder) {

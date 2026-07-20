@@ -51,12 +51,15 @@ create table if not exists public.tasks (
   due_date date,
   completed boolean not null default false,
   completed_at timestamptz,
+  -- Manual drag-order position. NULL = never hand-ordered (see 0017).
+  sort_index integer,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create index if not exists tasks_user_idx on public.tasks (user_id);
 -- Speeds up the Today / Upcoming / Weekly date-range queries.
 create index if not exists tasks_user_due_idx on public.tasks (user_id, due_date);
+create index if not exists tasks_user_sort_idx on public.tasks (user_id, sort_index);
 
 -- ── habits ──────────────────────────────────────────────────────────────────
 create table if not exists public.habits (

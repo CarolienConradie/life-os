@@ -7,6 +7,7 @@ import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-nativ
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
+import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SheetOrModal } from '@/components/SheetOrModal';
@@ -90,6 +91,7 @@ export function DashboardScreen() {
   const profile = useAuthStore((s) => s.profile);
   const overview = useDailyOverview();
   const dueOrOverdue = useTasksStore(selectDueOrOverdue);
+  const addTask = useTasksStore((s) => s.add);
   const toggleTask = useTasksStore((s) => s.toggle);
   const removeTask = useTasksStore((s) => s.remove);
   const restoreTask = useTasksStore((s) => s.restore);
@@ -151,6 +153,21 @@ export function DashboardScreen() {
     [toggleHabit, fireFeedback],
   );
   const onSkipHabitCb = useCallback((habit: Habit) => setSkipHabit(habit), []);
+
+  const quickAddTask = useCallback(
+    (title: string) => {
+      // Sensible defaults for a one-line capture; the composer covers the rest.
+      void addTask({
+        title,
+        category: 'personal',
+        priority: 'none',
+        recurrence: 'none',
+        dueDate: todayISO(),
+      });
+      fireFeedback('taskComplete');
+    },
+    [addTask, fireFeedback],
+  );
 
   const confirmDeleteTask = useCallback(
     (task: TaskType) => {
@@ -224,6 +241,7 @@ export function DashboardScreen() {
       <TasksBlock
         tasks={dueOrOverdue}
         onAdd={() => openComposer()}
+        onQuickAdd={quickAddTask}
         onToggle={onCompleteTask}
         onOpen={openComposer}
         onDelete={confirmDeleteTask}
@@ -406,6 +424,7 @@ export function DashboardScreen() {
 function TasksBlock({
   tasks,
   onAdd,
+  onQuickAdd,
   onToggle,
   onOpen,
   onDelete,
@@ -413,22 +432,41 @@ function TasksBlock({
 }: {
   tasks: TaskType[];
   onAdd: () => void;
+  /** Inline one-line add — creates a task due today straight from the dashboard. */
+  onQuickAdd: (title: string) => void;
   onToggle: (task: TaskType) => void;
   onOpen: (task: TaskType) => void;
   onDelete: (task: TaskType) => void;
   onViewAll: () => void;
 }) {
   const theme = useTheme();
+  const [draft, setDraft] = useState('');
   const shown = tasks.slice(0, MAX_INLINE_TASKS);
   const overflow = tasks.length - shown.length;
+
+  const submitDraft = () => {
+    const title = draft.trim();
+    if (!title) return;
+    onQuickAdd(title);
+    setDraft('');
+  };
 
   return (
     <View style={styles.section}>
       <SectionHeader
         title="Today's tasks"
         caption={tasks.length > 0 ? `${tasks.length} left` : undefined}
-        actionLabel="Add"
+        actionLabel="More"
         onAction={onAdd}
+      />
+      <Input
+        value={draft}
+        onChangeText={setDraft}
+        placeholder="Add a task for today…"
+        icon="add-circle-outline"
+        returnKeyType="done"
+        onSubmitEditing={submitDraft}
+        accessibilityLabel="Quick add a task due today"
       />
       <Card padding={spacing.xs} style={styles.listCard}>
         {tasks.length === 0 ? (

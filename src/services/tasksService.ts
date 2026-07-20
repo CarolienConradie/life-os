@@ -31,6 +31,7 @@ export const tasksService = {
         completed: input.completed,
         completed_at: input.completedAt ?? null,
         completion_log: input.completionLog ?? [],
+        sort_index: input.sortIndex ?? null,
         created_at: input.createdAt,
         updated_at: input.updatedAt,
       })
@@ -51,6 +52,7 @@ export const tasksService = {
     if ('completed' in patch) payload.completed = patch.completed;
     if ('completedAt' in patch) payload.completed_at = patch.completedAt ?? null;
     if ('completionLog' in patch) payload.completion_log = patch.completionLog ?? [];
+    if ('sortIndex' in patch) payload.sort_index = patch.sortIndex ?? null;
 
     const { data, error } = await supabase
       .from(TABLE)

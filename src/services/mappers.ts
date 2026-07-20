@@ -110,6 +110,7 @@ export function mapTask(row: TaskRow): Task {
     completed: row.completed,
     completedAt: row.completed_at,
     completionLog: parseCompletionLog(row.completion_log),
+    sortIndex: row.sort_index ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
