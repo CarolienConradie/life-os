@@ -1,6 +1,20 @@
+import type {
+  CoreValue,
+  Goal,
+  Habit,
+  MoodCheckIn,
+  MorningEntry,
+  PeriodEntry,
+  Reflection,
+  Routine,
+  Task,
+  WellnessCheckIn,
+} from '@/types';
+
 import { cycleService } from './cycleService';
 import { goalsService } from './goalsService';
 import { habitsService } from './habitsService';
+import { moodService } from './moodService';
 import { morningService } from './morningService';
 import { reflectionService } from './reflectionService';
 import { routinesService } from './routinesService';
@@ -27,60 +41,85 @@ import { wellnessService } from './wellnessService';
  * on read. Fine for single-user-multi-device, which is LifeOS's model.
  */
 
+/**
+ * The queue persists payloads as JSON, so by the time an op is replayed its
+ * domain type has been erased to a plain record. Handlers therefore speak this
+ * shape, and the two adapters below re-apply the concrete type in exactly one
+ * place per entity — instead of an `any` at every call site, which is where a
+ * wrong payload would otherwise turn into a silent server-side failure.
+ */
+type SyncPayload = Record<string, unknown>;
+
 type EntityHandlers = {
-  create?: (payload: any) => Promise<unknown>;
-  update?: (id: string, payload: any) => Promise<unknown>;
+  create?: (payload: SyncPayload) => Promise<unknown>;
+  update?: (id: string, payload: SyncPayload) => Promise<unknown>;
   remove?: (id: string) => Promise<unknown>;
-  restore?: (payload: any) => Promise<unknown>;
+  restore?: (payload: SyncPayload) => Promise<unknown>;
   /** For "one-per-day" upsert-only services (morning, reflection, wellness). */
-  upsert?: (payload: any) => Promise<unknown>;
+  upsert?: (payload: SyncPayload) => Promise<unknown>;
 };
+
+/** Adapt a typed create/upsert/restore service call to the erased payload. */
+function payloadOf<T>(fn: (payload: T) => Promise<unknown>) {
+  return (payload: SyncPayload) => fn(payload as T);
+}
+
+/** Adapt a typed (id, patch) update service call to the erased payload. */
+function patchOf<T>(fn: (id: string, patch: T) => Promise<unknown>) {
+  return (id: string, payload: SyncPayload) => fn(id, payload as T);
+}
 
 const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   tasks: {
-    create: (p) => tasksService.create(p),
-    update: (id, p) => tasksService.update(id, p),
+    create: payloadOf<Task>((p) => tasksService.create(p)),
+    update: patchOf<Partial<Task>>((id, p) => tasksService.update(id, p)),
     remove: (id) => tasksService.remove(id),
-    restore: (p) => tasksService.create(p),
+    restore: payloadOf<Task>((p) => tasksService.create(p)),
   },
   habits: {
-    create: (p) => habitsService.create(p),
-    update: (id, p) => habitsService.update(id, p),
+    create: payloadOf<Habit>((p) => habitsService.create(p)),
+    update: patchOf<Partial<Habit>>((id, p) => habitsService.update(id, p)),
     remove: (id) => habitsService.remove(id),
-    restore: (p) => habitsService.create(p),
+    restore: payloadOf<Habit>((p) => habitsService.create(p)),
   },
   routines: {
-    create: (p) => routinesService.create(p),
-    update: (id, p) => routinesService.update(id, p),
+    create: payloadOf<Routine>((p) => routinesService.create(p)),
+    update: patchOf<Partial<Routine>>((id, p) => routinesService.update(id, p)),
     remove: (id) => routinesService.remove(id),
-    restore: (p) => routinesService.create(p),
+    restore: payloadOf<Routine>((p) => routinesService.create(p)),
   },
   goals: {
-    create: (p) => goalsService.create(p),
-    update: (id, p) => goalsService.update(id, p),
+    create: payloadOf<Goal>((p) => goalsService.create(p)),
+    update: patchOf<Partial<Goal>>((id, p) => goalsService.update(id, p)),
     remove: (id) => goalsService.remove(id),
-    restore: (p) => goalsService.create(p),
+    restore: payloadOf<Goal>((p) => goalsService.create(p)),
   },
   values: {
-    create: (p) => valuesService.create(p),
-    update: (id, p) => valuesService.update(id, p),
+    create: payloadOf<CoreValue>((p) => valuesService.create(p)),
+    update: patchOf<Partial<CoreValue>>((id, p) => valuesService.update(id, p)),
     remove: (id) => valuesService.remove(id),
-    restore: (p) => valuesService.create(p),
+    restore: payloadOf<CoreValue>((p) => valuesService.create(p)),
   },
   cycle: {
-    create: (p) => cycleService.create(p),
-    update: (id, p) => cycleService.update(id, p),
+    create: payloadOf<PeriodEntry>((p) => cycleService.create(p)),
+    update: patchOf<Partial<PeriodEntry>>((id, p) => cycleService.update(id, p)),
     remove: (id) => cycleService.remove(id),
-    restore: (p) => cycleService.create(p),
+    restore: payloadOf<PeriodEntry>((p) => cycleService.create(p)),
+  },
+  mood: {
+    // Append-only: check-ins are created and (rarely) deleted, never patched.
+    create: payloadOf<MoodCheckIn>((p) => moodService.create(p)),
+    remove: (id) => moodService.remove(id),
+    restore: payloadOf<MoodCheckIn>((p) => moodService.create(p)),
   },
   morning: {
-    upsert: (p) => morningService.upsert(p),
+    upsert: payloadOf<MorningEntry>((p) => morningService.upsert(p)),
   },
   reflection: {
-    upsert: (p) => reflectionService.upsert(p),
+    upsert: payloadOf<Reflection>((p) => reflectionService.upsert(p)),
   },
   wellness: {
-    upsert: (p) => wellnessService.upsert(p),
+    upsert: payloadOf<WellnessCheckIn>((p) => wellnessService.upsert(p)),
   },
 };
 
@@ -93,6 +132,22 @@ function scheduleFor(attempts: number): number {
   return Date.now() + step;
 }
 
+/**
+ * How many times an op may fail before it's dropped from the queue.
+ *
+ * With the backoff schedule above, 8 attempts spans roughly an hour and a half
+ * of real retrying — comfortably past any transient outage. Beyond that the
+ * failure is structural (schema mismatch, deleted parent row, malformed
+ * payload) and retrying forever just pins the sync indicator to a permanent
+ * error the user cannot clear.
+ */
+const MAX_ATTEMPTS = 8;
+
+/** A failure that will never succeed on retry, no matter how long we wait. */
+function isPermanent(error: string): boolean {
+  return /no handler for/i.test(error);
+}
+
 async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: string }> {
   const handlers = HANDLERS[op.entity];
   try {
@@ -103,8 +158,8 @@ async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: st
     else if (op.kind === 'restore' && handlers.restore) await handlers.restore(op.payload);
     else if (op.kind === 'upsert' && handlers.upsert) await handlers.upsert(op.payload);
     else {
-      // Unknown handler for this entity/kind combination — treat as a
-      // permanent failure so the op is retired rather than looped forever.
+      // Unknown handler for this entity/kind combination — permanently
+      // unrunnable, so it's retired immediately rather than looped forever.
       return { ok: false, error: `no handler for ${op.entity}/${op.kind}` };
     }
     return { ok: true };
@@ -137,18 +192,41 @@ export function flush(userId: string, force = false): Promise<void> {
       const result = await runOne(op);
       if (result.ok) {
         useSyncQueue.getState().ack(op.id);
-      } else {
-        useSyncQueue.getState().fail(op.id, result.error, scheduleFor(op.attempts + 1));
-        // Send only the *first* failure of a given op to Sentry so a persistent
-        // failure doesn't spam the project once per tick.
-        if (op.attempts === 0) {
-          captureException(new Error(`sync ${op.entity} ${op.kind} failed: ${result.error}`), {
+        continue;
+      }
+
+      const attempts = op.attempts + 1;
+      const retire = isPermanent(result.error) || attempts >= MAX_ATTEMPTS;
+
+      if (retire) {
+        // Drop it. A poison op that can never land would otherwise re-run every
+        // 30 minutes for the life of the install and permanently pin the sync
+        // indicator to an error the user has no way to clear.
+        useSyncQueue.getState().ack(op.id);
+        captureException(
+          new Error(`sync ${op.entity} ${op.kind} retired after ${attempts}: ${result.error}`),
+          {
             opId: op.id,
             entity: op.entity,
             kind: op.kind,
             recordId: op.recordId,
-          });
-        }
+            attempts,
+            retired: true,
+          },
+        );
+        continue;
+      }
+
+      useSyncQueue.getState().fail(op.id, result.error, scheduleFor(attempts));
+      // Send only the *first* failure of a given op to Sentry so a persistent
+      // failure doesn't spam the project once per tick.
+      if (op.attempts === 0) {
+        captureException(new Error(`sync ${op.entity} ${op.kind} failed: ${result.error}`), {
+          opId: op.id,
+          entity: op.entity,
+          kind: op.kind,
+          recordId: op.recordId,
+        });
       }
     }
   })().finally(() => {

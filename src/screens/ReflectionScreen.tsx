@@ -18,9 +18,8 @@ import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
-import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import type { IntentionLived } from '@/types';
-import { formatLongDate, greeting, haptic } from '@/utils';
+import { formatLongDate, haptic } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -43,7 +42,6 @@ export function ReflectionScreen() {
   const { fire: fireFeedback } = useCompletionFeedback();
   const existing = useReflectionStore(selectTodayReflection);
   const saveToday = useReflectionStore((s) => s.saveToday);
-  const tomorrowTasks = useTasksStore(selectDueOrOverdue);
 
   const [stepIndex, setStepIndex] = useState(0);
   const [mood, setMood] = useState<number | null>(existing?.mood ?? null);
@@ -270,13 +268,13 @@ export function ReflectionScreen() {
             />
 
             <Pressable
-              onPress={() => navigation.navigate('WeeklyReview')}
+              onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })}
               style={styles.weeklyLink}
               hitSlop={8}
             >
-              <Ionicons name="stats-chart-outline" size={16} color={theme.colors.accentDeep} />
+              <Ionicons name="repeat-outline" size={16} color={theme.colors.accentDeep} />
               <Text variant="bodyStrong" color="accentDeep">
-                See your weekly review
+                See your habit rhythm
               </Text>
             </Pressable>
           </View>

@@ -38,10 +38,13 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
+      <Pressable
+        style={[styles.backdrop, { backgroundColor: theme.colors.scrim }]}
+        onPress={onClose}
+      />
       <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
         <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
-          <View style={styles.handle} />
+          <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
           <View style={styles.header}>
             <Text variant="heading">Link {type === 'task' ? 'tasks' : 'habits'}</Text>
             <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
@@ -60,7 +63,7 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
                   const linked = linkedTasks.includes(task.id);
                   const cat = CATEGORY_BY_ID[task.category] ?? {
                     label: task.category,
-                    color: '#7E9B8A',
+                    color: theme.colors.accent,
                   };
                   return (
                     <Pressable
@@ -91,7 +94,7 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
               habits.map((habit) => {
                 const linked = linkedHabits.includes(habit.id);
                 const accent =
-                  habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || '#7E9B8A';
+                  habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || theme.colors.accent;
                 return (
                   <Pressable
                     key={habit.id}
@@ -123,7 +126,7 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
+  backdrop: { ...StyleSheet.absoluteFillObject },
   sheetWrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '80%',
@@ -138,7 +141,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#0000001A',
+    // colour applied inline from the theme (see the handle View)
     marginBottom: 12,
   },
   header: {

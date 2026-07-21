@@ -57,10 +57,13 @@ export function RescheduleSheet({ task, onClose, onPick }: RescheduleSheetProps)
 
   return (
     <Modal visible={!!task} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
+      <Pressable
+        style={[styles.backdrop, { backgroundColor: theme.colors.scrim }]}
+        onPress={onClose}
+      />
       <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
         <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
-          <View style={styles.handle} />
+          <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text variant="heading">Reschedule</Text>
@@ -108,7 +111,7 @@ export function RescheduleSheet({ task, onClose, onPick }: RescheduleSheetProps)
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.35)' },
+  backdrop: { ...StyleSheet.absoluteFillObject },
   sheetWrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     borderTopLeftRadius: 28,
@@ -122,7 +125,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#0000001A',
+    // colour applied inline from the theme (see the handle View)
     marginBottom: 12,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },

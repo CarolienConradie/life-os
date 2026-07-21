@@ -9,13 +9,13 @@ import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { RetiredScreenParamList } from '@/navigation/types';
 import { type AppModule, useSettingsStore } from '@/store/settingsStore';
 
-type Nav = NativeStackNavigationProp<AppStackParamList>;
+type Nav = NativeStackNavigationProp<RetiredScreenParamList>;
 
 interface MoreLink {
-  key: keyof AppStackParamList | 'settings';
+  key: keyof RetiredScreenParamList | 'settings';
   label: string;
   description: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -79,7 +79,7 @@ export function MoreScreen() {
       .map((link) => (
         <Card
           key={link.key}
-          onPress={() => navigation.navigate(link.key as any)}
+          onPress={() => navigation.navigate(link.key as never)}
           padding={16}
           style={styles.linkCard}
         >

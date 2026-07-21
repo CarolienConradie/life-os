@@ -51,12 +51,15 @@ create table if not exists public.tasks (
   due_date date,
   completed boolean not null default false,
   completed_at timestamptz,
+  -- Manual drag-order position. NULL = never hand-ordered (see 0017).
+  sort_index integer,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create index if not exists tasks_user_idx on public.tasks (user_id);
 -- Speeds up the Today / Upcoming / Weekly date-range queries.
 create index if not exists tasks_user_due_idx on public.tasks (user_id, due_date);
+create index if not exists tasks_user_sort_idx on public.tasks (user_id, sort_index);
 
 -- ── habits ──────────────────────────────────────────────────────────────────
 create table if not exists public.habits (
@@ -170,6 +173,27 @@ create table if not exists public.reflections (
 );
 create index if not exists reflections_user_idx on public.reflections (user_id);
 
+-- ── mood check-ins ──────────────────────────────────────────────────────────
+-- Append-only: several check-ins per day are expected, so no unique
+-- (user_id, date). `date` is the LOCAL calendar day (see 0018).
+create table if not exists public.mood_check_ins (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  date date not null,
+  logged_at timestamptz not null default now(),
+  mood smallint not null check (mood between 1 and 5),
+  emotions text[] not null default '{}',
+  energy smallint not null default 5 check (energy between 1 and 10),
+  stress smallint not null default 5 check (stress between 1 and 10),
+  note text,
+  cause text,
+  action text,
+  created_at timestamptz not null default now()
+);
+create index if not exists mood_check_ins_user_idx on public.mood_check_ins (user_id);
+create index if not exists mood_check_ins_user_date_idx
+  on public.mood_check_ins (user_id, date desc);
+
 -- ── cycle / period tracking ─────────────────────────────────────────────────
 -- One row per logged period; phase + predictions are derived on the client.
 create table if not exists public.period_entries (
@@ -215,6 +239,7 @@ alter table public.goals enable row level security;
 alter table public.wellness_checkins enable row level security;
 alter table public.morning_entries enable row level security;
 alter table public.reflections enable row level security;
+alter table public.mood_check_ins enable row level security;
 alter table public.period_entries enable row level security;
 
 -- profiles: a user owns the row whose id equals their auth id
@@ -226,7 +251,7 @@ create policy "profiles_self" on public.profiles
 do $$
 declare t text;
 begin
-  foreach t in array array['core_values','tasks','habits','routines','goals','wellness_checkins','morning_entries','reflections','period_entries'] loop
+  foreach t in array array['core_values','tasks','habits','routines','goals','wellness_checkins','morning_entries','reflections','mood_check_ins','period_entries'] loop
     execute format('drop policy if exists "%s_owner" on public.%I;', t, t);
     execute format(
       'create policy "%s_owner" on public.%I

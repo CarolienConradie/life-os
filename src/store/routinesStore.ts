@@ -250,17 +250,55 @@ export function routineAppliesToday(routine: Routine, date: Date = new Date()): 
   return routine.days.length === 0 || routine.days.includes(date.getDay());
 }
 
-/** The active routine matching the current context (morning/workday/…) and today's day schedule. */
+/**
+ * The active routine matching the current context (morning/workday/…) and
+ * today's day schedule.
+ *
+ * Applies `withDailyReset` at **read** time. `load()` also resets, but that only
+ * runs at startup — so an app left open across midnight kept yesterday's ticked
+ * steps and treated the routine as already finished for the new day. Resetting
+ * here means the rollover is reflected the moment anything re-reads, and
+ * `useTodayStore` re-renders consumers at the boundary so that happens promptly.
+ *
+ * Read-only: this derives a fresh object for display and never writes. The
+ * stored record is normalised by the next `load()` or step toggle.
+ */
+let activeRoutineCache: {
+  source: Routine[];
+  day: string;
+  type: string;
+  result: Routine | null;
+} | null = null;
+
 export const selectActiveRoutineNow = (s: RoutinesState): Routine | null => {
   const type = activeRoutineType();
+  const day = todayISO();
+  // `withDailyReset` returns a *new* object whenever a reset applies, so this
+  // must be memoised: an unstable reference would re-render every consumer on
+  // every read and trip Zustand's "Maximum update depth exceeded".
+  if (
+    activeRoutineCache &&
+    activeRoutineCache.source === s.routines &&
+    activeRoutineCache.day === day &&
+    activeRoutineCache.type === type
+  ) {
+    return activeRoutineCache.result;
+  }
+
   const today = new Date();
-  const matches = s.routines.filter(
-    (r) => r.active && r.type === type && r.steps.length > 0 && routineAppliesToday(r, today),
-  );
-  if (matches.length === 0) return null;
+  const matches = s.routines
+    .filter(
+      (r) => r.active && r.type === type && r.steps.length > 0 && routineAppliesToday(r, today),
+    )
+    .map(withDailyReset);
   // Prefer one still in progress today, else the first.
-  const inProgress = matches.find((r) => r.completedStepIds.length < r.steps.length);
-  return inProgress ?? matches[0]!;
+  const result =
+    matches.length === 0
+      ? null
+      : (matches.find((r) => r.completedStepIds.length < r.steps.length) ?? matches[0]!);
+
+  activeRoutineCache = { source: s.routines, day, type, result };
+  return result;
 };
 
 export function routineProgress(routine: Routine): number {

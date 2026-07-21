@@ -16,19 +16,19 @@ import { GOAL_HORIZON_LABEL, GOAL_TYPE_BY_ID } from '@/constants/goals';
 import { GoalComposer, LinkPickerSheet } from '@/features';
 import { useGoalRollup } from '@/hooks/useGoalProgress';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { RetiredScreenParamList } from '@/navigation/types';
 import { selectGoalById, useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useValuesStore } from '@/store/valuesStore';
 import { animateLayout, haptic, relativeDay } from '@/utils';
 
-type DetailRoute = RouteProp<AppStackParamList, 'GoalDetail'>;
+type DetailRoute = RouteProp<RetiredScreenParamList, 'GoalDetail'>;
 const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 
 export function GoalDetailScreen() {
   const theme = useTheme();
-  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<RetiredScreenParamList>>();
   const route = useRoute<DetailRoute>();
   const goal = useGoalsStore(selectGoalById(route.params.goalId));
   const parent = useGoalsStore((s) =>

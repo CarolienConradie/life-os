@@ -1,5 +1,5 @@
 import type { Habit } from '@/types';
-import { isPeriodComplete, loggedOn, skipOn, todayISO } from '@/utils';
+import { isPeriodComplete, loggedOn, periodCompletions, skipOn, todayISO } from '@/utils';
 
 import {
   selectActiveHabits,
@@ -92,6 +92,35 @@ describe('habits mutations', () => {
 
     await useHabitsStore.getState().undoComplete('h1');
     expect(isPeriodComplete(useHabitsStore.getState().habits[0]!, todayISO())).toBe(false);
+  });
+
+  it('increment caps at the daily target and decrement floors at zero', async () => {
+    const today = todayISO();
+    const h = mk({ id: 'h1', targetPerPeriod: 3 });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+    const store = () => useHabitsStore.getState();
+
+    await store().increment('h1');
+    await store().increment('h1');
+    expect(periodCompletions(store().habits[0]!, today)).toBe(2);
+    expect(isPeriodComplete(store().habits[0]!, today)).toBe(false);
+
+    await store().increment('h1');
+    expect(periodCompletions(store().habits[0]!, today)).toBe(3);
+    expect(isPeriodComplete(store().habits[0]!, today)).toBe(true);
+
+    // Capped: a fourth increment must not overshoot the target.
+    await store().increment('h1');
+    expect(periodCompletions(store().habits[0]!, today)).toBe(3);
+
+    await store().decrement('h1');
+    expect(periodCompletions(store().habits[0]!, today)).toBe(2);
+
+    // Floored: draining past zero is a no-op, never negative.
+    await store().decrement('h1');
+    await store().decrement('h1');
+    await store().decrement('h1');
+    expect(periodCompletions(store().habits[0]!, today)).toBe(0);
   });
 
   it('logSkip clears completions for that date and adds a skip entry', async () => {

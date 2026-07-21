@@ -4,6 +4,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { config } from '@/constants/config';
 import { useTheme } from '@/hooks/useTheme';
+import { USE_NATIVE_DRIVER } from '@/utils/animation';
 
 /**
  * Brand moment shown while auth state resolves. A single mark that breathes —
@@ -20,9 +21,9 @@ export function SplashScreen() {
         toValue: 1,
         duration: 600,
         easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
-      Animated.spring(scale, { toValue: 1, friction: 7, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, friction: 7, useNativeDriver: USE_NATIVE_DRIVER }),
     ]).start();
   }, [opacity, scale]);
 

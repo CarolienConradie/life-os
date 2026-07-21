@@ -2,6 +2,11 @@
  * @jest-environment jsdom
  */
 
+interface WebAudioWindow {
+  AudioContext?: unknown;
+  webkitAudioContext?: unknown;
+}
+
 let mockOscillator: ReturnType<typeof createOscillatorMock>;
 let mockGain: ReturnType<typeof createGainMock>;
 let mockContext: ReturnType<typeof createContextMock>;
@@ -37,8 +42,8 @@ beforeEach(() => {
   mockOscillator = createOscillatorMock();
   mockGain = createGainMock();
   mockContext = createContextMock();
-  (window as any).AudioContext = jest.fn(() => mockContext);
-  (window as any).webkitAudioContext = undefined;
+  (window as unknown as WebAudioWindow).AudioContext = jest.fn(() => mockContext);
+  (window as unknown as WebAudioWindow).webkitAudioContext = undefined;
   jest.resetModules();
 });
 
@@ -84,7 +89,7 @@ describe('webAudio', () => {
   });
 
   it('handles missing AudioContext gracefully', () => {
-    (window as any).AudioContext = undefined;
+    (window as unknown as WebAudioWindow).AudioContext = undefined;
     const webAudio = loadWebAudio();
     expect(() => webAudio.success()).not.toThrow();
     expect(() => webAudio.tap()).not.toThrow();

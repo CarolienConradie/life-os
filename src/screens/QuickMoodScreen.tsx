@@ -5,26 +5,32 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
+import { QUICK_MOODS } from '@/constants/wellness';
 import { useTheme } from '@/hooks/useTheme';
 import { type MoodCheckInInput, useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { haptic } from '@/utils';
 
-const QUICK_MOODS = [
-  { mood: 5, glyph: '😊', label: 'Happy', color: '#7E9B8A' },
-  { mood: 2, glyph: '😴', label: 'Tired', color: '#8A857B' },
-  { mood: 1, glyph: '😡', label: 'Frustrated', color: '#C26B5A' },
-  { mood: 2, glyph: '😰', label: 'Anxious', color: '#C29A3B' },
-  { mood: 4, glyph: '😌', label: 'Calm', color: '#6B86A8' },
-];
-
 const CAUSES = [
-  'Work', 'Gym', 'Family', 'Relationship', 'Friends',
-  'Money', 'Health', 'Sleep', 'Productivity', 'Other',
+  'Work',
+  'Gym',
+  'Family',
+  'Relationship',
+  'Friends',
+  'Money',
+  'Health',
+  'Sleep',
+  'Productivity',
+  'Other',
 ];
 
 const ACTIONS = [
-  'Take a walk', 'Drink water', 'Deep breath', 'Stretch',
-  'Continue working', 'Message someone', 'Journal',
+  'Take a walk',
+  'Drink water',
+  'Deep breath',
+  'Stretch',
+  'Continue working',
+  'Message someone',
+  'Journal',
 ];
 
 export function QuickMoodScreen() {
@@ -36,7 +42,7 @@ export function QuickMoodScreen() {
   const [selectedMood, setSelectedMood] = useState<number | null>(null);
   const [cause, setCause] = useState<string | null>(null);
   const [action, setAction] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [, setSaving] = useState(false);
 
   async function pickMood(mood: number) {
     haptic.success();
@@ -81,7 +87,7 @@ export function QuickMoodScreen() {
       <View style={styles.topBar}>
         <IconButton icon="close" onPress={() => navigation.goBack()} />
         <View style={styles.dots}>
-          {['mood', 'cause', 'action'].map((s, i) => (
+          {['mood', 'cause', 'action'].map((s) => (
             <View
               key={s}
               style={[
@@ -111,10 +117,7 @@ export function QuickMoodScreen() {
         {step === 'mood' && <View style={{ width: 36 }} />}
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {step === 'mood' && (
           <>
             <Text variant="title" style={styles.prompt}>
@@ -140,10 +143,7 @@ export function QuickMoodScreen() {
                   ]}
                 >
                   <Text style={styles.moodGlyph}>{m.glyph}</Text>
-                  <Text
-                    variant="bodyStrong"
-                    style={{ color: theme.colors.text, fontSize: 14 }}
-                  >
+                  <Text variant="bodyStrong" style={{ color: theme.colors.text, fontSize: 14 }}>
                     {m.label}
                   </Text>
                 </Pressable>

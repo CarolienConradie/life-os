@@ -10,7 +10,7 @@ import type {
   WellnessCheckIn,
 } from '@/types';
 
-import { addDays, toISODate } from './date';
+import { addDays, todayISO, toISODate } from './date';
 import { isPeriodComplete } from './streak';
 
 export interface WeekRange {
@@ -89,8 +89,16 @@ export function computeWeeklyReport(
   _values?: CoreValue[],
   _routines?: Routine[],
   reviewDay = 0,
+  /**
+   * "Now" for the report window. Defaults to the wall clock, but is injectable
+   * so callers (and tests) can pin it. Previously this read `new Date()`
+   * internally, which made the week window a hidden time dependency: the unit
+   * tests mocked `todayISO()` and had no effect, so they silently drifted and
+   * broke outright whenever the real date landed on the review day.
+   */
+  now: Date = new Date(`${todayISO()}T00:00:00`),
 ): WeeklyReport {
-  const range = weekRange(new Date(), reviewDay);
+  const range = weekRange(now, reviewDay);
 
   const tasksCompleted = tasks.filter(
     (t) =>

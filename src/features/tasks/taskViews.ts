@@ -48,9 +48,21 @@ function priorityAsc(a: SectionItem, b: SectionItem): number {
   return PRIORITY_BY_ID[taskA.priority].weight - PRIORITY_BY_ID[taskB.priority].weight;
 }
 
+/** Hand-ordered position. Never-reordered tasks (undefined) sort last, keeping
+ *  their natural order behind anything the user has explicitly placed. */
+function manualAsc(a: SectionItem, b: SectionItem): number {
+  const taskA = 'task' in a ? a.task : a;
+  const taskB = 'task' in b ? b.task : b;
+  const ai = taskA.sortIndex ?? Number.MAX_SAFE_INTEGER;
+  const bi = taskB.sortIndex ?? Number.MAX_SAFE_INTEGER;
+  return ai - bi;
+}
+
 export function makeComparator(sort: TaskSortKey): (a: SectionItem, b: SectionItem) => number {
   return (a, b) => {
     switch (sort) {
+      case 'manual':
+        return manualAsc(a, b) || dueAsc(a, b) || priorityAsc(a, b);
       case 'priority':
         return priorityAsc(a, b) || dueAsc(a, b);
       case 'created': {

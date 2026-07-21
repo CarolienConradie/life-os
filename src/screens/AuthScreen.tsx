@@ -8,8 +8,6 @@ import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { useResponsive } from '@/hooks/useResponsive';
-import { useTheme } from '@/hooks/useTheme';
 import type { AuthStackParamList } from '@/navigation/types';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from '@/store/authStore';
@@ -26,8 +24,6 @@ interface FormValues {
 }
 
 export function AuthScreen() {
-  const theme = useTheme();
-  const { isWide } = useResponsive();
   const route = useRoute<AuthRoute>();
   const [mode, setMode] = useState<Mode>(route.params?.mode ?? 'signIn');
 

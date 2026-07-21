@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { syncEngine } from '@/services/syncEngine';
 import { selectPendingCount, useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from '@/store/authStore';
+import { USE_NATIVE_DRIVER } from '@/utils/animation';
 
 import { Text } from './Text';
 
@@ -31,11 +32,17 @@ export function SyncIndicator() {
   const show = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
     setShowError(true);
-    Animated.timing(tooltipOpacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
+    Animated.timing(tooltipOpacity, {
+      toValue: 1,
+      duration: 150,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    }).start();
     timerRef.current = setTimeout(() => {
-      Animated.timing(tooltipOpacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(
-        () => setShowError(false),
-      );
+      Animated.timing(tooltipOpacity, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }).start(() => setShowError(false));
     }, 4000);
   };
 

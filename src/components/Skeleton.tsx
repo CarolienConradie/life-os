@@ -3,6 +3,7 @@ import { Animated, DimensionValue, StyleSheet, View, ViewStyle } from 'react-nat
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
+import { USE_NATIVE_DRIVER } from '@/utils/animation';
 
 interface SkeletonProps {
   width?: DimensionValue;
@@ -24,8 +25,8 @@ export function Skeleton({ width = '100%', height = 16, radius = 8, style }: Ske
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 800, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.5, duration: 800, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 800, useNativeDriver: USE_NATIVE_DRIVER }),
+        Animated.timing(pulse, { toValue: 0.5, duration: 800, useNativeDriver: USE_NATIVE_DRIVER }),
       ]),
     );
     loop.start();

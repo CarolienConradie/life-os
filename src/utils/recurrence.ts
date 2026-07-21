@@ -60,7 +60,13 @@ export function nextOccurrence(
     }
     case 'yearly': {
       const d = new Date(`${from}T00:00:00`);
-      return toISODate(new Date(d.getFullYear() + 1, d.getMonth(), d.getDate()));
+      const y = d.getFullYear() + 1;
+      const m = d.getMonth();
+      // Clamp to the last valid day, consistent with monthly/quarterly: a
+      // Feb-29 yearly task must land on Feb 28 in a non-leap year, not spill
+      // over into March (which is what `new Date(y, 1, 29)` does).
+      const lastDay = new Date(y, m + 1, 0).getDate();
+      return toISODate(new Date(y, m, Math.min(d.getDate(), lastDay)));
     }
     default:
       return from;

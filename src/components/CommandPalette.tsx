@@ -98,6 +98,9 @@ export function CommandPalette({ commands }: CommandPaletteProps) {
 
   if (!isWide || Platform.OS !== 'web') return null;
 
+  // Handles both the RN synthetic key event (native) and the DOM KeyboardEvent
+  // (web) — their shapes differ, so this is a legitimate cross-platform escape.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function handleKey(e: any) {
     const k = e.nativeEvent?.key ?? e.key;
     if (k === 'ArrowDown') {
@@ -266,7 +269,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 16,
-    outlineStyle: 'none' as any,
+    outlineStyle: 'none' as unknown as undefined,
     borderWidth: 0,
   },
   kbd: {

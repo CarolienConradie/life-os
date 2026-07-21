@@ -2,20 +2,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
+import { DraggableList } from '@/components/DraggableList';
 import { EmptyState } from '@/components/EmptyState';
 import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { SORT_OPTIONS, TASK_CATEGORIES, type TaskSortKey } from '@/constants/tasks';
 import {
   buildSections,
   type CategoryFilter,
+  makeComparator,
   RescheduleSheet,
   TaskComposer,
   TaskRow,
@@ -28,7 +31,7 @@ import type { AppStackParamList } from '@/navigation/types';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import type { Task, TaskCategory } from '@/types';
-import { animateLayout } from '@/utils';
+import { animateLayout, confirmDialog } from '@/utils';
 import type { TaskOccurrence } from '@/utils/recurrence';
 
 const SECTION_TONE: Record<
@@ -48,6 +51,7 @@ export function TasksScreen() {
   const logOccurrence = useTasksStore((s) => s.logOccurrence);
   const remove = useTasksStore((s) => s.remove);
   const reschedule = useTasksStore((s) => s.reschedule);
+  const reorder = useTasksStore((s) => s.reorder);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
 
   const [view, setView] = useState<TaskView>('today');
@@ -60,6 +64,7 @@ export function TasksScreen() {
   });
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
   const [skipOccurrence, setSkipOccurrence] = useState<TaskOccurrence | null>(null);
+  const [sortSheetOpen, setSortSheetOpen] = useState(false);
 
   const filteredTasks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -72,7 +77,22 @@ export function TasksScreen() {
     () => buildSections(filteredTasks, view, category, sort),
     [filteredTasks, view, category, sort],
   );
-  const hasAny = sections.some((s) => s.data.length > 0);
+
+  /**
+   * Custom order renders one flat, draggable list instead of date sections —
+   * dragging between "Overdue" and "Today" buckets would be meaningless, and
+   * the manual index is a single global order. Recurring *occurrences* are
+   * derived rows with no stable identity to persist, so only real tasks appear.
+   */
+  const manualMode = sort === 'manual';
+  const manualTasks = useMemo(() => {
+    if (!manualMode) return [];
+    return filteredTasks
+      .filter((t) => !t.completed && (category === 'all' || t.category === category))
+      .sort(makeComparator('manual'));
+  }, [manualMode, filteredTasks, category]);
+
+  const hasAny = manualMode ? manualTasks.length > 0 : sections.some((s) => s.data.length > 0);
   const openCount = tasks.filter((t) => !t.completed).length;
 
   function handleToggle(item: SectionItem) {
@@ -89,18 +109,16 @@ export function TasksScreen() {
     setSkipOccurrence(occurrence);
   }
 
-  function confirmDelete(task: Task) {
-    Alert.alert('Delete task', `Remove “${task.title}”?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          animateLayout();
-          remove(task.id);
-        },
-      },
-    ]);
+  async function confirmDelete(task: Task) {
+    const ok = await confirmDialog({
+      title: 'Delete task',
+      message: `Remove “${task.title}”?`,
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
+    animateLayout();
+    remove(task.id);
   }
 
   function onPickReschedule(dueDate?: string) {
@@ -109,14 +127,11 @@ export function TasksScreen() {
     reschedule(rescheduleTask.id, dueDate);
   }
 
+  // NB: this used to be an `Alert.alert` action sheet, which react-native-web
+  // renders as a bare `window.alert` with no buttons — making sort unreachable
+  // on web, our primary deploy target. A sheet works on every platform.
   function openSort() {
-    Alert.alert('Sort by', undefined, [
-      ...SORT_OPTIONS.map((o) => ({
-        text: o.id === sort ? `✓ ${o.label}` : o.label,
-        onPress: () => setSort(o.id),
-      })),
-      { text: 'Cancel', style: 'cancel' as const },
-    ]);
+    setSortSheetOpen(true);
   }
 
   const currentSortLabel = SORT_OPTIONS.find((o) => o.id === sort)?.label ?? 'Sort';
@@ -227,6 +242,37 @@ export function TasksScreen() {
           actionLabel="Add a task"
           onAction={() => setComposer({ open: true, task: null })}
         />
+      ) : manualMode ? (
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text variant="label" color="textMuted">
+              Custom order
+            </Text>
+            <Text variant="label" color="textFaint">
+              Drag to rearrange
+            </Text>
+          </View>
+          <Card padding={4} style={styles.listCard}>
+            <DraggableList
+              items={manualTasks}
+              keyExtractor={(t) => t.id}
+              onReorder={(orderedIds) => {
+                animateLayout();
+                void reorder(orderedIds);
+              }}
+              renderItem={(task) => (
+                <TaskRow
+                  task={task}
+                  onToggle={() => handleToggle(task)}
+                  onPress={() => setComposer({ open: true, task })}
+                  onEdit={() => setComposer({ open: true, task })}
+                  onDelete={() => confirmDelete(task)}
+                  onReschedule={() => setRescheduleTask(task)}
+                />
+              )}
+            />
+          </Card>
+        </View>
       ) : (
         sections.map((section) => (
           <View key={section.key} style={styles.section}>
@@ -289,6 +335,38 @@ export function TasksScreen() {
         ))
       )}
 
+      <SheetOrModal visible={sortSheetOpen} onClose={() => setSortSheetOpen(false)} title="Sort by">
+        <View style={styles.sortSheet}>
+          {SORT_OPTIONS.map((o) => {
+            const selected = o.id === sort;
+            return (
+              <Pressable
+                key={o.id}
+                onPress={() => {
+                  setSort(o.id);
+                  setSortSheetOpen(false);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={o.label}
+                style={({ pressed }) => [
+                  styles.sortRow,
+                  { borderColor: selected ? theme.colors.accent : theme.colors.border },
+                  pressed && { opacity: theme.interaction.pressedOpacity },
+                ]}
+              >
+                <Text variant="bodyStrong" color={selected ? 'accentDeep' : 'text'}>
+                  {o.label}
+                </Text>
+                {selected && (
+                  <Ionicons name="checkmark" size={18} color={theme.colors.accentDeep} />
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </SheetOrModal>
+
       <TaskComposer
         visible={composer.open}
         task={composer.task}
@@ -348,6 +426,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginLeft: 4,
+  },
+  sortSheet: { gap: 8, paddingBottom: 12 },
+  sortRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 44,
   },
   listCard: { paddingHorizontal: 8, overflow: 'hidden' },
   emptyDay: { marginLeft: 4, paddingVertical: 6 },

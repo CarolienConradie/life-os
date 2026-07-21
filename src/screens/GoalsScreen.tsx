@@ -10,10 +10,10 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { GoalCard, GoalComposer } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { RetiredScreenParamList } from '@/navigation/types';
 import { useGoalsStore } from '@/store/goalsStore';
 
-type Nav = NativeStackNavigationProp<AppStackParamList>;
+type Nav = NativeStackNavigationProp<RetiredScreenParamList>;
 
 export function GoalsScreen() {
   const theme = useTheme();

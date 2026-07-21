@@ -15,45 +15,86 @@ export type OnboardingStackParamList = {
   Onboarding: undefined;
 };
 
+/**
+ * The four core destinations. Anything reached from a screen rather than lived
+ * in — profile, settings, detail views — belongs on `AppStackParamList`, not
+ * here.
+ *
+ * Note there are deliberately no route names shared with `AppStackParamList`.
+ * A duplicated name (this list previously repeated `Goals`, `Shopping` and
+ * `Medication`) makes `navigate('X')` resolve to whichever navigator is nearest
+ * at runtime, while the screen's `NativeStackNavigationProp<AppStackParamList>`
+ * cast claims it pushed the stack screen. TypeScript cannot catch that, so keep
+ * the two lists disjoint.
+ */
 export type MainTabParamList = {
   Dashboard: undefined;
   Tasks: undefined;
   Habits: undefined;
   Routines: undefined;
-  Shopping: undefined;
-  Medication: undefined;
-  Goals: undefined;
-  Analytics: undefined;
-  MoreTab: undefined;
 };
 
+/**
+ * Routes registered for the six core experiences (Habits, Routines, Tasks,
+ * Mood, Morning Review, Evening Reflection) plus the account surfaces.
+ *
+ * Non-core features keep their screens, stores and services in the repo — they
+ * still typecheck and their tests still run — but their routes are not
+ * registered, so nothing can navigate to them. Reviving one means restoring its
+ * entry here and flipping `core: true` in `ALL_MODULES`. See `docs/AUDIT.md`.
+ */
 export type AppStackParamList = {
   Tabs: NavigatorScreenParams<MainTabParamList>;
   Profile: undefined;
+  HabitDetail: { habitId: string };
+  RoutineBuilder: { routineId?: string } | undefined;
+  RoutinePlayer: { routineId: string };
+  MorningMindset: undefined;
+  Reflection: undefined;
+  Settings: undefined;
+  NotificationSettings: undefined;
+  QuickMood: undefined;
+  TaskHistory: undefined;
+  /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */
+  Showcase: undefined;
+};
+
+/**
+ * Retired routes: features held back from the production scope.
+ *
+ * Their screens, stores, services and tests are untouched and still compile —
+ * they are simply not registered in `AppNavigator`, so they are unreachable at
+ * runtime. This list exists so those preserved screens keep typechecking
+ * against the routes they link to internally (Goals → GoalDetail, More →
+ * Values, …) without re-opening them to the shipped app.
+ *
+ * Reviving a feature: move its entry into `AppStackParamList`, re-register the
+ * `Stack.Screen`, and flip `core: true` in `ALL_MODULES`.
+ */
+export type RetiredStackParamList = {
   Values: undefined;
   Goals: undefined;
   GoalDetail: { goalId: string };
   AlignmentMap: undefined;
   Cycle: undefined;
-  HabitDetail: { habitId: string };
-  RoutineBuilder: { routineId?: string } | undefined;
-  RoutinePlayer: { routineId: string };
   Wellness: undefined;
-  MorningMindset: undefined;
-  Reflection: undefined;
   WeeklyReview: undefined;
-  Settings: undefined;
-  NotificationSettings: undefined;
   CustomizeDashboard: undefined;
-  QuickMood: undefined;
   DailyOverview: { date: string };
   Shopping: undefined;
-  TaskHistory: undefined;
   Medication: undefined;
+  Analytics: undefined;
   More: undefined;
-  /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */
-  Showcase: undefined;
 };
+
+/**
+ * The param list a *retired* screen navigates against.
+ *
+ * Deliberately not the same type core screens use: a core screen holds
+ * `NativeStackNavigationProp<AppStackParamList>`, so linking it to a retired
+ * route is a compile error rather than a dead link discovered in production.
+ */
+export type RetiredScreenParamList = AppStackParamList & RetiredStackParamList;
 
 export type RootStackParamList = {
   Splash: undefined;

@@ -1,5 +1,5 @@
 import type { Task } from '@/types';
-import { todayISO } from '@/utils';
+import { addDays, todayISO } from '@/utils';
 
 import { selectDueOrOverdue, selectDueToday, selectOverdue, useTasksStore } from './tasksStore';
 
@@ -111,11 +111,11 @@ describe('task mutations (local)', () => {
     expect(after.completionLog).toBeDefined();
     expect(after.completionLog![0]!.date).toBe(today);
     expect(after.completionLog![0]!.status).toBe('completed');
-    // dueDate rolls forward from today past logged dates to tomorrow
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowISO = tomorrow.toISOString().slice(0, 10);
-    expect(after.dueDate).toBe(tomorrowISO);
+    // dueDate rolls forward from today past logged dates to tomorrow.
+    // Use the same local-timezone date math the store uses (addDays), not
+    // toISOString() which is UTC — otherwise this assertion flakes across the
+    // local/UTC midnight boundary.
+    expect(after.dueDate).toBe(addDays(today, 1));
   });
 
   it('logOccurrence logs a specific date and rolls forward from it', async () => {
@@ -160,5 +160,46 @@ describe('task mutations (local)', () => {
     useTasksStore.setState({ tasks: [t], loaded: true });
     await useTasksStore.getState().reschedule('x3', '2026-12-25');
     expect(useTasksStore.getState().tasks[0]!.dueDate).toBe('2026-12-25');
+  });
+});
+
+describe('reorder', () => {
+  it('assigns dense sortIndex values in the given order', async () => {
+    useTasksStore.setState({
+      tasks: [mk({ id: 'a' }), mk({ id: 'b' }), mk({ id: 'c' })],
+      loaded: true,
+    });
+
+    await useTasksStore.getState().reorder(['c', 'a', 'b']);
+
+    const byId = Object.fromEntries(useTasksStore.getState().tasks.map((t) => [t.id, t.sortIndex]));
+    expect(byId).toEqual({ c: 0, a: 1, b: 2 });
+  });
+
+  it('leaves tasks outside the reordered list untouched', async () => {
+    useTasksStore.setState({
+      tasks: [mk({ id: 'a' }), mk({ id: 'b' }), mk({ id: 'other', sortIndex: 99 })],
+      loaded: true,
+    });
+
+    await useTasksStore.getState().reorder(['b', 'a']);
+
+    const tasks = useTasksStore.getState().tasks;
+    expect(tasks.find((t) => t.id === 'b')!.sortIndex).toBe(0);
+    expect(tasks.find((t) => t.id === 'a')!.sortIndex).toBe(1);
+    expect(tasks.find((t) => t.id === 'other')!.sortIndex).toBe(99);
+  });
+
+  it('is a no-op when the order is unchanged', async () => {
+    useTasksStore.setState({
+      tasks: [mk({ id: 'a', sortIndex: 0 }), mk({ id: 'b', sortIndex: 1 })],
+      loaded: true,
+    });
+    const before = useTasksStore.getState().tasks;
+
+    await useTasksStore.getState().reorder(['a', 'b']);
+
+    // Same array reference proves no state churn / no redundant writes.
+    expect(useTasksStore.getState().tasks).toBe(before);
   });
 });

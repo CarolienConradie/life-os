@@ -1,35 +1,36 @@
 import { Ionicons } from '@expo/vector-icons';
+import type { RouteProp } from '@react-navigation/native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { RouteProp } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { RetiredScreenParamList } from '@/navigation/types';
 import { useEventsStore } from '@/store/eventsStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { selectTodayMoodCheckIns } from '@/store/moodCheckInStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
-import { useRoutinesStore, routineProgress } from '@/store/routinesStore';
+import { routineProgress, useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 import type { MoodCheckIn, MorningEntry, Reflection, WellnessCheckIn } from '@/types';
 import { formatLongDate, isPeriodComplete, shortWeekday } from '@/utils';
 
-type Nav = NativeStackNavigationProp<AppStackParamList>;
-type OverviewRoute = RouteProp<AppStackParamList, 'DailyOverview'>;
+type Nav = NativeStackNavigationProp<RetiredScreenParamList>;
+type OverviewRoute = RouteProp<RetiredScreenParamList, 'DailyOverview'>;
 
 const MOOD_FACES: Record<number, string> = {
-  1: '😞', 2: '🙁', 3: '😐', 4: '🙂', 5: '😄',
+  1: '😞',
+  2: '🙁',
+  3: '😐',
+  4: '🙂',
+  5: '😄',
 };
 
 function moodGlyph(val: number): string {
@@ -97,7 +98,17 @@ export function DailyOverviewScreen() {
       routinesPartial,
       dayEvents,
     };
-  }, [date, allTasks, allMoods, allMorning, allReflections, allWellness, habits, routines, allEvents]);
+  }, [
+    date,
+    allTasks,
+    allMoods,
+    allMorning,
+    allReflections,
+    allWellness,
+    habits,
+    routines,
+    allEvents,
+  ]);
 
   const isToday = date === new Date().toISOString().slice(0, 10);
 
@@ -106,16 +117,15 @@ export function DailyOverviewScreen() {
       <View style={[styles.topBar, { borderBottomColor: theme.colors.borderSoft }]}>
         <IconButton icon="close" onPress={() => navigation.goBack()} />
         <View style={{ alignItems: 'center' }}>
-          <Text variant="caption" color="textMuted">{shortWeekday(date)}</Text>
+          <Text variant="caption" color="textMuted">
+            {shortWeekday(date)}
+          </Text>
           <Text variant="bodyStrong">{formatLongDate(new Date(date + 'T00:00:00'))}</Text>
         </View>
         <View style={{ width: 36 }} />
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {isToday && dayData.morning?.dailyIntention && (
           <Card padding={14} elevated={false} tone="muted">
             <View style={styles.intentionRow}>
@@ -130,16 +140,21 @@ export function DailyOverviewScreen() {
         {/* Mood Timeline */}
         {dayData.moodCheckIns.length > 0 && (
           <View style={styles.section}>
-            <Text variant="label" color="textMuted" style={styles.sectionLabel}>Mood timeline</Text>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Mood timeline
+            </Text>
             <Card padding={16}>
               <View style={styles.moodTimeline}>
-                {dayData.moodCheckIns.map((m, i) => (
+                {dayData.moodCheckIns.map((m) => (
                   <View key={m.id} style={styles.moodEntry}>
                     <View style={[styles.moodDot, { backgroundColor: theme.colors.accent }]} />
                     <Text style={styles.moodFace}>{moodGlyph(m.mood)}</Text>
                     <View style={styles.moodInfo}>
                       <Text variant="bodyStrong">
-                        {new Date(m.timestamp).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                        {new Date(m.timestamp).toLocaleTimeString(undefined, {
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
                       </Text>
                       {m.emotions.length > 0 && (
                         <Text variant="caption" color="textMuted">
@@ -147,7 +162,9 @@ export function DailyOverviewScreen() {
                         </Text>
                       )}
                       {m.note && (
-                        <Text variant="caption" color="textSecondary">{m.note}</Text>
+                        <Text variant="caption" color="textSecondary">
+                          {m.note}
+                        </Text>
                       )}
                     </View>
                   </View>
@@ -160,14 +177,41 @@ export function DailyOverviewScreen() {
         {/* Wellness summary */}
         {dayData.wellness && (
           <View style={styles.section}>
-            <Text variant="label" color="textMuted" style={styles.sectionLabel}>Wellness</Text>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Wellness
+            </Text>
             <Card padding={16}>
               <View style={styles.wellnessGrid}>
-                <WellStat label="Mood" value={`${dayData.wellness.mood}/10`} icon="happy-outline" color={theme.colors.accent} />
-                <WellStat label="Energy" value={`${dayData.wellness.energy}/10`} icon="flash-outline" color={theme.colors.warning} />
-                <WellStat label="Focus" value={`${dayData.wellness.focus}/10`} icon="eye-outline" color={theme.colors.info} />
-                <WellStat label="Stress" value={`${dayData.wellness.stress}/10`} icon="pulse-outline" color={theme.colors.danger} />
-                <WellStat label="Sleep" value={`${dayData.wellness.sleepQuality}/10`} icon="moon-outline" color={theme.colors.info} />
+                <WellStat
+                  label="Mood"
+                  value={`${dayData.wellness.mood}/10`}
+                  icon="happy-outline"
+                  color={theme.colors.accent}
+                />
+                <WellStat
+                  label="Energy"
+                  value={`${dayData.wellness.energy}/10`}
+                  icon="flash-outline"
+                  color={theme.colors.warning}
+                />
+                <WellStat
+                  label="Focus"
+                  value={`${dayData.wellness.focus}/10`}
+                  icon="eye-outline"
+                  color={theme.colors.info}
+                />
+                <WellStat
+                  label="Stress"
+                  value={`${dayData.wellness.stress}/10`}
+                  icon="pulse-outline"
+                  color={theme.colors.danger}
+                />
+                <WellStat
+                  label="Sleep"
+                  value={`${dayData.wellness.sleepQuality}/10`}
+                  icon="moon-outline"
+                  color={theme.colors.info}
+                />
               </View>
               {dayData.wellness.note && (
                 <Text variant="body" color="textSecondary" style={styles.wellnessNote}>
@@ -181,7 +225,9 @@ export function DailyOverviewScreen() {
         {/* Morning mindset */}
         {dayData.morning && (
           <View style={styles.section}>
-            <Text variant="label" color="textMuted" style={styles.sectionLabel}>Morning mindset</Text>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Morning mindset
+            </Text>
             <Card padding={16}>
               {dayData.morning.dailyIntention && (
                 <View style={styles.artifactRow}>
@@ -191,13 +237,19 @@ export function DailyOverviewScreen() {
               )}
               {dayData.morning.gratitudeList.filter(Boolean).length > 0 && (
                 <View style={styles.artifactBlock}>
-                  <Text variant="caption" color="textMuted" style={{ fontWeight: '600', marginBottom: 6 }}>
+                  <Text
+                    variant="caption"
+                    color="textMuted"
+                    style={{ fontWeight: '600', marginBottom: 6 }}
+                  >
                     Gratitude
                   </Text>
                   {dayData.morning.gratitudeList.filter(Boolean).map((g, i) => (
                     <View key={i} style={styles.artifactRow}>
                       <Ionicons name="leaf-outline" size={14} color={theme.colors.accent} />
-                      <Text variant="body" color="textSecondary">{g}</Text>
+                      <Text variant="body" color="textSecondary">
+                        {g}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -230,14 +282,20 @@ export function DailyOverviewScreen() {
         {/* Reflection */}
         {dayData.reflection && (
           <View style={styles.section}>
-            <Text variant="label" color="textMuted" style={styles.sectionLabel}>Evening reflection</Text>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Evening reflection
+            </Text>
             <Card padding={16}>
               {dayData.reflection.wentWell && (
                 <View style={styles.artifactRow}>
                   <Ionicons name="sunny-outline" size={16} color={theme.colors.success} />
                   <View style={{ flex: 1 }}>
-                    <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>Went well</Text>
-                    <Text variant="body" color="textSecondary">{dayData.reflection.wentWell}</Text>
+                    <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
+                      Went well
+                    </Text>
+                    <Text variant="body" color="textSecondary">
+                      {dayData.reflection.wentWell}
+                    </Text>
                   </View>
                 </View>
               )}
@@ -245,8 +303,12 @@ export function DailyOverviewScreen() {
                 <View style={[styles.artifactRow, { marginTop: 10 }]}>
                   <Ionicons name="thunderstorm-outline" size={16} color={theme.colors.warning} />
                   <View style={{ flex: 1 }}>
-                    <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>Challenged</Text>
-                    <Text variant="body" color="textSecondary">{dayData.reflection.challenged}</Text>
+                    <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
+                      Challenged
+                    </Text>
+                    <Text variant="body" color="textSecondary">
+                      {dayData.reflection.challenged}
+                    </Text>
                   </View>
                 </View>
               )}
@@ -254,20 +316,30 @@ export function DailyOverviewScreen() {
                 <View style={[styles.artifactRow, { marginTop: 10 }]}>
                   <Ionicons name="bulb-outline" size={16} color={theme.colors.info} />
                   <View style={{ flex: 1 }}>
-                    <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>Learned</Text>
-                    <Text variant="body" color="textSecondary">{dayData.reflection.learned}</Text>
+                    <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
+                      Learned
+                    </Text>
+                    <Text variant="body" color="textSecondary">
+                      {dayData.reflection.learned}
+                    </Text>
                   </View>
                 </View>
               )}
               {dayData.reflection.gratitude && dayData.reflection.gratitude.length > 0 && (
                 <View style={[styles.artifactBlock, { marginTop: 10 }]}>
-                  <Text variant="caption" color="textMuted" style={{ fontWeight: '600', marginBottom: 6 }}>
+                  <Text
+                    variant="caption"
+                    color="textMuted"
+                    style={{ fontWeight: '600', marginBottom: 6 }}
+                  >
                     Grateful for
                   </Text>
                   {dayData.reflection.gratitude.map((g, i) => (
                     <View key={i} style={styles.artifactRow}>
                       <Ionicons name="heart-outline" size={14} color={theme.colors.danger} />
-                      <Text variant="body" color="textSecondary">{g}</Text>
+                      <Text variant="body" color="textSecondary">
+                        {g}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -288,13 +360,19 @@ export function DailyOverviewScreen() {
                   {i > 0 && <Divider />}
                   <View style={styles.taskRow}>
                     <Ionicons name="calendar-outline" size={18} color={theme.colors.accent} />
-                    <Text variant="body" style={{ flex: 1 }}>{e.title}</Text>
+                    <Text variant="body" style={{ flex: 1 }}>
+                      {e.title}
+                    </Text>
                     <Pressable
                       onPress={() => removeEvent(e.id)}
                       hitSlop={8}
                       accessibilityLabel={`Remove ${e.title}`}
                     >
-                      <Ionicons name="close-circle-outline" size={18} color={theme.colors.textFaint} />
+                      <Ionicons
+                        name="close-circle-outline"
+                        size={18}
+                        color={theme.colors.textFaint}
+                      />
                     </Pressable>
                   </View>
                 </View>
@@ -343,7 +421,9 @@ export function DailyOverviewScreen() {
           </Text>
           {dayData.completedToday.length === 0 && dayData.openToday.length === 0 ? (
             <Card padding={16} elevated={false} tone="muted">
-              <Text variant="body" color="textMuted" center>No tasks for this day</Text>
+              <Text variant="body" color="textMuted" center>
+                No tasks for this day
+              </Text>
             </Card>
           ) : (
             <Card padding={8}>
@@ -352,7 +432,9 @@ export function DailyOverviewScreen() {
                   {i > 0 && <Divider />}
                   <View style={styles.taskRow}>
                     <Ionicons name="checkmark-circle" size={20} color={theme.colors.success} />
-                    <Text variant="body" color="textMuted" style={styles.taskDone}>{t.title}</Text>
+                    <Text variant="body" color="textMuted" style={styles.taskDone}>
+                      {t.title}
+                    </Text>
                   </View>
                 </View>
               ))}
@@ -360,8 +442,14 @@ export function DailyOverviewScreen() {
                 <View key={t.id}>
                   {(i > 0 || dayData.completedToday.length > 0) && <Divider />}
                   <View style={styles.taskRow}>
-                    <Ionicons name="radio-button-off-outline" size={20} color={theme.colors.textFaint} />
-                    <Text variant="body" color="textSecondary">{t.title}</Text>
+                    <Ionicons
+                      name="radio-button-off-outline"
+                      size={20}
+                      color={theme.colors.textFaint}
+                    />
+                    <Text variant="body" color="textSecondary">
+                      {t.title}
+                    </Text>
                   </View>
                 </View>
               ))}
@@ -376,7 +464,9 @@ export function DailyOverviewScreen() {
           </Text>
           {dayData.habitsDone.length === 0 && dayData.habitsNotDone.length === 0 ? (
             <Card padding={16} elevated={false} tone="muted">
-              <Text variant="body" color="textMuted" center>No habits tracked</Text>
+              <Text variant="body" color="textMuted" center>
+                No habits tracked
+              </Text>
             </Card>
           ) : (
             <Card padding={8}>
@@ -385,7 +475,9 @@ export function DailyOverviewScreen() {
                   {i > 0 && <Divider />}
                   <View style={styles.taskRow}>
                     <Ionicons name="checkmark-circle" size={20} color={theme.colors.success} />
-                    <Text variant="body" color="textMuted" style={styles.taskDone}>{h.name}</Text>
+                    <Text variant="body" color="textMuted" style={styles.taskDone}>
+                      {h.name}
+                    </Text>
                   </View>
                 </View>
               ))}
@@ -393,8 +485,14 @@ export function DailyOverviewScreen() {
                 <View key={h.id}>
                   {(i > 0 || dayData.habitsDone.length > 0) && <Divider />}
                   <View style={styles.taskRow}>
-                    <Ionicons name="radio-button-off-outline" size={20} color={theme.colors.textFaint} />
-                    <Text variant="body" color="textSecondary">{h.name}</Text>
+                    <Ionicons
+                      name="radio-button-off-outline"
+                      size={20}
+                      color={theme.colors.textFaint}
+                    />
+                    <Text variant="body" color="textSecondary">
+                      {h.name}
+                    </Text>
                   </View>
                 </View>
               ))}
@@ -404,10 +502,14 @@ export function DailyOverviewScreen() {
 
         {/* Routines */}
         <View style={styles.section}>
-          <Text variant="label" color="textMuted" style={styles.sectionLabel}>Routines</Text>
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+            Routines
+          </Text>
           {dayData.routinesDone.length === 0 && dayData.routinesPartial.length === 0 ? (
             <Card padding={16} elevated={false} tone="muted">
-              <Text variant="body" color="textMuted" center>No routines completed</Text>
+              <Text variant="body" color="textMuted" center>
+                No routines completed
+              </Text>
             </Card>
           ) : (
             <Card padding={8}>
@@ -416,7 +518,9 @@ export function DailyOverviewScreen() {
                   {i > 0 && <Divider />}
                   <View style={styles.taskRow}>
                     <Ionicons name="checkmark-circle" size={20} color={theme.colors.success} />
-                    <Text variant="body" color="textMuted" style={styles.taskDone}>{r.name}</Text>
+                    <Text variant="body" color="textMuted" style={styles.taskDone}>
+                      {r.name}
+                    </Text>
                   </View>
                 </View>
               ))}
@@ -425,27 +529,43 @@ export function DailyOverviewScreen() {
                   {(i > 0 || dayData.routinesDone.length > 0) && <Divider />}
                   <View style={styles.taskRow}>
                     <Ionicons name="time-outline" size={20} color={theme.colors.warning} />
-                    <Text variant="body" color="textSecondary">{r.name}</Text>
-                    <Text variant="caption" color="textMuted">Partial</Text>
+                    <Text variant="body" color="textSecondary">
+                      {r.name}
+                    </Text>
+                    <Text variant="caption" color="textMuted">
+                      Partial
+                    </Text>
                   </View>
                 </View>
               ))}
             </Card>
           )}
         </View>
-
       </ScrollView>
     </View>
   );
 }
 
-function WellStat({ label, value, icon, color }: { label: string; value: string; icon: keyof typeof Ionicons.glyphMap; color: string }) {
-  const theme = useTheme();
+function WellStat({
+  label,
+  value,
+  icon,
+  color,
+}: {
+  label: string;
+  value: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  color: string;
+}) {
   return (
     <View style={styles.wellStat}>
       <Ionicons name={icon} size={14} color={color} />
-      <Text variant="caption" color="textMuted" style={{ fontSize: 10 }}>{label}</Text>
-      <Text variant="bodyStrong" style={{ fontSize: 13 }}>{value}</Text>
+      <Text variant="caption" color="textMuted" style={{ fontSize: 10 }}>
+        {label}
+      </Text>
+      <Text variant="bodyStrong" style={{ fontSize: 13 }}>
+        {value}
+      </Text>
     </View>
   );
 }

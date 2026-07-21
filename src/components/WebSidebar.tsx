@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { AppStackParamList, MainTabParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
 import { type AppModule, useSettingsStore } from '@/store/settingsStore';
 
@@ -17,12 +17,20 @@ import { Text } from './Text';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
+/** The slice of a nested navigator's state the sidebar reads to highlight the
+ *  active tab. Deliberately minimal — React Navigation's full state type is
+ *  awkward to thread through `useNavigationState`. */
+interface NavigationSubState {
+  index?: number;
+  routes?: { name?: string }[];
+}
+
 interface NavItem {
   key: string;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   iconActive: keyof typeof Ionicons.glyphMap;
-  tab: 'Dashboard' | 'Tasks' | 'Habits' | 'Routines' | 'Analytics';
+  tab: keyof MainTabParamList;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -42,42 +50,24 @@ const NAV_ITEMS: NavItem[] = [
   },
   { key: 'habits', label: 'Habits', icon: 'repeat-outline', iconActive: 'repeat', tab: 'Habits' },
   { key: 'routines', label: 'Routines', icon: 'time-outline', iconActive: 'time', tab: 'Routines' },
-  {
-    key: 'analytics',
-    label: 'Insights',
-    icon: 'stats-chart-outline',
-    iconActive: 'stats-chart',
-    tab: 'Analytics',
-  },
 ];
 
-/** Rows in the "Life" sidebar section. A `module` value means the row only
- *  appears when that module is enabled in Settings. */
+/**
+ * Rows in the "Life" sidebar section. A `module` value means the row only
+ * appears when that module is enabled in Settings.
+ *
+ * Empty while the product is scoped to its six core experiences — every row
+ * this list used to hold (Goals, Cycle, Shopping, Medication, Values) belongs
+ * to a retired module. Kept as the extension point: a revived feature adds its
+ * row back here with its `module` id and the filter below does the rest.
+ */
 const EXTRA_ITEMS: {
   key: string;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   screen: keyof AppStackParamList;
   module?: AppModule;
-}[] = [
-  { key: 'goals', label: 'Goals', icon: 'flag-outline', screen: 'Goals', module: 'goals' },
-  { key: 'cycle', label: 'Cycle', icon: 'leaf-outline', screen: 'Cycle', module: 'cycle' },
-  {
-    key: 'shopping',
-    label: 'Shopping',
-    icon: 'basket-outline',
-    screen: 'Shopping',
-    module: 'shopping',
-  },
-  {
-    key: 'medication',
-    label: 'Medication',
-    icon: 'medical-outline',
-    screen: 'Medication',
-    module: 'medication',
-  },
-  { key: 'values', label: 'Values', icon: 'heart-outline', screen: 'Values' },
-];
+}[] = [];
 
 export function WebSidebar() {
   const theme = useTheme();
@@ -98,7 +88,7 @@ export function WebSidebar() {
     if (route.name === 'Tabs') {
       // route.state is undefined until the tab navigator initialises; treat
       // that as "on the first tab" so Today lights up on cold start.
-      const tabState: any = (route as any).state;
+      const tabState = (route as { state?: NavigationSubState }).state;
       const tabIdx = tabState?.index ?? 0;
       return tabState?.routes?.[tabIdx]?.name ?? 'Dashboard';
     }
@@ -132,7 +122,7 @@ export function WebSidebar() {
 
       {/* Today's progress */}
       <Pressable
-        onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' } as any)}
+        onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' } as never)}
         style={({ pressed }) => [
           styles.progressCard,
           { backgroundColor: theme.colors.backgroundDim, borderColor: theme.colors.borderSoft },
@@ -193,7 +183,7 @@ export function WebSidebar() {
           return (
             <Pressable
               key={item.key}
-              onPress={() => navigation.navigate('Tabs', { screen: item.tab } as any)}
+              onPress={() => navigation.navigate('Tabs', { screen: item.tab } as never)}
               style={({ pressed }) => [
                 styles.navItem,
                 {
@@ -232,7 +222,7 @@ export function WebSidebar() {
           return (
             <Pressable
               key={item.key}
-              onPress={() => navigation.navigate(item.screen as any)}
+              onPress={() => navigation.navigate(item.screen as never)}
               style={({ pressed }) => [
                 styles.navItem,
                 {

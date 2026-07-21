@@ -4,6 +4,7 @@ import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
+import { USE_NATIVE_DRIVER } from '@/utils/animation';
 import { haptic } from '@/utils/haptics';
 
 interface CheckboxProps {
@@ -32,12 +33,16 @@ export function Checkbox({ checked, onToggle, color, size = 26 }: CheckboxProps)
         if (checked) {
           Animated.parallel([
             Animated.sequence([
-              Animated.timing(scale, { toValue: 1.2, duration: 100, useNativeDriver: true }),
+              Animated.timing(scale, {
+                toValue: 1.2,
+                duration: 100,
+                useNativeDriver: USE_NATIVE_DRIVER,
+              }),
               Animated.spring(scale, {
                 toValue: 1,
                 friction: 4,
                 tension: 160,
-                useNativeDriver: true,
+                useNativeDriver: USE_NATIVE_DRIVER,
               }),
             ]),
             Animated.sequence([
@@ -45,15 +50,23 @@ export function Checkbox({ checked, onToggle, color, size = 26 }: CheckboxProps)
                 toValue: 1,
                 duration: 80,
                 easing: Easing.back(1.5),
-                useNativeDriver: true,
+                useNativeDriver: USE_NATIVE_DRIVER,
               }),
             ]),
             Animated.timing(bgOpacity, { toValue: 1, duration: 120, useNativeDriver: false }),
           ]).start();
         } else {
           Animated.parallel([
-            Animated.timing(scale, { toValue: 0.92, duration: 80, useNativeDriver: true }),
-            Animated.timing(checkScale, { toValue: 0, duration: 60, useNativeDriver: true }),
+            Animated.timing(scale, {
+              toValue: 0.92,
+              duration: 80,
+              useNativeDriver: USE_NATIVE_DRIVER,
+            }),
+            Animated.timing(checkScale, {
+              toValue: 0,
+              duration: 60,
+              useNativeDriver: USE_NATIVE_DRIVER,
+            }),
             Animated.timing(bgOpacity, { toValue: 0, duration: 100, useNativeDriver: false }),
           ]).start();
         }

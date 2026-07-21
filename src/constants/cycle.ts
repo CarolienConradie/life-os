@@ -109,3 +109,12 @@ export const SYMPTOM_LABEL: Record<string, string> = SYMPTOM_OPTIONS.reduce(
 /** Shown wherever predictions / fertility appear — important, non-negotiable. */
 export const CYCLE_CAVEAT =
   'Estimates from your own logged cycles — not a method of contraception or a medical tool.';
+
+/**
+ * Calendar marker colours, derived from the phase palette above so the legend,
+ * dots and rings can never drift apart from the phase definitions.
+ */
+export const CYCLE_MARKER_COLORS = {
+  period: PHASE_BY_ID.menstrual.color,
+  ovulation: PHASE_BY_ID.ovulatory.color,
+} as const;

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -169,7 +169,7 @@ export function CustomizeDashboardScreen() {
                   style={[
                     styles.toggleKnob,
                     {
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: theme.colors.surface,
                       transform: [{ translateX: section.enabled ? 18 : 2 }],
                     },
                   ]}
@@ -182,14 +182,14 @@ export function CustomizeDashboardScreen() {
             styles.row,
             isDragging && { opacity: 0.4 },
             isDropTarget && { backgroundColor: theme.colors.accentSoft },
-          ] as any;
+          ] as unknown as ViewStyle;
 
           const rowNode = isWeb ? (
             React.createElement(
               'div',
               {
                 draggable: true,
-                onDragStart: (e: any) => {
+                onDragStart: (e: React.DragEvent) => {
                   e.dataTransfer.effectAllowed = 'move';
                   e.dataTransfer.setData('text/plain', section.id);
                   setDraggingId(section.id);
@@ -198,7 +198,7 @@ export function CustomizeDashboardScreen() {
                   setDraggingId(null);
                   setDragOverIndex(null);
                 },
-                onDragOver: (e: any) => {
+                onDragOver: (e: React.DragEvent) => {
                   e.preventDefault();
                   e.dataTransfer.dropEffect = 'move';
                   setDragOverIndex(i);
@@ -206,7 +206,7 @@ export function CustomizeDashboardScreen() {
                 onDragLeave: () => {
                   setDragOverIndex((cur) => (cur === i ? null : cur));
                 },
-                onDrop: (e: any) => {
+                onDrop: (e: React.DragEvent) => {
                   e.preventDefault();
                   const draggedId = e.dataTransfer.getData('text/plain') as DashboardSectionId;
                   if (draggedId && draggedId !== section.id) {
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 8,
     paddingVertical: 12,
-    ...(Platform.OS === 'web' ? ({ cursor: 'grab' } as any) : {}),
+    ...(Platform.OS === 'web' ? ({ cursor: 'grab' } as unknown as ViewStyle) : {}),
   },
   dragHandle: {
     width: 22,

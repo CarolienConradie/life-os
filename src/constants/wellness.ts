@@ -54,3 +54,18 @@ export function scaleWord(value: number, inverse = false): string {
   if (v <= 8) return 'Good';
   return 'Great';
 }
+
+/**
+ * The five one-tap mood choices on the Quick Mood screen.
+ *
+ * Raw hex by design: like the habit swatches these are categorical *data*, not
+ * semantic theme roles. Lives here rather than in the screen so the palette is
+ * defined once alongside the other wellness constants.
+ */
+export const QUICK_MOODS = [
+  { mood: 5, glyph: '😊', label: 'Happy', color: '#7E9B8A' },
+  { mood: 2, glyph: '😴', label: 'Tired', color: '#8A857B' },
+  { mood: 1, glyph: '😡', label: 'Frustrated', color: '#C26B5A' },
+  { mood: 2, glyph: '😰', label: 'Anxious', color: '#C29A3B' },
+  { mood: 4, glyph: '😌', label: 'Calm', color: '#6B86A8' },
+] as const;

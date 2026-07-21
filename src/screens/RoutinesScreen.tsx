@@ -4,7 +4,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
@@ -111,7 +110,10 @@ export function RoutinesScreen() {
                   </Text>
                   {isNow && (
                     <View style={[styles.nowBadge, { backgroundColor: meta.color }]}>
-                      <Text variant="caption" style={styles.nowText}>
+                      <Text
+                        variant="caption"
+                        style={[styles.nowText, { color: theme.colors.onPrimary }]}
+                      >
                         Now
                       </Text>
                     </View>
@@ -167,7 +169,7 @@ const styles = StyleSheet.create({
   group: { gap: 12 },
   groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 2 },
   nowBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
-  nowText: { color: '#FFFFFF', fontWeight: '700', fontSize: 10 },
+  nowText: { fontWeight: '700', fontSize: 10 },
   groupItems: { gap: 12 },
   emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

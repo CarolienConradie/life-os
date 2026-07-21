@@ -29,6 +29,21 @@ describe('nextOccurrence', () => {
     expect(nextOccurrence('2026-06-15', 'yearly')).toBe('2027-06-15');
   });
 
+  it('yearly clamps Feb 29 to Feb 28 in a non-leap year', () => {
+    // 2028 is a leap year, 2029 is not — Feb 29 must not spill into March.
+    expect(nextOccurrence('2028-02-29', 'yearly')).toBe('2029-02-28');
+  });
+
+  it('monthly clamps the 31st to the last day of a shorter month', () => {
+    // Jan 31 → Feb 28 (2027 is not a leap year), not March 3.
+    expect(nextOccurrence('2027-01-31', 'monthly')).toBe('2027-02-28');
+  });
+
+  it('quarterly clamps to the last valid day of the target month', () => {
+    // Nov 30 + 3 months → Feb 28/29, not March 2.
+    expect(nextOccurrence('2026-11-30', 'quarterly')).toBe('2027-02-28');
+  });
+
   it('weekdays skips Saturday and Sunday', () => {
     // 2026-06-05 is a Friday → next weekday should be Monday 2026-06-08
     expect(nextOccurrence('2026-06-05', 'weekdays')).toBe('2026-06-08');

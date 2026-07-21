@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -36,6 +36,8 @@ export function ActiveRoutineCard({ onOpen, onBuild, hideWhenEmpty }: ActiveRout
   const theme = useTheme();
   const routine = useRoutinesStore(selectActiveRoutineNow);
   const skipToday = useRoutinesStore((s) => s.skipToday);
+  const toggleStep = useRoutinesStore((s) => s.toggleStep);
+  const [expanded, setExpanded] = useState(false);
   const type = activeRoutineType();
   const meta = ROUTINE_TYPE_BY_ID[type] ?? fallbackRoutineTypeMeta(type);
 
@@ -97,6 +99,19 @@ export function ActiveRoutineCard({ onOpen, onBuild, hideWhenEmpty }: ActiveRout
             <Ionicons name="play-skip-forward-outline" size={18} color={theme.colors.textMuted} />
           </Pressable>
         )}
+        <Pressable
+          onPress={() => setExpanded((v) => !v)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? 'Collapse routine steps' : 'Show routine steps'}
+          style={styles.skipBtn}
+        >
+          <Ionicons
+            name={expanded ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={theme.colors.textMuted}
+          />
+        </Pressable>
         <Ionicons
           name={skipped ? 'remove-circle-outline' : complete ? 'checkmark-circle' : 'play-circle'}
           size={28}
@@ -111,17 +126,59 @@ export function ActiveRoutineCard({ onOpen, onBuild, hideWhenEmpty }: ActiveRout
         />
       </View>
 
-      <Text
-        variant="caption"
-        color={skipped ? 'textMuted' : complete ? 'success' : 'textSecondary'}
-        style={styles.next}
-      >
-        {skipped
-          ? 'Skipped for today'
-          : complete
-            ? 'All steps complete'
-            : `Next: ${upNext.title}${upNext.timeBlock ? ` · ${formatClock(upNext.timeBlock)}` : ''}`}
-      </Text>
+      {/* Collapsed: just where you are. Expanded: the whole run, tickable in
+          place so a step can be logged without opening the player. */}
+      {expanded ? (
+        <View style={styles.steps}>
+          {routine.steps.map((step) => {
+            const stepDone = routine.completedStepIds.includes(step.id);
+            return (
+              <Pressable
+                key={step.id}
+                onPress={() => toggleStep(routine.id, step.id)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: stepDone }}
+                accessibilityLabel={step.title}
+                style={({ pressed }) => [
+                  styles.stepRow,
+                  pressed && { opacity: theme.interaction.pressedOpacity },
+                ]}
+              >
+                <Ionicons
+                  name={stepDone ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={20}
+                  color={stepDone ? accent : theme.colors.textFaint}
+                />
+                <Text
+                  variant="body"
+                  color={stepDone ? 'textMuted' : 'text'}
+                  numberOfLines={1}
+                  style={[{ flex: 1 }, stepDone && styles.stepDone]}
+                >
+                  {step.title}
+                </Text>
+                {step.timeBlock && (
+                  <Text variant="caption" color="textFaint">
+                    {formatClock(step.timeBlock)}
+                  </Text>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : (
+        <Text
+          variant="caption"
+          color={skipped ? 'textMuted' : complete ? 'success' : 'textSecondary'}
+          style={styles.next}
+        >
+          {skipped
+            ? 'Skipped for today'
+            : complete
+              ? 'All steps complete'
+              : `Next: ${upNext.title}${upNext.timeBlock ? ` · ${formatClock(upNext.timeBlock)}` : ''}`}
+        </Text>
+      )}
     </Card>
   );
 }
@@ -133,6 +190,9 @@ const styles = StyleSheet.create({
   progress: { marginTop: 14 },
   next: { marginTop: 10 },
   skipBtn: { padding: 4 },
+  steps: { marginTop: 12, gap: 2 },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  stepDone: { textDecorationLine: 'line-through' },
   emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   buildBtn: { marginTop: 14, alignSelf: 'flex-start' },
 });

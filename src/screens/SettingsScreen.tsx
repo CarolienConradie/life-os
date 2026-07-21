@@ -26,9 +26,8 @@ import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import {
-  ALL_MODULES,
-  type AppModule,
   type CelebrationIntensity,
+  SETTINGS_MODULES,
   useSettingsStore,
   type WeekStartDay,
 } from '@/store/settingsStore';
@@ -36,6 +35,7 @@ import { useShoppingStore } from '@/store/shoppingStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useValuesStore } from '@/store/valuesStore';
 import { useWellnessStore } from '@/store/wellnessStore';
+import { confirmDialog } from '@/utils/confirm';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -45,11 +45,14 @@ export function SettingsScreen() {
   const settings = useSettingsStore();
   const signOut = useAuthStore((s) => s.signOut);
 
-  function confirmSignOut() {
-    Alert.alert('Sign out', 'You can sign back in anytime.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
-    ]);
+  async function confirmSignOut() {
+    const ok = await confirmDialog({
+      title: 'Sign out',
+      message: 'You can sign back in anytime.',
+      confirmLabel: 'Sign out',
+      destructive: true,
+    });
+    if (ok) void signOut();
   }
 
   async function exportData() {
@@ -247,7 +250,7 @@ export function SettingsScreen() {
         Modules
       </Text>
       <Card padding={4} style={styles.card}>
-        {ALL_MODULES.map((mod, i) => (
+        {SETTINGS_MODULES.map((mod, i) => (
           <React.Fragment key={mod.id}>
             {i > 0 && <Divider />}
             <ModuleRow
@@ -323,28 +326,6 @@ export function SettingsScreen() {
             <Text variant="bodyStrong">Reminders</Text>
             <Text variant="caption" color="textMuted">
               {settings.reminders.enabled ? 'On · tasks, habits, routines & more' : 'Off'}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
-        </Pressable>
-      </Card>
-
-      {/* Dashboard */}
-      <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-        Dashboard
-      </Text>
-      <Card padding={4} style={styles.card}>
-        <Pressable
-          style={styles.toggleRow}
-          onPress={() => navigation.navigate('CustomizeDashboard')}
-        >
-          <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
-            <Ionicons name="options-outline" size={18} color={theme.colors.textSecondary} />
-          </View>
-          <View style={styles.toggleText}>
-            <Text variant="bodyStrong">Customize sections</Text>
-            <Text variant="caption" color="textMuted">
-              Reorder and toggle dashboard cards
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />

@@ -5,6 +5,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import { useUndoStore } from '@/store/undoStore';
+import { USE_NATIVE_DRIVER } from '@/utils/animation';
 
 /**
  * Global toast that surfaces the most recent "undo-able" action. Auto-fades
@@ -18,10 +19,20 @@ export function UndoToast() {
   const anim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    const target = entry ? 1 : 0;
+    // The toast animates up from opacity 0, so it is only visible if the
+    // animation completes — and react-native-web does not reliably run
+    // `Animated` to completion (see FadeInView). Snap to the final value on
+    // web: an un-animated toast is fine, an invisible one silently removes
+    // the user's only route back from a delete.
+    if (!USE_NATIVE_DRIVER) {
+      anim.setValue(target);
+      return;
+    }
     Animated.timing(anim, {
-      toValue: entry ? 1 : 0,
+      toValue: target,
       duration: 180,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   }, [entry, anim]);
 
