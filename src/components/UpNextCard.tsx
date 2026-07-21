@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
@@ -37,12 +37,23 @@ export function UpNextCard({ items }: UpNextCardProps) {
   const theme = useTheme();
   const [completingIds, setCompletingIds] = useState<Set<string>>(new Set());
   const completingRef = useRef<Set<string>>(new Set());
+  // Pending completion timers, cleared on unmount so a card dismissed within the
+  // 300ms exit animation doesn't fire its action against a torn-down tree.
+  const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(clearTimeout);
+  }, []);
 
   const handleComplete = useCallback((item: UpNextItem) => {
     if (completingRef.current.has(item.id)) return;
     completingRef.current.add(item.id);
     setCompletingIds((prev) => new Set(prev).add(item.id));
-    setTimeout(() => item.onComplete?.(), 300);
+    const handle = setTimeout(() => {
+      timers.current.delete(handle);
+      item.onComplete?.();
+    }, 300);
+    timers.current.add(handle);
   }, []);
 
   if (items.length === 0) {

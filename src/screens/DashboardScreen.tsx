@@ -43,14 +43,15 @@ import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectActiveRoutineNow, useRoutinesStore } from '@/store/routinesStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
+import { useTimeOfDay } from '@/store/todayStore';
 import { useUndoStore } from '@/store/undoStore';
-import type { Habit, Task as TaskType } from '@/types';
-import { formatLongDate, getTimeOfDay, greeting, todayISO } from '@/utils';
+import type { Habit, Task as TaskType, TimeOfDay } from '@/types';
+import { formatLongDate, greeting, todayISO } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
-function getTimePhase(): TimePhase {
-  const slot = getTimeOfDay();
+/** Collapse the five time-of-day slots into the three the dashboard cares about. */
+function toTimePhase(slot: TimeOfDay): TimePhase {
   if (slot === 'morning') return 'morning';
   if (slot === 'evening' || slot === 'night') return 'evening';
   return 'daytime';
@@ -102,10 +103,15 @@ export function DashboardScreen() {
   const morningDone = useMorningStore(selectTodayMorning);
   const reflectionDone = useReflectionStore(selectTodayReflection);
   const activeRoutine = useRoutinesStore(selectActiveRoutineNow);
+  const timeOfDay = useTimeOfDay();
   const { fire: fireFeedback } = useCompletionFeedback();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
-  const phase = getTimePhase();
+  // Sourced from the store rather than read at render: the phase used to be
+  // computed once per render with nothing to advance it, so the evening
+  // reflection card never appeared at 6pm unless something unrelated
+  // re-rendered the screen.
+  const phase = toTimePhase(timeOfDay);
   const eveningProminent = phase === 'evening' && !reflectionDone;
 
   const dayProgress = useMemo(() => {

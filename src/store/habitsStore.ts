@@ -16,7 +16,7 @@ import {
 } from '@/utils';
 
 import { useAuthStore } from './authStore';
-import { memoSelector } from './selectorCache';
+import { memoSelector, memoSelectorByDay } from './selectorCache';
 
 export interface NewHabitInput {
   name: string;
@@ -343,7 +343,7 @@ export const selectActiveHabits = memoSelector(
   (s: HabitsState) => s.habits.filter((h) => !h.archived),
 );
 
-export const selectHabitsDoneToday = memoSelector(
+export const selectHabitsDoneToday = memoSelectorByDay(
   (s: HabitsState) => s.habits,
   (s: HabitsState) => s.habits.filter((h) => !h.archived && isPeriodComplete(h, todayISO())),
 );

@@ -20,7 +20,15 @@ sync outbox is a real design rather than a `catch {}`. The debt is concentrated 
 
 ---
 
-## THE ROOT CAUSE: no day-rollover concept
+## THE ROOT CAUSE: no day-rollover concept ✅ FIXED (Phase 7)
+
+Resolved by a `useTodayStore` (`store/todayStore.ts`): it holds the current local
+date + time-of-day, advances on a boundary-aimed timer **and** an AppState
+`active` re-check (a suspended timer can miss midnight), and re-renders
+consumers. `memoSelectorByDay` recomputes date-dependent selectors on rollover;
+the dashboard phase reads the store instead of the clock; and
+`selectActiveRoutineNow` applies `withDailyReset` at read time. All four
+symptoms below are covered by tests (`todayStore.test.ts`, `selectorCache.test.ts`).
 
 Five separately-reported bugs are one architectural gap. The app is a daily planner
 whose entire domain is keyed on `todayISO()`, but **nothing invalidates when the
@@ -209,7 +217,7 @@ consumed, and both are web-gated — but it's a trap).
 
 ## LOW
 
-- **L1** — `undoStore.push` never clears its `setTimeout`; rapid pushes leave
+- **L1** ✅ FIXED (Phase 7) — `undoStore` now tracks and clears its timer, and uses a monotonic id so a same-millisecond replacement toast isn't dismissed by the previous one's timer. Also cleaned up `UpNextCard`'s completion timer. — (original) `undoStore.push` never cleared its `setTimeout`; rapid pushes leave
   orphaned timers holding closures. Harmless in practice (they no-op on a stale id),
   but it's an unbounded timer per delete.
 - **L2** — 76 raw hex literals outside the theme (`RescheduleSheet`, `GoalComposer`,

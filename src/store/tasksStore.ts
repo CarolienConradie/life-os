@@ -23,7 +23,7 @@ import {
 } from '@/utils';
 
 import { useAuthStore } from './authStore';
-import { memoSelector } from './selectorCache';
+import { memoSelector, memoSelectorByDay } from './selectorCache';
 
 export interface NewTaskInput {
   title: string;
@@ -320,20 +320,20 @@ function notLoggedForToday(task: Task): boolean {
 
 /** Open tasks due today OR earlier (overdue). Named for its usage in the
  *  Dashboard "Up next" queue where both belong. */
-export const selectDueOrOverdue = memoSelector(
+export const selectDueOrOverdue = memoSelectorByDay(
   (s: TasksState) => s.tasks,
   (s: TasksState) =>
     s.tasks.filter((t) => notLoggedForToday(t) && t.dueDate && t.dueDate <= todayISO()),
 );
 
 /** Open tasks whose dueDate is strictly today. */
-export const selectDueToday = memoSelector(
+export const selectDueToday = memoSelectorByDay(
   (s: TasksState) => s.tasks,
   (s: TasksState) => s.tasks.filter((t) => notLoggedForToday(t) && t.dueDate === todayISO()),
 );
 
 /** Open tasks whose dueDate is strictly before today. */
-export const selectOverdue = memoSelector(
+export const selectOverdue = memoSelectorByDay(
   (s: TasksState) => s.tasks,
   (s: TasksState) =>
     s.tasks.filter((t) => notLoggedForToday(t) && t.dueDate && t.dueDate < todayISO()),
