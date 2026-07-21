@@ -208,7 +208,7 @@ export function HabitsScreen() {
               icon={c.icon as keyof typeof Ionicons.glyphMap}
               tone={c.color}
               selected={filter === c.id}
-              onPress={() => setFilter(c.id as any)}
+              onPress={() => setFilter(c.id as never)}
             />
           ))}
         </ScrollView>

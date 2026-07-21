@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -317,7 +317,6 @@ function Stat({
   icon: keyof typeof Ionicons.glyphMap;
   tone: string;
 }) {
-  const theme = useTheme();
   return (
     <Card padding={12} style={styles.stat}>
       <View style={[styles.statIcon, { backgroundColor: tone + '1A' }]}>

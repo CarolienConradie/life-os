@@ -79,7 +79,7 @@ export function MoreScreen() {
       .map((link) => (
         <Card
           key={link.key}
-          onPress={() => navigation.navigate(link.key as any)}
+          onPress={() => navigation.navigate(link.key as never)}
           padding={16}
           style={styles.linkCard}
         >

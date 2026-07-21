@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
@@ -85,7 +85,7 @@ export function FloatingActionButton({ primary, actions = [] }: FloatingActionBu
 
 const styles = StyleSheet.create({
   wrap: {
-    position: Platform.OS === 'web' ? ('fixed' as any) : ('absolute' as any),
+    position: (Platform.OS === 'web' ? 'fixed' : 'absolute') as ViewStyle['position'],
     bottom: 28,
     right: 28,
     alignItems: 'flex-end',

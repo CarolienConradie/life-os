@@ -1,6 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { DimensionValue, Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
@@ -286,7 +285,7 @@ const styles = StyleSheet.create({
   weekCell: { flex: 1, alignItems: 'center', paddingVertical: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: {
-    width: `${100 / 7}%` as any,
+    width: `${100 / 7}%` as DimensionValue,
     aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',

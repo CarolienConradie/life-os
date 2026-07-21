@@ -4,6 +4,8 @@ Audit date: 2026-07-17
 Scope: full `src/` tree (226 files, ~35,500 LOC), `supabase/` schema + 16 migrations.
 No code was modified for this report.
 
+> **Phase 8 verification (final):** `tsc --noEmit` clean · `eslint .` **0 warnings, 0 errors** (61 at baseline) · `prettier --check .` clean · **155 tests pass** (120 at baseline) · `npm run build:web` succeeds · app boots with no console errors. Every `any` outside genuine cross-platform/DOM escape hatches removed; dead imports/vars cleared; retired code preserved per the no-delete policy.
+
 ## Baseline health
 
 | Check              | Result                                       |

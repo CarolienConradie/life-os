@@ -3,14 +3,13 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SWATCH_COLORS } from '@/constants/prompts';
 import { useTheme } from '@/hooks/useTheme';
 import type { CustomCategory } from '@/store/settingsStore';
 import { createId } from '@/utils/id';
 
 import { Button } from './Button';
 import { IconButton } from './IconButton';
-import { SWATCH_COLORS } from '@/constants/prompts';
-
 import { Input } from './Input';
 import { Text } from './Text';
 

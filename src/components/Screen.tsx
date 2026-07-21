@@ -45,7 +45,7 @@ export function Screen({
         padded && styles.padded,
         { flex: scroll ? undefined : 1 },
         desktopPadding && styles.desktopPadded,
-        isWide && { maxWidth: maxContentWidth, width: '100%' as any, alignSelf: 'center' as const },
+        isWide && { maxWidth: maxContentWidth, width: '100%', alignSelf: 'center' as const },
       ]}
     >
       {children}

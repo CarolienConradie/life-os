@@ -431,7 +431,6 @@ function StreamCard({
   title: string;
   metrics: { label: string; value: string }[];
 }) {
-  const theme = useTheme();
   return (
     <Card padding={16} style={styles.streamCard}>
       <View style={styles.streamHead}>

@@ -59,7 +59,7 @@ export function affirmationPool(
  */
 export function affirmationOfTheDay(
   date: string,
-  custom: string[] = [],
+  _custom: string[] = [],
   favorites: string[] = [],
   values: string[] = [],
 ): string {

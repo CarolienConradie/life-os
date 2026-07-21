@@ -26,7 +26,6 @@ import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import {
-  type AppModule,
   type CelebrationIntensity,
   SETTINGS_MODULES,
   useSettingsStore,

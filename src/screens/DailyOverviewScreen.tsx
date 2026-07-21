@@ -5,9 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
@@ -15,7 +13,6 @@ import { useTheme } from '@/hooks/useTheme';
 import type { RetiredScreenParamList } from '@/navigation/types';
 import { useEventsStore } from '@/store/eventsStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { selectTodayMoodCheckIns } from '@/store/moodCheckInStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -148,7 +145,7 @@ export function DailyOverviewScreen() {
             </Text>
             <Card padding={16}>
               <View style={styles.moodTimeline}>
-                {dayData.moodCheckIns.map((m, i) => (
+                {dayData.moodCheckIns.map((m) => (
                   <View key={m.id} style={styles.moodEntry}>
                     <View style={[styles.moodDot, { backgroundColor: theme.colors.accent }]} />
                     <Text style={styles.moodFace}>{moodGlyph(m.mood)}</Text>
@@ -560,7 +557,6 @@ function WellStat({
   icon: keyof typeof Ionicons.glyphMap;
   color: string;
 }) {
-  const theme = useTheme();
   return (
     <View style={styles.wellStat}>
       <Ionicons name={icon} size={14} color={color} />

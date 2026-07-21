@@ -17,6 +17,14 @@ import { Text } from './Text';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
+/** The slice of a nested navigator's state the sidebar reads to highlight the
+ *  active tab. Deliberately minimal — React Navigation's full state type is
+ *  awkward to thread through `useNavigationState`. */
+interface NavigationSubState {
+  index?: number;
+  routes?: { name?: string }[];
+}
+
 interface NavItem {
   key: string;
   label: string;
@@ -80,7 +88,7 @@ export function WebSidebar() {
     if (route.name === 'Tabs') {
       // route.state is undefined until the tab navigator initialises; treat
       // that as "on the first tab" so Today lights up on cold start.
-      const tabState: any = (route as any).state;
+      const tabState = (route as { state?: NavigationSubState }).state;
       const tabIdx = tabState?.index ?? 0;
       return tabState?.routes?.[tabIdx]?.name ?? 'Dashboard';
     }
@@ -114,7 +122,7 @@ export function WebSidebar() {
 
       {/* Today's progress */}
       <Pressable
-        onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' } as any)}
+        onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' } as never)}
         style={({ pressed }) => [
           styles.progressCard,
           { backgroundColor: theme.colors.backgroundDim, borderColor: theme.colors.borderSoft },
@@ -175,7 +183,7 @@ export function WebSidebar() {
           return (
             <Pressable
               key={item.key}
-              onPress={() => navigation.navigate('Tabs', { screen: item.tab } as any)}
+              onPress={() => navigation.navigate('Tabs', { screen: item.tab } as never)}
               style={({ pressed }) => [
                 styles.navItem,
                 {
@@ -214,7 +222,7 @@ export function WebSidebar() {
           return (
             <Pressable
               key={item.key}
-              onPress={() => navigation.navigate(item.screen as any)}
+              onPress={() => navigation.navigate(item.screen as never)}
               style={({ pressed }) => [
                 styles.navItem,
                 {

@@ -5,8 +5,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
-import { useTheme } from '@/hooks/useTheme';
 import { QUICK_MOODS } from '@/constants/wellness';
+import { useTheme } from '@/hooks/useTheme';
 import { type MoodCheckInInput, useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { haptic } from '@/utils';
 
@@ -42,7 +42,7 @@ export function QuickMoodScreen() {
   const [selectedMood, setSelectedMood] = useState<number | null>(null);
   const [cause, setCause] = useState<string | null>(null);
   const [action, setAction] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [, setSaving] = useState(false);
 
   async function pickMood(mood: number) {
     haptic.success();
@@ -87,7 +87,7 @@ export function QuickMoodScreen() {
       <View style={styles.topBar}>
         <IconButton icon="close" onPress={() => navigation.goBack()} />
         <View style={styles.dots}>
-          {['mood', 'cause', 'action'].map((s, i) => (
+          {['mood', 'cause', 'action'].map((s) => (
             <View
               key={s}
               style={[

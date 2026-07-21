@@ -65,6 +65,9 @@ export function MorningRitualCard({ onOpen }: MorningRitualCardProps) {
   );
 }
 
+/** Retained but unused — superseded by MorningArtifacts on the redesigned
+ *  dashboard. Kept per the no-delete policy. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function DoneState({
   entry,
   affirmation,

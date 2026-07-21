@@ -89,7 +89,6 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
   }
 
   const asNeeded = frequency === 'asNeeded';
-  const hasEnoughTimes = asNeeded || times.length > 0;
   const hasEnoughDays = frequency !== 'weekdays' || weekdays.length > 0;
   const hasValidInterval = frequency !== 'interval' || (intervalDays >= 1 && intervalDays <= 30);
 
