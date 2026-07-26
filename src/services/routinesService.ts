@@ -29,7 +29,9 @@ export const routinesService = {
         days: input.days ?? [],
         steps: input.steps,
         completed_step_ids: input.completedStepIds,
+        skipped_step_ids: input.skippedStepIds ?? [],
         last_completed_on: input.lastCompletedOn ?? null,
+        skipped_on: input.skippedOn ?? null,
         active: input.active,
         created_at: input.createdAt,
         updated_at: input.updatedAt,
@@ -47,7 +49,9 @@ export const routinesService = {
     if ('days' in patch) payload.days = patch.days ?? [];
     if ('steps' in patch) payload.steps = patch.steps;
     if ('completedStepIds' in patch) payload.completed_step_ids = patch.completedStepIds;
+    if ('skippedStepIds' in patch) payload.skipped_step_ids = patch.skippedStepIds ?? [];
     if ('lastCompletedOn' in patch) payload.last_completed_on = patch.lastCompletedOn ?? null;
+    if ('skippedOn' in patch) payload.skipped_on = patch.skippedOn ?? null;
     if ('active' in patch) payload.active = patch.active;
 
     const { data, error } = await supabase

@@ -70,7 +70,17 @@ export interface HabitRow {
   category: string;
   cadence: string;
   target_per_period: number;
+  unit: string | null;
   completed_dates: string[];
+  /** JSONB array of HabitSkip: [{date, keepStreak, note?, createdAt}] */
+  skips: unknown; // jsonb
+  schedule_days: number[] | null;
+  interval_days: number | null;
+  interval_start_date: string | null;
+  month_day: number | null;
+  nth_week: number | null;
+  nth_weekday: number | null;
+  linked_goal_ids: string[] | null;
   reminder_enabled: boolean;
   reminder_time: string | null;
   reminder_weekday: number | null;
@@ -87,7 +97,9 @@ export interface RoutineRow {
   days: number[] | null; // jsonb — empty = all days
   steps: unknown; // jsonb
   completed_step_ids: string[];
+  skipped_step_ids: string[] | null;
   last_completed_on: string | null;
+  skipped_on: string | null;
   active: boolean;
   created_at: string;
   updated_at: string;

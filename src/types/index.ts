@@ -176,6 +176,12 @@ export interface Habit {
   cadence: HabitCadence;
   targetPerPeriod: number; // completions per period: e.g. 1/day, 3/week
   /**
+   * Optional unit for a multi-count habit, e.g. 'min', 'glasses', 'pages',
+   * 'reps'. Purely a display label — progress is still counted in whole
+   * completions toward `targetPerPeriod`. Undefined reads as plain "times".
+   */
+  unit?: string;
+  /**
    * Completion history as a multiset of ISO dates — one entry per logged
    * completion. A date may repeat when `targetPerPeriod > 1`, which is how
    * progress and streaks are derived. (For the common 1×/day habit this is just
@@ -241,6 +247,9 @@ export interface Routine {
   steps: RoutineStep[];
   /** Step ids completed today, reset daily. */
   completedStepIds: ID[];
+  /** Step ids explicitly skipped today, reset daily. A step is either completed
+   *  or skipped, never both — skipping counts as "handled" for progress. */
+  skippedStepIds?: ID[];
   lastCompletedOn?: ISODateString;
   /** Set to today's date when user explicitly skips the routine. Reset daily. */
   skippedOn?: ISODateString;

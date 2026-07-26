@@ -29,6 +29,7 @@ export function RoutinePlayerScreen() {
   const route = useRoute<PlayerRoute>();
   const routine = useRoutinesStore(selectRoutineById(route.params.routineId));
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
+  const skipStep = useRoutinesStore((s) => s.skipStep);
   const resetCompletion = useRoutinesStore((s) => s.resetCompletion);
   const meta = useRoutineTypeMeta(routine?.type);
 
@@ -62,6 +63,18 @@ export function RoutinePlayerScreen() {
   function toggle(stepId: string) {
     animateLayout();
     toggleStep(routine!.id, stepId);
+  }
+
+  function skipCurrent() {
+    if (!current) return;
+    haptic.light();
+    animateLayout();
+    skipStep(routine!.id, current.id);
+  }
+
+  function skip(stepId: string) {
+    animateLayout();
+    skipStep(routine!.id, stepId);
   }
 
   return (
@@ -147,12 +160,21 @@ export function RoutinePlayerScreen() {
           style={styles.cta}
         />
       ) : (
-        <Button
-          label="Mark done & continue"
-          icon="checkmark"
-          onPress={markCurrent}
-          style={styles.cta}
-        />
+        <>
+          <Button
+            label="Mark done & continue"
+            icon="checkmark"
+            onPress={markCurrent}
+            style={styles.cta}
+          />
+          <Button
+            label="Skip this step"
+            icon="play-skip-forward-outline"
+            variant="ghost"
+            onPress={skipCurrent}
+            style={styles.skipCta}
+          />
+        </>
       )}
 
       {/* All steps */}
@@ -162,6 +184,7 @@ export function RoutinePlayerScreen() {
       <Card padding={8}>
         {routine.steps.map((step, i) => {
           const done = routine.completedStepIds.includes(step.id);
+          const stepSkipped = (routine.skippedStepIds ?? []).includes(step.id);
           const isCurrent = current?.id === step.id;
           return (
             <Pressable
@@ -172,26 +195,62 @@ export function RoutinePlayerScreen() {
                 isCurrent && { backgroundColor: accent + '12', borderRadius: 12 },
               ]}
             >
-              <Checkbox checked={done} onToggle={() => toggle(step.id)} color={accent} />
+              {stepSkipped ? (
+                <Pressable
+                  onPress={() => skip(step.id)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${step.title} skipped. Tap to undo.`}
+                  style={[styles.skipDot, { borderColor: theme.colors.border }]}
+                >
+                  <Ionicons name="pause" size={13} color={theme.colors.textMuted} />
+                </Pressable>
+              ) : (
+                <Checkbox checked={done} onToggle={() => toggle(step.id)} color={accent} />
+              )}
               <View style={styles.stepBody}>
                 <Text
                   variant="body"
                   style={[
-                    done && { color: theme.colors.textFaint, textDecorationLine: 'line-through' },
+                    (done || stepSkipped) && {
+                      color: theme.colors.textFaint,
+                      textDecorationLine: done ? 'line-through' : 'none',
+                    },
                   ]}
                   numberOfLines={2}
                 >
                   {step.title}
                 </Text>
+                {stepSkipped && (
+                  <Text variant="caption" color="textFaint">
+                    Skipped
+                  </Text>
+                )}
               </View>
               {step.timeBlock && (
                 <Text variant="caption" color={isCurrent ? 'accentDeep' : 'textFaint'}>
                   {formatClock(step.timeBlock)}
                 </Text>
               )}
-              <Text variant="caption" color="textFaint" style={styles.stepIndex}>
-                {i + 1}
-              </Text>
+              {!done && !stepSkipped ? (
+                <Pressable
+                  onPress={() => skip(step.id)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Skip ${step.title}`}
+                  style={styles.stepSkipBtn}
+                >
+                  <Ionicons
+                    name="play-skip-forward-outline"
+                    size={15}
+                    color={theme.colors.textFaint}
+                  />
+                </Pressable>
+              ) : (
+                <Text variant="caption" color="textFaint" style={styles.stepIndex}>
+                  {i + 1}
+                </Text>
+              )}
             </Pressable>
           );
         })}
@@ -221,7 +280,18 @@ const styles = StyleSheet.create({
   currentMeta: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 2 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   cta: { marginTop: 16 },
+  skipCta: { marginTop: 8 },
   listLabel: { marginTop: 28, marginBottom: 10, marginLeft: 4 },
+  skipDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepSkipBtn: { padding: 4, width: 24, alignItems: 'center' },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'center',

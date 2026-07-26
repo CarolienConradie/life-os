@@ -9,7 +9,7 @@ import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
-import { HABIT_CATEGORIES, REMINDER_TIMES, WEEKDAYS } from '@/constants/habits';
+import { HABIT_CATEGORIES, HABIT_UNITS, REMINDER_TIMES, WEEKDAYS } from '@/constants/habits';
 import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
 import { useTheme } from '@/hooks/useTheme';
 import { selectActiveGoals, useGoalsStore } from '@/store/goalsStore';
@@ -45,6 +45,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   const [showAddCat, setShowAddCat] = useState(false);
   const [cadence, setCadence] = useState<HabitCadence>('daily');
   const [target, setTarget] = useState(1);
+  const [unit, setUnit] = useState<string | undefined>(undefined);
   const [scheduleDays, setScheduleDays] = useState<number[]>([1, 3, 5]); // Mon/Wed/Fri
   const [intervalDays, setIntervalDays] = useState(2);
   const [monthDay, setMonthDay] = useState(1);
@@ -68,6 +69,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setCategory(habit?.category ?? 'health');
     setCadence(habit?.cadence ?? 'daily');
     setTarget(habit?.targetPerPeriod ?? 1);
+    setUnit(habit?.unit ?? undefined);
     setScheduleDays(habit?.scheduleDays ?? [1, 3, 5]);
     setIntervalDays(habit?.intervalDays ?? 2);
     setMonthDay(habit?.monthDay ?? 1);
@@ -89,6 +91,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       category,
       cadence,
       targetPerPeriod: target,
+      unit: target > 1 ? unit : undefined,
       scheduleDays: cadence === 'specificDays' ? scheduleDays : undefined,
       intervalDays: cadence === 'interval' ? intervalDays : undefined,
       monthDay: cadence === 'monthly' ? monthDay : undefined,
@@ -350,19 +353,61 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
             )}
 
             <Field
-              label={`Target · ${target}× per ${cadence === 'weekly' ? 'week' : cadence === 'monthly' ? 'month' : 'day'}`}
+              label={`Target · ${target}${unit ? ` ${unit}` : '×'} per ${
+                cadence === 'weekly' ? 'week' : cadence === 'monthly' ? 'month' : 'day'
+              }`}
             >
-              <View style={styles.chips}>
-                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                  <Chip
-                    key={n}
-                    label={`${n}`}
-                    selected={target === n}
-                    onPress={() => setTarget(n)}
-                  />
-                ))}
+              <View style={styles.stepperRow}>
+                <Pressable
+                  onPress={() => setTarget((t) => Math.max(1, t - 1))}
+                  disabled={target <= 1}
+                  accessibilityRole="button"
+                  accessibilityLabel="Decrease target"
+                  style={[
+                    styles.stepBtn,
+                    {
+                      backgroundColor: theme.colors.backgroundDim,
+                      opacity: target <= 1 ? 0.4 : 1,
+                    },
+                  ]}
+                >
+                  <Ionicons name="remove" size={20} color={theme.colors.text} />
+                </Pressable>
+                <Text variant="heading" style={styles.stepValue}>
+                  {target}
+                </Text>
+                <Pressable
+                  onPress={() => setTarget((t) => Math.min(99, t + 1))}
+                  disabled={target >= 99}
+                  accessibilityRole="button"
+                  accessibilityLabel="Increase target"
+                  style={[
+                    styles.stepBtn,
+                    {
+                      backgroundColor: theme.colors.backgroundDim,
+                      opacity: target >= 99 ? 0.4 : 1,
+                    },
+                  ]}
+                >
+                  <Ionicons name="add" size={20} color={theme.colors.text} />
+                </Pressable>
               </View>
             </Field>
+
+            {target > 1 && (
+              <Field label="Unit · optional">
+                <View style={styles.chips}>
+                  {HABIT_UNITS.map((u) => (
+                    <Chip
+                      key={u.label}
+                      label={u.label}
+                      selected={(unit ?? undefined) === u.value}
+                      onPress={() => setUnit(u.value)}
+                    />
+                  ))}
+                </View>
+              </Field>
+            )}
 
             {/* Reminder */}
             <View style={styles.reminderHeader}>
@@ -474,6 +519,15 @@ const styles = StyleSheet.create({
   colorRow: { flexDirection: 'row', gap: 12 },
   swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  stepBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepValue: { minWidth: 40, textAlign: 'center' },
   customChipWrap: { position: 'relative' as const },
   removeBtn: {
     position: 'absolute' as const,

@@ -10,6 +10,7 @@ import type {
   Habit,
   HabitCadence,
   HabitCategory,
+  HabitSkip,
   IntentionLived,
   Milestone,
   MoodCheckIn,
@@ -166,7 +167,16 @@ export function mapHabit(row: HabitRow): Habit {
     category: (row.category ?? 'health') as HabitCategory,
     cadence: row.cadence as HabitCadence,
     targetPerPeriod: row.target_per_period,
+    unit: row.unit ?? undefined,
     completedDates: row.completed_dates ?? [],
+    skips: parseSkips(row.skips),
+    scheduleDays: row.schedule_days ?? undefined,
+    intervalDays: row.interval_days ?? undefined,
+    intervalStartDate: row.interval_start_date ?? undefined,
+    monthDay: row.month_day ?? undefined,
+    nthWeek: row.nth_week ?? undefined,
+    nthWeekday: row.nth_weekday ?? undefined,
+    linkedGoalIds: row.linked_goal_ids ?? undefined,
     reminderEnabled: row.reminder_enabled ?? false,
     reminderTime: row.reminder_time ?? undefined,
     reminderWeekday: row.reminder_weekday ?? undefined,
@@ -174,6 +184,18 @@ export function mapHabit(row: HabitRow): Habit {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+function parseSkips(raw: unknown): HabitSkip[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw.filter(
+    (e): e is HabitSkip =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as HabitSkip).date === 'string' &&
+      typeof (e as HabitSkip).keepStreak === 'boolean',
+  );
+  return valid.length > 0 ? valid : undefined;
 }
 
 export function mapRoutine(row: RoutineRow): Routine {
@@ -185,7 +207,9 @@ export function mapRoutine(row: RoutineRow): Routine {
     days: Array.isArray(row.days) ? row.days : [],
     steps: (Array.isArray(row.steps) ? row.steps : []) as RoutineStep[],
     completedStepIds: row.completed_step_ids ?? [],
+    skippedStepIds: row.skipped_step_ids ?? undefined,
     lastCompletedOn: row.last_completed_on ?? undefined,
+    skippedOn: row.skipped_on ?? undefined,
     active: row.active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

@@ -26,6 +26,7 @@ export interface NewHabitInput {
   category: HabitCategory;
   cadence: HabitCadence;
   targetPerPeriod: number;
+  unit?: string;
   scheduleDays?: number[];
   intervalDays?: number;
   intervalStartDate?: string;
@@ -128,6 +129,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       category: input.category,
       cadence: input.cadence,
       targetPerPeriod: input.targetPerPeriod,
+      unit: input.targetPerPeriod > 1 ? input.unit : undefined,
       scheduleDays: input.cadence === 'specificDays' ? input.scheduleDays : undefined,
       intervalDays: input.cadence === 'interval' ? input.intervalDays : undefined,
       intervalStartDate:

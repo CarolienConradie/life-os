@@ -102,6 +102,33 @@ describe('routine mutations', () => {
     expect(after.completedStepIds).not.toContain('s2');
   });
 
+  it('skipStep toggles a step in/out of skippedStepIds and clears its completion', async () => {
+    const r = mk({ id: 'r1', completedStepIds: ['s2'] });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    // Skipping a completed step removes it from completed and adds to skipped.
+    await useRoutinesStore.getState().skipStep('r1', 's2');
+    let after = useRoutinesStore.getState().routines[0]!;
+    expect(after.skippedStepIds).toContain('s2');
+    expect(after.completedStepIds).not.toContain('s2');
+    expect(after.lastCompletedOn).toBe(todayISO());
+
+    // Skipping again un-skips.
+    await useRoutinesStore.getState().skipStep('r1', 's2');
+    after = useRoutinesStore.getState().routines[0]!;
+    expect(after.skippedStepIds).not.toContain('s2');
+  });
+
+  it('completing a skipped step clears the skip (mutually exclusive)', async () => {
+    const r = mk({ id: 'r1', skippedStepIds: ['s1'] });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(after.completedStepIds).toContain('s1');
+    expect(after.skippedStepIds).not.toContain('s1');
+  });
+
   it('resetCompletion clears completedStepIds and skippedOn', async () => {
     const r = mk({ id: 'r1', completedStepIds: ['s1', 's2'], skippedOn: todayISO() });
     useRoutinesStore.setState({ routines: [r], loaded: true });
@@ -135,16 +162,25 @@ describe('routine mutations', () => {
 });
 
 describe('routine pure helpers', () => {
-  it('routineProgress is complete/total, 0 when no steps', () => {
+  it('routineProgress is handled/total (completed OR skipped), 0 when no steps', () => {
     expect(routineProgress(mk({ completedStepIds: ['s1'] }))).toBeCloseTo(1 / 3);
     expect(routineProgress(mk({ completedStepIds: ['s1', 's2', 's3'] }))).toBe(1);
     expect(routineProgress(mk({ steps: [], completedStepIds: [] }))).toBe(0);
+    // Skipped steps count toward progress so the routine can still reach 100%.
+    expect(routineProgress(mk({ completedStepIds: ['s1'], skippedStepIds: ['s2'] }))).toBeCloseTo(
+      2 / 3,
+    );
+    expect(routineProgress(mk({ completedStepIds: ['s1', 's2'], skippedStepIds: ['s3'] }))).toBe(1);
   });
 
-  it('nextStep returns the first not-yet-completed step', () => {
+  it('nextStep returns the first not-yet-handled step, skipping over skipped ones', () => {
     expect(nextStep(mk({ completedStepIds: [] }))?.id).toBe('s1');
     expect(nextStep(mk({ completedStepIds: ['s1'] }))?.id).toBe('s2');
     expect(nextStep(mk({ completedStepIds: ['s1', 's2', 's3'] }))).toBeNull();
+    // s1 completed, s2 skipped → next unhandled is s3.
+    expect(nextStep(mk({ completedStepIds: ['s1'], skippedStepIds: ['s2'] }))?.id).toBe('s3');
+    // all handled via a mix → complete.
+    expect(nextStep(mk({ completedStepIds: ['s1', 's3'], skippedStepIds: ['s2'] }))).toBeNull();
   });
 
   it('routineAppliesToday: empty days = every day', () => {

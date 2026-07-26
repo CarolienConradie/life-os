@@ -91,6 +91,8 @@ export function HabitsSummary({
           const target = Math.max(1, habit.targetPerPeriod);
           const done = periodCompletions(habit, today);
           const streak = streakOf(habit);
+          const multi = target > 1;
+          const unitLabel = habit.unit ? ` ${habit.unit}` : '';
 
           // Skipped chip: dashed + paused, and a tap undoes the skip — the same
           // interaction as the card/detail steppers, so skip state reads and
@@ -158,7 +160,9 @@ export function HabitsSummary({
                 name={
                   complete
                     ? 'checkmark'
-                    : ((habit.icon as keyof typeof Ionicons.glyphMap) ?? 'ellipse-outline')
+                    : multi
+                      ? 'add'
+                      : ((habit.icon as keyof typeof Ionicons.glyphMap) ?? 'ellipse-outline')
                 }
                 size={14}
                 color={complete ? theme.colors.onPrimary : accent}
@@ -173,9 +177,10 @@ export function HabitsSummary({
               >
                 {habit.name}
               </Text>
-              {target > 1 && !complete ? (
+              {multi && !complete ? (
                 <Text variant="caption" color="textFaint">
                   {done}/{target}
+                  {unitLabel}
                 </Text>
               ) : (
                 streak > 0 &&

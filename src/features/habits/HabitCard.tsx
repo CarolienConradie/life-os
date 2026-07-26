@@ -71,6 +71,10 @@ function HabitCardImpl({
   const done = periodCompletions(habit, viewDate);
   const weekDays = completeDaysInWeek(habit);
   const days = lastSevenDays(viewDate);
+  // Multi-count habits show their running count + unit, since the ring control
+  // now shows a "+" rather than the number.
+  const multi = target > 1;
+  const unitLabel = habit.unit ? ` ${habit.unit}` : '';
 
   return (
     <Card onPress={onPress} onLongPress={onLongPress} padding={16}>
@@ -101,9 +105,10 @@ function HabitCardImpl({
                 <Text variant="caption" color="textMuted">
                   {streakLabel(habit, streak)}
                 </Text>
-                {target > 1 && (
+                {multi && (
                   <Text variant="caption" color="textFaint">
                     · {done}/{target}
+                    {unitLabel}
                   </Text>
                 )}
               </>
@@ -117,9 +122,16 @@ function HabitCardImpl({
                     </Text>
                   </>
                 )}
-                <Text variant="caption" color="textMuted">
-                  {weekDays > 0 ? `${weekDays}/7 this week` : 'A fresh week'}
-                </Text>
+                {multi ? (
+                  <Text variant="caption" color="textMuted">
+                    {done}/{target}
+                    {unitLabel} today
+                  </Text>
+                ) : (
+                  <Text variant="caption" color="textMuted">
+                    {weekDays > 0 ? `${weekDays}/7 this week` : 'A fresh week'}
+                  </Text>
+                )}
               </>
             )}
           </View>

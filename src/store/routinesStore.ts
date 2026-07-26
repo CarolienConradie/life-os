@@ -33,6 +33,9 @@ interface RoutinesState {
   saveSteps: (id: string, steps: RoutineStep[]) => Promise<void>;
   reorderSteps: (id: string, orderedStepIds: string[]) => Promise<void>;
   toggleStep: (routineId: string, stepId: string) => Promise<void>;
+  /** Toggle a step's skipped state. Skipping counts as "handled" (advances the
+   *  routine) and clears any completion for the step; skipping again unskips. */
+  skipStep: (routineId: string, stepId: string) => Promise<void>;
   resetCompletion: (id: string) => Promise<void>;
   skipToday: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -51,7 +54,7 @@ function persist(routines: Routine[]) {
 /** Daily completion resets when `lastCompletedOn` is not today. */
 function withDailyReset(routine: Routine): Routine {
   if (routine.lastCompletedOn === todayISO()) return routine;
-  return { ...routine, completedStepIds: [], skippedOn: undefined };
+  return { ...routine, completedStepIds: [], skippedStepIds: [], skippedOn: undefined };
 }
 
 function toSteps(drafts: DraftStep[]): RoutineStep[] {
@@ -101,6 +104,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       days: input.days ?? [],
       steps: toSteps(input.steps),
       completedStepIds: [],
+      skippedStepIds: [],
       active: true,
       createdAt: now,
       updatedAt: now,
@@ -173,12 +177,37 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedStepIds = has
       ? routine.completedStepIds.filter((sid) => sid !== stepId)
       : [...routine.completedStepIds, stepId];
-    await get().update(routineId, { completedStepIds, lastCompletedOn: todayISO() });
+    // Completing a step clears any skip on it — completed and skipped are
+    // mutually exclusive.
+    const skippedStepIds = (routine.skippedStepIds ?? []).filter((sid) => sid !== stepId);
+    await get().update(routineId, {
+      completedStepIds,
+      skippedStepIds,
+      lastCompletedOn: todayISO(),
+    });
+  },
+
+  async skipStep(routineId, stepId) {
+    const routine = get().routines.find((r) => r.id === routineId);
+    if (!routine) return;
+    const skipped = routine.skippedStepIds ?? [];
+    const has = skipped.includes(stepId);
+    const skippedStepIds = has ? skipped.filter((sid) => sid !== stepId) : [...skipped, stepId];
+    // Skipping a step clears any completion on it (mutually exclusive).
+    const completedStepIds = has
+      ? routine.completedStepIds
+      : routine.completedStepIds.filter((sid) => sid !== stepId);
+    await get().update(routineId, {
+      completedStepIds,
+      skippedStepIds,
+      lastCompletedOn: todayISO(),
+    });
   },
 
   async resetCompletion(id) {
     await get().update(id, {
       completedStepIds: [],
+      skippedStepIds: [],
       lastCompletedOn: todayISO(),
       skippedOn: undefined,
     });
@@ -295,22 +324,30 @@ export const selectActiveRoutineNow = (s: RoutinesState): Routine | null => {
       (r) => r.active && r.type === type && r.steps.length > 0 && routineAppliesToday(r, today),
     )
     .map(withDailyReset);
-  // Prefer one still in progress today, else the first.
+  // Prefer one still in progress today (has an unhandled step), else the first.
   const result =
-    matches.length === 0
-      ? null
-      : (matches.find((r) => r.completedStepIds.length < r.steps.length) ?? matches[0]!);
+    matches.length === 0 ? null : (matches.find((r) => nextStep(r) !== null) ?? matches[0]!);
 
   activeRoutineCache = { source: s.routines, day, type, result };
   return result;
 };
 
-export function routineProgress(routine: Routine): number {
-  if (routine.steps.length === 0) return 0;
-  return routine.completedStepIds.length / routine.steps.length;
+/** A step is "handled" if it's completed OR skipped. */
+export function isStepHandled(routine: Routine, stepId: string): boolean {
+  return (
+    routine.completedStepIds.includes(stepId) || (routine.skippedStepIds ?? []).includes(stepId)
+  );
 }
 
-/** Next not-yet-completed step (for execution + dashboard). */
+export function routineProgress(routine: Routine): number {
+  if (routine.steps.length === 0) return 0;
+  // Skipped steps count as handled so the routine can still reach 100% / "done".
+  const handled = routine.steps.filter((s) => isStepHandled(routine, s.id)).length;
+  return handled / routine.steps.length;
+}
+
+/** Next not-yet-handled step (for execution + dashboard). Skipped steps are
+ *  handled, so the player advances past them. */
 export function nextStep(routine: Routine): RoutineStep | null {
-  return routine.steps.find((s) => !routine.completedStepIds.includes(s.id)) ?? null;
+  return routine.steps.find((s) => !isStepHandled(routine, s.id)) ?? null;
 }

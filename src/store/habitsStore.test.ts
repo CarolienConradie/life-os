@@ -60,6 +60,30 @@ describe('habits mutations', () => {
     expect(habits[0]!.completedDates).toEqual([]);
   });
 
+  it('add keeps a unit only for multi-count habits', async () => {
+    await useHabitsStore.getState().add({
+      name: 'Water',
+      icon: 'water-outline',
+      color: '#7A8B6F',
+      category: 'health',
+      cadence: 'daily',
+      targetPerPeriod: 8,
+      unit: 'glasses',
+    });
+    await useHabitsStore.getState().add({
+      name: 'Meditate',
+      icon: 'flower-outline',
+      color: '#7A8B6F',
+      category: 'growth',
+      cadence: 'daily',
+      targetPerPeriod: 1,
+      unit: 'min', // single-target: unit is dropped
+    });
+    const [water, meditate] = useHabitsStore.getState().habits;
+    expect(water!.unit).toBe('glasses');
+    expect(meditate!.unit).toBeUndefined();
+  });
+
   it('toggleToday adds today when incomplete, removes it when complete', async () => {
     const h = mk({ id: 'h1' });
     useHabitsStore.setState({ habits: [h], loaded: true });

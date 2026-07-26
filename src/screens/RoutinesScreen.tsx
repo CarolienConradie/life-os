@@ -28,6 +28,7 @@ export function RoutinesScreen() {
   useToday();
   const routines = useRoutinesStore(selectActiveRoutines);
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
+  const skipStep = useRoutinesStore((s) => s.skipStep);
   const skipToday = useRoutinesStore((s) => s.skipToday);
   const remove = useRoutinesStore((s) => s.remove);
   const restore = useRoutinesStore((s) => s.restore);
@@ -135,6 +136,10 @@ export function RoutinesScreen() {
                       onToggleStep={(stepId) => {
                         animateLayout();
                         toggleStep(routine.id, stepId);
+                      }}
+                      onSkipStep={(stepId) => {
+                        animateLayout();
+                        skipStep(routine.id, stepId);
                       }}
                       onOpen={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
                       onEdit={() =>

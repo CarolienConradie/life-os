@@ -135,7 +135,10 @@ export function HabitStepper({
           ? theme.colors.onPrimary
           : theme.colors.textMuted;
 
-  // Multi-target: a progress ring with the count (or a check) in the middle.
+  // Multi-target: a progress ring showing how far toward the target. The centre
+  // is a "+" (tap to add one) rather than a bare number, so it reads as an
+  // action; a check replaces it once the target is met. Long-press removes one.
+  // The exact count lives in the row/pill meta so it isn't lost.
   if (multi && !dashed) {
     return (
       <Pressable
@@ -152,8 +155,8 @@ export function HabitStepper({
             size={size}
             strokeWidth={4}
             color={accent}
-            label={complete ? '✓' : String(done)}
-            labelSize={complete ? Math.round(size * 0.34) : Math.round(size * 0.32)}
+            label={complete ? '✓' : '＋'}
+            labelSize={Math.round(size * 0.4)}
           />
         </Animated.View>
       </Pressable>

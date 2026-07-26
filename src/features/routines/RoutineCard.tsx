@@ -24,6 +24,8 @@ import { formatClock, todayISO } from '@/utils';
 interface RoutineCardProps {
   routine: Routine;
   onToggleStep: (stepId: string) => void;
+  /** Toggle a single step's skipped state. */
+  onSkipStep?: (stepId: string) => void;
   onOpen?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -33,6 +35,7 @@ interface RoutineCardProps {
 function RoutineCardImpl({
   routine,
   onToggleStep,
+  onSkipStep,
   onOpen,
   onEdit,
   onDelete,
@@ -111,19 +114,36 @@ function RoutineCardImpl({
       <View style={styles.steps}>
         {routine.steps.map((step) => {
           const done = routine.completedStepIds.includes(step.id);
+          const stepSkipped = (routine.skippedStepIds ?? []).includes(step.id);
           return (
             <View key={step.id} style={styles.step}>
-              <Checkbox
-                size={22}
-                checked={done}
-                onToggle={() => onToggleStep(step.id)}
-                color={accent}
-              />
+              {stepSkipped ? (
+                // Skipped: a dashed "paused" control. Tap to un-skip.
+                <Pressable
+                  onPress={() => onSkipStep?.(step.id)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${step.title} skipped. Tap to undo.`}
+                  style={[styles.skipDot, { borderColor: theme.colors.border }]}
+                >
+                  <Ionicons name="pause" size={12} color={theme.colors.textMuted} />
+                </Pressable>
+              ) : (
+                <Checkbox
+                  size={22}
+                  checked={done}
+                  onToggle={() => onToggleStep(step.id)}
+                  color={accent}
+                />
+              )}
               <Text
                 variant="body"
                 style={[
                   styles.stepTitle,
-                  done && { color: theme.colors.textFaint, textDecorationLine: 'line-through' },
+                  (done || stepSkipped) && {
+                    color: theme.colors.textFaint,
+                    textDecorationLine: done ? 'line-through' : 'none',
+                  },
                 ]}
                 numberOfLines={1}
               >
@@ -134,6 +154,21 @@ function RoutineCardImpl({
                   {formatClock(step.timeBlock)}
                 </Text>
               ) : null}
+              {onSkipStep && !done && !stepSkipped && (
+                <Pressable
+                  onPress={() => onSkipStep(step.id)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Skip ${step.title}`}
+                  style={styles.stepSkipBtn}
+                >
+                  <Ionicons
+                    name="play-skip-forward-outline"
+                    size={15}
+                    color={theme.colors.textFaint}
+                  />
+                </Pressable>
+              )}
             </View>
           );
         })}
@@ -158,6 +193,16 @@ const styles = StyleSheet.create({
   steps: { marginTop: 12, gap: 2 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7 },
   stepTitle: { flex: 1 },
+  stepSkipBtn: { padding: 4 },
+  skipDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
 
 export const RoutineCard = memo(RoutineCardImpl);

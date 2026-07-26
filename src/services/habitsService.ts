@@ -31,7 +31,16 @@ export const habitsService = {
         category: input.category,
         cadence: input.cadence,
         target_per_period: input.targetPerPeriod,
+        unit: input.unit ?? null,
         completed_dates: input.completedDates,
+        skips: input.skips ?? [],
+        schedule_days: input.scheduleDays ?? null,
+        interval_days: input.intervalDays ?? null,
+        interval_start_date: input.intervalStartDate ?? null,
+        month_day: input.monthDay ?? null,
+        nth_week: input.nthWeek ?? null,
+        nth_weekday: input.nthWeekday ?? null,
+        linked_goal_ids: input.linkedGoalIds ?? null,
         reminder_enabled: input.reminderEnabled,
         reminder_time: input.reminderTime ?? null,
         reminder_weekday: input.reminderWeekday ?? null,
@@ -54,7 +63,16 @@ export const habitsService = {
     if ('category' in patch) payload.category = patch.category;
     if ('cadence' in patch) payload.cadence = patch.cadence;
     if ('targetPerPeriod' in patch) payload.target_per_period = patch.targetPerPeriod;
+    if ('unit' in patch) payload.unit = patch.unit ?? null;
     if ('completedDates' in patch) payload.completed_dates = patch.completedDates;
+    if ('skips' in patch) payload.skips = patch.skips ?? [];
+    if ('scheduleDays' in patch) payload.schedule_days = patch.scheduleDays ?? null;
+    if ('intervalDays' in patch) payload.interval_days = patch.intervalDays ?? null;
+    if ('intervalStartDate' in patch) payload.interval_start_date = patch.intervalStartDate ?? null;
+    if ('monthDay' in patch) payload.month_day = patch.monthDay ?? null;
+    if ('nthWeek' in patch) payload.nth_week = patch.nthWeek ?? null;
+    if ('nthWeekday' in patch) payload.nth_weekday = patch.nthWeekday ?? null;
+    if ('linkedGoalIds' in patch) payload.linked_goal_ids = patch.linkedGoalIds ?? null;
     if ('reminderEnabled' in patch) payload.reminder_enabled = patch.reminderEnabled;
     if ('reminderTime' in patch) payload.reminder_time = patch.reminderTime ?? null;
     if ('reminderWeekday' in patch) payload.reminder_weekday = patch.reminderWeekday ?? null;

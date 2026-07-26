@@ -42,6 +42,22 @@ export const REMINDER_TIMES: { value: string; label: string }[] = [
   { value: '21:00', label: '21:00' },
 ];
 
+/**
+ * Unit options for a multi-count habit (target > 1). `undefined` value = plain
+ * "times". Purely a display label; progress is still counted in whole taps.
+ */
+export const HABIT_UNITS: { value: string | undefined; label: string }[] = [
+  { value: undefined, label: 'times' },
+  { value: 'min', label: 'min' },
+  { value: 'glasses', label: 'glasses' },
+  { value: 'cups', label: 'cups' },
+  { value: 'pages', label: 'pages' },
+  { value: 'reps', label: 'reps' },
+  { value: 'sets', label: 'sets' },
+  { value: 'km', label: 'km' },
+  { value: 'steps', label: 'steps' },
+];
+
 /** JS weekday numbers (0=Sun..6=Sat) ordered Monday-first for the picker. */
 export const WEEKDAYS: { value: number; label: string }[] = [
   { value: 1, label: 'Mon' },
