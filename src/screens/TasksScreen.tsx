@@ -33,7 +33,7 @@ import { useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
 import type { Task, TaskCategory } from '@/types';
 import { animateLayout, confirmDialog } from '@/utils';
-import type { TaskOccurrence } from '@/utils/recurrence';
+import { isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
 
 const SECTION_TONE: Record<
   NonNullable<ReturnType<typeof buildSections>[number]['accent']>,
@@ -114,6 +114,17 @@ export function TasksScreen() {
 
   function handleOccurrenceSkip(occurrence: TaskOccurrence) {
     setSkipOccurrence(occurrence);
+  }
+
+  /**
+   * Skip a recurring task shown as a whole row (Today / All / Overdue / manual
+   * views, where recurring tasks aren't expanded into occurrences). Synthesises
+   * the occurrence for its current due date so the same skip sheet — and the
+   * same roll-forward logic — applies as in the Upcoming view.
+   */
+  function handleTaskSkip(task: Task) {
+    const date = task.dueDate ?? today;
+    setSkipOccurrence({ task, date, log: logForDate(task, date), key: `${task.id}-${date}` });
   }
 
   async function confirmDelete(task: Task) {
@@ -271,10 +282,11 @@ export function TasksScreen() {
                 <TaskRow
                   task={task}
                   onToggle={() => handleToggle(task)}
-                  onPress={() => setComposer({ open: true, task })}
+                  onPress={() => nav.navigate('TaskDetail', { taskId: task.id })}
                   onEdit={() => setComposer({ open: true, task })}
                   onDelete={() => confirmDelete(task)}
                   onReschedule={() => setRescheduleTask(task)}
+                  onSkip={isRecurring(task.recurrence) ? () => handleTaskSkip(task) : undefined}
                 />
               )}
             />
@@ -314,7 +326,7 @@ export function TasksScreen() {
                           occurrenceDate={item.date}
                           occurrenceLog={item.log}
                           onToggle={() => handleToggle(item)}
-                          onPress={() => setComposer({ open: true, task: item.task })}
+                          onPress={() => nav.navigate('TaskDetail', { taskId: item.task.id })}
                           onEdit={() => setComposer({ open: true, task: item.task })}
                           onDelete={() => confirmDelete(item.task)}
                           onSkip={() => handleOccurrenceSkip(item)}
@@ -328,10 +340,13 @@ export function TasksScreen() {
                       <TaskRow
                         task={item}
                         onToggle={() => handleToggle(item)}
-                        onPress={() => setComposer({ open: true, task: item })}
+                        onPress={() => nav.navigate('TaskDetail', { taskId: item.id })}
                         onEdit={() => setComposer({ open: true, task: item })}
                         onDelete={() => confirmDelete(item)}
                         onReschedule={() => setRescheduleTask(item)}
+                        onSkip={
+                          isRecurring(item.recurrence) ? () => handleTaskSkip(item) : undefined
+                        }
                       />
                     </View>
                   );

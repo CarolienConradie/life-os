@@ -11,6 +11,7 @@ import type {
   TaskLogEntry,
   TaskPriority,
   TaskRecurrence,
+  TaskStep,
 } from '@/types';
 import {
   anchorDayFor,
@@ -37,6 +38,7 @@ export interface NewTaskInput {
   reminderEnabled?: boolean;
   recurrenceDays?: number[];
   recurrenceAnchorDay?: number;
+  steps?: TaskStep[];
 }
 
 /** How far ahead to check for "next pending" roll-forward. */
@@ -57,6 +59,8 @@ interface TasksState {
     note?: string,
   ) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
+  /** Toggle a single subtask ("step") completed/incomplete. */
+  toggleStep: (id: string, stepId: string) => Promise<void>;
   /**
    * Persist a hand-chosen order. `orderedIds` is the full visible list after the
    * drag; every id in it is assigned a dense `sortIndex` so the order survives
@@ -129,6 +133,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       // Capture the intended day-of-month up front, before any month can clamp it.
       recurrenceAnchorDay:
         input.recurrenceAnchorDay ?? anchorDayFor(input.recurrence, input.dueDate),
+      steps: input.steps && input.steps.length > 0 ? input.steps : undefined,
       completed: false,
       completedAt: null,
       createdAt: now,
@@ -247,6 +252,13 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // `dueDate` undefined clears the date (handled via key-presence in the
     // service update).
     await get().update(id, { dueDate });
+  },
+
+  async toggleStep(id, stepId) {
+    const task = get().tasks.find((t) => t.id === id);
+    if (!task?.steps) return;
+    const steps = task.steps.map((s) => (s.id === stepId ? { ...s, completed: !s.completed } : s));
+    await get().update(id, { steps });
   },
 
   async reorder(orderedIds) {

@@ -22,6 +22,7 @@ export { DraggableStepEditor } from './routines/DraggableStepEditor';
 export { RoutineCard } from './routines/RoutineCard';
 export { TimeBlockSheet } from './routines/TimeBlockSheet';
 export { RescheduleSheet } from './tasks/RescheduleSheet';
+export { StepsEditor } from './tasks/StepsEditor';
 export { TaskComposer } from './tasks/TaskComposer';
 export { TaskRow } from './tasks/TaskRow';
 export { TaskSkipSheet } from './tasks/TaskSkipSheet';

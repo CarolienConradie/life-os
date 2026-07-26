@@ -44,6 +44,12 @@ export interface TaskRow {
   completed_at: string | null;
   /** JSONB array of TaskLogEntry: [{date, status, completedAt, note?}] */
   completion_log: unknown; // jsonb
+  /** JSONB array of TaskStep: [{id, title, completed}] */
+  steps: unknown; // jsonb
+  /** Optional time of day the task is due, HH:mm. */
+  due_time: string | null;
+  /** Per-device opt-in to a local reminder at due_date + due_time. */
+  reminder_enabled: boolean | null;
   /** When recurrence = 'custom': JS weekday numbers this task repeats on. */
   recurrence_days: number[] | null;
   /** Intended day-of-month anchor for monthly/quarterly/yearly recurrence. */

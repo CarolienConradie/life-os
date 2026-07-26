@@ -82,6 +82,13 @@ export type TaskRecurrence =
   | 'yearly'
   | 'custom';
 
+/** A single subtask ("step") of a task — a checkable sub-item. */
+export interface TaskStep {
+  id: ID;
+  title: string;
+  completed: boolean;
+}
+
 export interface TaskLogEntry {
   /** The date this occurrence was due (ISO date string). */
   date: ISODateString;
@@ -120,6 +127,8 @@ export interface Task {
   completedAt?: ISODateTimeString | null;
   /** Log of past occurrences for recurring tasks — completed, skipped, or missed. */
   completionLog?: TaskLogEntry[];
+  /** Ordered subtasks ("steps"). Undefined/empty means the task has none. */
+  steps?: TaskStep[];
   /**
    * Manual ordering position within a list. Lower sorts first. `undefined` means
    * the task has never been hand-ordered and falls back to the natural

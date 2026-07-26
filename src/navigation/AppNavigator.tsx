@@ -16,6 +16,7 @@ import { RoutineBuilderScreen } from '@/screens/RoutineBuilderScreen';
 import { RoutinePlayerScreen } from '@/screens/RoutinePlayerScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { ShowcaseScreen } from '@/screens/ShowcaseScreen';
+import { TaskDetailScreen } from '@/screens/TaskDetailScreen';
 import { TaskHistoryScreen } from '@/screens/TaskHistoryScreen';
 
 import { CommandPaletteHost } from './CommandPaletteHost';
@@ -59,6 +60,7 @@ export function AppNavigator() {
       <Stack.Screen name="Tabs" component={MainTabs} />
       <Stack.Screen name="Profile" component={ProfileScreen} />
       <Stack.Screen name="HabitDetail" component={HabitDetailScreen} />
+      <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
       <Stack.Screen name="RoutinePlayer" component={RoutinePlayerScreen} />
       <Stack.Screen name="TaskHistory" component={TaskHistoryScreen} />
       <Stack.Group screenOptions={{ presentation: 'modal' }}>

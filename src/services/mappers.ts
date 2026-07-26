@@ -24,6 +24,7 @@ import type {
   TaskLogEntry,
   TaskPriority,
   TaskRecurrence,
+  TaskStep,
   TimeOfDay,
   UserProfile,
   WellnessCheckIn,
@@ -113,6 +114,9 @@ export function mapTask(row: TaskRow): Task {
     completed: row.completed,
     completedAt: row.completed_at,
     completionLog: parseCompletionLog(row.completion_log),
+    steps: parseSteps(row.steps),
+    dueTime: row.due_time ?? undefined,
+    reminderEnabled: row.reminder_enabled ?? undefined,
     recurrenceDays: row.recurrence_days ?? undefined,
     recurrenceAnchorDay: row.recurrence_anchor_day ?? undefined,
     sortIndex: row.sort_index ?? undefined,
@@ -136,6 +140,19 @@ function parseCompletionLog(raw: unknown): TaskLogEntry[] | undefined {
     return valid.length > 0 ? valid : undefined;
   }
   return undefined;
+}
+
+function parseSteps(raw: unknown): TaskStep[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw.filter(
+    (e): e is TaskStep =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as TaskStep).id === 'string' &&
+      typeof (e as TaskStep).title === 'string' &&
+      typeof (e as TaskStep).completed === 'boolean',
+  );
+  return valid.length > 0 ? valid : undefined;
 }
 
 export function mapHabit(row: HabitRow): Habit {

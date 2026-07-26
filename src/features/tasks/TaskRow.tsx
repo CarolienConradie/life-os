@@ -53,7 +53,10 @@ function TaskRowImpl({
       color: theme.colors.textMuted,
     };
   const priority = PRIORITY_BY_ID[task.priority] ?? { tone: 'textFaint' as const };
-  const recurrence = RECURRENCE_BY_ID[task.recurrence];
+  // `RECURRENCE_BY_ID` is built from RECURRENCE_OPTIONS, which has no 'custom'
+  // entry (the composer offers it via a separate chip) — so a custom-repeat task
+  // would otherwise dereference `undefined.label` and crash the row. Fall back.
+  const recurrence = RECURRENCE_BY_ID[task.recurrence] ?? { label: 'Custom', icon: 'repeat' };
 
   // For occurrence rows, derive completed/overdue from the occurrence log.
   const isOccurrence = !!occurrenceDate;
@@ -69,7 +72,14 @@ function TaskRowImpl({
       ? theme.colors.accentDeep
       : theme.colors.textMuted;
 
-  const hasRightActions = !!(onReschedule || onEdit || onDelete || onSkip);
+  // Skip applies to any recurring task — whether shown as an expanded occurrence
+  // (Upcoming view) or as a whole row on its current due date (Today / All /
+  // Overdue). Reschedule is for one-time tasks; a recurring task moves forward
+  // by skipping/completing, so it swaps the reschedule slot for skip.
+  const isRecurringTask = task.recurrence !== 'none';
+  const showSkip = !!onSkip && (isOccurrence || isRecurringTask);
+  const showReschedule = !!onReschedule && !isOccurrence && !isRecurringTask;
+  const hasRightActions = !!(showSkip || showReschedule || onEdit || onDelete);
 
   function close() {
     swipeRef.current?.close();
@@ -96,18 +106,18 @@ function TaskRowImpl({
 
   const renderRightActions = () => (
     <View style={styles.rightActions}>
-      {onSkip && isOccurrence && (
+      {showSkip && (
         <ActionButton
           icon="pause-outline"
           bg={theme.colors.accentSoft}
           fg={theme.colors.accent}
           onPress={() => {
             close();
-            onSkip();
+            onSkip?.();
           }}
         />
       )}
-      {onReschedule && !isOccurrence && (
+      {showReschedule && (
         <ActionButton
           icon="time-outline"
           bg={theme.colors.infoSoft}
@@ -248,6 +258,14 @@ function TaskRowImpl({
                 <Ionicons name="repeat" size={12} color={theme.colors.textFaint} />
                 <Text variant="caption" color="textFaint">
                   {recurrence.label}
+                </Text>
+              </View>
+            )}
+            {(task.steps?.length ?? 0) > 0 && (
+              <View style={styles.metaItem}>
+                <Ionicons name="list-outline" size={12} color={theme.colors.textFaint} />
+                <Text variant="caption" color="textFaint">
+                  {task.steps!.filter((s) => s.completed).length}/{task.steps!.length}
                 </Text>
               </View>
             )}

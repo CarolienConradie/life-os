@@ -28,9 +28,12 @@ export const tasksService = {
         priority: input.priority,
         recurrence: input.recurrence,
         due_date: input.dueDate ?? null,
+        due_time: input.dueTime ?? null,
+        reminder_enabled: input.reminderEnabled ?? false,
         completed: input.completed,
         completed_at: input.completedAt ?? null,
         completion_log: input.completionLog ?? [],
+        steps: input.steps ?? [],
         recurrence_days: input.recurrenceDays ?? null,
         recurrence_anchor_day: input.recurrenceAnchorDay ?? null,
         sort_index: input.sortIndex ?? null,
@@ -51,9 +54,12 @@ export const tasksService = {
     if ('priority' in patch) payload.priority = patch.priority;
     if ('recurrence' in patch) payload.recurrence = patch.recurrence;
     if ('dueDate' in patch) payload.due_date = patch.dueDate ?? null;
+    if ('dueTime' in patch) payload.due_time = patch.dueTime ?? null;
+    if ('reminderEnabled' in patch) payload.reminder_enabled = patch.reminderEnabled ?? false;
     if ('completed' in patch) payload.completed = patch.completed;
     if ('completedAt' in patch) payload.completed_at = patch.completedAt ?? null;
     if ('completionLog' in patch) payload.completion_log = patch.completionLog ?? [];
+    if ('steps' in patch) payload.steps = patch.steps ?? [];
     if ('recurrenceDays' in patch) payload.recurrence_days = patch.recurrenceDays ?? null;
     if ('recurrenceAnchorDay' in patch)
       payload.recurrence_anchor_day = patch.recurrenceAnchorDay ?? null;

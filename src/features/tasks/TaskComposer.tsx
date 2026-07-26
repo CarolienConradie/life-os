@@ -10,11 +10,13 @@ import { DatePicker } from '@/components/DatePicker';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { TimePicker } from '@/components/TimePicker';
 import { RECURRENCE_OPTIONS, TASK_CATEGORIES, TASK_PRIORITIES } from '@/constants/tasks';
+import { StepsEditor } from '@/features/tasks/StepsEditor';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
-import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
+import type { Task, TaskCategory, TaskPriority, TaskRecurrence, TaskStep } from '@/types';
 import { addDays, anchorDayFor, confirmDialog, taskSchema, todayISO, zodResolver } from '@/utils';
 
 interface TaskComposerProps {
@@ -55,8 +57,9 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   const [recurrence, setRecurrence] = useState<TaskRecurrence>('none');
   const [recurrenceDays, setRecurrenceDays] = useState<number[]>([1, 3, 5]);
   const [due, setDue] = useState<string | undefined>(undefined);
-  const [dueTime, setDueTime] = useState<string>('');
+  const [dueTime, setDueTime] = useState<string | undefined>(undefined);
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(false);
+  const [steps, setSteps] = useState<TaskStep[]>([]);
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     resolver: zodResolver(taskSchema.pick({ title: true, description: true })),
@@ -71,8 +74,9 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
     setRecurrence(task?.recurrence ?? 'none');
     setRecurrenceDays(task?.recurrenceDays ?? [1, 3, 5]);
     setDue(task ? task.dueDate : todayISO());
-    setDueTime(task?.dueTime ?? '');
+    setDueTime(task?.dueTime ?? undefined);
     setReminderEnabled(!!task?.reminderEnabled);
+    setSteps(task?.steps ?? []);
     reset({ title: task?.title ?? '', description: task?.description ?? '' });
   }, [visible, task, defaultDueToday, reset]);
 
@@ -108,8 +112,10 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
       // clamp to it instead of drifting (e.g. the 31st staying the 31st).
       recurrenceAnchorDay: anchorDayFor(recurrence, due),
       dueDate: due,
-      dueTime: dueTime.trim() || undefined,
+      dueTime: dueTime || undefined,
       reminderEnabled,
+      // Drop blank rows and trim, so an empty "add step" field never persists.
+      steps: steps.map((s) => ({ ...s, title: s.title.trim() })).filter((s) => s.title.length > 0),
     };
     // Close the sheet immediately — the underlying stores apply optimistically
     // to local state and cache, so the UI reflects the change right away.
@@ -187,6 +193,10 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                 />
               )}
             />
+
+            <Field label="Steps · optional">
+              <StepsEditor value={steps} onChange={setSteps} />
+            </Field>
 
             <Field label="Category">
               <View style={styles.chips}>
@@ -301,12 +311,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
             </Field>
 
             <Field label="Time · optional">
-              <Input
-                placeholder="e.g. 14:30"
-                value={dueTime}
-                onChangeText={setDueTime}
-                keyboardType="numbers-and-punctuation"
-              />
+              <TimePicker value={dueTime} onChange={setDueTime} label="Set a time" />
             </Field>
 
             <View style={styles.reminderRow}>
