@@ -20,6 +20,13 @@ interface ScreenProps {
   contentContainerStyle?: ViewStyle;
   background?: 'background' | 'surface';
   narrow?: boolean;
+  /**
+   * Fill the available width instead of capping content at a centred column.
+   * Used by the desktop dashboard, whose multi-column layout should span the
+   * whole content area rather than sitting in a 960px box with dead space
+   * around it.
+   */
+  fluid?: boolean;
 }
 
 export function Screen({
@@ -30,6 +37,7 @@ export function Screen({
   contentContainerStyle,
   background = 'background',
   narrow = false,
+  fluid = false,
 }: ScreenProps) {
   const safeEdges = edges ?? (Platform.OS === 'web' ? [] : ['top', 'bottom']);
   const theme = useTheme();
@@ -45,7 +53,11 @@ export function Screen({
         padded && styles.padded,
         { flex: scroll ? undefined : 1 },
         desktopPadding && styles.desktopPadded,
-        isWide && { maxWidth: maxContentWidth, width: '100%', alignSelf: 'center' as const },
+        // Fluid: span the full width. Otherwise: cap and centre as a column.
+        isWide &&
+          (fluid
+            ? { width: '100%' }
+            : { maxWidth: maxContentWidth, width: '100%', alignSelf: 'center' as const }),
       ]}
     >
       {children}
@@ -63,7 +75,7 @@ export function Screen({
             style={styles.flex}
             contentContainerStyle={[
               styles.scrollContent,
-              isWide && styles.scrollContentWide,
+              isWide && !fluid && styles.scrollContentWide,
               contentContainerStyle,
             ]}
             keyboardShouldPersistTaps="handled"
@@ -72,7 +84,7 @@ export function Screen({
             {content}
           </ScrollView>
         ) : (
-          <View style={[styles.flex, isWide && styles.wideContainer]}>{content}</View>
+          <View style={[styles.flex, isWide && !fluid && styles.wideContainer]}>{content}</View>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>

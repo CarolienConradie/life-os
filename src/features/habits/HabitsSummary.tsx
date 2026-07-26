@@ -10,7 +10,7 @@ import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
-import { isHabitDueOn, isPeriodComplete, periodCompletions, todayISO } from '@/utils';
+import { isHabitDueOn, isPeriodComplete, periodCompletions, skipOn, todayISO } from '@/utils';
 
 /**
  * Dashboard habit module: a progress ring for today, a streak summary, and
@@ -28,6 +28,7 @@ export function HabitsSummary({
   const allHabits = useHabitsStore(selectActiveHabits);
   const habits = allHabits.filter((h) => isHabitDueOn(h, todayISO()));
   const increment = useHabitsStore((s) => s.increment);
+  const clearSkip = useHabitsStore((s) => s.clearSkip);
   const { fire: fireFeedback } = useCompletionFeedback();
   const streakOf = useGraceStreak();
 
@@ -42,11 +43,19 @@ export function HabitsSummary({
   }
 
   const today = todayISO();
-  const done = habits.filter((h) => isPeriodComplete(h, today)).length;
-  const ratio = done / habits.length;
+  // Skipped habits are "handled" — excluded from today's progress math (matching
+  // Up Next), but still shown as skipped chips below so they can be undone.
+  const active = habits.filter((h) => !skipOn(h, today));
+  const done = active.filter((h) => isPeriodComplete(h, today)).length;
+  const ratio = active.length ? done / active.length : 1;
   const bestStreak = habits.reduce((max, h) => Math.max(max, streakOf(h)), 0);
 
-  const headline = ratio >= 1 ? 'All done today' : `${done} of ${habits.length} today`;
+  const headline =
+    active.length === 0
+      ? 'All handled today'
+      : ratio >= 1
+        ? 'All done today'
+        : `${done} of ${active.length} today`;
   const subline = bestStreak > 0 ? `Longest active streak · ${bestStreak}` : 'Tap a habit to begin';
 
   return (
@@ -56,7 +65,7 @@ export function HabitsSummary({
           progress={ratio}
           size={72}
           strokeWidth={7}
-          label={`${done}/${habits.length}`}
+          label={active.length ? `${done}/${active.length}` : '✓'}
         />
         <View style={styles.summary}>
           <Text variant="subheading">{headline}</Text>
@@ -77,10 +86,49 @@ export function HabitsSummary({
         {habits.map((habit) => {
           const accent =
             habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || theme.colors.accent;
+          const skip = skipOn(habit, today);
           const complete = isPeriodComplete(habit, today);
           const target = Math.max(1, habit.targetPerPeriod);
           const done = periodCompletions(habit, today);
           const streak = streakOf(habit);
+
+          // Skipped chip: dashed + paused, and a tap undoes the skip — the same
+          // interaction as the card/detail steppers, so skip state reads and
+          // behaves identically on every surface.
+          if (skip) {
+            return (
+              <Pressable
+                key={habit.id}
+                onPress={() => {
+                  void clearSkip(habit.id, today);
+                }}
+                onLongPress={() => onPressHabit?.(habit.id)}
+                delayLongPress={300}
+                accessibilityRole="button"
+                accessibilityLabel={`${habit.name}, ${
+                  skip === 'excused' ? 'skipped' : 'missed'
+                } today. Tap to undo.`}
+                style={[
+                  styles.pill,
+                  {
+                    backgroundColor: theme.colors.backgroundDim,
+                    borderColor: skip === 'miss' ? theme.colors.danger : theme.colors.border,
+                    borderStyle: 'dashed',
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={skip === 'miss' ? 'close' : 'pause'}
+                  size={14}
+                  color={skip === 'miss' ? theme.colors.danger : theme.colors.textMuted}
+                />
+                <Text variant="caption" numberOfLines={1} color="textMuted" style={styles.pillName}>
+                  {habit.name}
+                </Text>
+              </Pressable>
+            );
+          }
+
           return (
             <Pressable
               key={habit.id}
@@ -150,6 +198,7 @@ const styles = StyleSheet.create({
   summary: { flex: 1, gap: 4 },
   streakRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   pills: { gap: 8, marginTop: 16, paddingBottom: 2 },
+  pillName: { flexShrink: 1 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

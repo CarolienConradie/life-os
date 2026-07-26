@@ -17,6 +17,8 @@ interface HabitStepperProps {
   onIncrement: () => void;
   /** Remove one completion. Bound to long-press for multi-target habits. */
   onDecrement: () => void;
+  /** Clear a logged skip for the day. Tapping a skipped control undoes it. */
+  onClearSkip?: () => void;
   /** Diameter of the control. Min 44 for a comfortable touch target. */
   size?: number;
 }
@@ -38,6 +40,7 @@ export function HabitStepper({
   date,
   onIncrement,
   onDecrement,
+  onClearSkip,
   size = 44,
 }: HabitStepperProps) {
   const theme = useTheme();
@@ -96,11 +99,19 @@ export function HabitStepper({
           ? accent
           : theme.colors.border;
 
-  const label = `${habit.name}: ${done} of ${target} logged. ${
-    multi ? 'Tap to add one, long-press to remove one.' : 'Tap to toggle.'
-  }`;
+  const label = dashed
+    ? `${habit.name}: ${skip === 'excused' ? 'skipped' : 'missed'} today. Tap to undo.`
+    : `${habit.name}: ${done} of ${target} logged. ${
+        multi ? 'Tap to add one, long-press to remove one.' : 'Tap to toggle.'
+      }`;
 
   const handlePress = () => {
+    // A skipped/missed day is "handled" — tapping it undoes the skip (back to
+    // pending) rather than logging a completion on top of it.
+    if (dashed) {
+      onClearSkip?.();
+      return;
+    }
     if (!multi && complete) onDecrement();
     else onIncrement();
   };

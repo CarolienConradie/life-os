@@ -44,6 +44,10 @@ export interface TaskRow {
   completed_at: string | null;
   /** JSONB array of TaskLogEntry: [{date, status, completedAt, note?}] */
   completion_log: unknown; // jsonb
+  /** When recurrence = 'custom': JS weekday numbers this task repeats on. */
+  recurrence_days: number[] | null;
+  /** Intended day-of-month anchor for monthly/quarterly/yearly recurrence. */
+  recurrence_anchor_day: number | null;
   /** Manual drag-order position; null when never hand-ordered. */
   sort_index: number | null;
   created_at: string;

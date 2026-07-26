@@ -135,6 +135,49 @@ describe('habits mutations', () => {
     expect(after.skips?.[0]?.note).toBe('travel day');
   });
 
+  it('completing a skipped day clears the skip (mutually exclusive)', async () => {
+    // The "it comes back" bug: a completion and a skip could coexist, so the
+    // skip resurfaced on other screens. Completing must strip the skip.
+    const today = todayISO();
+    const h = mk({ id: 'h1' });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+    const store = () => useHabitsStore.getState();
+
+    await store().logSkip('h1', today, true);
+    expect(skipOn(store().habits[0]!, today)).toBe('excused');
+
+    await store().increment('h1');
+    const after = store().habits[0]!;
+    expect(skipOn(after, today)).toBeNull();
+    expect(isPeriodComplete(after, today)).toBe(true);
+  });
+
+  it('toggleDate completion also clears a same-day skip', async () => {
+    const today = todayISO();
+    const h = mk({ id: 'h1' });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+    const store = () => useHabitsStore.getState();
+
+    await store().logSkip('h1', today, false);
+    await store().toggleDate('h1', today);
+    const after = store().habits[0]!;
+    expect(skipOn(after, today)).toBeNull();
+    expect(isPeriodComplete(after, today)).toBe(true);
+  });
+
+  it('clearSkip removes the skip, returning the day to pending', async () => {
+    const today = todayISO();
+    const h = mk({ id: 'h1' });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+    const store = () => useHabitsStore.getState();
+
+    await store().logSkip('h1', today, true);
+    await store().clearSkip('h1', today);
+    const after = store().habits[0]!;
+    expect(skipOn(after, today)).toBeNull();
+    expect(isPeriodComplete(after, today)).toBe(false);
+  });
+
   it('logSkip with keepStreak=false records an owned miss', async () => {
     const today = todayISO();
     const h = mk({ id: 'h1' });

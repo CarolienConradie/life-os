@@ -113,6 +113,8 @@ export function mapTask(row: TaskRow): Task {
     completed: row.completed,
     completedAt: row.completed_at,
     completionLog: parseCompletionLog(row.completion_log),
+    recurrenceDays: row.recurrence_days ?? undefined,
+    recurrenceAnchorDay: row.recurrence_anchor_day ?? undefined,
     sortIndex: row.sort_index ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

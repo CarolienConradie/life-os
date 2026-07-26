@@ -108,6 +108,14 @@ export interface Task {
   reminderEnabled?: boolean;
   /** When recurrence === 'custom': JS weekday numbers this task repeats on. */
   recurrenceDays?: number[];
+  /**
+   * For monthly / quarterly / yearly recurrence: the *intended* day-of-month
+   * (1–31), captured from the due date the user picked. Roll-forward clamps to
+   * this rather than to the previous (possibly clamped) due date, so a "31st of
+   * every month" task recovers to the 31st after a short month instead of
+   * permanently drifting to the 28th.
+   */
+  recurrenceAnchorDay?: number;
   completed: boolean;
   completedAt?: ISODateTimeString | null;
   /** Log of past occurrences for recurring tasks — completed, skipped, or missed. */

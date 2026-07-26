@@ -13,6 +13,7 @@ import type {
   TaskRecurrence,
 } from '@/types';
 import {
+  anchorDayFor,
   createId,
   isRecurring,
   logForDate,
@@ -35,6 +36,7 @@ export interface NewTaskInput {
   dueTime?: string;
   reminderEnabled?: boolean;
   recurrenceDays?: number[];
+  recurrenceAnchorDay?: number;
 }
 
 /** How far ahead to check for "next pending" roll-forward. */
@@ -124,6 +126,9 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       dueTime: input.dueTime,
       reminderEnabled: input.reminderEnabled,
       recurrenceDays: input.recurrence === 'custom' ? input.recurrenceDays : undefined,
+      // Capture the intended day-of-month up front, before any month can clamp it.
+      recurrenceAnchorDay:
+        input.recurrenceAnchorDay ?? anchorDayFor(input.recurrence, input.dueDate),
       completed: false,
       completedAt: null,
       createdAt: now,
@@ -207,6 +212,12 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const nextLog =
       idx >= 0 ? [...log.slice(0, idx), entry, ...log.slice(idx + 1)] : [...log, entry];
 
+    // Roll clamping to the intended day-of-month, not the previous (possibly
+    // clamped) due date. Legacy tasks created before the anchor existed derive
+    // one from their current due date — the best we can do without the original
+    // day, and it's persisted below so it can't drift further.
+    const anchor = task.recurrenceAnchorDay ?? anchorDayFor(task.recurrence, task.dueDate ?? date);
+
     // Determine the next pending date: roll forward from the logged date
     // past any dates that are already in the log.
     let cursor = date;
@@ -214,7 +225,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     while (guard < MAX_ROLL_GUARD) {
       const logged = nextLog.find((e) => e.date === cursor);
       if (!logged) break;
-      cursor = nextOccurrence(cursor, task.recurrence, task.recurrenceDays);
+      cursor = nextOccurrence(cursor, task.recurrence, task.recurrenceDays, anchor);
       guard++;
     }
 
@@ -224,6 +235,11 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       completed: false,
       completedAt: null,
     };
+    // Persist a backfilled anchor so it's captured once, not re-derived from a
+    // clamped date on the next roll.
+    if (task.recurrenceAnchorDay === undefined && anchor !== undefined) {
+      patch.recurrenceAnchorDay = anchor;
+    }
     await get().update(id, patch);
   },
 

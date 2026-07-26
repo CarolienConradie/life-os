@@ -28,6 +28,8 @@ interface HabitCardProps {
   onIncrement?: () => void;
   /** Remove one completion for the shown date (stepper long-press). */
   onDecrement?: () => void;
+  /** Clear a logged skip for the shown date (tap on a skipped control). */
+  onClearSkip?: () => void;
   onPress?: () => void;
   /** Optional: opens the skip picker (long-press / "..." menu). */
   onLongPress?: () => void;
@@ -49,6 +51,7 @@ function HabitCardImpl({
   date,
   onIncrement,
   onDecrement,
+  onClearSkip,
   onPress,
   onLongPress,
 }: HabitCardProps) {
@@ -139,6 +142,7 @@ function HabitCardImpl({
           date={viewDate}
           onIncrement={onIncrement ?? (() => {})}
           onDecrement={onDecrement ?? (() => {})}
+          onClearSkip={onClearSkip}
         />
       </View>
 

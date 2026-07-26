@@ -45,6 +45,7 @@ export function HabitsScreen() {
   const allHabits = useHabitsStore(selectActiveHabits);
   const increment = useHabitsStore((s) => s.increment);
   const decrement = useHabitsStore((s) => s.decrement);
+  const clearSkip = useHabitsStore((s) => s.clearSkip);
   const customCats = useSettingsStore((s) => s.customHabitCategories);
   const [composerOpen, setComposerOpen] = useState(false);
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
@@ -236,6 +237,10 @@ export function HabitsScreen() {
               onDecrement={() => {
                 animateLayout();
                 void decrement(habit.id, selectedDate);
+              }}
+              onClearSkip={() => {
+                animateLayout();
+                void clearSkip(habit.id, selectedDate);
               }}
               onPress={() => navigation.navigate('HabitDetail', { habitId: habit.id })}
               onLongPress={() => setSkipHabit(habit)}

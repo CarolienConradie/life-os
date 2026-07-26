@@ -15,7 +15,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
-import { addDays, confirmDialog, taskSchema, todayISO, zodResolver } from '@/utils';
+import { addDays, anchorDayFor, confirmDialog, taskSchema, todayISO, zodResolver } from '@/utils';
 
 interface TaskComposerProps {
   visible: boolean;
@@ -104,6 +104,9 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
       priority,
       recurrence,
       recurrenceDays: recurrence === 'custom' ? recurrenceDays : undefined,
+      // Capture the intended day-of-month so monthly/quarterly/yearly rolls
+      // clamp to it instead of drifting (e.g. the 31st staying the 31st).
+      recurrenceAnchorDay: anchorDayFor(recurrence, due),
       dueDate: due,
       dueTime: dueTime.trim() || undefined,
       reminderEnabled,

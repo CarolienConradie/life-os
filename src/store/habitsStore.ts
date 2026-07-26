@@ -77,6 +77,18 @@ function persist(habits: Habit[]) {
   void cache.set(StorageKeys.habits, habits);
 }
 
+/** When `completing`, returns a patch that strips any skip logged for `date` so
+ *  done and skipped stay mutually exclusive. Returns `{}` (no skip change) when
+ *  not completing or when there's nothing to clear. */
+function clearSkipPatch(
+  completing: boolean,
+  habit: Habit,
+  date: string,
+): Partial<Pick<Habit, 'skips'>> {
+  if (!completing || !habit.skips?.some((s) => s.date === date)) return {};
+  return { skips: habit.skips.filter((s) => s.date !== date) };
+}
+
 export const useHabitsStore = create<HabitsState>((set, get) => ({
   habits: [],
   loaded: false,
@@ -182,10 +194,14 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   async toggleDate(id, date) {
     const habit = get().habits.find((h) => h.id === id);
     if (!habit) return;
-    const completedDates = isPeriodComplete(habit, date)
-      ? removeCompletion(habit.completedDates, date)
-      : addCompletion(habit.completedDates, date);
-    await get().update(id, { completedDates });
+    const completing = !isPeriodComplete(habit, date);
+    const completedDates = completing
+      ? addCompletion(habit.completedDates, date)
+      : removeCompletion(habit.completedDates, date);
+    // Done and skipped are mutually exclusive: completing a day clears any skip
+    // logged for it, so the two flags can never coexist (which read as the skip
+    // "coming back" on other screens).
+    await get().update(id, { completedDates, ...clearSkipPatch(completing, habit, date) });
   },
 
   async markComplete(id) {
@@ -202,7 +218,11 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     // Cap at the period target: for a daily 8× habit that's 8 per day, for a
     // weekly 3× habit that's 3 per week. `isPeriodComplete` encodes both.
     if (isPeriodComplete(habit, date)) return;
-    await get().update(id, { completedDates: addCompletion(habit.completedDates, date) });
+    await get().update(id, {
+      completedDates: addCompletion(habit.completedDates, date),
+      // Completing clears any skip for the day (mutually exclusive).
+      ...clearSkipPatch(true, habit, date),
+    });
   },
 
   async decrement(id, date = todayISO()) {

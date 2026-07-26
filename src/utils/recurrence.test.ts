@@ -1,4 +1,4 @@
-import { isRecurring, nextOccurrence } from './recurrence';
+import { anchorDayFor, isRecurring, nextOccurrence } from './recurrence';
 
 describe('nextOccurrence', () => {
   it('daily advances by 1 day', () => {
@@ -72,6 +72,68 @@ describe('nextOccurrence', () => {
 
   it('handles year boundary', () => {
     expect(nextOccurrence('2026-12-31', 'daily')).toBe('2027-01-01');
+  });
+});
+
+describe('day-of-month anchor (no drift)', () => {
+  it('a 31st-of-the-month task recovers to the 31st after short months', () => {
+    // The whole point: without the anchor this permanently sticks at the 28th
+    // once it passes February.
+    const anchor = 31;
+    let d = '2026-01-31';
+    const seq = [d];
+    for (let i = 0; i < 6; i++) {
+      d = nextOccurrence(d, 'monthly', undefined, anchor);
+      seq.push(d);
+    }
+    expect(seq).toEqual([
+      '2026-01-31',
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+      '2026-05-31',
+      '2026-06-30',
+      '2026-07-31',
+    ]);
+  });
+
+  it('a 30th anchor lands on the 30th (not the last day) in longer months', () => {
+    // Distinguishes 30 from 31: after Feb clamps both to 28, only the anchor
+    // tells them apart.
+    expect(nextOccurrence('2026-02-28', 'monthly', undefined, 30)).toBe('2026-03-30');
+    expect(nextOccurrence('2026-02-28', 'monthly', undefined, 31)).toBe('2026-03-31');
+  });
+
+  it('without an anchor, falls back to the from-date day (legacy drift)', () => {
+    // Documents the old behaviour the anchor fixes: 28 in, 28 out.
+    expect(nextOccurrence('2026-02-28', 'monthly')).toBe('2026-03-28');
+  });
+
+  it('quarterly clamps to the anchor across the quarter', () => {
+    expect(nextOccurrence('2026-11-30', 'quarterly', undefined, 31)).toBe('2027-02-28');
+    expect(nextOccurrence('2027-02-28', 'quarterly', undefined, 31)).toBe('2027-05-31');
+  });
+
+  it('yearly clamps a Feb-29 anchor to Feb 28 in non-leap years then recovers', () => {
+    // 2028 leap → 2029 non-leap (Feb 28) → 2030 non-leap (Feb 28) …
+    expect(nextOccurrence('2028-02-29', 'yearly', undefined, 29)).toBe('2029-02-28');
+    // …and back to Feb 29 at the next leap year.
+    expect(nextOccurrence('2031-02-28', 'yearly', undefined, 29)).toBe('2032-02-29');
+  });
+});
+
+describe('anchorDayFor', () => {
+  it('captures the day-of-month for monthly/quarterly/yearly', () => {
+    expect(anchorDayFor('monthly', '2026-01-31')).toBe(31);
+    expect(anchorDayFor('quarterly', '2026-11-30')).toBe(30);
+    expect(anchorDayFor('yearly', '2028-02-29')).toBe(29);
+  });
+
+  it('is undefined for rules that do not use it', () => {
+    expect(anchorDayFor('daily', '2026-01-31')).toBeUndefined();
+    expect(anchorDayFor('weekly', '2026-01-31')).toBeUndefined();
+    expect(anchorDayFor('custom', '2026-01-31')).toBeUndefined();
+    expect(anchorDayFor('monthly', undefined)).toBeUndefined();
   });
 });
 

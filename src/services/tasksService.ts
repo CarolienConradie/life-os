@@ -31,6 +31,8 @@ export const tasksService = {
         completed: input.completed,
         completed_at: input.completedAt ?? null,
         completion_log: input.completionLog ?? [],
+        recurrence_days: input.recurrenceDays ?? null,
+        recurrence_anchor_day: input.recurrenceAnchorDay ?? null,
         sort_index: input.sortIndex ?? null,
         created_at: input.createdAt,
         updated_at: input.updatedAt,
@@ -52,6 +54,9 @@ export const tasksService = {
     if ('completed' in patch) payload.completed = patch.completed;
     if ('completedAt' in patch) payload.completed_at = patch.completedAt ?? null;
     if ('completionLog' in patch) payload.completion_log = patch.completionLog ?? [];
+    if ('recurrenceDays' in patch) payload.recurrence_days = patch.recurrenceDays ?? null;
+    if ('recurrenceAnchorDay' in patch)
+      payload.recurrence_anchor_day = patch.recurrenceAnchorDay ?? null;
     if ('sortIndex' in patch) payload.sort_index = patch.sortIndex ?? null;
 
     const { data, error } = await supabase

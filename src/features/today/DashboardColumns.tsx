@@ -90,12 +90,22 @@ export function DashboardColumns({
 }
 
 const RAIL_WIDTH = 264;
+/** The centre column grows to fill, but no wider than this — beyond it the
+ *  working column reads too airy on ultrawide monitors. The whole three-column
+ *  group is centred (see `rowThree`) so the leftover space splits evenly rather
+ *  than pooling on the right. */
+const MAX_CENTER_WIDTH = 1500;
 
 const styles = StyleSheet.create({
-  rowThree: { flexDirection: 'row', gap: spacing['2xl'], alignItems: 'flex-start' },
+  rowThree: {
+    flexDirection: 'row',
+    gap: spacing['2xl'],
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
   rowTwo: { flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' },
   column: { gap: spacing.xl },
   rail: { width: RAIL_WIDTH },
-  centerCol: { flex: 1, minWidth: 0 },
+  centerCol: { flex: 1, minWidth: 0, maxWidth: MAX_CENTER_WIDTH },
   flex1: { flex: 1, minWidth: 0 },
 });

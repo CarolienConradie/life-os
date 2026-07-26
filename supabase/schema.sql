@@ -47,7 +47,14 @@ create table if not exists public.tasks (
   priority text not null default 'medium'
     check (priority in ('none','low','medium','high')),
   recurrence text not null default 'none'
-    check (recurrence in ('none','daily','weekdays','weekly','monthly')),
+    check (recurrence in
+      ('none','daily','weekdays','weekly','biweekly','monthly','quarterly','yearly','custom')),
+  -- JS weekday numbers for 'custom' recurrence.
+  recurrence_days integer[],
+  -- Intended day-of-month (1-31) for monthly/quarterly/yearly recurrence, so
+  -- roll-forward clamps to it rather than drifting (see 0019).
+  recurrence_anchor_day smallint
+    check (recurrence_anchor_day is null or recurrence_anchor_day between 1 and 31),
   due_date date,
   completed boolean not null default false,
   completed_at timestamptz,

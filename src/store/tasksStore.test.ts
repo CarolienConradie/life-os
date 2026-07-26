@@ -203,3 +203,48 @@ describe('reorder', () => {
     expect(useTasksStore.getState().tasks).toBe(before);
   });
 });
+
+describe('recurrence anchor', () => {
+  it('add captures the day-of-month anchor for a monthly task', async () => {
+    useTasksStore.setState({ tasks: [], loaded: true });
+    await useTasksStore.getState().add({
+      title: 'Rent',
+      category: 'personal',
+      priority: 'none',
+      recurrence: 'monthly',
+      dueDate: '2026-01-31',
+    });
+    expect(useTasksStore.getState().tasks[0]!.recurrenceAnchorDay).toBe(31);
+  });
+
+  it('rolls a monthly task forward against the anchor, not the clamped due date', async () => {
+    // A Jan-31 task that has already clamped to Feb 28 must roll to Mar 31.
+    const t = mk({
+      id: 'r-monthly',
+      recurrence: 'monthly',
+      dueDate: '2026-02-28',
+      recurrenceAnchorDay: 31,
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+
+    await useTasksStore.getState().logOccurrence('r-monthly', '2026-02-28', 'completed');
+
+    expect(useTasksStore.getState().tasks[0]!.dueDate).toBe('2026-03-31');
+  });
+
+  it('backfills a missing anchor on the first roll of a legacy task', async () => {
+    const t = mk({
+      id: 'legacy',
+      recurrence: 'monthly',
+      dueDate: '2026-01-31',
+      recurrenceAnchorDay: undefined,
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+
+    await useTasksStore.getState().logOccurrence('legacy', '2026-01-31', 'completed');
+
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.recurrenceAnchorDay).toBe(31);
+    expect(after.dueDate).toBe('2026-02-28');
+  });
+});

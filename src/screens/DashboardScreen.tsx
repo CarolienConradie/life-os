@@ -132,6 +132,10 @@ export function DashboardScreen() {
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
   const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
+  const onOpenRoutineBuilder = useCallback(
+    () => navigation.navigate('RoutineBuilder'),
+    [navigation],
+  );
   const onOpenHabitsTab = useCallback(
     () => navigation.navigate('Tabs', { screen: 'Habits' }),
     [navigation],
@@ -214,6 +218,13 @@ export function DashboardScreen() {
         onPress: onOpenHabitsTab,
       },
       {
+        id: 'routine',
+        icon: 'time-outline',
+        label: 'Add routine',
+        tone: theme.colors.success,
+        onPress: onOpenRoutineBuilder,
+      },
+      {
         id: 'mood',
         icon: 'happy-outline',
         label: 'Log mood',
@@ -228,7 +239,7 @@ export function DashboardScreen() {
         onPress: onOpenReflection,
       },
     ],
-    [theme, openComposer, onOpenHabitsTab, onOpenQuickMood, onOpenReflection],
+    [theme, openComposer, onOpenHabitsTab, onOpenRoutineBuilder, onOpenQuickMood, onOpenReflection],
   );
 
   // ── Blocks: every card defined exactly once, keyed by a stable id ────────────
@@ -345,7 +356,9 @@ export function DashboardScreen() {
 
   return (
     <View style={styles.root}>
-      <Screen scroll>
+      {/* Fluid on desktop so the three columns span the content area rather than
+          sitting in a centred 960px box with dead space around them. */}
+      <Screen scroll fluid={isDesktop}>
         <View style={styles.header}>
           <View style={styles.greeting}>
             <Text variant="caption" color="textMuted">
