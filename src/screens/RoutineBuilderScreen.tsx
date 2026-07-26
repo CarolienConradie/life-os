@@ -15,7 +15,7 @@ import { type DraftStepRow, DraggableStepEditor, TimeBlockSheet } from '@/featur
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { selectRoutineById, useRoutinesStore } from '@/store/routinesStore';
+import { selectActiveRoutines, selectRoutineById, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Routine, RoutineType } from '@/types';
 import { createId } from '@/utils';
@@ -42,6 +42,7 @@ export function RoutineBuilderScreen() {
   const routineId = route.params?.routineId;
 
   const routine = useRoutinesStore(selectRoutineById(routineId ?? ''));
+  const allRoutines = useRoutinesStore(selectActiveRoutines);
   const add = useRoutinesStore((s) => s.add);
   const update = useRoutinesStore((s) => s.update);
   const saveSteps = useRoutinesStore((s) => s.saveSteps);
@@ -56,8 +57,18 @@ export function RoutineBuilderScreen() {
   const [days, setDays] = useState<number[]>(routine?.days ?? []);
   const [steps, setSteps] = useState<DraftStepRow[]>(() =>
     routine && routine.steps.length
-      ? routine.steps.map((s) => ({ key: s.id, title: s.title, timeBlock: s.timeBlock }))
+      ? routine.steps.map((s) => ({
+          key: s.id,
+          title: s.title,
+          timeBlock: s.timeBlock,
+          durationMinutes: s.durationMinutes,
+          essential: s.essential,
+        }))
       : [newRow(), newRow()],
+  );
+  const [duration, setDuration] = useState<number | undefined>(routine?.durationMinutes);
+  const [backupRoutineId, setBackupRoutineId] = useState<string | undefined>(
+    routine?.backupRoutineId,
   );
   const [dragging, setDragging] = useState(false);
   const [timeForKey, setTimeForKey] = useState<string | null>(null);
@@ -74,6 +85,23 @@ export function RoutineBuilderScreen() {
     if (!timeForKey) return;
     setSteps((prev) => prev.map((s) => (s.key === timeForKey ? { ...s, timeBlock: time } : s)));
   }
+  function adjustDuration(key: string, delta: number) {
+    setSteps((prev) =>
+      prev.map((s) =>
+        s.key === key
+          ? { ...s, durationMinutes: Math.max(0, (s.durationMinutes ?? 0) + delta) || undefined }
+          : s,
+      ),
+    );
+  }
+  function toggleEssential(key: string) {
+    setSteps((prev) => prev.map((s) => (s.key === key ? { ...s, essential: !s.essential } : s)));
+  }
+
+  // Estimated length: the user-set whole-routine duration, else the sum of steps.
+  const stepMinutes = steps.reduce((sum, s) => sum + (s.durationMinutes ?? 0), 0);
+  const totalMinutes = duration ?? stepMinutes;
+  const backupOptions = allRoutines.filter((r) => r.id !== routineId);
 
   async function save() {
     const cleaned = steps.filter((s) => s.title.trim());
@@ -86,17 +114,36 @@ export function RoutineBuilderScreen() {
       return;
     }
     if (editing && routine) {
-      await update(routine.id, { name: name.trim(), type, days } as Partial<Routine>);
+      await update(routine.id, {
+        name: name.trim(),
+        type,
+        days,
+        durationMinutes: duration,
+        backupRoutineId,
+      } as Partial<Routine>);
       await saveSteps(
         routine.id,
-        cleaned.map((s) => ({ id: s.key, title: s.title.trim(), timeBlock: s.timeBlock })),
+        cleaned.map((s) => ({
+          id: s.key,
+          title: s.title.trim(),
+          timeBlock: s.timeBlock,
+          durationMinutes: s.durationMinutes,
+          essential: s.essential,
+        })),
       );
     } else {
       await add({
         name,
         type,
         days,
-        steps: cleaned.map((s) => ({ title: s.title, timeBlock: s.timeBlock })),
+        durationMinutes: duration,
+        backupRoutineId,
+        steps: cleaned.map((s) => ({
+          title: s.title,
+          timeBlock: s.timeBlock,
+          durationMinutes: s.durationMinutes,
+          essential: s.essential,
+        })),
       });
     }
     navigation.goBack();
@@ -246,14 +293,21 @@ export function RoutineBuilderScreen() {
               </Text>
               <Text variant="caption" color="textFaint">
                 {steps.filter((s) => s.title.trim()).length}
+                {stepMinutes > 0 ? ` · ~${stepMinutes}m` : ''}
               </Text>
             </View>
+            <Text variant="caption" color="textFaint" style={styles.stepsHint}>
+              ★ marks an essential step (kept on a rough day). Use ± to set how long each step
+              takes.
+            </Text>
             <DraggableStepEditor
               steps={steps}
               onReorder={setSteps}
               onEditTitle={editTitle}
               onSetTime={(key) => setTimeForKey(key)}
               onDelete={deleteRow}
+              onAdjustDuration={adjustDuration}
+              onToggleEssential={toggleEssential}
               onDraggingChange={setDragging}
             />
             <Pressable
@@ -266,6 +320,69 @@ export function RoutineBuilderScreen() {
               </Text>
             </Pressable>
           </View>
+
+          {/* Whole-routine duration */}
+          <View style={styles.field}>
+            <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+              How long does it take?{' '}
+              <Text variant="caption" color="textFaint">
+                {duration === undefined ? `(auto: ~${stepMinutes}m)` : ''}
+              </Text>
+            </Text>
+            <View style={styles.durationRow}>
+              <Pressable
+                onPress={() => setDuration((d) => Math.max(0, (d ?? stepMinutes) - 5) || undefined)}
+                accessibilityLabel="Decrease routine duration"
+                style={[styles.durStepBtn, { backgroundColor: theme.colors.backgroundDim }]}
+              >
+                <Ionicons name="remove" size={20} color={theme.colors.text} />
+              </Pressable>
+              <Text variant="heading" style={styles.durStepValue}>
+                {totalMinutes > 0 ? `${totalMinutes}m` : '–'}
+              </Text>
+              <Pressable
+                onPress={() => setDuration((d) => (d ?? stepMinutes) + 5)}
+                accessibilityLabel="Increase routine duration"
+                style={[styles.durStepBtn, { backgroundColor: theme.colors.backgroundDim }]}
+              >
+                <Ionicons name="add" size={20} color={theme.colors.text} />
+              </Pressable>
+              {duration !== undefined && (
+                <Pressable onPress={() => setDuration(undefined)} style={styles.durResetBtn}>
+                  <Text variant="caption" color="accentDeep">
+                    Auto
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+
+          {/* Backup / Plan B routine */}
+          {backupOptions.length > 0 && (
+            <View style={styles.field}>
+              <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+                Plan B · optional{' '}
+                <Text variant="caption" color="textFaint">
+                  a lighter routine to swap to on a rough day
+                </Text>
+              </Text>
+              <View style={styles.chips}>
+                <Chip
+                  label="None"
+                  selected={!backupRoutineId}
+                  onPress={() => setBackupRoutineId(undefined)}
+                />
+                {backupOptions.map((r) => (
+                  <Chip
+                    key={r.id}
+                    label={r.name}
+                    selected={backupRoutineId === r.id}
+                    onPress={() => setBackupRoutineId(r.id)}
+                  />
+                ))}
+              </View>
+            </View>
+          )}
 
           {error && (
             <Text variant="caption" color="danger" style={styles.error}>
@@ -329,6 +446,17 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
   addStep: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginLeft: 2 },
+  stepsHint: { marginBottom: 12, marginLeft: 2 },
+  durationRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  durStepBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  durStepValue: { minWidth: 56, textAlign: 'center' },
+  durResetBtn: { paddingHorizontal: 10, paddingVertical: 6 },
   error: { marginLeft: 2 },
   dayChips: { flexDirection: 'row', gap: 8 },
   dayChip: {

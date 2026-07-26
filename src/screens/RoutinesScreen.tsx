@@ -29,6 +29,7 @@ export function RoutinesScreen() {
   const routines = useRoutinesStore(selectActiveRoutines);
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
   const skipStep = useRoutinesStore((s) => s.skipStep);
+  const toggleEssentialsOnly = useRoutinesStore((s) => s.toggleEssentialsOnly);
   const skipToday = useRoutinesStore((s) => s.skipToday);
   const remove = useRoutinesStore((s) => s.remove);
   const restore = useRoutinesStore((s) => s.restore);
@@ -141,6 +142,23 @@ export function RoutinesScreen() {
                         animateLayout();
                         skipStep(routine.id, stepId);
                       }}
+                      onToggleEssentials={() => {
+                        animateLayout();
+                        toggleEssentialsOnly(routine.id);
+                      }}
+                      backupName={
+                        routine.backupRoutineId
+                          ? routines.find((r) => r.id === routine.backupRoutineId)?.name
+                          : undefined
+                      }
+                      onSwapBackup={
+                        routine.backupRoutineId
+                          ? () =>
+                              navigation.navigate('RoutinePlayer', {
+                                routineId: routine.backupRoutineId!,
+                              })
+                          : undefined
+                      }
                       onOpen={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
                       onEdit={() =>
                         navigation.navigate('RoutineBuilder', { routineId: routine.id })

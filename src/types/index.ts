@@ -235,6 +235,8 @@ export interface RoutineStep {
   title: string;
   timeBlock?: string; // assigned time, 'HH:mm' (24h)
   durationMinutes?: number;
+  /** Marked as a core step, kept in "essentials only" (Lite) mode on a rough day. */
+  essential?: boolean;
 }
 
 export interface Routine {
@@ -253,6 +255,14 @@ export interface Routine {
   lastCompletedOn?: ISODateString;
   /** Set to today's date when user explicitly skips the routine. Reset daily. */
   skippedOn?: ISODateString;
+  /** ISO timestamp of when today's run was started; reset daily. Editable —
+   *  "started at 6am" or corrected to 7 when life happens. */
+  startedAt?: ISODateTimeString;
+  /** Optional linked "Plan B" routine to run instead on a rough day. */
+  backupRoutineId?: ID;
+  /** Whole-routine duration in minutes (user-set). When undefined, callers fall
+   *  back to the sum of step durations. */
+  durationMinutes?: number;
   active: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;

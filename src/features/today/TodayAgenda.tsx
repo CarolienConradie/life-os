@@ -1,0 +1,293 @@
+import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Card } from '@/components/Card';
+import { Checkbox } from '@/components/Checkbox';
+import { Text } from '@/components/Text';
+import { CATEGORY_BY_ID } from '@/constants/tasks';
+import { radius, spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
+import { routineTotalMinutes } from '@/store/routinesStore';
+import type { Habit, Task } from '@/types';
+import { formatClock, periodCompletions } from '@/utils';
+
+import { HabitStepper } from '../habits/HabitStepper';
+import type { AgendaItem } from './agenda';
+
+interface TodayAgendaProps {
+  items: AgendaItem[];
+  today: string;
+  onOpenRoutine: (id: string) => void;
+  onOpenTask: (task: Task) => void;
+  onToggleTask: (task: Task) => void;
+  onOpenHabit: (habit: Habit) => void;
+  onIncrementHabit: (id: string) => void;
+  onDecrementHabit: (id: string) => void;
+  onClearHabitSkip: (id: string) => void;
+  onOpenMorning: () => void;
+  onOpenReflection: () => void;
+}
+
+/**
+ * The Today "Up next" agenda: one time-ordered queue merging routines, tasks,
+ * habits and rituals. Each row keeps its native control — a routine opens, a
+ * task checks off, a habit uses the shared stepper — so the surface reads as one
+ * timeline rather than four stacked lists.
+ */
+export function TodayAgenda({
+  items,
+  today,
+  onOpenRoutine,
+  onOpenTask,
+  onToggleTask,
+  onOpenHabit,
+  onIncrementHabit,
+  onDecrementHabit,
+  onClearHabitSkip,
+  onOpenMorning,
+  onOpenReflection,
+}: TodayAgendaProps) {
+  const theme = useTheme();
+
+  if (items.length === 0) {
+    return (
+      <Card padding={spacing.lg}>
+        <View style={styles.empty}>
+          <View style={[styles.emptyIcon, { backgroundColor: theme.colors.successSoft }]}>
+            <Ionicons name="checkmark" size={18} color={theme.colors.success} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">You're all caught up</Text>
+            <Text variant="caption" color="textMuted">
+              Nothing left on the timeline — enjoy the open space.
+            </Text>
+          </View>
+        </View>
+      </Card>
+    );
+  }
+
+  return (
+    <Card padding={spacing.xs}>
+      {items.map((item, i) => (
+        <View key={item.key}>
+          {i > 0 && <View style={[styles.divider, { backgroundColor: theme.colors.borderSoft }]} />}
+          <AgendaRow
+            item={item}
+            today={today}
+            onOpenRoutine={onOpenRoutine}
+            onOpenTask={onOpenTask}
+            onToggleTask={onToggleTask}
+            onOpenHabit={onOpenHabit}
+            onIncrementHabit={onIncrementHabit}
+            onDecrementHabit={onDecrementHabit}
+            onClearHabitSkip={onClearHabitSkip}
+            onOpenMorning={onOpenMorning}
+            onOpenReflection={onOpenReflection}
+          />
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+function AgendaRow({
+  item,
+  today,
+  onOpenRoutine,
+  onOpenTask,
+  onToggleTask,
+  onOpenHabit,
+  onIncrementHabit,
+  onDecrementHabit,
+  onClearHabitSkip,
+  onOpenMorning,
+  onOpenReflection,
+}: { item: AgendaItem; today: string } & Omit<TodayAgendaProps, 'items' | 'today'>) {
+  const theme = useTheme();
+
+  const gutter = (
+    <View style={styles.gutter}>
+      {item.time ? (
+        <Text variant="caption" color="textMuted" style={styles.time}>
+          {formatClock(item.time)}
+        </Text>
+      ) : (
+        <Text variant="caption" color="textFaint" style={styles.time}>
+          anytime
+        </Text>
+      )}
+    </View>
+  );
+
+  if (item.kind === 'morning' || item.kind === 'evening') {
+    const morning = item.kind === 'morning';
+    const tone = morning ? theme.colors.accent : theme.colors.warning;
+    return (
+      <Pressable
+        onPress={morning ? onOpenMorning : onOpenReflection}
+        style={({ pressed }) => [
+          styles.row,
+          pressed && { opacity: theme.interaction.pressedOpacity },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={morning ? 'Start your morning' : 'Close your day'}
+      >
+        {gutter}
+        <View style={[styles.badge, { backgroundColor: tone + '22' }]}>
+          <Ionicons
+            name={morning ? 'partly-sunny-outline' : 'moon-outline'}
+            size={17}
+            color={tone}
+          />
+        </View>
+        <View style={styles.body}>
+          <Text variant="bodyStrong">{morning ? 'Start your morning' : 'Close your day'}</Text>
+          <Text variant="caption" color="textMuted">
+            {morning ? 'Gratitude, affirmation, intention' : 'Reflect on how today went'}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
+      </Pressable>
+    );
+  }
+
+  if (item.kind === 'routine') {
+    const { routine } = item;
+    const total = routine.steps.length;
+    const done = routine.completedStepIds.length + (routine.skippedStepIds?.length ?? 0);
+    const minutes = routineTotalMinutes(routine);
+    return (
+      <Pressable
+        onPress={() => onOpenRoutine(routine.id)}
+        style={({ pressed }) => [
+          styles.row,
+          pressed && { opacity: theme.interaction.pressedOpacity },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={`${routine.name}, ${done} of ${total} steps`}
+      >
+        {gutter}
+        <View style={[styles.badge, { backgroundColor: theme.colors.accentSoft }]}>
+          <Ionicons name="time-outline" size={17} color={theme.colors.accentDeep} />
+        </View>
+        <View style={styles.body}>
+          <Text variant="bodyStrong" numberOfLines={1}>
+            {routine.name}
+          </Text>
+          <Text variant="caption" color="textMuted">
+            {done}/{total} steps{minutes > 0 ? ` · ~${minutes} min` : ''}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
+      </Pressable>
+    );
+  }
+
+  if (item.kind === 'task') {
+    const { task } = item;
+    const category = CATEGORY_BY_ID[task.category];
+    const overdue = !!task.dueDate && task.dueDate < today;
+    return (
+      <Pressable
+        onPress={() => onOpenTask(task)}
+        style={({ pressed }) => [
+          styles.row,
+          pressed && { opacity: theme.interaction.pressedOpacity },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={task.title}
+      >
+        {gutter}
+        <Checkbox
+          checked={false}
+          onToggle={() => onToggleTask(task)}
+          color={category?.color ?? theme.colors.accent}
+        />
+        <View style={styles.body}>
+          <Text variant="bodyStrong" numberOfLines={1}>
+            {task.title}
+          </Text>
+          <Text variant="caption" color={overdue ? 'danger' : 'textMuted'}>
+            {overdue ? 'Overdue' : (category?.label ?? 'Task')}
+            {task.priority === 'high' ? ' · High' : ''}
+          </Text>
+        </View>
+      </Pressable>
+    );
+  }
+
+  // habit
+  const { habit } = item;
+  const target = Math.max(1, habit.targetPerPeriod);
+  const done = periodCompletions(habit, today);
+  const unit = habit.unit ? ` ${habit.unit}` : '';
+  return (
+    <Pressable
+      onPress={() => onOpenHabit(habit)}
+      style={({ pressed }) => [
+        styles.row,
+        pressed && { opacity: theme.interaction.pressedOpacity },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={habit.name}
+    >
+      {gutter}
+      <View
+        style={[styles.badge, { backgroundColor: (habit.color || theme.colors.accent) + '22' }]}
+      >
+        <Ionicons
+          name={(habit.icon as keyof typeof Ionicons.glyphMap) ?? 'ellipse-outline'}
+          size={17}
+          color={habit.color || theme.colors.accent}
+        />
+      </View>
+      <View style={styles.body}>
+        <Text variant="bodyStrong" numberOfLines={1}>
+          {habit.name}
+        </Text>
+        <Text variant="caption" color="textMuted">
+          {target > 1 ? `${done}/${target}${unit} today` : 'Tap the ring to complete'}
+        </Text>
+      </View>
+      <HabitStepper
+        habit={habit}
+        date={today}
+        size={38}
+        onIncrement={() => onIncrementHabit(habit.id)}
+        onDecrement={() => onDecrementHabit(habit.id)}
+        onClearSkip={() => onClearHabitSkip(habit.id)}
+      />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+  },
+  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: spacing.sm },
+  gutter: { width: 52 },
+  time: { fontVariant: ['tabular-nums'] },
+  badge: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: { flex: 1, gap: 2 },
+  empty: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  emptyIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

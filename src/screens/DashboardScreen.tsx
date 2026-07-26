@@ -15,47 +15,38 @@ import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import {
-  ActiveRoutineCard,
+  buildAgenda,
   DashboardColumns,
   DashboardHero,
-  EveningReflectionCard,
   HabitSkipSheet,
   HabitsSummary,
   InlineMoodRow,
   MorningArtifacts,
-  MorningRitualCard,
   type QuickAction,
   QuickActionsCard,
+  RoutinesTodayCard,
   TaskComposer,
   TaskRow,
-  UpNextSection,
+  TodayAgenda,
   WeekStrip,
 } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
-import { type TimePhase, useUpNextItems } from '@/hooks/useUpNextItems';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
-import { selectActiveRoutineNow, useRoutinesStore } from '@/store/routinesStore';
+import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { useUndoStore } from '@/store/undoStore';
-import type { Habit, Task as TaskType, TimeOfDay } from '@/types';
+import type { Habit, Task as TaskType } from '@/types';
 import { formatLongDate, greeting } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
-
-/** Collapse the five time-of-day slots into the three the dashboard cares about. */
-function toTimePhase(slot: TimeOfDay): TimePhase {
-  if (slot === 'morning') return 'morning';
-  if (slot === 'evening' || slot === 'night') return 'evening';
-  return 'daytime';
-}
 
 /** How many task rows the dashboard shows inline before deferring to the Tasks
  *  tab. Kept small so the card never turns into a scroll-trap (audit H4). */
@@ -66,7 +57,7 @@ const MAX_INLINE_TASKS = 6;
  *  at 960px minus 64px padding ≈ 896px, so three columns must fit within that
  *  ceiling). */
 function columnsForWidth(width: number): 1 | 2 | 3 {
-  if (width >= 860) return 3;
+  // Capped at two columns — three read too squashed beside the sidebar.
   if (width >= 620) return 2;
   return 1;
 }
@@ -92,6 +83,7 @@ export function DashboardScreen() {
   const profile = useAuthStore((s) => s.profile);
   const overview = useDailyOverview();
   const dueOrOverdue = useTasksStore(selectDueOrOverdue);
+  const tasks = useTasksStore((s) => s.tasks);
   const addTask = useTasksStore((s) => s.add);
   const toggleTask = useTasksStore((s) => s.toggle);
   const removeTask = useTasksStore((s) => s.remove);
@@ -99,10 +91,12 @@ export function DashboardScreen() {
   const pushUndo = useUndoStore((s) => s.push);
   const tasksLoaded = useTasksStore((s) => s.loaded);
   const habits = useHabitsStore((s) => s.habits);
-  const toggleHabit = useHabitsStore((s) => s.toggleToday);
+  const incrementHabit = useHabitsStore((s) => s.increment);
+  const decrementHabit = useHabitsStore((s) => s.decrement);
+  const clearHabitSkip = useHabitsStore((s) => s.clearSkip);
+  const routines = useRoutinesStore(selectActiveRoutines);
   const morningDone = useMorningStore(selectTodayMorning);
   const reflectionDone = useReflectionStore(selectTodayReflection);
-  const activeRoutine = useRoutinesStore(selectActiveRoutineNow);
   const timeOfDay = useTimeOfDay();
   // Subscribe to the current calendar day so the whole dashboard re-renders when
   // it rolls over at midnight (timeOfDay stays 'night' across midnight, so the
@@ -111,12 +105,6 @@ export function DashboardScreen() {
   const { fire: fireFeedback } = useCompletionFeedback();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
-  // Sourced from the store rather than read at render: the phase used to be
-  // computed once per render with nothing to advance it, so the evening
-  // reflection card never appeared at 6pm unless something unrelated
-  // re-rendered the screen.
-  const phase = toTimePhase(timeOfDay);
-  const eveningProminent = phase === 'evening' && !reflectionDone;
 
   const dayProgress = useMemo(() => {
     const habitRatio = overview.habitsTarget ? overview.habitsCompleted / overview.habitsTarget : 0;
@@ -159,14 +147,22 @@ export function DashboardScreen() {
     },
     [toggleTask, fireFeedback],
   );
-  const onCompleteHabit = useCallback(
-    (habit: Habit) => {
-      void toggleHabit(habit.id);
+  const onIncrementHabit = useCallback(
+    (id: string) => {
+      void incrementHabit(id);
       fireFeedback('habitLogged');
     },
-    [toggleHabit, fireFeedback],
+    [incrementHabit, fireFeedback],
   );
-  const onSkipHabitCb = useCallback((habit: Habit) => setSkipHabit(habit), []);
+  const onDecrementHabit = useCallback((id: string) => void decrementHabit(id), [decrementHabit]);
+  const onClearHabitSkip = useCallback(
+    (id: string) => void clearHabitSkip(id, today),
+    [clearHabitSkip, today],
+  );
+  const onOpenRoutinePlayer = useCallback(
+    (routineId: string) => navigation.navigate('RoutinePlayer', { routineId }),
+    [navigation],
+  );
 
   const quickAddTask = useCallback(
     (title: string) => {
@@ -192,17 +188,19 @@ export function DashboardScreen() {
     [removeTask, restoreTask, pushUndo],
   );
 
-  const upNextItems = useUpNextItems({
-    phase,
-    theme,
-    onOpenMorning,
-    onOpenReflection,
-    onOpenTask: openComposer,
-    onCompleteTask,
-    onOpenHabit,
-    onCompleteHabit,
-    onSkipHabit: onSkipHabitCb,
-  });
+  const agenda = useMemo(
+    () =>
+      buildAgenda({
+        routines,
+        tasks,
+        habits,
+        today,
+        phase: timeOfDay,
+        morningDone: !!morningDone,
+        reflectionDone: !!reflectionDone,
+      }),
+    [routines, tasks, habits, today, timeOfDay, morningDone, reflectionDone],
+  );
 
   // ── Quick actions (shared by the desktop rail card and the mobile FAB) ───────
   const quickActions: QuickAction[] = useMemo(
@@ -248,15 +246,29 @@ export function DashboardScreen() {
 
   // ── Blocks: every card defined exactly once, keyed by a stable id ────────────
   const blocks: Partial<Record<string, React.ReactNode>> = {
-    morning: morningDone ? (
-      <MorningArtifacts variant={columns === 3 ? 'panel' : 'strip'} />
-    ) : (
-      <MorningRitualCard onOpen={onOpenMorning} />
-    ),
-
     week: <WeekStrip />,
 
-    upnext: upNextItems.length > 0 ? <UpNextSection items={upNextItems} /> : null,
+    agenda: (
+      <View style={styles.section}>
+        <SectionHeader
+          title="Up next"
+          caption={agenda.length > 0 ? 'ordered by time' : undefined}
+        />
+        <TodayAgenda
+          items={agenda}
+          today={today}
+          onOpenRoutine={onOpenRoutinePlayer}
+          onOpenTask={openComposer}
+          onToggleTask={onCompleteTask}
+          onOpenHabit={onOpenHabit}
+          onIncrementHabit={onIncrementHabit}
+          onDecrementHabit={onDecrementHabit}
+          onClearHabitSkip={onClearHabitSkip}
+          onOpenMorning={onOpenMorning}
+          onOpenReflection={onOpenReflection}
+        />
+      </View>
+    ),
 
     tasks: (
       <TasksBlock
@@ -289,31 +301,28 @@ export function DashboardScreen() {
       </View>
     ),
 
-    routine: activeRoutine ? (
-      <View style={styles.section}>
-        <SectionHeader
-          title="Right now"
-          actionLabel="All routines"
-          onAction={() => navigation.navigate('Tabs', { screen: 'Routines' })}
-        />
-        <ActiveRoutineCard
-          hideWhenEmpty
-          onOpen={(routineId) => navigation.navigate('RoutinePlayer', { routineId })}
-          onBuild={() => navigation.navigate('RoutineBuilder')}
-        />
-      </View>
-    ) : null,
-
-    evening: reflectionDone ? (
-      <ReflectionDoneCard />
-    ) : eveningProminent ? (
-      <EveningReflectionCard onOpen={onOpenReflection} />
-    ) : null,
+    // A quiet recap of the morning's reflection once it's written; the agenda
+    // carries the "start your morning" prompt before then.
+    morning: morningDone ? <MorningArtifacts variant="strip" /> : null,
 
     mood: (
       <View style={styles.section}>
         <SectionHeader title="Mood" />
         <InlineMoodRow onOpenFull={onOpenQuickMood} />
+      </View>
+    ),
+
+    routinesToday: (
+      <View style={styles.section}>
+        <SectionHeader
+          title="Routines"
+          actionLabel="All"
+          onAction={() => navigation.navigate('Tabs', { screen: 'Routines' })}
+        />
+        <RoutinesTodayCard
+          onOpen={onOpenRoutinePlayer}
+          onBuild={() => navigation.navigate('RoutineBuilder')}
+        />
       </View>
     ),
 
@@ -347,16 +356,21 @@ export function DashboardScreen() {
     ),
   };
 
-  // ── Column plans (see DashboardColumns for how these collapse) ───────────────
-  const left = ['morning'];
-  const centerBase = ['week', 'upnext', 'tasks', 'habits', 'routine'];
-  // Evening leads the centre when it's a prominent, unfinished reflection;
-  // otherwise it trails as a quiet summary.
-  const center = eveningProminent ? ['evening', ...centerBase] : [...centerBase, 'evening'];
-  const right = ['quickActions', 'mood', 'stats'];
-  const mobileOrder = eveningProminent
-    ? ['evening', 'week', 'mood', 'upnext', 'morning', 'routine', 'tasks', 'habits', 'stats']
-    : ['week', 'mood', 'upnext', 'morning', 'routine', 'tasks', 'habits', 'evening', 'stats'];
+  // ── Column plans: a wide "do" column + a narrow "glance" rail (see
+  //    DashboardColumns for how these collapse to one stack on mobile). ─────────
+  const left = ['week', 'agenda', 'tasks', 'habits', 'morning'];
+  const center: string[] = [];
+  const right = ['quickActions', 'routinesToday', 'mood', 'stats'];
+  const mobileOrder = [
+    'week',
+    'agenda',
+    'mood',
+    'tasks',
+    'habits',
+    'routinesToday',
+    'morning',
+    'stats',
+  ];
 
   return (
     <View style={styles.root}>
@@ -535,26 +549,6 @@ function TasksBlock({
   );
 }
 
-/** Quiet confirmation that today's reflection is already written. */
-function ReflectionDoneCard() {
-  const theme = useTheme();
-  return (
-    <Card padding={spacing.lg}>
-      <View style={styles.doneRow}>
-        <View style={[styles.doneIcon, { backgroundColor: theme.colors.successSoft }]}>
-          <Ionicons name="checkmark" size={16} color={theme.colors.success} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text variant="bodyStrong">Day reflected</Text>
-          <Text variant="caption" color="textMuted">
-            Your evening reflection is saved.
-          </Text>
-        </View>
-      </View>
-    </Card>
-  );
-}
-
 /** Mobile floating action button that opens the quick-action sheet. */
 function QuickActionFab({ onPress }: { onPress: () => void }) {
   const theme = useTheme();
@@ -599,14 +593,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
     alignItems: 'center',
-  },
-  doneRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  doneIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   fab: {
     position: 'absolute',

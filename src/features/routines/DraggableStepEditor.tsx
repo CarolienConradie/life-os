@@ -16,6 +16,8 @@ export interface DraftStepRow {
   key: string;
   title: string;
   timeBlock?: string;
+  durationMinutes?: number;
+  essential?: boolean;
 }
 
 interface DraggableStepEditorProps {
@@ -24,11 +26,16 @@ interface DraggableStepEditorProps {
   onEditTitle: (key: string, title: string) => void;
   onSetTime: (key: string) => void;
   onDelete: (key: string) => void;
+  /** Adjust a step's duration by `delta` minutes (floored at 0). */
+  onAdjustDuration: (key: string, delta: number) => void;
+  /** Toggle whether a step is essential (kept in "essentials only" mode). */
+  onToggleEssential: (key: string) => void;
   /** Notifies the parent so it can disable outer scrolling mid-drag. */
   onDraggingChange?: (dragging: boolean) => void;
 }
 
-const ROW_H = 64;
+const ROW_H = 96;
+const DURATION_STEP = 5;
 
 function move<T>(arr: T[], from: number, to: number): T[] {
   const copy = arr.slice();
@@ -50,6 +57,8 @@ export function DraggableStepEditor({
   onEditTitle,
   onSetTime,
   onDelete,
+  onAdjustDuration,
+  onToggleEssential,
   onDraggingChange,
 }: DraggableStepEditorProps) {
   const theme = useTheme();
@@ -159,28 +168,78 @@ export function DraggableStepEditor({
               </View>
             </PanGestureHandler>
 
-            <TextInput
-              value={row.title}
-              onChangeText={(t) => onEditTitle(row.key, t)}
-              placeholder={`Step ${index + 1}`}
-              placeholderTextColor={theme.colors.textFaint}
-              editable={!active}
-              style={[styles.input, { color: theme.colors.text }]}
-            />
+            <View style={styles.rowBody}>
+              <View style={styles.rowTop}>
+                <TextInput
+                  value={row.title}
+                  onChangeText={(t) => onEditTitle(row.key, t)}
+                  placeholder={`Step ${index + 1}`}
+                  placeholderTextColor={theme.colors.textFaint}
+                  editable={!active}
+                  style={[styles.input, { color: theme.colors.text }]}
+                />
+                <Pressable onPress={() => onDelete(row.key)} hitSlop={6} style={styles.deleteBtn}>
+                  <Ionicons name="close" size={18} color={theme.colors.textFaint} />
+                </Pressable>
+              </View>
 
-            <Pressable onPress={() => onSetTime(row.key)} hitSlop={6} style={styles.timeBtn}>
-              {row.timeBlock ? (
-                <Text variant="caption" color="accentDeep" style={{ fontWeight: '600' }}>
-                  {formatClock(row.timeBlock)}
-                </Text>
-              ) : (
-                <Ionicons name="time-outline" size={18} color={theme.colors.textMuted} />
-              )}
-            </Pressable>
+              <View style={styles.rowMeta}>
+                {/* Essential star */}
+                <Pressable
+                  onPress={() => onToggleEssential(row.key)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={row.essential ? 'Unmark essential' : 'Mark essential'}
+                  accessibilityState={{ selected: !!row.essential }}
+                  style={styles.metaChip}
+                >
+                  <Ionicons
+                    name={row.essential ? 'star' : 'star-outline'}
+                    size={15}
+                    color={row.essential ? theme.colors.warning : theme.colors.textFaint}
+                  />
+                </Pressable>
 
-            <Pressable onPress={() => onDelete(row.key)} hitSlop={6} style={styles.deleteBtn}>
-              <Ionicons name="close" size={18} color={theme.colors.textFaint} />
-            </Pressable>
+                {/* Time */}
+                <Pressable
+                  onPress={() => onSetTime(row.key)}
+                  hitSlop={6}
+                  style={styles.metaChip}
+                  accessibilityLabel="Set time"
+                >
+                  {row.timeBlock ? (
+                    <Text variant="caption" color="accentDeep" style={{ fontWeight: '600' }}>
+                      {formatClock(row.timeBlock)}
+                    </Text>
+                  ) : (
+                    <Ionicons name="time-outline" size={16} color={theme.colors.textMuted} />
+                  )}
+                </Pressable>
+
+                {/* Duration ± */}
+                <View style={styles.durationGroup}>
+                  <Pressable
+                    onPress={() => onAdjustDuration(row.key, -DURATION_STEP)}
+                    hitSlop={6}
+                    accessibilityLabel="Decrease duration"
+                    style={styles.durBtn}
+                  >
+                    <Ionicons name="remove" size={15} color={theme.colors.textSecondary} />
+                  </Pressable>
+                  <Text variant="caption" color="textMuted" style={styles.durValue}>
+                    {row.durationMinutes ? `${row.durationMinutes}m` : '–'}
+                  </Text>
+                  <Pressable
+                    onPress={() => onAdjustDuration(row.key, DURATION_STEP)}
+                    hitSlop={6}
+                    accessibilityLabel="Increase duration"
+                    style={styles.durBtn}
+                  >
+                    <Ionicons name="add" size={15} color={theme.colors.textSecondary} />
+                  </Pressable>
+                </View>
+              </View>
+            </View>
           </Animated.View>
         );
       })}
@@ -192,31 +251,40 @@ const styles = StyleSheet.create({
   row: {
     height: ROW_H,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingRight: 10,
+    alignItems: 'stretch',
     marginBottom: 8,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
   },
   handle: {
     width: 40,
-    height: ROW_H,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  rowBody: { flex: 1, justifyContent: 'center', paddingRight: 10, gap: 6 },
+  rowTop: { flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, fontSize: 15, paddingVertical: 0 },
-  timeBtn: {
-    minWidth: 36,
-    height: 32,
-    paddingHorizontal: 8,
+  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  metaChip: {
+    minWidth: 34,
+    height: 28,
+    paddingHorizontal: 6,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  durationGroup: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  durBtn: {
+    width: 26,
+    height: 28,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  durValue: { minWidth: 30, textAlign: 'center' },
   deleteBtn: {
     width: 28,
-    height: 32,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },

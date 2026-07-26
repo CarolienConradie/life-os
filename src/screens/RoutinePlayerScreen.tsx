@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -10,26 +11,34 @@ import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { TimePicker } from '@/components/TimePicker';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import {
+  hasEssentialSubset,
   nextStep,
   routineProgress,
+  routineTotalMinutes,
   selectRoutineById,
+  startedTimeToday,
   useRoutinesStore,
 } from '@/store/routinesStore';
 import { animateLayout, formatClock, haptic } from '@/utils';
 
 type PlayerRoute = RouteProp<AppStackParamList, 'RoutinePlayer'>;
+type Nav = NativeStackNavigationProp<AppStackParamList>;
 
 export function RoutinePlayerScreen() {
   const theme = useTheme();
-  const navigation = useNavigation();
+  const navigation = useNavigation<Nav>();
   const route = useRoute<PlayerRoute>();
   const routine = useRoutinesStore(selectRoutineById(route.params.routineId));
+  const routines = useRoutinesStore((s) => s.routines);
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
   const skipStep = useRoutinesStore((s) => s.skipStep);
+  const setStartTime = useRoutinesStore((s) => s.setStartTime);
+  const toggleEssentialsOnly = useRoutinesStore((s) => s.toggleEssentialsOnly);
   const resetCompletion = useRoutinesStore((s) => s.resetCompletion);
   const meta = useRoutineTypeMeta(routine?.type);
 
@@ -52,6 +61,23 @@ export function RoutinePlayerScreen() {
   const total = routine.steps.length;
   const current = nextStep(routine);
   const complete = !current;
+  const totalMinutes = routineTotalMinutes(routine);
+  const startedTime = startedTimeToday(routine);
+  const backup = routine.backupRoutineId
+    ? (routines.find((r) => r.id === routine.backupRoutineId) ?? null)
+    : null;
+  const nonEssential = routine.steps.filter((s) => !s.essential);
+  const inLite =
+    hasEssentialSubset(routine) &&
+    nonEssential.every((s) => (routine.skippedStepIds ?? []).includes(s.id));
+
+  function onSetStart(hhmm: string | undefined) {
+    if (!hhmm) return void setStartTime(routine!.id, undefined);
+    const [h, m] = hhmm.split(':');
+    const d = new Date();
+    d.setHours(Number(h), Number(m), 0, 0);
+    void setStartTime(routine!.id, d.toISOString());
+  }
 
   function markCurrent() {
     if (!current) return;
@@ -101,8 +127,54 @@ export function RoutinePlayerScreen() {
         </View>
         <Text variant="title">{routine.name}</Text>
         <Text variant="caption" color="textMuted">
-          {meta.label} · {meta.window}
+          {meta.label}
+          {totalMinutes > 0 ? ` · ~${totalMinutes} min` : ` · ${meta.window}`}
         </Text>
+      </View>
+
+      {/* Start time + rough-day actions */}
+      <View style={styles.controlRow}>
+        <TimePicker
+          value={startedTime}
+          onChange={onSetStart}
+          label={startedTime ? undefined : 'Log start time'}
+        />
+        {hasEssentialSubset(routine) && (
+          <Pressable
+            onPress={() => {
+              haptic.light();
+              animateLayout();
+              toggleEssentialsOnly(routine.id);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={inLite ? 'Show all steps' : 'Essentials only'}
+            style={[
+              styles.pill,
+              {
+                borderColor: inLite ? accent : theme.colors.border,
+                backgroundColor: inLite ? accent + '18' : theme.colors.surface,
+              },
+            ]}
+          >
+            <Ionicons name="star" size={13} color={inLite ? accent : theme.colors.textMuted} />
+            <Text variant="caption" color={inLite ? 'accentDeep' : 'textSecondary'}>
+              {inLite ? 'Show all' : 'Essentials'}
+            </Text>
+          </Pressable>
+        )}
+        {backup && (
+          <Pressable
+            onPress={() => navigation.replace('RoutinePlayer', { routineId: backup.id })}
+            accessibilityRole="button"
+            accessibilityLabel={`Switch to ${backup.name}`}
+            style={[styles.pill, { borderColor: theme.colors.border }]}
+          >
+            <Ionicons name="swap-horizontal" size={13} color={theme.colors.textMuted} />
+            <Text variant="caption" color="textSecondary" numberOfLines={1}>
+              Plan B
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       <Card padding={20} style={styles.progressCard}>
@@ -209,18 +281,24 @@ export function RoutinePlayerScreen() {
                 <Checkbox checked={done} onToggle={() => toggle(step.id)} color={accent} />
               )}
               <View style={styles.stepBody}>
-                <Text
-                  variant="body"
-                  style={[
-                    (done || stepSkipped) && {
-                      color: theme.colors.textFaint,
-                      textDecorationLine: done ? 'line-through' : 'none',
-                    },
-                  ]}
-                  numberOfLines={2}
-                >
-                  {step.title}
-                </Text>
+                <View style={styles.stepTitleRow}>
+                  {step.essential && (
+                    <Ionicons name="star" size={12} color={theme.colors.warning} />
+                  )}
+                  <Text
+                    variant="body"
+                    style={[
+                      styles.stepTitleText,
+                      (done || stepSkipped) && {
+                        color: theme.colors.textFaint,
+                        textDecorationLine: done ? 'line-through' : 'none',
+                      },
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {step.title}
+                  </Text>
+                </View>
                 {stepSkipped && (
                   <Text variant="caption" color="textFaint">
                     Skipped
@@ -266,7 +344,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 8,
   },
-  identity: { alignItems: 'center', gap: 6, marginTop: 8, marginBottom: 20 },
+  identity: { alignItems: 'center', gap: 6, marginTop: 8, marginBottom: 12 },
+  controlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  stepTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stepTitleText: { flexShrink: 1 },
   icon: {
     width: 56,
     height: 56,

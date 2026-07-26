@@ -5,12 +5,13 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Text } from '@/components/Text';
-import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
 import { isHabitDueOn, isPeriodComplete, periodCompletions, skipOn, todayISO } from '@/utils';
+
+import { HabitStepper } from './HabitStepper';
 
 /**
  * Dashboard habit module: a progress ring for today, a streak summary, and
@@ -28,6 +29,7 @@ export function HabitsSummary({
   const allHabits = useHabitsStore(selectActiveHabits);
   const habits = allHabits.filter((h) => isHabitDueOn(h, todayISO()));
   const increment = useHabitsStore((s) => s.increment);
+  const decrement = useHabitsStore((s) => s.decrement);
   const clearSkip = useHabitsStore((s) => s.clearSkip);
   const { fire: fireFeedback } = useCompletionFeedback();
   const streakOf = useGraceStreak();
@@ -84,112 +86,48 @@ export function HabitsSummary({
         contentContainerStyle={styles.pills}
       >
         {habits.map((habit) => {
-          const accent =
-            habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || theme.colors.accent;
-          const skip = skipOn(habit, today);
-          const complete = isPeriodComplete(habit, today);
           const target = Math.max(1, habit.targetPerPeriod);
           const done = periodCompletions(habit, today);
-          const streak = streakOf(habit);
-          const multi = target > 1;
           const unitLabel = habit.unit ? ` ${habit.unit}` : '';
-
-          // Skipped chip: dashed + paused, and a tap undoes the skip — the same
-          // interaction as the card/detail steppers, so skip state reads and
-          // behaves identically on every surface.
-          if (skip) {
-            return (
-              <Pressable
-                key={habit.id}
-                onPress={() => {
-                  void clearSkip(habit.id, today);
-                }}
-                onLongPress={() => onPressHabit?.(habit.id)}
-                delayLongPress={300}
-                accessibilityRole="button"
-                accessibilityLabel={`${habit.name}, ${
-                  skip === 'excused' ? 'skipped' : 'missed'
-                } today. Tap to undo.`}
-                style={[
-                  styles.pill,
-                  {
-                    backgroundColor: theme.colors.backgroundDim,
-                    borderColor: skip === 'miss' ? theme.colors.danger : theme.colors.border,
-                    borderStyle: 'dashed',
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={skip === 'miss' ? 'close' : 'pause'}
-                  size={14}
-                  color={skip === 'miss' ? theme.colors.danger : theme.colors.textMuted}
-                />
-                <Text variant="caption" numberOfLines={1} color="textMuted" style={styles.pillName}>
-                  {habit.name}
-                </Text>
-              </Pressable>
-            );
-          }
-
+          const caption =
+            target > 1 ? `${done}/${target}${unitLabel}` : habit.name.length > 10 ? '' : '';
+          // Same completion control as the Habits page (ring + "＋" for
+          // multi-count, check for single, dashed for skipped) so a habit reads
+          // and behaves identically everywhere.
           return (
             <Pressable
               key={habit.id}
-              onPress={() => {
-                // Tap logs one (capped at target). A quick-add surface, so no
-                // decrement here — that lives on the card and detail steppers.
-                void increment(habit.id);
-                fireFeedback('habitLogged');
-              }}
-              onLongPress={() => (onSkipHabit ? onSkipHabit(habit.id) : onPressHabit?.(habit.id))}
+              style={styles.chip}
+              onPress={() => onPressHabit?.(habit.id)}
+              onLongPress={() => onSkipHabit?.(habit.id)}
               delayLongPress={300}
               accessibilityRole="button"
-              accessibilityLabel={
-                target > 1
-                  ? `${habit.name}, ${done} of ${target} today. Tap to add one.`
-                  : `${habit.name}${complete ? ', done' : ''}. Tap to complete.`
-              }
-              style={[
-                styles.pill,
-                {
-                  backgroundColor: complete ? accent : theme.colors.backgroundDim,
-                  borderColor: complete ? accent : theme.colors.border,
-                },
-              ]}
+              accessibilityLabel={`Open ${habit.name}`}
             >
-              <Ionicons
-                name={
-                  complete
-                    ? 'checkmark'
-                    : multi
-                      ? 'add'
-                      : ((habit.icon as keyof typeof Ionicons.glyphMap) ?? 'ellipse-outline')
-                }
-                size={14}
-                color={complete ? theme.colors.onPrimary : accent}
+              <HabitStepper
+                habit={habit}
+                date={today}
+                size={44}
+                onIncrement={() => {
+                  void increment(habit.id);
+                  fireFeedback('habitLogged');
+                }}
+                onDecrement={() => void decrement(habit.id)}
+                onClearSkip={() => void clearSkip(habit.id, today)}
               />
               <Text
                 variant="caption"
                 numberOfLines={1}
-                style={{
-                  color: complete ? theme.colors.onPrimary : theme.colors.textSecondary,
-                  fontWeight: '600',
-                }}
+                color="textSecondary"
+                style={styles.chipName}
               >
                 {habit.name}
               </Text>
-              {multi && !complete ? (
+              {caption ? (
                 <Text variant="caption" color="textFaint">
-                  {done}/{target}
-                  {unitLabel}
+                  {caption}
                 </Text>
-              ) : (
-                streak > 0 &&
-                !complete && (
-                  <Text variant="caption" color="textFaint">
-                    {streak}
-                  </Text>
-                )
-              )}
+              ) : null}
             </Pressable>
           );
         })}
@@ -202,15 +140,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   summary: { flex: 1, gap: 4 },
   streakRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  pills: { gap: 8, marginTop: 16, paddingBottom: 2 },
-  pillName: { flexShrink: 1 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
+  pills: { gap: 14, marginTop: 16, paddingBottom: 2, paddingHorizontal: 2 },
+  chip: { width: 64, alignItems: 'center', gap: 6 },
+  chipName: { textAlign: 'center', maxWidth: 64 },
 });

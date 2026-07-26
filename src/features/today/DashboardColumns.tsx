@@ -72,14 +72,12 @@ export function DashboardColumns({
   }
 
   if (columns === 2) {
-    // Two balanced columns. The reflective left rail leads the first column;
-    // the working centre and right rail interleave across both to stay even.
-    const colA = [...left, ...center.filter((_, i) => i % 2 === 0)];
-    const colB = [...center.filter((_, i) => i % 2 === 1), ...right];
+    // A wide "do" column (left + centre) beside a narrow "glance" rail (right).
+    const main = [...left, ...center];
     return (
       <View style={styles.rowTwo}>
-        {renderStack(colA, 'a', styles.flex1)}
-        {renderStack(colB, 'b', styles.flex1)}
+        {renderStack(main, 'main', styles.mainCol)}
+        {renderStack(right, 'rail', styles.rail)}
       </View>
     );
   }
@@ -107,5 +105,5 @@ const styles = StyleSheet.create({
   column: { gap: spacing.xl },
   rail: { width: RAIL_WIDTH },
   centerCol: { flex: 1, minWidth: 0, maxWidth: MAX_CENTER_WIDTH },
-  flex1: { flex: 1, minWidth: 0 },
+  mainCol: { flex: 1, minWidth: 0, maxWidth: MAX_CENTER_WIDTH },
 });

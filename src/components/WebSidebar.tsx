@@ -212,44 +212,47 @@ export function WebSidebar() {
         })}
       </View>
 
-      {/* Extra screens */}
-      <View style={styles.navSection}>
-        <Text variant="label" color="textFaint" style={styles.sectionLabel}>
-          LIFE
-        </Text>
-        {visibleExtras.map((item) => {
-          const active = currentRoute === item.screen;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => navigation.navigate(item.screen as never)}
-              style={({ pressed }) => [
-                styles.navItem,
-                {
-                  backgroundColor: active ? theme.colors.accentSoft : 'transparent',
-                  borderRadius: theme.radius.md,
-                },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <Ionicons
-                name={item.icon}
-                size={20}
-                color={active ? theme.colors.accentDeep : theme.colors.textSecondary}
-              />
-              <Text
-                variant="body"
-                style={{
-                  color: active ? theme.colors.accentDeep : theme.colors.textSecondary,
-                  fontWeight: active ? '600' : '400',
-                }}
+      {/* Extra screens — hidden entirely when there are none, so the "LIFE"
+          heading never sits alone. */}
+      {visibleExtras.length > 0 && (
+        <View style={styles.navSection}>
+          <Text variant="label" color="textFaint" style={styles.sectionLabel}>
+            LIFE
+          </Text>
+          {visibleExtras.map((item) => {
+            const active = currentRoute === item.screen;
+            return (
+              <Pressable
+                key={item.key}
+                onPress={() => navigation.navigate(item.screen as never)}
+                style={({ pressed }) => [
+                  styles.navItem,
+                  {
+                    backgroundColor: active ? theme.colors.accentSoft : 'transparent',
+                    borderRadius: theme.radius.md,
+                  },
+                  pressed && { opacity: 0.7 },
+                ]}
               >
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+                <Ionicons
+                  name={item.icon}
+                  size={20}
+                  color={active ? theme.colors.accentDeep : theme.colors.textSecondary}
+                />
+                <Text
+                  variant="body"
+                  style={{
+                    color: active ? theme.colors.accentDeep : theme.colors.textSecondary,
+                    fontWeight: active ? '600' : '400',
+                  }}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
       {/* Spacer */}
       <View style={{ flex: 1 }} />

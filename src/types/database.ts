@@ -100,6 +100,9 @@ export interface RoutineRow {
   skipped_step_ids: string[] | null;
   last_completed_on: string | null;
   skipped_on: string | null;
+  started_at: string | null;
+  backup_routine_id: string | null;
+  duration_minutes: number | null;
   active: boolean;
   created_at: string;
   updated_at: string;

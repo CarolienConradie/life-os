@@ -17,7 +17,12 @@ function formatDays(days: number[]): string {
     .map((d) => DAY_LABELS[d])
     .join(' · ');
 }
-import { routineProgress } from '@/store/routinesStore';
+import {
+  hasEssentialSubset,
+  routineProgress,
+  routineTotalMinutes,
+  startedTimeToday,
+} from '@/store/routinesStore';
 import type { Routine } from '@/types';
 import { formatClock, todayISO } from '@/utils';
 
@@ -26,6 +31,12 @@ interface RoutineCardProps {
   onToggleStep: (stepId: string) => void;
   /** Toggle a single step's skipped state. */
   onSkipStep?: (stepId: string) => void;
+  /** Toggle "essentials only" (Lite) mode. */
+  onToggleEssentials?: () => void;
+  /** Name of the linked Plan-B routine, if any. */
+  backupName?: string;
+  /** Swap to the linked Plan-B routine. */
+  onSwapBackup?: () => void;
   onOpen?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -36,6 +47,9 @@ function RoutineCardImpl({
   routine,
   onToggleStep,
   onSkipStep,
+  onToggleEssentials,
+  backupName,
+  onSwapBackup,
   onOpen,
   onEdit,
   onDelete,
@@ -47,6 +61,12 @@ function RoutineCardImpl({
   const progress = routineProgress(routine);
   const completed = routine.completedStepIds.length;
   const skipped = routine.skippedOn === todayISO();
+  const totalMinutes = routineTotalMinutes(routine);
+  const startedTime = startedTimeToday(routine);
+  const nonEssential = routine.steps.filter((s) => !s.essential);
+  const inLite =
+    hasEssentialSubset(routine) &&
+    nonEssential.every((s) => (routine.skippedStepIds ?? []).includes(s.id));
 
   return (
     <Card padding={18}>
@@ -60,8 +80,10 @@ function RoutineCardImpl({
             <Text variant="caption" color="textMuted">
               {meta.label} ·{' '}
               {skipped ? 'Skipped today' : `${completed}/${routine.steps.length} done`}
+              {totalMinutes > 0 ? ` · ~${totalMinutes}m` : ''}
             </Text>
             <Text variant="caption" color="textFaint">
+              {startedTime ? `Started ${formatClock(startedTime)} · ` : ''}
               {formatDays(routine.days ?? [])}
             </Text>
           </View>
@@ -136,6 +158,7 @@ function RoutineCardImpl({
                   color={accent}
                 />
               )}
+              {step.essential && <Ionicons name="star" size={11} color={theme.colors.warning} />}
               <Text
                 variant="body"
                 style={[
@@ -173,6 +196,43 @@ function RoutineCardImpl({
           );
         })}
       </View>
+
+      {(onToggleEssentials && hasEssentialSubset(routine)) || (backupName && onSwapBackup) ? (
+        <View style={styles.controlRow}>
+          {onToggleEssentials && hasEssentialSubset(routine) && (
+            <Pressable
+              onPress={onToggleEssentials}
+              accessibilityRole="button"
+              accessibilityLabel={inLite ? 'Show all steps' : 'Essentials only'}
+              style={[
+                styles.pill,
+                {
+                  borderColor: inLite ? accent : theme.colors.border,
+                  backgroundColor: inLite ? accent + '18' : 'transparent',
+                },
+              ]}
+            >
+              <Ionicons name="star" size={12} color={inLite ? accent : theme.colors.textMuted} />
+              <Text variant="caption" color={inLite ? 'accentDeep' : 'textSecondary'}>
+                {inLite ? 'Show all' : 'Essentials'}
+              </Text>
+            </Pressable>
+          )}
+          {backupName && onSwapBackup && (
+            <Pressable
+              onPress={onSwapBackup}
+              accessibilityRole="button"
+              accessibilityLabel={`Switch to ${backupName}`}
+              style={[styles.pill, { borderColor: theme.colors.border }]}
+            >
+              <Ionicons name="swap-horizontal" size={12} color={theme.colors.textMuted} />
+              <Text variant="caption" color="textSecondary" numberOfLines={1}>
+                {backupName}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -194,6 +254,16 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7 },
   stepTitle: { flex: 1 },
   stepSkipBtn: { padding: 4 },
+  controlRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   skipDot: {
     width: 22,
     height: 22,

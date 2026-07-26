@@ -1,0 +1,117 @@
+import type { Habit, Routine, Task, TimeOfDay } from '@/types';
+import { isHabitDueOn, isPeriodComplete, skipOn } from '@/utils';
+
+/**
+ * Pure builder for the Today "Up next" agenda — a single time-ordered queue that
+ * merges routines, tasks, habits and the day's rituals. Kept free of React and
+ * stores so the ordering is trivial to unit-test.
+ *
+ * Ordering: items with a time-of-day sort ascending by it; timeless items
+ * ("anytime") fall to the end, ranked routine → task → habit. Rituals bookend
+ * the day (morning leads, evening trails) and only appear in their phase.
+ */
+
+export type AgendaItem =
+  | { key: string; kind: 'routine'; time?: string; routine: Routine }
+  | { key: string; kind: 'task'; time?: string; task: Task }
+  | { key: string; kind: 'habit'; time?: string; habit: Habit }
+  | { key: string; kind: 'morning'; time: string }
+  | { key: string; kind: 'evening'; time: string };
+
+/** Default time-of-day per built-in routine type, used to place a routine on the
+ *  timeline when none of its steps carry an explicit time. */
+const TYPE_TIME: Record<string, string> = {
+  morning: '07:00',
+  workday: '09:00',
+  weekend: '10:00',
+  evening: '20:00',
+};
+
+/** A routine's representative time: its earliest step time, else a type default. */
+export function routineAgendaTime(routine: Routine): string | undefined {
+  const times = routine.steps.map((s) => s.timeBlock).filter((t): t is string => !!t);
+  if (times.length > 0) return [...times].sort()[0];
+  return TYPE_TIME[routine.type];
+}
+
+/** Whether a routine's day schedule includes today (empty = every day). */
+function appliesToday(routine: Routine, date: Date): boolean {
+  return routine.days.length === 0 || routine.days.includes(date.getDay());
+}
+
+/** True while the routine still has a step that is neither completed nor skipped. */
+function hasUnhandledStep(routine: Routine): boolean {
+  const skipped = routine.skippedStepIds ?? [];
+  return routine.steps.some(
+    (s) => !routine.completedStepIds.includes(s.id) && !skipped.includes(s.id),
+  );
+}
+
+const KIND_RANK: Record<AgendaItem['kind'], number> = {
+  morning: 0,
+  routine: 1,
+  task: 2,
+  habit: 3,
+  evening: 4,
+};
+
+export interface BuildAgendaInput {
+  routines: Routine[];
+  tasks: Task[];
+  habits: Habit[];
+  today: string;
+  phase: TimeOfDay;
+  morningDone: boolean;
+  reflectionDone: boolean;
+}
+
+export function buildAgenda({
+  routines,
+  tasks,
+  habits,
+  today,
+  phase,
+  morningDone,
+  reflectionDone,
+}: BuildAgendaInput): AgendaItem[] {
+  const items: AgendaItem[] = [];
+  const now = new Date();
+
+  if (!morningDone && phase === 'morning') {
+    items.push({ key: 'ritual-morning', kind: 'morning', time: '06:30' });
+  }
+
+  // Routines that apply today and still have an unhandled step.
+  for (const r of routines) {
+    if (!r.active || r.steps.length === 0) continue;
+    if (!appliesToday(r, now)) continue;
+    if (!hasUnhandledStep(r)) continue;
+    items.push({ key: `routine-${r.id}`, kind: 'routine', time: routineAgendaTime(r), routine: r });
+  }
+
+  // Open tasks due today or earlier.
+  for (const t of tasks) {
+    if (t.completed || !t.dueDate || t.dueDate > today) continue;
+    if (t.completionLog?.some((e) => e.date === today)) continue;
+    items.push({ key: `task-${t.id}`, kind: 'task', time: t.dueTime, task: t });
+  }
+
+  // Habits due today that aren't done or skipped.
+  for (const h of habits) {
+    if (h.archived || !isHabitDueOn(h, today)) continue;
+    if (isPeriodComplete(h, today) || skipOn(h, today)) continue;
+    items.push({ key: `habit-${h.id}`, kind: 'habit', time: h.reminderTime, habit: h });
+  }
+
+  if (!reflectionDone && (phase === 'evening' || phase === 'night')) {
+    items.push({ key: 'ritual-evening', kind: 'evening', time: '20:00' });
+  }
+
+  return items.sort((a, b) => {
+    // Timed items first, ascending; timeless items after, by kind then title.
+    if (a.time && b.time) return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
+    if (a.time && !b.time) return -1;
+    if (!a.time && b.time) return 1;
+    return KIND_RANK[a.kind] - KIND_RANK[b.kind];
+  });
+}

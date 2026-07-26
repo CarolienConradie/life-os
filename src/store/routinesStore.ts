@@ -15,6 +15,7 @@ export interface DraftStep {
   title: string;
   timeBlock?: string;
   durationMinutes?: number;
+  essential?: boolean;
 }
 
 export interface NewRoutineInput {
@@ -22,6 +23,8 @@ export interface NewRoutineInput {
   type: RoutineType;
   days?: number[];
   steps: DraftStep[];
+  backupRoutineId?: string;
+  durationMinutes?: number;
 }
 
 interface RoutinesState {
@@ -36,6 +39,12 @@ interface RoutinesState {
   /** Toggle a step's skipped state. Skipping counts as "handled" (advances the
    *  routine) and clears any completion for the step; skipping again unskips. */
   skipStep: (routineId: string, stepId: string) => Promise<void>;
+  /** Set (or clear) today's start time. Pass an ISO timestamp, or undefined to
+   *  clear. "Started at 6am", correctable to 7 when life happens. */
+  setStartTime: (id: string, startedAt: string | undefined) => Promise<void>;
+  /** Rough-day "essentials only": skip every non-essential step, or restore them
+   *  when already in essentials-only mode. No-op if no steps are marked essential. */
+  toggleEssentialsOnly: (id: string) => Promise<void>;
   resetCompletion: (id: string) => Promise<void>;
   skipToday: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -54,7 +63,13 @@ function persist(routines: Routine[]) {
 /** Daily completion resets when `lastCompletedOn` is not today. */
 function withDailyReset(routine: Routine): Routine {
   if (routine.lastCompletedOn === todayISO()) return routine;
-  return { ...routine, completedStepIds: [], skippedStepIds: [], skippedOn: undefined };
+  return {
+    ...routine,
+    completedStepIds: [],
+    skippedStepIds: [],
+    skippedOn: undefined,
+    startedAt: undefined,
+  };
 }
 
 function toSteps(drafts: DraftStep[]): RoutineStep[] {
@@ -65,6 +80,7 @@ function toSteps(drafts: DraftStep[]): RoutineStep[] {
       title: s.title.trim(),
       timeBlock: s.timeBlock,
       durationMinutes: s.durationMinutes,
+      essential: s.essential,
     }));
 }
 
@@ -105,6 +121,8 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       steps: toSteps(input.steps),
       completedStepIds: [],
       skippedStepIds: [],
+      backupRoutineId: input.backupRoutineId,
+      durationMinutes: input.durationMinutes,
       active: true,
       createdAt: now,
       updatedAt: now,
@@ -180,11 +198,43 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     // Completing a step clears any skip on it — completed and skipped are
     // mutually exclusive.
     const skippedStepIds = (routine.skippedStepIds ?? []).filter((sid) => sid !== stepId);
-    await get().update(routineId, {
+    const patch: Partial<Routine> = {
       completedStepIds,
       skippedStepIds,
       lastCompletedOn: todayISO(),
-    });
+    };
+    // Auto-stamp the start time on the first action of the day, unless already set.
+    if (!has && !startedToday(routine)) patch.startedAt = new Date().toISOString();
+    await get().update(routineId, patch);
+  },
+
+  async setStartTime(id, startedAt) {
+    // Stamp lastCompletedOn so withDailyReset keeps today's start through a
+    // re-read even if no step is completed yet.
+    await get().update(id, { startedAt, lastCompletedOn: todayISO() });
+  },
+
+  async toggleEssentialsOnly(id) {
+    const routine = get().routines.find((r) => r.id === id);
+    if (!routine) return;
+    const nonEssential = routine.steps.filter((s) => !s.essential);
+    if (nonEssential.length === 0 || nonEssential.length === routine.steps.length) return;
+    const skipped = new Set(routine.skippedStepIds ?? []);
+    // In lite mode already when every non-essential step is skipped → restore.
+    const inLite = nonEssential.every((s) => skipped.has(s.id));
+    let skippedStepIds: string[];
+    if (inLite) {
+      const nonEssentialIds = new Set(nonEssential.map((s) => s.id));
+      skippedStepIds = (routine.skippedStepIds ?? []).filter((sid) => !nonEssentialIds.has(sid));
+    } else {
+      for (const s of nonEssential) skipped.add(s.id);
+      skippedStepIds = [...skipped];
+    }
+    // Skipping and completing are mutually exclusive.
+    const completedStepIds = routine.completedStepIds.filter(
+      (sid) => !skippedStepIds.includes(sid),
+    );
+    await get().update(id, { skippedStepIds, completedStepIds, lastCompletedOn: todayISO() });
   },
 
   async skipStep(routineId, stepId) {
@@ -331,6 +381,32 @@ export const selectActiveRoutineNow = (s: RoutinesState): Routine | null => {
   activeRoutineCache = { source: s.routines, day, type, result };
   return result;
 };
+
+/** True when the routine's `startedAt` is set and falls on today. */
+export function startedToday(routine: Routine): boolean {
+  return !!routine.startedAt && routine.startedAt.slice(0, 10) === todayISO();
+}
+
+/** Today's start time as 'HH:mm', or undefined if not started today. */
+export function startedTimeToday(routine: Routine): string | undefined {
+  if (!startedToday(routine)) return undefined;
+  const d = new Date(routine.startedAt!);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Estimated routine length: the user-set whole-routine duration, else the sum
+ *  of step durations. 0 when neither is available. */
+export function routineTotalMinutes(routine: Routine): number {
+  if (routine.durationMinutes && routine.durationMinutes > 0) return routine.durationMinutes;
+  return routine.steps.reduce((sum, s) => sum + (s.durationMinutes ?? 0), 0);
+}
+
+/** True when at least one (but not every) step is marked essential — the
+ *  condition under which "essentials only" mode is meaningful. */
+export function hasEssentialSubset(routine: Routine): boolean {
+  const essential = routine.steps.filter((s) => s.essential).length;
+  return essential > 0 && essential < routine.steps.length;
+}
 
 /** A step is "handled" if it's completed OR skipped. */
 export function isStepHandled(routine: Routine, stepId: string): boolean {

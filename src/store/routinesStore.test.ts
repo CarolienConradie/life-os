@@ -2,16 +2,19 @@ import type { Routine, RoutineStep } from '@/types';
 import { todayISO } from '@/utils';
 
 import {
+  hasEssentialSubset,
   nextStep,
   routineAppliesToday,
   routineProgress,
+  routineTotalMinutes,
   selectActiveRoutines,
   selectRoutineById,
+  startedTimeToday,
   useRoutinesStore,
 } from './routinesStore';
 
-function step(id: string, title = id): RoutineStep {
-  return { id, title };
+function step(id: string, title = id, patch: Partial<RoutineStep> = {}): RoutineStep {
+  return { id, title, ...patch };
 }
 
 function mk(patch: Partial<Routine> = {}): Routine {
@@ -129,6 +132,50 @@ describe('routine mutations', () => {
     expect(after.skippedStepIds).not.toContain('s1');
   });
 
+  it('setStartTime stamps startedAt and lastCompletedOn', async () => {
+    const r = mk({ id: 'r1' });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+    const iso = new Date().toISOString();
+
+    await useRoutinesStore.getState().setStartTime('r1', iso);
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(after.startedAt).toBe(iso);
+    expect(after.lastCompletedOn).toBe(todayISO());
+    expect(startedTimeToday(after)).toMatch(/^\d{2}:\d{2}$/);
+  });
+
+  it('toggleStep auto-stamps startedAt on the first completion of the day', async () => {
+    const r = mk({ id: 'r1' });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    expect(useRoutinesStore.getState().routines[0]!.startedAt).toBeDefined();
+  });
+
+  it('toggleEssentialsOnly skips non-essential steps, and restores them when toggled again', async () => {
+    const r = mk({
+      id: 'r1',
+      steps: [step('s1', 'Core', { essential: true }), step('s2', 'Extra'), step('s3', 'Bonus')],
+    });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleEssentialsOnly('r1');
+    let after = useRoutinesStore.getState().routines[0]!;
+    expect(after.skippedStepIds!.sort()).toEqual(['s2', 's3']);
+    // The essential step remains the only unhandled one.
+    expect(nextStep(after)?.id).toBe('s1');
+
+    await useRoutinesStore.getState().toggleEssentialsOnly('r1');
+    after = useRoutinesStore.getState().routines[0]!;
+    expect(after.skippedStepIds ?? []).toEqual([]);
+  });
+
+  it('toggleEssentialsOnly is a no-op when no step is marked essential', async () => {
+    const r = mk({ id: 'r1' }); // no essentials
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+    await useRoutinesStore.getState().toggleEssentialsOnly('r1');
+    expect(useRoutinesStore.getState().routines[0]!.skippedStepIds ?? []).toEqual([]);
+  });
+
   it('resetCompletion clears completedStepIds and skippedOn', async () => {
     const r = mk({ id: 'r1', completedStepIds: ['s1', 's2'], skippedOn: todayISO() });
     useRoutinesStore.setState({ routines: [r], loaded: true });
@@ -181,6 +228,38 @@ describe('routine pure helpers', () => {
     expect(nextStep(mk({ completedStepIds: ['s1'], skippedStepIds: ['s2'] }))?.id).toBe('s3');
     // all handled via a mix → complete.
     expect(nextStep(mk({ completedStepIds: ['s1', 's3'], skippedStepIds: ['s2'] }))).toBeNull();
+  });
+
+  it('routineTotalMinutes prefers the routine duration, else sums step durations', () => {
+    expect(
+      routineTotalMinutes(
+        mk({
+          steps: [
+            step('s1', 'a', { durationMinutes: 5 }),
+            step('s2', 'b', { durationMinutes: 10 }),
+          ],
+        }),
+      ),
+    ).toBe(15);
+    // Explicit whole-routine duration overrides the step sum.
+    expect(
+      routineTotalMinutes(
+        mk({ durationMinutes: 30, steps: [step('s1', 'a', { durationMinutes: 5 })] }),
+      ),
+    ).toBe(30);
+    expect(routineTotalMinutes(mk({ steps: [step('s1')] }))).toBe(0);
+  });
+
+  it('hasEssentialSubset is true only with a proper non-empty subset', () => {
+    expect(
+      hasEssentialSubset(mk({ steps: [step('s1', 'a', { essential: true }), step('s2')] })),
+    ).toBe(true);
+    expect(hasEssentialSubset(mk({ steps: [step('s1'), step('s2')] }))).toBe(false); // none
+    expect(
+      hasEssentialSubset(
+        mk({ steps: [step('s1', 'a', { essential: true }), step('s2', 'b', { essential: true })] }),
+      ),
+    ).toBe(false); // all essential
   });
 
   it('routineAppliesToday: empty days = every day', () => {
