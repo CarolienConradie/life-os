@@ -9,7 +9,7 @@ import type { Routine, RoutineStep, RoutineType } from '@/types';
 import { createId, mergeByUpdatedAt, splitPending, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
-import { memoSelector } from './selectorCache';
+import { memoSelectorByDay } from './selectorCache';
 
 export interface DraftStep {
   title: string;
@@ -237,9 +237,13 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
 }));
 
 // ── Selectors ────────────────────────────────────────────────────────────────
-export const selectActiveRoutines = memoSelector(
+// Day-aware: applies `withDailyReset` at read time so the Routines tab drops
+// yesterday's ticked steps and skips the moment the day rolls over, rather than
+// waiting for the next `load()` or step toggle. Keyed on the day so the reset
+// re-runs at midnight even though `s.routines` hasn't changed.
+export const selectActiveRoutines = memoSelectorByDay(
   (s: RoutinesState) => s.routines,
-  (s: RoutinesState) => s.routines.filter((r) => r.active),
+  (s: RoutinesState) => s.routines.filter((r) => r.active).map(withDailyReset),
 );
 
 export const selectRoutineById = (id: string) => (s: RoutinesState) =>

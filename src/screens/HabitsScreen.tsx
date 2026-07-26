@@ -16,6 +16,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useToday } from '@/store/todayStore';
 import type { Habit, HabitCategory } from '@/types';
 import {
   addDays,
@@ -54,7 +55,8 @@ export function HabitsScreen() {
   const dayStripRef = useRef<ScrollView>(null);
   const days = useDayStrip();
 
-  const today = todayISO();
+  // Subscribe to the calendar day so the screen re-renders at midnight rollover.
+  const today = useToday();
   const isViewingToday = selectedDate === today;
 
   const habits = useMemo(

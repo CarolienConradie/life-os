@@ -30,6 +30,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
+import { useToday } from '@/store/todayStore';
 import type { Task, TaskCategory } from '@/types';
 import { animateLayout, confirmDialog } from '@/utils';
 import type { TaskOccurrence } from '@/utils/recurrence';
@@ -53,6 +54,9 @@ export function TasksScreen() {
   const reschedule = useTasksStore((s) => s.reschedule);
   const reorder = useTasksStore((s) => s.reorder);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
+  // Subscribe to the calendar day so due/overdue grouping recomputes at midnight
+  // rollover (buildSections reads today internally; this re-renders it fresh).
+  const today = useToday();
 
   const [view, setView] = useState<TaskView>('today');
   const [category, setCategory] = useState<CategoryFilter>('all');
@@ -73,10 +77,13 @@ export function TasksScreen() {
       (t) => t.title.toLowerCase().includes(q) || (t.description ?? '').toLowerCase().includes(q),
     );
   }, [tasks, search]);
-  const sections = useMemo(
-    () => buildSections(filteredTasks, view, category, sort),
-    [filteredTasks, view, category, sort],
-  );
+  const sections = useMemo(() => {
+    // `today` is read here only to make it a genuine dependency: buildSections
+    // reads the current day internally, so the grouping must recompute when the
+    // day rolls over at midnight.
+    void today;
+    return buildSections(filteredTasks, view, category, sort);
+  }, [filteredTasks, view, category, sort, today]);
 
   /**
    * Custom order renders one flat, draggable list instead of date sections —

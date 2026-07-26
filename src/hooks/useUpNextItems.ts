@@ -8,7 +8,7 @@ import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import type { Habit, Task } from '@/types';
-import { isHabitDueOn, isPeriodComplete, skipOn, todayISO } from '@/utils';
+import { daysBetween, isHabitDueOn, isPeriodComplete, skipOn, todayISO } from '@/utils';
 
 export type TimePhase = 'morning' | 'daytime' | 'evening';
 
@@ -73,13 +73,21 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
         return (prio[a.priority] ?? 3) - (prio[b.priority] ?? 3);
       });
     for (const task of overdue) {
+      // Positive when the due date is in the past → the task is overdue.
+      const overdueDays = task.dueDate ? daysBetween(task.dueDate, today) : 0;
+      const isOverdue = overdueDays > 0;
+      const parts: string[] = [];
+      if (isOverdue) {
+        parts.push(overdueDays === 1 ? 'Overdue by 1 day' : `Overdue by ${overdueDays} days`);
+      }
+      if (task.priority === 'high') parts.push('High priority');
       items.push({
         id: `task-${task.id}`,
         type: 'task',
         title: task.title,
-        subtitle: task.priority === 'high' ? 'High priority' : undefined,
-        icon: 'checkmark-circle-outline',
-        color: task.priority === 'high' ? theme.colors.danger : theme.colors.info,
+        subtitle: parts.length > 0 ? parts.join(' · ') : undefined,
+        icon: isOverdue ? 'alert-circle-outline' : 'checkmark-circle-outline',
+        color: isOverdue || task.priority === 'high' ? theme.colors.danger : theme.colors.info,
         onPress: () => onOpenTask(task),
         onComplete: () => onCompleteTask(task),
       });

@@ -43,10 +43,10 @@ import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectActiveRoutineNow, useRoutinesStore } from '@/store/routinesStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
-import { useTimeOfDay } from '@/store/todayStore';
+import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Habit, Task as TaskType, TimeOfDay } from '@/types';
-import { formatLongDate, greeting, todayISO } from '@/utils';
+import { formatLongDate, greeting } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -104,6 +104,10 @@ export function DashboardScreen() {
   const reflectionDone = useReflectionStore(selectTodayReflection);
   const activeRoutine = useRoutinesStore(selectActiveRoutineNow);
   const timeOfDay = useTimeOfDay();
+  // Subscribe to the current calendar day so the whole dashboard re-renders when
+  // it rolls over at midnight (timeOfDay stays 'night' across midnight, so the
+  // time-of-day subscription alone would never fire the rollover).
+  const today = useToday();
   const { fire: fireFeedback } = useCompletionFeedback();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
@@ -172,11 +176,11 @@ export function DashboardScreen() {
         category: 'personal',
         priority: 'none',
         recurrence: 'none',
-        dueDate: todayISO(),
+        dueDate: today,
       });
       fireFeedback('taskComplete');
     },
-    [addTask, fireFeedback],
+    [addTask, fireFeedback, today],
   );
 
   const confirmDeleteTask = useCallback(
@@ -408,7 +412,7 @@ export function DashboardScreen() {
         defaultDueToday={!editingTask}
       />
 
-      <HabitSkipSheet habit={skipHabit} date={todayISO()} onClose={() => setSkipHabit(null)} />
+      <HabitSkipSheet habit={skipHabit} date={today} onClose={() => setSkipHabit(null)} />
 
       <SheetOrModal visible={fabOpen} onClose={() => setFabOpen(false)} title="Quick actions">
         <View style={styles.fabSheet}>

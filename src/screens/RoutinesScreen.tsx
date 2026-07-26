@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useToday } from '@/store/todayStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Routine, RoutineType } from '@/types';
 import { animateLayout } from '@/utils';
@@ -22,6 +23,9 @@ type Nav = NativeStackNavigationProp<AppStackParamList>;
 export function RoutinesScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
+  // Subscribe to the calendar day so the routine list re-renders at midnight and
+  // `selectActiveRoutines` re-applies its daily reset.
+  useToday();
   const routines = useRoutinesStore(selectActiveRoutines);
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
   const skipToday = useRoutinesStore((s) => s.skipToday);
