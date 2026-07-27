@@ -118,6 +118,8 @@ export interface TaskPrefs {
   sort: TaskSortKey;
   /** 'all' or a (built-in or custom) task category id. */
   category: string;
+  /** Active tag filter; undefined means "no tag filter". */
+  tag?: string;
 }
 export const DEFAULT_TASK_PREFS: TaskPrefs = { view: 'today', sort: 'due', category: 'all' };
 

@@ -20,6 +20,7 @@ import {
   logForDate,
   mergeByUpdatedAt,
   nextOccurrence,
+  normalizeTags,
   splitPending,
   todayISO,
 } from '@/utils';
@@ -39,6 +40,7 @@ export interface NewTaskInput {
   recurrenceDays?: number[];
   recurrenceAnchorDay?: number;
   steps?: TaskStep[];
+  tags?: string[];
 }
 
 /** How far ahead to check for "next pending" roll-forward. */
@@ -134,6 +136,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       recurrenceAnchorDay:
         input.recurrenceAnchorDay ?? anchorDayFor(input.recurrence, input.dueDate),
       steps: input.steps && input.steps.length > 0 ? input.steps : undefined,
+      tags: input.tags && input.tags.length > 0 ? normalizeTags(input.tags) : undefined,
       completed: false,
       completedAt: null,
       createdAt: now,
@@ -428,4 +431,14 @@ export const selectOpenTasks = memoSelector(
 export const selectCompletedTasks = memoSelector(
   (s: TasksState) => s.tasks,
   (s: TasksState) => s.tasks.filter((t) => t.completed),
+);
+
+/** Every distinct tag in use, sorted — powers tag suggestions and the filter. */
+export const selectAllTags = memoSelector(
+  (s: TasksState) => s.tasks,
+  (s: TasksState) => {
+    const set = new Set<string>();
+    for (const t of s.tasks) for (const tag of t.tags ?? []) set.add(tag);
+    return Array.from(set).sort();
+  },
 );

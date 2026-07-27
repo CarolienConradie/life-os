@@ -265,6 +265,28 @@ describe('subtasks (steps)', () => {
   });
 });
 
+describe('tags', () => {
+  it('add normalises and de-duplicates tags, dropping an empty list to undefined', async () => {
+    await useTasksStore.getState().add({
+      title: 'Tagged',
+      category: 'personal',
+      priority: 'none',
+      recurrence: 'none',
+      tags: ['#Work', 'work', 'Q3'],
+    });
+    expect(useTasksStore.getState().tasks[0]!.tags).toEqual(['work', 'q3']);
+
+    await useTasksStore.getState().add({
+      title: 'Untagged',
+      category: 'personal',
+      priority: 'none',
+      recurrence: 'none',
+      tags: [],
+    });
+    expect(useTasksStore.getState().tasks[0]!.tags).toBeUndefined();
+  });
+});
+
 describe('reorder', () => {
   it('assigns dense sortIndex values in the given order', async () => {
     useTasksStore.setState({

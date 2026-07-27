@@ -30,7 +30,7 @@ import type { SectionItem } from '@/features/tasks/taskViews';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useSettingsStore } from '@/store/settingsStore';
-import { useTasksStore } from '@/store/tasksStore';
+import { selectAllTags, useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
 import type { Task, TaskCategory } from '@/types';
 import { animateLayout, confirmDialog } from '@/utils';
@@ -66,9 +66,12 @@ export function TasksScreen() {
   const view = taskPrefs.view as TaskView;
   const category = taskPrefs.category as CategoryFilter;
   const sort = taskPrefs.sort;
+  const activeTag = taskPrefs.tag;
   const setView = (v: TaskView) => setTaskPrefs({ view: v });
   const setCategory = (c: CategoryFilter) => setTaskPrefs({ category: c });
   const setSort = (s: TaskSortKey) => setTaskPrefs({ sort: s });
+  const setTag = (t?: string) => setTaskPrefs({ tag: t });
+  const allTags = useTasksStore(selectAllTags);
   const [search, setSearch] = useState('');
   const [composer, setComposer] = useState<{ open: boolean; task: Task | null }>({
     open: false,
@@ -80,12 +83,19 @@ export function TasksScreen() {
   const [actionItem, setActionItem] = useState<SectionItem | null>(null);
 
   const filteredTasks = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return tasks;
-    return tasks.filter(
-      (t) => t.title.toLowerCase().includes(q) || (t.description ?? '').toLowerCase().includes(q),
-    );
-  }, [tasks, search]);
+    let list = tasks;
+    if (activeTag) list = list.filter((t) => t.tags?.includes(activeTag));
+    const q = search.trim().toLowerCase().replace(/^#/, '');
+    if (q) {
+      list = list.filter(
+        (t) =>
+          t.title.toLowerCase().includes(q) ||
+          (t.description ?? '').toLowerCase().includes(q) ||
+          (t.tags ?? []).some((tag) => tag.includes(q)),
+      );
+    }
+    return list;
+  }, [tasks, search, activeTag]);
   const sections = useMemo(() => {
     // `today` is read here only to make it a genuine dependency: buildSections
     // reads the current day internally, so the grouping must recompute when the
@@ -274,6 +284,27 @@ export function TasksScreen() {
           </Text>
         </Pressable>
       </View>
+
+      {/* Tag filter — only shown once the user has any tags */}
+      {allTags.length > 0 && (
+        <View style={styles.tagRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
+          >
+            <Chip label="All tags" selected={!activeTag} onPress={() => setTag(undefined)} />
+            {allTags.map((t) => (
+              <Chip
+                key={t}
+                label={`#${t}`}
+                selected={activeTag === t}
+                onPress={() => setTag(activeTag === t ? undefined : t)}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       {/* Sections */}
       {!hasAny ? (
@@ -471,6 +502,7 @@ const styles = StyleSheet.create({
   segment: { marginBottom: 14 },
   searchWrap: { marginBottom: 12 },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  tagRow: { marginTop: 8 },
   filterScrollWrap: { flex: 1, minWidth: 0 },
   filterRow: { gap: 8, paddingRight: 8 },
   sortBtn: {

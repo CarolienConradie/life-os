@@ -13,9 +13,10 @@ import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { RECURRENCE_OPTIONS, TASK_CATEGORIES, TASK_PRIORITIES } from '@/constants/tasks';
 import { StepsEditor } from '@/features/tasks/StepsEditor';
+import { TagInput } from '@/features/tasks/TagInput';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
-import { useTasksStore } from '@/store/tasksStore';
+import { selectAllTags, useTasksStore } from '@/store/tasksStore';
 import type { Task, TaskCategory, TaskPriority, TaskRecurrence, TaskStep } from '@/types';
 import { addDays, anchorDayFor, confirmDialog, taskSchema, todayISO, zodResolver } from '@/utils';
 
@@ -53,6 +54,8 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   const [dueTime, setDueTime] = useState<string | undefined>(undefined);
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(false);
   const [steps, setSteps] = useState<TaskStep[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const tagSuggestions = useTasksStore(selectAllTags);
 
   // Computed on each open (not at module load) so "Today"/"Tomorrow" stay
   // correct in a long-lived session that crosses midnight.
@@ -83,6 +86,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
     setDueTime(task?.dueTime ?? undefined);
     setReminderEnabled(!!task?.reminderEnabled);
     setSteps(task?.steps ?? []);
+    setTags(task?.tags ?? []);
     reset({ title: task?.title ?? '', description: task?.description ?? '' });
   }, [visible, task, defaultDueToday, reset]);
 
@@ -122,6 +126,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
       reminderEnabled,
       // Drop blank rows and trim, so an empty "add step" field never persists.
       steps: steps.map((s) => ({ ...s, title: s.title.trim() })).filter((s) => s.title.length > 0),
+      tags,
     };
     // Close the sheet immediately — the underlying stores apply optimistically
     // to local state and cache, so the UI reflects the change right away.
@@ -202,6 +207,10 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
 
             <Field label="Steps · optional">
               <StepsEditor value={steps} onChange={setSteps} />
+            </Field>
+
+            <Field label="Tags · optional">
+              <TagInput value={tags} onChange={setTags} suggestions={tagSuggestions} />
             </Field>
 
             <Field label="Category">

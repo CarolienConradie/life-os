@@ -130,6 +130,11 @@ export interface Task {
   /** Ordered subtasks ("steps"). Undefined/empty means the task has none. */
   steps?: TaskStep[];
   /**
+   * Free-form labels for cross-cutting organisation, separate from the single
+   * `category` (e.g. `['errands', 'q3']`). Undefined/empty means untagged.
+   */
+  tags?: string[];
+  /**
    * Manual ordering position within a list. Lower sorts first. `undefined` means
    * the task has never been hand-ordered and falls back to the natural
    * (due date → priority) sort behind any explicitly-ordered tasks.

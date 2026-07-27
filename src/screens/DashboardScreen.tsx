@@ -13,6 +13,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
+import { TASK_CATEGORIES } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import {
   buildAgenda,
@@ -41,11 +42,12 @@ import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Habit, Task as TaskType } from '@/types';
-import { formatLongDate, greeting } from '@/utils';
+import { formatLongDate, greeting, parseQuickTask } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -91,6 +93,7 @@ export function DashboardScreen() {
   const restoreTask = useTasksStore((s) => s.restore);
   const pushUndo = useUndoStore((s) => s.push);
   const tasksLoaded = useTasksStore((s) => s.loaded);
+  const customCats = useSettingsStore((s) => s.customTaskCategories);
   const habits = useHabitsStore((s) => s.habits);
   const incrementHabit = useHabitsStore((s) => s.increment);
   const decrementHabit = useHabitsStore((s) => s.decrement);
@@ -170,18 +173,24 @@ export function DashboardScreen() {
   );
 
   const quickAddTask = useCallback(
-    (title: string) => {
-      // Sensible defaults for a one-line capture; the composer covers the rest.
+    (raw: string) => {
+      // Natural-language capture: "email Sam tomorrow 9am #work !high" fills in
+      // date, time, category, priority and recurrence; anything not recognised
+      // stays in the title. Unset fields fall back to a task due today.
+      const parsed = parseQuickTask(raw, [...TASK_CATEGORIES, ...customCats]);
       void addTask({
-        title,
-        category: 'personal',
-        priority: 'none',
-        recurrence: 'none',
-        dueDate: today,
+        title: parsed.title,
+        category: parsed.category ?? 'personal',
+        priority: parsed.priority ?? 'none',
+        recurrence: parsed.recurrence ?? 'none',
+        recurrenceDays: parsed.recurrenceDays,
+        dueDate: parsed.dueDate ?? today,
+        dueTime: parsed.dueTime,
+        tags: parsed.tags,
       });
       fireFeedback('taskComplete');
     },
-    [addTask, fireFeedback, today],
+    [addTask, fireFeedback, today, customCats],
   );
 
   const confirmDeleteTask = useCallback(
@@ -519,11 +528,11 @@ function TasksBlock({
       <Input
         value={draft}
         onChangeText={setDraft}
-        placeholder="Add a task for today…"
+        placeholder="Add a task — try “email Sam tomorrow 9am”"
         icon="add-circle-outline"
         returnKeyType="done"
         onSubmitEditing={submitDraft}
-        accessibilityLabel="Quick add a task due today"
+        accessibilityLabel="Quick add a task — supports dates, times, #category and !priority"
       />
       <Card padding={spacing.xs} style={styles.listCard}>
         {tasks.length === 0 ? (

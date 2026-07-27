@@ -1,0 +1,182 @@
+import { addDays, todayISO } from './date';
+import { parseQuickTask } from './quickParse';
+
+/** Local Date for an ISO day, for weekday assertions. */
+function dow(iso: string): number {
+  return new Date(`${iso}T00:00:00`).getDay();
+}
+
+describe('parseQuickTask', () => {
+  it('leaves a plain title untouched', () => {
+    const r = parseQuickTask('Write the quarterly report');
+    expect(r.title).toBe('Write the quarterly report');
+    expect(r.dueDate).toBeUndefined();
+    expect(r.dueTime).toBeUndefined();
+    expect(r.priority).toBeUndefined();
+    expect(r.recurrence).toBeUndefined();
+  });
+
+  describe('dates', () => {
+    it('parses tomorrow', () => {
+      const r = parseQuickTask('Buy milk tomorrow');
+      expect(r.title).toBe('Buy milk');
+      expect(r.dueDate).toBe(addDays(todayISO(), 1));
+    });
+
+    it('parses today and tonight', () => {
+      expect(parseQuickTask('call today').dueDate).toBe(todayISO());
+      expect(parseQuickTask('call tonight').dueDate).toBe(todayISO());
+    });
+
+    it('parses "day after tomorrow"', () => {
+      const r = parseQuickTask('vet day after tomorrow');
+      expect(r.title).toBe('vet');
+      expect(r.dueDate).toBe(addDays(todayISO(), 2));
+    });
+
+    it('parses relative "in N days/weeks"', () => {
+      expect(parseQuickTask('renew in 3 days').dueDate).toBe(addDays(todayISO(), 3));
+      expect(parseQuickTask('renew in 2 weeks').dueDate).toBe(addDays(todayISO(), 14));
+    });
+
+    it('parses "next week"', () => {
+      expect(parseQuickTask('plan next week').dueDate).toBe(addDays(todayISO(), 7));
+    });
+
+    it('parses a weekday to the next future occurrence', () => {
+      const r = parseQuickTask('standup friday');
+      expect(r.title).toBe('standup');
+      expect(dow(r.dueDate!)).toBe(5);
+      // Strictly in the future, at most a week out.
+      expect(r.dueDate! > todayISO()).toBe(true);
+      expect(r.dueDate! <= addDays(todayISO(), 7)).toBe(true);
+    });
+
+    it('parses "month day" and "day month"', () => {
+      const a = parseQuickTask('pay rent aug 3');
+      expect(a.title).toBe('pay rent');
+      expect(new Date(`${a.dueDate}T00:00:00`).getMonth()).toBe(7);
+      expect(new Date(`${a.dueDate}T00:00:00`).getDate()).toBe(3);
+
+      const b = parseQuickTask('pay rent 3 august');
+      expect(new Date(`${b.dueDate}T00:00:00`).getMonth()).toBe(7);
+      expect(new Date(`${b.dueDate}T00:00:00`).getDate()).toBe(3);
+    });
+  });
+
+  describe('times', () => {
+    it('parses am/pm with and without minutes', () => {
+      expect(parseQuickTask('gym 6pm').dueTime).toBe('18:00');
+      expect(parseQuickTask('call 9am').dueTime).toBe('09:00');
+      expect(parseQuickTask('review 5:30pm').dueTime).toBe('17:30');
+    });
+
+    it('parses 24h and keywords', () => {
+      expect(parseQuickTask('sync 17:00').dueTime).toBe('17:00');
+      expect(parseQuickTask('lunch noon').dueTime).toBe('12:00');
+      expect(parseQuickTask('sleep midnight').dueTime).toBe('00:00');
+    });
+
+    it('parses date and time together', () => {
+      const r = parseQuickTask('email Sam tomorrow 9am');
+      expect(r.title).toBe('email Sam');
+      expect(r.dueDate).toBe(addDays(todayISO(), 1));
+      expect(r.dueTime).toBe('09:00');
+    });
+
+    it('does not eat bare numbers from the title', () => {
+      const r = parseQuickTask('buy 5 apples');
+      expect(r.title).toBe('buy 5 apples');
+      expect(r.dueTime).toBeUndefined();
+      expect(r.dueDate).toBeUndefined();
+    });
+  });
+
+  describe('priority', () => {
+    it('parses ! forms', () => {
+      expect(parseQuickTask('fix bug !high').priority).toBe('high');
+      expect(parseQuickTask('fix bug !med').priority).toBe('medium');
+      expect(parseQuickTask('fix bug !low').priority).toBe('low');
+      expect(parseQuickTask('fix bug !urgent').priority).toBe('high');
+    });
+
+    it('parses p1–p3 forms', () => {
+      expect(parseQuickTask('ship p1').priority).toBe('high');
+      expect(parseQuickTask('ship p2').priority).toBe('medium');
+      expect(parseQuickTask('ship p3').priority).toBe('low');
+    });
+
+    it('strips the token from the title', () => {
+      expect(parseQuickTask('fix bug !high').title).toBe('fix bug');
+    });
+  });
+
+  describe('category', () => {
+    it('matches a known category by id and strips it', () => {
+      const r = parseQuickTask('#work Review the PR');
+      expect(r.category).toBe('work');
+      expect(r.title).toBe('Review the PR');
+    });
+
+    it('matches by label case-insensitively', () => {
+      expect(parseQuickTask('groceries #Health').category).toBe('health');
+    });
+
+    it('turns a non-category hashtag into a tag and strips it from the title', () => {
+      const r = parseQuickTask('note #q3');
+      expect(r.category).toBeUndefined();
+      expect(r.tags).toEqual(['q3']);
+      expect(r.title).toBe('note');
+    });
+
+    it('takes the first category match as category and the rest as tags', () => {
+      const r = parseQuickTask('review #work #urgent #q3');
+      expect(r.category).toBe('work');
+      expect(r.tags).toEqual(['urgent', 'q3']);
+      expect(r.title).toBe('review');
+    });
+
+    it('matches custom categories passed in', () => {
+      const r = parseQuickTask('deploy #ops', [{ id: 'ops', label: 'Ops' }]);
+      expect(r.category).toBe('ops');
+    });
+  });
+
+  describe('recurrence', () => {
+    it('parses the fixed cadences', () => {
+      expect(parseQuickTask('water plants every day').recurrence).toBe('daily');
+      expect(parseQuickTask('standup every weekday').recurrence).toBe('weekdays');
+      expect(parseQuickTask('review every 2 weeks').recurrence).toBe('biweekly');
+      expect(parseQuickTask('rent every month').recurrence).toBe('monthly');
+      expect(parseQuickTask('report every week').recurrence).toBe('weekly');
+    });
+
+    it('does not treat adjective cadences as recurrence', () => {
+      expect(parseQuickTask('Write the quarterly report').recurrence).toBeUndefined();
+      expect(parseQuickTask('Send the weekly report').recurrence).toBeUndefined();
+      expect(parseQuickTask('Pay the monthly fee').recurrence).toBeUndefined();
+    });
+
+    it('parses "every <weekday>" as a custom rule starting on that day', () => {
+      const r = parseQuickTask('gym every monday');
+      expect(r.title).toBe('gym');
+      expect(r.recurrence).toBe('custom');
+      expect(r.recurrenceDays).toEqual([1]);
+      expect(dow(r.dueDate!)).toBe(1);
+    });
+  });
+
+  it('parses a fully-loaded line', () => {
+    const r = parseQuickTask('email Sam tomorrow 9am #work !high');
+    expect(r.title).toBe('email Sam');
+    expect(r.dueDate).toBe(addDays(todayISO(), 1));
+    expect(r.dueTime).toBe('09:00');
+    expect(r.category).toBe('work');
+    expect(r.priority).toBe('high');
+  });
+
+  it('falls back to the raw input when parsing consumes the whole line', () => {
+    const r = parseQuickTask('tomorrow');
+    expect(r.title).toBe('tomorrow');
+  });
+});

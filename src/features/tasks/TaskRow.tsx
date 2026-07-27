@@ -274,6 +274,17 @@ function TaskRowImpl({
                 </Text>
               </View>
             )}
+            {(task.tags?.length ?? 0) > 0 && (
+              <View style={styles.metaItem}>
+                <Ionicons name="pricetag-outline" size={11} color={theme.colors.textFaint} />
+                <Text variant="caption" color="textFaint" numberOfLines={1}>
+                  {task
+                    .tags!.slice(0, 3)
+                    .map((t) => `#${t}`)
+                    .join(' ')}
+                </Text>
+              </View>
+            )}
           </View>
 
           {task.description ? (
