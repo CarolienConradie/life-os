@@ -123,6 +123,17 @@ export interface TaskPrefs {
 }
 export const DEFAULT_TASK_PREFS: TaskPrefs = { view: 'today', sort: 'due', category: 'all' };
 
+/** A named, one-tap snapshot of the Tasks-screen filters (view + category + sort
+ *  + tag). Search is never captured — it's a transient query, not a view. */
+export interface SavedTaskFilter {
+  id: string;
+  name: string;
+  view: TaskViewPref;
+  sort: TaskSortKey;
+  category: string;
+  tag?: string;
+}
+
 export type WeekStartDay = 0 | 1 | 6; // Sun, Mon, Sat
 
 export interface DateTimePrefs {
@@ -205,6 +216,7 @@ interface Settings {
   customRoutineTypes: CustomCategory[];
   dashboardSections: DashboardSectionPref[];
   taskPrefs: TaskPrefs;
+  savedTaskFilters: SavedTaskFilter[];
 }
 
 interface SettingsState extends Settings {
@@ -215,6 +227,8 @@ interface SettingsState extends Settings {
   setFeedback: (patch: Partial<FeedbackPrefs>) => void;
   setDateTimePrefs: (patch: Partial<DateTimePrefs>) => void;
   setTaskPrefs: (patch: Partial<TaskPrefs>) => void;
+  addSavedTaskFilter: (filter: SavedTaskFilter) => void;
+  removeSavedTaskFilter: (id: string) => void;
   toggleModule: (id: AppModule) => void;
   isModuleEnabled: (id: AppModule) => boolean;
   markWeeklyReviewed: () => void;
@@ -257,6 +271,7 @@ const DEFAULTS: Settings = {
   customRoutineTypes: [],
   dashboardSections: DEFAULT_DASHBOARD_SECTIONS.filter((s) => isCoreSection(s.id)),
   taskPrefs: DEFAULT_TASK_PREFS,
+  savedTaskFilters: [],
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -327,6 +342,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setTaskPrefs(patch) {
     set({ taskPrefs: { ...get().taskPrefs, ...patch } });
+    persist(get());
+  },
+
+  addSavedTaskFilter(filter) {
+    set({ savedTaskFilters: [...get().savedTaskFilters, filter] });
+    persist(get());
+  },
+  removeSavedTaskFilter(id) {
+    set({ savedTaskFilters: get().savedTaskFilters.filter((f) => f.id !== id) });
     persist(get());
   },
 
@@ -446,5 +470,6 @@ function persist(s: SettingsState) {
     customRoutineTypes: s.customRoutineTypes,
     dashboardSections: s.dashboardSections,
     taskPrefs: s.taskPrefs,
+    savedTaskFilters: s.savedTaskFilters,
   });
 }

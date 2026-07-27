@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
@@ -29,11 +30,11 @@ import {
 import type { SectionItem } from '@/features/tasks/taskViews';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { useSettingsStore } from '@/store/settingsStore';
+import { type SavedTaskFilter, useSettingsStore } from '@/store/settingsStore';
 import { selectAllTags, useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
 import type { Task, TaskCategory } from '@/types';
-import { animateLayout, confirmDialog } from '@/utils';
+import { animateLayout, confirmDialog, createId } from '@/utils';
 import { isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
 
 const SECTION_TONE: Record<
@@ -72,6 +73,9 @@ export function TasksScreen() {
   const setSort = (s: TaskSortKey) => setTaskPrefs({ sort: s });
   const setTag = (t?: string) => setTaskPrefs({ tag: t });
   const allTags = useTasksStore(selectAllTags);
+  const savedFilters = useSettingsStore((s) => s.savedTaskFilters);
+  const addSavedFilter = useSettingsStore((s) => s.addSavedTaskFilter);
+  const removeSavedFilter = useSettingsStore((s) => s.removeSavedTaskFilter);
   const [search, setSearch] = useState('');
   const [composer, setComposer] = useState<{ open: boolean; task: Task | null }>({
     open: false,
@@ -81,6 +85,8 @@ export function TasksScreen() {
   const [skipOccurrence, setSkipOccurrence] = useState<TaskOccurrence | null>(null);
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
   const [actionItem, setActionItem] = useState<SectionItem | null>(null);
+  const [saveSheetOpen, setSaveSheetOpen] = useState(false);
+  const [filterName, setFilterName] = useState('');
 
   const filteredTasks = useMemo(() => {
     let list = tasks;
@@ -192,6 +198,49 @@ export function TasksScreen() {
 
   const currentSortLabel = SORT_OPTIONS.find((o) => o.id === sort)?.label ?? 'Sort';
 
+  // ── Saved filters ────────────────────────────────────────────────────────────
+  // Only offer "Save view" once the filters differ from the plain default.
+  const isNonDefaultFilter = view !== 'today' || category !== 'all' || sort !== 'due' || !!activeTag;
+
+  function filterMatches(f: SavedTaskFilter): boolean {
+    return (
+      f.view === view &&
+      f.category === category &&
+      f.sort === sort &&
+      (f.tag ?? undefined) === (activeTag ?? undefined)
+    );
+  }
+  function applyFilter(f: SavedTaskFilter) {
+    animateLayout();
+    setTaskPrefs({ view: f.view, category: f.category, sort: f.sort, tag: f.tag });
+  }
+  function categoryLabel(id: string): string {
+    if (id === 'all') return '';
+    return (
+      TASK_CATEGORIES.find((c) => c.id === id)?.label ??
+      customCats.find((c) => c.id === id)?.label ??
+      id
+    );
+  }
+  function autoFilterName(): string {
+    const parts: string[] = [];
+    if (view !== 'today') parts.push(view === 'upcoming' ? 'Upcoming' : 'All');
+    const cl = categoryLabel(category);
+    if (cl) parts.push(cl);
+    if (activeTag) parts.push(`#${activeTag}`);
+    return parts.join(' · ') || 'My view';
+  }
+  function openSaveSheet() {
+    setFilterName(autoFilterName());
+    setSaveSheetOpen(true);
+  }
+  function saveFilter() {
+    const name = filterName.trim();
+    if (!name) return;
+    addSavedFilter({ id: createId('filter'), name, view, category, sort, tag: activeTag });
+    setSaveSheetOpen(false);
+  }
+
   return (
     <Screen scroll>
       {/* Header */}
@@ -302,6 +351,40 @@ export function TasksScreen() {
                 onPress={() => setTag(activeTag === t ? undefined : t)}
               />
             ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* Saved views — recall a named filter in one tap, or save the current one */}
+      {(savedFilters.length > 0 || isNonDefaultFilter) && (
+        <View style={styles.tagRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
+          >
+            {savedFilters.map((f) => (
+              <View key={f.id} style={styles.savedChipWrap}>
+                <Chip
+                  label={f.name}
+                  icon="bookmark-outline"
+                  selected={filterMatches(f)}
+                  onPress={() => applyFilter(f)}
+                />
+                <Pressable
+                  onPress={() => removeSavedFilter(f.id)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete saved view ${f.name}`}
+                  style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                >
+                  <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                </Pressable>
+              </View>
+            ))}
+            {isNonDefaultFilter && (
+              <Chip label="Save view" icon="add-outline" onPress={openSaveSheet} />
+            )}
           </ScrollView>
         </View>
       )}
@@ -471,6 +554,27 @@ export function TasksScreen() {
         onReschedule={onActionReschedule}
         onSkip={onActionSkip}
       />
+
+      <SheetOrModal
+        visible={saveSheetOpen}
+        onClose={() => setSaveSheetOpen(false)}
+        title="Save this view"
+        footer={<Button label="Save view" onPress={saveFilter} />}
+      >
+        <View style={styles.saveSheet}>
+          <Text variant="caption" color="textMuted">
+            Name this filter so you can jump back to it in one tap.
+          </Text>
+          <Input
+            value={filterName}
+            onChangeText={setFilterName}
+            placeholder="e.g. Work · this week"
+            autoFocus
+            returnKeyType="done"
+            onSubmitEditing={saveFilter}
+          />
+        </View>
+      </SheetOrModal>
     </Screen>
   );
 }
@@ -503,6 +607,18 @@ const styles = StyleSheet.create({
   searchWrap: { marginBottom: 12 },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   tagRow: { marginTop: 8 },
+  savedChipWrap: { position: 'relative' },
+  removeBtn: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveSheet: { paddingHorizontal: 20, paddingBottom: 12, gap: 12 },
   filterScrollWrap: { flex: 1, minWidth: 0 },
   filterRow: { gap: 8, paddingRight: 8 },
   sortBtn: {
