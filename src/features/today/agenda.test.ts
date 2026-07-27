@@ -100,6 +100,32 @@ describe('buildAgenda', () => {
     expect(afternoon).toHaveLength(0);
   });
 
+  it('drops rituals the user skipped for the day', () => {
+    const morning = buildAgenda({
+      routines: [],
+      tasks: [],
+      habits: [],
+      today: BASE,
+      phase: 'morning',
+      morningDone: false,
+      reflectionDone: true,
+      morningSkipped: true,
+    });
+    expect(morning).toHaveLength(0);
+
+    const evening = buildAgenda({
+      routines: [],
+      tasks: [],
+      habits: [],
+      today: BASE,
+      phase: 'evening',
+      morningDone: true,
+      reflectionDone: false,
+      eveningSkipped: true,
+    });
+    expect(evening).toHaveLength(0);
+  });
+
   it('excludes completed tasks, done/skipped habits, and fully-handled routines', () => {
     const items = buildAgenda({
       routines: [

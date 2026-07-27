@@ -25,8 +25,11 @@ interface TodayAgendaProps {
   onIncrementHabit: (id: string) => void;
   onDecrementHabit: (id: string) => void;
   onClearHabitSkip: (id: string) => void;
+  onSkipHabit: (habit: Habit) => void;
   onOpenMorning: () => void;
   onOpenReflection: () => void;
+  onSkipMorning: () => void;
+  onSkipReflection: () => void;
 }
 
 /**
@@ -45,8 +48,11 @@ export function TodayAgenda({
   onIncrementHabit,
   onDecrementHabit,
   onClearHabitSkip,
+  onSkipHabit,
   onOpenMorning,
   onOpenReflection,
+  onSkipMorning,
+  onSkipReflection,
 }: TodayAgendaProps) {
   const theme = useTheme();
 
@@ -83,8 +89,11 @@ export function TodayAgenda({
             onIncrementHabit={onIncrementHabit}
             onDecrementHabit={onDecrementHabit}
             onClearHabitSkip={onClearHabitSkip}
+            onSkipHabit={onSkipHabit}
             onOpenMorning={onOpenMorning}
             onOpenReflection={onOpenReflection}
+            onSkipMorning={onSkipMorning}
+            onSkipReflection={onSkipReflection}
           />
         </View>
       ))}
@@ -102,10 +111,25 @@ function AgendaRow({
   onIncrementHabit,
   onDecrementHabit,
   onClearHabitSkip,
+  onSkipHabit,
   onOpenMorning,
   onOpenReflection,
+  onSkipMorning,
+  onSkipReflection,
 }: { item: AgendaItem; today: string } & Omit<TodayAgendaProps, 'items' | 'today'>) {
   const theme = useTheme();
+
+  const skipButton = (onPress: () => void, label: string) => (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={styles.skipBtn}
+    >
+      <Ionicons name="play-skip-forward-outline" size={16} color={theme.colors.textFaint} />
+    </Pressable>
+  );
 
   const gutter = (
     <View style={styles.gutter}>
@@ -148,6 +172,10 @@ function AgendaRow({
             {morning ? 'Gratitude, affirmation, intention' : 'Reflect on how today went'}
           </Text>
         </View>
+        {skipButton(
+          morning ? onSkipMorning : onSkipReflection,
+          morning ? 'Skip morning today' : 'Skip reflection today',
+        )}
         <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
       </Pressable>
     );
@@ -251,6 +279,7 @@ function AgendaRow({
           {target > 1 ? `${done}/${target}${unit} today` : 'Tap the ring to complete'}
         </Text>
       </View>
+      {skipButton(() => onSkipHabit(habit), `Skip ${habit.name} today`)}
       <HabitStepper
         habit={habit}
         date={today}
@@ -282,6 +311,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   body: { flex: 1, gap: 2 },
+  skipBtn: { padding: 4 },
   empty: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   emptyIcon: {
     width: 38,

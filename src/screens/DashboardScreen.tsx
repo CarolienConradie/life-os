@@ -39,6 +39,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
+import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay, useToday } from '@/store/todayStore';
@@ -102,6 +103,9 @@ export function DashboardScreen() {
   // it rolls over at midnight (timeOfDay stays 'night' across midnight, so the
   // time-of-day subscription alone would never fire the rollover).
   const today = useToday();
+  const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
+  const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
+  const skipRitual = useRitualSkipStore((s) => s.skip);
   const { fire: fireFeedback } = useCompletionFeedback();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
@@ -124,6 +128,7 @@ export function DashboardScreen() {
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
   const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
+  const onOpenJournal = useCallback(() => navigation.navigate('Journal'), [navigation]);
   const onOpenRoutineBuilder = useCallback(
     () => navigation.navigate('RoutineBuilder'),
     [navigation],
@@ -198,8 +203,20 @@ export function DashboardScreen() {
         phase: timeOfDay,
         morningDone: !!morningDone,
         reflectionDone: !!reflectionDone,
+        morningSkipped,
+        eveningSkipped,
       }),
-    [routines, tasks, habits, today, timeOfDay, morningDone, reflectionDone],
+    [
+      routines,
+      tasks,
+      habits,
+      today,
+      timeOfDay,
+      morningDone,
+      reflectionDone,
+      morningSkipped,
+      eveningSkipped,
+    ],
   );
 
   // ── Quick actions (shared by the desktop rail card and the mobile FAB) ───────
@@ -234,14 +251,14 @@ export function DashboardScreen() {
         onPress: onOpenQuickMood,
       },
       {
-        id: 'reflect',
-        icon: 'journal-outline',
-        label: 'Reflect',
+        id: 'journal',
+        icon: 'book-outline',
+        label: 'Journal',
         tone: theme.colors.warning,
-        onPress: onOpenReflection,
+        onPress: onOpenJournal,
       },
     ],
-    [theme, openComposer, onOpenHabitsTab, onOpenRoutineBuilder, onOpenQuickMood, onOpenReflection],
+    [theme, openComposer, onOpenHabitsTab, onOpenRoutineBuilder, onOpenQuickMood, onOpenJournal],
   );
 
   // ── Blocks: every card defined exactly once, keyed by a stable id ────────────
@@ -264,8 +281,11 @@ export function DashboardScreen() {
           onIncrementHabit={onIncrementHabit}
           onDecrementHabit={onDecrementHabit}
           onClearHabitSkip={onClearHabitSkip}
+          onSkipHabit={(habit) => setSkipHabit(habit)}
           onOpenMorning={onOpenMorning}
           onOpenReflection={onOpenReflection}
+          onSkipMorning={() => skipRitual('morning', today)}
+          onSkipReflection={() => skipRitual('evening', today)}
         />
       </View>
     ),

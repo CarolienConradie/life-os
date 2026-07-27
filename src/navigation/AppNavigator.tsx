@@ -7,6 +7,7 @@ import { WebSidebar } from '@/components/WebSidebar';
 import { motion } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { HabitDetailScreen } from '@/screens/HabitDetailScreen';
+import { JournalScreen } from '@/screens/JournalScreen';
 import { MorningMindsetScreen } from '@/screens/MorningMindsetScreen';
 import { NotificationSettingsScreen } from '@/screens/NotificationSettingsScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
@@ -68,6 +69,7 @@ export function AppNavigator() {
         <Stack.Screen name="MorningMindset" component={MorningMindsetScreen} />
         <Stack.Screen name="Reflection" component={ReflectionScreen} />
         <Stack.Screen name="QuickMood" component={QuickMoodScreen} />
+        <Stack.Screen name="Journal" component={JournalScreen} />
       </Stack.Group>
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />

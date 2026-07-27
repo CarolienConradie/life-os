@@ -2,80 +2,57 @@ import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Chip } from '@/components/Chip';
+import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
+import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
-import { QUICK_MOODS } from '@/constants/wellness';
+import { EMOTIONS, QUICK_MOODS } from '@/constants/wellness';
 import { useTheme } from '@/hooks/useTheme';
 import { type MoodCheckInInput, useMoodCheckInStore } from '@/store/moodCheckInStore';
+import type { Emotion } from '@/types';
 import { haptic } from '@/utils';
 
-const CAUSES = [
-  'Work',
-  'Gym',
-  'Family',
-  'Relationship',
-  'Friends',
-  'Money',
-  'Health',
-  'Sleep',
-  'Productivity',
-  'Other',
-];
+const LEVELS = [1, 2, 3, 4, 5];
 
-const ACTIONS = [
-  'Take a walk',
-  'Drink water',
-  'Deep breath',
-  'Stretch',
-  'Continue working',
-  'Message someone',
-  'Journal',
-];
-
+/**
+ * Mood check-in — a single calm screen. Pick an overall mood, tag any emotions
+ * with an intensity (for trend analytics), and optionally jot the reason. No
+ * "what will you do about it" step; longer thoughts belong in the journal.
+ */
 export function QuickMoodScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
   const addCheckIn = useMoodCheckInStore((s) => s.add);
 
-  const [step, setStep] = useState<'mood' | 'cause' | 'action'>('mood');
-  const [selectedMood, setSelectedMood] = useState<number | null>(null);
-  const [cause, setCause] = useState<string | null>(null);
-  const [action, setAction] = useState<string | null>(null);
-  const [, setSaving] = useState(false);
+  const [mood, setMood] = useState<number | null>(null);
+  const [levels, setLevels] = useState<Partial<Record<Emotion, number>>>({});
+  const [reason, setReason] = useState('');
 
-  async function pickMood(mood: number) {
-    haptic.success();
-    setSelectedMood(mood);
-    setStep('cause');
-  }
-
-  async function pickCause(c: string | null) {
+  const toggleEmotion = (id: Emotion) => {
     haptic.select();
-    setCause(c);
-    setStep('action');
-  }
+    setLevels((prev) => {
+      const next = { ...prev };
+      if (next[id]) delete next[id];
+      else next[id] = 3;
+      return next;
+    });
+  };
 
-  async function pickAction(a: string | null) {
+  const setLevel = (id: Emotion, level: number) => {
     haptic.select();
-    setAction(a);
-    await save(a);
-  }
+    setLevels((prev) => ({ ...prev, [id]: level }));
+  };
 
-  async function skipAndSave() {
-    await save(null);
-  }
-
-  async function save(chosenAction: string | null) {
-    if (!selectedMood) return;
-    setSaving(true);
+  async function save() {
+    if (!mood) return;
+    const emotions = Object.keys(levels) as Emotion[];
     const input: MoodCheckInInput = {
-      mood: selectedMood,
-      emotions: [],
+      mood,
+      emotions,
+      emotionLevels: levels,
       energy: 5,
       stress: 5,
-      cause: cause ?? undefined,
-      action: chosenAction ?? undefined,
+      note: reason.trim() || undefined,
     };
     await addCheckIn(input);
     haptic.success();
@@ -86,113 +63,122 @@ export function QuickMoodScreen() {
     <View style={[styles.safe, { backgroundColor: theme.colors.background }]}>
       <View style={styles.topBar}>
         <IconButton icon="close" onPress={() => navigation.goBack()} />
-        <View style={styles.dots}>
-          {['mood', 'cause', 'action'].map((s) => (
-            <View
-              key={s}
-              style={[
-                styles.dot,
-                {
-                  backgroundColor:
-                    (s === 'mood' && selectedMood) ||
-                    (s === 'cause' && cause !== null) ||
-                    (s === 'action' && action !== null)
-                      ? theme.colors.accent
-                      : step === s
-                        ? theme.colors.text
-                        : theme.colors.border,
-                  width: step === s ? 22 : 7,
-                },
-              ]}
-            />
-          ))}
-        </View>
-        {step !== 'mood' && (
-          <Pressable onPress={skipAndSave} hitSlop={8} style={styles.skip}>
-            <Text variant="bodyStrong" color="textMuted">
-              Done
-            </Text>
-          </Pressable>
-        )}
-        {step === 'mood' && <View style={{ width: 36 }} />}
+        <Text variant="bodyStrong">How are you feeling?</Text>
+        <View style={{ width: 36 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {step === 'mood' && (
-          <>
-            <Text variant="title" style={styles.prompt}>
-              How are you?
-            </Text>
-            <Text variant="body" color="textMuted" style={styles.hint}>
-              One tap — no overthinking.
-            </Text>
-            <View style={styles.moodGrid}>
-              {QUICK_MOODS.map((m) => (
+        {/* Overall mood */}
+        <View style={styles.moodRow}>
+          {QUICK_MOODS.map((m) => {
+            const active = mood === m.mood;
+            return (
+              <Pressable
+                key={m.label}
+                onPress={() => {
+                  haptic.success();
+                  setMood(m.mood);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={m.label}
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.moodCard,
+                  {
+                    backgroundColor: active ? m.color + '22' : theme.colors.surface,
+                    borderColor: active ? m.color : theme.colors.border,
+                  },
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <Text style={styles.moodGlyph}>{m.glyph}</Text>
+                <Text variant="caption" style={{ color: theme.colors.textSecondary }}>
+                  {m.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Emotions with intensity */}
+        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+          Emotions · optional
+        </Text>
+        <Text variant="caption" color="textFaint" style={styles.hint}>
+          Tap what fits, then set how strong it feels.
+        </Text>
+        <View style={styles.emotionList}>
+          {EMOTIONS.map((e) => {
+            const level = levels[e.id];
+            const selected = level !== undefined;
+            return (
+              <View key={e.id} style={styles.emotionRow}>
                 <Pressable
-                  key={m.label}
-                  onPress={() => pickMood(m.mood)}
+                  onPress={() => toggleEmotion(e.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={m.label}
-                  style={({ pressed }) => [
-                    styles.moodCard,
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={e.label}
+                  style={[
+                    styles.emotionChip,
                     {
-                      backgroundColor: theme.colors.surface,
-                      borderColor: theme.colors.border,
+                      backgroundColor: selected ? theme.colors.accentSoft : theme.colors.surface,
+                      borderColor: selected ? theme.colors.accent : theme.colors.border,
                     },
-                    pressed && { opacity: 0.7 },
                   ]}
                 >
-                  <Text style={styles.moodGlyph}>{m.glyph}</Text>
-                  <Text variant="bodyStrong" style={{ color: theme.colors.text, fontSize: 14 }}>
-                    {m.label}
+                  <Text
+                    variant="body"
+                    style={{
+                      color: selected ? theme.colors.accentDeep : theme.colors.textSecondary,
+                    }}
+                  >
+                    {e.label}
                   </Text>
                 </Pressable>
-              ))}
-            </View>
-          </>
-        )}
+                {selected && (
+                  <View style={styles.levels}>
+                    {LEVELS.map((n) => (
+                      <Pressable
+                        key={n}
+                        onPress={() => setLevel(e.id, n)}
+                        hitSlop={4}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${e.label} intensity ${n}`}
+                        style={[
+                          styles.levelDot,
+                          {
+                            backgroundColor:
+                              n <= (level ?? 0) ? theme.colors.accent : theme.colors.backgroundDim,
+                          },
+                        ]}
+                      />
+                    ))}
+                  </View>
+                )}
+              </View>
+            );
+          })}
+        </View>
 
-        {step === 'cause' && (
-          <>
-            <Text variant="title" style={styles.prompt}>
-              What caused this?
-            </Text>
-            <Text variant="body" color="textMuted" style={styles.hint}>
-              Optional — tap one, or skip to save.
-            </Text>
-            <View style={styles.chipGrid}>
-              {CAUSES.map((c) => (
-                <Chip
-                  key={c}
-                  label={c}
-                  selected={cause === c}
-                  onPress={() => pickCause(cause === c ? null : c)}
-                />
-              ))}
-            </View>
-          </>
-        )}
+        {/* Reason */}
+        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+          What's behind it? · optional
+        </Text>
+        <Input
+          value={reason}
+          onChangeText={setReason}
+          placeholder="A line on why — for your trends."
+          multiline
+          style={styles.reason}
+        />
 
-        {step === 'action' && (
-          <>
-            <Text variant="title" style={styles.prompt}>
-              What will you do?
-            </Text>
-            <Text variant="body" color="textMuted" style={styles.hint}>
-              A tiny step forward — optional.
-            </Text>
-            <View style={styles.chipGrid}>
-              {ACTIONS.map((a) => (
-                <Chip
-                  key={a}
-                  label={a}
-                  selected={action === a}
-                  onPress={() => pickAction(action === a ? null : a)}
-                />
-              ))}
-            </View>
-          </>
-        )}
+        <Button
+          label="Save check-in"
+          icon="checkmark"
+          onPress={save}
+          disabled={!mood}
+          style={styles.save}
+        />
       </ScrollView>
     </View>
   );
@@ -207,36 +193,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  dots: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { height: 7, borderRadius: 4 },
-  skip: { paddingHorizontal: 8 },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 40,
-  },
-  prompt: { marginBottom: 8 },
-  hint: { marginBottom: 28 },
-  moodGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    justifyContent: 'center',
-  },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 },
+  moodRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   moodCard: {
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+    gap: 6,
+    paddingVertical: 14,
+    borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
-    width: '30%',
-    minWidth: 100,
+    flex: 1,
+    minWidth: 88,
   },
-  moodGlyph: { fontSize: 36, lineHeight: 42 },
-  chipGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+  moodGlyph: { fontSize: 30, lineHeight: 36 },
+  sectionLabel: { marginTop: 28, marginBottom: 4 },
+  hint: { marginBottom: 12 },
+  emotionList: { gap: 8 },
+  emotionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  emotionChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    minWidth: 120,
   },
+  levels: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  levelDot: { width: 18, height: 18, borderRadius: 9 },
+  reason: { minHeight: 80, marginTop: 4 },
+  save: { marginTop: 28 },
 });

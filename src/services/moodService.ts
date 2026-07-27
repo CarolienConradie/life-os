@@ -34,6 +34,7 @@ export const moodService = {
         logged_at: input.timestamp,
         mood: input.mood,
         emotions: input.emotions,
+        emotion_levels: input.emotionLevels ?? {},
         energy: input.energy,
         stress: input.stress,
         note: input.note ?? null,

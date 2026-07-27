@@ -1,3 +1,5 @@
+import type { Emotion } from '@/types';
+
 /**
  * Daily wellness check-in dimensions. Every dimension is a calm 1–10 scale with
  * gentle descriptors at each end. `inverse` marks dimensions where a higher
@@ -62,6 +64,23 @@ export function scaleWord(value: number, inverse = false): string {
  * semantic theme roles. Lives here rather than in the screen so the palette is
  * defined once alongside the other wellness constants.
  */
+/** The palette of emotions offered in the mood check-in, each pickable with a
+ *  1–5 intensity. Ordered pleasant → difficult. */
+export const EMOTIONS: { id: Emotion; label: string }[] = [
+  { id: 'happy', label: 'Happy' },
+  { id: 'calm', label: 'Calm' },
+  { id: 'grateful', label: 'Grateful' },
+  { id: 'hopeful', label: 'Hopeful' },
+  { id: 'energised', label: 'Energised' },
+  { id: 'focused', label: 'Focused' },
+  { id: 'anxious', label: 'Anxious' },
+  { id: 'frustrated', label: 'Frustrated' },
+  { id: 'sad', label: 'Sad' },
+  { id: 'tired', label: 'Tired' },
+  { id: 'overwhelmed', label: 'Overwhelmed' },
+  { id: 'restless', label: 'Restless' },
+];
+
 export const QUICK_MOODS = [
   { mood: 5, glyph: '😊', label: 'Happy', color: '#7E9B8A' },
   { mood: 2, glyph: '😴', label: 'Tired', color: '#8A857B' },

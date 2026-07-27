@@ -172,12 +172,24 @@ export interface MoodCheckInRow {
   logged_at: string;
   mood: number;
   emotions: string[];
+  /** JSONB map of emotion → intensity (1–5). */
+  emotion_levels: unknown;
   energy: number;
   stress: number;
   note: string | null;
   cause: string | null;
   action: string | null;
   created_at: string;
+}
+
+export interface JournalEntryRow {
+  id: string;
+  user_id: string;
+  date: string;
+  title: string | null;
+  body: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface PeriodEntryRow {
@@ -220,6 +232,11 @@ export interface Database {
         Row: MoodCheckInRow;
         Insert: Partial<MoodCheckInRow>;
         Update: Partial<MoodCheckInRow>;
+      };
+      journal_entries: {
+        Row: JournalEntryRow;
+        Insert: Partial<JournalEntryRow>;
+        Update: Partial<JournalEntryRow>;
       };
       period_entries: {
         Row: PeriodEntryRow;

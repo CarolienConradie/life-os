@@ -12,6 +12,7 @@ import { useAuthStore } from './authStore';
 export interface MoodCheckInInput {
   mood: number;
   emotions: Emotion[];
+  emotionLevels?: Partial<Record<Emotion, number>>;
   energy: number;
   stress: number;
   note?: string;
@@ -95,6 +96,10 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
       date: todayISO(),
       mood: input.mood,
       emotions: input.emotions,
+      emotionLevels:
+        input.emotionLevels && Object.keys(input.emotionLevels).length > 0
+          ? input.emotionLevels
+          : undefined,
       energy: input.energy,
       stress: input.stress,
       note: input.note?.trim() || undefined,

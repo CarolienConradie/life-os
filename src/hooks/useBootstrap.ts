@@ -2,9 +2,11 @@ import { useEffect } from 'react';
 
 import { useAuthStore } from '@/store/authStore';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useJournalStore } from '@/store/journalStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
+import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useValuesStore } from '@/store/valuesStore';
@@ -35,6 +37,7 @@ export function useBootstrapData() {
     void useRoutinesStore.getState().load();
     void useMorningStore.getState().load();
     void useReflectionStore.getState().load();
+    void useRitualSkipStore.getState().load();
 
     // Deferred wave — everything else, after the first paint.
     // `setTimeout(_, 0)` is enough on RN; the render commit runs first.
@@ -48,6 +51,7 @@ export function useBootstrapData() {
       // (`eventsStore` is no longer loaded here — its only consumer was the
       // retired Daily Overview screen.)
       void useMoodCheckInStore.getState().load();
+      void useJournalStore.getState().load();
     }, 0);
 
     return () => clearTimeout(deferHandle);

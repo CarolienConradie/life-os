@@ -2,6 +2,7 @@ import type {
   CoreValue,
   Goal,
   Habit,
+  JournalEntry,
   MoodCheckIn,
   MorningEntry,
   PeriodEntry,
@@ -14,6 +15,7 @@ import type {
 import { cycleService } from './cycleService';
 import { goalsService } from './goalsService';
 import { habitsService } from './habitsService';
+import { journalService } from './journalService';
 import { moodService } from './moodService';
 import { morningService } from './morningService';
 import { reflectionService } from './reflectionService';
@@ -111,6 +113,12 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
     create: payloadOf<MoodCheckIn>((p) => moodService.create(p)),
     remove: (id) => moodService.remove(id),
     restore: payloadOf<MoodCheckIn>((p) => moodService.create(p)),
+  },
+  journal: {
+    create: payloadOf<JournalEntry>((p) => journalService.create(p)),
+    update: patchOf<Partial<JournalEntry>>((id, p) => journalService.update(id, p)),
+    remove: (id) => journalService.remove(id),
+    restore: payloadOf<JournalEntry>((p) => journalService.create(p)),
   },
   morning: {
     upsert: payloadOf<MorningEntry>((p) => morningService.upsert(p)),

@@ -12,6 +12,7 @@ import type {
   HabitCategory,
   HabitSkip,
   IntentionLived,
+  JournalEntry,
   Milestone,
   MoodCheckIn,
   MorningEntry,
@@ -34,6 +35,7 @@ import type {
 import type {
   GoalRow,
   HabitRow,
+  JournalEntryRow,
   MoodCheckInRow,
   MorningEntryRow,
   PeriodEntryRow,
@@ -290,11 +292,33 @@ export function mapMoodCheckIn(row: MoodCheckInRow): MoodCheckIn {
     timestamp: row.logged_at,
     mood: row.mood,
     emotions: (row.emotions ?? []) as Emotion[],
+    emotionLevels: parseEmotionLevels(row.emotion_levels),
     energy: row.energy,
     stress: row.stress,
     note: row.note ?? undefined,
     cause: row.cause ?? undefined,
     action: row.action ?? undefined,
+  };
+}
+
+function parseEmotionLevels(raw: unknown): MoodCheckIn['emotionLevels'] | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'number') out[k] = v;
+  }
+  return Object.keys(out).length > 0 ? (out as MoodCheckIn['emotionLevels']) : undefined;
+}
+
+export function mapJournalEntry(row: JournalEntryRow): JournalEntry {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    date: row.date,
+    title: row.title ?? undefined,
+    body: row.body ?? '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 

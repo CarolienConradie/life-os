@@ -437,11 +437,27 @@ export interface MoodCheckIn {
   date: ISODateString;
   mood: number; // 1–5 (emoji scale)
   emotions: Emotion[];
+  /** Per-emotion intensity 1–5, keyed by emotion, e.g. { anxious: 4 }. */
+  emotionLevels?: Partial<Record<Emotion, number>>;
   energy: number; // 1–10
   stress: number; // 1–10
   note?: string;
   cause?: string;
+  /** @deprecated The "what will you do" step was removed; kept for old rows. */
   action?: string;
+}
+
+/** A free-form journal entry — distinct from the structured mood check-in and
+ *  the guided evening reflection. Just a title (optional) and body of thoughts. */
+export interface JournalEntry {
+  id: ID;
+  userId: ID;
+  /** Local calendar day the entry belongs to (YYYY-MM-DD). */
+  date: ISODateString;
+  title?: string;
+  body: string;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

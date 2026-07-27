@@ -63,6 +63,9 @@ export interface BuildAgendaInput {
   phase: TimeOfDay;
   morningDone: boolean;
   reflectionDone: boolean;
+  /** Rituals the user skipped today — dropped from the agenda. */
+  morningSkipped?: boolean;
+  eveningSkipped?: boolean;
 }
 
 export function buildAgenda({
@@ -73,11 +76,13 @@ export function buildAgenda({
   phase,
   morningDone,
   reflectionDone,
+  morningSkipped = false,
+  eveningSkipped = false,
 }: BuildAgendaInput): AgendaItem[] {
   const items: AgendaItem[] = [];
   const now = new Date();
 
-  if (!morningDone && phase === 'morning') {
+  if (!morningDone && !morningSkipped && phase === 'morning') {
     items.push({ key: 'ritual-morning', kind: 'morning', time: '06:30' });
   }
 
@@ -103,7 +108,7 @@ export function buildAgenda({
     items.push({ key: `habit-${h.id}`, kind: 'habit', time: h.reminderTime, habit: h });
   }
 
-  if (!reflectionDone && (phase === 'evening' || phase === 'night')) {
+  if (!reflectionDone && !eveningSkipped && (phase === 'evening' || phase === 'night')) {
     items.push({ key: 'ritual-evening', kind: 'evening', time: '20:00' });
   }
 
