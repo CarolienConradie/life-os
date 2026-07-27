@@ -1,6 +1,7 @@
 import type { Task } from '@/types';
+import { addDays, todayISO } from '@/utils/date';
 
-import { makeComparator } from './taskViews';
+import { buildSections, makeComparator } from './taskViews';
 
 function mk(over: Partial<Task> = {}): Task {
   return {
@@ -44,5 +45,26 @@ describe('makeComparator — manual order', () => {
     const zero = mk({ id: 'zero', sortIndex: 0, dueDate: '2026-12-31' });
     const early = mk({ id: 'early', dueDate: '2026-01-01' });
     expect([early, zero].sort(cmp).map((t) => t.id)).toEqual(['zero', 'early']);
+  });
+});
+
+describe('buildSections — Today "Completed"', () => {
+  it('includes a recurring task completed today (whose due date has rolled forward)', () => {
+    const today = todayISO();
+    const recur = mk({
+      id: 'rec',
+      recurrence: 'daily',
+      dueDate: addDays(today, 1), // rolled forward after completion
+      completionLog: [{ date: today, status: 'completed', completedAt: `${today}T09:00:00.000Z` }],
+    });
+    const done = buildSections([recur], 'today', 'all', 'due').find((s) => s.key === 'done');
+    expect(done).toBeDefined();
+    expect(done!.data.some((item) => 'task' in item && item.task.id === 'rec')).toBe(true);
+  });
+
+  it('omits the Completed section when nothing was finished today', () => {
+    const open = mk({ id: 'open', dueDate: todayISO() });
+    const sections = buildSections([open], 'today', 'all', 'due');
+    expect(sections.find((s) => s.key === 'done')).toBeUndefined();
   });
 });

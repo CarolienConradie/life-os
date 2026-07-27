@@ -1,6 +1,6 @@
 import { ISODateString, Task, TaskLogEntry, TaskRecurrence } from '@/types';
 
-import { addDays, toISODate } from './date';
+import { addDays, todayISO, toISODate } from './date';
 
 /**
  * Given a task's current due date and its recurrence rule, returns the next
@@ -107,26 +107,46 @@ export interface TaskOccurrence {
   key: string;
 }
 
+/** Safety cap on occurrence expansion — a daily task across a multi-year window,
+ *  or a guard against a degenerate rule that never advances. */
+const MAX_OCCURRENCE_STEPS = 800;
+
 /**
- * Generate N future occurrences of a recurring task starting from its current
- * `dueDate`. Each occurrence includes the matching log entry (if any).
- * Returns an empty array for non-recurring tasks.
+ * Future occurrences of a recurring task within `windowDays` of today.
+ *
+ * Anchored to the present, not to a fixed count:
+ *   - it fast-forwards past occurrences that already happened, so a task whose
+ *     `dueDate` is weeks in the past still surfaces its upcoming occurrences
+ *     (a fixed-count expansion from a stale due date produced only past dates,
+ *     which then filtered out to nothing);
+ *   - it stops at a uniform day horizon regardless of cadence, so a monthly task
+ *     yields one or two rows rather than 30 (≈2.5 years) of clutter.
+ *
+ * Each occurrence includes the matching log entry (if any). Returns an empty
+ * array for non-recurring or undated tasks.
  */
-export function generateOccurrences(task: Task, count = 14): TaskOccurrence[] {
+export function futureOccurrences(task: Task, windowDays: number): TaskOccurrence[] {
   if (!isRecurring(task.recurrence) || !task.dueDate) return [];
 
+  const today = todayISO();
+  const horizon = addDays(today, windowDays);
   const result: TaskOccurrence[] = [];
   let cursor = task.dueDate;
 
-  for (let i = 0; i < count; i++) {
-    const log = logForDate(task, cursor);
-    result.push({
-      task,
-      date: cursor,
-      log,
-      key: `${task.id}-${cursor}`,
-    });
-    cursor = nextOccurrence(cursor, task.recurrence, task.recurrenceDays, task.recurrenceAnchorDay);
+  for (let steps = 0; steps < MAX_OCCURRENCE_STEPS && cursor <= horizon; steps += 1) {
+    if (cursor > today) {
+      result.push({ task, date: cursor, log: logForDate(task, cursor), key: `${task.id}-${cursor}` });
+    }
+    const next = nextOccurrence(
+      cursor,
+      task.recurrence,
+      task.recurrenceDays,
+      task.recurrenceAnchorDay,
+    );
+    // A rule that can't advance (e.g. custom with no selected days) returns its
+    // input — break rather than spin to the guard.
+    if (next === cursor) break;
+    cursor = next;
   }
   return result;
 }

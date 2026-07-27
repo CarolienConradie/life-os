@@ -187,12 +187,53 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const task = get().tasks.find((t) => t.id === id);
     if (!task) return;
 
-    // Recurring task: log the occurrence for today and roll forward.
+    // Recurring task shown as a whole row: complete the occurrence at its
+    // *current due date* (not today) and reconcile to the present.
+    //
+    // The old code always logged today, so completing an overdue recurring task
+    // recorded a phantom "done today" and silently dropped the occurrences that
+    // were actually missed. Instead: mark the due occurrence completed, record
+    // any scheduled occurrences strictly between the due date and today as owned
+    // misses, and roll the due date forward to the first occurrence that is
+    // still pending (>= today). One tap brings the task current no matter how
+    // far behind it is.
     if (!task.completed && isRecurring(task.recurrence)) {
       const today = todayISO();
-      // If already logged for today, don't double-log.
-      if (logForDate(task, today)) return;
-      await get().logOccurrence(id, today, 'completed');
+      const due = task.dueDate ?? today;
+      if (logForDate(task, due)) return; // this occurrence is already actioned
+
+      const anchor =
+        task.recurrenceAnchorDay ?? anchorDayFor(task.recurrence, task.dueDate ?? due);
+      const now = new Date().toISOString();
+      const log = [...(task.completionLog ?? [])];
+      const putStatus = (date: ISODateString, status: TaskLogEntry['status']) => {
+        const idx = log.findIndex((e) => e.date === date);
+        const entry: TaskLogEntry = { date, status, completedAt: now };
+        if (idx >= 0) log[idx] = entry;
+        else log.push(entry);
+      };
+
+      putStatus(due, 'completed');
+
+      let cursor = due;
+      for (let guard = 0; guard < MAX_ROLL_GUARD; guard += 1) {
+        const next = nextOccurrence(cursor, task.recurrence, task.recurrenceDays, anchor);
+        if (next === cursor) break; // degenerate rule that can't advance
+        cursor = next;
+        if (cursor >= today) break; // reached the present — today stays pending
+        if (!log.some((e) => e.date === cursor)) putStatus(cursor, 'missed');
+      }
+
+      const patch: Partial<Task> = {
+        completionLog: log,
+        dueDate: cursor,
+        completed: false,
+        completedAt: null,
+      };
+      if (task.recurrenceAnchorDay === undefined && anchor !== undefined) {
+        patch.recurrenceAnchorDay = anchor;
+      }
+      await get().update(id, patch);
       return;
     }
 

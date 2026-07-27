@@ -1,4 +1,23 @@
-import { anchorDayFor, isRecurring, nextOccurrence } from './recurrence';
+import type { Task } from '@/types';
+
+import { addDays, todayISO } from './date';
+import { anchorDayFor, futureOccurrences, isRecurring, nextOccurrence } from './recurrence';
+
+function mkRec(over: Partial<Task> = {}): Task {
+  return {
+    id: 'r',
+    userId: 'u',
+    title: 'Recurring',
+    category: 'personal',
+    priority: 'none',
+    recurrence: 'daily',
+    completed: false,
+    completedAt: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...over,
+  };
+}
 
 describe('nextOccurrence', () => {
   it('daily advances by 1 day', () => {
@@ -151,5 +170,39 @@ describe('isRecurring', () => {
     expect(isRecurring('monthly')).toBe(true);
     expect(isRecurring('quarterly')).toBe(true);
     expect(isRecurring('yearly')).toBe(true);
+  });
+});
+
+describe('futureOccurrences', () => {
+  it('still surfaces upcoming occurrences when the due date is far in the past', () => {
+    // The bug: a fixed-count expansion from a stale due date produced only past
+    // dates, which filtered out to nothing. Anchored to today, it must not.
+    const t = mkRec({ dueDate: addDays(todayISO(), -40), recurrence: 'daily' });
+    const occs = futureOccurrences(t, 45);
+    expect(occs.length).toBeGreaterThan(0);
+    expect(occs.every((o) => o.date > todayISO())).toBe(true);
+    expect(occs[0]!.date).toBe(addDays(todayISO(), 1));
+  });
+
+  it('applies a uniform day window regardless of cadence', () => {
+    const dom = new Date(`${todayISO()}T00:00:00`).getDate();
+    const daily = futureOccurrences(mkRec({ dueDate: todayISO(), recurrence: 'daily' }), 45);
+    const monthly = futureOccurrences(
+      mkRec({ dueDate: todayISO(), recurrence: 'monthly', recurrenceAnchorDay: dom }),
+      45,
+    );
+    expect(daily.length).toBeGreaterThan(30);
+    expect(monthly.length).toBeLessThanOrEqual(2);
+  });
+
+  it('returns nothing for non-recurring or undated tasks', () => {
+    expect(futureOccurrences(mkRec({ recurrence: 'none', dueDate: todayISO() }), 45)).toEqual([]);
+    expect(futureOccurrences(mkRec({ recurrence: 'daily', dueDate: undefined }), 45)).toEqual([]);
+  });
+
+  it('does not spin on a custom rule with no selected days', () => {
+    const t = mkRec({ recurrence: 'custom', recurrenceDays: [], dueDate: addDays(todayISO(), -5) });
+    expect(() => futureOccurrences(t, 45)).not.toThrow();
+    expect(futureOccurrences(t, 45)).toEqual([]);
   });
 });

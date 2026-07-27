@@ -96,26 +96,35 @@ describe('task mutations (local)', () => {
     expect(after.completedAt).not.toBeNull();
   });
 
-  it('toggle on a recurring task logs today and rolls due date forward', async () => {
-    const t = mk({
-      id: 'r1',
-      dueDate: '2026-07-08',
-      recurrence: 'daily',
-    });
+  it('toggle on a recurring task due today logs it and rolls to the next occurrence', async () => {
+    const today = todayISO();
+    const t = mk({ id: 'r1', dueDate: today, recurrence: 'daily' });
     useTasksStore.setState({ tasks: [t], loaded: true });
     await useTasksStore.getState().toggle('r1');
     const after = useTasksStore.getState().tasks[0]!;
     expect(after.completed).toBe(false);
-    // Should log today as completed and roll forward one day
-    const today = todayISO();
-    expect(after.completionLog).toBeDefined();
-    expect(after.completionLog![0]!.date).toBe(today);
-    expect(after.completionLog![0]!.status).toBe('completed');
-    // dueDate rolls forward from today past logged dates to tomorrow.
-    // Use the same local-timezone date math the store uses (addDays), not
-    // toISOString() which is UTC — otherwise this assertion flakes across the
-    // local/UTC midnight boundary.
+    // Today's occurrence is completed, no misses, and the due date advances one day.
+    expect(after.completionLog!.find((e) => e.date === today)?.status).toBe('completed');
+    expect(after.completionLog!.some((e) => e.status === 'missed')).toBe(false);
     expect(after.dueDate).toBe(addDays(today, 1));
+  });
+
+  it('toggle on an overdue recurring task completes the due occurrence, backfills misses, and catches up to today', async () => {
+    const today = todayISO();
+    const due = addDays(today, -3);
+    const t = mk({ id: 'r1b', dueDate: due, recurrence: 'daily' });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().toggle('r1b');
+    const after = useTasksStore.getState().tasks[0]!;
+    // The overdue occurrence itself is completed (logged against its own date,
+    // NOT today) — this is the bug fix: no phantom "done today".
+    expect(after.completionLog!.find((e) => e.date === due)?.status).toBe('completed');
+    // The scheduled days strictly between the due date and today are owned misses.
+    expect(after.completionLog!.find((e) => e.date === addDays(today, -2))?.status).toBe('missed');
+    expect(after.completionLog!.find((e) => e.date === addDays(today, -1))?.status).toBe('missed');
+    // Today is neither missed nor completed — it becomes the new pending due date.
+    expect(after.completionLog!.some((e) => e.date === today)).toBe(false);
+    expect(after.dueDate).toBe(today);
   });
 
   it('logOccurrence logs a specific date and rolls forward from it', async () => {

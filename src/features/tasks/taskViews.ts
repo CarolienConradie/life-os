@@ -1,7 +1,7 @@
 import { PRIORITY_BY_ID, type TaskSortKey } from '@/constants/tasks';
 import type { Task, TaskCategory } from '@/types';
 import { dayHeading, todayISO, toISODate } from '@/utils';
-import { generateOccurrences, isRecurring, type TaskOccurrence } from '@/utils/recurrence';
+import { futureOccurrences, isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
 
 /**
  * Pure view logic for the Tasks screen. Given the raw task list plus the active
@@ -25,8 +25,9 @@ export interface TaskSection {
   data: SectionItem[];
 }
 
-/** How many future occurrence days to show per recurring task in the Upcoming view. */
-const OCCURRENCE_LOOKAHEAD = 30;
+/** How far ahead (in days) the Upcoming view expands recurring tasks. A uniform
+ *  day window — not a per-task count — so every cadence shares one horizon. */
+const OCCURRENCE_WINDOW_DAYS = 45;
 
 const FAR_FUTURE = '9999-12-31';
 
@@ -86,6 +87,11 @@ function completedOnDate(task: Task, date: string): boolean {
   return !!task.completed && !!task.completedAt && toISODate(new Date(task.completedAt)) === date;
 }
 
+/** Completion timestamp for either kind of item, used to sort the done list. */
+function doneTs(item: SectionItem): string | undefined {
+  return 'task' in item ? item.log?.completedAt : item.completedAt ?? undefined;
+}
+
 export function buildSections(
   tasks: Task[],
   view: TaskView,
@@ -102,9 +108,17 @@ export function buildSections(
   if (view === 'today') {
     const dueToday: SectionItem[] = open.filter((t) => t.dueDate === today).sort(cmp);
     const anytime: SectionItem[] = open.filter((t) => !t.dueDate).sort(cmp);
-    const done: SectionItem[] = scoped
-      .filter((t) => completedOnDate(t, today))
-      .sort((a, b) => (a.completedAt! < b.completedAt! ? 1 : -1));
+    // One-time tasks completed today, plus recurring occurrences logged as
+    // completed today. Without the recurring half, completing a repeating task
+    // from Today made it vanish (its due date rolls forward, and `completed`
+    // stays false) with no confirmation it had been done.
+    const doneOneTime: SectionItem[] = scoped.filter((t) => completedOnDate(t, today));
+    const doneRecurring: SectionItem[] = scoped
+      .filter((t) => isRecurring(t.recurrence) && logForDate(t, today)?.status === 'completed')
+      .map((t) => ({ task: t, date: today, log: logForDate(t, today), key: `${t.id}-${today}` }));
+    const done: SectionItem[] = [...doneOneTime, ...doneRecurring].sort(
+      (a, b) => (doneTs(b) ?? '').localeCompare(doneTs(a) ?? ''),
+    );
 
     const sections: TaskSection[] = [];
     if (overdue.length) {
@@ -145,15 +159,13 @@ export function buildSections(
     );
     const recurring = open.filter((t) => isRecurring(t.recurrence));
 
-    // Expand recurring tasks into individual occurrences.
+    // Expand recurring tasks into individual occurrences within a shared day
+    // window. `futureOccurrences` already yields only dates after today; drop
+    // any occurrence already marked completed.
     const occurrences: TaskOccurrence[] = [];
     for (const task of recurring) {
-      const occs = generateOccurrences(task, OCCURRENCE_LOOKAHEAD);
-      // Only include occurrences that are in the future and not completed.
-      for (const occ of occs) {
-        if (occ.date > today && occ.log?.status !== 'completed') {
-          occurrences.push(occ);
-        }
+      for (const occ of futureOccurrences(task, OCCURRENCE_WINDOW_DAYS)) {
+        if (occ.log?.status !== 'completed') occurrences.push(occ);
       }
     }
 
