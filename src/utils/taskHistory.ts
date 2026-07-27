@@ -1,0 +1,85 @@
+import type { ISODateString, Task, TaskLogEntry } from '@/types';
+
+import { addDays, toISODate } from './date';
+import { isRecurring } from './recurrence';
+
+/** One dated history record: a task plus the log entry for that day. */
+export interface HistoryEntry {
+  task: Task;
+  log: TaskLogEntry;
+}
+
+/**
+ * Map of local date → history entries.
+ *
+ * Recurring tasks contribute one entry per logged occurrence. One-time tasks
+ * contribute a synthetic `completed` entry on the day they were finished —
+ * without this, completing a one-time task never appeared in history, which
+ * made the calendar quietly misleading (it looked like only recurring work
+ * counted).
+ */
+export function buildLogByDate(tasks: Task[]): Map<ISODateString, HistoryEntry[]> {
+  const map = new Map<ISODateString, HistoryEntry[]>();
+  const add = (date: ISODateString, task: Task, log: TaskLogEntry) => {
+    const list = map.get(date) ?? [];
+    list.push({ task, log });
+    map.set(date, list);
+  };
+  for (const task of tasks) {
+    if (task.completionLog) {
+      for (const log of task.completionLog) add(log.date, task, log);
+    }
+    if (!isRecurring(task.recurrence) && task.completed && task.completedAt) {
+      const date = toISODate(new Date(task.completedAt));
+      add(date, task, { date, status: 'completed', completedAt: task.completedAt });
+    }
+  }
+  return map;
+}
+
+export interface MonthStats {
+  completed: number;
+  skipped: number;
+  missed: number;
+}
+
+/** Totals by status for a given calendar month (0-indexed, JS convention). */
+export function monthCompletionStats(
+  logByDate: Map<ISODateString, HistoryEntry[]>,
+  year: number,
+  month: number,
+): MonthStats {
+  const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+  let completed = 0;
+  let skipped = 0;
+  let missed = 0;
+  for (const [date, logs] of logByDate) {
+    if (!date.startsWith(prefix)) continue;
+    for (const { log } of logs) {
+      if (log.status === 'completed') completed += 1;
+      else if (log.status === 'skipped') skipped += 1;
+      else missed += 1;
+    }
+  }
+  return { completed, skipped, missed };
+}
+
+/**
+ * Consecutive days ending today with at least one completion. Today not yet
+ * having a completion doesn't break the streak (the day is still in progress) —
+ * counting resumes from yesterday, matching how habit streaks behave.
+ */
+export function completionStreak(
+  logByDate: Map<ISODateString, HistoryEntry[]>,
+  today: ISODateString,
+): number {
+  const didComplete = (d: ISODateString) =>
+    logByDate.get(d)?.some((e) => e.log.status === 'completed') ?? false;
+  let cursor = didComplete(today) ? today : addDays(today, -1);
+  let count = 0;
+  while (count < 366 && didComplete(cursor)) {
+    count += 1;
+    cursor = addDays(cursor, -1);
+  }
+  return count;
+}

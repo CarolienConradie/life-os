@@ -16,5 +16,6 @@ export * from './review';
 export * from './streak';
 export * from './sync';
 export * from './tags';
+export * from './taskHistory';
 export * from './validation';
 export * from './webAudio';

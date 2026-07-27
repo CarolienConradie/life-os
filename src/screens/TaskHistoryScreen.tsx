@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -10,8 +11,13 @@ import { Text } from '@/components/Text';
 import { CATEGORY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
 import { useTheme } from '@/hooks/useTheme';
 import { useTasksStore } from '@/store/tasksStore';
-import type { ISODateString, Task, TaskLogEntry } from '@/types';
-import { todayISO } from '@/utils';
+import type { ISODateString } from '@/types';
+import {
+  buildLogByDate,
+  completionStreak,
+  monthCompletionStats,
+  todayISO,
+} from '@/utils';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -32,19 +38,9 @@ export function TaskHistoryScreen() {
   const [month, setMonth] = useState(() => new Date().getMonth());
   const [selected, setSelected] = useState<ISODateString>(today);
 
-  // Build a {date -> entries} map from all task completionLogs
-  const logByDate = useMemo(() => {
-    const map = new Map<ISODateString, { task: Task; log: TaskLogEntry }[]>();
-    for (const task of tasks) {
-      if (!task.completionLog) continue;
-      for (const log of task.completionLog) {
-        const list = map.get(log.date) ?? [];
-        list.push({ task, log });
-        map.set(log.date, list);
-      }
-    }
-    return map;
-  }, [tasks]);
+  // Recurring tasks contribute their occurrence log; one-time tasks contribute a
+  // synthetic "completed" entry on the day they were finished (see buildLogByDate).
+  const logByDate = useMemo(() => buildLogByDate(tasks), [tasks]);
 
   // Calendar days for the current month view
   const calendarDays = useMemo(() => {
@@ -81,6 +77,12 @@ export function TaskHistoryScreen() {
     return entries;
   }, [logByDate]);
 
+  const monthStats = useMemo(
+    () => monthCompletionStats(logByDate, year, month),
+    [logByDate, year, month],
+  );
+  const streak = useMemo(() => completionStreak(logByDate, today), [logByDate, today]);
+
   const selectedLogs = logByDate.get(selected) ?? [];
 
   function prevMonth() {
@@ -105,6 +107,30 @@ export function TaskHistoryScreen() {
           <Text variant="title">Task History</Text>
         </View>
       </View>
+
+      {/* Insights summary */}
+      <Card padding={16} style={styles.summaryCard}>
+        <View style={styles.streakBlock}>
+          <View style={styles.streakTop}>
+            <Ionicons
+              name="flame"
+              size={18}
+              color={streak > 0 ? theme.colors.warning : theme.colors.textFaint}
+            />
+            <Text variant="title" style={styles.streakNum}>
+              {streak}
+            </Text>
+          </View>
+          <Text variant="caption" color="textMuted">
+            day streak
+          </Text>
+        </View>
+        <View style={styles.statsBlock}>
+          <StatItem color={theme.colors.success} label="Done" value={monthStats.completed} />
+          <StatItem color={theme.colors.accent} label="Skipped" value={monthStats.skipped} />
+          <StatItem color={theme.colors.danger} label="Missed" value={monthStats.missed} />
+        </View>
+      </Card>
 
       {/* Month navigation */}
       <View style={styles.monthNav}>
@@ -244,6 +270,20 @@ export function TaskHistoryScreen() {
   );
 }
 
+function StatItem({ color, label, value }: { color: string; label: string; value: number }) {
+  return (
+    <View style={styles.statItem}>
+      <View style={[styles.statDot, { backgroundColor: color }]} />
+      <Text variant="bodyStrong" style={styles.statValue}>
+        {value}
+      </Text>
+      <Text variant="caption" color="textMuted">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
@@ -252,6 +292,19 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     marginBottom: 16,
   },
+  summaryCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  streakBlock: { alignItems: 'flex-start', gap: 2 },
+  streakTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  streakNum: { fontVariant: ['tabular-nums'] },
+  statsBlock: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  statItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  statDot: { width: 8, height: 8, borderRadius: 4 },
+  statValue: { fontVariant: ['tabular-nums'] },
   monthNav: {
     flexDirection: 'row',
     alignItems: 'center',
