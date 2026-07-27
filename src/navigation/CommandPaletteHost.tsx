@@ -1,17 +1,77 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useCallback, useMemo } from 'react';
 
 import { type Command, CommandPalette } from '@/components/CommandPalette';
+import { TASK_CATEGORIES } from '@/constants/tasks';
+import { useSettingsStore } from '@/store/settingsStore';
+import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
+import { haptic, parseQuickTask, todayISO } from '@/utils';
 
 import type { AppStackParamList } from './types';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
+/** Cap the number of task rows so the palette's empty state stays scannable. */
+const MAX_TASK_COMMANDS = 8;
+
 export function CommandPaletteHost() {
   const navigation = useNavigation<Nav>();
+  const dueOrOverdue = useTasksStore(selectDueOrOverdue);
+  const addTask = useTasksStore((s) => s.add);
+  const toggleTask = useTasksStore((s) => s.toggle);
+  const customCats = useSettingsStore((s) => s.customTaskCategories);
 
-  const commands: Command[] = [
+  // Quick capture: parse the typed text into a structured task, then jump to the
+  // Tasks tab so the new item is visible.
+  const onCreateTask = useCallback(
+    (text: string) => {
+      const parsed = parseQuickTask(text, [...TASK_CATEGORIES, ...customCats]);
+      void addTask({
+        title: parsed.title,
+        category: parsed.category ?? 'personal',
+        priority: parsed.priority ?? 'none',
+        recurrence: parsed.recurrence ?? 'none',
+        recurrenceDays: parsed.recurrenceDays,
+        dueDate: parsed.dueDate ?? todayISO(),
+        dueTime: parsed.dueTime,
+        tags: parsed.tags,
+      });
+      haptic.success();
+      navigation.navigate('Tabs', { screen: 'Tasks' });
+    },
+    [addTask, customCats, navigation],
+  );
+
+  // One "Complete" + one "Open" row per actionable (due/overdue) task, so the
+  // most common actions are reachable without leaving the keyboard.
+  const taskCommands = useMemo<Command[]>(() => {
+    const out: Command[] = [];
+    for (const t of dueOrOverdue.filter((x) => !x.completed).slice(0, MAX_TASK_COMMANDS)) {
+      out.push({
+        id: `complete-${t.id}`,
+        group: 'Tasks',
+        icon: 'checkmark-circle-outline',
+        label: `Complete: ${t.title}`,
+        keywords: ['task', 'done', 'complete', t.title],
+        onRun: () => {
+          void toggleTask(t.id);
+          haptic.success();
+        },
+      });
+      out.push({
+        id: `open-${t.id}`,
+        group: 'Tasks',
+        icon: 'open-outline',
+        label: `Open: ${t.title}`,
+        keywords: ['task', 'edit', t.title],
+        onRun: () => navigation.navigate('TaskDetail', { taskId: t.id }),
+      });
+    }
+    return out;
+  }, [dueOrOverdue, toggleTask, navigation]);
+
+  const navCommands: Command[] = [
     {
       id: 'go-today',
       group: 'Navigate',
@@ -91,5 +151,8 @@ export function CommandPaletteHost() {
     },
   ];
 
-  return <CommandPalette commands={commands} />;
+  // Tasks group first (most actionable), then navigation/rituals/settings.
+  const commands = [...taskCommands, ...navCommands];
+
+  return <CommandPalette commands={commands} onCreateTask={onCreateTask} />;
 }

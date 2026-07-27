@@ -29,13 +29,16 @@ export interface Command {
 
 interface CommandPaletteProps {
   commands: Command[];
+  /** When set, a non-empty query offers a top "Create task …" row that captures
+   *  whatever was typed (parsed for date/time/#tag/!priority downstream). */
+  onCreateTask?: (text: string) => void;
 }
 
 /**
  * Desktop command palette (⌘K / Ctrl+K). Quick navigation, capture, and ritual
  * triggers without touching the mouse. Hidden on mobile.
  */
-export function CommandPalette({ commands }: CommandPaletteProps) {
+export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) {
   const theme = useTheme();
   const { isWide } = useResponsive();
   const [open, setOpen] = useState(false);
@@ -68,16 +71,32 @@ export function CommandPalette({ commands }: CommandPaletteProps) {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return commands;
-    return commands.filter((c) => {
-      const haystack = [c.label, c.hint, c.group, ...(c.keywords ?? [])]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [commands, query]);
+    const trimmed = query.trim();
+    const q = trimmed.toLowerCase();
+    const matches = !q
+      ? commands
+      : commands.filter((c) => {
+          const haystack = [c.label, c.hint, c.group, ...(c.keywords ?? [])]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(q);
+        });
+    // A non-empty query offers task capture as the first, pre-selected row —
+    // type the task and press Enter, the classic quick-add gesture.
+    if (trimmed && onCreateTask) {
+      const capture: Command = {
+        id: '__capture__',
+        label: `Create task “${trimmed}”`,
+        hint: '↵',
+        icon: 'add-circle-outline',
+        group: 'Capture',
+        onRun: () => onCreateTask(trimmed),
+      };
+      return [capture, ...matches];
+    }
+    return matches;
+  }, [commands, query, onCreateTask]);
 
   useEffect(() => setActiveIdx(0), [query]);
 
@@ -141,7 +160,7 @@ export function CommandPalette({ commands }: CommandPaletteProps) {
               value={query}
               onChangeText={setQuery}
               onKeyPress={handleKey}
-              placeholder="Type a command or search…"
+              placeholder={onCreateTask ? 'Search, or type a new task…' : 'Type a command or search…'}
               placeholderTextColor={theme.colors.textFaint}
               style={[styles.input, { color: theme.colors.text }]}
             />
