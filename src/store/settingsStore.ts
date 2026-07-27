@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { DEFAULT_REMINDER_PREFS, type ReminderPrefs } from '@/constants/reminders';
+import type { TaskSortKey } from '@/constants/tasks';
 import type { ThemeMode } from '@/constants/theme';
 import { cache, StorageKeys } from '@/services/storage';
 import { todayISO } from '@/utils/date';
@@ -109,6 +110,17 @@ function coreOnly(modules: AppModule[]): AppModule[] {
   return modules.filter(isCoreModule);
 }
 
+/** Remembered Tasks-screen controls, so a visit lands where the user left off
+ *  instead of resetting to Today · Due · All. Search stays transient. */
+export type TaskViewPref = 'today' | 'upcoming' | 'all';
+export interface TaskPrefs {
+  view: TaskViewPref;
+  sort: TaskSortKey;
+  /** 'all' or a (built-in or custom) task category id. */
+  category: string;
+}
+export const DEFAULT_TASK_PREFS: TaskPrefs = { view: 'today', sort: 'due', category: 'all' };
+
 export type WeekStartDay = 0 | 1 | 6; // Sun, Mon, Sat
 
 export interface DateTimePrefs {
@@ -190,6 +202,7 @@ interface Settings {
   customHabitCategories: CustomCategory[];
   customRoutineTypes: CustomCategory[];
   dashboardSections: DashboardSectionPref[];
+  taskPrefs: TaskPrefs;
 }
 
 interface SettingsState extends Settings {
@@ -199,6 +212,7 @@ interface SettingsState extends Settings {
   setReminders: (patch: Partial<ReminderPrefs>) => void;
   setFeedback: (patch: Partial<FeedbackPrefs>) => void;
   setDateTimePrefs: (patch: Partial<DateTimePrefs>) => void;
+  setTaskPrefs: (patch: Partial<TaskPrefs>) => void;
   toggleModule: (id: AppModule) => void;
   isModuleEnabled: (id: AppModule) => boolean;
   markWeeklyReviewed: () => void;
@@ -240,6 +254,7 @@ const DEFAULTS: Settings = {
   customHabitCategories: [],
   customRoutineTypes: [],
   dashboardSections: DEFAULT_DASHBOARD_SECTIONS.filter((s) => isCoreSection(s.id)),
+  taskPrefs: DEFAULT_TASK_PREFS,
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -279,6 +294,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       enabledModules: mergedModules,
       moduleSchemaVersion: CURRENT_MODULE_SCHEMA_VERSION,
       dateTimePrefs: { weekStartDay: 1, use24Hour: false, ...(stored?.dateTimePrefs ?? {}) },
+      taskPrefs: { ...DEFAULT_TASK_PREFS, ...(stored?.taskPrefs ?? {}) },
       dashboardSections: mergedSections,
       hydrated: true,
     } as SettingsState;
@@ -304,6 +320,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setDateTimePrefs(patch) {
     set({ dateTimePrefs: { ...get().dateTimePrefs, ...patch } });
+    persist(get());
+  },
+
+  setTaskPrefs(patch) {
+    set({ taskPrefs: { ...get().taskPrefs, ...patch } });
     persist(get());
   },
 
@@ -422,5 +443,6 @@ function persist(s: SettingsState) {
     customHabitCategories: s.customHabitCategories,
     customRoutineTypes: s.customRoutineTypes,
     dashboardSections: s.dashboardSections,
+    taskPrefs: s.taskPrefs,
   });
 }

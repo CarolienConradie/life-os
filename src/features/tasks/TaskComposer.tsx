@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
@@ -33,13 +33,6 @@ interface FormValues {
   description: string;
 }
 
-const DUE_PRESETS = [
-  { label: 'No date', value: undefined },
-  { label: 'Today', value: todayISO() },
-  { label: 'Tomorrow', value: addDays(todayISO(), 1) },
-  { label: 'In a week', value: addDays(todayISO(), 7) },
-] as const;
-
 /** Bottom-sheet composer for creating or editing a task. */
 export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskComposerProps) {
   const theme = useTheme();
@@ -60,6 +53,19 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   const [dueTime, setDueTime] = useState<string | undefined>(undefined);
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(false);
   const [steps, setSteps] = useState<TaskStep[]>([]);
+
+  // Computed on each open (not at module load) so "Today"/"Tomorrow" stay
+  // correct in a long-lived session that crosses midnight.
+  const duePresets = useMemo(
+    () => [
+      { label: 'No date', value: undefined as string | undefined },
+      { label: 'Today', value: todayISO() },
+      { label: 'Tomorrow', value: addDays(todayISO(), 1) },
+      { label: 'In a week', value: addDays(todayISO(), 7) },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visible],
+  );
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     resolver: zodResolver(taskSchema.pick({ title: true, description: true })),
@@ -250,7 +256,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
 
             <Field label="Due">
               <View style={styles.chips}>
-                {DUE_PRESETS.map((o) => (
+                {duePresets.map((o) => (
                   <Chip
                     key={o.label}
                     label={o.label}
@@ -318,11 +324,15 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">Reminder</Text>
                 <Text variant="caption" color="textMuted">
-                  Nudge me at the time above
+                  {dueTime ? 'Nudge me at the time above' : 'Set a time above to enable'}
                 </Text>
               </View>
               <Switch
-                value={reminderEnabled}
+                // A reminder needs a concrete time to fire; without one the
+                // scheduler silently no-ops. Disable the toggle until a time is
+                // set so "on" always means a nudge will actually happen.
+                disabled={!dueTime}
+                value={reminderEnabled && !!dueTime}
                 onValueChange={setReminderEnabled}
                 trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
                 thumbColor={theme.colors.surface}

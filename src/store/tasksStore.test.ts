@@ -220,6 +220,49 @@ describe('subtasks (steps)', () => {
     await useTasksStore.getState().toggleStep('st2', 'missing');
     expect(useTasksStore.getState().tasks[0]!.steps).toBeUndefined();
   });
+
+  it('completing the last step auto-completes the task', async () => {
+    const t = mk({
+      id: 'roll',
+      steps: [
+        { id: 's1', title: 'One', completed: true },
+        { id: 's2', title: 'Two', completed: false },
+      ],
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().toggleStep('roll', 's2');
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.steps!.every((s) => s.completed)).toBe(true);
+    expect(after.completed).toBe(true);
+    expect(after.completedAt).toBeTruthy();
+  });
+
+  it('does not auto-complete while a step remains open', async () => {
+    const t = mk({
+      id: 'partial',
+      steps: [
+        { id: 's1', title: 'One', completed: false },
+        { id: 's2', title: 'Two', completed: false },
+      ],
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().toggleStep('partial', 's1');
+    expect(useTasksStore.getState().tasks[0]!.completed).toBe(false);
+  });
+
+  it('does not auto-complete a recurring task from its steps', async () => {
+    const t = mk({
+      id: 'rec-steps',
+      recurrence: 'daily',
+      dueDate: todayISO(),
+      steps: [{ id: 's1', title: 'One', completed: false }],
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().toggleStep('rec-steps', 's1');
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.steps!.every((s) => s.completed)).toBe(true);
+    expect(after.completed).toBe(false); // recurring "done" is per-occurrence, not the flag
+  });
 });
 
 describe('reorder', () => {

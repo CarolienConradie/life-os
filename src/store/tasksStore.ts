@@ -162,22 +162,35 @@ export const useTasksStore = create<TasksState>((set, get) => ({
   },
 
   async update(id, patch) {
+    // Steps roll-up: when a patch marks every step complete, complete the task
+    // too. Forward-only (unchecking a step never auto-reopens, to avoid
+    // surprising flip-flops mid-edit) and skipped for recurring tasks, whose
+    // "done" is a per-occurrence log rather than the `completed` flag. Honours
+    // an explicit `completed` in the patch — the caller's intent wins.
+    let effective = patch;
+    if (patch.steps && patch.steps.length > 0 && !('completed' in patch)) {
+      const current = get().tasks.find((t) => t.id === id);
+      const allDone = patch.steps.every((s) => s.completed);
+      if (allDone && current && !current.completed && !isRecurring(current.recurrence)) {
+        effective = { ...patch, completed: true, completedAt: new Date().toISOString() };
+      }
+    }
     const next = get().tasks.map((t) =>
-      t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t,
+      t.id === id ? { ...t, ...effective, updatedAt: new Date().toISOString() } : t,
     );
     set({ tasks: next });
     persist(next);
     const uid = userId();
     if (isSupabaseConfigured && uid) {
       try {
-        await tasksService.update(id, patch);
+        await tasksService.update(id, effective);
       } catch {
         useSyncQueue.getState().enqueue({
           entity: 'tasks',
           kind: 'update',
           recordId: id,
           userId: uid,
-          payload: patch as unknown as Record<string, unknown>,
+          payload: effective as unknown as Record<string, unknown>,
         });
       }
     }

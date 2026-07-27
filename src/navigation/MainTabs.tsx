@@ -9,6 +9,7 @@ import { DashboardScreen } from '@/screens/DashboardScreen';
 import { HabitsScreen } from '@/screens/HabitsScreen';
 import { RoutinesScreen } from '@/screens/RoutinesScreen';
 import { TasksScreen } from '@/screens/TasksScreen';
+import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 
 import type { MainTabParamList } from './types';
 
@@ -25,6 +26,9 @@ export function MainTabs() {
   const theme = useTheme();
   const { isWide } = useResponsive();
   const insets = useSafeAreaInsets();
+  // Tasks due today or overdue — an ambient "needs attention" count so the load
+  // is visible from any tab, not only on the Tasks screen.
+  const dueCount = useTasksStore(selectDueOrOverdue).length;
 
   const baseTabHeight = 64;
   const mobileTabHeight = baseTabHeight + insets.bottom;
@@ -66,7 +70,18 @@ export function MainTabs() {
       })}
     >
       <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Today' }} />
-      <Tab.Screen name="Tasks" component={TasksScreen} />
+      <Tab.Screen
+        name="Tasks"
+        component={TasksScreen}
+        options={{
+          tabBarBadge: dueCount > 0 ? dueCount : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: theme.colors.accentDeep,
+            color: theme.colors.onPrimary,
+            fontSize: 10,
+          },
+        }}
+      />
       <Tab.Screen name="Habits" component={HabitsScreen} />
       <Tab.Screen name="Routines" component={RoutinesScreen} />
     </Tab.Navigator>

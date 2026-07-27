@@ -20,6 +20,7 @@ import {
   type CategoryFilter,
   makeComparator,
   RescheduleSheet,
+  TaskActionsSheet,
   TaskComposer,
   TaskRow,
   TaskSkipSheet,
@@ -58,9 +59,16 @@ export function TasksScreen() {
   // rollover (buildSections reads today internally; this re-renders it fresh).
   const today = useToday();
 
-  const [view, setView] = useState<TaskView>('today');
-  const [category, setCategory] = useState<CategoryFilter>('all');
-  const [sort, setSort] = useState<TaskSortKey>('due');
+  // View / sort / category persist across visits (settings store); search is
+  // deliberately transient — a stale query on return would just hide tasks.
+  const taskPrefs = useSettingsStore((s) => s.taskPrefs);
+  const setTaskPrefs = useSettingsStore((s) => s.setTaskPrefs);
+  const view = taskPrefs.view as TaskView;
+  const category = taskPrefs.category as CategoryFilter;
+  const sort = taskPrefs.sort;
+  const setView = (v: TaskView) => setTaskPrefs({ view: v });
+  const setCategory = (c: CategoryFilter) => setTaskPrefs({ category: c });
+  const setSort = (s: TaskSortKey) => setTaskPrefs({ sort: s });
   const [search, setSearch] = useState('');
   const [composer, setComposer] = useState<{ open: boolean; task: Task | null }>({
     open: false,
@@ -69,6 +77,7 @@ export function TasksScreen() {
   const [rescheduleTask, setRescheduleTask] = useState<Task | null>(null);
   const [skipOccurrence, setSkipOccurrence] = useState<TaskOccurrence | null>(null);
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
+  const [actionItem, setActionItem] = useState<SectionItem | null>(null);
 
   const filteredTasks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -137,6 +146,25 @@ export function TasksScreen() {
     if (!ok) return;
     animateLayout();
     remove(task.id);
+  }
+
+  // Actions-menu (⋯) callbacks — reuse the same handlers the swipe actions do,
+  // resolving each SectionItem to its underlying task.
+  function onActionOpen(item: SectionItem) {
+    nav.navigate('TaskDetail', { taskId: 'task' in item ? item.task.id : item.id });
+  }
+  function onActionEdit(item: SectionItem) {
+    setComposer({ open: true, task: 'task' in item ? item.task : item });
+  }
+  function onActionDelete(item: SectionItem) {
+    confirmDelete('task' in item ? item.task : item);
+  }
+  function onActionReschedule(item: SectionItem) {
+    if (!('task' in item)) setRescheduleTask(item);
+  }
+  function onActionSkip(item: SectionItem) {
+    if ('task' in item) handleOccurrenceSkip(item);
+    else handleTaskSkip(item);
   }
 
   function onPickReschedule(dueDate?: string) {
@@ -287,6 +315,7 @@ export function TasksScreen() {
                   onDelete={() => confirmDelete(task)}
                   onReschedule={() => setRescheduleTask(task)}
                   onSkip={isRecurring(task.recurrence) ? () => handleTaskSkip(task) : undefined}
+                  onMore={() => setActionItem(task)}
                 />
               )}
             />
@@ -330,6 +359,7 @@ export function TasksScreen() {
                           onEdit={() => setComposer({ open: true, task: item.task })}
                           onDelete={() => confirmDelete(item.task)}
                           onSkip={() => handleOccurrenceSkip(item)}
+                          onMore={() => setActionItem(item)}
                         />
                       </View>
                     );
@@ -347,6 +377,7 @@ export function TasksScreen() {
                         onSkip={
                           isRecurring(item.recurrence) ? () => handleTaskSkip(item) : undefined
                         }
+                        onMore={() => setActionItem(item)}
                       />
                     </View>
                   );
@@ -400,6 +431,15 @@ export function TasksScreen() {
         onPick={onPickReschedule}
       />
       <TaskSkipSheet task={skipOccurrence} onClose={() => setSkipOccurrence(null)} />
+      <TaskActionsSheet
+        item={actionItem}
+        onClose={() => setActionItem(null)}
+        onOpen={onActionOpen}
+        onEdit={onActionEdit}
+        onDelete={onActionDelete}
+        onReschedule={onActionReschedule}
+        onSkip={onActionSkip}
+      />
     </Screen>
   );
 }

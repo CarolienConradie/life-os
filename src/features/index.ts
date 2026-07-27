@@ -23,6 +23,7 @@ export { RoutineCard } from './routines/RoutineCard';
 export { TimeBlockSheet } from './routines/TimeBlockSheet';
 export { RescheduleSheet } from './tasks/RescheduleSheet';
 export { StepsEditor } from './tasks/StepsEditor';
+export { TaskActionsSheet } from './tasks/TaskActionsSheet';
 export { TaskComposer } from './tasks/TaskComposer';
 export { TaskRow } from './tasks/TaskRow';
 export { TaskSkipSheet } from './tasks/TaskSkipSheet';

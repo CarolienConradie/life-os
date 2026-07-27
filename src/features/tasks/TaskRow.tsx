@@ -24,6 +24,10 @@ interface TaskRowProps {
   onReschedule?: () => void;
   /** Skip action shown in swipe-left for recurring occurrences. */
   onSkip?: () => void;
+  /** Opens an actions menu — the non-swipe path to reschedule/skip/edit/delete,
+   *  so these are reachable with a mouse or keyboard (web) and discoverable on
+   *  every platform. When omitted, no menu affordance is shown. */
+  onMore?: () => void;
 }
 
 /**
@@ -43,6 +47,7 @@ function TaskRowImpl({
   onDelete,
   onReschedule,
   onSkip,
+  onMore,
 }: TaskRowProps) {
   const theme = useTheme();
   const swipeRef = useRef<Swipeable>(null);
@@ -278,7 +283,20 @@ function TaskRowImpl({
           ) : null}
         </View>
 
-        <View style={[styles.priorityDot, { backgroundColor: theme.colors[priority.tone] }]} />
+        <View style={styles.rightSide}>
+          <View style={[styles.priorityDot, { backgroundColor: theme.colors[priority.tone] }]} />
+          {onMore && (
+            <Pressable
+              onPress={onMore}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`Actions for ${task.title}`}
+              style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.6 }]}
+            >
+              <Ionicons name="ellipsis-horizontal" size={18} color={theme.colors.textFaint} />
+            </Pressable>
+          )}
+        </View>
       </Pressable>
     </Swipeable>
   );
@@ -317,6 +335,14 @@ const styles = StyleSheet.create({
   categoryDot: { width: 7, height: 7, borderRadius: 4 },
   description: { marginTop: 1 },
   priorityDot: { width: 8, height: 8, borderRadius: 4 },
+  rightSide: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  moreBtn: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14,
+  },
   leftAction: {
     flex: 1,
     justifyContent: 'center',

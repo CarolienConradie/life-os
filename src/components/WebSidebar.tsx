@@ -9,6 +9,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList, MainTabParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
 import { type AppModule, useSettingsStore } from '@/store/settingsStore';
+import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 
 import { Avatar } from './Avatar';
 import { openCommandPalette } from './CommandPalette';
@@ -75,6 +76,7 @@ export function WebSidebar() {
   const profile = useAuthStore((s) => s.profile);
   const enabledModules = useSettingsStore((s) => s.enabledModules);
   const overview = useDailyOverview();
+  const dueCount = useTasksStore(selectDueOrOverdue).length;
 
   const visibleExtras = EXTRA_ITEMS.filter(
     (item) => !item.module || enabledModules.includes(item.module),
@@ -207,6 +209,13 @@ export function WebSidebar() {
               >
                 {item.label}
               </Text>
+              {item.tab === 'Tasks' && dueCount > 0 && (
+                <View style={[styles.navBadge, { backgroundColor: theme.colors.accentDeep }]}>
+                  <Text style={{ color: theme.colors.onPrimary, fontSize: 11, fontWeight: '700' }}>
+                    {dueCount}
+                  </Text>
+                </View>
+              )}
             </Pressable>
           );
         })}
@@ -351,6 +360,15 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 10,
     paddingVertical: 9,
+  },
+  navBadge: {
+    marginLeft: 'auto',
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   profileRow: {
     flexDirection: 'row',
