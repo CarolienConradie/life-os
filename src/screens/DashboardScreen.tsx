@@ -187,6 +187,7 @@ export function DashboardScreen() {
         dueDate: parsed.dueDate ?? today,
         dueTime: parsed.dueTime,
         tags: parsed.tags,
+        estimateMinutes: parsed.estimateMinutes,
       });
       fireFeedback('taskComplete');
     },

@@ -166,6 +166,31 @@ describe('parseQuickTask', () => {
     });
   });
 
+  describe('estimate', () => {
+    it('parses minutes and hours', () => {
+      expect(parseQuickTask('email 30m').estimateMinutes).toBe(30);
+      expect(parseQuickTask('deep work 2h').estimateMinutes).toBe(120);
+      expect(parseQuickTask('review 45 min').estimateMinutes).toBe(45);
+      expect(parseQuickTask('gym 1 hour').estimateMinutes).toBe(60);
+    });
+
+    it('sums an hours-and-minutes estimate', () => {
+      expect(parseQuickTask('write report 1h 30m').estimateMinutes).toBe(90);
+    });
+
+    it('strips the estimate from the title but leaves a time of day intact', () => {
+      const r = parseQuickTask('meeting 1h at 2pm');
+      expect(r.title).toBe('meeting');
+      expect(r.estimateMinutes).toBe(60);
+      expect(r.dueTime).toBe('14:00');
+    });
+
+    it('does not treat a clock time as an estimate', () => {
+      expect(parseQuickTask('call 9am').estimateMinutes).toBeUndefined();
+      expect(parseQuickTask('sync 5pm').estimateMinutes).toBeUndefined();
+    });
+  });
+
   it('parses a fully-loaded line', () => {
     const r = parseQuickTask('email Sam tomorrow 9am #work !high');
     expect(r.title).toBe('email Sam');

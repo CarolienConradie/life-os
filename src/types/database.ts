@@ -54,6 +54,8 @@ export interface TaskRow {
   recurrence_days: number[] | null;
   /** Free-form labels, separate from the single category. e.g. {errands, q3}. */
   tags: string[] | null;
+  /** Optional rough time estimate in whole minutes. */
+  estimate_minutes: number | null;
   /** Intended day-of-month anchor for monthly/quarterly/yearly recurrence. */
   recurrence_anchor_day: number | null;
   /** Manual drag-order position; null when never hand-ordered. */

@@ -9,7 +9,7 @@ import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/ta
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
-import { isPast, isToday, relativeDay } from '@/utils';
+import { formatDuration, isPast, isToday, relativeDay } from '@/utils';
 
 interface TaskRowProps {
   task: Task;
@@ -301,6 +301,14 @@ function TaskRowImpl({
                 </Text>
               </View>
             )}
+            {task.estimateMinutes ? (
+              <View style={styles.metaItem}>
+                <Ionicons name="hourglass-outline" size={11} color={theme.colors.textFaint} />
+                <Text variant="caption" color="textFaint">
+                  {formatDuration(task.estimateMinutes)}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           {task.description ? (

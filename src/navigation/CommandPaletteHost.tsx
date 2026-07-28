@@ -36,6 +36,7 @@ export function CommandPaletteHost() {
         dueDate: parsed.dueDate ?? todayISO(),
         dueTime: parsed.dueTime,
         tags: parsed.tags,
+        estimateMinutes: parsed.estimateMinutes,
       });
       haptic.success();
       navigation.navigate('Tabs', { screen: 'Tasks' });

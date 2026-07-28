@@ -31,6 +31,8 @@ export interface ParsedQuickTask {
   priority?: TaskPriority;
   recurrence?: TaskRecurrence;
   recurrenceDays?: number[];
+  /** Rough time estimate in minutes, from tokens like "30m", "1h", "1h 30m". */
+  estimateMinutes?: number;
 }
 
 interface CategoryLike {
@@ -161,6 +163,20 @@ export function parseQuickTask(
       return ' ';
     });
   }
+
+  // ── Estimate (30m / 1h / 1h 30m) ────────────────────────────────────────────
+  // Parsed before time so "1h" isn't confused with a clock value. Hours and
+  // minutes are matched independently and summed.
+  let estimate = 0;
+  s = s.replace(/\b(\d+)\s?(h|hr|hrs|hour|hours)\b/i, (_m, n: string) => {
+    estimate += Number(n) * 60;
+    return ' ';
+  });
+  s = s.replace(/\b(\d+)\s?(m|min|mins|minute|minutes)\b/i, (_m, n: string) => {
+    estimate += Number(n);
+    return ' ';
+  });
+  if (estimate > 0) result.estimateMinutes = estimate;
 
   // ── Time ─────────────────────────────────────────────────────────────────────
   const setTime = (h: number, m: number) => {

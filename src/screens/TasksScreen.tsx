@@ -34,7 +34,7 @@ import { type SavedTaskFilter, useSettingsStore } from '@/store/settingsStore';
 import { selectAllTags, useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
 import type { Task, TaskCategory } from '@/types';
-import { addDays, animateLayout, confirmDialog, createId, todayISO } from '@/utils';
+import { addDays, animateLayout, confirmDialog, createId, formatDuration, todayISO } from '@/utils';
 import { isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
 
 const SECTION_TONE: Record<
@@ -132,6 +132,14 @@ export function TasksScreen() {
 
   const hasAny = manualMode ? manualTasks.length > 0 : sections.some((s) => s.data.length > 0);
   const openCount = tasks.filter((t) => !t.completed).length;
+
+  // Rough time on the plate for the Today view: open, undated or due-by-today.
+  const todayEstimateMinutes = useMemo(() => {
+    return tasks.reduce((sum, t) => {
+      if (t.completed || !t.estimateMinutes) return sum;
+      return !t.dueDate || t.dueDate <= today ? sum + t.estimateMinutes : sum;
+    }, 0);
+  }, [tasks, today]);
 
   // ── Multi-select ─────────────────────────────────────────────────────────────
   // Offered only in the section views (manual drag owns the row gesture there).
@@ -359,6 +367,9 @@ export function TasksScreen() {
           <Text variant="title">Tasks</Text>
           <Text variant="body" color="textMuted">
             {openCount === 0 ? 'All clear' : `${openCount} open`}
+            {view === 'today' && todayEstimateMinutes > 0
+              ? ` · ~${formatDuration(todayEstimateMinutes)}`
+              : ''}
           </Text>
         </View>
         <View style={styles.headerActions}>

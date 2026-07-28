@@ -115,6 +115,16 @@ export function formatClock(time?: string): string {
   return `${display}:${minute} ${period}`;
 }
 
+/** Compact human duration, e.g. 90 → "1h 30m", 45 → "45m", 120 → "2h". */
+export function formatDuration(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) return '';
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  if (h > 0 && m > 0) return `${h}h ${m}m`;
+  if (h > 0) return `${h}h`;
+  return `${m}m`;
+}
+
 export function getTimeOfDay(date: Date = new Date()): TimeOfDay {
   const h = date.getHours();
   if (h < 11) return 'morning';

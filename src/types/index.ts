@@ -134,6 +134,8 @@ export interface Task {
    * `category` (e.g. `['errands', 'q3']`). Undefined/empty means untagged.
    */
   tags?: string[];
+  /** Optional rough time estimate in whole minutes. Undefined = unestimated. */
+  estimateMinutes?: number;
   /**
    * Manual ordering position within a list. Lower sorts first. `undefined` means
    * the task has never been hand-ordered and falls back to the natural

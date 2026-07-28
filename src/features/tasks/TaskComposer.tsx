@@ -55,6 +55,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(false);
   const [steps, setSteps] = useState<TaskStep[]>([]);
   const [tags, setTags] = useState<string[]>([]);
+  const [estimate, setEstimate] = useState<number | undefined>(undefined);
   const tagSuggestions = useTasksStore(selectAllTags);
 
   // Computed on each open (not at module load) so "Today"/"Tomorrow" stay
@@ -87,6 +88,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
     setReminderEnabled(!!task?.reminderEnabled);
     setSteps(task?.steps ?? []);
     setTags(task?.tags ?? []);
+    setEstimate(task?.estimateMinutes);
     reset({ title: task?.title ?? '', description: task?.description ?? '' });
   }, [visible, task, defaultDueToday, reset]);
 
@@ -127,6 +129,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
       // Drop blank rows and trim, so an empty "add step" field never persists.
       steps: steps.map((s) => ({ ...s, title: s.title.trim() })).filter((s) => s.title.length > 0),
       tags,
+      estimateMinutes: estimate,
     };
     // Close the sheet immediately — the underlying stores apply optimistically
     // to local state and cache, so the UI reflects the change right away.
@@ -211,6 +214,27 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
 
             <Field label="Tags · optional">
               <TagInput value={tags} onChange={setTags} suggestions={tagSuggestions} />
+            </Field>
+
+            <Field label="Time estimate · optional">
+              <View style={styles.chips}>
+                {[
+                  { label: 'None', value: undefined as number | undefined },
+                  { label: '5m', value: 5 },
+                  { label: '15m', value: 15 },
+                  { label: '30m', value: 30 },
+                  { label: '45m', value: 45 },
+                  { label: '1h', value: 60 },
+                  { label: '2h', value: 120 },
+                ].map((o) => (
+                  <Chip
+                    key={o.label}
+                    label={o.label}
+                    selected={estimate === o.value}
+                    onPress={() => setEstimate(o.value)}
+                  />
+                ))}
+              </View>
             </Field>
 
             <Field label="Category">

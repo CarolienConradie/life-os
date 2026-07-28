@@ -41,6 +41,7 @@ export interface NewTaskInput {
   recurrenceAnchorDay?: number;
   steps?: TaskStep[];
   tags?: string[];
+  estimateMinutes?: number;
 }
 
 /** How far ahead to check for "next pending" roll-forward. */
@@ -144,6 +145,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         input.recurrenceAnchorDay ?? anchorDayFor(input.recurrence, input.dueDate),
       steps: input.steps && input.steps.length > 0 ? input.steps : undefined,
       tags: input.tags && input.tags.length > 0 ? normalizeTags(input.tags) : undefined,
+      estimateMinutes: input.estimateMinutes,
       completed: false,
       completedAt: null,
       createdAt: now,

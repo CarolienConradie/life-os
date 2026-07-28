@@ -119,6 +119,7 @@ export function mapTask(row: TaskRow): Task {
     completionLog: parseCompletionLog(row.completion_log),
     steps: parseSteps(row.steps),
     tags: row.tags && row.tags.length > 0 ? row.tags.filter((t) => typeof t === 'string') : undefined,
+    estimateMinutes: row.estimate_minutes ?? undefined,
     dueTime: row.due_time ?? undefined,
     reminderEnabled: row.reminder_enabled ?? undefined,
     recurrenceDays: row.recurrence_days ?? undefined,
