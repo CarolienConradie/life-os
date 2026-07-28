@@ -328,6 +328,55 @@ describe('reorder', () => {
   });
 });
 
+describe('batch operations', () => {
+  it('completeMany completes only still-open tasks', async () => {
+    useTasksStore.setState({
+      tasks: [
+        mk({ id: 'a' }),
+        mk({ id: 'b', completed: true, completedAt: '2026-01-01T00:00:00.000Z' }),
+        mk({ id: 'c' }),
+      ],
+      loaded: true,
+    });
+    await useTasksStore.getState().completeMany(['a', 'b', 'c']);
+    const byId = Object.fromEntries(useTasksStore.getState().tasks.map((t) => [t.id, t]));
+    expect(byId.a!.completed).toBe(true);
+    expect(byId.b!.completed).toBe(true);
+    expect(byId.c!.completed).toBe(true);
+  });
+
+  it('removeMany deletes all listed tasks in one commit', async () => {
+    useTasksStore.setState({
+      tasks: [mk({ id: 'a' }), mk({ id: 'b' }), mk({ id: 'c' })],
+      loaded: true,
+    });
+    await useTasksStore.getState().removeMany(['a', 'c']);
+    expect(useTasksStore.getState().tasks.map((t) => t.id)).toEqual(['b']);
+  });
+
+  it('rescheduleMany sets the due date on all listed tasks only', async () => {
+    useTasksStore.setState({
+      tasks: [
+        mk({ id: 'a', dueDate: '2026-01-01' }),
+        mk({ id: 'b' }),
+        mk({ id: 'c', dueDate: '2026-02-02' }),
+      ],
+      loaded: true,
+    });
+    await useTasksStore.getState().rescheduleMany(['a', 'c'], '2026-05-05');
+    const byId = Object.fromEntries(useTasksStore.getState().tasks.map((t) => [t.id, t]));
+    expect(byId.a!.dueDate).toBe('2026-05-05');
+    expect(byId.c!.dueDate).toBe('2026-05-05');
+    expect(byId.b!.dueDate).toBeUndefined();
+  });
+
+  it('rescheduleMany with undefined clears the due date', async () => {
+    useTasksStore.setState({ tasks: [mk({ id: 'a', dueDate: '2026-01-01' })], loaded: true });
+    await useTasksStore.getState().rescheduleMany(['a'], undefined);
+    expect(useTasksStore.getState().tasks[0]!.dueDate).toBeUndefined();
+  });
+});
+
 describe('recurrence anchor', () => {
   it('add captures the day-of-month anchor for a monthly task', async () => {
     useTasksStore.setState({ tasks: [], loaded: true });

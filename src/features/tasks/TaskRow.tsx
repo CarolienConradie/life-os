@@ -28,6 +28,11 @@ interface TaskRowProps {
    *  so these are reachable with a mouse or keyboard (web) and discoverable on
    *  every platform. When omitted, no menu affordance is shown. */
   onMore?: () => void;
+  /** Multi-select mode: the leading control selects instead of completing, the
+   *  whole row toggles selection, and swipe/menu actions are suppressed. */
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }
 
 /**
@@ -48,6 +53,9 @@ function TaskRowImpl({
   onReschedule,
   onSkip,
   onMore,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
 }: TaskRowProps) {
   const theme = useTheme();
   const swipeRef = useRef<Swipeable>(null);
@@ -166,25 +174,33 @@ function TaskRowImpl({
       rightThreshold={40}
       overshootLeft={false}
       overshootRight={false}
-      renderLeftActions={renderLeftActions}
-      renderRightActions={hasRightActions ? renderRightActions : undefined}
-      onSwipeableWillOpen={(direction) => {
-        if (direction === 'left') {
-          // Swiping right opens the left action → complete, then snap closed.
-          onToggle();
-          requestAnimationFrame(close);
-        }
-      }}
+      renderLeftActions={selectable ? undefined : renderLeftActions}
+      renderRightActions={selectable || !hasRightActions ? undefined : renderRightActions}
+      onSwipeableWillOpen={
+        selectable
+          ? undefined
+          : (direction) => {
+              if (direction === 'left') {
+                // Swiping right opens the left action → complete, then snap closed.
+                onToggle();
+                requestAnimationFrame(close);
+              }
+            }
+      }
     >
       <Pressable
-        onPress={onPress}
+        onPress={selectable ? onToggleSelect : onPress}
         style={({ pressed }) => [
           styles.row,
-          { backgroundColor: theme.colors.surface },
-          pressed && onPress ? { opacity: 0.85 } : null,
+          { backgroundColor: selected ? theme.colors.accentSoft : theme.colors.surface },
+          pressed && (selectable || onPress) ? { opacity: 0.85 } : null,
         ]}
       >
-        <Checkbox checked={effectiveCompleted} onToggle={onToggle} color={category.color} />
+        <Checkbox
+          checked={selectable ? selected : effectiveCompleted}
+          onToggle={selectable ? (onToggleSelect ?? onToggle) : onToggle}
+          color={selectable ? theme.colors.accent : category.color}
+        />
         <View style={styles.body}>
           <Text
             variant="body"
@@ -296,7 +312,7 @@ function TaskRowImpl({
 
         <View style={styles.rightSide}>
           <View style={[styles.priorityDot, { backgroundColor: theme.colors[priority.tone] }]} />
-          {onMore && (
+          {onMore && !selectable && (
             <Pressable
               onPress={onMore}
               hitSlop={8}

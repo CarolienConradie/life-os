@@ -34,7 +34,7 @@ import { type SavedTaskFilter, useSettingsStore } from '@/store/settingsStore';
 import { selectAllTags, useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
 import type { Task, TaskCategory } from '@/types';
-import { animateLayout, confirmDialog, createId } from '@/utils';
+import { addDays, animateLayout, confirmDialog, createId, todayISO } from '@/utils';
 import { isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
 
 const SECTION_TONE: Record<
@@ -55,6 +55,9 @@ export function TasksScreen() {
   const remove = useTasksStore((s) => s.remove);
   const reschedule = useTasksStore((s) => s.reschedule);
   const reorder = useTasksStore((s) => s.reorder);
+  const completeMany = useTasksStore((s) => s.completeMany);
+  const removeMany = useTasksStore((s) => s.removeMany);
+  const rescheduleMany = useTasksStore((s) => s.rescheduleMany);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
   // Subscribe to the calendar day so due/overdue grouping recomputes at midnight
   // rollover (buildSections reads today internally; this re-renders it fresh).
@@ -87,6 +90,9 @@ export function TasksScreen() {
   const [actionItem, setActionItem] = useState<SectionItem | null>(null);
   const [saveSheetOpen, setSaveSheetOpen] = useState(false);
   const [filterName, setFilterName] = useState('');
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [batchRescheduleOpen, setBatchRescheduleOpen] = useState(false);
 
   const filteredTasks = useMemo(() => {
     let list = tasks;
@@ -126,6 +132,59 @@ export function TasksScreen() {
 
   const hasAny = manualMode ? manualTasks.length > 0 : sections.some((s) => s.data.length > 0);
   const openCount = tasks.filter((t) => !t.completed).length;
+
+  // ── Multi-select ─────────────────────────────────────────────────────────────
+  // Offered only in the section views (manual drag owns the row gesture there).
+  const inSelectMode = selectMode && !manualMode;
+  const visibleTaskIds = useMemo(() => {
+    const ids: string[] = [];
+    for (const s of sections) {
+      for (const item of s.data) if (!('task' in item)) ids.push(item.id);
+    }
+    return ids;
+  }, [sections]);
+  const allSelected =
+    visibleTaskIds.length > 0 && visibleTaskIds.every((id) => selectedIds.has(id));
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  function toggleSelectAll() {
+    setSelectedIds(allSelected ? new Set() : new Set(visibleTaskIds));
+  }
+  function exitSelect() {
+    setSelectMode(false);
+    setSelectedIds(new Set());
+  }
+  async function batchComplete() {
+    animateLayout();
+    await completeMany(Array.from(selectedIds));
+    exitSelect();
+  }
+  async function batchDelete() {
+    const ids = Array.from(selectedIds);
+    const ok = await confirmDialog({
+      title: `Delete ${ids.length} ${ids.length === 1 ? 'task' : 'tasks'}?`,
+      message: 'This can’t be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
+    animateLayout();
+    await removeMany(ids);
+    exitSelect();
+  }
+  async function batchReschedule(dueDate?: string) {
+    animateLayout();
+    await rescheduleMany(Array.from(selectedIds), dueDate);
+    setBatchRescheduleOpen(false);
+    exitSelect();
+  }
 
   function handleToggle(item: SectionItem) {
     animateLayout();
@@ -243,8 +302,59 @@ export function TasksScreen() {
 
   return (
     <Screen scroll>
-      {/* Header */}
-      <View style={styles.header}>
+      {/* Selection bar — replaces the normal header/controls while selecting */}
+      {inSelectMode && (
+        <View style={styles.header}>
+          <Pressable
+            onPress={exitSelect}
+            hitSlop={8}
+            style={[styles.iconBtn, { borderColor: theme.colors.border }]}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel selection"
+          >
+            <Ionicons name="close" size={20} color={theme.colors.textSecondary} />
+          </Pressable>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text variant="title">{selectedIds.size} selected</Text>
+          </View>
+          <Pressable onPress={toggleSelectAll} hitSlop={8} accessibilityRole="button">
+            <Text variant="bodyStrong" color="accentDeep">
+              {allSelected ? 'Clear' : 'Select all'}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+
+      {inSelectMode && (
+        <View style={styles.batchBar}>
+          <BatchAction
+            icon="checkmark-circle-outline"
+            label="Complete"
+            tone={theme.colors.success}
+            disabled={selectedIds.size === 0}
+            onPress={batchComplete}
+          />
+          <BatchAction
+            icon="time-outline"
+            label="Reschedule"
+            tone={theme.colors.info}
+            disabled={selectedIds.size === 0}
+            onPress={() => setBatchRescheduleOpen(true)}
+          />
+          <BatchAction
+            icon="trash-outline"
+            label="Delete"
+            tone={theme.colors.danger}
+            disabled={selectedIds.size === 0}
+            onPress={batchDelete}
+          />
+        </View>
+      )}
+
+      {!inSelectMode && (
+        <>
+          {/* Header */}
+          <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text variant="title">Tasks</Text>
           <Text variant="body" color="textMuted">
@@ -252,6 +362,20 @@ export function TasksScreen() {
           </Text>
         </View>
         <View style={styles.headerActions}>
+          {!manualMode && visibleTaskIds.length > 0 && (
+            <Pressable
+              onPress={() => setSelectMode(true)}
+              style={[styles.iconBtn, { borderColor: theme.colors.border }]}
+              accessibilityRole="button"
+              accessibilityLabel="Select tasks"
+            >
+              <Ionicons
+                name="checkmark-done-outline"
+                size={20}
+                color={theme.colors.textSecondary}
+              />
+            </Pressable>
+          )}
           <Pressable
             onPress={() => nav.navigate('TaskHistory')}
             style={[styles.iconBtn, { borderColor: theme.colors.border }]}
@@ -388,6 +512,8 @@ export function TasksScreen() {
           </ScrollView>
         </View>
       )}
+        </>
+      )}
 
       {/* Sections */}
       {!hasAny ? (
@@ -492,6 +618,9 @@ export function TasksScreen() {
                           isRecurring(item.recurrence) ? () => handleTaskSkip(item) : undefined
                         }
                         onMore={() => setActionItem(item)}
+                        selectable={inSelectMode}
+                        selected={selectedIds.has(item.id)}
+                        onToggleSelect={() => toggleSelect(item.id)}
                       />
                     </View>
                   );
@@ -575,7 +704,70 @@ export function TasksScreen() {
           />
         </View>
       </SheetOrModal>
+
+      <SheetOrModal
+        visible={batchRescheduleOpen}
+        onClose={() => setBatchRescheduleOpen(false)}
+        title={`Reschedule ${selectedIds.size} ${selectedIds.size === 1 ? 'task' : 'tasks'}`}
+      >
+        <View style={styles.sortSheet}>
+          {[
+            { key: 'today', label: 'Today', value: todayISO() as string | undefined },
+            { key: 'tomorrow', label: 'Tomorrow', value: addDays(todayISO(), 1) },
+            { key: 'nextweek', label: 'Next week', value: addDays(todayISO(), 7) },
+            { key: 'clear', label: 'Remove date', value: undefined },
+          ].map((o) => (
+            <Pressable
+              key={o.key}
+              onPress={() => void batchReschedule(o.value)}
+              accessibilityRole="button"
+              accessibilityLabel={o.label}
+              style={({ pressed }) => [
+                styles.sortRow,
+                { borderColor: theme.colors.border },
+                pressed && { opacity: theme.interaction.pressedOpacity },
+              ]}
+            >
+              <Text variant="bodyStrong">{o.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </SheetOrModal>
     </Screen>
+  );
+}
+
+function BatchAction({
+  icon,
+  label,
+  tone,
+  disabled,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  tone: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        styles.batchAction,
+        { borderColor: theme.colors.border, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
+      ]}
+    >
+      <Ionicons name={icon} size={18} color={tone} />
+      <Text variant="caption" style={{ color: tone, fontWeight: '600' }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -607,6 +799,21 @@ const styles = StyleSheet.create({
   searchWrap: { marginBottom: 12 },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   tagRow: { marginTop: 8 },
+  batchBar: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 8,
+  },
+  batchAction: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   savedChipWrap: { position: 'relative' },
   removeBtn: {
     position: 'absolute',

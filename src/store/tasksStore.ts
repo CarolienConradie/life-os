@@ -72,6 +72,13 @@ interface TasksState {
   remove: (id: string) => Promise<void>;
   /** Reinserts a previously-removed task (used by the undo toast). */
   restore: (task: Task) => Promise<void>;
+  // ── Batch operations (multi-select) ────────────────────────────────────────
+  /** Complete every still-open task in `ids` (recurring ones log today's occurrence). */
+  completeMany: (ids: string[]) => Promise<void>;
+  /** Delete every task in `ids` in one local commit, then sync each removal. */
+  removeMany: (ids: string[]) => Promise<void>;
+  /** Set the due date on every task in `ids` (undefined clears it). */
+  rescheduleMany: (ids: string[], dueDate?: string) => Promise<void>;
 }
 
 function userId(): string | null {
@@ -388,6 +395,68 @@ export const useTasksStore = create<TasksState>((set, get) => ({
           recordId: task.id,
           userId: uid,
           payload: task as unknown as Record<string, unknown>,
+        });
+      }
+    }
+  },
+
+  async completeMany(ids) {
+    // Reuse the single-task path so recurring tasks still log an occurrence and
+    // roll forward correctly; only act on tasks that are still open.
+    for (const id of ids) {
+      const task = get().tasks.find((t) => t.id === id);
+      if (task && !task.completed) await get().toggle(id);
+    }
+  },
+
+  async removeMany(ids) {
+    const idSet = new Set(ids);
+    const removed = get().tasks.filter((t) => idSet.has(t.id));
+    if (removed.length === 0) return;
+    const next = get().tasks.filter((t) => !idSet.has(t.id));
+    set({ tasks: next });
+    persist(next);
+    const uid = userId();
+    if (!isSupabaseConfigured || !uid) return;
+    for (const task of removed) {
+      try {
+        await tasksService.remove(task.id);
+      } catch {
+        useSyncQueue.getState().enqueue({
+          entity: 'tasks',
+          kind: 'delete',
+          recordId: task.id,
+          userId: uid,
+          payload: {},
+        });
+      }
+    }
+  },
+
+  async rescheduleMany(ids, dueDate) {
+    const idSet = new Set(ids);
+    const now = new Date().toISOString();
+    let changed = false;
+    const next = get().tasks.map((t) => {
+      if (!idSet.has(t.id)) return t;
+      changed = true;
+      return { ...t, dueDate, updatedAt: now };
+    });
+    if (!changed) return;
+    set({ tasks: next });
+    persist(next);
+    const uid = userId();
+    if (!isSupabaseConfigured || !uid) return;
+    for (const id of ids) {
+      try {
+        await tasksService.update(id, { dueDate });
+      } catch {
+        useSyncQueue.getState().enqueue({
+          entity: 'tasks',
+          kind: 'update',
+          recordId: id,
+          userId: uid,
+          payload: { dueDate },
         });
       }
     }
