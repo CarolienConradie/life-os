@@ -3,6 +3,7 @@ export * from './animation';
 export * from './confirm';
 export * from './cycle';
 export * from './date';
+export * from './dayTimeline';
 export * from './goals';
 export * from './haptics';
 export * from './id';

@@ -388,6 +388,14 @@ export function TasksScreen() {
             </Pressable>
           )}
           <Pressable
+            onPress={() => nav.navigate('Timeline', {})}
+            style={[styles.iconBtn, { borderColor: theme.colors.border }]}
+            accessibilityRole="button"
+            accessibilityLabel="Plan day timeline"
+          >
+            <Ionicons name="today-outline" size={20} color={theme.colors.textSecondary} />
+          </Pressable>
+          <Pressable
             onPress={() => nav.navigate('TaskHistory')}
             style={[styles.iconBtn, { borderColor: theme.colors.border }]}
             accessibilityRole="button"

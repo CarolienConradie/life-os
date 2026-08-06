@@ -156,6 +156,25 @@ export function logForDate(task: Task, date: ISODateString): TaskLogEntry | unde
   return task.completionLog?.find((e) => e.date === date);
 }
 
+/**
+ * Whether a recurring task has an occurrence on `date`. Walks the recurrence
+ * grid forward from the task's current due date, so it answers "does this
+ * repeat land on that day?" — used to place recurring tasks on the timeline.
+ * Returns false for non-recurring or undated tasks, and for dates before the
+ * task's due date.
+ */
+export function occursOn(task: Task, date: ISODateString): boolean {
+  if (!isRecurring(task.recurrence) || !task.dueDate) return false;
+  if (date < task.dueDate) return false;
+  let cursor = task.dueDate;
+  for (let guard = 0; guard < 800 && cursor < date; guard += 1) {
+    const next = nextOccurrence(cursor, task.recurrence, task.recurrenceDays, task.recurrenceAnchorDay);
+    if (next === cursor) return false; // degenerate rule that can't advance
+    cursor = next;
+  }
+  return cursor === date;
+}
+
 /** True if the task has a completed log entry for the given date. */
 export function isTaskCompletedOn(task: Task, date: ISODateString): boolean {
   const log = logForDate(task, date);
