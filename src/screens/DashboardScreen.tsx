@@ -10,12 +10,12 @@ import { Divider } from '@/components/Divider';
 import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
-import { SheetOrModal } from '@/components/SheetOrModal';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
 import { TASK_CATEGORIES } from '@/constants/tasks';
-import { radius, spacing } from '@/constants/theme';
+import { spacing } from '@/constants/theme';
 import {
+  AlertBar,
   buildAgenda,
   DashboardColumns,
   DashboardHero,
@@ -29,7 +29,6 @@ import {
   TaskComposer,
   TaskRow,
   TodayAgenda,
-  WeekStrip,
 } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
@@ -73,7 +72,6 @@ export function DashboardScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskType | null>(null);
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
-  const [fabOpen, setFabOpen] = useState(false);
   // Measured width of the content area, feeding the responsive column count.
   // Seeded from the window breakpoint so the first paint isn't visibly wrong.
   const [contentWidth, setContentWidth] = useState(isDesktop ? 960 : 375);
@@ -132,6 +130,7 @@ export function DashboardScreen() {
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
   const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
   const onOpenJournal = useCallback(() => navigation.navigate('Journal'), [navigation]);
+  const onOpenHistory = useCallback(() => navigation.navigate('History'), [navigation]);
   const onOpenRoutineBuilder = useCallback(
     () => navigation.navigate('RoutineBuilder'),
     [navigation],
@@ -267,14 +266,27 @@ export function DashboardScreen() {
         tone: theme.colors.warning,
         onPress: onOpenJournal,
       },
+      {
+        id: 'history',
+        icon: 'time-outline',
+        label: 'History',
+        tone: theme.colors.textMuted,
+        onPress: onOpenHistory,
+      },
     ],
-    [theme, openComposer, onOpenHabitsTab, onOpenRoutineBuilder, onOpenQuickMood, onOpenJournal],
+    [
+      theme,
+      openComposer,
+      onOpenHabitsTab,
+      onOpenRoutineBuilder,
+      onOpenQuickMood,
+      onOpenJournal,
+      onOpenHistory,
+    ],
   );
 
   // ── Blocks: every card defined exactly once, keyed by a stable id ────────────
   const blocks: Partial<Record<string, React.ReactNode>> = {
-    week: <WeekStrip />,
-
     agenda: (
       <View style={styles.section}>
         <SectionHeader
@@ -331,9 +343,9 @@ export function DashboardScreen() {
       </View>
     ),
 
-    // A quiet recap of the morning's reflection once it's written; the agenda
-    // carries the "start your morning" prompt before then.
-    morning: morningDone ? <MorningArtifacts variant="strip" /> : null,
+    // The morning's intention, gratitudes and affirmation stay pinned all day
+    // once they're written. Renders nothing before the ritual is done.
+    morning: <MorningArtifacts variant="strip" />,
 
     mood: (
       <View style={styles.section}>
@@ -356,15 +368,14 @@ export function DashboardScreen() {
       </View>
     ),
 
-    // Quick actions live in a rail card on multi-column layouts; in a single
-    // column they collapse into the FAB, so the block is absent there.
-    quickActions:
-      columns === 1 ? null : (
-        <View style={styles.section}>
-          <SectionHeader title="Quick actions" />
-          <QuickActionsCard actions={quickActions} />
-        </View>
-      ),
+    // Quick actions live at the top of the main column on every layout, so the
+    // single-column FAB is no longer needed.
+    quickActions: (
+      <View style={styles.section}>
+        <SectionHeader title="Quick actions" />
+        <QuickActionsCard actions={quickActions} />
+      </View>
+    ),
 
     stats: (
       <View style={styles.section}>
@@ -388,11 +399,11 @@ export function DashboardScreen() {
 
   // ── Column plans: a wide "do" column + a narrow "glance" rail (see
   //    DashboardColumns for how these collapse to one stack on mobile). ─────────
-  const left = ['week', 'agenda', 'tasks', 'habits', 'morning'];
+  const left = ['quickActions', 'tasks', 'habits', 'routinesToday', 'morning'];
   const center: string[] = [];
-  const right = ['quickActions', 'routinesToday', 'mood', 'stats'];
+  const right = ['agenda', 'mood', 'stats'];
   const mobileOrder = [
-    'week',
+    'quickActions',
     'agenda',
     'mood',
     'tasks',
@@ -429,6 +440,14 @@ export function DashboardScreen() {
           </View>
         </View>
 
+        <AlertBar
+          today={today}
+          onViewTasks={onOpenTasksTab}
+          onViewMorning={onOpenMorning}
+          onViewReflection={onOpenReflection}
+          onSkipRitual={skipRitual}
+        />
+
         <View onLayout={onMeasure}>
           <DashboardColumns
             columns={columns}
@@ -441,11 +460,6 @@ export function DashboardScreen() {
         </View>
       </Screen>
 
-      {/* Single-column quick-action launcher, floating over the viewport (kept
-          outside the ScrollView so it stays fixed). Multi-column layouts show
-          the quick-actions rail card instead. */}
-      {columns === 1 && <QuickActionFab onPress={() => setFabOpen(true)} />}
-
       <TaskComposer
         visible={composerOpen}
         task={editingTask}
@@ -457,32 +471,6 @@ export function DashboardScreen() {
       />
 
       <HabitSkipSheet habit={skipHabit} date={today} onClose={() => setSkipHabit(null)} />
-
-      <SheetOrModal visible={fabOpen} onClose={() => setFabOpen(false)} title="Quick actions">
-        <View style={styles.fabSheet}>
-          {quickActions.map((a) => (
-            <Pressable
-              key={a.id}
-              onPress={() => {
-                setFabOpen(false);
-                a.onPress();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={a.label}
-              style={({ pressed }) => [
-                styles.fabRow,
-                { borderColor: theme.colors.border },
-                pressed && { opacity: theme.interaction.pressedOpacity },
-              ]}
-            >
-              <View style={[styles.fabIcon, { backgroundColor: a.tone + '18' }]}>
-                <Ionicons name={a.icon} size={20} color={a.tone} />
-              </View>
-              <Text variant="bodyStrong">{a.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </SheetOrModal>
     </View>
   );
 }
@@ -579,26 +567,6 @@ function TasksBlock({
   );
 }
 
-/** Mobile floating action button that opens the quick-action sheet. */
-function QuickActionFab({ onPress }: { onPress: () => void }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Quick actions"
-      style={({ pressed }) => [
-        styles.fab,
-        theme.shadow.lg as object,
-        { backgroundColor: theme.colors.accent },
-        pressed && { opacity: theme.interaction.pressedOpacity },
-      ]}
-    >
-      <Ionicons name="add" size={28} color={theme.colors.onPrimary} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: {
@@ -623,33 +591,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
     alignItems: 'center',
-  },
-  fab: {
-    position: 'absolute',
-    right: spacing.xl,
-    bottom: spacing.xl,
-    width: 56,
-    height: 56,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fabSheet: { gap: spacing.sm, paddingBottom: spacing.md },
-  fabRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    minHeight: 44,
-  },
-  fabIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

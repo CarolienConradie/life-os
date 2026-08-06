@@ -12,12 +12,7 @@ import { CATEGORY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
 import { useTheme } from '@/hooks/useTheme';
 import { useTasksStore } from '@/store/tasksStore';
 import type { ISODateString } from '@/types';
-import {
-  buildLogByDate,
-  completionStreak,
-  monthCompletionStats,
-  todayISO,
-} from '@/utils';
+import { buildLogByDate, completionStreak, monthCompletionStats, todayISO } from '@/utils';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

@@ -149,7 +149,9 @@ export function TimelineScreen() {
       <View style={styles.header}>
         <IconButton icon="chevron-back" onPress={() => nav.goBack()} />
         <View style={styles.headerCenter}>
-          <Text variant="heading">{isToday ? 'Today' : formatLongDate(new Date(`${date}T00:00:00`))}</Text>
+          <Text variant="heading">
+            {isToday ? 'Today' : formatLongDate(new Date(`${date}T00:00:00`))}
+          </Text>
           {scheduledMinutes > 0 && (
             <Text variant="caption" color="textMuted">
               {formatDuration(scheduledMinutes)} scheduled
@@ -174,7 +176,12 @@ export function TimelineScreen() {
 
       {/* Day navigation */}
       <View style={styles.dayNav}>
-        <IconButton icon="chevron-back-outline" tone="soft" size={18} onPress={() => shiftDay(-1)} />
+        <IconButton
+          icon="chevron-back-outline"
+          tone="soft"
+          size={18}
+          onPress={() => shiftDay(-1)}
+        />
         <Text variant="body" color="textSecondary">
           {formatLongDate(new Date(`${date}T00:00:00`))}
         </Text>
@@ -192,7 +199,11 @@ export function TimelineScreen() {
           <Text variant="label" color="textMuted" style={styles.trayLabel}>
             Unscheduled · {unscheduled.length}
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.trayRow}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.trayRow}
+          >
             {unscheduled.map((t) => (
               <Pressable
                 key={t.id}
@@ -248,7 +259,12 @@ export function TimelineScreen() {
             ]}
             pointerEvents="none"
           >
-            <Text variant="caption" color="accentDeep" numberOfLines={1} style={{ fontWeight: '600' }}>
+            <Text
+              variant="caption"
+              color="accentDeep"
+              numberOfLines={1}
+              style={{ fontWeight: '600' }}
+            >
               {band.routine.name}
             </Text>
           </View>
@@ -284,7 +300,12 @@ export function TimelineScreen() {
         title={assignTask ? `Schedule “${assignTask.title}”` : 'Schedule'}
       >
         <View style={styles.assignSheet}>
-          <TimePicker value={undefined} onChange={onAssignTime} label="Pick a time" allowClear={false} />
+          <TimePicker
+            value={undefined}
+            onChange={onAssignTime}
+            label="Pick a time"
+            allowClear={false}
+          />
         </View>
       </SheetOrModal>
     </Screen>
@@ -453,7 +474,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  nowLine: { position: 'absolute', left: GUTTER - 6, right: 0, flexDirection: 'row', alignItems: 'center' },
+  nowLine: {
+    position: 'absolute',
+    left: GUTTER - 6,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   nowDot: { width: 8, height: 8, borderRadius: 4 },
   nowBar: { flex: 1, height: 1.5 },
   block: {

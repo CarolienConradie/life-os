@@ -282,14 +282,6 @@ function TaskRowImpl({
                 </Text>
               </View>
             )}
-            {(task.steps?.length ?? 0) > 0 && (
-              <View style={styles.metaItem}>
-                <Ionicons name="list-outline" size={12} color={theme.colors.textFaint} />
-                <Text variant="caption" color="textFaint">
-                  {task.steps!.filter((s) => s.completed).length}/{task.steps!.length}
-                </Text>
-              </View>
-            )}
             {(task.tags?.length ?? 0) > 0 && (
               <View style={styles.metaItem}>
                 <Ionicons name="pricetag-outline" size={11} color={theme.colors.textFaint} />

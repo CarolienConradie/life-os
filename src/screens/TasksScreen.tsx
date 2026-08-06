@@ -267,7 +267,8 @@ export function TasksScreen() {
 
   // ── Saved filters ────────────────────────────────────────────────────────────
   // Only offer "Save view" once the filters differ from the plain default.
-  const isNonDefaultFilter = view !== 'today' || category !== 'all' || sort !== 'due' || !!activeTag;
+  const isNonDefaultFilter =
+    view !== 'today' || category !== 'all' || sort !== 'due' || !!activeTag;
 
   function filterMatches(f: SavedTaskFilter): boolean {
     return (
@@ -363,174 +364,178 @@ export function TasksScreen() {
         <>
           {/* Header */}
           <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text variant="title">Tasks</Text>
-          <Text variant="body" color="textMuted">
-            {openCount === 0 ? 'All clear' : `${openCount} open`}
-            {view === 'today' && todayEstimateMinutes > 0
-              ? ` · ~${formatDuration(todayEstimateMinutes)}`
-              : ''}
-          </Text>
-        </View>
-        <View style={styles.headerActions}>
-          {!manualMode && visibleTaskIds.length > 0 && (
-            <Pressable
-              onPress={() => setSelectMode(true)}
-              style={[styles.iconBtn, { borderColor: theme.colors.border }]}
-              accessibilityRole="button"
-              accessibilityLabel="Select tasks"
-            >
-              <Ionicons
-                name="checkmark-done-outline"
-                size={20}
-                color={theme.colors.textSecondary}
-              />
-            </Pressable>
-          )}
-          <Pressable
-            onPress={() => nav.navigate('Timeline', {})}
-            style={[styles.iconBtn, { borderColor: theme.colors.border }]}
-            accessibilityRole="button"
-            accessibilityLabel="Plan day timeline"
-          >
-            <Ionicons name="today-outline" size={20} color={theme.colors.textSecondary} />
-          </Pressable>
-          <Pressable
-            onPress={() => nav.navigate('TaskHistory')}
-            style={[styles.iconBtn, { borderColor: theme.colors.border }]}
-            accessibilityRole="button"
-            accessibilityLabel="Task history"
-          >
-            <Ionicons name="calendar-outline" size={20} color={theme.colors.textSecondary} />
-          </Pressable>
-          <Pressable
-            onPress={() => setComposer({ open: true, task: null })}
-            style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
-            accessibilityRole="button"
-            accessibilityLabel="Add task"
-          >
-            <Ionicons name="add" size={24} color={theme.colors.onPrimary} />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Search */}
-      <View style={styles.searchWrap}>
-        <Input value={search} onChangeText={setSearch} placeholder="Search tasks…" />
-      </View>
-
-      {/* View switch */}
-      <View style={styles.segment}>
-        <SegmentedControl<TaskView>
-          value={view}
-          onChange={setView}
-          segments={[
-            { value: 'today', label: 'Today' },
-            { value: 'upcoming', label: 'Upcoming' },
-            { value: 'all', label: 'All' },
-          ]}
-        />
-      </View>
-
-      {/* Category filter + sort */}
-      <View style={styles.controls}>
-        <View style={styles.filterScrollWrap}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterRow}
-          >
-            <Chip label="All" selected={category === 'all'} onPress={() => setCategory('all')} />
-            {TASK_CATEGORIES.map((c) => (
-              <Chip
-                key={c.id}
-                label={c.label}
-                icon={c.icon as keyof typeof Ionicons.glyphMap}
-                tone={c.color}
-                selected={category === c.id}
-                onPress={() => setCategory(c.id)}
-              />
-            ))}
-            {customCats.map((c) => (
-              <Chip
-                key={c.id}
-                label={c.label}
-                icon={c.icon as keyof typeof Ionicons.glyphMap}
-                tone={c.color}
-                selected={category === c.id}
-                onPress={() => setCategory(c.id as TaskCategory)}
-              />
-            ))}
-          </ScrollView>
-        </View>
-        <Pressable
-          onPress={openSort}
-          style={[
-            styles.sortBtn,
-            { borderColor: theme.colors.border, backgroundColor: theme.colors.background },
-          ]}
-        >
-          <Ionicons name="swap-vertical-outline" size={15} color={theme.colors.textSecondary} />
-          <Text variant="caption" color="textSecondary" style={{ fontWeight: '600' }}>
-            {currentSortLabel}
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* Tag filter — only shown once the user has any tags */}
-      {allTags.length > 0 && (
-        <View style={styles.tagRow}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterRow}
-          >
-            <Chip label="All tags" selected={!activeTag} onPress={() => setTag(undefined)} />
-            {allTags.map((t) => (
-              <Chip
-                key={t}
-                label={`#${t}`}
-                selected={activeTag === t}
-                onPress={() => setTag(activeTag === t ? undefined : t)}
-              />
-            ))}
-          </ScrollView>
-        </View>
-      )}
-
-      {/* Saved views — recall a named filter in one tap, or save the current one */}
-      {(savedFilters.length > 0 || isNonDefaultFilter) && (
-        <View style={styles.tagRow}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterRow}
-          >
-            {savedFilters.map((f) => (
-              <View key={f.id} style={styles.savedChipWrap}>
-                <Chip
-                  label={f.name}
-                  icon="bookmark-outline"
-                  selected={filterMatches(f)}
-                  onPress={() => applyFilter(f)}
-                />
+            <View style={{ flex: 1 }}>
+              <Text variant="title">Tasks</Text>
+              <Text variant="body" color="textMuted">
+                {openCount === 0 ? 'All clear' : `${openCount} open`}
+                {view === 'today' && todayEstimateMinutes > 0
+                  ? ` · ~${formatDuration(todayEstimateMinutes)}`
+                  : ''}
+              </Text>
+            </View>
+            <View style={styles.headerActions}>
+              {!manualMode && visibleTaskIds.length > 0 && (
                 <Pressable
-                  onPress={() => removeSavedFilter(f.id)}
-                  hitSlop={6}
+                  onPress={() => setSelectMode(true)}
+                  style={[styles.iconBtn, { borderColor: theme.colors.border }]}
                   accessibilityRole="button"
-                  accessibilityLabel={`Delete saved view ${f.name}`}
-                  style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                  accessibilityLabel="Select tasks"
                 >
-                  <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                  <Ionicons
+                    name="checkmark-done-outline"
+                    size={20}
+                    color={theme.colors.textSecondary}
+                  />
                 </Pressable>
-              </View>
-            ))}
-            {isNonDefaultFilter && (
-              <Chip label="Save view" icon="add-outline" onPress={openSaveSheet} />
-            )}
-          </ScrollView>
-        </View>
-      )}
+              )}
+              <Pressable
+                onPress={() => nav.navigate('Timeline', {})}
+                style={[styles.iconBtn, { borderColor: theme.colors.border }]}
+                accessibilityRole="button"
+                accessibilityLabel="Plan day timeline"
+              >
+                <Ionicons name="today-outline" size={20} color={theme.colors.textSecondary} />
+              </Pressable>
+              <Pressable
+                onPress={() => nav.navigate('TaskHistory')}
+                style={[styles.iconBtn, { borderColor: theme.colors.border }]}
+                accessibilityRole="button"
+                accessibilityLabel="Task history"
+              >
+                <Ionicons name="calendar-outline" size={20} color={theme.colors.textSecondary} />
+              </Pressable>
+              <Pressable
+                onPress={() => setComposer({ open: true, task: null })}
+                style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
+                accessibilityRole="button"
+                accessibilityLabel="Add task"
+              >
+                <Ionicons name="add" size={24} color={theme.colors.onPrimary} />
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Search */}
+          <View style={styles.searchWrap}>
+            <Input value={search} onChangeText={setSearch} placeholder="Search tasks…" />
+          </View>
+
+          {/* View switch */}
+          <View style={styles.segment}>
+            <SegmentedControl<TaskView>
+              value={view}
+              onChange={setView}
+              segments={[
+                { value: 'today', label: 'Today' },
+                { value: 'upcoming', label: 'Upcoming' },
+                { value: 'all', label: 'All' },
+              ]}
+            />
+          </View>
+
+          {/* Category filter + sort */}
+          <View style={styles.controls}>
+            <View style={styles.filterScrollWrap}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterRow}
+              >
+                <Chip
+                  label="All"
+                  selected={category === 'all'}
+                  onPress={() => setCategory('all')}
+                />
+                {TASK_CATEGORIES.map((c) => (
+                  <Chip
+                    key={c.id}
+                    label={c.label}
+                    icon={c.icon as keyof typeof Ionicons.glyphMap}
+                    tone={c.color}
+                    selected={category === c.id}
+                    onPress={() => setCategory(c.id)}
+                  />
+                ))}
+                {customCats.map((c) => (
+                  <Chip
+                    key={c.id}
+                    label={c.label}
+                    icon={c.icon as keyof typeof Ionicons.glyphMap}
+                    tone={c.color}
+                    selected={category === c.id}
+                    onPress={() => setCategory(c.id as TaskCategory)}
+                  />
+                ))}
+              </ScrollView>
+            </View>
+            <Pressable
+              onPress={openSort}
+              style={[
+                styles.sortBtn,
+                { borderColor: theme.colors.border, backgroundColor: theme.colors.background },
+              ]}
+            >
+              <Ionicons name="swap-vertical-outline" size={15} color={theme.colors.textSecondary} />
+              <Text variant="caption" color="textSecondary" style={{ fontWeight: '600' }}>
+                {currentSortLabel}
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* Tag filter — only shown once the user has any tags */}
+          {allTags.length > 0 && (
+            <View style={styles.tagRow}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterRow}
+              >
+                <Chip label="All tags" selected={!activeTag} onPress={() => setTag(undefined)} />
+                {allTags.map((t) => (
+                  <Chip
+                    key={t}
+                    label={`#${t}`}
+                    selected={activeTag === t}
+                    onPress={() => setTag(activeTag === t ? undefined : t)}
+                  />
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          {/* Saved views — recall a named filter in one tap, or save the current one */}
+          {(savedFilters.length > 0 || isNonDefaultFilter) && (
+            <View style={styles.tagRow}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterRow}
+              >
+                {savedFilters.map((f) => (
+                  <View key={f.id} style={styles.savedChipWrap}>
+                    <Chip
+                      label={f.name}
+                      icon="bookmark-outline"
+                      selected={filterMatches(f)}
+                      onPress={() => applyFilter(f)}
+                    />
+                    <Pressable
+                      onPress={() => removeSavedFilter(f.id)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete saved view ${f.name}`}
+                      style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                    >
+                      <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                    </Pressable>
+                  </View>
+                ))}
+                {isNonDefaultFilter && (
+                  <Chip label="Save view" icon="add-outline" onPress={openSaveSheet} />
+                )}
+              </ScrollView>
+            </View>
+          )}
         </>
       )}
 

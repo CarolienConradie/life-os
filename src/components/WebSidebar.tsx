@@ -68,7 +68,14 @@ const EXTRA_ITEMS: {
   icon: keyof typeof Ionicons.glyphMap;
   screen: keyof AppStackParamList;
   module?: AppModule;
-}[] = [];
+}[] = [
+  {
+    key: 'history',
+    label: 'History',
+    icon: 'time-outline',
+    screen: 'History',
+  },
+];
 
 export function WebSidebar() {
   const theme = useTheme();

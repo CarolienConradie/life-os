@@ -104,6 +104,15 @@ export function CommandPaletteHost() {
       onRun: () => navigation.navigate('Tabs', { screen: 'Routines' } as never),
     },
     {
+      id: 'go-history',
+      group: 'Navigate',
+      icon: 'journal-outline',
+      label: 'Go to History',
+      hint: 'Past days',
+      keywords: ['journal', 'archive', 'past'],
+      onRun: () => navigation.navigate('History'),
+    },
+    {
       id: 'morning',
       group: 'Rituals',
       icon: 'partly-sunny-outline',

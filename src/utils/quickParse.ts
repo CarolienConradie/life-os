@@ -109,7 +109,8 @@ export function parseQuickTask(
   if (!result.priority) {
     s = s.replace(/\s!(high|urgent|medium|med|mid|low)\b/i, (_m, w: string) => {
       const l = w.toLowerCase();
-      result.priority = l === 'urgent' ? 'high' : l === 'med' || l === 'mid' ? 'medium' : (l as TaskPriority);
+      result.priority =
+        l === 'urgent' ? 'high' : l === 'med' || l === 'mid' ? 'medium' : (l as TaskPriority);
       return ' ';
     });
   }

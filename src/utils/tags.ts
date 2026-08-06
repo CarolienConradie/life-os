@@ -4,11 +4,7 @@
  * a leading '#' stripped, inner whitespace collapsed to a single hyphen.
  */
 export function normalizeTag(raw: string): string {
-  return raw
-    .trim()
-    .replace(/^#+/, '')
-    .toLowerCase()
-    .replace(/\s+/g, '-');
+  return raw.trim().replace(/^#+/, '').toLowerCase().replace(/\s+/g, '-');
 }
 
 /** Normalise, drop empties, and de-duplicate while preserving order. */

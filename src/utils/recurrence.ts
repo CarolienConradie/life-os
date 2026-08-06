@@ -135,7 +135,12 @@ export function futureOccurrences(task: Task, windowDays: number): TaskOccurrenc
 
   for (let steps = 0; steps < MAX_OCCURRENCE_STEPS && cursor <= horizon; steps += 1) {
     if (cursor > today) {
-      result.push({ task, date: cursor, log: logForDate(task, cursor), key: `${task.id}-${cursor}` });
+      result.push({
+        task,
+        date: cursor,
+        log: logForDate(task, cursor),
+        key: `${task.id}-${cursor}`,
+      });
     }
     const next = nextOccurrence(
       cursor,
@@ -168,7 +173,12 @@ export function occursOn(task: Task, date: ISODateString): boolean {
   if (date < task.dueDate) return false;
   let cursor = task.dueDate;
   for (let guard = 0; guard < 800 && cursor < date; guard += 1) {
-    const next = nextOccurrence(cursor, task.recurrence, task.recurrenceDays, task.recurrenceAnchorDay);
+    const next = nextOccurrence(
+      cursor,
+      task.recurrence,
+      task.recurrenceDays,
+      task.recurrenceAnchorDay,
+    );
     if (next === cursor) return false; // degenerate rule that can't advance
     cursor = next;
   }

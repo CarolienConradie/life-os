@@ -1,7 +1,12 @@
 import { PRIORITY_BY_ID, type TaskSortKey } from '@/constants/tasks';
 import type { Task, TaskCategory } from '@/types';
 import { dayHeading, todayISO, toISODate } from '@/utils';
-import { futureOccurrences, isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
+import {
+  futureOccurrences,
+  isRecurring,
+  logForDate,
+  type TaskOccurrence,
+} from '@/utils/recurrence';
 
 /**
  * Pure view logic for the Tasks screen. Given the raw task list plus the active
@@ -89,7 +94,7 @@ function completedOnDate(task: Task, date: string): boolean {
 
 /** Completion timestamp for either kind of item, used to sort the done list. */
 function doneTs(item: SectionItem): string | undefined {
-  return 'task' in item ? item.log?.completedAt : item.completedAt ?? undefined;
+  return 'task' in item ? item.log?.completedAt : (item.completedAt ?? undefined);
 }
 
 export function buildSections(
@@ -116,8 +121,8 @@ export function buildSections(
     const doneRecurring: SectionItem[] = scoped
       .filter((t) => isRecurring(t.recurrence) && logForDate(t, today)?.status === 'completed')
       .map((t) => ({ task: t, date: today, log: logForDate(t, today), key: `${t.id}-${today}` }));
-    const done: SectionItem[] = [...doneOneTime, ...doneRecurring].sort(
-      (a, b) => (doneTs(b) ?? '').localeCompare(doneTs(a) ?? ''),
+    const done: SectionItem[] = [...doneOneTime, ...doneRecurring].sort((a, b) =>
+      (doneTs(b) ?? '').localeCompare(doneTs(a) ?? ''),
     );
 
     const sections: TaskSection[] = [];

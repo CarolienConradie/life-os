@@ -57,6 +57,8 @@ export type AppStackParamList = {
   Journal: undefined;
   TaskDetail: { taskId: string };
   TaskHistory: undefined;
+  /** Day-by-day digest of journal entries, mood check-ins and gratitude. */
+  History: undefined;
   /** Time-block day view. Optional ISO date to open a specific day (default today). */
   Timeline: { date?: string } | undefined;
   /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */

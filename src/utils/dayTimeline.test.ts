@@ -125,7 +125,12 @@ describe('buildDayTimeline', () => {
   });
 
   it('keeps a finished untimed task out of the unscheduled tray', () => {
-    const done = mk({ id: 'd', dueDate: DAY, completed: true, completedAt: '2026-03-10T09:00:00.000Z' });
+    const done = mk({
+      id: 'd',
+      dueDate: DAY,
+      completed: true,
+      completedAt: '2026-03-10T09:00:00.000Z',
+    });
     const open = mk({ id: 'o', dueDate: DAY });
     const { unscheduled } = buildDayTimeline([done, open], DAY);
     expect(unscheduled.map((t) => t.id)).toEqual(['o']);

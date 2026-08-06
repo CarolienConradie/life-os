@@ -32,7 +32,9 @@ function localNoon(y: number, monthIndex: number, day: number): string {
 
 describe('buildLogByDate', () => {
   it('includes one-time completed tasks on their completion day', () => {
-    const map = buildLogByDate([mk({ id: 'one', completed: true, completedAt: localNoon(2026, 2, 15) })]);
+    const map = buildLogByDate([
+      mk({ id: 'one', completed: true, completedAt: localNoon(2026, 2, 15) }),
+    ]);
     const entries = map.get('2026-03-15');
     expect(entries).toHaveLength(1);
     expect(entries![0]!.log.status).toBe('completed');

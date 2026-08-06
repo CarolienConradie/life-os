@@ -82,13 +82,6 @@ export type TaskRecurrence =
   | 'yearly'
   | 'custom';
 
-/** A single subtask ("step") of a task — a checkable sub-item. */
-export interface TaskStep {
-  id: ID;
-  title: string;
-  completed: boolean;
-}
-
 export interface TaskLogEntry {
   /** The date this occurrence was due (ISO date string). */
   date: ISODateString;
@@ -127,8 +120,6 @@ export interface Task {
   completedAt?: ISODateTimeString | null;
   /** Log of past occurrences for recurring tasks — completed, skipped, or missed. */
   completionLog?: TaskLogEntry[];
-  /** Ordered subtasks ("steps"). Undefined/empty means the task has none. */
-  steps?: TaskStep[];
   /**
    * Free-form labels for cross-cutting organisation, separate from the single
    * `category` (e.g. `['errands', 'q3']`). Undefined/empty means untagged.

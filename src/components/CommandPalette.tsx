@@ -160,7 +160,9 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
               value={query}
               onChangeText={setQuery}
               onKeyPress={handleKey}
-              placeholder={onCreateTask ? 'Search, or type a new task…' : 'Type a command or search…'}
+              placeholder={
+                onCreateTask ? 'Search, or type a new task…' : 'Type a command or search…'
+              }
               placeholderTextColor={theme.colors.textFaint}
               style={[styles.input, { color: theme.colors.text }]}
             />

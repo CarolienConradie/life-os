@@ -4,17 +4,15 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
-import { StepsEditor, TaskComposer } from '@/features';
+import { TaskComposer } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
-import type { TaskStep } from '@/types';
 import { formatClock, relativeDay } from '@/utils';
 
 type DetailRoute = RouteProp<AppStackParamList, 'TaskDetail'>;
@@ -27,7 +25,6 @@ export function TaskDetailScreen() {
 
   const task = useTasksStore((s) => s.tasks.find((t) => t.id === taskId) ?? null);
   const toggle = useTasksStore((s) => s.toggle);
-  const update = useTasksStore((s) => s.update);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
 
   const [editing, setEditing] = useState(false);
@@ -55,10 +52,6 @@ export function TaskDetailScreen() {
   // RECURRENCE_OPTIONS has no 'custom' entry (offered via a separate chip), so
   // guard against an undefined lookup for custom-repeat tasks.
   const recurrence = RECURRENCE_BY_ID[task.recurrence] ?? { label: 'Custom', icon: 'repeat' };
-  const steps = task.steps ?? [];
-  const stepsDone = steps.filter((s) => s.completed).length;
-
-  const onStepsChange = (next: TaskStep[]) => void update(task.id, { steps: next });
 
   return (
     <Screen scroll>
@@ -107,21 +100,6 @@ export function TaskDetailScreen() {
         )}
       </View>
 
-      {/* Steps */}
-      <Card padding={16} style={styles.card}>
-        <View style={styles.cardHeader}>
-          <Text variant="label" color="textMuted">
-            Steps
-          </Text>
-          {steps.length > 0 && (
-            <Text variant="label" color="textFaint">
-              {stepsDone}/{steps.length}
-            </Text>
-          )}
-        </View>
-        <StepsEditor value={steps} onChange={onStepsChange} />
-      </Card>
-
       <Button
         label={task.completed ? 'Mark as not done' : 'Mark complete'}
         icon={task.completed ? 'arrow-undo-outline' : 'checkmark-outline'}
@@ -168,7 +146,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  card: { marginTop: 20, gap: 10 },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   completeBtn: { marginTop: 20 },
 });

@@ -11,7 +11,6 @@ import type {
   TaskLogEntry,
   TaskPriority,
   TaskRecurrence,
-  TaskStep,
 } from '@/types';
 import {
   anchorDayFor,
@@ -39,7 +38,6 @@ export interface NewTaskInput {
   reminderEnabled?: boolean;
   recurrenceDays?: number[];
   recurrenceAnchorDay?: number;
-  steps?: TaskStep[];
   tags?: string[];
   estimateMinutes?: number;
 }
@@ -62,8 +60,6 @@ interface TasksState {
     note?: string,
   ) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
-  /** Toggle a single subtask ("step") completed/incomplete. */
-  toggleStep: (id: string, stepId: string) => Promise<void>;
   /**
    * Persist a hand-chosen order. `orderedIds` is the full visible list after the
    * drag; every id in it is assigned a dense `sortIndex` so the order survives
@@ -143,7 +139,6 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       // Capture the intended day-of-month up front, before any month can clamp it.
       recurrenceAnchorDay:
         input.recurrenceAnchorDay ?? anchorDayFor(input.recurrence, input.dueDate),
-      steps: input.steps && input.steps.length > 0 ? input.steps : undefined,
       tags: input.tags && input.tags.length > 0 ? normalizeTags(input.tags) : undefined,
       estimateMinutes: input.estimateMinutes,
       completed: false,
@@ -174,35 +169,22 @@ export const useTasksStore = create<TasksState>((set, get) => ({
   },
 
   async update(id, patch) {
-    // Steps roll-up: when a patch marks every step complete, complete the task
-    // too. Forward-only (unchecking a step never auto-reopens, to avoid
-    // surprising flip-flops mid-edit) and skipped for recurring tasks, whose
-    // "done" is a per-occurrence log rather than the `completed` flag. Honours
-    // an explicit `completed` in the patch — the caller's intent wins.
-    let effective = patch;
-    if (patch.steps && patch.steps.length > 0 && !('completed' in patch)) {
-      const current = get().tasks.find((t) => t.id === id);
-      const allDone = patch.steps.every((s) => s.completed);
-      if (allDone && current && !current.completed && !isRecurring(current.recurrence)) {
-        effective = { ...patch, completed: true, completedAt: new Date().toISOString() };
-      }
-    }
     const next = get().tasks.map((t) =>
-      t.id === id ? { ...t, ...effective, updatedAt: new Date().toISOString() } : t,
+      t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t,
     );
     set({ tasks: next });
     persist(next);
     const uid = userId();
     if (isSupabaseConfigured && uid) {
       try {
-        await tasksService.update(id, effective);
+        await tasksService.update(id, patch);
       } catch {
         useSyncQueue.getState().enqueue({
           entity: 'tasks',
           kind: 'update',
           recordId: id,
           userId: uid,
-          payload: effective as unknown as Record<string, unknown>,
+          payload: patch as unknown as Record<string, unknown>,
         });
       }
     }
@@ -227,8 +209,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       const due = task.dueDate ?? today;
       if (logForDate(task, due)) return; // this occurrence is already actioned
 
-      const anchor =
-        task.recurrenceAnchorDay ?? anchorDayFor(task.recurrence, task.dueDate ?? due);
+      const anchor = task.recurrenceAnchorDay ?? anchorDayFor(task.recurrence, task.dueDate ?? due);
       const now = new Date().toISOString();
       const log = [...(task.completionLog ?? [])];
       const putStatus = (date: ISODateString, status: TaskLogEntry['status']) => {
@@ -318,13 +299,6 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // `dueDate` undefined clears the date (handled via key-presence in the
     // service update).
     await get().update(id, { dueDate });
-  },
-
-  async toggleStep(id, stepId) {
-    const task = get().tasks.find((t) => t.id === id);
-    if (!task?.steps) return;
-    const steps = task.steps.map((s) => (s.id === stepId ? { ...s, completed: !s.completed } : s));
-    await get().update(id, { steps });
   },
 
   async reorder(orderedIds) {

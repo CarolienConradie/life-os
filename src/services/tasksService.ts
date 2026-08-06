@@ -33,7 +33,7 @@ export const tasksService = {
         completed: input.completed,
         completed_at: input.completedAt ?? null,
         completion_log: input.completionLog ?? [],
-        steps: input.steps ?? [],
+        steps: [],
         tags: input.tags ?? [],
         estimate_minutes: input.estimateMinutes ?? null,
         recurrence_days: input.recurrenceDays ?? null,
@@ -61,7 +61,6 @@ export const tasksService = {
     if ('completed' in patch) payload.completed = patch.completed;
     if ('completedAt' in patch) payload.completed_at = patch.completedAt ?? null;
     if ('completionLog' in patch) payload.completion_log = patch.completionLog ?? [];
-    if ('steps' in patch) payload.steps = patch.steps ?? [];
     if ('tags' in patch) payload.tags = patch.tags ?? [];
     if ('estimateMinutes' in patch) payload.estimate_minutes = patch.estimateMinutes ?? null;
     if ('recurrenceDays' in patch) payload.recurrence_days = patch.recurrenceDays ?? null;
