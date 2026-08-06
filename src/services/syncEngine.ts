@@ -18,6 +18,7 @@ import { habitsService } from './habitsService';
 import { journalService } from './journalService';
 import { moodService } from './moodService';
 import { morningService } from './morningService';
+import { startRealtime, stopRealtime } from './realtimeSync';
 import { reflectionService } from './reflectionService';
 import { routinesService } from './routinesService';
 import { captureException } from './sentry';
@@ -259,6 +260,7 @@ export function start(userId: string) {
     .hydrate()
     .then(() => void flush(userId));
   tickHandle = setInterval(() => void flush(userId), 10_000);
+  startRealtime(userId);
 }
 
 export function stop() {
@@ -266,6 +268,7 @@ export function stop() {
     clearInterval(tickHandle);
     tickHandle = null;
   }
+  stopRealtime();
 }
 
 export const syncEngine = { flush, start, stop };

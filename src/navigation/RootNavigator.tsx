@@ -2,6 +2,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import React, { useEffect } from 'react';
 
 import { useBootstrapData } from '@/hooks/useBootstrap';
+import { useForegroundSync } from '@/hooks/useForegroundSync';
 import { useReminderSync } from '@/hooks/useReminderSync';
 import { useTheme } from '@/hooks/useTheme';
 import { OnboardingScreen } from '@/screens/OnboardingScreen';
@@ -30,6 +31,7 @@ export function RootNavigator() {
   const onboardingComplete = useAuthStore((s) => s.profile?.onboardingComplete ?? false);
 
   useBootstrapData();
+  useForegroundSync();
   useReminderSync();
 
   // Track local day / time-of-day boundaries app-wide so "today" can never go

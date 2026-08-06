@@ -1,4 +1,10 @@
-import { msUntilNextBoundary, stopTodayTracking, useTodayStore } from './todayStore';
+import {
+  FALLBACK_INTERVAL_MS,
+  msUntilNextBoundary,
+  startTodayTracking,
+  stopTodayTracking,
+  useTodayStore,
+} from './todayStore';
 
 afterEach(() => {
   stopTodayTracking();
@@ -66,5 +72,32 @@ describe('todayStore.refresh', () => {
     // Same slot, same day: no re-publish, so consumers don't re-render on ticks.
     expect(useTodayStore.getState().date).toBe(before.date);
     expect(useTodayStore.getState().timeOfDay).toBe(before.timeOfDay);
+  });
+});
+
+describe('fallback interval', () => {
+  it('republishes the new day within one fallback tick without an AppState event', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 6, 20, 23, 59, 30));
+    startTodayTracking();
+    expect(useTodayStore.getState().date).toBe('2026-07-20');
+
+    // Advance across midnight. No `change` event fires — the fallback interval
+    // guarantees a rollover is noticed within ~FALLBACK_INTERVAL_MS even if the
+    // precise boundary wake is throttled or dropped.
+    jest.setSystemTime(new Date(2026, 6, 21, 0, 0, 30));
+    jest.advanceTimersByTime(FALLBACK_INTERVAL_MS);
+    expect(useTodayStore.getState().date).toBe('2026-07-21');
+  });
+
+  it('stops ticking after teardown', () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 6, 20, 23, 59, 30));
+    startTodayTracking();
+    stopTodayTracking();
+
+    jest.setSystemTime(new Date(2026, 6, 21, 0, 1, 0));
+    jest.advanceTimersByTime(FALLBACK_INTERVAL_MS);
+    expect(useTodayStore.getState().date).toBe('2026-07-20');
   });
 });

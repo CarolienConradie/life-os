@@ -110,7 +110,7 @@ export function CommandPaletteHost() {
       label: 'Go to History',
       hint: 'Past days',
       keywords: ['journal', 'archive', 'past'],
-      onRun: () => navigation.navigate('History'),
+      onRun: () => navigation.navigate('Tabs', { screen: 'History' } as never),
     },
     {
       id: 'morning',

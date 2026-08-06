@@ -139,7 +139,10 @@ export function DashboardScreen() {
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
   const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
   const onOpenJournal = useCallback(() => navigation.navigate('Journal'), [navigation]);
-  const onOpenHistory = useCallback(() => navigation.navigate('History'), [navigation]);
+  const onOpenHistory = useCallback(
+    () => navigation.navigate('Tabs', { screen: 'History' }),
+    [navigation],
+  );
   const onOpenRoutineBuilder = useCallback(
     () => navigation.navigate('RoutineBuilder'),
     [navigation],

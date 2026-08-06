@@ -22,13 +22,19 @@ import { getTimeOfDay, todayISO } from '@/utils';
  * or a backgrounded phone app is the normal case, not an edge case.
  *
  * This store holds the current date and time-of-day and republishes them when
- * they change, so consumers re-render instead of silently going stale. Two
- * triggers, because neither alone is sufficient:
+ * they change, so consumers re-render instead of silently going stale. Three
+ * triggers, because none alone is sufficient:
  *
  *   1. A timer aimed at the next boundary. Timers are throttled or suspended
- *      when a tab is backgrounded or a phone sleeps, so this can fire late.
+ *      when a tab is backgrounded or a phone sleeps, so this can fire late —
+ *      or, for a long sleep, be dropped by the browser entirely.
  *   2. An AppState listener that re-checks whenever the app returns to the
  *      foreground — which is exactly when a suspended timer would have missed.
+ *   3. A coarse fallback interval (`FALLBACK_INTERVAL_MS`) that re-reads the
+ *      clock on a regular tick. `refresh()` is a no-op unless something changed,
+ *      so a minute of these ticks costs a single `todayISO()` call — but it
+ *      catches the boundary timer being lost without the app ever leaving the
+ *      foreground.
  */
 
 interface TodayState {
@@ -71,7 +77,17 @@ export function msUntilNextBoundary(now: Date = new Date()): number {
   return Math.max(1_000, next.getTime() - now.getTime());
 }
 
+/**
+ * How often the fallback re-reads the clock. Coarse on purpose — `refresh()` is
+ * a no-op unless the day or slot actually changed, so each tick costs a single
+ * `todayISO()` call. Browsers can drop a long `setTimeout` in a backgrounded
+ * tab (or throttle it down to roughly one wake-up a minute), which is exactly
+ * the gap this interval closes.
+ */
+export const FALLBACK_INTERVAL_MS = 60_000;
+
 let timer: ReturnType<typeof setTimeout> | null = null;
+let fallbackTimer: ReturnType<typeof setInterval> | null = null;
 let subscription: { remove: () => void } | null = null;
 
 function scheduleNext() {
@@ -80,6 +96,13 @@ function scheduleNext() {
     useTodayStore.getState().refresh();
     scheduleNext();
   }, msUntilNextBoundary());
+}
+
+function startFallback() {
+  if (fallbackTimer) return;
+  fallbackTimer = setInterval(() => {
+    useTodayStore.getState().refresh();
+  }, FALLBACK_INTERVAL_MS);
 }
 
 function onAppStateChange(status: AppStateStatus) {
@@ -98,6 +121,7 @@ export function startTodayTracking(): () => void {
   stopTodayTracking();
   useTodayStore.getState().refresh();
   scheduleNext();
+  startFallback();
   subscription = AppState.addEventListener('change', onAppStateChange);
   return stopTodayTracking;
 }
@@ -106,6 +130,10 @@ export function stopTodayTracking() {
   if (timer) {
     clearTimeout(timer);
     timer = null;
+  }
+  if (fallbackTimer) {
+    clearInterval(fallbackTimer);
+    fallbackTimer = null;
   }
   if (subscription) {
     subscription.remove();

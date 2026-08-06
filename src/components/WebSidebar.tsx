@@ -51,6 +51,13 @@ const NAV_ITEMS: NavItem[] = [
   },
   { key: 'habits', label: 'Habits', icon: 'repeat-outline', iconActive: 'repeat', tab: 'Habits' },
   { key: 'routines', label: 'Routines', icon: 'time-outline', iconActive: 'time', tab: 'Routines' },
+  {
+    key: 'history',
+    label: 'History',
+    icon: 'stats-chart-outline',
+    iconActive: 'stats-chart',
+    tab: 'History',
+  },
 ];
 
 /**
@@ -68,14 +75,7 @@ const EXTRA_ITEMS: {
   icon: keyof typeof Ionicons.glyphMap;
   screen: keyof AppStackParamList;
   module?: AppModule;
-}[] = [
-  {
-    key: 'history',
-    label: 'History',
-    icon: 'time-outline',
-    screen: 'History',
-  },
-];
+}[] = [];
 
 export function WebSidebar() {
   const theme = useTheme();
