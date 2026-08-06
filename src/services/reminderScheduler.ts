@@ -5,7 +5,7 @@ import {
   ROUTINE_DEFAULT_TIME,
 } from '@/constants/reminders';
 import type { Habit, PeriodEntry, Reflection, Routine, Task, WellnessCheckIn } from '@/types';
-import { addDays, cycleStatus } from '@/utils';
+import { addDays, cycleStatus, isDayPart } from '@/utils';
 
 import { notifications } from './notifications';
 
@@ -98,6 +98,9 @@ export const reminderScheduler = {
     if (p.habits) {
       for (const h of s.habits) {
         if (h.archived || !h.reminderEnabled || !h.reminderTime) continue;
+        // A day part ("Morning") schedules the habit loosely with no exact time
+        // to fire a notification at.
+        if (isDayPart(h.reminderTime)) continue;
         const { hour, minute } = parseTime(h.reminderTime);
         const content = {
           title: h.name,
@@ -144,6 +147,7 @@ export const reminderScheduler = {
       const now = new Date();
       for (const t of s.tasks) {
         if (t.completed || !t.reminderEnabled || !t.dueDate || !t.dueTime) continue;
+        if (isDayPart(t.dueTime)) continue;
         const { hour: h, minute: m } = parseTime(t.dueTime);
         const when = new Date(`${t.dueDate}T${pad(h)}:${pad(m)}:00`);
         if (Number.isNaN(when.getTime()) || when <= now) continue;

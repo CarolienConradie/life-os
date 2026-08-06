@@ -10,7 +10,7 @@ import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { routineTotalMinutes } from '@/store/routinesStore';
 import type { Habit, Task } from '@/types';
-import { formatClock, periodCompletions } from '@/utils';
+import { formatTimeLabel, periodCompletions } from '@/utils';
 
 import { HabitStepper } from '../habits/HabitStepper';
 import type { AgendaItem } from './agenda';
@@ -135,7 +135,7 @@ function AgendaRow({
     <View style={styles.gutter}>
       {item.time ? (
         <Text variant="caption" color="textMuted" style={styles.time}>
-          {formatClock(item.time)}
+          {formatTimeLabel(item.time)}
         </Text>
       ) : (
         <Text variant="caption" color="textFaint" style={styles.time}>

@@ -84,6 +84,38 @@ describe('parseQuickTask', () => {
       expect(r.dueTime).toBe('09:00');
     });
 
+    it('parses qualified day parts', () => {
+      expect(parseQuickTask('walk in the morning').dueTime).toBe('morning');
+      expect(parseQuickTask('deep work this afternoon').dueTime).toBe('afternoon');
+      expect(parseQuickTask('read in the evening').dueTime).toBe('evening');
+    });
+
+    it('sets today when "this/today" qualifies a day part', () => {
+      const r = parseQuickTask('meditate this morning');
+      expect(r.dueTime).toBe('morning');
+      expect(r.dueDate).toBe(todayISO());
+    });
+
+    it('sets tomorrow with a "tomorrow <day part>"', () => {
+      const r = parseQuickTask('gym tomorrow evening');
+      expect(r.title).toBe('gym');
+      expect(r.dueTime).toBe('evening');
+      expect(r.dueDate).toBe(addDays(todayISO(), 1));
+    });
+
+    it('consumes a bare day part only after a date', () => {
+      const r = parseQuickTask('standup friday morning');
+      expect(r.title).toBe('standup');
+      expect(r.dueTime).toBe('morning');
+      expect(r.dueDate).toBeDefined();
+    });
+
+    it('keeps day-part nouns in the title when there is no date', () => {
+      const r = parseQuickTask('buy a morning paper');
+      expect(r.title).toBe('buy a morning paper');
+      expect(r.dueTime).toBeUndefined();
+    });
+
     it('does not eat bare numbers from the title', () => {
       const r = parseQuickTask('buy 5 apples');
       expect(r.title).toBe('buy 5 apples');

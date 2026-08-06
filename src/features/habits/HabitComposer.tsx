@@ -16,7 +16,7 @@ import { selectActiveGoals, useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit, HabitCadence, HabitCategory } from '@/types';
-import { habitSchema, zodResolver } from '@/utils';
+import { habitSchema, isDayPart, zodResolver } from '@/utils';
 
 interface HabitComposerProps {
   visible: boolean;
@@ -409,12 +409,14 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
               </Field>
             )}
 
-            {/* Reminder */}
+            {/* Schedule */}
             <View style={styles.reminderHeader}>
               <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">Reminder</Text>
+                <Text variant="bodyStrong">Schedule</Text>
                 <Text variant="caption" color="textMuted">
-                  A gentle nudge at your chosen time
+                  {isDayPart(reminderTime)
+                    ? 'A loose time of day — shown on the agenda, no notification'
+                    : 'A gentle nudge at your chosen time'}
                 </Text>
               </View>
               <Switch

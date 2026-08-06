@@ -1,73 +1,182 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { EmptyState } from '@/components/EmptyState';
+import { Heatmap } from '@/components/Heatmap';
+import { LineChart } from '@/components/LineChart';
 import { Screen } from '@/components/Screen';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
+import { faceFor } from '@/constants/mood';
 import { useTheme } from '@/hooks/useTheme';
 import { useJournalStore } from '@/store/journalStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
-import type { ISODateString, JournalEntry, MoodCheckIn, MorningEntry } from '@/types';
-import { formatClock, relativeDay, todayISO } from '@/utils';
+import { useReflectionStore } from '@/store/reflectionStore';
+import type { ISODateString, JournalEntry, MoodCheckIn, MorningEntry, Reflection } from '@/types';
+import { addDays, formatClock, relativeDay, todayISO } from '@/utils';
 
-/** Mood face map — kept in sync with the quick mood logger (1–5 emoji scale). */
-const FACES: { mood: number; glyph: string; label: string }[] = [
-  { mood: 1, glyph: '😞', label: 'Rough' },
-  { mood: 2, glyph: '🙁', label: 'Low' },
-  { mood: 3, glyph: '😐', label: 'Okay' },
-  { mood: 4, glyph: '🙂', label: 'Good' },
-  { mood: 5, glyph: '😄', label: 'Great' },
+type WindowKey = '7' | '14' | '30' | 'all';
+type HistoryFilter = 'all' | 'journal' | 'mood' | 'morning' | 'evening';
+
+/** How many days back each window covers. `all` is unbounded. */
+const WINDOW_DAYS: Record<WindowKey, number | null> = {
+  '7': 7,
+  '14': 14,
+  '30': 30,
+  all: null,
+};
+
+const FILTERS: { value: HistoryFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'journal', label: 'Journal' },
+  { value: 'mood', label: 'Mood' },
+  { value: 'morning', label: 'Morning' },
+  { value: 'evening', label: 'Evening' },
 ];
 
-function faceFor(mood: number) {
-  return FACES.find((f) => f.mood === Math.round(mood)) ?? FACES[2]!;
-}
+/** Cap the mood chart so a multi-year history stays readable (≈1 year of dots). */
+const MAX_CHART_DAYS = 365;
 
 interface DaySection {
   date: ISODateString;
   journals: JournalEntry[];
   moods: MoodCheckIn[];
   morning: MorningEntry | null;
+  reflection: Reflection | null;
 }
 
 /** A day-by-day digest of everything the user wrote about themselves: journal
- *  entries, mood check-ins, and the morning's gratitude list. */
+ *  entries, mood check-ins, the morning's gratitude, and the evening reflection.
+ *  An analytics header (mood line + heatmap) summarises a 7/14/30-day/All
+ *  window, and the chips filter the arc below by artifact type. */
 export function HistoryScreen() {
   const theme = useTheme();
   const journalEntries = useJournalStore((s) => s.entries);
   const checkIns = useMoodCheckInStore((s) => s.checkIns);
   const mornings = useMorningStore((s) => s.entries);
+  const reflections = useReflectionStore((s) => s.reflections);
+
+  const [window, setWindow] = useState<WindowKey>('all');
+  const [filter, setFilter] = useState<HistoryFilter>('all');
 
   const today = todayISO();
+  const windowDays = WINDOW_DAYS[window];
+  const cutoff = windowDays === null ? null : addDays(today, -(windowDays - 1));
 
   const sections = useMemo(() => {
     const byDate = new Map<ISODateString, DaySection>();
     const upsert = (date: ISODateString): DaySection => {
       let s = byDate.get(date);
       if (!s) {
-        s = { date, journals: [], moods: [], morning: null };
+        s = { date, journals: [], moods: [], morning: null, reflection: null };
         byDate.set(date, s);
       }
       return s;
     };
     for (const j of journalEntries) upsert(j.date).journals.push(j);
+    // Group by the stored local `date` — not the UTC timestamp — so check-ins
+    // land on the day the user actually logged them.
     for (const c of checkIns) upsert(c.date).moods.push(c);
     for (const m of mornings) {
       const s = upsert(m.date);
       s.morning = s.morning ?? m;
     }
+    for (const r of reflections) {
+      const s = upsert(r.date);
+      s.reflection = s.reflection ?? r;
+    }
     // Newest day first.
     return [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
-  }, [journalEntries, checkIns, mornings]);
+  }, [journalEntries, checkIns, mornings, reflections]);
 
-  const total = sections.reduce(
-    (n, s) => n + s.journals.length + s.moods.length + (s.morning ? 1 : 0),
-    0,
+  // date → average mood, from every check-in the user has logged.
+  const dayRatings = useMemo(() => {
+    const map = new Map<ISODateString, { sum: number; count: number }>();
+    for (const c of checkIns) {
+      const r = map.get(c.date) ?? { sum: 0, count: 0 };
+      r.sum += c.mood;
+      r.count += 1;
+      map.set(c.date, r);
+    }
+    return map;
+  }, [checkIns]);
+
+  // ── Analytics for the active window ─────────────────────────────────────────
+  const analytics = useMemo(() => {
+    const earliest = dayRatings.size > 0 ? [...dayRatings.keys()].sort()[0]! : today;
+    let rangeStart = cutoff ?? earliest;
+    const oldestShown = addDays(today, -MAX_CHART_DAYS);
+    if (rangeStart < oldestShown) rangeStart = oldestShown;
+
+    const dates: string[] = [];
+    let d = rangeStart;
+    while (d <= today) {
+      dates.push(d);
+      d = addDays(d, 1);
+    }
+
+    const values = dates.map((date) => {
+      const r = dayRatings.get(date);
+      return r ? r.sum / r.count : null;
+    });
+    const labels = dates.map((date, i) => {
+      if (i === 0 || i === dates.length - 1 || i === Math.floor(dates.length / 2)) {
+        return date.slice(5).replace('-', '/');
+      }
+      return '';
+    });
+
+    const rated = values.filter((v): v is number => v != null);
+    const avg = rated.length > 0 ? rated.reduce((a, b) => a + b, 0) / rated.length : null;
+    return {
+      values,
+      labels,
+      weeks: Math.max(1, Math.min(52, Math.ceil(dates.length / 7))),
+      avg,
+      count: rated.length,
+    };
+  }, [dayRatings, cutoff, today]);
+
+  // Windowed: dates outside the active window read as empty on the heatmap.
+  const getIntensity = useCallback(
+    (date: ISODateString) => {
+      if (cutoff && date < cutoff) return 0;
+      const r = dayRatings.get(date);
+      if (!r) return 0;
+      return (r.sum / r.count - 1) / 4;
+    },
+    [dayRatings, cutoff],
   );
+
+  const visibleSections = useMemo(() => {
+    if (!cutoff) return sections;
+    return sections.filter((s) => s.date >= cutoff);
+  }, [sections, cutoff]);
+
+  const hasBlock = (s: DaySection): boolean => {
+    switch (filter) {
+      case 'journal':
+        return s.journals.length > 0;
+      case 'mood':
+        return s.moods.length > 0;
+      case 'morning':
+        return s.morning != null;
+      case 'evening':
+        return s.reflection != null;
+      default:
+        return (
+          s.journals.length > 0 || s.moods.length > 0 || s.morning != null || s.reflection != null
+        );
+    }
+  };
+
+  const filteredSections = visibleSections.filter(hasBlock);
+  const total = sections.length;
 
   if (total === 0) {
     return (
@@ -78,7 +187,7 @@ export function HistoryScreen() {
         <EmptyState
           icon="time-outline"
           title="Nothing here yet"
-          message="Journal entries, mood check-ins and your morning gratitude will appear here, day by day."
+          message="Journal entries, mood check-ins, your morning gratitude and the evening reflection will appear here, day by day."
         />
       </Screen>
     );
@@ -90,100 +199,181 @@ export function HistoryScreen() {
         <View style={{ flex: 1 }}>
           <Text variant="title">History</Text>
           <Text variant="caption" color="textMuted">
-            Journal · mood · gratitude
+            Mood · journal · gratitude · reflection
           </Text>
         </View>
       </View>
 
-      {sections.map((section) => {
-        const hasContent =
-          section.journals.length > 0 || section.moods.length > 0 || section.morning != null;
-        if (!hasContent) return null;
-        const label =
-          section.date === today ? 'Today' : `${relativeDay(section.date)} · ${section.date}`;
-        return (
-          <View key={section.date} style={styles.section}>
-            <Text variant="label" color="textMuted" style={styles.dateLabel}>
-              {label}
+      <Card padding={16} style={styles.analyticsCard}>
+        <SegmentedControl<WindowKey>
+          value={window}
+          onChange={setWindow}
+          segments={[
+            { value: '7', label: '7 days' },
+            { value: '14', label: '14 days' },
+            { value: '30', label: '30 days' },
+            { value: 'all', label: 'All' },
+          ]}
+        />
+
+        <View style={styles.chartHeader}>
+          <Text variant="bodyStrong">Mood over time</Text>
+          {analytics.avg != null && (
+            <Text variant="caption" color="textMuted">
+              {faceFor(analytics.avg).glyph} Avg {analytics.avg.toFixed(1)} · {analytics.count}{' '}
+              {analytics.count === 1 ? 'check-in' : 'check-ins'}
             </Text>
+          )}
+        </View>
+        <LineChart
+          series={[{ values: analytics.values, color: theme.colors.accentDeep }]}
+          min={1}
+          max={5}
+          height={140}
+          labels={analytics.labels}
+        />
 
-            {section.morning && (
-              <Card padding={16} style={styles.card}>
-                <CardRow
-                  icon="partly-sunny"
-                  tone={theme.colors.accentDeep}
-                  title="Morning mindset"
-                  detail={
-                    section.morning.gratitudeList.filter(Boolean).length > 0
-                      ? `Grateful for ${section.morning.gratitudeList.filter(Boolean).join(', ')}`
-                      : section.morning.dailyIntention || 'Morning ritual'
-                  }
-                />
-                {section.morning.dailyIntention ? (
-                  <Text variant="body" color="textSecondary" style={styles.intention}>
-                    {section.morning.dailyIntention}
-                  </Text>
-                ) : null}
-              </Card>
-            )}
+        <View style={styles.heatmapBlock}>
+          <Text variant="label" color="textMuted">
+            MOOD HEATMAP
+          </Text>
+          <Heatmap
+            getIntensity={getIntensity}
+            weeks={analytics.weeks}
+            color={theme.colors.accentDeep}
+            legend={false}
+          />
+        </View>
+      </Card>
 
-            {section.moods.length > 0 && (
-              <Card padding={4}>
-                {section.moods.map((m, i) => (
-                  <View key={m.id}>
-                    {i > 0 && <Divider />}
-                    <View style={styles.moodRow}>
-                      <Text style={styles.faceGlyph}>{faceFor(m.mood).glyph}</Text>
-                      <View style={{ flex: 1 }}>
-                        <Text variant="bodyStrong">
-                          Feeling {faceFor(m.mood).label.toLowerCase()}
-                        </Text>
-                        {m.note ? (
-                          <Text variant="caption" color="textMuted" numberOfLines={2}>
-                            {m.note}
+      <View style={styles.chipRow}>
+        {FILTERS.map((f) => (
+          <Chip
+            key={f.value}
+            label={f.label}
+            selected={filter === f.value}
+            onPress={() => setFilter(f.value)}
+          />
+        ))}
+      </View>
+
+      {filteredSections.length === 0 ? (
+        <Text variant="caption" color="textFaint" style={styles.noneInWindow}>
+          No entries in this window.
+        </Text>
+      ) : (
+        filteredSections.map((section) => {
+          const showMorning = (filter === 'all' || filter === 'morning') && section.morning != null;
+          const showMoods = (filter === 'all' || filter === 'mood') && section.moods.length > 0;
+          const showJournal =
+            (filter === 'all' || filter === 'journal') && section.journals.length > 0;
+          const showReflection =
+            (filter === 'all' || filter === 'evening') && section.reflection != null;
+
+          if (!showMorning && !showMoods && !showJournal && !showReflection) return null;
+          const label =
+            section.date === today ? 'Today' : `${relativeDay(section.date)} · ${section.date}`;
+          return (
+            <View key={section.date} style={styles.section}>
+              <Text variant="label" color="textMuted" style={styles.dateLabel}>
+                {label}
+              </Text>
+
+              {showMorning && section.morning && (
+                <Card padding={16} style={styles.card}>
+                  <CardRow
+                    icon="partly-sunny"
+                    tone={theme.colors.accentDeep}
+                    title="Morning mindset"
+                    detail={
+                      section.morning.gratitudeList.filter(Boolean).length > 0
+                        ? `Grateful for ${section.morning.gratitudeList.filter(Boolean).join(', ')}`
+                        : section.morning.dailyIntention || 'Morning ritual'
+                    }
+                  />
+                  {section.morning.dailyIntention ? (
+                    <Text variant="body" color="textSecondary" style={styles.intention}>
+                      {section.morning.dailyIntention}
+                    </Text>
+                  ) : null}
+                </Card>
+              )}
+
+              {showMoods && section.moods.length > 0 && (
+                <Card padding={4}>
+                  {section.moods.map((m, i) => (
+                    <View key={m.id}>
+                      {i > 0 && <Divider />}
+                      <View style={styles.moodRow}>
+                        <Text style={styles.faceGlyph}>{faceFor(m.mood).glyph}</Text>
+                        <View style={{ flex: 1 }}>
+                          <Text variant="bodyStrong">
+                            Feeling {faceFor(m.mood).label.toLowerCase()}
                           </Text>
-                        ) : null}
-                      </View>
-                      <Text variant="caption" color="textFaint">
-                        {formatClock(m.timestamp.slice(11, 16))}
-                      </Text>
-                    </View>
-                  </View>
-                ))}
-              </Card>
-            )}
-
-            {section.journals.length > 0 && (
-              <Card padding={16} style={styles.card}>
-                {section.journals.map((j, i) => (
-                  <View key={j.id}>
-                    {i > 0 && <Divider />}
-                    <View style={styles.journalRow}>
-                      <View
-                        style={[
-                          styles.journalIcon,
-                          { backgroundColor: theme.colors.warning + '22' },
-                        ]}
-                      >
-                        <Ionicons name="book-outline" size={14} color={theme.colors.warning} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        {j.title ? <Text variant="bodyStrong">{j.title}</Text> : null}
-                        <Text
-                          variant={j.title ? 'caption' : 'body'}
-                          color={j.title ? 'textMuted' : 'textSecondary'}
-                        >
-                          {j.body}
+                          {m.note ? (
+                            <Text variant="caption" color="textMuted" numberOfLines={2}>
+                              {m.note}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <Text variant="caption" color="textFaint">
+                          {formatClock(m.timestamp.slice(11, 16))}
                         </Text>
                       </View>
                     </View>
-                  </View>
-                ))}
-              </Card>
-            )}
-          </View>
-        );
-      })}
+                  ))}
+                </Card>
+              )}
+
+              {showJournal && section.journals.length > 0 && (
+                <Card padding={16} style={styles.card}>
+                  {section.journals.map((j, i) => (
+                    <View key={j.id}>
+                      {i > 0 && <Divider />}
+                      <View style={styles.journalRow}>
+                        <View
+                          style={[
+                            styles.journalIcon,
+                            { backgroundColor: theme.colors.warning + '22' },
+                          ]}
+                        >
+                          <Ionicons name="book-outline" size={14} color={theme.colors.warning} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          {j.title ? <Text variant="bodyStrong">{j.title}</Text> : null}
+                          <Text
+                            variant={j.title ? 'caption' : 'body'}
+                            color={j.title ? 'textMuted' : 'textSecondary'}
+                          >
+                            {j.body}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  ))}
+                </Card>
+              )}
+
+              {showReflection && section.reflection && (
+                <Card padding={16} style={styles.card}>
+                  <CardRow
+                    icon="moon-outline"
+                    tone={theme.colors.info}
+                    title="Evening reflection"
+                    detail={
+                      section.reflection.wentWell ||
+                      section.reflection.challenged ||
+                      section.reflection.learned ||
+                      section.reflection.note ||
+                      'Reflection logged'
+                    }
+                  />
+                </Card>
+              )}
+            </View>
+          );
+        })
+      )}
     </Screen>
   );
 }
@@ -222,6 +412,23 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     marginBottom: 16,
   },
+  analyticsCard: { gap: 14, marginBottom: 4 },
+  chartHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: 4,
+  },
+  heatmapBlock: { gap: 8 },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  noneInWindow: { marginLeft: 4, paddingVertical: 8 },
   section: { gap: 8, marginBottom: 20 },
   dateLabel: { marginLeft: 4 },
   card: { gap: 10 },

@@ -574,7 +574,7 @@ export function TasksScreen() {
                 <TaskRow
                   task={task}
                   onToggle={() => handleToggle(task)}
-                  onPress={() => nav.navigate('TaskDetail', { taskId: task.id })}
+                  onPress={() => setComposer({ open: true, task })}
                   onEdit={() => setComposer({ open: true, task })}
                   onDelete={() => confirmDelete(task)}
                   onReschedule={() => setRescheduleTask(task)}
@@ -619,7 +619,7 @@ export function TasksScreen() {
                           occurrenceDate={item.date}
                           occurrenceLog={item.log}
                           onToggle={() => handleToggle(item)}
-                          onPress={() => nav.navigate('TaskDetail', { taskId: item.task.id })}
+                          onPress={() => setComposer({ open: true, task: item.task })}
                           onEdit={() => setComposer({ open: true, task: item.task })}
                           onDelete={() => confirmDelete(item.task)}
                           onSkip={() => handleOccurrenceSkip(item)}
@@ -634,7 +634,7 @@ export function TasksScreen() {
                       <TaskRow
                         task={item}
                         onToggle={() => handleToggle(item)}
-                        onPress={() => nav.navigate('TaskDetail', { taskId: item.id })}
+                        onPress={() => setComposer({ open: true, task: item })}
                         onEdit={() => setComposer({ open: true, task: item })}
                         onDelete={() => confirmDelete(item)}
                         onReschedule={() => setRescheduleTask(item)}

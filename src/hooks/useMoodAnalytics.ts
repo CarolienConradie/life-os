@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { MOOD_LABELS } from '@/constants/mood';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import type { MoodCheckIn } from '@/types';
 
@@ -19,14 +20,6 @@ export interface DayRating {
   avgMood: number;
   count: number;
 }
-
-const MOOD_LABELS: Record<number, string> = {
-  1: 'Rough',
-  2: 'Low',
-  3: 'Okay',
-  4: 'Good',
-  5: 'Great',
-};
 
 export function useMoodAnalytics() {
   const allCheckIns = useMoodCheckInStore((s) => s.checkIns);

@@ -256,6 +256,31 @@ export function parseQuickTask(
     result.dueDate = nextWeekday(recurrenceWeekday);
   }
 
+  // ── Day part (morning / afternoon / evening) ────────────────────────────────
+  // A loose time slot rather than an exact clock time. A qualified phrase
+  // ("in the morning", "this afternoon", "tomorrow evening") is always taken;
+  // a bare "morning" is only consumed once a date is known ("fri evening"), so
+  // title nouns like "buy a morning paper" keep their word.
+  if (!result.dueTime) {
+    const qualifiedRe = /\s(in\s+the|this|today|tomorrow)\s+(morning|afternoon|evening)\b/i;
+    const qualified = s.match(qualifiedRe);
+    if (qualified) {
+      const prefix = qualified[1]!.toLowerCase();
+      const token = qualified[2]!.toLowerCase();
+      result.dueTime = token;
+      s = s.replace(qualifiedRe, ' ');
+      if (!result.dueDate && (prefix === 'this' || prefix === 'today' || prefix === 'tomorrow')) {
+        result.dueDate = prefix === 'tomorrow' ? addDays(todayISO(), 1) : todayISO();
+      }
+    } else if (result.dueDate) {
+      const bare = s.match(/\s(morning|afternoon|evening)\b/i);
+      if (bare) {
+        result.dueTime = bare[1]!.toLowerCase();
+        s = s.replace(/\s(morning|afternoon|evening)\b/i, ' ');
+      }
+    }
+  }
+
   result.title = s.replace(/\s+/g, ' ').trim();
   // If parsing consumed the whole line, keep the original as the title rather
   // than creating a nameless task.

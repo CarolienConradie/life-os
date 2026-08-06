@@ -13,7 +13,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
-import { formatClock, relativeDay } from '@/utils';
+import { formatTimeLabel, relativeDay } from '@/utils';
 
 type DetailRoute = RouteProp<AppStackParamList, 'TaskDetail'>;
 
@@ -87,7 +87,8 @@ export function TaskDetailScreen() {
           <MetaChip
             icon="calendar-outline"
             label={
-              relativeDay(task.dueDate) + (task.dueTime ? ` · ${formatClock(task.dueTime)}` : '')
+              relativeDay(task.dueDate) +
+              (task.dueTime ? ` · ${formatTimeLabel(task.dueTime)}` : '')
             }
             tone={theme.colors.info}
           />

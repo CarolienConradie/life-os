@@ -76,6 +76,30 @@ describe('buildAgenda', () => {
     expect(items.map((i) => i.key)).toEqual(['routine-r1', 'task-t-am', 'habit-h1', 'task-t-none']);
   });
 
+  it('orders day parts Morning → Afternoon → Evening among timed items', () => {
+    const items = buildAgenda({
+      routines: [],
+      tasks: [
+        task({ id: 't-eve', title: 'Wind down', dueDate: BASE, dueTime: 'evening' }),
+        task({ id: 't-10', title: 'Standup', dueDate: BASE, dueTime: '10:00' }),
+        task({ id: 't-morn', title: 'Gratitudes', dueDate: BASE, dueTime: 'morning' }),
+        task({ id: 't-aft', title: 'Deep work', dueDate: BASE, dueTime: 'afternoon' }),
+      ],
+      habits: [],
+      today: BASE,
+      phase: 'midday',
+      morningDone: true,
+      reflectionDone: true,
+    });
+    // Day parts sort at their representative times (09:00/14:00/19:00).
+    expect(items.map((i) => i.key)).toEqual([
+      'task-t-morn',
+      'task-t-10',
+      'task-t-aft',
+      'task-t-eve',
+    ]);
+  });
+
   it('includes the morning ritual only in the morning, before timed items', () => {
     const withRitual = buildAgenda({
       routines: [],

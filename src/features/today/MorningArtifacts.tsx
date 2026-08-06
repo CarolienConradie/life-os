@@ -1,41 +1,29 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/hooks/useTheme';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 
-interface MorningArtifactsProps {
-  /** Layout variant. `strip` is a compact horizontal card (mobile / tablet top).
-   *  `panel` is a taller vertical card (desktop right column). */
-  variant?: 'strip' | 'panel';
-}
-
 /**
  * Persistent reminder of the morning's intention, gratitudes, and affirmation.
- * Renders nothing until a morning entry exists for today. On the strip variant
- * the gratitudes and affirmation collapse behind a toggle to save space.
+ * Renders nothing until a morning entry exists for today. All three artifacts
+ * are shown in full — the reflection is worth rereading, not hiding.
  */
-export function MorningArtifacts({ variant = 'strip' }: MorningArtifactsProps) {
+export function MorningArtifacts() {
   const theme = useTheme();
   const entry = useMorningStore(selectTodayMorning);
-  const [expanded, setExpanded] = useState(false);
 
   if (!entry) return null;
 
   const gratitudes = (entry.gratitudeList ?? []).filter(Boolean);
   const affirmations = entry.affirmationsUsed ?? [];
-  const firstAffirmation = entry.customAffirmations?.[0] ?? affirmations[0];
-
-  const showFull = variant === 'panel' || expanded;
+  const affirmation = entry.customAffirmations?.[0] ?? affirmations[0];
 
   return (
-    <Card
-      padding={variant === 'panel' ? 20 : 16}
-      style={variant === 'panel' ? styles.panelCard : styles.stripCard}
-    >
+    <Card padding={16} style={styles.card}>
       <View style={styles.header}>
         <View style={[styles.iconWrap, { backgroundColor: theme.colors.accentSoft }]}>
           <Ionicons name="partly-sunny" size={16} color={theme.colors.accentDeep} />
@@ -45,7 +33,7 @@ export function MorningArtifacts({ variant = 'strip' }: MorningArtifactsProps) {
             THIS MORNING
           </Text>
           {entry.dailyIntention ? (
-            <Text variant="bodyStrong" numberOfLines={variant === 'panel' ? 3 : 2}>
+            <Text variant="bodyStrong" numberOfLines={2}>
               {entry.dailyIntention}
             </Text>
           ) : (
@@ -54,23 +42,9 @@ export function MorningArtifacts({ variant = 'strip' }: MorningArtifactsProps) {
             </Text>
           )}
         </View>
-        {variant === 'strip' && (gratitudes.length > 0 || firstAffirmation) && (
-          <Pressable
-            onPress={() => setExpanded((v) => !v)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={expanded ? 'Collapse morning details' : 'Expand morning details'}
-          >
-            <Ionicons
-              name={expanded ? 'chevron-up' : 'chevron-down'}
-              size={16}
-              color={theme.colors.textMuted}
-            />
-          </Pressable>
-        )}
       </View>
 
-      {showFull && gratitudes.length > 0 && (
+      {gratitudes.length > 0 && (
         <View style={styles.section}>
           <Text variant="caption" color="textMuted" style={styles.kicker}>
             GRATEFUL FOR
@@ -88,13 +62,13 @@ export function MorningArtifacts({ variant = 'strip' }: MorningArtifactsProps) {
         </View>
       )}
 
-      {showFull && firstAffirmation && (
+      {affirmation && (
         <View style={styles.section}>
           <Text variant="caption" color="textMuted" style={styles.kicker}>
             AFFIRMATION
           </Text>
           <Text variant="serif" style={{ color: theme.colors.text, marginTop: 4 }}>
-            {firstAffirmation}
+            {affirmation}
           </Text>
         </View>
       )}
@@ -103,10 +77,7 @@ export function MorningArtifacts({ variant = 'strip' }: MorningArtifactsProps) {
 }
 
 const styles = StyleSheet.create({
-  panelCard: {
-    gap: 14,
-  },
-  stripCard: {
+  card: {
     gap: 12,
   },
   header: {

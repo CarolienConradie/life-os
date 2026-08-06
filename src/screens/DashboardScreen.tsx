@@ -21,7 +21,6 @@ import {
   DashboardHero,
   HabitSkipSheet,
   HabitsSummary,
-  InlineMoodRow,
   MorningArtifacts,
   type QuickAction,
   QuickActionsCard,
@@ -345,14 +344,7 @@ export function DashboardScreen() {
 
     // The morning's intention, gratitudes and affirmation stay pinned all day
     // once they're written. Renders nothing before the ritual is done.
-    morning: <MorningArtifacts variant="strip" />,
-
-    mood: (
-      <View style={styles.section}>
-        <SectionHeader title="Mood" />
-        <InlineMoodRow onOpenFull={onOpenQuickMood} />
-      </View>
-    ),
+    morning: <MorningArtifacts />,
 
     routinesToday: (
       <View style={styles.section}>
@@ -397,20 +389,21 @@ export function DashboardScreen() {
     ),
   };
 
-  // ── Column plans: a wide "do" column + a narrow "glance" rail (see
-  //    DashboardColumns for how these collapse to one stack on mobile). ─────────
-  const left = ['quickActions', 'tasks', 'habits', 'routinesToday', 'morning'];
+  // ── Column plans: the day's working surface in one wide column (morning
+  //    artifacts → Today at a glance → Up next → quick actions → tasks), with a
+  //    narrow rail for the secondary rhythm cards. Mood lives inside quick
+  //    actions only. See DashboardColumns for how these collapse to one stack. ──
+  const left = ['morning', 'stats', 'agenda', 'quickActions', 'tasks'];
   const center: string[] = [];
-  const right = ['agenda', 'mood', 'stats'];
+  const right = ['habits', 'routinesToday'];
   const mobileOrder = [
-    'quickActions',
+    'morning',
+    'stats',
     'agenda',
-    'mood',
+    'quickActions',
     'tasks',
     'habits',
     'routinesToday',
-    'morning',
-    'stats',
   ];
 
   return (

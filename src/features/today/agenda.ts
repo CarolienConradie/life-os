@@ -1,5 +1,5 @@
 import type { Habit, Routine, Task, TimeOfDay } from '@/types';
-import { isHabitDueOn, isPeriodComplete, skipOn } from '@/utils';
+import { isHabitDueOn, isPeriodComplete, skipOn, timeSortKey } from '@/utils';
 
 /**
  * Pure builder for the Today "Up next" agenda — a single time-ordered queue that
@@ -114,9 +114,11 @@ export function buildAgenda({
 
   return items.sort((a, b) => {
     // Timed items first, ascending; timeless items after, by kind then title.
-    if (a.time && b.time) return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
-    if (a.time && !b.time) return -1;
-    if (!a.time && b.time) return 1;
+    const at = timeSortKey(a.time);
+    const bt = timeSortKey(b.time);
+    if (at && bt) return at < bt ? -1 : at > bt ? 1 : 0;
+    if (at && !bt) return -1;
+    if (!at && bt) return 1;
     return KIND_RANK[a.kind] - KIND_RANK[b.kind];
   });
 }

@@ -17,7 +17,16 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { selectAllTags, useTasksStore } from '@/store/tasksStore';
 import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
-import { addDays, anchorDayFor, confirmDialog, taskSchema, todayISO, zodResolver } from '@/utils';
+import {
+  addDays,
+  anchorDayFor,
+  confirmDialog,
+  DAY_PARTS,
+  isDayPart,
+  taskSchema,
+  todayISO,
+  zodResolver,
+} from '@/utils';
 
 interface TaskComposerProps {
   visible: boolean;
@@ -55,6 +64,9 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   const [tags, setTags] = useState<string[]>([]);
   const [estimate, setEstimate] = useState<number | undefined>(undefined);
   const tagSuggestions = useTasksStore(selectAllTags);
+  // A reminder needs an exact HH:mm — a day part like "Morning" has no time to
+  // fire, so it schedules loose but never nudges.
+  const hasConcreteTime = !!dueTime && !isDayPart(dueTime);
 
   // Computed on each open (not at module load) so "Today"/"Tomorrow" stay
   // correct in a long-lived session that crosses midnight.
@@ -341,22 +353,42 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
             </Field>
 
             <Field label="Time · optional">
-              <TimePicker value={dueTime} onChange={setDueTime} label="Set a time" />
+              <View style={styles.chips}>
+                <Chip label="No time" selected={!dueTime} onPress={() => setDueTime(undefined)} />
+                {DAY_PARTS.map((d) => (
+                  <Chip
+                    key={d.id}
+                    label={d.label}
+                    icon={d.icon as keyof typeof Ionicons.glyphMap}
+                    selected={dueTime === d.id}
+                    onPress={() => setDueTime(d.id)}
+                  />
+                ))}
+              </View>
+              <View style={styles.datePickerWrap}>
+                <TimePicker
+                  value={isDayPart(dueTime) ? undefined : dueTime}
+                  onChange={setDueTime}
+                  label="Set a specific time"
+                />
+              </View>
             </Field>
 
             <View style={styles.reminderRow}>
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">Reminder</Text>
                 <Text variant="caption" color="textMuted">
-                  {dueTime ? 'Nudge me at the time above' : 'Set a time above to enable'}
+                  {hasConcreteTime
+                    ? 'Nudge me at the time above'
+                    : 'Pick a specific time to enable'}
                 </Text>
               </View>
               <Switch
                 // A reminder needs a concrete time to fire; without one the
-                // scheduler silently no-ops. Disable the toggle until a time is
-                // set so "on" always means a nudge will actually happen.
-                disabled={!dueTime}
-                value={reminderEnabled && !!dueTime}
+                // scheduler silently no-ops. Disable the toggle until an exact
+                // time is set (a day part like "Morning" is not a time).
+                disabled={!hasConcreteTime}
+                value={reminderEnabled && hasConcreteTime}
                 onValueChange={setReminderEnabled}
                 trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
                 thumbColor={theme.colors.surface}

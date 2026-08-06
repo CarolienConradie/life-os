@@ -22,6 +22,11 @@ export type WellnessPriority =
 
 export type TimeOfDay = 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
 
+/** A loose time-of-day slot (tasks & habits) — an alternative to an exact clock
+ *  time. Stored in the same `dueTime` / `reminderTime` string field as the
+ *  tokens below, so no schema change. */
+export type DayPart = 'morning' | 'afternoon' | 'evening';
+
 export interface UserProfile {
   id: ID; // matches auth user id
   email: string;

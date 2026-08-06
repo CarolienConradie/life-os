@@ -31,8 +31,13 @@ export const HABIT_CATEGORY_BY_ID: Record<HabitCategory, HabitCategoryMeta> =
     {} as Record<HabitCategory, HabitCategoryMeta>,
   );
 
-/** Common reminder times offered as presets (24h 'HH:mm'). */
+/** Common reminder times offered as presets (24h 'HH:mm'). Day-part tokens
+ *  ("morning"/"afternoon"/"evening") schedule the habit loosely without a
+ *  notification — they place it in the day's agenda, not on the clock. */
 export const REMINDER_TIMES: { value: string; label: string }[] = [
+  { value: 'morning', label: 'Morning' },
+  { value: 'afternoon', label: 'Afternoon' },
+  { value: 'evening', label: 'Evening' },
   { value: '06:30', label: '6:30' },
   { value: '07:00', label: '7:00' },
   { value: '08:00', label: '8:00' },
@@ -71,6 +76,9 @@ export const WEEKDAYS: { value: number; label: string }[] = [
 
 export function formatReminderTime(time?: string): string {
   if (!time) return '';
+  if (time === 'morning' || time === 'afternoon' || time === 'evening') {
+    return time.charAt(0).toUpperCase() + time.slice(1);
+  }
   const [h, m] = time.split(':');
   const hour = Number.parseInt(h ?? '0', 10);
   const minute = m ?? '00';
