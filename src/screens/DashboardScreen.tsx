@@ -20,7 +20,7 @@ import {
   DashboardColumns,
   DashboardHero,
   HabitSkipSheet,
-  HabitsSummary,
+  HabitStepper,
   MorningArtifacts,
   type QuickAction,
   QuickActionsCard,
@@ -31,6 +31,7 @@ import {
 } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
+import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -45,7 +46,16 @@ import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Habit, Task as TaskType } from '@/types';
-import { formatLongDate, greeting, parseQuickTask } from '@/utils';
+import {
+  formatLongDate,
+  greeting,
+  isHabitDueOn,
+  isPeriodComplete,
+  parseQuickTask,
+  periodCompletions,
+  skipOn,
+  todayISO,
+} from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -324,22 +334,14 @@ export function DashboardScreen() {
     ),
 
     habits: (
-      <View style={styles.section}>
-        <SectionHeader
-          title="Habit rhythm"
-          caption={
-            overview.habitsTarget > 0
-              ? `${overview.habitsCompleted} of ${overview.habitsTarget} done`
-              : 'No habits yet'
-          }
-          actionLabel="View all"
-          onAction={onOpenHabitsTab}
-        />
-        <HabitsSummary
-          onPressHabit={(id) => navigation.navigate('HabitDetail', { habitId: id })}
-          onSkipHabit={(id) => setSkipHabit(habits.find((h) => h.id === id) ?? null)}
-        />
-      </View>
+      <HabitsBlock
+        habits={habits}
+        onIncrement={onIncrementHabit}
+        onDecrement={onDecrementHabit}
+        onClearSkip={(id) => void clearHabitSkip(id, today)}
+        onPressHabit={onOpenHabit}
+        onViewAll={onOpenHabitsTab}
+      />
     ),
 
     // The morning's intention, gratitudes and affirmation stay pinned all day
@@ -390,12 +392,13 @@ export function DashboardScreen() {
   };
 
   // ── Column plans: the day's working surface in one wide column (morning
-  //    artifacts → Today at a glance → Up next → quick actions → tasks), with a
-  //    narrow rail for the secondary rhythm cards. Mood lives inside quick
-  //    actions only. See DashboardColumns for how these collapse to one stack. ──
-  const left = ['morning', 'stats', 'agenda', 'quickActions', 'tasks'];
+  //    artifacts → Today at a glance → quick actions → tasks → habits →
+  //    routines), with Up Next in a slightly wider right rail. Mood lives inside
+  //    quick actions only. See DashboardColumns for how these collapse to one
+  //    stack. ────────────────────────────────────────────────────────────────────
+  const left = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routinesToday'];
   const center: string[] = [];
-  const right = ['habits', 'routinesToday'];
+  const right = ['agenda'];
   const mobileOrder = [
     'morning',
     'stats',
@@ -560,6 +563,115 @@ function TasksBlock({
   );
 }
 
+/** How many habit rows the dashboard shows inline before deferring to the
+ *  Habits tab — same ceiling as tasks so the two cards read alike. */
+const MAX_INLINE_HABITS = 6;
+
+/** Today's due habits rendered task-style: a stepper + name + meta per row,
+ *  mirroring TasksBlock so both rhythm cards share a look and behaviour. */
+function HabitsBlock({
+  habits,
+  onIncrement,
+  onDecrement,
+  onClearSkip,
+  onPressHabit,
+  onViewAll,
+}: {
+  habits: Habit[];
+  onIncrement: (id: string) => void;
+  onDecrement: (id: string) => void;
+  onClearSkip: (id: string) => void;
+  onPressHabit: (habit: Habit) => void;
+  onViewAll: () => void;
+}) {
+  const theme = useTheme();
+  const streakOf = useGraceStreak();
+  const today = todayISO();
+  const due = habits.filter((h) => !h.archived && isHabitDueOn(h, today));
+  const shown = due.slice(0, MAX_INLINE_HABITS);
+  const overflow = due.length - shown.length;
+  const active = due.filter((h) => !skipOn(h, today));
+  const done = active.filter((h) => isPeriodComplete(h, today)).length;
+
+  return (
+    <View style={styles.section}>
+      <SectionHeader
+        title="Today's habits"
+        caption={due.length > 0 ? `${done} of ${active.length} done` : undefined}
+        actionLabel="All"
+        onAction={onViewAll}
+      />
+      <Card padding={spacing.xs} style={styles.listCard}>
+        {due.length === 0 ? (
+          <View style={styles.emptyInline}>
+            <Ionicons name="repeat-outline" size={18} color={theme.colors.textMuted} />
+            <Text variant="body" color="textMuted">
+              No habits due today.
+            </Text>
+          </View>
+        ) : (
+          <>
+            {shown.map((habit, i) => {
+              const target = Math.max(1, habit.targetPerPeriod);
+              const logged = periodCompletions(habit, today);
+              const streak = streakOf(habit);
+              const meta =
+                target > 1
+                  ? `${logged}/${target}${habit.unit ? ` ${habit.unit}` : ''}`
+                  : streak > 0
+                    ? `${streak}-day streak`
+                    : 'Daily habit';
+              return (
+                <View key={habit.id}>
+                  {i > 0 && <Divider />}
+                  <View style={styles.habitRow}>
+                    <HabitStepper
+                      habit={habit}
+                      date={today}
+                      size={36}
+                      onIncrement={() => onIncrement(habit.id)}
+                      onDecrement={() => onDecrement(habit.id)}
+                      onClearSkip={() => onClearSkip(habit.id)}
+                    />
+                    <Pressable
+                      style={styles.habitMain}
+                      onPress={() => onPressHabit(habit)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open ${habit.name}`}
+                    >
+                      <Text variant="bodyStrong" numberOfLines={1}>
+                        {habit.name}
+                      </Text>
+                      <Text variant="caption" color="textMuted" numberOfLines={1}>
+                        {meta}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
+            {overflow > 0 && (
+              <Pressable
+                onPress={onViewAll}
+                accessibilityRole="button"
+                accessibilityLabel={`View all habits, ${overflow} more`}
+                style={({ pressed }) => [
+                  styles.overflowRow,
+                  pressed && { opacity: theme.interaction.pressedOpacity },
+                ]}
+              >
+                <Text variant="caption" color="accentDeep">
+                  +{overflow} more in Habits
+                </Text>
+              </Pressable>
+            )}
+          </>
+        )}
+      </Card>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: {
@@ -580,6 +692,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.sm,
   },
+  habitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: spacing.sm,
+  },
+  habitMain: { flex: 1, gap: 3 },
   overflowRow: {
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,

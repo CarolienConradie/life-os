@@ -1,12 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { EmptyState } from '@/components/EmptyState';
-import { Heatmap } from '@/components/Heatmap';
 import { LineChart } from '@/components/LineChart';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -18,7 +17,7 @@ import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import type { ISODateString, JournalEntry, MoodCheckIn, MorningEntry, Reflection } from '@/types';
-import { addDays, formatClock, relativeDay, todayISO } from '@/utils';
+import { addDays, daysBetween, formatClock, formatDate, shortWeekday, todayISO } from '@/utils';
 
 type WindowKey = '7' | '14' | '30' | 'all';
 type HistoryFilter = 'all' | 'journal' | 'mood' | 'morning' | 'evening';
@@ -52,7 +51,7 @@ interface DaySection {
 
 /** A day-by-day digest of everything the user wrote about themselves: journal
  *  entries, mood check-ins, the morning's gratitude, and the evening reflection.
- *  An analytics header (mood line + heatmap) summarises a 7/14/30-day/All
+ *  An analytics header (mood line chart) summarises a 7/14/30-day/All
  *  window, and the chips filter the arc below by artifact type. */
 export function HistoryScreen() {
   const theme = useTheme();
@@ -136,22 +135,10 @@ export function HistoryScreen() {
     return {
       values,
       labels,
-      weeks: Math.max(1, Math.min(52, Math.ceil(dates.length / 7))),
       avg,
       count: rated.length,
     };
   }, [dayRatings, cutoff, today]);
-
-  // Windowed: dates outside the active window read as empty on the heatmap.
-  const getIntensity = useCallback(
-    (date: ISODateString) => {
-      if (cutoff && date < cutoff) return 0;
-      const r = dayRatings.get(date);
-      if (!r) return 0;
-      return (r.sum / r.count - 1) / 4;
-    },
-    [dayRatings, cutoff],
-  );
 
   const visibleSections = useMemo(() => {
     if (!cutoff) return sections;
@@ -232,18 +219,6 @@ export function HistoryScreen() {
           height={140}
           labels={analytics.labels}
         />
-
-        <View style={styles.heatmapBlock}>
-          <Text variant="label" color="textMuted">
-            MOOD HEATMAP
-          </Text>
-          <Heatmap
-            getIntensity={getIntensity}
-            weeks={analytics.weeks}
-            color={theme.colors.accentDeep}
-            legend={false}
-          />
-        </View>
       </Card>
 
       <View style={styles.chipRow}>
@@ -272,7 +247,7 @@ export function HistoryScreen() {
 
           if (!showMorning && !showMoods && !showJournal && !showReflection) return null;
           const label =
-            section.date === today ? 'Today' : `${relativeDay(section.date)} · ${section.date}`;
+            section.date === today ? 'Today' : `${historyDayLabel(section.date)} · ${section.date}`;
           return (
             <View key={section.date} style={styles.section}>
               <Text variant="label" color="textMuted" style={styles.dateLabel}>
@@ -378,6 +353,14 @@ export function HistoryScreen() {
   );
 }
 
+/** Friendly label for a past day, avoiding the "Xd overdue" task phrasing. */
+function historyDayLabel(date: ISODateString): string {
+  const diff = daysBetween(todayISO(), date);
+  if (diff === -1) return 'Yesterday';
+  if (diff < 0 && diff > -7) return shortWeekday(date);
+  return formatDate(date);
+}
+
 function CardRow({
   icon,
   tone,
@@ -420,7 +403,6 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 4,
   },
-  heatmapBlock: { gap: 8 },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

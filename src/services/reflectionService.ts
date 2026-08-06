@@ -17,15 +17,15 @@ export const reflectionService = {
     return (data ?? []).map(mapReflection);
   },
 
-  /** Upsert by (user_id, date) — one reflection per day. */
+  /** Upsert by (user_id, date) — one reflection per day. The client id is
+   *  deliberately *not* sent: on a conflict the row keeps its existing PK, so
+   *  re-saving a day never churns the server row's identity. A fresh insert
+   *  gets a server-generated id, which the response returns to the store. */
   async upsert(input: Reflection): Promise<Reflection> {
     const { data, error } = await supabase
       .from(TABLE)
       .upsert(
         {
-          // id passed through — client generates a valid UUID v4 so the id is
-          // consistent regardless of direct or sync-engine retry.
-          id: input.id,
           user_id: input.userId,
           date: input.date,
           intention_lived: input.intentionLived ?? null,

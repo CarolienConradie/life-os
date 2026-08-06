@@ -87,7 +87,9 @@ export function DashboardColumns({
   return renderStack(order, 'single');
 }
 
-const RAIL_WIDTH = 264;
+/** Rail width — the Up Next rail is a touch wider than a sidebar strip so the
+ *  agenda (with its time gutter and action buttons) has room to breathe. */
+const RAIL_WIDTH = 320;
 /** The centre column grows to fill, but no wider than this — beyond it the
  *  working column reads too airy on ultrawide monitors. The whole three-column
  *  group is centred (see `rowThree`) so the leftover space splits evenly rather
