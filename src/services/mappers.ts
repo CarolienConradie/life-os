@@ -201,6 +201,7 @@ export function mapRoutine(row: RoutineRow): Routine {
     lastCompletedOn: row.last_completed_on ?? undefined,
     skippedOn: row.skipped_on ?? undefined,
     skippedDates: Array.isArray(row.skipped_dates) ? row.skipped_dates : [],
+    completedDates: Array.isArray(row.completed_dates) ? row.completed_dates : [],
     startedAt: row.started_at ?? undefined,
     backupRoutineId: row.backup_routine_id ?? undefined,
     durationMinutes: row.duration_minutes ?? undefined,

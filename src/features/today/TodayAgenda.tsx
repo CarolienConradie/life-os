@@ -232,6 +232,7 @@ function AgendaRow({
           checked={false}
           onToggle={() => onToggleTask(task)}
           color={category?.color ?? theme.colors.accent}
+          size={32}
         />
         <View style={styles.body}>
           <Text variant="bodyStrong" numberOfLines={1}>
@@ -262,15 +263,14 @@ function AgendaRow({
       accessibilityLabel={habit.name}
     >
       {gutter}
-      <View
-        style={[styles.badge, { backgroundColor: (habit.color || theme.colors.accent) + '22' }]}
-      >
-        <Ionicons
-          name={(habit.icon as keyof typeof Ionicons.glyphMap) ?? 'ellipse-outline'}
-          size={17}
-          color={habit.color || theme.colors.accent}
-        />
-      </View>
+      <HabitStepper
+        habit={habit}
+        date={today}
+        size={32}
+        onIncrement={() => onIncrementHabit(habit.id)}
+        onDecrement={() => onDecrementHabit(habit.id)}
+        onClearSkip={() => onClearHabitSkip(habit.id)}
+      />
       <View style={styles.body}>
         <Text variant="bodyStrong" numberOfLines={1}>
           {habit.name}
@@ -280,14 +280,6 @@ function AgendaRow({
         </Text>
       </View>
       {skipButton(() => onSkipHabit(habit), `Skip ${habit.name} today`)}
-      <HabitStepper
-        habit={habit}
-        date={today}
-        size={38}
-        onIncrement={() => onIncrementHabit(habit.id)}
-        onDecrement={() => onDecrementHabit(habit.id)}
-        onClearSkip={() => onClearHabitSkip(habit.id)}
-      />
     </Pressable>
   );
 }

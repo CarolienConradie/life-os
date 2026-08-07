@@ -60,8 +60,12 @@ export function HabitsScreen() {
   const isViewingToday = selectedDate === today;
 
   const habits = useMemo(
-    () => (filter === 'all' ? allHabits : allHabits.filter((h) => h.category === filter)),
-    [allHabits, filter],
+    () =>
+      [...(filter === 'all' ? allHabits : allHabits.filter((h) => h.category === filter))].sort(
+        (a, b) =>
+          Number(isPeriodComplete(a, selectedDate)) - Number(isPeriodComplete(b, selectedDate)),
+      ),
+    [allHabits, filter, selectedDate],
   );
 
   const doneOnDate = allHabits.filter((h) => isPeriodComplete(h, selectedDate)).length;

@@ -12,16 +12,34 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { faceFor } from '@/constants/mood';
 import { useTheme } from '@/hooks/useTheme';
+import { useHabitsStore } from '@/store/habitsStore';
 import { useJournalStore } from '@/store/journalStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useRoutinesStore } from '@/store/routinesStore';
-import type { ISODateString, JournalEntry, MoodCheckIn, MorningEntry, Reflection } from '@/types';
-import { addDays, daysBetween, formatClock, formatDate, shortWeekday, todayISO } from '@/utils';
+import { useTasksStore } from '@/store/tasksStore';
+import type {
+  ISODateString,
+  JournalEntry,
+  MoodCheckIn,
+  MorningEntry,
+  Reflection,
+  TaskLogEntry,
+} from '@/types';
+import {
+  addDays,
+  buildLogByDate,
+  daysBetween,
+  formatClock,
+  formatDate,
+  shortWeekday,
+  todayISO,
+} from '@/utils';
 
 type WindowKey = '7' | '14' | '30' | 'all';
-type HistoryFilter = 'all' | 'journal' | 'mood' | 'morning' | 'evening';
+type HistoryFilter =
+  'all' | 'journal' | 'mood' | 'morning' | 'evening' | 'habits' | 'tasks' | 'routine';
 
 /** How many days back each window covers. `all` is unbounded. */
 const WINDOW_DAYS: Record<WindowKey, number | null> = {
@@ -37,10 +55,22 @@ const FILTERS: { value: HistoryFilter; label: string }[] = [
   { value: 'mood', label: 'Mood' },
   { value: 'morning', label: 'Morning' },
   { value: 'evening', label: 'Evening' },
+  { value: 'habits', label: 'Habits' },
+  { value: 'tasks', label: 'Tasks' },
+  { value: 'routine', label: 'Routine' },
 ];
 
 /** Cap the mood chart so a multi-year history stays readable (≈1 year of dots). */
 const MAX_CHART_DAYS = 365;
+
+const TASK_STATUS: Record<
+  TaskLogEntry['status'],
+  { icon: keyof typeof Ionicons.glyphMap; label: string }
+> = {
+  completed: { icon: 'checkmark-circle', label: 'Done' },
+  skipped: { icon: 'pause-circle', label: 'Skipped' },
+  missed: { icon: 'close-circle', label: 'Missed' },
+};
 
 interface DaySection {
   date: ISODateString;
@@ -50,6 +80,14 @@ interface DaySection {
   reflection: Reflection | null;
   /** Names of routines the user skipped on this day. */
   skippedRoutines: string[];
+  /** Names of routines fully handled on this day. */
+  completedRoutines: string[];
+  /** Names of habits completed on this day ("Habit ×3" for multi-count days). */
+  completedHabits: string[];
+  /** Habit skips: "Habit — excused" / "Habit — missed". */
+  habitSkips: string[];
+  /** Task titles with their completion status, from the task log. */
+  taskEntries: { title: string; status: TaskLogEntry['status'] }[];
 }
 
 /** A day-by-day digest of everything the user wrote about themselves: journal
@@ -62,6 +100,8 @@ export function HistoryScreen() {
   const checkIns = useMoodCheckInStore((s) => s.checkIns);
   const mornings = useMorningStore((s) => s.entries);
   const reflections = useReflectionStore((s) => s.reflections);
+  const habits = useHabitsStore((s) => s.habits);
+  const tasks = useTasksStore((s) => s.tasks);
   const routines = useRoutinesStore((s) => s.routines);
 
   const [window, setWindow] = useState<WindowKey>('all');
@@ -71,12 +111,25 @@ export function HistoryScreen() {
   const windowDays = WINDOW_DAYS[window];
   const cutoff = windowDays === null ? null : addDays(today, -(windowDays - 1));
 
+  const taskLogByDate = useMemo(() => buildLogByDate(tasks), [tasks]);
+
   const sections = useMemo(() => {
     const byDate = new Map<ISODateString, DaySection>();
     const upsert = (date: ISODateString): DaySection => {
       let s = byDate.get(date);
       if (!s) {
-        s = { date, journals: [], moods: [], morning: null, reflection: null, skippedRoutines: [] };
+        s = {
+          date,
+          journals: [],
+          moods: [],
+          morning: null,
+          reflection: null,
+          skippedRoutines: [],
+          completedRoutines: [],
+          completedHabits: [],
+          habitSkips: [],
+          taskEntries: [],
+        };
         byDate.set(date, s);
       }
       return s;
@@ -93,16 +146,41 @@ export function HistoryScreen() {
       const s = upsert(r.date);
       s.reflection = s.reflection ?? r;
     }
-    // Routine skips accumulate per routine across days (skippedDates), so add
-    // each one to the day it happened.
+    // Habit completions are a multiset of dates (one per logged completion), so
+    // count per day and label multi-count days ("Habit ×3").
+    for (const habit of habits) {
+      const byDate = new Map<ISODateString, number>();
+      for (const d of habit.completedDates) byDate.set(d, (byDate.get(d) ?? 0) + 1);
+      for (const [date, n] of byDate) {
+        upsert(date).completedHabits.push(n > 1 ? `${habit.name} ×${n}` : habit.name);
+      }
+      for (const skip of habit.skips ?? []) {
+        upsert(skip.date).habitSkips.push(
+          `${habit.name} — ${skip.keepStreak ? 'excused' : 'missed'}`,
+        );
+      }
+    }
+    // Task history: one entry per logged occurrence (recurring) plus a synthetic
+    // "completed" entry for one-time tasks on the day they were finished.
+    for (const [date, entries] of taskLogByDate) {
+      const s = upsert(date);
+      for (const { task, log } of entries) {
+        s.taskEntries.push({ title: task.title, status: log.status });
+      }
+    }
+    // Routine skips and completions accumulate per routine across days
+    // (skippedDates / completedDates), so add each one to the day it happened.
     for (const routine of routines) {
       for (const date of routine.skippedDates ?? []) {
         upsert(date).skippedRoutines.push(routine.name);
       }
+      for (const date of routine.completedDates ?? []) {
+        upsert(date).completedRoutines.push(routine.name);
+      }
     }
     // Newest day first.
     return [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
-  }, [journalEntries, checkIns, mornings, reflections, routines]);
+  }, [journalEntries, checkIns, mornings, reflections, habits, taskLogByDate, routines]);
 
   // date → average mood, from every check-in the user has logged.
   const dayRatings = useMemo(() => {
@@ -166,13 +244,23 @@ export function HistoryScreen() {
         return s.morning != null;
       case 'evening':
         return s.reflection != null;
+      case 'habits':
+        return s.completedHabits.length > 0 || s.habitSkips.length > 0;
+      case 'tasks':
+        return s.taskEntries.length > 0;
+      case 'routine':
+        return s.completedRoutines.length > 0 || s.skippedRoutines.length > 0;
       default:
         return (
           s.journals.length > 0 ||
           s.moods.length > 0 ||
           s.morning != null ||
           s.reflection != null ||
-          s.skippedRoutines.length > 0
+          s.skippedRoutines.length > 0 ||
+          s.completedRoutines.length > 0 ||
+          s.completedHabits.length > 0 ||
+          s.habitSkips.length > 0 ||
+          s.taskEntries.length > 0
         );
     }
   };
@@ -189,7 +277,7 @@ export function HistoryScreen() {
         <EmptyState
           icon="time-outline"
           title="Nothing here yet"
-          message="Journal entries, mood check-ins, your morning gratitude, the evening reflection and skipped routines will appear here, day by day."
+          message="Journal entries, mood check-ins, completed habits and tasks, your morning gratitude, the evening reflection and routines will appear here, day by day."
         />
       </Screen>
     );
@@ -201,7 +289,7 @@ export function HistoryScreen() {
         <View style={{ flex: 1 }}>
           <Text variant="title">History</Text>
           <Text variant="caption" color="textMuted">
-            Mood · journal · gratitude · reflection · routines
+            Mood · journal · habits · tasks · routines · reflection
           </Text>
         </View>
       </View>
@@ -259,9 +347,28 @@ export function HistoryScreen() {
             (filter === 'all' || filter === 'journal') && section.journals.length > 0;
           const showReflection =
             (filter === 'all' || filter === 'evening') && section.reflection != null;
-          const showSkippedRoutines = filter === 'all' && section.skippedRoutines.length > 0;
+          const showCompletedHabits =
+            (filter === 'all' || filter === 'habits') && section.completedHabits.length > 0;
+          const showHabitSkips =
+            (filter === 'all' || filter === 'habits') && section.habitSkips.length > 0;
+          const showTasks =
+            (filter === 'all' || filter === 'tasks') && section.taskEntries.length > 0;
+          const showCompletedRoutines =
+            (filter === 'all' || filter === 'routine') && section.completedRoutines.length > 0;
+          const showSkippedRoutines =
+            (filter === 'all' || filter === 'routine') && section.skippedRoutines.length > 0;
 
-          if (!showMorning && !showMoods && !showJournal && !showReflection && !showSkippedRoutines)
+          if (
+            !showMorning &&
+            !showMoods &&
+            !showJournal &&
+            !showReflection &&
+            !showCompletedHabits &&
+            !showHabitSkips &&
+            !showTasks &&
+            !showCompletedRoutines &&
+            !showSkippedRoutines
+          )
             return null;
           const label =
             section.date === today ? 'Today' : `${historyDayLabel(section.date)} · ${section.date}`;
@@ -363,6 +470,62 @@ export function HistoryScreen() {
                 </Card>
               )}
 
+              {showCompletedHabits && (
+                <Card padding={16} style={styles.card}>
+                  <CardRow
+                    icon="checkmark-circle-outline"
+                    tone={theme.colors.success}
+                    title="Habits completed"
+                    detail={section.completedHabits.join(', ')}
+                  />
+                </Card>
+              )}
+
+              {showHabitSkips && (
+                <Card padding={16} style={styles.card}>
+                  <CardRow
+                    icon="pause-circle-outline"
+                    tone={theme.colors.textMuted}
+                    title="Habit skipped"
+                    detail={section.habitSkips.join(', ')}
+                  />
+                </Card>
+              )}
+
+              {showTasks && section.taskEntries.length > 0 && (
+                <Card padding={4}>
+                  {section.taskEntries.map((t, i) => (
+                    <View key={`${t.title}-${i}`}>
+                      {i > 0 && <Divider />}
+                      <View style={styles.taskRow}>
+                        <Ionicons
+                          name={TASK_STATUS[t.status].icon}
+                          size={16}
+                          color={taskStatusColor(theme, t.status)}
+                        />
+                        <Text variant="bodyStrong" numberOfLines={1} style={styles.taskTitle}>
+                          {t.title}
+                        </Text>
+                        <Text variant="caption" color="textFaint">
+                          {TASK_STATUS[t.status].label}
+                        </Text>
+                      </View>
+                    </View>
+                  ))}
+                </Card>
+              )}
+
+              {showCompletedRoutines && (
+                <Card padding={16} style={styles.card}>
+                  <CardRow
+                    icon="checkmark-done-outline"
+                    tone={theme.colors.success}
+                    title="Routine completed"
+                    detail={section.completedRoutines.join(', ')}
+                  />
+                </Card>
+              )}
+
               {showSkippedRoutines && (
                 <Card padding={16} style={styles.card}>
                   <CardRow
@@ -391,6 +554,12 @@ function historyDayLabel(date: ISODateString): string {
   if (diff === -1) return 'Yesterday';
   if (diff < 0 && diff > -7) return shortWeekday(date);
   return formatDate(date);
+}
+
+function taskStatusColor(theme: ReturnType<typeof useTheme>, status: TaskLogEntry['status']) {
+  if (status === 'completed') return theme.colors.success;
+  if (status === 'skipped') return theme.colors.accent;
+  return theme.colors.danger;
 }
 
 function CardRow({
@@ -462,6 +631,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
   },
+  taskRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  taskTitle: { flex: 1 },
   faceGlyph: { fontSize: 18, lineHeight: 22 },
   journalRow: { flexDirection: 'row', gap: 10, paddingVertical: 6 },
   journalIcon: {

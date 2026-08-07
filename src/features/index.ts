@@ -48,5 +48,6 @@ export { NudgeTray } from './today/NudgeTray';
 export { type QuickAction, QuickActionsCard } from './today/QuickActionsCard';
 export { ReviewPromptCard } from './today/ReviewPromptCard';
 export { TodayAgenda } from './today/TodayAgenda';
+export { UpNextPanel } from './today/UpNextPanel';
 export { UpNextSection } from './today/UpNextSection';
 export { WeekStrip } from './today/WeekStrip';

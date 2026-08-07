@@ -72,6 +72,30 @@ function withDailyReset(routine: Routine): Routine {
   };
 }
 
+/** Whether every step is handled (completed or skipped) — the app's definition
+ *  of a routine being "done" for the day. */
+function isRoutineHandled(routine: Routine): boolean {
+  if (routine.steps.length === 0) return false;
+  return routine.steps.every(
+    (s) =>
+      routine.completedStepIds.includes(s.id) ||
+      (routine.skippedStepIds ?? []).includes(s.id),
+  );
+}
+
+/** The `completedDates` log a routine *should* hold today, or undefined when it
+ *  already matches — so callers only write when the log changes. A day the
+ *  routine was explicitly skipped (`skippedOn`) is never logged as completed. */
+function nextCompletedDates(routine: Routine, today: string): string[] | undefined {
+  const handled = isRoutineHandled(routine) && routine.skippedOn !== today;
+  const next = new Set(routine.completedDates ?? []);
+  if (handled) next.add(today);
+  else next.delete(today);
+  const current = routine.completedDates ?? [];
+  if (next.size === current.length && current.every((d) => next.has(d))) return undefined;
+  return [...next];
+}
+
 function toSteps(drafts: DraftStep[]): RoutineStep[] {
   return drafts
     .filter((s) => s.title.trim())
@@ -205,6 +229,8 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     };
     // Auto-stamp the start time on the first action of the day, unless already set.
     if (!has && !startedToday(routine)) patch.startedAt = new Date().toISOString();
+    const completedDates = nextCompletedDates({ ...routine, ...patch }, todayISO());
+    if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(routineId, patch);
   },
 
@@ -234,7 +260,14 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedStepIds = routine.completedStepIds.filter(
       (sid) => !skippedStepIds.includes(sid),
     );
-    await get().update(id, { skippedStepIds, completedStepIds, lastCompletedOn: todayISO() });
+    const patch: Partial<Routine> = {
+      skippedStepIds,
+      completedStepIds,
+      lastCompletedOn: todayISO(),
+    };
+    const completedDates = nextCompletedDates({ ...routine, ...patch }, todayISO());
+    if (completedDates !== undefined) patch.completedDates = completedDates;
+    await get().update(id, patch);
   },
 
   async skipStep(routineId, stepId) {
@@ -247,11 +280,14 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedStepIds = has
       ? routine.completedStepIds
       : routine.completedStepIds.filter((sid) => sid !== stepId);
-    await get().update(routineId, {
+    const patch: Partial<Routine> = {
       completedStepIds,
       skippedStepIds,
       lastCompletedOn: todayISO(),
-    });
+    };
+    const completedDates = nextCompletedDates({ ...routine, ...patch }, todayISO());
+    if (completedDates !== undefined) patch.completedDates = completedDates;
+    await get().update(routineId, patch);
   },
 
   async resetCompletion(id) {
@@ -259,13 +295,18 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const today = todayISO();
     // Undoing today's skip also removes it from the skip history.
     const skippedDates = (routine?.skippedDates ?? []).filter((d) => d !== today);
-    await get().update(id, {
+    const patch: Partial<Routine> = {
       completedStepIds: [],
       skippedStepIds: [],
       lastCompletedOn: today,
       skippedOn: undefined,
       skippedDates,
-    });
+    };
+    if (routine) {
+      const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
+      if (completedDates !== undefined) patch.completedDates = completedDates;
+    }
+    await get().update(id, patch);
   },
 
   async skipToday(id) {
@@ -277,12 +318,16 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const skippedDates = (routine.skippedDates ?? []).includes(today)
       ? routine.skippedDates
       : [...(routine.skippedDates ?? []), today];
-    await get().update(id, {
+    const patch: Partial<Routine> = {
       completedStepIds: allStepIds,
       lastCompletedOn: today,
       skippedOn: today,
       skippedDates,
-    });
+    };
+    // A skipped day is never logged as completed.
+    const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
+    if (completedDates !== undefined) patch.completedDates = completedDates;
+    await get().update(id, patch);
   },
 
   async remove(id) {

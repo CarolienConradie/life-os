@@ -16,18 +16,15 @@ export interface DashboardHeroProps {
   tasksDue: number;
   habitsCompleted: number;
   habitsTarget: number;
-  routinesCompleted: number;
-  routinesActive: number;
   onPressTasks?: () => void;
   onPressHabits?: () => void;
-  onPressRoutines?: () => void;
 }
 
 /**
- * Compact three-pill stat row (Tasks / Habits / Routines). Replaces the
- * previous 92-point progress ring so Up Next can own the top of Today. Each
- * pill is a small info tile with a numeric value, a caption, and a hairline
- * progress bar — never louder than the queue above it.
+ * Compact two-pill stat row (Tasks / Habits). Replaces the previous 92-point
+ * progress ring so Up Next can own the top of Today. Each pill is a small info
+ * tile with a numeric value, a caption, and a hairline progress bar — never
+ * louder than the queue above it.
  */
 export const DashboardHero = memo(function DashboardHero({
   loaded,
@@ -35,18 +32,14 @@ export const DashboardHero = memo(function DashboardHero({
   tasksDue,
   habitsCompleted,
   habitsTarget,
-  routinesCompleted,
-  routinesActive,
   onPressTasks,
   onPressHabits,
-  onPressRoutines,
 }: DashboardHeroProps) {
   const theme = useTheme();
 
   if (!loaded) {
     return (
       <View style={styles.row}>
-        <Skeleton width="32%" height={64} radius={14} />
         <Skeleton width="32%" height={64} radius={14} />
         <Skeleton width="32%" height={64} radius={14} />
       </View>
@@ -56,7 +49,6 @@ export const DashboardHero = memo(function DashboardHero({
   const tasksTotal = tasksCompleted + tasksDue;
   const tasksRatio = tasksTotal > 0 ? tasksCompleted / tasksTotal : tasksCompleted > 0 ? 1 : 0;
   const habitsRatio = habitsTarget > 0 ? habitsCompleted / habitsTarget : 0;
-  const routinesRatio = routinesActive > 0 ? routinesCompleted / routinesActive : 0;
 
   return (
     <FadeInView delay={40}>
@@ -76,14 +68,6 @@ export const DashboardHero = memo(function DashboardHero({
           ratio={habitsRatio}
           barColor={theme.colors.accent}
           onPress={onPressHabits}
-        />
-        <StatPill
-          label="Routines"
-          value={routinesCompleted}
-          denom={routinesActive}
-          ratio={routinesRatio}
-          barColor={theme.colors.warning}
-          onPress={onPressRoutines}
         />
       </View>
     </FadeInView>

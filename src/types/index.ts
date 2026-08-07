@@ -261,6 +261,10 @@ export interface Routine {
   /** History of explicit whole-routine skips (one ISO date per skip) — keeps a
    *  day-by-day log for History even after `skippedOn` resets. */
   skippedDates?: ISODateString[];
+  /** History of whole-routine completions (one ISO date per day the routine was
+   *  fully handled) — keeps a day-by-day log for History even after the daily
+   *  reset clears `completedStepIds`. A date appears at most once. */
+  completedDates?: ISODateString[];
   /** ISO timestamp of when today's run was started; reset daily. Editable —
    *  "started at 6am" or corrected to 7 when life happens. */
   startedAt?: ISODateTimeString;

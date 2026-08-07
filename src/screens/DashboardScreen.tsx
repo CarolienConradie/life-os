@@ -7,6 +7,7 @@ import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-nativ
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
+import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -20,6 +21,7 @@ import {
   buildAgenda,
   DashboardColumns,
   DashboardHero,
+  HabitComposer,
   HabitSkipSheet,
   HabitStepper,
   MorningArtifacts,
@@ -28,6 +30,7 @@ import {
   TaskComposer,
   TaskRow,
   TodayAgenda,
+  UpNextPanel,
 } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
@@ -81,6 +84,10 @@ export function DashboardScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskType | null>(null);
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
+  const [habitComposerOpen, setHabitComposerOpen] = useState(false);
+  // Mobile-only: the "Up next" agenda lives in a side panel you open on demand
+  // instead of the first block in the phone stack.
+  const [upNextOpen, setUpNextOpen] = useState(false);
   // Measured width of the content area, feeding the responsive column count.
   // Seeded from the window breakpoint so the first paint isn't visibly wrong.
   const [contentWidth, setContentWidth] = useState(isDesktop ? 960 : 375);
@@ -135,6 +142,7 @@ export function DashboardScreen() {
     setEditingTask(task ?? null);
     setComposerOpen(true);
   }, []);
+  const openHabitComposer = useCallback(() => setHabitComposerOpen(true), []);
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
   const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
@@ -255,7 +263,7 @@ export function DashboardScreen() {
         icon: 'repeat-outline',
         label: 'Add habit',
         tone: theme.colors.accent,
-        onPress: onOpenHabitsTab,
+        onPress: openHabitComposer,
       },
       {
         id: 'routine',
@@ -289,7 +297,7 @@ export function DashboardScreen() {
     [
       theme,
       openComposer,
-      onOpenHabitsTab,
+      openHabitComposer,
       onOpenRoutineBuilder,
       onOpenQuickMood,
       onOpenJournal,
@@ -298,6 +306,26 @@ export function DashboardScreen() {
   );
 
   // ── Blocks: every card defined exactly once, keyed by a stable id ────────────
+  // The Up Next agenda is shared by the desktop rail and the mobile side panel.
+  const agendaNode = (
+    <TodayAgenda
+      items={agenda}
+      today={today}
+      onOpenRoutine={onOpenRoutinePlayer}
+      onOpenTask={openComposer}
+      onToggleTask={onCompleteTask}
+      onOpenHabit={onOpenHabit}
+      onIncrementHabit={onIncrementHabit}
+      onDecrementHabit={onDecrementHabit}
+      onClearHabitSkip={onClearHabitSkip}
+      onSkipHabit={(habit) => setSkipHabit(habit)}
+      onOpenMorning={onOpenMorning}
+      onOpenReflection={onOpenReflection}
+      onSkipMorning={() => skipRitual('morning', today)}
+      onSkipReflection={() => skipRitual('evening', today)}
+    />
+  );
+
   const blocks: Partial<Record<string, React.ReactNode>> = {
     agenda: (
       <View style={styles.section}>
@@ -305,22 +333,7 @@ export function DashboardScreen() {
           title="Up next"
           caption={agenda.length > 0 ? 'ordered by time' : undefined}
         />
-        <TodayAgenda
-          items={agenda}
-          today={today}
-          onOpenRoutine={onOpenRoutinePlayer}
-          onOpenTask={openComposer}
-          onToggleTask={onCompleteTask}
-          onOpenHabit={onOpenHabit}
-          onIncrementHabit={onIncrementHabit}
-          onDecrementHabit={onDecrementHabit}
-          onClearHabitSkip={onClearHabitSkip}
-          onSkipHabit={(habit) => setSkipHabit(habit)}
-          onOpenMorning={onOpenMorning}
-          onOpenReflection={onOpenReflection}
-          onSkipMorning={() => skipRitual('morning', today)}
-          onSkipReflection={() => skipRitual('evening', today)}
-        />
+        {agendaNode}
       </View>
     ),
 
@@ -384,11 +397,8 @@ export function DashboardScreen() {
           tasksDue={overview.tasksDue}
           habitsCompleted={overview.habitsCompleted}
           habitsTarget={overview.habitsTarget}
-          routinesCompleted={overview.routinesCompleted}
-          routinesActive={overview.routinesActive}
           onPressTasks={onOpenTasksTab}
           onPressHabits={onOpenHabitsTab}
-          onPressRoutines={() => navigation.navigate('Tabs', { screen: 'Routines' })}
         />
       </View>
     ),
@@ -396,21 +406,14 @@ export function DashboardScreen() {
 
   // ── Column plans: the day's working surface in one wide column (morning
   //    artifacts → Today at a glance → quick actions → tasks → habits →
-  //    routines), with Up Next in a slightly wider right rail. Mood lives inside
-  //    quick actions only. See DashboardColumns for how these collapse to one
-  //    stack. ────────────────────────────────────────────────────────────────────
+  //    routines), with Up Next in a wider right rail. Mood lives inside quick
+  //    actions only. See DashboardColumns for how these collapse to one stack.
+  //    On mobile Up Next is a side panel (see UpNextPanel), not part of the
+  //    stack. ───────────────────────────────────────────────────────────────────
   const left = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routinesToday'];
   const center: string[] = [];
   const right = ['agenda'];
-  const mobileOrder = [
-    'morning',
-    'stats',
-    'agenda',
-    'quickActions',
-    'tasks',
-    'habits',
-    'routinesToday',
-  ];
+  const mobileOrder = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routinesToday'];
 
   return (
     <View style={styles.root}>
@@ -427,6 +430,14 @@ export function DashboardScreen() {
             </Text>
           </View>
           <View style={styles.headerActions}>
+            {columns === 1 && (
+              <IconButton
+                icon="today-outline"
+                tone="soft"
+                onPress={() => setUpNextOpen(true)}
+                accessibilityLabel="Open Up next"
+              />
+            )}
             <SyncIndicator />
             <Pressable
               onPress={() => navigation.navigate('Profile')}
@@ -469,7 +480,18 @@ export function DashboardScreen() {
         defaultDueToday={!editingTask}
       />
 
+      <HabitComposer visible={habitComposerOpen} onClose={() => setHabitComposerOpen(false)} />
+
       <HabitSkipSheet habit={skipHabit} date={today} onClose={() => setSkipHabit(null)} />
+
+      {/* Mobile-only: Up Next lives in a side panel you open from the header. */}
+      <UpNextPanel
+        visible={columns === 1 && upNextOpen}
+        title="Up next"
+        onClose={() => setUpNextOpen(false)}
+      >
+        {agendaNode}
+      </UpNextPanel>
     </View>
   );
 }
@@ -590,7 +612,9 @@ function HabitsBlock({
   const theme = useTheme();
   const streakOf = useGraceStreak();
   const today = todayISO();
-  const due = habits.filter((h) => !h.archived && isHabitDueOn(h, today));
+  const due = habits
+    .filter((h) => !h.archived && isHabitDueOn(h, today))
+    .sort((a, b) => Number(isPeriodComplete(a, today)) - Number(isPeriodComplete(b, today)));
   const shown = due.slice(0, MAX_INLINE_HABITS);
   const overflow = due.length - shown.length;
   const active = due.filter((h) => !skipOn(h, today));

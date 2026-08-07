@@ -26,7 +26,7 @@ export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }
   const accent = color ?? theme.colors.accent;
 
   const scale = useRef(new Animated.Value(1)).current;
-  const checkScale = useRef(new Animated.Value(0)).current;
+  const checkScale = useRef(new Animated.Value(checked ? 1 : 0)).current;
   const bgOpacity = useRef(new Animated.Value(checked ? 1 : 0)).current;
   const wasChecked = useRef(checked);
 

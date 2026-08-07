@@ -218,6 +218,55 @@ describe('routine mutations', () => {
     await useRoutinesStore.getState().restore(r);
     expect(useRoutinesStore.getState().routines.find((x) => x.id === 'r1')).toBeDefined();
   });
+
+  it('completing the final step stamps today into completedDates', async () => {
+    const r = mk({ id: 'r1', completedStepIds: ['s1', 's2'] });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleStep('r1', 's3');
+    expect(useRoutinesStore.getState().routines[0]!.completedDates).toEqual([todayISO()]);
+  });
+
+  it('un-completing a step removes today from completedDates', async () => {
+    const r = mk({ id: 'r1', completedStepIds: ['s1', 's2', 's3'], completedDates: [todayISO()] });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleStep('r1', 's3');
+    expect(useRoutinesStore.getState().routines[0]!.completedDates ?? []).toEqual([]);
+  });
+
+  it('a routine fully handled via completed + skipped steps logs a completion', async () => {
+    const r = mk({ id: 'r1', completedStepIds: ['s1'], skippedStepIds: ['s2'] });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().skipStep('r1', 's3');
+    expect(useRoutinesStore.getState().routines[0]!.completedDates).toEqual([todayISO()]);
+  });
+
+  it('skipToday logs a skip, never a completion, for that day', async () => {
+    const r = mk({ id: 'r1', completedDates: [todayISO()] });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().skipToday('r1');
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(after.skippedOn).toBe(todayISO());
+    expect(after.completedDates ?? []).toEqual([]);
+  });
+
+  it('resetCompletion unlogs today from completedDates', async () => {
+    const r = mk({
+      id: 'r1',
+      completedStepIds: ['s1', 's2', 's3'],
+      completedDates: [todayISO()],
+      lastCompletedOn: todayISO(),
+    });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().resetCompletion('r1');
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(after.completedStepIds).toEqual([]);
+    expect(after.completedDates ?? []).toEqual([]);
+  });
 });
 
 describe('routine pure helpers', () => {
