@@ -157,6 +157,23 @@ function isPermanent(error: string): boolean {
   return /no handler for/i.test(error);
 }
 
+/**
+ * PostgREST error (PGRST116) for a `.single()` write that matched no rows:
+ * "Cannot coerce the result to a single JSON object" (details: "The result
+ * contains 0 rows"). For an outbox replay this is a no-op, not a failure:
+ *   - update → the row is already gone server-side (deleted on another device,
+ *     or its create never landed). No retry can ever match it, and LWW-on-read
+ *     lets the next pull clear the local phantom.
+ *   - create / restore / upsert → the write landed but nothing was returned
+ *     (inserts are idempotent because ids are client-generated). The data is
+ *     safe on the server, so ack rather than retry until retirement.
+ * Retrying a 0-row write pins the sync indicator to an error the user can't
+ * clear, so these are treated as success.
+ */
+function isNoop(error: string): boolean {
+  return error.includes('Cannot coerce the result to a single JSON object');
+}
+
 async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: string }> {
   const handlers = HANDLERS[op.entity];
   try {
@@ -173,7 +190,9 @@ async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: st
     }
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: (err as Error).message ?? 'unknown' };
+    const message = (err as Error).message ?? 'unknown';
+    if (isNoop(message)) return { ok: true };
+    return { ok: false, error: message };
   }
 }
 

@@ -116,6 +116,44 @@ describe('syncEngine.flush', () => {
     expect(op.nextAttemptAt).toBeGreaterThan(before);
   });
 
+  it('acks an update that matches no rows (PGRST116) instead of retrying', async () => {
+    // `.single()` writes that return 0 rows raise this PostgREST error — e.g.
+    // updating a row already deleted on another device. It's a no-op, not a
+    // failure: retrying can never match a row that doesn't exist.
+    mockTasksUpdate.mockRejectedValue(
+      new Error('Cannot coerce the result to a single JSON object'),
+    );
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'B' },
+    });
+
+    await flush(UID);
+
+    expect(mockTasksUpdate).toHaveBeenCalledTimes(1);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('acks a create that returns 0 rows (PGRST116) since the write landed', async () => {
+    mockTasksCreate.mockRejectedValue(
+      new Error('Cannot coerce the result to a single JSON object'),
+    );
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'create',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'A' },
+    });
+
+    await flush(UID);
+
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
   it('routes upsert to the correct handler', async () => {
     mockMorningUpsert.mockResolvedValue({ id: 'm1' });
     useSyncQueue.getState().enqueue({
