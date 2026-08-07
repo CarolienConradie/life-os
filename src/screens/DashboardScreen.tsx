@@ -32,6 +32,7 @@ import {
   UpNextPanel,
 } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
+import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -501,6 +502,7 @@ function TasksBlock({
   onViewAll: () => void;
 }) {
   const theme = useTheme();
+  const { isCompleting, complete } = useCompletionGrace();
   const [draft, setDraft] = useState('');
   const shown = tasks.slice(0, MAX_INLINE_TASKS);
   const overflow = tasks.length - shown.length;
@@ -547,7 +549,8 @@ function TasksBlock({
                 {i > 0 && <Divider />}
                 <TaskRow
                   task={task}
-                  onToggle={() => onToggle(task)}
+                  onToggle={() => complete(task.id, () => onToggle(task))}
+                  pendingComplete={isCompleting(task.id)}
                   onPress={() => onOpen(task)}
                   onEdit={() => onOpen(task)}
                   onDelete={() => onDelete(task)}

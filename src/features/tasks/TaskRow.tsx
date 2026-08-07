@@ -33,6 +33,9 @@ interface TaskRowProps {
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: () => void;
+  /** The row is mid-completion: the checkbox shows checked so the check
+   *  animation plays before the store mutation (and this row) lands. */
+  pendingComplete?: boolean;
 }
 
 /**
@@ -56,6 +59,7 @@ function TaskRowImpl({
   selectable = false,
   selected = false,
   onToggleSelect,
+  pendingComplete = false,
 }: TaskRowProps) {
   const theme = useTheme();
   const swipeRef = useRef<Swipeable>(null);
@@ -197,7 +201,7 @@ function TaskRowImpl({
         ]}
       >
         <Checkbox
-          checked={selectable ? selected : effectiveCompleted}
+          checked={selectable ? selected : pendingComplete || effectiveCompleted}
           onToggle={selectable ? (onToggleSelect ?? onToggle) : onToggle}
           color={selectable ? theme.colors.accent : category.color}
         />

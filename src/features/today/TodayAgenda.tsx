@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/Checkbox';
 import { Text } from '@/components/Text';
 import { CATEGORY_BY_ID } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
+import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useTheme } from '@/hooks/useTheme';
 import { routineTotalMinutes } from '@/store/routinesStore';
 import type { Habit, Task } from '@/types';
@@ -118,6 +119,7 @@ function AgendaRow({
   onSkipReflection,
 }: { item: AgendaItem; today: string } & Omit<TodayAgendaProps, 'items' | 'today'>) {
   const theme = useTheme();
+  const { isCompleting, complete } = useCompletionGrace();
 
   const skipButton = (onPress: () => void, label: string) => (
     <Pressable
@@ -229,8 +231,8 @@ function AgendaRow({
       >
         {gutter}
         <Checkbox
-          checked={false}
-          onToggle={() => onToggleTask(task)}
+          checked={isCompleting(task.id)}
+          onToggle={() => complete(task.id, () => onToggleTask(task))}
           color={category?.color ?? theme.colors.accent}
           size={32}
         />

@@ -28,6 +28,7 @@ import {
   type TaskView,
 } from '@/features';
 import type { SectionItem } from '@/features/tasks/taskViews';
+import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { type SavedTaskFilter, useSettingsStore } from '@/store/settingsStore';
@@ -48,6 +49,7 @@ const SECTION_TONE: Record<
 
 export function TasksScreen() {
   const theme = useTheme();
+  const { isCompleting, complete } = useCompletionGrace();
   const nav = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const tasks = useTasksStore((s) => s.tasks);
   const toggle = useTasksStore((s) => s.toggle);
@@ -196,11 +198,14 @@ export function TasksScreen() {
 
   function handleToggle(item: SectionItem) {
     animateLayout();
+    // Defer the store mutation by a beat so the checkbox's check animation
+    // plays before the row leaves its section (buildSections drops completed
+    // tasks on the next render).
     if ('task' in item) {
-      // Occurrence of a recurring task — log it directly.
-      logOccurrence(item.task.id, item.date, 'completed');
+      const id = item.task.id;
+      complete(id, () => void logOccurrence(id, item.date, 'completed'));
     } else {
-      toggle(item.id);
+      complete(item.id, () => void toggle(item.id));
     }
   }
 
@@ -574,6 +579,7 @@ export function TasksScreen() {
                 <TaskRow
                   task={task}
                   onToggle={() => handleToggle(task)}
+                  pendingComplete={isCompleting(task.id)}
                   onPress={() => setComposer({ open: true, task })}
                   onEdit={() => setComposer({ open: true, task })}
                   onDelete={() => confirmDelete(task)}
@@ -619,6 +625,7 @@ export function TasksScreen() {
                           occurrenceDate={item.date}
                           occurrenceLog={item.log}
                           onToggle={() => handleToggle(item)}
+                          pendingComplete={isCompleting(item.task.id)}
                           onPress={() => setComposer({ open: true, task: item.task })}
                           onEdit={() => setComposer({ open: true, task: item.task })}
                           onDelete={() => confirmDelete(item.task)}
@@ -634,6 +641,7 @@ export function TasksScreen() {
                       <TaskRow
                         task={item}
                         onToggle={() => handleToggle(item)}
+                        pendingComplete={isCompleting(item.id)}
                         onPress={() => setComposer({ open: true, task: item })}
                         onEdit={() => setComposer({ open: true, task: item })}
                         onDelete={() => confirmDelete(item)}
