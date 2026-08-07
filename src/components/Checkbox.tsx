@@ -63,6 +63,9 @@ export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }
         } else {
           // Uncheck: pop the checkmark out fully before it disappears instead
           // of snapping it off, so the removal reads as a deliberate motion.
+          // The fill stays opaque until the checkmark is gone — fading it in
+          // parallel made a white check vanish against the light surface the
+          // moment the accent went transparent, so the animation was invisible.
           Animated.parallel([
             Animated.sequence([
               Animated.timing(scale, {
@@ -79,18 +82,22 @@ export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }
             ]),
             Animated.sequence([
               Animated.timing(checkScale, {
-                toValue: 1.25,
-                duration: 110,
+                toValue: 1.35,
+                duration: 140,
+                easing: Easing.out(Easing.cubic),
                 useNativeDriver: USE_NATIVE_DRIVER,
               }),
               Animated.timing(checkScale, {
                 toValue: 0,
-                duration: 200,
-                easing: Easing.in(Easing.back(1.5)),
+                duration: 220,
+                easing: Easing.in(Easing.cubic),
                 useNativeDriver: USE_NATIVE_DRIVER,
               }),
             ]),
-            Animated.timing(bgOpacity, { toValue: 0, duration: 300, useNativeDriver: false }),
+            Animated.sequence([
+              Animated.delay(360),
+              Animated.timing(bgOpacity, { toValue: 0, duration: 220, useNativeDriver: false }),
+            ]),
           ]).start();
         }
       } else {

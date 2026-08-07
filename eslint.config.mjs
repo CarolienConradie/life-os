@@ -13,6 +13,7 @@ export default [
       'node_modules/**',
       'dist/**',
       '.expo/**',
+      'coverage/**',
       'android/**',
       'ios/**',
       'public/**',

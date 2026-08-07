@@ -89,7 +89,7 @@ export function DashboardColumns({
 
 /** Rail width — the Up Next rail is generously wider than a sidebar strip so
  *  the agenda (with its time gutter and action buttons) has room to breathe. */
-const RAIL_WIDTH = 400;
+const RAIL_WIDTH = 460;
 /** The centre column grows to fill, but no wider than this — beyond it the
  *  working column reads too airy on ultrawide monitors. The whole three-column
  *  group is centred (see `rowThree`) so the leftover space splits evenly rather
