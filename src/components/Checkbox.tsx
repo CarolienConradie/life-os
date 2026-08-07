@@ -18,8 +18,9 @@ interface CheckboxProps {
   haptics?: boolean;
 }
 
-/** Rounded check control with a soft fill, scale-pop on check, and
- *  a subtle icon rotation for extra satisfaction. */
+/** Rounded check control with a soft fill and a scale-pop on check. The
+ *  uncheck mirrors it: the checkmark visibly pops out and the fill fades,
+ *  so a completed control never just snaps empty. */
 export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }: CheckboxProps) {
   const theme = useTheme();
   const reduced = useReducedMotion();
@@ -60,18 +61,36 @@ export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }
             Animated.timing(bgOpacity, { toValue: 1, duration: 200, useNativeDriver: false }),
           ]).start();
         } else {
+          // Uncheck: pop the checkmark out fully before it disappears instead
+          // of snapping it off, so the removal reads as a deliberate motion.
           Animated.parallel([
-            Animated.timing(scale, {
-              toValue: 0.92,
-              duration: 120,
-              useNativeDriver: USE_NATIVE_DRIVER,
-            }),
-            Animated.timing(checkScale, {
-              toValue: 0,
-              duration: 90,
-              useNativeDriver: USE_NATIVE_DRIVER,
-            }),
-            Animated.timing(bgOpacity, { toValue: 0, duration: 160, useNativeDriver: false }),
+            Animated.sequence([
+              Animated.timing(scale, {
+                toValue: 0.9,
+                duration: 150,
+                useNativeDriver: USE_NATIVE_DRIVER,
+              }),
+              Animated.spring(scale, {
+                toValue: 1,
+                friction: 6,
+                tension: 120,
+                useNativeDriver: USE_NATIVE_DRIVER,
+              }),
+            ]),
+            Animated.sequence([
+              Animated.timing(checkScale, {
+                toValue: 1.25,
+                duration: 110,
+                useNativeDriver: USE_NATIVE_DRIVER,
+              }),
+              Animated.timing(checkScale, {
+                toValue: 0,
+                duration: 200,
+                easing: Easing.in(Easing.back(1.5)),
+                useNativeDriver: USE_NATIVE_DRIVER,
+              }),
+            ]),
+            Animated.timing(bgOpacity, { toValue: 0, duration: 300, useNativeDriver: false }),
           ]).start();
         }
       } else {
@@ -103,11 +122,24 @@ export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }
             height: size,
             borderRadius: size / 2,
             borderColor: checked ? accent : theme.colors.border,
-            backgroundColor: checked ? accent : 'transparent',
+            backgroundColor: 'transparent',
             transform: [{ scale }],
           },
         ]}
       >
+        {/* The fill is its own layer so its opacity can animate out on uncheck
+            (driving backgroundColor off the `checked` prop would snap it). */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              borderRadius: size / 2,
+              backgroundColor: accent,
+              opacity: bgOpacity,
+            },
+          ]}
+        />
         <Animated.View style={{ transform: [{ scale: checkScale }] }}>
           <Ionicons name="checkmark" size={size * 0.6} color={theme.colors.onPrimary} />
         </Animated.View>
