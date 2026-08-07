@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
+import { Checkbox } from '@/components/Checkbox';
 import { ProgressRing } from '@/components/ProgressRing';
-import { Text } from '@/components/Text';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import type { Habit } from '@/types';
@@ -76,8 +76,8 @@ export function HabitStepper({
     scale.setValue(0.86);
     const anim = Animated.spring(scale, {
       toValue: 1,
-      friction: 5,
-      tension: 140,
+      friction: 4,
+      tension: 100,
       useNativeDriver: USE_NATIVE_DRIVER,
     });
     anim.start(({ finished }) => {
@@ -116,30 +116,52 @@ export function HabitStepper({
     else onIncrement();
   };
 
-  const icon =
-    skip === 'excused'
-      ? 'pause'
-      : skip === 'miss'
-        ? 'close'
-        : complete
-          ? 'checkmark'
-          : !multi
-            ? 'add'
-            : null;
+  const icon = skip === 'excused' ? 'pause' : 'close';
   const iconColor =
     skip === 'excused'
       ? theme.colors.accentDeep
       : skip === 'miss'
         ? theme.colors.danger
-        : complete
-          ? theme.colors.onPrimary
-          : theme.colors.textMuted;
+        : theme.colors.onPrimary;
+
+  // A skipped/missed day keeps its own dashed marker (Checkbox has no skip
+  // state), and multi-target habits keep the progress ring. Everything else —
+  // the common single-target "one tap = done" case — reuses the shared Checkbox
+  // so habits and tasks complete with the exact same control and animation.
+  if (dashed) {
+    return (
+      <Pressable
+        onPress={handlePress}
+        onLongPress={multi ? onDecrement : undefined}
+        delayLongPress={300}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        hitSlop={6}
+      >
+        <View
+          style={[
+            styles.circle,
+            {
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              backgroundColor: 'transparent',
+              borderColor,
+              borderStyle: 'dashed',
+            },
+          ]}
+        >
+          <Ionicons name={icon} size={Math.round(size * 0.46)} color={iconColor} />
+        </View>
+      </Pressable>
+    );
+  }
 
   // Multi-target: a progress ring showing how far toward the target. The centre
   // is a "+" (tap to add one) rather than a bare number, so it reads as an
   // action; a check replaces it once the target is met. Long-press removes one.
   // The exact count lives in the row/pill meta so it isn't lost.
-  if (multi && !dashed) {
+  if (multi) {
     return (
       <Pressable
         onPress={handlePress}
@@ -163,39 +185,16 @@ export function HabitStepper({
     );
   }
 
-  // Single-target (or a skipped multi): a check circle.
+  // Single-target habit: the same control tasks use. Haptics are owned by the
+  // parent's completion feedback, so the checkbox's own are suppressed.
   return (
-    <Pressable
-      onPress={handlePress}
-      onLongPress={multi ? onDecrement : undefined}
-      delayLongPress={300}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-    >
-      <Animated.View
-        style={[
-          styles.circle,
-          {
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            backgroundColor: complete && !dashed ? accent : 'transparent',
-            borderColor,
-            borderStyle: dashed ? 'dashed' : 'solid',
-            transform: [{ scale }],
-          },
-        ]}
-      >
-        {icon ? (
-          <Ionicons name={icon} size={Math.round(size * 0.46)} color={iconColor} />
-        ) : (
-          <Text variant="bodyStrong" style={{ color: accent }}>
-            {done}
-          </Text>
-        )}
-      </Animated.View>
-    </Pressable>
+    <Checkbox
+      checked={complete}
+      onToggle={handlePress}
+      color={accent}
+      size={size}
+      haptics={false}
+    />
   );
 }
 

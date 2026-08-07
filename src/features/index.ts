@@ -47,7 +47,6 @@ export { MorningRitualCard } from './today/MorningRitualCard';
 export { NudgeTray } from './today/NudgeTray';
 export { type QuickAction, QuickActionsCard } from './today/QuickActionsCard';
 export { ReviewPromptCard } from './today/ReviewPromptCard';
-export { RoutinesTodayCard } from './today/RoutinesTodayCard';
 export { TodayAgenda } from './today/TodayAgenda';
 export { UpNextSection } from './today/UpNextSection';
 export { WeekStrip } from './today/WeekStrip';

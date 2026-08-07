@@ -12,11 +12,15 @@ interface CheckboxProps {
   onToggle: () => void;
   color?: string;
   size?: number;
+  /** Suppress the built-in tap haptic. Callers that fire their own completion
+   *  feedback (e.g. HabitStepper, whose parents own the haptic) set this to
+   *  avoid double-vibration. Defaults to true. */
+  haptics?: boolean;
 }
 
 /** Rounded check control with a soft fill, scale-pop on check, and
  *  a subtle icon rotation for extra satisfaction. */
-export function Checkbox({ checked, onToggle, color, size = 26 }: CheckboxProps) {
+export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }: CheckboxProps) {
   const theme = useTheme();
   const reduced = useReducedMotion();
   const accent = color ?? theme.colors.accent;
@@ -34,40 +38,40 @@ export function Checkbox({ checked, onToggle, color, size = 26 }: CheckboxProps)
           Animated.parallel([
             Animated.sequence([
               Animated.timing(scale, {
-                toValue: 1.2,
-                duration: 100,
+                toValue: 1.22,
+                duration: 180,
                 useNativeDriver: USE_NATIVE_DRIVER,
               }),
               Animated.spring(scale, {
                 toValue: 1,
-                friction: 4,
-                tension: 160,
+                friction: 5,
+                tension: 110,
                 useNativeDriver: USE_NATIVE_DRIVER,
               }),
             ]),
             Animated.sequence([
               Animated.timing(checkScale, {
                 toValue: 1,
-                duration: 80,
-                easing: Easing.back(1.5),
+                duration: 150,
+                easing: Easing.back(1.7),
                 useNativeDriver: USE_NATIVE_DRIVER,
               }),
             ]),
-            Animated.timing(bgOpacity, { toValue: 1, duration: 120, useNativeDriver: false }),
+            Animated.timing(bgOpacity, { toValue: 1, duration: 200, useNativeDriver: false }),
           ]).start();
         } else {
           Animated.parallel([
             Animated.timing(scale, {
               toValue: 0.92,
-              duration: 80,
+              duration: 120,
               useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.timing(checkScale, {
               toValue: 0,
-              duration: 60,
+              duration: 90,
               useNativeDriver: USE_NATIVE_DRIVER,
             }),
-            Animated.timing(bgOpacity, { toValue: 0, duration: 100, useNativeDriver: false }),
+            Animated.timing(bgOpacity, { toValue: 0, duration: 160, useNativeDriver: false }),
           ]).start();
         }
       } else {
@@ -84,8 +88,10 @@ export function Checkbox({ checked, onToggle, color, size = 26 }: CheckboxProps)
       accessibilityState={{ checked }}
       hitSlop={10}
       onPress={() => {
-        if (!checked) haptic.success();
-        else haptic.light();
+        if (haptics) {
+          if (!checked) haptic.success();
+          else haptic.light();
+        }
         onToggle();
       }}
     >

@@ -29,7 +29,7 @@ export const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 export function animateLayout() {
   LayoutAnimation.configureNext(
     LayoutAnimation.create(
-      220,
+      300,
       LayoutAnimation.Types.easeInEaseOut,
       LayoutAnimation.Properties.opacity,
     ),

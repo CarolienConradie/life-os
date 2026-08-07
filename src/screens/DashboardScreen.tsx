@@ -15,6 +15,7 @@ import { Text } from '@/components/Text';
 import { TASK_CATEGORIES } from '@/constants/tasks';
 import { spacing } from '@/constants/theme';
 import {
+  ActiveRoutineCard,
   AlertBar,
   buildAgenda,
   DashboardColumns,
@@ -24,7 +25,6 @@ import {
   MorningArtifacts,
   type QuickAction,
   QuickActionsCard,
-  RoutinesTodayCard,
   TaskComposer,
   TaskRow,
   TodayAgenda,
@@ -354,11 +354,11 @@ export function DashboardScreen() {
     routinesToday: (
       <View style={styles.section}>
         <SectionHeader
-          title="Routines"
+          title="Right now"
           actionLabel="All"
           onAction={() => navigation.navigate('Tabs', { screen: 'Routines' })}
         />
-        <RoutinesTodayCard
+        <ActiveRoutineCard
           onOpen={onOpenRoutinePlayer}
           onBuild={() => navigation.navigate('RoutineBuilder')}
         />
