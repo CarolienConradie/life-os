@@ -1,17 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { EmptyState } from '@/components/EmptyState';
+import { IconButton } from '@/components/IconButton';
 import { LineChart } from '@/components/LineChart';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { faceFor } from '@/constants/mood';
 import { useTheme } from '@/hooks/useTheme';
+import { exportHistoryCSV } from '@/services/historyExport';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useJournalStore } from '@/store/journalStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
@@ -106,6 +108,21 @@ export function HistoryScreen() {
 
   const [window, setWindow] = useState<WindowKey>('all');
   const [filter, setFilter] = useState<HistoryFilter>('all');
+
+  async function onExport() {
+    const ok = await exportHistoryCSV({
+      journalEntries,
+      checkIns,
+      mornings,
+      reflections,
+      habits,
+      tasks,
+      routines,
+    });
+    if (!ok) {
+      Alert.alert('Nothing to export', 'There is no history data to export yet.');
+    }
+  }
 
   const today = todayISO();
   const windowDays = WINDOW_DAYS[window];
@@ -272,7 +289,15 @@ export function HistoryScreen() {
     return (
       <Screen scroll>
         <View style={styles.header}>
-          <Text variant="title">History</Text>
+          <Text variant="title" style={styles.headerTitle}>
+            History
+          </Text>
+          <IconButton
+            icon="download-outline"
+            tone="soft"
+            accessibilityLabel="Export history as CSV"
+            onPress={onExport}
+          />
         </View>
         <EmptyState
           icon="time-outline"
@@ -292,6 +317,12 @@ export function HistoryScreen() {
             Mood · journal · habits · tasks · routines · reflection
           </Text>
         </View>
+        <IconButton
+          icon="download-outline"
+          tone="soft"
+          accessibilityLabel="Export history as CSV"
+          onPress={onExport}
+        />
       </View>
 
       <Card padding={16} style={styles.analyticsCard}>
@@ -596,6 +627,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     marginBottom: 16,
   },
+  headerTitle: { flex: 1 },
   analyticsCard: { gap: 14, marginBottom: 4 },
   chartHeader: {
     flexDirection: 'row',
