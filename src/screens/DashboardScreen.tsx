@@ -16,7 +16,6 @@ import { Text } from '@/components/Text';
 import { TASK_CATEGORIES } from '@/constants/tasks';
 import { spacing } from '@/constants/theme';
 import {
-  ActiveRoutineCard,
   AlertBar,
   buildAgenda,
   DashboardColumns,
@@ -45,7 +44,7 @@ import { selectTodayReflection, useReflectionStore } from '@/store/reflectionSto
 import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
+import { isCompletedToday, selectDashboardTasks, useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Habit, Task as TaskType } from '@/types';
@@ -99,7 +98,7 @@ export function DashboardScreen() {
 
   const profile = useAuthStore((s) => s.profile);
   const overview = useDailyOverview();
-  const dueOrOverdue = useTasksStore(selectDueOrOverdue);
+  const dueOrOverdue = useTasksStore(selectDashboardTasks);
   const tasks = useTasksStore((s) => s.tasks);
   const addTask = useTasksStore((s) => s.add);
   const toggleTask = useTasksStore((s) => s.toggle);
@@ -364,20 +363,6 @@ export function DashboardScreen() {
     // once they're written. Renders nothing before the ritual is done.
     morning: <MorningArtifacts />,
 
-    routinesToday: (
-      <View style={styles.section}>
-        <SectionHeader
-          title="Right now"
-          actionLabel="All"
-          onAction={() => navigation.navigate('Tabs', { screen: 'Routines' })}
-        />
-        <ActiveRoutineCard
-          onOpen={onOpenRoutinePlayer}
-          onBuild={() => navigation.navigate('RoutineBuilder')}
-        />
-      </View>
-    ),
-
     // Quick actions live at the top of the main column on every layout, so the
     // single-column FAB is no longer needed.
     quickActions: (
@@ -405,15 +390,15 @@ export function DashboardScreen() {
   };
 
   // ── Column plans: the day's working surface in one wide column (morning
-  //    artifacts → Today at a glance → quick actions → tasks → habits →
-  //    routines), with Up Next in a wider right rail. Mood lives inside quick
-  //    actions only. See DashboardColumns for how these collapse to one stack.
+  //    artifacts → Today at a glance → quick actions → tasks → habits), with Up
+  //    Next in a wider right rail. Mood lives inside quick actions only. See
+  //    DashboardColumns for how these collapse to one stack.
   //    On mobile Up Next is a side panel (see UpNextPanel), not part of the
   //    stack. ───────────────────────────────────────────────────────────────────
-  const left = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routinesToday'];
+  const left = ['morning', 'stats', 'quickActions', 'tasks', 'habits'];
   const center: string[] = [];
   const right = ['agenda'];
-  const mobileOrder = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routinesToday'];
+  const mobileOrder = ['morning', 'stats', 'quickActions', 'tasks', 'habits'];
 
   return (
     <View style={styles.root}>
@@ -519,6 +504,9 @@ function TasksBlock({
   const [draft, setDraft] = useState('');
   const shown = tasks.slice(0, MAX_INLINE_TASKS);
   const overflow = tasks.length - shown.length;
+  // "N left" counts only what's still open — the card keeps today's done tasks
+  // below the fold of the list for a satisfying full-day view.
+  const openCount = tasks.filter((t) => !isCompletedToday(t)).length;
 
   const submitDraft = () => {
     const title = draft.trim();
@@ -531,7 +519,7 @@ function TasksBlock({
     <View style={styles.section}>
       <SectionHeader
         title="Today's tasks"
-        caption={tasks.length > 0 ? `${tasks.length} left` : undefined}
+        caption={openCount > 0 ? `${openCount} left` : undefined}
         actionLabel="More"
         onAction={onAdd}
       />

@@ -77,9 +77,7 @@ function withDailyReset(routine: Routine): Routine {
 function isRoutineHandled(routine: Routine): boolean {
   if (routine.steps.length === 0) return false;
   return routine.steps.every(
-    (s) =>
-      routine.completedStepIds.includes(s.id) ||
-      (routine.skippedStepIds ?? []).includes(s.id),
+    (s) => routine.completedStepIds.includes(s.id) || (routine.skippedStepIds ?? []).includes(s.id),
   );
 }
 

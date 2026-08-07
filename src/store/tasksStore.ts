@@ -448,6 +448,14 @@ function notLoggedForToday(task: Task): boolean {
   return !task.completed;
 }
 
+/** True when the task was completed today — non-recurring tasks via
+ *  `completedAt`, recurring ones via a logged occurrence. */
+export function isCompletedToday(task: Task): boolean {
+  const today = todayISO();
+  if (task.completionLog?.some((e) => e.date === today && e.status === 'completed')) return true;
+  return !!task.completed && !!task.completedAt && task.completedAt.startsWith(today);
+}
+
 /** Open tasks due today OR earlier (overdue). Named for its usage in the
  *  Dashboard "Up next" queue where both belong. */
 export const selectDueOrOverdue = memoSelectorByDay(
@@ -467,6 +475,29 @@ export const selectOverdue = memoSelectorByDay(
   (s: TasksState) => s.tasks,
   (s: TasksState) =>
     s.tasks.filter((t) => notLoggedForToday(t) && t.dueDate && t.dueDate < todayISO()),
+);
+
+/**
+ * Tasks for the dashboard "Today's tasks" card: everything due today or overdue,
+ * plus anything completed today (recurring tasks bump their due date forward on
+ * completion, so they'd otherwise fall out). Completed ones demote to the bottom
+ * so a finished day stays visible without burying what's still open.
+ */
+export const selectDashboardTasks = memoSelectorByDay(
+  (s: TasksState) => s.tasks,
+  (s: TasksState) => {
+    const today = todayISO();
+    const open: Task[] = [];
+    const done: Task[] = [];
+    for (const t of s.tasks) {
+      if (isCompletedToday(t)) {
+        done.push(t);
+      } else if (t.dueDate && t.dueDate <= today && notLoggedForToday(t)) {
+        open.push(t);
+      }
+    }
+    return [...open, ...done];
+  },
 );
 
 export const selectOpenTasks = memoSelector(

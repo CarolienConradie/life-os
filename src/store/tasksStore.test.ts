@@ -1,7 +1,14 @@
 import type { Task } from '@/types';
 import { addDays, todayISO } from '@/utils';
 
-import { selectDueOrOverdue, selectDueToday, selectOverdue, useTasksStore } from './tasksStore';
+import {
+  isCompletedToday,
+  selectDashboardTasks,
+  selectDueOrOverdue,
+  selectDueToday,
+  selectOverdue,
+  useTasksStore,
+} from './tasksStore';
 
 function mk(patch: Partial<Task> = {}): Task {
   const now = new Date().toISOString();
@@ -69,6 +76,75 @@ describe('task selectors', () => {
     expect(selectDueToday(useTasksStore.getState()).find((t) => t.id === 'n1')).toBeUndefined();
     expect(selectOverdue(useTasksStore.getState()).find((t) => t.id === 'n1')).toBeUndefined();
     expect(selectDueOrOverdue(useTasksStore.getState()).find((t) => t.id === 'n1')).toBeUndefined();
+  });
+
+  it('selectDashboardTasks includes open due/overdue tasks only', () => {
+    // `doneToday` in the shared fixture is completed but has no `completedAt`
+    // stamp, so it reads as "done earlier, not today" and stays out of the card.
+    const result = selectDashboardTasks(useTasksStore.getState());
+    expect(result.map((t) => t.id)).toEqual(['o1', 't1']);
+  });
+
+  it('selectDashboardTasks demotes today-completed tasks to the bottom', () => {
+    useTasksStore.setState({
+      tasks: [
+        mk({ id: 'done', dueDate: today, completed: true, completedAt: `${today}T09:00:00.000Z` }),
+        mk({ id: 'open', dueDate: today }),
+      ],
+      loaded: true,
+    });
+    const result = selectDashboardTasks(useTasksStore.getState());
+    expect(result.map((t) => t.id)).toEqual(['open', 'done']);
+  });
+
+  it('selectDashboardTasks keeps a recurring task completed today even after its due date rolls forward', () => {
+    useTasksStore.setState({
+      tasks: [
+        mk({
+          id: 'rec',
+          dueDate: '2099-01-01',
+          recurrence: 'daily',
+          completionLog: [
+            { date: today, status: 'completed', completedAt: `${today}T09:00:00.000Z` },
+          ],
+        }),
+      ],
+      loaded: true,
+    });
+    expect(selectDashboardTasks(useTasksStore.getState()).map((t) => t.id)).toEqual(['rec']);
+  });
+
+  it('selectDashboardTasks excludes skipped or missed today occurrences', () => {
+    useTasksStore.setState({
+      tasks: [
+        mk({
+          id: 'skipped',
+          dueDate: '2099-01-01',
+          recurrence: 'daily',
+          completionLog: [
+            { date: today, status: 'skipped', completedAt: `${today}T09:00:00.000Z` },
+          ],
+        }),
+      ],
+      loaded: true,
+    });
+    expect(selectDashboardTasks(useTasksStore.getState())).toEqual([]);
+  });
+
+  it('isCompletedToday matches completedAt today and today-completed log entries only', () => {
+    const doneStamp = mk({ completed: true, completedAt: `${today}T08:00:00.000Z` });
+    const doneLog = mk({
+      completionLog: [{ date: today, status: 'completed', completedAt: `${today}T08:00:00.000Z` }],
+    });
+    const oldDone = mk({ completed: true, completedAt: '2020-01-01T08:00:00.000Z' });
+    const skipped = mk({
+      completionLog: [{ date: today, status: 'skipped', completedAt: `${today}T08:00:00.000Z` }],
+    });
+    expect(isCompletedToday(doneStamp)).toBe(true);
+    expect(isCompletedToday(doneLog)).toBe(true);
+    expect(isCompletedToday(oldDone)).toBe(false);
+    expect(isCompletedToday(skipped)).toBe(false);
+    expect(isCompletedToday(mk())).toBe(false);
   });
 });
 

@@ -1,4 +1,4 @@
--- Migration 0012 — Routine day-of-week scheduling
+-- Migration 0031 — Routine day-of-week scheduling
 --
 -- Adds a `days` jsonb column to routines: an array of JS weekday numbers
 -- (0 = Sun … 6 = Sat). An empty array means the routine applies every day.
