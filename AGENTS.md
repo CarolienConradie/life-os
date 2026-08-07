@@ -63,8 +63,54 @@ You can use the same Supabase project for both, or set up separate ones for isol
 - Require `check` and `build` CI jobs to pass
 - Require linear history
 
+## Verifying a deployment is the real PWA
+
+The Expo web build is a static PWA served from `dist/` (bundle at `/_expo/static/js/web/…`).
+A deployed URL serving the **Supabase Auth Next.js starter template** instead looks
+completely different (`/_next/static/…`, "Welcome to Supabase Auth") and has no LifeOS
+tasks at all — it must not be mistaken for a deployment of this repo.
+
+```sh
+# Should print Expo/PWA markers. If it prints `_next` / "Welcome to Supabase Auth",
+# the Vercel project is linked to the wrong repo or has a stale deployment.
+curl -s https://life-os.vercel.app | rg "_expo|manifest" || echo "WRONG APP SERVED"
+```
+
+Also confirm the Supabase project is baked into the served bundle:
+
+```sh
+curl -s https://life-os.vercel.app/_expo/static/js/web/*.js | rg -o "htsbvzzplkbdrrimnkph" | head -1
+```
+
+## Troubleshooting: devices not syncing
+
+**First check the URL both devices open.** If it serves the wrong app (see above),
+nothing the app does there relates to LifeOS — sync is meaningless until the correct
+PWA is deployed.
+
+To fix a wrong/stale production deployment (all in the Vercel dashboard):
+
+1. Open the Vercel project that owns `life-os.vercel.app` and confirm it's linked to
+   the repo `CarolienConradie/life-os` (not a Supabase-template repo). Re-import if not.
+2. Set env vars for **Production**: `EXPO_PUBLIC_SUPABASE_URL` and
+   `EXPO_PUBLIC_SUPABASE_ANON_KEY` (values in the local `.env`).
+3. Confirm Build Command `npm run build:web` and Output Directory `dist`.
+4. Trigger a redeploy, then on each device fully close/reinstall the installed PWA so
+   the stale service worker is cleared before reloading.
+
+Once both devices load the real PWA with the same account, sync converges via the
+durable outbox + 10s flush, realtime streaming (migration `0028`), and the foreground
+re-pull. If tasks still don't converge after that, check:
+
+- both devices are signed into the **same email** (tasks are `user_id`-scoped, and
+  RLS only returns the signed-in user's rows), and
+- the migrations are applied remotely (`supabase db push --yes` from a linked shell),
+  in particular `0028_realtime.sql` (publication + `REPLICA IDENTITY FULL`).
+
 ## Notes
 
 - The `netlify.toml` is unused — Vercel is the single deployment target
 - Local `.env` only needs Supabase values; all other config is in `app.json` and `vercel.json`
 - For Supabase migrations, preview deployments share the same backend unless you set up separate Supabase projects
+- `npm run build:web` is verified locally: it emits `dist/` with `index.html`, `sw.js`,
+  `manifest.json`, icons and the `htsbvzzplkbdrrimnkph.supabase.co` URL inlined
