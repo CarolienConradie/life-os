@@ -24,7 +24,7 @@ import {
   startedTimeToday,
   useRoutinesStore,
 } from '@/store/routinesStore';
-import { animateLayout, formatClock, haptic } from '@/utils';
+import { animateLayout, formatClock, haptic, todayISO } from '@/utils';
 
 type PlayerRoute = RouteProp<AppStackParamList, 'RoutinePlayer'>;
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -40,6 +40,7 @@ export function RoutinePlayerScreen() {
   const setStartTime = useRoutinesStore((s) => s.setStartTime);
   const toggleEssentialsOnly = useRoutinesStore((s) => s.toggleEssentialsOnly);
   const resetCompletion = useRoutinesStore((s) => s.resetCompletion);
+  const skipToday = useRoutinesStore((s) => s.skipToday);
   const meta = useRoutineTypeMeta(routine?.type);
 
   if (!routine) {
@@ -61,6 +62,7 @@ export function RoutinePlayerScreen() {
   const total = routine.steps.length;
   const current = nextStep(routine);
   const complete = !current;
+  const skipped = routine.skippedOn === todayISO();
   const totalMinutes = routineTotalMinutes(routine);
   const startedTime = startedTimeToday(routine);
   const backup = routine.backupRoutineId
@@ -175,6 +177,23 @@ export function RoutinePlayerScreen() {
             </Text>
           </Pressable>
         )}
+        {!skipped && !complete && (
+          <Pressable
+            onPress={() => {
+              haptic.light();
+              animateLayout();
+              void skipToday(routine.id);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Skip this routine for today"
+            style={[styles.pill, { borderColor: theme.colors.danger + '55' }]}
+          >
+            <Ionicons name="play-skip-forward-outline" size={13} color={theme.colors.textMuted} />
+            <Text variant="caption" color="textSecondary">
+              Skip today
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       <Card padding={20} style={styles.progressCard}>
@@ -182,12 +201,19 @@ export function RoutinePlayerScreen() {
           progress={progress}
           size={96}
           strokeWidth={9}
-          color={complete ? theme.colors.success : accent}
-          label={`${completedCount}/${total}`}
-          caption="steps"
+          color={skipped ? theme.colors.textFaint : complete ? theme.colors.success : accent}
+          label={skipped ? '—' : `${completedCount}/${total}`}
+          caption={skipped ? 'skipped' : 'steps'}
         />
         <View style={styles.progressText}>
-          {complete ? (
+          {skipped ? (
+            <>
+              <Text variant="heading">Skipped for today</Text>
+              <Text variant="body" color="textMuted">
+                Undo to pick it back up later.
+              </Text>
+            </>
+          ) : complete ? (
             <>
               <Text variant="heading">Routine complete</Text>
               <Text variant="body" color="textMuted">
@@ -224,7 +250,18 @@ export function RoutinePlayerScreen() {
         </View>
       </Card>
 
-      {complete ? (
+      {skipped ? (
+        <Button
+          label="Undo skip"
+          icon="refresh"
+          onPress={() => {
+            haptic.light();
+            animateLayout();
+            void resetCompletion(routine.id);
+          }}
+          style={styles.cta}
+        />
+      ) : complete ? (
         <Button
           label="Done"
           icon="checkmark"

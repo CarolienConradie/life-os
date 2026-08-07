@@ -255,11 +255,16 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   },
 
   async resetCompletion(id) {
+    const routine = get().routines.find((r) => r.id === id);
+    const today = todayISO();
+    // Undoing today's skip also removes it from the skip history.
+    const skippedDates = (routine?.skippedDates ?? []).filter((d) => d !== today);
     await get().update(id, {
       completedStepIds: [],
       skippedStepIds: [],
-      lastCompletedOn: todayISO(),
+      lastCompletedOn: today,
       skippedOn: undefined,
+      skippedDates,
     });
   },
 
@@ -267,10 +272,16 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const routine = get().routines.find((r) => r.id === id);
     if (!routine) return;
     const allStepIds = routine.steps.map((s) => s.id);
+    const today = todayISO();
+    // Log the skip so History can show it after `skippedOn` resets tomorrow.
+    const skippedDates = (routine.skippedDates ?? []).includes(today)
+      ? routine.skippedDates
+      : [...(routine.skippedDates ?? []), today];
     await get().update(id, {
       completedStepIds: allStepIds,
-      lastCompletedOn: todayISO(),
-      skippedOn: todayISO(),
+      lastCompletedOn: today,
+      skippedOn: today,
+      skippedDates,
     });
   },
 

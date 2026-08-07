@@ -20,6 +20,7 @@ export { ActiveRoutineCard } from './routines/ActiveRoutineCard';
 export type { DraftStepRow } from './routines/DraggableStepEditor';
 export { DraggableStepEditor } from './routines/DraggableStepEditor';
 export { RoutineCard } from './routines/RoutineCard';
+export { RoutinePickerSheet } from './routines/RoutinePickerSheet';
 export { TimeBlockSheet } from './routines/TimeBlockSheet';
 export { RescheduleSheet } from './tasks/RescheduleSheet';
 export { TagInput } from './tasks/TagInput';

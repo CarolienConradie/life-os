@@ -102,6 +102,8 @@ create table if not exists public.routines (
   steps jsonb not null default '[]',
   completed_step_ids text[] not null default '{}',
   last_completed_on date,
+  -- History of explicit whole-routine skips (ISO dates), one entry per skip.
+  skipped_dates text[] not null default '{}',
   active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

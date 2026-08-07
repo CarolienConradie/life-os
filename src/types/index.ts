@@ -258,6 +258,9 @@ export interface Routine {
   lastCompletedOn?: ISODateString;
   /** Set to today's date when user explicitly skips the routine. Reset daily. */
   skippedOn?: ISODateString;
+  /** History of explicit whole-routine skips (one ISO date per skip) — keeps a
+   *  day-by-day log for History even after `skippedOn` resets. */
+  skippedDates?: ISODateString[];
   /** ISO timestamp of when today's run was started; reset daily. Editable —
    *  "started at 6am" or corrected to 7 when life happens. */
   startedAt?: ISODateTimeString;

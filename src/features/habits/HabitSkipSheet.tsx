@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
 import type { Habit } from '@/types';
@@ -30,6 +31,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
   const toggleToday = useHabitsStore((s) => s.toggleToday);
   const logSkip = useHabitsStore((s) => s.logSkip);
   const clearSkip = useHabitsStore((s) => s.clearSkip);
+  const streakOf = useGraceStreak();
 
   const [note, setNote] = useState('');
 
@@ -43,6 +45,9 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
 
   const currentSkip = skipOn(habit, date);
   const isDone = isPeriodComplete(habit, date);
+  // "Keep streak" is only meaningful when there's a run to protect — a habit
+  // with no active streak can only be skipped as a miss.
+  const streak = streakOf(habit);
 
   async function markComplete() {
     if (!habit || isDone) return onClose();
@@ -81,14 +86,16 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
           onPress={markComplete}
         />
 
-        <ActionRow
-          icon="pause-circle-outline"
-          iconColor={theme.colors.accent}
-          title="Skip today · keep streak"
-          subtitle="An excused rest — sick, travel, a planned pause"
-          active={currentSkip === 'excused'}
-          onPress={() => markSkip(true)}
-        />
+        {streak > 0 && (
+          <ActionRow
+            icon="pause-circle-outline"
+            iconColor={theme.colors.accent}
+            title="Skip today · keep streak"
+            subtitle="An excused rest — sick, travel, a planned pause"
+            active={currentSkip === 'excused'}
+            onPress={() => markSkip(true)}
+          />
+        )}
 
         <ActionRow
           icon="close-circle-outline"

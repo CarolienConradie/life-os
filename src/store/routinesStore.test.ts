@@ -176,24 +176,36 @@ describe('routine mutations', () => {
     expect(useRoutinesStore.getState().routines[0]!.skippedStepIds ?? []).toEqual([]);
   });
 
-  it('resetCompletion clears completedStepIds and skippedOn', async () => {
-    const r = mk({ id: 'r1', completedStepIds: ['s1', 's2'], skippedOn: todayISO() });
+  it("resetCompletion clears completedStepIds and skippedOn and unlogs today's skip", async () => {
+    const r = mk({
+      id: 'r1',
+      completedStepIds: ['s1', 's2'],
+      skippedOn: todayISO(),
+      skippedDates: [todayISO()],
+    });
     useRoutinesStore.setState({ routines: [r], loaded: true });
 
     await useRoutinesStore.getState().resetCompletion('r1');
     const after = useRoutinesStore.getState().routines[0]!;
     expect(after.completedStepIds).toEqual([]);
     expect(after.skippedOn).toBeUndefined();
+    expect(after.skippedDates).toEqual([]);
   });
 
-  it('skipToday marks every step done and stamps skippedOn', async () => {
+  it('skipToday marks every step done, stamps skippedOn and logs the date', async () => {
     const r = mk({ id: 'r1' });
     useRoutinesStore.setState({ routines: [r], loaded: true });
 
     await useRoutinesStore.getState().skipToday('r1');
-    const after = useRoutinesStore.getState().routines[0]!;
+    let after = useRoutinesStore.getState().routines[0]!;
     expect(after.completedStepIds.sort()).toEqual(['s1', 's2', 's3']);
     expect(after.skippedOn).toBe(todayISO());
+    expect(after.skippedDates).toEqual([todayISO()]);
+
+    // Skipping again must not duplicate the history entry.
+    await useRoutinesStore.getState().skipToday('r1');
+    after = useRoutinesStore.getState().routines[0]!;
+    expect(after.skippedDates).toEqual([todayISO()]);
   });
 
   it('remove deletes; restore reinserts', async () => {

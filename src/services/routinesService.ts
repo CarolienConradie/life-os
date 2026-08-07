@@ -32,6 +32,7 @@ export const routinesService = {
         skipped_step_ids: input.skippedStepIds ?? [],
         last_completed_on: input.lastCompletedOn ?? null,
         skipped_on: input.skippedOn ?? null,
+        skipped_dates: input.skippedDates ?? [],
         started_at: input.startedAt ?? null,
         backup_routine_id: input.backupRoutineId ?? null,
         duration_minutes: input.durationMinutes ?? null,
@@ -55,6 +56,7 @@ export const routinesService = {
     if ('skippedStepIds' in patch) payload.skipped_step_ids = patch.skippedStepIds ?? [];
     if ('lastCompletedOn' in patch) payload.last_completed_on = patch.lastCompletedOn ?? null;
     if ('skippedOn' in patch) payload.skipped_on = patch.skippedOn ?? null;
+    if ('skippedDates' in patch) payload.skipped_dates = patch.skippedDates ?? [];
     if ('startedAt' in patch) payload.started_at = patch.startedAt ?? null;
     if ('backupRoutineId' in patch) payload.backup_routine_id = patch.backupRoutineId ?? null;
     if ('durationMinutes' in patch) payload.duration_minutes = patch.durationMinutes ?? null;

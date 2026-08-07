@@ -16,6 +16,7 @@ import { useJournalStore } from '@/store/journalStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
+import { useRoutinesStore } from '@/store/routinesStore';
 import type { ISODateString, JournalEntry, MoodCheckIn, MorningEntry, Reflection } from '@/types';
 import { addDays, daysBetween, formatClock, formatDate, shortWeekday, todayISO } from '@/utils';
 
@@ -47,6 +48,8 @@ interface DaySection {
   moods: MoodCheckIn[];
   morning: MorningEntry | null;
   reflection: Reflection | null;
+  /** Names of routines the user skipped on this day. */
+  skippedRoutines: string[];
 }
 
 /** A day-by-day digest of everything the user wrote about themselves: journal
@@ -59,6 +62,7 @@ export function HistoryScreen() {
   const checkIns = useMoodCheckInStore((s) => s.checkIns);
   const mornings = useMorningStore((s) => s.entries);
   const reflections = useReflectionStore((s) => s.reflections);
+  const routines = useRoutinesStore((s) => s.routines);
 
   const [window, setWindow] = useState<WindowKey>('all');
   const [filter, setFilter] = useState<HistoryFilter>('all');
@@ -72,7 +76,7 @@ export function HistoryScreen() {
     const upsert = (date: ISODateString): DaySection => {
       let s = byDate.get(date);
       if (!s) {
-        s = { date, journals: [], moods: [], morning: null, reflection: null };
+        s = { date, journals: [], moods: [], morning: null, reflection: null, skippedRoutines: [] };
         byDate.set(date, s);
       }
       return s;
@@ -89,9 +93,16 @@ export function HistoryScreen() {
       const s = upsert(r.date);
       s.reflection = s.reflection ?? r;
     }
+    // Routine skips accumulate per routine across days (skippedDates), so add
+    // each one to the day it happened.
+    for (const routine of routines) {
+      for (const date of routine.skippedDates ?? []) {
+        upsert(date).skippedRoutines.push(routine.name);
+      }
+    }
     // Newest day first.
     return [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
-  }, [journalEntries, checkIns, mornings, reflections]);
+  }, [journalEntries, checkIns, mornings, reflections, routines]);
 
   // date → average mood, from every check-in the user has logged.
   const dayRatings = useMemo(() => {
@@ -157,7 +168,11 @@ export function HistoryScreen() {
         return s.reflection != null;
       default:
         return (
-          s.journals.length > 0 || s.moods.length > 0 || s.morning != null || s.reflection != null
+          s.journals.length > 0 ||
+          s.moods.length > 0 ||
+          s.morning != null ||
+          s.reflection != null ||
+          s.skippedRoutines.length > 0
         );
     }
   };
@@ -174,7 +189,7 @@ export function HistoryScreen() {
         <EmptyState
           icon="time-outline"
           title="Nothing here yet"
-          message="Journal entries, mood check-ins, your morning gratitude and the evening reflection will appear here, day by day."
+          message="Journal entries, mood check-ins, your morning gratitude, the evening reflection and skipped routines will appear here, day by day."
         />
       </Screen>
     );
@@ -186,7 +201,7 @@ export function HistoryScreen() {
         <View style={{ flex: 1 }}>
           <Text variant="title">History</Text>
           <Text variant="caption" color="textMuted">
-            Mood · journal · gratitude · reflection
+            Mood · journal · gratitude · reflection · routines
           </Text>
         </View>
       </View>
@@ -244,8 +259,10 @@ export function HistoryScreen() {
             (filter === 'all' || filter === 'journal') && section.journals.length > 0;
           const showReflection =
             (filter === 'all' || filter === 'evening') && section.reflection != null;
+          const showSkippedRoutines = filter === 'all' && section.skippedRoutines.length > 0;
 
-          if (!showMorning && !showMoods && !showJournal && !showReflection) return null;
+          if (!showMorning && !showMoods && !showJournal && !showReflection && !showSkippedRoutines)
+            return null;
           const label =
             section.date === today ? 'Today' : `${historyDayLabel(section.date)} · ${section.date}`;
           return (
@@ -341,6 +358,21 @@ export function HistoryScreen() {
                       section.reflection.learned ||
                       section.reflection.note ||
                       'Reflection logged'
+                    }
+                  />
+                </Card>
+              )}
+
+              {showSkippedRoutines && (
+                <Card padding={16} style={styles.card}>
+                  <CardRow
+                    icon="pause-circle-outline"
+                    tone={theme.colors.textMuted}
+                    title="Routine skipped"
+                    detail={
+                      section.skippedRoutines.length === 1
+                        ? section.skippedRoutines[0]!
+                        : `${section.skippedRoutines.join(', ')}`
                     }
                   />
                 </Card>
