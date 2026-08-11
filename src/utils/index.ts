@@ -1,5 +1,6 @@
 export * from './alignmentMap';
 export * from './animation';
+export * from './autoSchedule';
 export * from './confirm';
 export * from './cycle';
 export * from './date';

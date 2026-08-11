@@ -16,7 +16,7 @@ import { Screen } from '@/components/Screen';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
-import { CATEGORY_BY_ID } from '@/constants/tasks';
+import { CATEGORY_BY_ID, PRIORITY_BY_ID } from '@/constants/tasks';
 import { routineAgendaTime } from '@/features/today/agenda';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -27,10 +27,14 @@ import { useToday } from '@/store/todayStore';
 import type { Routine, Task } from '@/types';
 import {
   addDays,
+  autoSchedule,
   buildDayTimeline,
+  DEFAULT_BLOCK_MINUTES,
   formatDuration,
   formatLongDate,
+  freeMinutes,
   haptic,
+  type Interval,
   MIN_BLOCK_MINUTES,
   minutesOfDay,
   type TimelineBlock,
@@ -50,6 +54,10 @@ const SNAP = 15;
 const DAY_MINUTES = 24 * 60;
 /** Gutter width expressed as a % of grid width, so lane maths can use % widths. */
 const GUTTER_PCT = 14;
+
+/** Working window the auto-scheduler fills into, and the free-time baseline. */
+const WORK_START = 9 * 60; // 09:00
+const WORK_END = 21 * 60; // 21:00
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const snapTo = (minutes: number) => Math.round(minutes / SNAP) * SNAP;
@@ -165,6 +173,39 @@ export function TimelineScreen() {
 
   const scheduledMinutes = blocks.reduce((s, b) => s + b.durationMinutes, 0);
 
+  // ── Day load & auto-fill ─────────────────────────────────────────────────────
+  const occupied = useMemo<Interval[]>(() => {
+    const list: Interval[] = blocks.map((b) => ({
+      start: b.startMinutes,
+      end: b.startMinutes + b.durationMinutes,
+    }));
+    for (const band of routineBands) {
+      list.push({ start: band.startMinutes, end: band.startMinutes + band.durationMinutes });
+    }
+    return list;
+  }, [blocks, routineBands]);
+
+  // On today, only the time still ahead counts as fillable/free.
+  const fillStart = isToday ? clamp(snapTo(nowMinutes), WORK_START, WORK_END) : WORK_START;
+  const freeMins = freeMinutes(occupied, fillStart, WORK_END);
+  const unscheduledLoad = unscheduled.reduce(
+    (s, t) => s + (t.estimateMinutes ?? DEFAULT_BLOCK_MINUTES),
+    0,
+  );
+  const overbook = Math.max(0, unscheduledLoad - freeMins);
+
+  function autoFill() {
+    const items = [...unscheduled]
+      .sort((a, b) => PRIORITY_BY_ID[a.priority].weight - PRIORITY_BY_ID[b.priority].weight)
+      .map((t) => ({ id: t.id, durationMinutes: t.estimateMinutes ?? DEFAULT_BLOCK_MINUTES }));
+    const placements = autoSchedule(items, occupied, fillStart, WORK_END);
+    if (placements.length === 0) return;
+    haptic.success();
+    for (const p of placements) {
+      void update(p.id, { dueDate: date, dueTime: timeOfMinutes(p.startMinutes) });
+    }
+  }
+
   return (
     <Screen>
       <View ref={rootRef} onLayout={measureOrigin} style={styles.root}>
@@ -211,12 +252,42 @@ export function TimelineScreen() {
           />
         </View>
 
+        {/* Day load summary */}
+        <View style={styles.loadRow}>
+          <Text variant="caption" color="textMuted">
+            {formatDuration(scheduledMinutes) || '0m'} scheduled · {formatDuration(freeMins) || '0m'}{' '}
+            free
+          </Text>
+          {overbook > 0 && (
+            <Text variant="caption" style={{ color: theme.colors.warning, fontWeight: '600' }}>
+              ~{formatDuration(overbook)} won’t fit
+            </Text>
+          )}
+        </View>
+
         {/* Unscheduled tray */}
         {unscheduled.length > 0 && (
           <View style={styles.tray}>
-            <Text variant="label" color="textMuted" style={styles.trayLabel}>
-              Unscheduled · {unscheduled.length} · drag onto the day or tap to place
-            </Text>
+            <View style={styles.trayHeader}>
+              <Text variant="label" color="textMuted" style={styles.trayLabel}>
+                Unscheduled · {unscheduled.length} · drag or tap to place
+              </Text>
+              <Pressable
+                onPress={autoFill}
+                accessibilityRole="button"
+                accessibilityLabel="Auto-schedule unscheduled tasks into free time"
+                style={({ pressed }) => [
+                  styles.fillBtn,
+                  { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <Ionicons name="sparkles-outline" size={13} color={theme.colors.accentDeep} />
+                <Text variant="caption" style={{ color: theme.colors.accentDeep, fontWeight: '600' }}>
+                  Fill day
+                </Text>
+              </Pressable>
+            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -596,7 +667,29 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingHorizontal: 4,
   },
+  loadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
   tray: { marginBottom: 8, gap: 6 },
+  trayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingRight: 2,
+  },
+  fillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   trayLabel: { marginLeft: 2 },
   trayRow: { gap: 8, paddingRight: 8, paddingBottom: 4 },
   trayChip: {
