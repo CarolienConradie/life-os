@@ -7,6 +7,7 @@ import {
   type HandlerStateChangeEvent,
   PanGestureHandler,
   type PanGestureHandlerEventPayload,
+  type PanGestureHandlerGestureEvent,
   State,
 } from 'react-native-gesture-handler';
 
@@ -30,6 +31,7 @@ import {
   formatDuration,
   formatLongDate,
   haptic,
+  MIN_BLOCK_MINUTES,
   minutesOfDay,
   type TimelineBlock,
   timeOfMinutes,
@@ -46,11 +48,12 @@ const MIN_RENDER_MIN = 22;
 /** Drag snaps to this grid, in minutes. */
 const SNAP = 15;
 const DAY_MINUTES = 24 * 60;
+/** Gutter width expressed as a % of grid width, so lane maths can use % widths. */
+const GUTTER_PCT = 14;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const snapTo = (minutes: number) => Math.round(minutes / SNAP) * SNAP;
 
-/** Representative reference band for a routine on the grid (read-only). */
 interface RoutineBand {
   routine: Routine;
   startMinutes: number;
@@ -79,7 +82,13 @@ export function TimelineScreen() {
 
   const { blocks, unscheduled } = useMemo(() => buildDayTimeline(tasks, date), [tasks, date]);
 
-  // Routines that apply on the viewed weekday, placed by their representative time.
+  // ── Tray → grid drag state ──────────────────────────────────────────────────
+  const gridRef = useRef<View>(null);
+  const rootRef = useRef<View>(null);
+  const originRef = useRef({ x: 0, y: 0 });
+  const previewXY = useRef(new Animated.ValueXY()).current;
+  const [dragTask, setDragTask] = useState<Task | null>(null);
+
   const routineBands = useMemo<RoutineBand[]>(() => {
     const weekday = new Date(`${date}T00:00:00`).getDay();
     const bands: RoutineBand[] = [];
@@ -93,7 +102,6 @@ export function TimelineScreen() {
     return bands;
   }, [routines, date]);
 
-  // Grid window: 7am–10pm by default, widened to include every placed item.
   const { startHour, endHour } = useMemo(() => {
     let minM = 7 * 60;
     let maxM = 22 * 60;
@@ -119,7 +127,6 @@ export function TimelineScreen() {
   const now = new Date();
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const showNow = isToday && nowMinutes >= startMin && nowMinutes <= endHour * 60;
-
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
 
   function catColor(task: Task): string {
@@ -135,163 +142,196 @@ export function TimelineScreen() {
   }
 
   function onAssignTime(time: string | undefined) {
-    if (assignTask && time) {
-      void update(assignTask.id, { dueDate: date, dueTime: time });
-    }
+    if (assignTask && time) void update(assignTask.id, { dueDate: date, dueTime: time });
     setAssignTask(null);
+  }
+
+  const measureOrigin = () => {
+    rootRef.current?.measureInWindow((x, y) => {
+      originRef.current = { x, y };
+    });
+  };
+
+  // Drop an unscheduled task at the pointer's Y over the grid.
+  function dropTaskAt(task: Task, absoluteY: number) {
+    gridRef.current?.measureInWindow((_gx, gy, _gw, gh) => {
+      if (absoluteY >= gy && absoluteY <= gy + gh) {
+        const minutes = clamp(snapTo((absoluteY - gy) / PX_PER_MIN + startMin), 0, DAY_MINUTES - SNAP);
+        haptic.success();
+        void update(task.id, { dueDate: date, dueTime: timeOfMinutes(minutes) });
+      }
+    });
   }
 
   const scheduledMinutes = blocks.reduce((s, b) => s + b.durationMinutes, 0);
 
   return (
-    <Screen scroll>
-      {/* Header */}
-      <View style={styles.header}>
-        <IconButton icon="chevron-back" onPress={() => nav.goBack()} />
-        <View style={styles.headerCenter}>
-          <Text variant="heading">
-            {isToday ? 'Today' : formatLongDate(new Date(`${date}T00:00:00`))}
-          </Text>
-          {scheduledMinutes > 0 && (
-            <Text variant="caption" color="textMuted">
-              {formatDuration(scheduledMinutes)} scheduled
+    <Screen>
+      <View ref={rootRef} onLayout={measureOrigin} style={styles.root}>
+        {/* Header */}
+        <View style={styles.header}>
+          <IconButton icon="chevron-back" onPress={() => nav.goBack()} />
+          <View style={styles.headerCenter}>
+            <Text variant="heading">
+              {isToday ? 'Today' : formatLongDate(new Date(`${date}T00:00:00`))}
             </Text>
+            {scheduledMinutes > 0 && (
+              <Text variant="caption" color="textMuted">
+                {formatDuration(scheduledMinutes)} scheduled
+              </Text>
+            )}
+          </View>
+          {!isToday ? (
+            <Pressable
+              onPress={() => setDate(todayStr)}
+              style={[styles.todayBtn, { borderColor: theme.colors.border }]}
+              accessibilityRole="button"
+              accessibilityLabel="Jump to today"
+            >
+              <Text variant="caption" color="textSecondary" style={{ fontWeight: '600' }}>
+                Today
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={{ width: 40 }} />
           )}
         </View>
-        {!isToday ? (
-          <Pressable
-            onPress={() => setDate(todayStr)}
-            style={[styles.todayBtn, { borderColor: theme.colors.border }]}
-            accessibilityRole="button"
-            accessibilityLabel="Jump to today"
-          >
-            <Text variant="caption" color="textSecondary" style={{ fontWeight: '600' }}>
-              Today
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={{ width: 40 }} />
-        )}
-      </View>
 
-      {/* Day navigation */}
-      <View style={styles.dayNav}>
-        <IconButton
-          icon="chevron-back-outline"
-          tone="soft"
-          size={18}
-          onPress={() => shiftDay(-1)}
-        />
-        <Text variant="body" color="textSecondary">
-          {formatLongDate(new Date(`${date}T00:00:00`))}
-        </Text>
-        <IconButton
-          icon="chevron-forward-outline"
-          tone="soft"
-          size={18}
-          onPress={() => shiftDay(1)}
-        />
-      </View>
-
-      {/* Unscheduled tray */}
-      {unscheduled.length > 0 && (
-        <View style={styles.tray}>
-          <Text variant="label" color="textMuted" style={styles.trayLabel}>
-            Unscheduled · {unscheduled.length}
+        {/* Day navigation */}
+        <View style={styles.dayNav}>
+          <IconButton icon="chevron-back-outline" tone="soft" size={18} onPress={() => shiftDay(-1)} />
+          <Text variant="body" color="textSecondary">
+            {formatLongDate(new Date(`${date}T00:00:00`))}
           </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.trayRow}
-          >
-            {unscheduled.map((t) => (
-              <Pressable
-                key={t.id}
-                onPress={() => setAssignTask(t)}
-                accessibilityRole="button"
-                accessibilityLabel={`Schedule ${t.title}`}
-                style={({ pressed }) => [
-                  styles.trayChip,
-                  { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-                  pressed && { opacity: 0.8 },
-                ]}
-              >
-                <View style={[styles.trayDot, { backgroundColor: catColor(t) }]} />
-                <Text variant="caption" numberOfLines={1} style={styles.trayTitle}>
-                  {t.title}
-                </Text>
-                {t.estimateMinutes ? (
-                  <Text variant="caption" color="textFaint">
-                    {formatDuration(t.estimateMinutes)}
-                  </Text>
-                ) : null}
-                <Ionicons name="add" size={14} color={theme.colors.textMuted} />
-              </Pressable>
-            ))}
-          </ScrollView>
+          <IconButton
+            icon="chevron-forward-outline"
+            tone="soft"
+            size={18}
+            onPress={() => shiftDay(1)}
+          />
         </View>
-      )}
 
-      {/* Grid */}
-      <View style={[styles.grid, { height: gridHeight }]}>
-        {/* Hour lines + labels */}
-        {hours.map((h, i) => (
-          <View key={h} style={[styles.hourRow, { top: i * HOUR_PX }]}>
-            <Text variant="caption" color="textFaint" style={styles.hourLabel}>
-              {formatHour(h)}
+        {/* Unscheduled tray */}
+        {unscheduled.length > 0 && (
+          <View style={styles.tray}>
+            <Text variant="label" color="textMuted" style={styles.trayLabel}>
+              Unscheduled · {unscheduled.length} · drag onto the day or tap to place
             </Text>
-            <View style={[styles.hourLine, { backgroundColor: theme.colors.borderSoft }]} />
-          </View>
-        ))}
-
-        {/* Routine reference bands (read-only, behind tasks) */}
-        {routineBands.map((band) => (
-          <View
-            key={`routine-${band.routine.id}`}
-            style={[
-              styles.routineBand,
-              {
-                top: topFor(band.startMinutes),
-                height: Math.max(MIN_RENDER_MIN, band.durationMinutes) * PX_PER_MIN,
-                backgroundColor: theme.colors.accentSoft,
-                borderColor: theme.colors.accent,
-              },
-            ]}
-            pointerEvents="none"
-          >
-            <Text
-              variant="caption"
-              color="accentDeep"
-              numberOfLines={1}
-              style={{ fontWeight: '600' }}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.trayRow}
             >
-              {band.routine.name}
-            </Text>
-          </View>
-        ))}
-
-        {/* Now line */}
-        {showNow && (
-          <View style={[styles.nowLine, { top: topFor(nowMinutes) }]} pointerEvents="none">
-            <View style={[styles.nowDot, { backgroundColor: theme.colors.danger }]} />
-            <View style={[styles.nowBar, { backgroundColor: theme.colors.danger }]} />
+              {unscheduled.map((t) => (
+                <TrayChip
+                  key={t.id}
+                  task={t}
+                  color={catColor(t)}
+                  onTap={() => setAssignTask(t)}
+                  previewXY={previewXY}
+                  origin={originRef}
+                  onDragStart={() => {
+                    measureOrigin();
+                    setDragTask(t);
+                    haptic.success();
+                  }}
+                  onDragEnd={(absoluteY) => {
+                    dropTaskAt(t, absoluteY);
+                    setDragTask(null);
+                  }}
+                  onDragCancel={() => setDragTask(null)}
+                />
+              ))}
+            </ScrollView>
           </View>
         )}
 
-        {/* Task blocks */}
-        {blocks.map((block) => (
-          <TaskBlockView
-            key={block.key}
-            block={block}
-            top={topFor(block.startMinutes)}
-            color={catColor(block.task)}
-            onPress={() => nav.navigate('TaskDetail', { taskId: block.task.id })}
-            onRetime={(startMinutes) =>
-              void update(block.task.id, { dueDate: date, dueTime: timeOfMinutes(startMinutes) })
-            }
-          />
-        ))}
+        {/* Grid */}
+        <ScrollView
+          style={styles.gridScroll}
+          contentContainerStyle={styles.gridScrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View ref={gridRef} style={[styles.grid, { height: gridHeight }]}>
+            {hours.map((h, i) => (
+              <View key={h} style={[styles.hourRow, { top: i * HOUR_PX }]}>
+                <Text variant="caption" color="textFaint" style={styles.hourLabel}>
+                  {formatHour(h)}
+                </Text>
+                <View style={[styles.hourLine, { backgroundColor: theme.colors.borderSoft }]} />
+              </View>
+            ))}
+
+            {routineBands.map((band) => (
+              <View
+                key={`routine-${band.routine.id}`}
+                style={[
+                  styles.routineBand,
+                  {
+                    top: topFor(band.startMinutes),
+                    height: Math.max(MIN_RENDER_MIN, band.durationMinutes) * PX_PER_MIN,
+                    backgroundColor: theme.colors.accentSoft,
+                    borderColor: theme.colors.accent,
+                  },
+                ]}
+                pointerEvents="none"
+              >
+                <Text
+                  variant="caption"
+                  color="accentDeep"
+                  numberOfLines={1}
+                  style={{ fontWeight: '600' }}
+                >
+                  {band.routine.name}
+                </Text>
+              </View>
+            ))}
+
+            {showNow && (
+              <View style={[styles.nowLine, { top: topFor(nowMinutes) }]} pointerEvents="none">
+                <View style={[styles.nowDot, { backgroundColor: theme.colors.danger }]} />
+                <View style={[styles.nowBar, { backgroundColor: theme.colors.danger }]} />
+              </View>
+            )}
+
+            {blocks.map((block) => (
+              <TaskBlockView
+                key={block.key}
+                block={block}
+                top={topFor(block.startMinutes)}
+                color={catColor(block.task)}
+                onPress={() => nav.navigate('TaskDetail', { taskId: block.task.id })}
+                onRetime={(startMinutes) =>
+                  void update(block.task.id, { dueDate: date, dueTime: timeOfMinutes(startMinutes) })
+                }
+                onResize={(durationMinutes) =>
+                  void update(block.task.id, { estimateMinutes: durationMinutes })
+                }
+              />
+            ))}
+          </View>
+        </ScrollView>
       </View>
+
+      {/* Floating drag preview (over everything, fixed to the viewport) */}
+      {dragTask && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.dragPreview,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: catColor(dragTask),
+              transform: [{ translateX: previewXY.x }, { translateY: previewXY.y }],
+            },
+          ]}
+        >
+          <View style={[styles.trayDot, { backgroundColor: catColor(dragTask) }]} />
+          <Text variant="caption" numberOfLines={1} style={styles.trayTitle}>
+            {dragTask.title}
+          </Text>
+        </Animated.View>
+      )}
 
       {/* Assign-time sheet */}
       <SheetOrModal
@@ -312,31 +352,117 @@ export function TimelineScreen() {
   );
 }
 
+/** A tray item: tap to open the time picker, or drag onto the grid to place it. */
+function TrayChip({
+  task,
+  color,
+  onTap,
+  previewXY,
+  origin,
+  onDragStart,
+  onDragEnd,
+  onDragCancel,
+}: {
+  task: Task;
+  color: string;
+  onTap: () => void;
+  previewXY: Animated.ValueXY;
+  origin: React.MutableRefObject<{ x: number; y: number }>;
+  onDragStart: () => void;
+  onDragEnd: (absoluteY: number) => void;
+  onDragCancel: () => void;
+}) {
+  const theme = useTheme();
+  const draggingRef = useRef(false);
+
+  // Window → container-local coordinates, offset so the preview sits under the
+  // finger. Container origin accounts for the safe area, sidebar and padding.
+  const place = (absoluteX: number, absoluteY: number) => {
+    previewXY.setValue({
+      x: absoluteX - origin.current.x - 90,
+      y: absoluteY - origin.current.y - 20,
+    });
+  };
+
+  function onGesture(e: PanGestureHandlerGestureEvent) {
+    place(e.nativeEvent.absoluteX, e.nativeEvent.absoluteY);
+  }
+  function onState(e: HandlerStateChangeEvent<PanGestureHandlerEventPayload>) {
+    const st = e.nativeEvent.state;
+    if (st === State.ACTIVE) {
+      draggingRef.current = true;
+      place(e.nativeEvent.absoluteX, e.nativeEvent.absoluteY);
+      onDragStart();
+    } else if (st === State.END) {
+      if (draggingRef.current) onDragEnd(e.nativeEvent.absoluteY);
+      draggingRef.current = false;
+    } else if (st === State.CANCELLED || st === State.FAILED) {
+      if (draggingRef.current) onDragCancel();
+      draggingRef.current = false;
+    }
+  }
+
+  return (
+    <PanGestureHandler onGestureEvent={onGesture} onHandlerStateChange={onState} activeOffsetY={[-12, 12]}>
+      <Pressable
+        onPress={onTap}
+        accessibilityRole="button"
+        accessibilityLabel={`Schedule ${task.title}`}
+        style={({ pressed }) => [
+          styles.trayChip,
+          { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          pressed && { opacity: 0.8 },
+        ]}
+      >
+        <View style={[styles.trayDot, { backgroundColor: color }]} />
+        <Text variant="caption" numberOfLines={1} style={styles.trayTitle}>
+          {task.title}
+        </Text>
+        {task.estimateMinutes ? (
+          <Text variant="caption" color="textFaint">
+            {formatDuration(task.estimateMinutes)}
+          </Text>
+        ) : null}
+        <Ionicons name="add" size={14} color={theme.colors.textMuted} />
+      </Pressable>
+    </PanGestureHandler>
+  );
+}
+
 function TaskBlockView({
   block,
   top,
   color,
   onPress,
   onRetime,
+  onResize,
 }: {
   block: TimelineBlock;
   top: number;
   color: string;
   onPress: () => void;
   onRetime: (startMinutes: number) => void;
+  onResize: (durationMinutes: number) => void;
 }) {
   const theme = useTheme();
   const dragY = useRef(new Animated.Value(0)).current;
+  const extraH = useRef(new Animated.Value(0)).current;
+  const resizeRef = useRef(null);
   const [active, setActive] = useState(false);
 
   const laneWidthPct = 100 / block.laneCount;
   const contentPct = (100 - GUTTER_PCT) / 100;
-  const height = Math.max(MIN_RENDER_MIN, block.durationMinutes) * PX_PER_MIN;
+  const baseHeight = Math.max(MIN_RENDER_MIN, block.durationMinutes) * PX_PER_MIN;
+  const animatedHeight = extraH.interpolate({
+    inputRange: [MIN_RENDER_MIN - baseHeight, 0, DAY_MINUTES],
+    outputRange: [MIN_RENDER_MIN, baseHeight, baseHeight + DAY_MINUTES],
+    extrapolate: 'clamp',
+  });
 
-  const onGesture = Animated.event([{ nativeEvent: { translationY: dragY } }], {
+  const onBodyGesture = Animated.event([{ nativeEvent: { translationY: dragY } }], {
     useNativeDriver: false,
   });
-  function onStateChange(e: HandlerStateChangeEvent<PanGestureHandlerEventPayload>) {
+  function onBodyState(e: HandlerStateChangeEvent<PanGestureHandlerEventPayload>) {
     const st = e.nativeEvent.state;
     if (st === State.ACTIVE) {
       setActive(true);
@@ -358,18 +484,41 @@ function TaskBlockView({
     }
   }
 
+  const onResizeGesture = Animated.event([{ nativeEvent: { translationY: extraH } }], {
+    useNativeDriver: false,
+  });
+  function onResizeState(e: HandlerStateChangeEvent<PanGestureHandlerEventPayload>) {
+    const st = e.nativeEvent.state;
+    if (st === State.END || st === State.CANCELLED || st === State.FAILED) {
+      if (st === State.END && Math.abs(e.nativeEvent.translationY) > 4) {
+        const deltaMin = e.nativeEvent.translationY / PX_PER_MIN;
+        const newDur = clamp(
+          snapTo(block.durationMinutes + deltaMin),
+          MIN_BLOCK_MINUTES,
+          DAY_MINUTES - block.startMinutes,
+        );
+        if (newDur !== block.durationMinutes) {
+          haptic.success();
+          onResize(newDur);
+        }
+      }
+      extraH.setValue(0);
+    }
+  }
+
   return (
     <PanGestureHandler
-      onGestureEvent={onGesture}
-      onHandlerStateChange={onStateChange}
+      onGestureEvent={onBodyGesture}
+      onHandlerStateChange={onBodyState}
       activeOffsetY={[-8, 8]}
+      waitFor={resizeRef}
     >
       <Animated.View
         style={[
           styles.block,
           {
             top,
-            height,
+            height: animatedHeight,
             left: `${GUTTER_PCT + block.lane * laneWidthPct * contentPct}%`,
             width: `${laneWidthPct * contentPct - 1}%`,
             backgroundColor: color + (active ? '33' : '22'),
@@ -390,7 +539,7 @@ function TaskBlockView({
         >
           <Text
             variant="caption"
-            numberOfLines={height > 34 ? 2 : 1}
+            numberOfLines={baseHeight > 34 ? 2 : 1}
             style={[
               { fontWeight: '600', color: theme.colors.text },
               block.completed && {
@@ -401,19 +550,27 @@ function TaskBlockView({
           >
             {block.task.title}
           </Text>
-          {height > 34 && (
+          {baseHeight > 34 && (
             <Text variant="caption" color="textFaint">
               {formatDuration(block.durationMinutes)}
             </Text>
           )}
         </Pressable>
+        {/* Resize handle */}
+        <PanGestureHandler
+          ref={resizeRef}
+          onGestureEvent={onResizeGesture}
+          onHandlerStateChange={onResizeState}
+          activeOffsetY={[-4, 4]}
+        >
+          <View style={styles.resizeHandle}>
+            <View style={[styles.resizeBar, { backgroundColor: color }]} />
+          </View>
+        </PanGestureHandler>
       </Animated.View>
     </PanGestureHandler>
   );
 }
-
-/** Gutter width expressed as a % of grid width, so lane maths can use % widths. */
-const GUTTER_PCT = 14;
 
 function formatHour(h: number): string {
   if (h === 0 || h === 24) return '12 AM';
@@ -422,12 +579,8 @@ function formatHour(h: number): string {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: 8,
-    gap: 8,
-  },
+  root: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, gap: 8 },
   headerCenter: { flex: 1, alignItems: 'center' },
   todayBtn: {
     paddingHorizontal: 12,
@@ -443,14 +596,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingHorizontal: 4,
   },
-  tray: { marginBottom: 12, gap: 6 },
+  tray: { marginBottom: 8, gap: 6 },
   trayLabel: { marginLeft: 2 },
-  trayRow: { gap: 8, paddingRight: 8 },
+  trayRow: { gap: 8, paddingRight: 8, paddingBottom: 4 },
   trayChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    maxWidth: 200,
+    maxWidth: 220,
     paddingLeft: 10,
     paddingRight: 8,
     paddingVertical: 8,
@@ -459,10 +612,12 @@ const styles = StyleSheet.create({
   },
   trayDot: { width: 7, height: 7, borderRadius: 4 },
   trayTitle: { flexShrink: 1 },
-  grid: { position: 'relative', marginBottom: 24 },
+  gridScroll: { flex: 1 },
+  gridScrollContent: { paddingBottom: 40 },
+  grid: { position: 'relative' },
   hourRow: { position: 'absolute', left: 0, right: 0, height: HOUR_PX, flexDirection: 'row' },
   hourLabel: { width: GUTTER, marginTop: -6, textAlign: 'right', paddingRight: 8 },
-  hourLine: { flex: 1, height: StyleSheet.hairlineWidth, marginTop: 0 },
+  hourLine: { flex: 1, height: StyleSheet.hairlineWidth },
   routineBand: {
     position: 'absolute',
     left: `${GUTTER_PCT}%`,
@@ -486,11 +641,35 @@ const styles = StyleSheet.create({
   block: {
     position: 'absolute',
     borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     flexDirection: 'row',
   },
   blockAccent: { width: 3 },
   blockBody: { flex: 1, paddingHorizontal: 8, paddingVertical: 4, gap: 1 },
+  resizeHandle: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 3,
+  },
+  resizeBar: { width: 28, height: 3, borderRadius: 2, opacity: 0.7 },
+  dragPreview: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: 200,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    zIndex: 100,
+  },
   assignSheet: { paddingHorizontal: 20, paddingBottom: 20 },
 });
