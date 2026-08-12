@@ -228,7 +228,10 @@ export function DashboardScreen() {
   // picture, not just what's left.
   const todayRoutines = useMemo(() => {
     const now = new Date();
-    return routines.filter((r) => appliesToday(r, now));
+    // Same filter Up Next applies, minus its "still has an unhandled step"
+    // clause: an empty routine has nothing to run, so it belongs on neither
+    // surface, but a *finished* one still belongs here.
+    return routines.filter((r) => r.steps.length > 0 && appliesToday(r, now));
     // `today` re-runs this at midnight rollover.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routines, today]);

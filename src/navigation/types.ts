@@ -29,6 +29,8 @@ export type OnboardingStackParamList = {
  */
 export type MainTabParamList = {
   Dashboard: undefined;
+  /** Time-block day view. Optional ISO date to open a specific day (default today). */
+  Timeline: { date?: string } | undefined;
   Tasks: undefined;
   Habits: undefined;
   Routines: undefined;
@@ -58,8 +60,6 @@ export type AppStackParamList = {
   Journal: undefined;
   TaskDetail: { taskId: string };
   TaskHistory: undefined;
-  /** Time-block day view. Optional ISO date to open a specific day (default today). */
-  Timeline: { date?: string } | undefined;
   /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */
   Showcase: undefined;
 };

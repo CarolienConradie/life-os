@@ -11,6 +11,7 @@ import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
+import { TimePicker } from '@/components/TimePicker';
 import { config } from '@/constants/config';
 import type { ThemeMode } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -35,6 +36,7 @@ import { useShoppingStore } from '@/store/shoppingStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useValuesStore } from '@/store/valuesStore';
 import { useWellnessStore } from '@/store/wellnessStore';
+import { minutesOfDay, timeOfMinutes } from '@/utils';
 import { confirmDialog } from '@/utils/confirm';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -293,6 +295,51 @@ export function SettingsScreen() {
 
       <Card padding={16} style={[styles.card, { marginTop: 8 }]}>
         <Text variant="bodyStrong" style={styles.cardTitle}>
+          Planning hours
+        </Text>
+        <Text variant="caption" color="textMuted" style={{ marginBottom: 12 }}>
+          The window Plan treats as your day — it sets the free time you have left and
+          where auto-schedule places tasks.
+        </Text>
+        <View style={styles.planHours}>
+          <TimePicker
+            label="Start"
+            allowClear={false}
+            value={timeOfMinutes(settings.dateTimePrefs.dayStartMinutes)}
+            onChange={(v) => {
+              const start = minutesOfDay(v);
+              if (start === null) return;
+              // Keep the window valid in one move: a start at or past the end
+              // would make every day read as zero free time.
+              const end = settings.dateTimePrefs.dayEndMinutes;
+              settings.setDateTimePrefs({
+                dayStartMinutes: start,
+                ...(start >= end ? { dayEndMinutes: Math.min(24 * 60, start + 60) } : {}),
+              });
+            }}
+          />
+          <Text variant="caption" color="textMuted">
+            to
+          </Text>
+          <TimePicker
+            label="End"
+            allowClear={false}
+            value={timeOfMinutes(settings.dateTimePrefs.dayEndMinutes)}
+            onChange={(v) => {
+              const end = minutesOfDay(v);
+              if (end === null) return;
+              const start = settings.dateTimePrefs.dayStartMinutes;
+              settings.setDateTimePrefs({
+                dayEndMinutes: end,
+                ...(end <= start ? { dayStartMinutes: Math.max(0, end - 60) } : {}),
+              });
+            }}
+          />
+        </View>
+      </Card>
+
+      <Card padding={16} style={[styles.card, { marginTop: 8 }]}>
+        <Text variant="bodyStrong" style={styles.cardTitle}>
           Weekly review day
         </Text>
         <Text variant="caption" color="textMuted" style={{ marginBottom: 12 }}>
@@ -486,6 +533,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionLabel: { marginTop: 20, marginBottom: 10, marginLeft: 4 },
+  planHours: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   card: { gap: 0 },
   cardTitle: { marginBottom: 10 },
   toggleRow: {

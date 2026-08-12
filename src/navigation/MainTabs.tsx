@@ -10,6 +10,7 @@ import { HabitsScreen } from '@/screens/HabitsScreen';
 import { HistoryScreen } from '@/screens/HistoryScreen';
 import { RoutinesScreen } from '@/screens/RoutinesScreen';
 import { TasksScreen } from '@/screens/TasksScreen';
+import { TimelineScreen } from '@/screens/TimelineScreen';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 
 import type { MainTabParamList } from './types';
@@ -18,6 +19,7 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const ICONS: Record<keyof MainTabParamList, keyof typeof Ionicons.glyphMap> = {
   Dashboard: 'aperture-outline',
+  Timeline: 'calendar-outline',
   Tasks: 'checkmark-circle-outline',
   Habits: 'repeat-outline',
   Routines: 'time-outline',
@@ -72,6 +74,9 @@ export function MainTabs() {
       })}
     >
       <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Today' }} />
+      {/* The day grid sits next to Today: it answers "does today fit", which is
+          the question you ask right after "what's on today". */}
+      <Tab.Screen name="Timeline" component={TimelineScreen} options={{ title: 'Plan' }} />
       <Tab.Screen
         name="Tasks"
         component={TasksScreen}

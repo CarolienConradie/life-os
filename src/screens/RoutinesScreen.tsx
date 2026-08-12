@@ -35,6 +35,9 @@ export function RoutinesScreen() {
   const restore = useRoutinesStore((s) => s.restore);
   const pushUndo = useUndoStore((s) => s.push);
   const customTypes = useSettingsStore((s) => s.customRoutineTypes);
+  const routineDensity = useSettingsStore((s) => s.routineDensity);
+  const setRoutineDensity = useSettingsStore((s) => s.setRoutineDensity);
+  const compact = routineDensity === 'compact';
 
   const allTypes = useMemo<RoutineTypeMeta[]>(
     () => [
@@ -79,6 +82,22 @@ export function RoutinesScreen() {
             {routines.length ? 'Anchors for your day' : 'Shape your day'}
           </Text>
         </View>
+        {routines.length > 0 && (
+          <Pressable
+            onPress={() => setRoutineDensity(compact ? 'detailed' : 'compact')}
+            style={styles.densityBtn}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityState={{ selected: !compact }}
+            accessibilityLabel={compact ? 'Show routine steps' : 'Hide routine steps'}
+          >
+            <Ionicons
+              name={compact ? 'list-outline' : 'reorder-two-outline'}
+              size={20}
+              color={theme.colors.textMuted}
+            />
+          </Pressable>
+        )}
         <Pressable
           onPress={() => navigation.navigate('RoutineBuilder')}
           style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
@@ -165,6 +184,7 @@ export function RoutinesScreen() {
                       }
                       onSkip={() => skipToday(routine.id)}
                       onDelete={() => confirmDelete(routine)}
+                      compact={compact}
                     />
                   ))}
                 </View>
@@ -192,6 +212,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  densityBtn: { padding: 8, marginRight: 4 },
   groups: { gap: 24 },
   group: { gap: 12 },
   groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 2 },

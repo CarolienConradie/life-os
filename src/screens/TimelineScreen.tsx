@@ -19,7 +19,7 @@ import { TimePicker } from '@/components/TimePicker';
 import { CATEGORY_BY_ID, PRIORITY_BY_ID } from '@/constants/tasks';
 import { routineAgendaTime } from '@/features/today/agenda';
 import { useTheme } from '@/hooks/useTheme';
-import type { AppStackParamList } from '@/navigation/types';
+import type { AppStackParamList, MainTabParamList } from '@/navigation/types';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
@@ -41,7 +41,7 @@ import {
   timeOfMinutes,
 } from '@/utils';
 
-type TimelineRoute = RouteProp<AppStackParamList, 'Timeline'>;
+type TimelineRoute = RouteProp<MainTabParamList, 'Timeline'>;
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
 const PX_PER_MIN = 1; // 60px per hour
@@ -55,9 +55,9 @@ const DAY_MINUTES = 24 * 60;
 /** Gutter width expressed as a % of grid width, so lane maths can use % widths. */
 const GUTTER_PCT = 14;
 
-/** Working window the auto-scheduler fills into, and the free-time baseline. */
-const WORK_START = 9 * 60; // 09:00
-const WORK_END = 21 * 60; // 21:00
+/* The working window the auto-scheduler fills into — and the free-time
+   baseline — now comes from settings (`dateTimePrefs.dayStartMinutes` /
+   `dayEndMinutes`) rather than a hard-coded 09:00–21:00. */
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const snapTo = (minutes: number) => Math.round(minutes / SNAP) * SNAP;
@@ -87,6 +87,8 @@ export function TimelineScreen() {
   const update = useTasksStore((s) => s.update);
   const routines = useRoutinesStore(selectActiveRoutines);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
+  const workStart = useSettingsStore((s) => s.dateTimePrefs.dayStartMinutes);
+  const workEnd = useSettingsStore((s) => s.dateTimePrefs.dayEndMinutes);
 
   const { blocks, unscheduled } = useMemo(() => buildDayTimeline(tasks, date), [tasks, date]);
 
@@ -111,8 +113,10 @@ export function TimelineScreen() {
   }, [routines, date]);
 
   const { startHour, endHour } = useMemo(() => {
-    let minM = 7 * 60;
-    let maxM = 22 * 60;
+    // Baseline the visible grid on the planning window (padded by an hour each
+    // side), then widen it to cover anything scheduled outside those hours.
+    let minM = Math.max(0, workStart - 60);
+    let maxM = Math.min(DAY_MINUTES, workEnd + 60);
     for (const b of blocks) {
       minM = Math.min(minM, b.startMinutes);
       maxM = Math.max(maxM, b.startMinutes + b.durationMinutes);
@@ -125,7 +129,7 @@ export function TimelineScreen() {
       startHour: Math.max(0, Math.floor(minM / 60)),
       endHour: Math.min(24, Math.ceil(maxM / 60)),
     };
-  }, [blocks, routineBands]);
+  }, [blocks, routineBands, workStart, workEnd]);
 
   const startMin = startHour * 60;
   const gridHeight = (endHour - startHour) * HOUR_PX;
@@ -186,8 +190,8 @@ export function TimelineScreen() {
   }, [blocks, routineBands]);
 
   // On today, only the time still ahead counts as fillable/free.
-  const fillStart = isToday ? clamp(snapTo(nowMinutes), WORK_START, WORK_END) : WORK_START;
-  const freeMins = freeMinutes(occupied, fillStart, WORK_END);
+  const fillStart = isToday ? clamp(snapTo(nowMinutes), workStart, workEnd) : workStart;
+  const freeMins = freeMinutes(occupied, fillStart, workEnd);
   const unscheduledLoad = unscheduled.reduce(
     (s, t) => s + (t.estimateMinutes ?? DEFAULT_BLOCK_MINUTES),
     0,
@@ -198,7 +202,7 @@ export function TimelineScreen() {
     const items = [...unscheduled]
       .sort((a, b) => PRIORITY_BY_ID[a.priority].weight - PRIORITY_BY_ID[b.priority].weight)
       .map((t) => ({ id: t.id, durationMinutes: t.estimateMinutes ?? DEFAULT_BLOCK_MINUTES }));
-    const placements = autoSchedule(items, occupied, fillStart, WORK_END);
+    const placements = autoSchedule(items, occupied, fillStart, workEnd);
     if (placements.length === 0) return;
     haptic.success();
     for (const p of placements) {
@@ -211,7 +215,9 @@ export function TimelineScreen() {
       <View ref={rootRef} onLayout={measureOrigin} style={styles.root}>
         {/* Header */}
         <View style={styles.header}>
-          <IconButton icon="chevron-back" onPress={() => nav.goBack()} />
+          {/* A tab has nothing to go back to — the day arrows below are the
+              navigation here. */}
+          <View style={{ width: 40 }} />
           <View style={styles.headerCenter}>
             <Text variant="heading">
               {isToday ? 'Today' : formatLongDate(new Date(`${date}T00:00:00`))}

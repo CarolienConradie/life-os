@@ -123,6 +123,16 @@ export interface TaskPrefs {
 }
 export const DEFAULT_TASK_PREFS: TaskPrefs = { view: 'today', sort: 'due', category: 'all' };
 
+/**
+ * Routines-screen density. 'compact' collapses each routine to one line — a
+ * scannable index of the day's anchors; 'detailed' keeps every step inline so
+ * they can be ticked off without opening the player. Compact is the default:
+ * a handful of multi-step routines turned the screen into a wall of steps that
+ * had to be scrolled past to find anything.
+ */
+export type RoutineDensity = 'compact' | 'detailed';
+export const DEFAULT_ROUTINE_DENSITY: RoutineDensity = 'compact';
+
 /** A named, one-tap snapshot of the Tasks-screen filters (view + category + sort
  *  + tag). Search is never captured — it's a transient query, not a view. */
 export interface SavedTaskFilter {
@@ -139,7 +149,18 @@ export type WeekStartDay = 0 | 1 | 6; // Sun, Mon, Sat
 export interface DateTimePrefs {
   weekStartDay: WeekStartDay;
   use24Hour: boolean;
+  /**
+   * The day-planning window, as minutes from midnight. The Plan timeline uses
+   * it as the free-time baseline and as the range auto-schedule fills into.
+   * Was hard-coded to 09:00–21:00, which quietly excluded early risers' and
+   * night owls' real hours from planning.
+   */
+  dayStartMinutes: number;
+  dayEndMinutes: number;
 }
+
+export const DEFAULT_DAY_START_MINUTES = 9 * 60;
+export const DEFAULT_DAY_END_MINUTES = 21 * 60;
 
 export type DashboardSectionId =
   | 'suggestions'
@@ -217,6 +238,7 @@ interface Settings {
   dashboardSections: DashboardSectionPref[];
   taskPrefs: TaskPrefs;
   savedTaskFilters: SavedTaskFilter[];
+  routineDensity: RoutineDensity;
 }
 
 interface SettingsState extends Settings {
@@ -227,6 +249,7 @@ interface SettingsState extends Settings {
   setFeedback: (patch: Partial<FeedbackPrefs>) => void;
   setDateTimePrefs: (patch: Partial<DateTimePrefs>) => void;
   setTaskPrefs: (patch: Partial<TaskPrefs>) => void;
+  setRoutineDensity: (density: RoutineDensity) => void;
   addSavedTaskFilter: (filter: SavedTaskFilter) => void;
   removeSavedTaskFilter: (id: string) => void;
   toggleModule: (id: AppModule) => void;
@@ -264,7 +287,7 @@ const DEFAULTS: Settings = {
   feedback: DEFAULT_FEEDBACK_PREFS,
   enabledModules: DEFAULT_ENABLED_MODULES,
   moduleSchemaVersion: CURRENT_MODULE_SCHEMA_VERSION,
-  dateTimePrefs: { weekStartDay: 1, use24Hour: false },
+  dateTimePrefs: { weekStartDay: 1, use24Hour: false, dayStartMinutes: DEFAULT_DAY_START_MINUTES, dayEndMinutes: DEFAULT_DAY_END_MINUTES },
   weeklyReviewDay: 0,
   customTaskCategories: [],
   customHabitCategories: [],
@@ -272,6 +295,7 @@ const DEFAULTS: Settings = {
   dashboardSections: DEFAULT_DASHBOARD_SECTIONS.filter((s) => isCoreSection(s.id)),
   taskPrefs: DEFAULT_TASK_PREFS,
   savedTaskFilters: [],
+  routineDensity: DEFAULT_ROUTINE_DENSITY,
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -310,8 +334,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       feedback: { ...DEFAULT_FEEDBACK_PREFS, ...(stored?.feedback ?? {}) },
       enabledModules: mergedModules,
       moduleSchemaVersion: CURRENT_MODULE_SCHEMA_VERSION,
-      dateTimePrefs: { weekStartDay: 1, use24Hour: false, ...(stored?.dateTimePrefs ?? {}) },
+      dateTimePrefs: {
+        weekStartDay: 1,
+        use24Hour: false,
+        dayStartMinutes: DEFAULT_DAY_START_MINUTES,
+        dayEndMinutes: DEFAULT_DAY_END_MINUTES,
+        ...(stored?.dateTimePrefs ?? {}),
+      },
       taskPrefs: { ...DEFAULT_TASK_PREFS, ...(stored?.taskPrefs ?? {}) },
+      routineDensity: stored?.routineDensity ?? DEFAULT_ROUTINE_DENSITY,
       dashboardSections: mergedSections,
       hydrated: true,
     } as SettingsState;
@@ -342,6 +373,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setTaskPrefs(patch) {
     set({ taskPrefs: { ...get().taskPrefs, ...patch } });
+    persist(get());
+  },
+
+  setRoutineDensity(density) {
+    set({ routineDensity: density });
     persist(get());
   },
 
@@ -471,5 +507,6 @@ function persist(s: SettingsState) {
     dashboardSections: s.dashboardSections,
     taskPrefs: s.taskPrefs,
     savedTaskFilters: s.savedTaskFilters,
+    routineDensity: s.routineDensity,
   });
 }

@@ -43,6 +43,13 @@ const NAV_ITEMS: NavItem[] = [
     tab: 'Dashboard',
   },
   {
+    key: 'timeline',
+    label: 'Plan',
+    icon: 'calendar-outline',
+    iconActive: 'calendar',
+    tab: 'Timeline',
+  },
+  {
     key: 'tasks',
     label: 'Tasks',
     icon: 'checkmark-circle-outline',

@@ -41,6 +41,9 @@ interface RoutineCardProps {
   onEdit?: () => void;
   onDelete?: () => void;
   onSkip?: () => void;
+  /** Collapse to the header + progress bar, hiding the step list and footer.
+   *  Turns the screen into a scannable index instead of a wall of steps. */
+  compact?: boolean;
 }
 
 function RoutineCardImpl({
@@ -54,6 +57,7 @@ function RoutineCardImpl({
   onEdit,
   onDelete,
   onSkip,
+  compact = false,
 }: RoutineCardProps) {
   const theme = useTheme();
   const meta = useRoutineTypeMeta(routine.type);
@@ -69,7 +73,7 @@ function RoutineCardImpl({
     nonEssential.every((s) => (routine.skippedStepIds ?? []).includes(s.id));
 
   return (
-    <Card padding={18}>
+    <Card padding={compact ? 12 : 18}>
       <Pressable onPress={onOpen}>
         <View style={styles.header}>
           <View style={[styles.timeIcon, { backgroundColor: accent + '22' }]}>
@@ -133,6 +137,7 @@ function RoutineCardImpl({
         </View>
       </Pressable>
 
+      {compact ? null : (
       <View style={styles.steps}>
         {routine.steps.map((step) => {
           const done = routine.completedStepIds.includes(step.id);
@@ -196,8 +201,10 @@ function RoutineCardImpl({
           );
         })}
       </View>
+      )}
 
-      {(onToggleEssentials && hasEssentialSubset(routine)) || (backupName && onSwapBackup) ? (
+      {compact ? null : (onToggleEssentials && hasEssentialSubset(routine)) ||
+        (backupName && onSwapBackup) ? (
         <View style={styles.controlRow}>
           {onToggleEssentials && hasEssentialSubset(routine) && (
             <Pressable
