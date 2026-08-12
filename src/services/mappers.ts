@@ -124,6 +124,10 @@ export function mapTask(row: TaskRow): Task {
     recurrenceDays: row.recurrence_days ?? undefined,
     recurrenceAnchorDay: row.recurrence_anchor_day ?? undefined,
     sortIndex: row.sort_index ?? undefined,
+    overrides:
+      row.overrides && typeof row.overrides === 'object' && Object.keys(row.overrides).length > 0
+        ? (row.overrides as Task['overrides'])
+        : undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

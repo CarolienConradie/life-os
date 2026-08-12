@@ -162,14 +162,18 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         const saved = await tasksService.create(task);
         set({ tasks: get().tasks.map((t) => (t.id === task.id ? saved : t)) });
         persist(get().tasks);
-      } catch {
-        // Queue for background retry — no more silent drops.
+      } catch (err) {
+        // Queue for background retry — no more silent drops. The message is
+        // recorded up front (not only on the first retry) so a schema mismatch
+        // like a missing column is visible in the sync indicator immediately
+        // rather than showing an unexplained "1 unsynced" for hours.
         useSyncQueue.getState().enqueue({
           entity: 'tasks',
           kind: 'create',
           recordId: task.id,
           userId: uid,
           payload: task as unknown as Record<string, unknown>,
+          lastError: (err as Error)?.message,
         });
       }
     }
@@ -185,13 +189,14 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     if (isSupabaseConfigured && uid) {
       try {
         await tasksService.update(id, patch);
-      } catch {
+      } catch (err) {
         useSyncQueue.getState().enqueue({
           entity: 'tasks',
           kind: 'update',
           recordId: id,
           userId: uid,
           payload: patch as unknown as Record<string, unknown>,
+          lastError: (err as Error)?.message,
         });
       }
     }

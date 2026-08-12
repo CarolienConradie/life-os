@@ -58,6 +58,8 @@ export interface TaskRow {
   estimate_minutes: number | null;
   /** Intended day-of-month anchor for monthly/quarterly/yearly recurrence. */
   recurrence_anchor_day: number | null;
+  /** JSONB map of occurrence date → per-occurrence patch for a recurring task. */
+  overrides: unknown; // jsonb
   /** Manual drag-order position; null when never hand-ordered. */
   sort_index: number | null;
   created_at: string;

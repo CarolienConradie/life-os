@@ -39,6 +39,7 @@ export const tasksService = {
         recurrence_days: input.recurrenceDays ?? null,
         recurrence_anchor_day: input.recurrenceAnchorDay ?? null,
         sort_index: input.sortIndex ?? null,
+        overrides: input.overrides ?? {},
         created_at: input.createdAt,
         updated_at: input.updatedAt,
       })
@@ -67,6 +68,7 @@ export const tasksService = {
     if ('recurrenceAnchorDay' in patch)
       payload.recurrence_anchor_day = patch.recurrenceAnchorDay ?? null;
     if ('sortIndex' in patch) payload.sort_index = patch.sortIndex ?? null;
+    if ('overrides' in patch) payload.overrides = patch.overrides ?? {};
 
     const { data, error } = await supabase
       .from(TABLE)
