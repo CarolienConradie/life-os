@@ -298,8 +298,8 @@ export function SettingsScreen() {
           Planning hours
         </Text>
         <Text variant="caption" color="textMuted" style={{ marginBottom: 12 }}>
-          The window Plan treats as your day — it sets the free time you have left and
-          where auto-schedule places tasks.
+          The window Plan treats as your day — it sets the free time you have left and where
+          auto-schedule places tasks.
         </Text>
         <View style={styles.planHours}>
           <TimePicker

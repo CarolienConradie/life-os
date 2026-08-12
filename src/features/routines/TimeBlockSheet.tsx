@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
+import { TimePicker } from '@/components/TimePicker';
 import { TIME_BLOCKS } from '@/constants/routines';
 import { useTheme } from '@/hooks/useTheme';
 import { formatClock } from '@/utils';
@@ -15,7 +16,12 @@ interface TimeBlockSheetProps {
   onClose: () => void;
 }
 
-/** Assigns a preset time block to a routine step. */
+/**
+ * Assigns a time block to a routine step: the common half-hour presets, plus a
+ * picker for anything else. Preset-only chips made times like 06:40 or 07:15
+ * simply unrepresentable — you had to round your real routine to the nearest
+ * offered slot.
+ */
 export function TimeBlockSheet({ visible, current, onPick, onClose }: TimeBlockSheetProps) {
   const theme = useTheme();
 
@@ -45,6 +51,22 @@ export function TimeBlockSheet({ visible, current, onPick, onClose }: TimeBlockS
                 }}
               />
             ))}
+          </View>
+
+          <View style={styles.customRow}>
+            <Text variant="caption" color="textMuted">
+              Or pick any time
+            </Text>
+            <TimePicker
+              label="Custom time"
+              allowClear={false}
+              value={current && !TIME_BLOCKS.includes(current) ? current : undefined}
+              onChange={(v) => {
+                if (!v) return;
+                onPick(v);
+                onClose();
+              }}
+            />
           </View>
         </ScrollView>
 
@@ -96,5 +118,12 @@ const styles = StyleSheet.create({
   },
   scroll: { flexGrow: 0 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 },
+  customRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 6,
+    paddingBottom: 4,
+  },
   clear: { alignItems: 'center', paddingTop: 14 },
 });

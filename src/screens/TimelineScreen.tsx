@@ -168,7 +168,11 @@ export function TimelineScreen() {
   function dropTaskAt(task: Task, absoluteY: number) {
     gridRef.current?.measureInWindow((_gx, gy, _gw, gh) => {
       if (absoluteY >= gy && absoluteY <= gy + gh) {
-        const minutes = clamp(snapTo((absoluteY - gy) / PX_PER_MIN + startMin), 0, DAY_MINUTES - SNAP);
+        const minutes = clamp(
+          snapTo((absoluteY - gy) / PX_PER_MIN + startMin),
+          0,
+          DAY_MINUTES - SNAP,
+        );
         haptic.success();
         void update(task.id, { dueDate: date, dueTime: timeOfMinutes(minutes) });
       }
@@ -246,7 +250,12 @@ export function TimelineScreen() {
 
         {/* Day navigation */}
         <View style={styles.dayNav}>
-          <IconButton icon="chevron-back-outline" tone="soft" size={18} onPress={() => shiftDay(-1)} />
+          <IconButton
+            icon="chevron-back-outline"
+            tone="soft"
+            size={18}
+            onPress={() => shiftDay(-1)}
+          />
           <Text variant="body" color="textSecondary">
             {formatLongDate(new Date(`${date}T00:00:00`))}
           </Text>
@@ -261,8 +270,8 @@ export function TimelineScreen() {
         {/* Day load summary */}
         <View style={styles.loadRow}>
           <Text variant="caption" color="textMuted">
-            {formatDuration(scheduledMinutes) || '0m'} scheduled · {formatDuration(freeMins) || '0m'}{' '}
-            free
+            {formatDuration(scheduledMinutes) || '0m'} scheduled ·{' '}
+            {formatDuration(freeMins) || '0m'} free
           </Text>
           {overbook > 0 && (
             <Text variant="caption" style={{ color: theme.colors.warning, fontWeight: '600' }}>
@@ -289,7 +298,10 @@ export function TimelineScreen() {
                 ]}
               >
                 <Ionicons name="sparkles-outline" size={13} color={theme.colors.accentDeep} />
-                <Text variant="caption" style={{ color: theme.colors.accentDeep, fontWeight: '600' }}>
+                <Text
+                  variant="caption"
+                  style={{ color: theme.colors.accentDeep, fontWeight: '600' }}
+                >
                   Fill day
                 </Text>
               </Pressable>
@@ -379,7 +391,10 @@ export function TimelineScreen() {
                 color={catColor(block.task)}
                 onPress={() => nav.navigate('TaskDetail', { taskId: block.task.id })}
                 onRetime={(startMinutes) =>
-                  void update(block.task.id, { dueDate: date, dueTime: timeOfMinutes(startMinutes) })
+                  void update(block.task.id, {
+                    dueDate: date,
+                    dueTime: timeOfMinutes(startMinutes),
+                  })
                 }
                 onResize={(durationMinutes) =>
                   void update(block.task.id, { estimateMinutes: durationMinutes })
@@ -480,7 +495,11 @@ function TrayChip({
   }
 
   return (
-    <PanGestureHandler onGestureEvent={onGesture} onHandlerStateChange={onState} activeOffsetY={[-12, 12]}>
+    <PanGestureHandler
+      onGestureEvent={onGesture}
+      onHandlerStateChange={onState}
+      activeOffsetY={[-12, 12]}
+    >
       <Pressable
         onPress={onTap}
         accessibilityRole="button"

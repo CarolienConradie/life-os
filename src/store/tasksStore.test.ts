@@ -213,9 +213,7 @@ describe('task mutations (local)', () => {
       id: 'r1c',
       dueDate: today,
       recurrence: 'daily',
-      completionLog: [
-        { date: due, status: 'completed', completedAt: new Date().toISOString() },
-      ],
+      completionLog: [{ date: due, status: 'completed', completedAt: new Date().toISOString() }],
     });
     useTasksStore.setState({ tasks: [t], loaded: true });
     expect(isCompletedToday(t)).toBe(true);

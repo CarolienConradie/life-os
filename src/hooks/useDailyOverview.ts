@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { routineProgress, useRoutinesStore } from '@/store/routinesStore';
-import { useTasksStore } from '@/store/tasksStore';
+import { isCompletedToday, useTasksStore } from '@/store/tasksStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 import type { DailyOverview } from '@/types';
 import { isPeriodComplete, todayISO } from '@/utils';
@@ -30,8 +30,16 @@ export function useDailyOverview(): DailyOverview {
 
     return {
       date: today,
-      tasksDue: tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= today).length,
-      tasksCompleted: tasks.filter((t) => t.completed && t.dueDate === today).length,
+      // Both counts go through `isCompletedToday`, the one definition of "done
+      // today". The old `t.completed && t.dueDate === today` missed every
+      // recurring task: those never set `completed` (they log an occurrence and
+      // roll the due date forward), so finishing three tasks could still read
+      // "1 done". It also dropped a task completed today that had been due
+      // earlier.
+      tasksDue: tasks.filter(
+        (t) => !t.completed && !isCompletedToday(t) && t.dueDate && t.dueDate <= today,
+      ).length,
+      tasksCompleted: tasks.filter((t) => isCompletedToday(t)).length,
       // The number of habits you actually track — not the onboarding goal, so
       // an empty habit list reads 0, never a phantom target.
       habitsTarget: activeHabits.length,

@@ -287,7 +287,12 @@ const DEFAULTS: Settings = {
   feedback: DEFAULT_FEEDBACK_PREFS,
   enabledModules: DEFAULT_ENABLED_MODULES,
   moduleSchemaVersion: CURRENT_MODULE_SCHEMA_VERSION,
-  dateTimePrefs: { weekStartDay: 1, use24Hour: false, dayStartMinutes: DEFAULT_DAY_START_MINUTES, dayEndMinutes: DEFAULT_DAY_END_MINUTES },
+  dateTimePrefs: {
+    weekStartDay: 1,
+    use24Hour: false,
+    dayStartMinutes: DEFAULT_DAY_START_MINUTES,
+    dayEndMinutes: DEFAULT_DAY_END_MINUTES,
+  },
   weeklyReviewDay: 0,
   customTaskCategories: [],
   customHabitCategories: [],
