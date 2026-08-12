@@ -1,6 +1,6 @@
 import type { ISODateString, Task } from '@/types';
 
-import { isRecurring, logForDate, occursOn } from './recurrence';
+import { isRecurring, logForDate, occursOn, resolveOccurrence } from './recurrence';
 
 /**
  * Pure layout engine for the time-block day view. Given the task list and a
@@ -104,7 +104,10 @@ function assignLanes(blocks: TimelineBlock[]): void {
 }
 
 export function buildDayTimeline(tasks: Task[], date: ISODateString): DayTimeline {
-  const onDay = tasks.filter((t) => taskOnDate(t, date));
+  // Read each task *as it applies on this day*, so a single occurrence moved to
+  // a different time sits where it was dragged rather than snapping back to the
+  // series' time.
+  const onDay = tasks.filter((t) => taskOnDate(t, date)).map((t) => resolveOccurrence(t, date));
   const blocks: TimelineBlock[] = [];
   const unscheduled: Task[] = [];
 

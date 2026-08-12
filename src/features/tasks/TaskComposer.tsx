@@ -24,10 +24,13 @@ import {
   confirmDialog,
   DAY_PARTS,
   isDayPart,
+  isRecurring,
   taskSchema,
   todayISO,
   zodResolver,
 } from '@/utils';
+
+import { type RecurrenceScope, RecurrenceScopeSheet } from './RecurrenceScopeSheet';
 
 interface TaskComposerProps {
   visible: boolean;
@@ -48,6 +51,9 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   const theme = useTheme();
   const add = useTasksStore((s) => s.add);
   const update = useTasksStore((s) => s.update);
+  const updateOccurrence = useTasksStore((s) => s.updateOccurrence);
+  // Held while the recurring-scope sheet is open.
+  const [pendingPayload, setPendingPayload] = useState<Parameters<typeof add>[0] | null>(null);
   const remove = useTasksStore((s) => s.remove);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
   const addCustomCat = useSettingsStore((s) => s.addTaskCategory);
@@ -142,12 +148,39 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
     // Close the sheet immediately — the underlying stores apply optimistically
     // to local state and cache, so the UI reflects the change right away.
     // Any Supabase round-trip happens in the background.
-    close();
     if (editing && task) {
+      // Editing a repeating task is ambiguous — ask before writing, since
+      // saving to the task itself rewrites every future occurrence.
+      if (isRecurring(task.recurrence)) {
+        setPendingPayload(payload);
+        return;
+      }
+      close();
       void update(task.id, payload);
-    } else {
-      void add(payload);
+      return;
     }
+    close();
+    void add(payload);
+  }
+
+  function applyScope(scope: RecurrenceScope) {
+    if (!task || !pendingPayload) return;
+    if (scope === 'series') {
+      void update(task.id, pendingPayload);
+    } else {
+      // Only the fields an occurrence may diverge on; recurrence and due date
+      // belong to the series.
+      void updateOccurrence(task.id, task.dueDate ?? todayISO(), {
+        title: pendingPayload.title,
+        description: pendingPayload.description,
+        dueTime: pendingPayload.dueTime,
+        estimateMinutes: pendingPayload.estimateMinutes,
+        priority: pendingPayload.priority,
+        category: pendingPayload.category,
+      });
+    }
+    setPendingPayload(null);
+    close();
   }
 
   return (
@@ -388,6 +421,12 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
           addCustomCat(cat);
           setCategory(cat.id as TaskCategory);
         }}
+      />
+      <RecurrenceScopeSheet
+        date={pendingPayload && task ? (task.dueDate ?? todayISO()) : null}
+        title={task ? `Edit “${task.title}”` : undefined}
+        onClose={() => setPendingPayload(null)}
+        onPick={applyScope}
       />
     </>
   );

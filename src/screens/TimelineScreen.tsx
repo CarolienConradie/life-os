@@ -17,6 +17,7 @@ import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { CATEGORY_BY_ID, PRIORITY_BY_ID } from '@/constants/tasks';
+import { type RecurrenceScope, RecurrenceScopeSheet } from '@/features';
 import { routineAgendaTime } from '@/features/today/agenda';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList, MainTabParamList } from '@/navigation/types';
@@ -24,7 +25,7 @@ import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
-import type { Routine, Task } from '@/types';
+import type { Routine, Task, TaskOverride } from '@/types';
 import {
   addDays,
   autoSchedule,
@@ -35,6 +36,7 @@ import {
   freeMinutes,
   haptic,
   type Interval,
+  isRecurring,
   MIN_BLOCK_MINUTES,
   minutesOfDay,
   type TimelineBlock,
@@ -85,6 +87,7 @@ export function TimelineScreen() {
 
   const tasks = useTasksStore((s) => s.tasks);
   const update = useTasksStore((s) => s.update);
+  const updateOccurrence = useTasksStore((s) => s.updateOccurrence);
   const routines = useRoutinesStore(selectActiveRoutines);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
   const workStart = useSettingsStore((s) => s.dateTimePrefs.dayStartMinutes);
@@ -98,6 +101,13 @@ export function TimelineScreen() {
   const originRef = useRef({ x: 0, y: 0 });
   const previewXY = useRef(new Animated.ValueXY()).current;
   const [dragTask, setDragTask] = useState<Task | null>(null);
+  // A pending edit to a repeating task, held until the user says whether it
+  // applies to this occurrence or the whole series.
+  const [pendingEdit, setPendingEdit] = useState<{
+    task: Task;
+    patch: TaskOverride & { dueDate?: string };
+    label: string;
+  } | null>(null);
 
   const routineBands = useMemo<RoutineBand[]>(() => {
     const weekday = new Date(`${date}T00:00:00`).getDay();
@@ -153,8 +163,36 @@ export function TimelineScreen() {
     setDate((d) => addDays(d, delta));
   }
 
+  /**
+   * Every timeline edit funnels through here. A one-off task is written
+   * straight through; a repeating one asks first, because writing to the task
+   * would move every future occurrence — which is what dragging used to do,
+   * silently.
+   */
+  function applyEdit(task: Task, patch: TaskOverride & { dueDate?: string }, label: string) {
+    if (!isRecurring(task.recurrence)) {
+      void update(task.id, patch);
+      return;
+    }
+    setPendingEdit({ task, patch, label });
+  }
+
+  function resolvePendingEdit(scope: RecurrenceScope) {
+    if (!pendingEdit) return;
+    const { task, patch } = pendingEdit;
+    if (scope === 'series') {
+      void update(task.id, patch);
+    } else {
+      // The occurrence keeps its scheduled date; only its detail diverges.
+      const { dueDate: _dropped, ...occurrencePatch } = patch;
+      void updateOccurrence(task.id, task.dueDate ?? date, occurrencePatch);
+    }
+    setPendingEdit(null);
+  }
+
   function onAssignTime(time: string | undefined) {
-    if (assignTask && time) void update(assignTask.id, { dueDate: date, dueTime: time });
+    if (assignTask && time)
+      applyEdit(assignTask, { dueDate: date, dueTime: time }, assignTask.title);
     setAssignTask(null);
   }
 
@@ -174,7 +212,7 @@ export function TimelineScreen() {
           DAY_MINUTES - SNAP,
         );
         haptic.success();
-        void update(task.id, { dueDate: date, dueTime: timeOfMinutes(minutes) });
+        applyEdit(task, { dueDate: date, dueTime: timeOfMinutes(minutes) }, task.title);
       }
     });
   }
@@ -391,13 +429,14 @@ export function TimelineScreen() {
                 color={catColor(block.task)}
                 onPress={() => nav.navigate('TaskDetail', { taskId: block.task.id })}
                 onRetime={(startMinutes) =>
-                  void update(block.task.id, {
-                    dueDate: date,
-                    dueTime: timeOfMinutes(startMinutes),
-                  })
+                  applyEdit(
+                    block.task,
+                    { dueDate: date, dueTime: timeOfMinutes(startMinutes) },
+                    block.task.title,
+                  )
                 }
                 onResize={(durationMinutes) =>
-                  void update(block.task.id, { estimateMinutes: durationMinutes })
+                  applyEdit(block.task, { estimateMinutes: durationMinutes }, block.task.title)
                 }
               />
             ))}
@@ -440,6 +479,13 @@ export function TimelineScreen() {
           />
         </View>
       </SheetOrModal>
+
+      <RecurrenceScopeSheet
+        date={pendingEdit ? (pendingEdit.task.dueDate ?? date) : null}
+        title={pendingEdit ? `Move “${pendingEdit.label}”` : undefined}
+        onClose={() => setPendingEdit(null)}
+        onPick={resolvePendingEdit}
+      />
     </Screen>
   );
 }

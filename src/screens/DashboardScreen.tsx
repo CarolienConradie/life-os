@@ -67,7 +67,12 @@ import {
   skipOn,
   todayISO,
 } from '@/utils';
-import { isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
+import {
+  isRecurring,
+  logForDate,
+  resolveOccurrence,
+  type TaskOccurrence,
+} from '@/utils/recurrence';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -567,7 +572,11 @@ function TasksBlock({
   const [expanded, setExpanded] = useState(false);
   // Time order, open before done — matching Up Next and the Tasks tab.
   const ordered = useMemo(
-    () => [...tasks].sort((a, b) => compareTasksForDay(a, b, isCompletedToday)),
+    () =>
+      tasks
+        // Today's card shows today's version of a repeating task.
+        .map((t) => resolveOccurrence(t, todayISO()))
+        .sort((a, b) => compareTasksForDay(a, b, isCompletedToday)),
     [tasks],
   );
   const shown = expanded ? ordered : ordered.slice(0, MAX_INLINE_TASKS);

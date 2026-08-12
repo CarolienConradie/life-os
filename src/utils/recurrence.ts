@@ -156,6 +156,27 @@ export function futureOccurrences(task: Task, windowDays: number): TaskOccurrenc
   return result;
 }
 
+/**
+ * The task as it applies on a given date, with any per-occurrence override
+ * merged in.
+ *
+ * Every surface that renders one occurrence of a recurring task must read
+ * through this — otherwise an occurrence edited to a different time or title
+ * would keep showing the series' values. Non-recurring tasks and dates with no
+ * override return the task unchanged (same reference, so memoised consumers
+ * don't re-render).
+ */
+export function resolveOccurrence(task: Task, date: ISODateString): Task {
+  const patch = task.overrides?.[date];
+  if (!patch) return task;
+  return { ...task, ...patch };
+}
+
+/** Whether this specific occurrence diverges from the series. */
+export function hasOverride(task: Task, date: ISODateString): boolean {
+  return !!task.overrides?.[date];
+}
+
 /** Get the log entry for a specific date, if one exists. */
 export function logForDate(task: Task, date: ISODateString): TaskLogEntry | undefined {
   return task.completionLog?.find((e) => e.date === date);

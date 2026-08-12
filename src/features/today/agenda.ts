@@ -1,5 +1,6 @@
 import type { Habit, Routine, Task, TimeOfDay } from '@/types';
 import { isHabitDueOn, isPeriodComplete, skipOn, timeSortKey } from '@/utils';
+import { resolveOccurrence } from '@/utils/recurrence';
 
 /**
  * Pure builder for the Today "Up next" agenda — a single time-ordered queue that
@@ -104,7 +105,9 @@ export function buildAgenda({
     // Caught up today (its occurrence was logged against an earlier date but
     // actioned now) — don't ask for it again this day.
     if (t.completionLog?.some((e) => e.completedAt?.startsWith(today))) continue;
-    items.push({ key: `task-${t.id}`, kind: 'task', time: t.dueTime, task: t });
+    // Today's view of a recurring task may diverge from the series.
+    const resolved = resolveOccurrence(t, today);
+    items.push({ key: `task-${t.id}`, kind: 'task', time: resolved.dueTime, task: resolved });
   }
 
   // Habits due today that aren't done or skipped.

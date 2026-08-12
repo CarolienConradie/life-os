@@ -22,6 +22,7 @@ export { DraggableStepEditor } from './routines/DraggableStepEditor';
 export { RoutineCard } from './routines/RoutineCard';
 export { RoutinePickerSheet } from './routines/RoutinePickerSheet';
 export { TimeBlockSheet } from './routines/TimeBlockSheet';
+export { type RecurrenceScope, RecurrenceScopeSheet } from './tasks/RecurrenceScopeSheet';
 export { RescheduleSheet } from './tasks/RescheduleSheet';
 export { TagInput } from './tasks/TagInput';
 export { TaskActionsSheet } from './tasks/TaskActionsSheet';

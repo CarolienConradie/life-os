@@ -5,6 +5,7 @@ import {
   futureOccurrences,
   isRecurring,
   logForDate,
+  resolveOccurrence,
   type TaskOccurrence,
 } from '@/utils/recurrence';
 
@@ -143,7 +144,12 @@ export function buildSections(
       isRecurring(t.recurrence)
         ? (t.completionLog ?? [])
             .filter((e) => e.status === 'completed')
-            .map((e) => ({ task: t, date: e.date, log: e, key: `${t.id}-${e.date}` }))
+            .map((e) => ({
+              task: resolveOccurrence(t, e.date),
+              date: e.date,
+              log: e,
+              key: `${t.id}-${e.date}`,
+            }))
         : [],
     );
     const byDay = new Map<string, SectionItem[]>();
@@ -175,7 +181,12 @@ export function buildSections(
     const doneOneTime: SectionItem[] = scoped.filter((t) => completedOnDate(t, today));
     const doneRecurring: SectionItem[] = scoped
       .filter((t) => isRecurring(t.recurrence) && logForDate(t, today)?.status === 'completed')
-      .map((t) => ({ task: t, date: today, log: logForDate(t, today), key: `${t.id}-${today}` }));
+      .map((t) => ({
+        task: resolveOccurrence(t, today),
+        date: today,
+        log: logForDate(t, today),
+        key: `${t.id}-${today}`,
+      }));
     const done: SectionItem[] = [...doneOneTime, ...doneRecurring].sort((a, b) =>
       (doneTs(b) ?? '').localeCompare(doneTs(a) ?? ''),
     );
@@ -225,7 +236,10 @@ export function buildSections(
     const occurrences: TaskOccurrence[] = [];
     for (const task of recurring) {
       for (const occ of futureOccurrences(task, OCCURRENCE_WINDOW_DAYS)) {
-        if (occ.log?.status !== 'completed') occurrences.push(occ);
+        // Merge any per-occurrence override so an edited single occurrence
+        // shows its own time/title rather than the series'.
+        if (occ.log?.status !== 'completed')
+          occurrences.push({ ...occ, task: resolveOccurrence(occ.task, occ.date) });
       }
     }
 

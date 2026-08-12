@@ -9,6 +9,7 @@ import type {
   Task,
   TaskCategory,
   TaskLogEntry,
+  TaskOverride,
   TaskPriority,
   TaskRecurrence,
 } from '@/types';
@@ -59,6 +60,12 @@ interface TasksState {
     status: TaskLogEntry['status'],
     note?: string,
   ) => Promise<void>;
+  /**
+   * Edit a single occurrence of a recurring task, leaving the rest of the
+   * series alone. `date` is the occurrence's scheduled date. Passing an empty
+   * patch clears the override (back to matching the series).
+   */
+  updateOccurrence: (id: string, date: ISODateString, patch: TaskOverride) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
   /**
    * Persist a hand-chosen order. `orderedIds` is the full visible list after the
@@ -293,6 +300,23 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       patch.recurrenceAnchorDay = anchor;
     }
     await get().update(id, patch);
+  },
+
+  async updateOccurrence(id, date, patch) {
+    const task = get().tasks.find((t) => t.id === id);
+    if (!task) return;
+    const next = { ...(task.overrides ?? {}) };
+    const merged = { ...(next[date] ?? {}), ...patch };
+    // Drop keys that match the series again, and the whole entry once it is
+    // empty — an override that says nothing is just noise to sync and read.
+    for (const [k, v] of Object.entries(merged)) {
+      if (v === undefined || v === (task as unknown as Record<string, unknown>)[k]) {
+        delete (merged as Record<string, unknown>)[k];
+      }
+    }
+    if (Object.keys(merged).length === 0) delete next[date];
+    else next[date] = merged;
+    await get().update(id, { overrides: next });
   },
 
   async reschedule(id, dueDate) {

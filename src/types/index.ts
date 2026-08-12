@@ -98,6 +98,15 @@ export interface TaskLogEntry {
   note?: string;
 }
 
+/**
+ * The fields a single occurrence of a recurring task may diverge on. Kept to
+ * presentation/scheduling detail — recurrence itself is a property of the
+ * series, so it can never be overridden for one date.
+ */
+export type TaskOverride = Partial<
+  Pick<Task, 'title' | 'description' | 'dueTime' | 'estimateMinutes' | 'priority' | 'category'>
+>;
+
 export interface Task {
   id: ID;
   userId: ID;
@@ -125,6 +134,17 @@ export interface Task {
   completedAt?: ISODateTimeString | null;
   /** Log of past occurrences for recurring tasks — completed, skipped, or missed. */
   completionLog?: TaskLogEntry[];
+  /**
+   * Per-occurrence edits for a recurring task, keyed by the occurrence's
+   * scheduled date.
+   *
+   * A recurring task is one record, so editing it used to change every
+   * occurrence — there was no way to say "just move *today's* gym session an
+   * hour later". Rather than splitting the series into detached copies (which
+   * would orphan the completion log and break streaks), an occurrence carries a
+   * thin patch applied on read. Absent key = the occurrence matches the series.
+   */
+  overrides?: Record<ISODateString, TaskOverride>;
   /**
    * Free-form labels for cross-cutting organisation, separate from the single
    * `category` (e.g. `['errands', 'q3']`). Undefined/empty means untagged.

@@ -1,5 +1,6 @@
 import type { Task } from '@/types';
 import { addDays, todayISO } from '@/utils';
+import { resolveOccurrence } from '@/utils/recurrence';
 
 import {
   isCompletedToday,
@@ -422,5 +423,40 @@ describe('recurrence anchor', () => {
     const after = useTasksStore.getState().tasks[0]!;
     expect(after.recurrenceAnchorDay).toBe(31);
     expect(after.dueDate).toBe('2026-02-28');
+  });
+});
+
+describe('per-occurrence overrides', () => {
+  it('edits one occurrence without touching the series', async () => {
+    const t = mk({ id: 'ov1', dueDate: '2026-07-08', dueTime: '09:00', recurrence: 'daily' });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().updateOccurrence('ov1', '2026-07-08', { dueTime: '11:30' });
+    const after = useTasksStore.getState().tasks[0]!;
+    // The series keeps its own time...
+    expect(after.dueTime).toBe('09:00');
+    // ...while this one date diverges.
+    expect(after.overrides!['2026-07-08']!.dueTime).toBe('11:30');
+    expect(resolveOccurrence(after, '2026-07-08').dueTime).toBe('11:30');
+    // Any other date still reads the series.
+    expect(resolveOccurrence(after, '2026-07-09').dueTime).toBe('09:00');
+  });
+
+  it('drops an override that matches the series again', async () => {
+    const t = mk({ id: 'ov2', dueDate: '2026-07-08', dueTime: '09:00', recurrence: 'daily' });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().updateOccurrence('ov2', '2026-07-08', { dueTime: '11:30' });
+    await useTasksStore.getState().updateOccurrence('ov2', '2026-07-08', { dueTime: '09:00' });
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.overrides!['2026-07-08']).toBeUndefined();
+  });
+
+  it('editing the series leaves an existing occurrence override in place', async () => {
+    const t = mk({ id: 'ov3', dueDate: '2026-07-08', dueTime: '09:00', recurrence: 'daily' });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().updateOccurrence('ov3', '2026-07-08', { dueTime: '11:30' });
+    await useTasksStore.getState().update('ov3', { dueTime: '07:00' });
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(resolveOccurrence(after, '2026-07-09').dueTime).toBe('07:00');
+    expect(resolveOccurrence(after, '2026-07-08').dueTime).toBe('11:30');
   });
 });
