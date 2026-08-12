@@ -26,8 +26,10 @@ import {
   MorningArtifacts,
   type QuickAction,
   QuickActionsCard,
+  TaskActionsSheet,
   TaskComposer,
   TaskRow,
+  TaskSkipSheet,
   TodayAgenda,
   UpNextPanel,
 } from '@/features';
@@ -59,6 +61,7 @@ import {
   skipOn,
   todayISO,
 } from '@/utils';
+import { isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -84,6 +87,8 @@ export function DashboardScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskType | null>(null);
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
+  const [skipOccurrence, setSkipOccurrence] = useState<TaskOccurrence | null>(null);
+  const [actionTask, setActionTask] = useState<TaskType | null>(null);
   const [habitComposerOpen, setHabitComposerOpen] = useState(false);
   // Mobile-only: the "Up next" agenda lives in a side panel you open on demand
   // instead of the first block in the phone stack.
@@ -182,6 +187,16 @@ export function DashboardScreen() {
     [incrementHabit, fireFeedback],
   );
   const onDecrementHabit = useCallback((id: string) => void decrementHabit(id), [decrementHabit]);
+  /** Skip a recurring task shown as a whole row: synthesise the occurrence for
+   *  its current due date so the dashboard reuses the Tasks-tab skip sheet and
+   *  its roll-forward logic. */
+  const onSkipTask = useCallback(
+    (task: TaskType) => {
+      const date = task.dueDate ?? today;
+      setSkipOccurrence({ task, date, log: logForDate(task, date), key: `${task.id}-${date}` });
+    },
+    [today],
+  );
   const onClearHabitSkip = useCallback(
     (id: string) => void clearHabitSkip(id, today),
     [clearHabitSkip, today],
@@ -344,6 +359,8 @@ export function DashboardScreen() {
         onQuickAdd={quickAddTask}
         onToggle={onCompleteTask}
         onOpen={openComposer}
+        onSkip={onSkipTask}
+        onMore={setActionTask}
         onDelete={confirmDeleteTask}
         onViewAll={onOpenTasksTab}
       />
@@ -352,9 +369,11 @@ export function DashboardScreen() {
     habits: (
       <HabitsBlock
         habits={habits}
+        onAdd={openHabitComposer}
         onIncrement={onIncrementHabit}
         onDecrement={onDecrementHabit}
         onClearSkip={(id) => void clearHabitSkip(id, today)}
+        onSkip={(habit) => setSkipHabit(habit)}
         onPressHabit={onOpenHabit}
         onViewAll={onOpenHabitsTab}
       />
@@ -470,6 +489,20 @@ export function DashboardScreen() {
 
       <HabitSkipSheet habit={skipHabit} date={today} onClose={() => setSkipHabit(null)} />
 
+      <TaskSkipSheet task={skipOccurrence} onClose={() => setSkipOccurrence(null)} />
+
+      {/* Non-swipe path to skip / reschedule / edit / delete — swipe gestures are
+          unusable with a mouse, and the dashboard is web-first. */}
+      <TaskActionsSheet
+        item={actionTask}
+        onClose={() => setActionTask(null)}
+        onOpen={(item) => !('task' in item) && openComposer(item)}
+        onEdit={(item) => !('task' in item) && openComposer(item)}
+        onDelete={(item) => !('task' in item) && confirmDeleteTask(item)}
+        onReschedule={(item) => !('task' in item) && openComposer(item)}
+        onSkip={(item) => !('task' in item) && onSkipTask(item)}
+      />
+
       {/* Mobile-only: Up Next lives in a side panel you open from the header. */}
       <UpNextPanel
         visible={columns === 1 && upNextOpen}
@@ -482,13 +515,17 @@ export function DashboardScreen() {
   );
 }
 
-/** Today's due + overdue tasks, capped so the card never becomes a scroll-trap. */
+/** Today's due + overdue tasks. Long lists collapse to a "see more" toggle that
+ *  expands *here* — nothing on today's screen is reachable only via the Tasks
+ *  tab. */
 function TasksBlock({
   tasks,
   onAdd,
   onQuickAdd,
   onToggle,
   onOpen,
+  onSkip,
+  onMore,
   onDelete,
   onViewAll,
 }: {
@@ -498,14 +535,19 @@ function TasksBlock({
   onQuickAdd: (title: string) => void;
   onToggle: (task: TaskType) => void;
   onOpen: (task: TaskType) => void;
+  /** Recurring tasks only: roll this occurrence forward without completing it. */
+  onSkip: (task: TaskType) => void;
+  /** Opens the row's actions menu — the non-swipe path to skip/reschedule/edit. */
+  onMore: (task: TaskType) => void;
   onDelete: (task: TaskType) => void;
   onViewAll: () => void;
 }) {
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
   const [draft, setDraft] = useState('');
-  const shown = tasks.slice(0, MAX_INLINE_TASKS);
-  const overflow = tasks.length - shown.length;
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? tasks : tasks.slice(0, MAX_INLINE_TASKS);
+  const overflow = tasks.length - Math.min(tasks.length, MAX_INLINE_TASKS);
   // "N left" counts only what's still open — the card keeps today's done tasks
   // below the fold of the list for a satisfying full-day view.
   const openCount = tasks.filter((t) => !isCompletedToday(t)).length;
@@ -522,8 +564,10 @@ function TasksBlock({
       <SectionHeader
         title="Today's tasks"
         caption={openCount > 0 ? `${openCount} left` : undefined}
-        actionLabel="More"
-        onAction={onAdd}
+        onAdd={onAdd}
+        addLabel="Add a task"
+        actionLabel="All"
+        onAction={onViewAll}
       />
       <Input
         value={draft}
@@ -553,22 +597,26 @@ function TasksBlock({
                   pendingComplete={isCompleting(task.id)}
                   onPress={() => onOpen(task)}
                   onEdit={() => onOpen(task)}
+                  onSkip={isRecurring(task.recurrence) ? () => onSkip(task) : undefined}
+                  onMore={() => onMore(task)}
                   onDelete={() => onDelete(task)}
                 />
               </View>
             ))}
             {overflow > 0 && (
               <Pressable
-                onPress={onViewAll}
+                onPress={() => setExpanded((v) => !v)}
                 accessibilityRole="button"
-                accessibilityLabel={`View all tasks, ${overflow} more`}
+                accessibilityLabel={
+                  expanded ? 'Show fewer tasks' : `See ${overflow} more tasks here`
+                }
                 style={({ pressed }) => [
                   styles.overflowRow,
                   pressed && { opacity: theme.interaction.pressedOpacity },
                 ]}
               >
                 <Text variant="caption" color="accentDeep">
-                  +{overflow} more in Tasks
+                  {expanded ? 'Show less' : `See ${overflow} more`}
                 </Text>
               </Pressable>
             )}
@@ -579,35 +627,41 @@ function TasksBlock({
   );
 }
 
-/** How many habit rows the dashboard shows inline before deferring to the
- *  Habits tab — same ceiling as tasks so the two cards read alike. */
+/** How many habit rows the dashboard shows before collapsing the rest behind a
+ *  "see more" toggle — same ceiling as tasks so the two cards read alike. */
 const MAX_INLINE_HABITS = 6;
 
 /** Today's due habits rendered task-style: a stepper + name + meta per row,
  *  mirroring TasksBlock so both rhythm cards share a look and behaviour. */
 function HabitsBlock({
   habits,
+  onAdd,
   onIncrement,
   onDecrement,
   onClearSkip,
+  onSkip,
   onPressHabit,
   onViewAll,
 }: {
   habits: Habit[];
+  onAdd: () => void;
   onIncrement: (id: string) => void;
   onDecrement: (id: string) => void;
   onClearSkip: (id: string) => void;
+  /** Opens the skip sheet for today's occurrence of this habit. */
+  onSkip: (habit: Habit) => void;
   onPressHabit: (habit: Habit) => void;
   onViewAll: () => void;
 }) {
   const theme = useTheme();
   const streakOf = useGraceStreak();
   const today = todayISO();
+  const [expanded, setExpanded] = useState(false);
   const due = habits
     .filter((h) => !h.archived && isHabitDueOn(h, today))
     .sort((a, b) => Number(isPeriodComplete(a, today)) - Number(isPeriodComplete(b, today)));
-  const shown = due.slice(0, MAX_INLINE_HABITS);
-  const overflow = due.length - shown.length;
+  const shown = expanded ? due : due.slice(0, MAX_INLINE_HABITS);
+  const overflow = due.length - Math.min(due.length, MAX_INLINE_HABITS);
   const active = due.filter((h) => !skipOn(h, today));
   const done = active.filter((h) => isPeriodComplete(h, today)).length;
 
@@ -616,6 +670,8 @@ function HabitsBlock({
       <SectionHeader
         title="Today's habits"
         caption={due.length > 0 ? `${done} of ${active.length} done` : undefined}
+        onAdd={onAdd}
+        addLabel="Add a habit"
         actionLabel="All"
         onAction={onViewAll}
       />
@@ -664,22 +720,42 @@ function HabitsBlock({
                         {meta}
                       </Text>
                     </Pressable>
+                    {!skipOn(habit, today) && !isPeriodComplete(habit, today) && (
+                      <Pressable
+                        onPress={() => onSkip(habit)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Skip ${habit.name} today`}
+                        style={({ pressed }) => [
+                          styles.habitSkip,
+                          pressed && { opacity: theme.interaction.pressedOpacity },
+                        ]}
+                      >
+                        <Ionicons
+                          name="play-skip-forward-outline"
+                          size={16}
+                          color={theme.colors.textFaint}
+                        />
+                      </Pressable>
+                    )}
                   </View>
                 </View>
               );
             })}
             {overflow > 0 && (
               <Pressable
-                onPress={onViewAll}
+                onPress={() => setExpanded((v) => !v)}
                 accessibilityRole="button"
-                accessibilityLabel={`View all habits, ${overflow} more`}
+                accessibilityLabel={
+                  expanded ? 'Show fewer habits' : `See ${overflow} more habits here`
+                }
                 style={({ pressed }) => [
                   styles.overflowRow,
                   pressed && { opacity: theme.interaction.pressedOpacity },
                 ]}
               >
                 <Text variant="caption" color="accentDeep">
-                  +{overflow} more in Habits
+                  {expanded ? 'Show less' : `See ${overflow} more`}
                 </Text>
               </Pressable>
             )}
@@ -717,6 +793,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   habitMain: { flex: 1, gap: 3 },
+  habitSkip: { padding: 4 },
   overflowRow: {
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,

@@ -1,5 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+
+import { useTheme } from '@/hooks/useTheme';
 
 import { Text } from './Text';
 
@@ -8,13 +11,43 @@ interface SectionHeaderProps {
   caption?: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Adds a "+" button beside the title — the in-place way to create one of
+   *  whatever the section lists, without leaving the screen. */
+  onAdd?: () => void;
+  /** Accessibility label for the "+" button. Required when `onAdd` is set. */
+  addLabel?: string;
 }
 
-export function SectionHeader({ title, caption, actionLabel, onAction }: SectionHeaderProps) {
+export function SectionHeader({
+  title,
+  caption,
+  actionLabel,
+  onAction,
+  onAdd,
+  addLabel,
+}: SectionHeaderProps) {
+  const theme = useTheme();
   return (
     <View style={styles.row}>
       <View style={styles.titles}>
-        <Text variant="heading">{title}</Text>
+        <View style={styles.titleLine}>
+          <Text variant="heading">{title}</Text>
+          {onAdd && (
+            <Pressable
+              onPress={onAdd}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={addLabel ?? `Add to ${title}`}
+              style={({ pressed }) => [
+                styles.addBtn,
+                { backgroundColor: theme.colors.backgroundDim },
+                pressed && { opacity: theme.interaction.pressedOpacity },
+              ]}
+            >
+              <Ionicons name="add" size={16} color={theme.colors.accentDeep} />
+            </Pressable>
+          )}
+        </View>
         {caption && (
           <Text variant="caption" color="textMuted">
             {caption}
@@ -40,4 +73,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   titles: { gap: 2, flex: 1 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  addBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
