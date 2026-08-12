@@ -35,7 +35,7 @@ export function routineAgendaTime(routine: Routine): string | undefined {
 }
 
 /** Whether a routine's day schedule includes today (empty = every day). */
-function appliesToday(routine: Routine, date: Date): boolean {
+export function appliesToday(routine: Routine, date: Date): boolean {
   return routine.days.length === 0 || routine.days.includes(date.getDay());
 }
 

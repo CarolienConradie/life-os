@@ -9,7 +9,7 @@ import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/ta
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
-import { formatDuration, isPast, isToday, relativeDay } from '@/utils';
+import { formatDuration, formatTimeLabel, isPast, isToday, relativeDay } from '@/utils';
 
 interface TaskRowProps {
   task: Task;
@@ -247,6 +247,27 @@ function TaskRowImpl({
                 <Ionicons name="calendar-outline" size={12} color={theme.colors.textMuted} />
                 <Text variant="caption" color="textMuted">
                   {relativeDay(occurrenceDate)}
+                </Text>
+              </View>
+            )}
+            {/* A time set on the task has to show on the task. It ordered the
+                agenda and drove the reminder but was invisible on the row
+                itself, so a task scheduled for 9am looked identical to one with
+                no time at all. `formatTimeLabel` renders a day part as
+                "Morning" and a clock value as "9:00 AM", matching the agenda. */}
+            {task.dueTime && !effectiveCompleted && (
+              <View style={styles.metaItem}>
+                <Ionicons name="time-outline" size={12} color={theme.colors.textMuted} />
+                <Text variant="caption" color="textMuted">
+                  {formatTimeLabel(task.dueTime)}
+                </Text>
+              </View>
+            )}
+            {task.reminderEnabled && !effectiveCompleted && (
+              <View style={styles.metaItem}>
+                <Ionicons name="notifications-outline" size={11} color={theme.colors.textFaint} />
+                <Text variant="caption" color="textFaint">
+                  Reminder
                 </Text>
               </View>
             )}

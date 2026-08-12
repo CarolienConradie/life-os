@@ -8,6 +8,7 @@ import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectOverdue, useTasksStore } from '@/store/tasksStore';
+import { useTimeOfDay } from '@/store/todayStore';
 
 interface AlertBarProps {
   today: string;
@@ -52,6 +53,12 @@ export function AlertBar({
   const reflectionDone = !!useReflectionStore(selectTodayReflection);
   const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
   const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
+  // Closing the day is the *last* prompt of the day: hold it back until evening
+  // (18:00) rather than nagging from the moment the morning ritual is done.
+  // Subscribed, not read once, so the bar appears at the boundary without a
+  // reload. Matches EveningReflectionCard's gate.
+  const timeSlot = useTimeOfDay();
+  const isEvening = timeSlot === 'evening' || timeSlot === 'night';
 
   let alert: Alert | null = null;
 
@@ -79,7 +86,7 @@ export function AlertBar({
       dismissLabel: 'Skip',
       onDismiss: () => onSkipRitual('morning', today),
     };
-  } else if (!reflectionDone && !eveningSkipped) {
+  } else if (isEvening && !reflectionDone && !eveningSkipped) {
     alert = {
       id: 'evening',
       icon: 'moon-outline',

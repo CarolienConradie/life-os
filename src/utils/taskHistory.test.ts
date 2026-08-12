@@ -58,6 +58,39 @@ describe('buildLogByDate', () => {
   it('excludes incomplete one-time tasks', () => {
     expect(buildLogByDate([mk({ completed: false })]).size).toBe(0);
   });
+
+  it('files a late completion under the day it was due, not the day it was ticked', () => {
+    const map = buildLogByDate([
+      mk({
+        id: 'late',
+        completed: true,
+        dueDate: '2026-03-14',
+        completedAt: localNoon(2026, 2, 15),
+      }),
+    ]);
+    expect(map.get('2026-03-14')).toHaveLength(1);
+    expect(map.get('2026-03-15')).toBeUndefined();
+  });
+
+  it('keeps the completion day when a task is finished early', () => {
+    const map = buildLogByDate([
+      mk({
+        id: 'early',
+        completed: true,
+        dueDate: '2026-03-20',
+        completedAt: localNoon(2026, 2, 15),
+      }),
+    ]);
+    expect(map.get('2026-03-15')).toHaveLength(1);
+    expect(map.get('2026-03-20')).toBeUndefined();
+  });
+
+  it('falls back to the completion day when a task has no due date', () => {
+    const map = buildLogByDate([
+      mk({ id: 'undated', completed: true, completedAt: localNoon(2026, 2, 15) }),
+    ]);
+    expect(map.get('2026-03-15')).toHaveLength(1);
+  });
 });
 
 describe('monthCompletionStats', () => {

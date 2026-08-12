@@ -8,15 +8,14 @@ import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
-import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
-import { TASK_CATEGORIES } from '@/constants/tasks';
 import { spacing } from '@/constants/theme';
 import {
   AlertBar,
+  appliesToday,
   buildAgenda,
   DashboardColumns,
   DashboardHero,
@@ -26,6 +25,7 @@ import {
   MorningArtifacts,
   type QuickAction,
   QuickActionsCard,
+  RoutineSwapSheet,
   TaskActionsSheet,
   TaskComposer,
   TaskRow,
@@ -45,18 +45,22 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
-import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
-import { useSettingsStore } from '@/store/settingsStore';
+import {
+  isStepHandled,
+  routineProgress,
+  routineTotalMinutes,
+  selectActiveRoutines,
+  useRoutinesStore,
+} from '@/store/routinesStore';
 import { isCompletedToday, selectDashboardTasks, useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { useUndoStore } from '@/store/undoStore';
-import type { Habit, Task as TaskType } from '@/types';
+import type { Habit, Routine, Task as TaskType } from '@/types';
 import {
   formatLongDate,
   greeting,
   isHabitDueOn,
   isPeriodComplete,
-  parseQuickTask,
   periodCompletions,
   skipOn,
   todayISO,
@@ -89,6 +93,7 @@ export function DashboardScreen() {
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
   const [skipOccurrence, setSkipOccurrence] = useState<TaskOccurrence | null>(null);
   const [actionTask, setActionTask] = useState<TaskType | null>(null);
+  const [swapRoutine, setSwapRoutine] = useState<Routine | null>(null);
   const [habitComposerOpen, setHabitComposerOpen] = useState(false);
   // Mobile-only: the "Up next" agenda lives in a side panel you open on demand
   // instead of the first block in the phone stack.
@@ -106,18 +111,17 @@ export function DashboardScreen() {
   const overview = useDailyOverview();
   const dueOrOverdue = useTasksStore(selectDashboardTasks);
   const tasks = useTasksStore((s) => s.tasks);
-  const addTask = useTasksStore((s) => s.add);
   const toggleTask = useTasksStore((s) => s.toggle);
   const removeTask = useTasksStore((s) => s.remove);
   const restoreTask = useTasksStore((s) => s.restore);
   const pushUndo = useUndoStore((s) => s.push);
   const tasksLoaded = useTasksStore((s) => s.loaded);
-  const customCats = useSettingsStore((s) => s.customTaskCategories);
   const habits = useHabitsStore((s) => s.habits);
   const incrementHabit = useHabitsStore((s) => s.increment);
   const decrementHabit = useHabitsStore((s) => s.decrement);
   const clearHabitSkip = useHabitsStore((s) => s.clearSkip);
   const routines = useRoutinesStore(selectActiveRoutines);
+  const skipRoutineToday = useRoutinesStore((s) => s.skipToday);
   const morningDone = useMorningStore(selectTodayMorning);
   const reflectionDone = useReflectionStore(selectTodayReflection);
   const timeOfDay = useTimeOfDay();
@@ -168,6 +172,10 @@ export function DashboardScreen() {
     () => navigation.navigate('Tabs', { screen: 'Tasks' }),
     [navigation],
   );
+  const onOpenRoutinesTab = useCallback(
+    () => navigation.navigate('Tabs', { screen: 'Routines' }),
+    [navigation],
+  );
   const onOpenHabit = useCallback(
     (habit: Habit) => navigation.navigate('HabitDetail', { habitId: habit.id }),
     [navigation],
@@ -206,28 +214,6 @@ export function DashboardScreen() {
     [navigation],
   );
 
-  const quickAddTask = useCallback(
-    (raw: string) => {
-      // Natural-language capture: "email Sam tomorrow 9am #work !high" fills in
-      // date, time, category, priority and recurrence; anything not recognised
-      // stays in the title. Unset fields fall back to a task due today.
-      const parsed = parseQuickTask(raw, [...TASK_CATEGORIES, ...customCats]);
-      void addTask({
-        title: parsed.title,
-        category: parsed.category ?? 'personal',
-        priority: parsed.priority ?? 'none',
-        recurrence: parsed.recurrence ?? 'none',
-        recurrenceDays: parsed.recurrenceDays,
-        dueDate: parsed.dueDate ?? today,
-        dueTime: parsed.dueTime,
-        tags: parsed.tags,
-        estimateMinutes: parsed.estimateMinutes,
-      });
-      fireFeedback('taskComplete');
-    },
-    [addTask, fireFeedback, today, customCats],
-  );
-
   const confirmDeleteTask = useCallback(
     (task: TaskType) => {
       // Optimistic delete with undo toast — reversible for 5s, so no dialog.
@@ -235,6 +221,21 @@ export function DashboardScreen() {
       pushUndo(`Deleted "${task.title}"`, () => void restoreTask(task));
     },
     [removeTask, restoreTask, pushUndo],
+  );
+
+  // Routines scheduled for today (empty `days` = every day). Completed ones stay
+  // in the list — unlike the agenda, this card is the day's whole routine
+  // picture, not just what's left.
+  const todayRoutines = useMemo(() => {
+    const now = new Date();
+    return routines.filter((r) => appliesToday(r, now));
+    // `today` re-runs this at midnight rollover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routines, today]);
+
+  const onSkipRoutineToday = useCallback(
+    (routine: Routine) => void skipRoutineToday(routine.id),
+    [skipRoutineToday],
   );
 
   const agenda = useMemo(
@@ -356,7 +357,6 @@ export function DashboardScreen() {
       <TasksBlock
         tasks={dueOrOverdue}
         onAdd={() => openComposer()}
-        onQuickAdd={quickAddTask}
         onToggle={onCompleteTask}
         onOpen={openComposer}
         onSkip={onSkipTask}
@@ -376,6 +376,16 @@ export function DashboardScreen() {
         onSkip={(habit) => setSkipHabit(habit)}
         onPressHabit={onOpenHabit}
         onViewAll={onOpenHabitsTab}
+      />
+    ),
+
+    routines: (
+      <RoutinesBlock
+        routines={todayRoutines}
+        onAdd={onOpenRoutineBuilder}
+        onOpen={onOpenRoutinePlayer}
+        onSwap={setSwapRoutine}
+        onViewAll={onOpenRoutinesTab}
       />
     ),
 
@@ -415,10 +425,10 @@ export function DashboardScreen() {
   //    DashboardColumns for how these collapse to one stack.
   //    On mobile Up Next is a side panel (see UpNextPanel), not part of the
   //    stack. ───────────────────────────────────────────────────────────────────
-  const left = ['morning', 'stats', 'quickActions', 'tasks', 'habits'];
+  const left = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routines'];
   const center: string[] = [];
   const right = ['agenda'];
-  const mobileOrder = ['morning', 'stats', 'quickActions', 'tasks', 'habits'];
+  const mobileOrder = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routines'];
 
   return (
     <View style={styles.root}>
@@ -489,6 +499,14 @@ export function DashboardScreen() {
 
       <HabitSkipSheet habit={skipHabit} date={today} onClose={() => setSkipHabit(null)} />
 
+      <RoutineSwapSheet
+        routine={swapRoutine}
+        routines={routines}
+        onClose={() => setSwapRoutine(null)}
+        onPick={(r) => onOpenRoutinePlayer(r.id)}
+        onSkipToday={onSkipRoutineToday}
+      />
+
       <TaskSkipSheet task={skipOccurrence} onClose={() => setSkipOccurrence(null)} />
 
       {/* Non-swipe path to skip / reschedule / edit / delete — swipe gestures are
@@ -521,7 +539,6 @@ export function DashboardScreen() {
 function TasksBlock({
   tasks,
   onAdd,
-  onQuickAdd,
   onToggle,
   onOpen,
   onSkip,
@@ -531,8 +548,6 @@ function TasksBlock({
 }: {
   tasks: TaskType[];
   onAdd: () => void;
-  /** Inline one-line add — creates a task due today straight from the dashboard. */
-  onQuickAdd: (title: string) => void;
   onToggle: (task: TaskType) => void;
   onOpen: (task: TaskType) => void;
   /** Recurring tasks only: roll this occurrence forward without completing it. */
@@ -544,20 +559,12 @@ function TasksBlock({
 }) {
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
-  const [draft, setDraft] = useState('');
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? tasks : tasks.slice(0, MAX_INLINE_TASKS);
   const overflow = tasks.length - Math.min(tasks.length, MAX_INLINE_TASKS);
   // "N left" counts only what's still open — the card keeps today's done tasks
   // below the fold of the list for a satisfying full-day view.
   const openCount = tasks.filter((t) => !isCompletedToday(t)).length;
-
-  const submitDraft = () => {
-    const title = draft.trim();
-    if (!title) return;
-    onQuickAdd(title);
-    setDraft('');
-  };
 
   return (
     <View style={styles.section}>
@@ -568,15 +575,6 @@ function TasksBlock({
         addLabel="Add a task"
         actionLabel="All"
         onAction={onViewAll}
-      />
-      <Input
-        value={draft}
-        onChangeText={setDraft}
-        placeholder="Add a task — try “email Sam tomorrow 9am”"
-        icon="add-circle-outline"
-        returnKeyType="done"
-        onSubmitEditing={submitDraft}
-        accessibilityLabel="Quick add a task — supports dates, times, #category and !priority"
       />
       <Card padding={spacing.xs} style={styles.listCard}>
         {tasks.length === 0 ? (
@@ -627,9 +625,135 @@ function TasksBlock({
   );
 }
 
+/** Today's routines, with a per-row escape hatch for a rough day. Mirrors the
+ *  task/habit cards: same header shape, same row rhythm, same "see more". */
+function RoutinesBlock({
+  routines,
+  onAdd,
+  onOpen,
+  onSwap,
+  onViewAll,
+}: {
+  routines: Routine[];
+  onAdd: () => void;
+  onOpen: (routineId: string) => void;
+  /** Opens the "run something else / skip" sheet for this routine. */
+  onSwap: (routine: Routine) => void;
+  onViewAll: () => void;
+}) {
+  const theme = useTheme();
+  const today = todayISO();
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? routines : routines.slice(0, MAX_INLINE_ROUTINES);
+  const overflow = routines.length - Math.min(routines.length, MAX_INLINE_ROUTINES);
+  const done = routines.filter((r) => routineProgress(r) >= 1 || r.skippedOn === today).length;
+
+  if (routines.length === 0) return null;
+
+  return (
+    <View style={styles.section}>
+      <SectionHeader
+        title="Today's routines"
+        caption={`${done} of ${routines.length} done`}
+        onAdd={onAdd}
+        addLabel="Add a routine"
+        actionLabel="All"
+        onAction={onViewAll}
+      />
+      <Card padding={spacing.xs} style={styles.listCard}>
+        {shown.map((routine, i) => {
+          const skipped = routine.skippedOn === today;
+          const progress = routineProgress(routine);
+          const complete = progress >= 1;
+          const handled = routine.steps.filter((s) => isStepHandled(routine, s.id)).length;
+          const minutes = routineTotalMinutes(routine);
+          const meta = skipped
+            ? 'Skipped today'
+            : complete
+              ? 'Done'
+              : `${handled}/${routine.steps.length} steps${minutes > 0 ? ` · ${minutes} min` : ''}`;
+          return (
+            <View key={routine.id}>
+              {i > 0 && <Divider />}
+              <View style={styles.habitRow}>
+                <Pressable
+                  onPress={() => onOpen(routine.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Start ${routine.name}`}
+                  style={({ pressed }) => [
+                    styles.routineIcon,
+                    {
+                      backgroundColor:
+                        complete || skipped ? theme.colors.backgroundDim : theme.colors.accentSoft,
+                    },
+                    pressed && { opacity: theme.interaction.pressedOpacity },
+                  ]}
+                >
+                  <Ionicons
+                    name={complete ? 'checkmark' : skipped ? 'play-skip-forward-outline' : 'play'}
+                    size={14}
+                    color={complete || skipped ? theme.colors.textMuted : theme.colors.accentDeep}
+                  />
+                </Pressable>
+                <Pressable
+                  style={styles.habitMain}
+                  onPress={() => onOpen(routine.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${routine.name}`}
+                >
+                  <Text variant="bodyStrong" numberOfLines={1}>
+                    {routine.name}
+                  </Text>
+                  <Text variant="caption" color="textMuted" numberOfLines={1}>
+                    {meta}
+                  </Text>
+                </Pressable>
+                {!complete && !skipped && (
+                  <Pressable
+                    onPress={() => onSwap(routine)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Run something else instead of ${routine.name}`}
+                    style={({ pressed }) => [
+                      styles.habitSkip,
+                      pressed && { opacity: theme.interaction.pressedOpacity },
+                    ]}
+                  >
+                    <Ionicons name="swap-horizontal" size={16} color={theme.colors.textFaint} />
+                  </Pressable>
+                )}
+              </View>
+            </View>
+          );
+        })}
+        {overflow > 0 && (
+          <Pressable
+            onPress={() => setExpanded((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              expanded ? 'Show fewer routines' : `See ${overflow} more routines here`
+            }
+            style={({ pressed }) => [
+              styles.overflowRow,
+              pressed && { opacity: theme.interaction.pressedOpacity },
+            ]}
+          >
+            <Text variant="caption" color="accentDeep">
+              {expanded ? 'Show less' : `See ${overflow} more`}
+            </Text>
+          </Pressable>
+        )}
+      </Card>
+    </View>
+  );
+}
+
 /** How many habit rows the dashboard shows before collapsing the rest behind a
  *  "see more" toggle — same ceiling as tasks so the two cards read alike. */
 const MAX_INLINE_HABITS = 6;
+
+/** Same ceiling for routines, so all three rhythm cards behave identically. */
+const MAX_INLINE_ROUTINES = 6;
 
 /** Today's due habits rendered task-style: a stepper + name + meta per row,
  *  mirroring TasksBlock so both rhythm cards share a look and behaviour. */
@@ -702,7 +826,9 @@ function HabitsBlock({
                     <HabitStepper
                       habit={habit}
                       date={today}
-                      size={36}
+                      // Matches Checkbox's default size, which is what TaskRow
+                      // renders — habit and task rows must line up pixel-wise.
+                      size={26}
                       onIncrement={() => onIncrement(habit.id)}
                       onDecrement={() => onDecrement(habit.id)}
                       onClearSkip={() => onClearSkip(habit.id)}
@@ -786,14 +912,26 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.sm,
   },
+  // Kept in lockstep with TaskRow's `row` (gap 14 / 12 / 8) so the two cards'
+  // rows share a rhythm and their controls sit on the same left edge.
   habitRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
   },
   habitMain: { flex: 1, gap: 3 },
   habitSkip: { padding: 4 },
+  // Same 26px footprint as the task checkbox / habit stepper, so all three
+  // cards' leading controls share one left edge.
+  routineIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   overflowRow: {
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,

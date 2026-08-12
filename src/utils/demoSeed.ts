@@ -122,6 +122,10 @@ export const demoTasks: Task[] = [
     priority: 'high',
     recurrence: 'none',
     dueDate: today,
+    // A timed, reminder-backed task so the demo shows what a scheduled task
+    // looks like — every other seed task is date-only.
+    dueTime: '09:00',
+    reminderEnabled: true,
     completed: false,
     completedAt: null,
     createdAt: now,

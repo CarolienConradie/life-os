@@ -17,6 +17,13 @@ export interface HistoryEntry {
  * without this, completing a one-time task never appeared in history, which
  * made the calendar quietly misleading (it looked like only recurring work
  * counted).
+ *
+ * A late completion files under the day the task was *for*, not the day you got
+ * to it: ticking off Monday's task on Tuesday belongs to Monday's row, the same
+ * way `tasksStore.toggle` already logs a recurring occurrence at its due date.
+ * Bucketing by the tap moment made every catch-up look like same-day work and
+ * left the overdue day looking empty. Early completions keep the completion
+ * date — filing them forward would put history entries in the future.
  */
 export function buildLogByDate(tasks: Task[]): Map<ISODateString, HistoryEntry[]> {
   const map = new Map<ISODateString, HistoryEntry[]>();
@@ -30,7 +37,9 @@ export function buildLogByDate(tasks: Task[]): Map<ISODateString, HistoryEntry[]
       for (const log of task.completionLog) add(log.date, task, log);
     }
     if (!isRecurring(task.recurrence) && task.completed && task.completedAt) {
-      const date = toISODate(new Date(task.completedAt));
+      const completedOn = toISODate(new Date(task.completedAt));
+      const due = task.dueDate;
+      const date = due && due < completedOn ? due : completedOn;
       add(date, task, { date, status: 'completed', completedAt: task.completedAt });
     }
   }
