@@ -10,7 +10,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isCompletedToday } from '@/store/tasksStore';
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
-import { formatDuration, formatTimeLabel, isPast, isToday, relativeDay } from '@/utils';
+import { formatDuration, formatTimeLabel, isPast, isToday, pastDay, relativeDay } from '@/utils';
 
 interface TaskRowProps {
   task: Task;
@@ -251,7 +251,11 @@ function TaskRowImpl({
               <View style={styles.metaItem}>
                 <Ionicons name="calendar-outline" size={12} color={theme.colors.textMuted} />
                 <Text variant="caption" color="textMuted">
-                  {relativeDay(occurrenceDate)}
+                  {/* A handled occurrence is history, not something owed —
+                      "overdue" would be meaningless on it. */}
+                  {effectiveCompleted || occurrenceLog
+                    ? pastDay(occurrenceDate)
+                    : relativeDay(occurrenceDate)}
                 </Text>
               </View>
             )}
@@ -300,7 +304,7 @@ function TaskRowImpl({
                   color={theme.colors.textFaint}
                 />
                 <Text variant="caption" color="textFaint">
-                  Done {relativeDay(task.completedAt.slice(0, 10))}
+                  Done {pastDay(task.completedAt.slice(0, 10))}
                 </Text>
               </View>
             )}

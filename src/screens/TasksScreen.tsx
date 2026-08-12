@@ -297,7 +297,8 @@ export function TasksScreen() {
   }
   function autoFilterName(): string {
     const parts: string[] = [];
-    if (view !== 'today') parts.push(view === 'upcoming' ? 'Upcoming' : 'All');
+    if (view !== 'today')
+      parts.push(view === 'upcoming' ? 'Upcoming' : view === 'completed' ? 'Done' : 'All');
     const cl = categoryLabel(category);
     if (cl) parts.push(cl);
     if (activeTag) parts.push(`#${activeTag}`);
@@ -434,6 +435,7 @@ export function TasksScreen() {
                 { value: 'today', label: 'Today' },
                 { value: 'upcoming', label: 'Upcoming' },
                 { value: 'all', label: 'All' },
+                { value: 'completed', label: 'Done' },
               ]}
             />
           </View>

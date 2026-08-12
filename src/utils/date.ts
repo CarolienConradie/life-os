@@ -50,6 +50,23 @@ export function relativeDay(date?: ISODateString | null): string {
   return formatDate(date);
 }
 
+/**
+ * Formats a date that has already happened — a completion, a log entry.
+ *
+ * `relativeDay` is a *due-date* formatter: it says "16d overdue" because being
+ * late is meaningful for work you still owe. Applied to a completion date that
+ * reads "Done 16d overdue", which is nonsense — the thing is finished, it can't
+ * be late. This says how long ago instead.
+ */
+export function pastDay(date?: ISODateString | null): string {
+  if (!date) return '';
+  const diff = daysBetween(todayISO(), date);
+  if (diff === 0) return 'Today';
+  if (diff === -1) return 'Yesterday';
+  if (diff < 0 && diff > -7) return `${Math.abs(diff)}d ago`;
+  return formatDate(date);
+}
+
 export function formatDate(date: ISODateString): string {
   return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
     month: 'short',

@@ -1,4 +1,4 @@
-import { formatDuration } from './date';
+import { addDays, formatDuration, pastDay, todayISO } from './date';
 
 describe('formatDuration', () => {
   it('formats minutes, hours, and combinations', () => {
@@ -13,5 +13,21 @@ describe('formatDuration', () => {
     expect(formatDuration(0)).toBe('');
     expect(formatDuration(-10)).toBe('');
     expect(formatDuration(NaN)).toBe('');
+  });
+});
+
+describe('pastDay', () => {
+  it('never says "overdue" — a finished thing cannot be late', () => {
+    const today = todayISO();
+    expect(pastDay(today)).toBe('Today');
+    expect(pastDay(addDays(today, -1))).toBe('Yesterday');
+    expect(pastDay(addDays(today, -3))).toBe('3d ago');
+    // Beyond a week it falls back to a plain date, not a countdown.
+    expect(pastDay(addDays(today, -16))).not.toMatch(/overdue|ago/);
+  });
+
+  it('returns an empty string for no date', () => {
+    expect(pastDay(undefined)).toBe('');
+    expect(pastDay(null)).toBe('');
   });
 });

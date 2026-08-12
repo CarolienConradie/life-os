@@ -14,7 +14,7 @@ import {
  * free of React so it's trivial to reason about and test.
  */
 
-export type TaskView = 'today' | 'upcoming' | 'all';
+export type TaskView = 'today' | 'upcoming' | 'all' | 'completed';
 export type CategoryFilter = TaskCategory | 'all';
 
 /** A section item can be a whole task or a single occurrence of a recurring task. */
@@ -121,6 +121,34 @@ export function buildSections(
   const open = scoped.filter((t) => !t.completed);
 
   const overdue: SectionItem[] = open.filter((t) => t.dueDate && t.dueDate < today).sort(cmp);
+
+  // A log of everything finished, newest first — one-time tasks plus every
+  // completed occurrence of a recurring one, which the other views only ever
+  // showed for today. Uncapped: this view exists to be scrolled back through.
+  if (view === 'completed') {
+    const oneTime: SectionItem[] = scoped.filter((t) => t.completed && t.completedAt);
+    const occurrences: SectionItem[] = scoped.flatMap((t) =>
+      isRecurring(t.recurrence)
+        ? (t.completionLog ?? [])
+            .filter((e) => e.status === 'completed')
+            .map((e) => ({ task: t, date: e.date, log: e, key: `${t.id}-${e.date}` }))
+        : [],
+    );
+    const done = [...oneTime, ...occurrences].sort((a, b) =>
+      (doneTs(b) ?? '').localeCompare(doneTs(a) ?? ''),
+    );
+    return done.length
+      ? [
+          {
+            key: 'done',
+            title: 'Completed',
+            subtitle: `${done.length}`,
+            accent: 'muted',
+            data: done,
+          },
+        ]
+      : [];
+  }
 
   if (view === 'today') {
     const dueToday: SectionItem[] = open.filter((t) => t.dueDate === today).sort(cmp);

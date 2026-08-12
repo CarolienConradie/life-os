@@ -112,7 +112,7 @@ function coreOnly(modules: AppModule[]): AppModule[] {
 
 /** Remembered Tasks-screen controls, so a visit lands where the user left off
  *  instead of resetting to Today · Due · All. Search stays transient. */
-export type TaskViewPref = 'today' | 'upcoming' | 'all';
+export type TaskViewPref = 'today' | 'upcoming' | 'all' | 'completed';
 export interface TaskPrefs {
   view: TaskViewPref;
   sort: TaskSortKey;
