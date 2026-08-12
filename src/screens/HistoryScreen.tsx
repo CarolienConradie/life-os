@@ -11,7 +11,7 @@ import { LineChart } from '@/components/LineChart';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
-import { faceFor } from '@/constants/mood';
+import { describeMood, faceFor } from '@/constants/mood';
 import { useTheme } from '@/hooks/useTheme';
 import { exportHistoryCSV } from '@/services/historyExport';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -437,9 +437,7 @@ export function HistoryScreen() {
                       <View style={styles.moodRow}>
                         <Text style={styles.faceGlyph}>{faceFor(m.mood).glyph}</Text>
                         <View style={{ flex: 1 }}>
-                          <Text variant="bodyStrong">
-                            Feeling {faceFor(m.mood).label.toLowerCase()}
-                          </Text>
+                          <Text variant="bodyStrong">Feeling {describeMood(m)}</Text>
                           {m.note ? (
                             <Text variant="caption" color="textMuted" numberOfLines={2}>
                               {m.note}

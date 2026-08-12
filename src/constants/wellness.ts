@@ -81,10 +81,25 @@ export const EMOTIONS: { id: Emotion; label: string }[] = [
   { id: 'restless', label: 'Restless' },
 ];
 
+/**
+ * The five one-tap mood cards.
+ *
+ * `emotion` is the card's identity; `mood` is only its position on the 1-5
+ * scale and is deliberately NOT unique (Tired and Anxious are both a 2 — they
+ * are equally "low", they are not the same feeling). Selection and storage must
+ * key on `emotion`: keying on `mood` made tapping Tired light up Anxious too,
+ * and saving only the number meant History could only ever say "Feeling low".
+ */
 export const QUICK_MOODS = [
-  { mood: 5, glyph: '😊', label: 'Happy', color: '#7E9B8A' },
-  { mood: 2, glyph: '😴', label: 'Tired', color: '#8A857B' },
-  { mood: 1, glyph: '😡', label: 'Frustrated', color: '#C26B5A' },
-  { mood: 2, glyph: '😰', label: 'Anxious', color: '#C29A3B' },
-  { mood: 4, glyph: '😌', label: 'Calm', color: '#6B86A8' },
-] as const;
+  { mood: 5, emotion: 'happy', glyph: '😊', label: 'Happy', color: '#7E9B8A' },
+  { mood: 2, emotion: 'tired', glyph: '😴', label: 'Tired', color: '#8A857B' },
+  { mood: 1, emotion: 'frustrated', glyph: '😡', label: 'Frustrated', color: '#C26B5A' },
+  { mood: 2, emotion: 'anxious', glyph: '😰', label: 'Anxious', color: '#C29A3B' },
+  { mood: 4, emotion: 'calm', glyph: '😌', label: 'Calm', color: '#6B86A8' },
+] as const satisfies readonly {
+  mood: number;
+  emotion: Emotion;
+  glyph: string;
+  label: string;
+  color: string;
+}[];

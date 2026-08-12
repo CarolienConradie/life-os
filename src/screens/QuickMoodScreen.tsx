@@ -24,7 +24,11 @@ export function QuickMoodScreen() {
   const navigation = useNavigation();
   const addCheckIn = useMoodCheckInStore((s) => s.add);
 
-  const [mood, setMood] = useState<number | null>(null);
+  // The *card* that was picked, not just its 1-5 value: two cards can share a
+  // value (Tired and Anxious are both a 2), so the number alone can neither
+  // identify the selection nor describe it afterwards.
+  const [picked, setPicked] = useState<(typeof QUICK_MOODS)[number] | null>(null);
+  const mood = picked?.mood ?? null;
   const [levels, setLevels] = useState<Partial<Record<Emotion, number>>>({});
   const [reason, setReason] = useState('');
 
@@ -44,12 +48,20 @@ export function QuickMoodScreen() {
   };
 
   async function save() {
-    if (!mood) return;
-    const emotions = Object.keys(levels) as Emotion[];
+    if (!picked) return;
+    // Record the chosen card as an emotion so the log remembers *what* was felt,
+    // not just how low or high it scored. Without this a quick "Tired" tap was
+    // stored as a bare 2 and read back as "Feeling low". An explicit intensity
+    // the user set for that emotion wins over the implied one.
+    const withPicked: Partial<Record<Emotion, number>> = {
+      [picked.emotion]: 3,
+      ...levels,
+    };
+    const emotions = Object.keys(withPicked) as Emotion[];
     const input: MoodCheckInInput = {
-      mood,
+      mood: picked.mood,
       emotions,
-      emotionLevels: levels,
+      emotionLevels: withPicked,
       energy: 5,
       stress: 5,
       note: reason.trim() || undefined,
@@ -71,13 +83,13 @@ export function QuickMoodScreen() {
         {/* Overall mood */}
         <View style={styles.moodRow}>
           {QUICK_MOODS.map((m) => {
-            const active = mood === m.mood;
+            const active = picked?.emotion === m.emotion;
             return (
               <Pressable
                 key={m.label}
                 onPress={() => {
                   haptic.success();
-                  setMood(m.mood);
+                  setPicked(m);
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={m.label}

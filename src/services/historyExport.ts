@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { Share } from 'react-native';
 
-import { faceFor } from '@/constants/mood';
+import { describeMood } from '@/constants/mood';
 import type {
   Habit,
   ISODateString,
@@ -89,7 +89,7 @@ export function buildHistoryCSV(data: HistoryExportData): string {
     rows.push(
       toRow(c.date, {
         artifact: 'mood',
-        name: `Feeling ${faceFor(c.mood).label.toLowerCase()}`,
+        name: `Feeling ${describeMood(c)}`,
         status: '',
         value: String(c.mood),
         category: (c.emotions ?? []).join('; '),

@@ -109,6 +109,14 @@ function doneTs(item: SectionItem): string | undefined {
   return 'task' in item ? item.log?.completedAt : (item.completedAt ?? undefined);
 }
 
+/** The day a completion belongs to (not necessarily the day it was ticked). */
+function doneDay(item: SectionItem): string | undefined {
+  if ('task' in item) return item.date;
+  if (!item.completedAt) return undefined;
+  const completedOn = toISODate(new Date(item.completedAt));
+  return item.dueDate && item.dueDate < completedOn ? item.dueDate : completedOn;
+}
+
 export function buildSections(
   tasks: Task[],
   view: TaskView,
@@ -122,9 +130,13 @@ export function buildSections(
 
   const overdue: SectionItem[] = open.filter((t) => t.dueDate && t.dueDate < today).sort(cmp);
 
-  // A log of everything finished, newest first — one-time tasks plus every
-  // completed occurrence of a recurring one, which the other views only ever
-  // showed for today. Uncapped: this view exists to be scrolled back through.
+  // A log of everything finished, grouped under the day it counts for and
+  // newest first. One flat list made it impossible to see *when* anything was
+  // done; the day headings turn it into a record you can scan.
+  //
+  // The day attributed is the day the work belonged to, matching History: an
+  // occurrence files under its own date, and a one-time task caught up late
+  // files under its due date rather than the day it was ticked.
   if (view === 'completed') {
     const oneTime: SectionItem[] = scoped.filter((t) => t.completed && t.completedAt);
     const occurrences: SectionItem[] = scoped.flatMap((t) =>
@@ -134,20 +146,23 @@ export function buildSections(
             .map((e) => ({ task: t, date: e.date, log: e, key: `${t.id}-${e.date}` }))
         : [],
     );
-    const done = [...oneTime, ...occurrences].sort((a, b) =>
-      (doneTs(b) ?? '').localeCompare(doneTs(a) ?? ''),
-    );
-    return done.length
-      ? [
-          {
-            key: 'done',
-            title: 'Completed',
-            subtitle: `${done.length}`,
-            accent: 'muted',
-            data: done,
-          },
-        ]
-      : [];
+    const byDay = new Map<string, SectionItem[]>();
+    for (const item of [...oneTime, ...occurrences]) {
+      const day = doneDay(item);
+      if (!day) continue;
+      const list = byDay.get(day) ?? [];
+      list.push(item);
+      byDay.set(day, list);
+    }
+    return [...byDay.entries()]
+      .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+      .map(([day, items]) => ({
+        key: `done-${day}`,
+        title: dayHeading(day),
+        subtitle: `${items.length}`,
+        accent: 'muted' as const,
+        data: items.sort((a, b) => (doneTs(b) ?? '').localeCompare(doneTs(a) ?? '')),
+      }));
   }
 
   if (view === 'today') {
@@ -276,19 +291,9 @@ export function buildSections(
       data: anytime,
     });
   }
-  const done: SectionItem[] = scoped
-    .filter((t) => t.completed)
-    .sort((a, b) =>
-      a.completedAt && b.completedAt ? (a.completedAt < b.completedAt ? 1 : -1) : 0,
-    );
-  if (done.length) {
-    sections.push({
-      key: 'done',
-      title: 'Completed',
-      subtitle: `${done.length}`,
-      accent: 'muted',
-      data: done.slice(0, 50),
-    });
-  }
+  // No completed work here: Upcoming and All are lists of what's still owed,
+  // ordered by date. Finished tasks have their own view, where they're grouped
+  // by the day they were done — repeating them here (truncated to 50, in a
+  // different order) only pushed the open work off the screen.
   return sections;
 }
