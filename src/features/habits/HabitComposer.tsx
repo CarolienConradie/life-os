@@ -53,7 +53,9 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   const [nthWeek, setNthWeek] = useState(1); // 1st, 2nd, 3rd, 4th, or -1 for last
   const [nthWeekday, setNthWeekday] = useState(1); // Monday
   const [reminderEnabled, setReminderEnabled] = useState(false);
-  const [reminderTime, setReminderTime] = useState<string>('08:00');
+  // When the habit happens. Independent of whether it notifies: a habit can
+  // belong to the morning without wanting a push at 8am sharp.
+  const [reminderTime, setReminderTime] = useState<string | undefined>(undefined);
   const [reminderWeekday, setReminderWeekday] = useState<number>(1);
   const [linkedGoalIds, setLinkedGoalIds] = useState<string[]>([]);
   const goals = useGoalsStore(selectActiveGoals);
@@ -77,7 +79,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setNthWeek(habit?.nthWeek ?? 1);
     setNthWeekday(habit?.nthWeekday ?? 1);
     setReminderEnabled(habit?.reminderEnabled ?? false);
-    setReminderTime(habit?.reminderTime ?? '08:00');
+    setReminderTime(habit?.reminderTime);
     setReminderWeekday(habit?.reminderWeekday ?? 1);
     setLinkedGoalIds(habit?.linkedGoalIds ?? []);
     reset({ name: habit?.name ?? '', description: habit?.description ?? '' });
@@ -98,9 +100,13 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       monthDay: cadence === 'monthly' ? monthDay : undefined,
       nthWeek: cadence === 'nthWeekday' ? nthWeek : undefined,
       nthWeekday: cadence === 'nthWeekday' ? nthWeekday : undefined,
-      reminderEnabled,
-      reminderTime: reminderEnabled ? reminderTime : undefined,
-      reminderWeekday: reminderEnabled && cadence === 'weekly' ? reminderWeekday : undefined,
+      // The time is the habit's slot in the day and is kept whether or not it
+      // notifies — clearing it with the switch left the habit unorderable.
+      // A day part never notifies (the scheduler skips it), so a reminder needs
+      // both the switch and a concrete clock time.
+      reminderEnabled: reminderEnabled && !!reminderTime && !isDayPart(reminderTime),
+      reminderTime,
+      reminderWeekday: cadence === 'weekly' ? reminderWeekday : undefined,
       linkedGoalIds: linkedGoalIds.length > 0 ? linkedGoalIds : undefined,
     };
     // Close immediately; stores apply optimistically so the UI updates now.
@@ -410,19 +416,57 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
               </Field>
             )}
 
-            {/* Schedule */}
+            {/* When it happens — always offered. This is the habit's slot in the
+                day: it orders Today and the Habits tab, and it is deliberately
+                separate from whether the habit notifies. */}
+            <Field label="When">
+              <Text variant="caption" color="textMuted" style={{ marginBottom: 8 }}>
+                Sets where it sits in your day. Leave it out for an anytime habit.
+              </Text>
+              <View style={styles.chips}>
+                <Chip
+                  label="Anytime"
+                  selected={!reminderTime}
+                  onPress={() => setReminderTime(undefined)}
+                />
+                {REMINDER_TIMES.map((t) => (
+                  <Chip
+                    key={t.value}
+                    label={t.label}
+                    selected={reminderTime === t.value}
+                    onPress={() => setReminderTime(t.value)}
+                  />
+                ))}
+              </View>
+              {/* The presets are shortcuts, not the whole vocabulary — a habit
+                  at 06:40 has to be expressible too. */}
+              <View style={styles.customTimeRow}>
+                <TimePicker
+                  label="Pick a time"
+                  allowClear={false}
+                  value={reminderTime && !isDayPart(reminderTime) ? reminderTime : undefined}
+                  onChange={(v) => v && setReminderTime(v)}
+                />
+              </View>
+            </Field>
+
+            {/* Reminders are a separate question, and only a concrete clock time
+                can carry one — a day part has no moment to fire at. */}
             <View style={styles.reminderHeader}>
               <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">Schedule</Text>
+                <Text variant="bodyStrong">Remind me</Text>
                 <Text variant="caption" color="textMuted">
-                  {isDayPart(reminderTime)
-                    ? 'A loose time of day — shown on the agenda, no notification'
-                    : 'A gentle nudge at your chosen time'}
+                  {!reminderTime
+                    ? 'Pick a time above to enable'
+                    : isDayPart(reminderTime)
+                      ? 'A loose time of day — shown on the agenda, no notification'
+                      : 'A gentle nudge at your chosen time'}
                 </Text>
               </View>
               <Switch
                 value={reminderEnabled}
                 onValueChange={setReminderEnabled}
+                disabled={!reminderTime || isDayPart(reminderTime)}
                 trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
                 thumbColor={theme.colors.surface}
               />
@@ -450,45 +494,21 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
               </Field>
             )}
 
-            {reminderEnabled && (
-              <>
-                <Field label="Time">
-                  <View style={styles.chips}>
-                    {REMINDER_TIMES.map((t) => (
-                      <Chip
-                        key={t.value}
-                        label={t.label}
-                        selected={reminderTime === t.value}
-                        onPress={() => setReminderTime(t.value)}
-                      />
-                    ))}
-                  </View>
-                  {/* The presets are shortcuts, not the whole vocabulary — a habit
-                      at 06:40 has to be expressible too. */}
-                  <View style={styles.customTimeRow}>
-                    <TimePicker
-                      label="Pick a time"
-                      allowClear={false}
-                      value={isDayPart(reminderTime) ? undefined : reminderTime}
-                      onChange={(v) => v && setReminderTime(v)}
+            {/* Which day the weekly cadence lands on — a property of the
+                schedule, not of the reminder, so it is always offered. */}
+            {cadence === 'weekly' && (
+              <Field label="Day">
+                <View style={styles.chips}>
+                  {WEEKDAYS.map((d) => (
+                    <Chip
+                      key={d.value}
+                      label={d.label}
+                      selected={reminderWeekday === d.value}
+                      onPress={() => setReminderWeekday(d.value)}
                     />
-                  </View>
-                </Field>
-                {cadence === 'weekly' && (
-                  <Field label="Day">
-                    <View style={styles.chips}>
-                      {WEEKDAYS.map((d) => (
-                        <Chip
-                          key={d.value}
-                          label={d.label}
-                          selected={reminderWeekday === d.value}
-                          onPress={() => setReminderWeekday(d.value)}
-                        />
-                      ))}
-                    </View>
-                  </Field>
-                )}
-              </>
+                  ))}
+                </View>
+              </Field>
             )}
           </View>
         </ScrollView>

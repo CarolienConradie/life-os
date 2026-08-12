@@ -13,6 +13,7 @@ import {
   addDays,
   completeDaysInWeek,
   completionsOn,
+  formatTimeLabel,
   loggedOn,
   periodCompletions,
   todayISO,
@@ -91,6 +92,16 @@ function HabitCardImpl({
             {habit.name}
           </Text>
           <View style={styles.metaRow}>
+            {/* The habit's slot in the day — this is what the list is ordered
+                by, so it needs to be visible on the row. */}
+            {habit.reminderTime && (
+              <>
+                <Ionicons name="time-outline" size={12} color={theme.colors.textMuted} />
+                <Text variant="caption" color="textMuted">
+                  {formatTimeLabel(habit.reminderTime)} ·
+                </Text>
+              </>
+            )}
             {(habit.linkedGoalIds?.length ?? 0) > 0 && (
               <>
                 <Ionicons name="flag-outline" size={12} color={theme.colors.textFaint} />

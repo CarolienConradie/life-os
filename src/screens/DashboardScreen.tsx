@@ -60,6 +60,7 @@ import {
   compareHabitsForDay,
   compareTasksForDay,
   formatLongDate,
+  formatTimeLabel,
   greeting,
   isHabitDueOn,
   isPeriodComplete,
@@ -834,12 +835,18 @@ function HabitsBlock({
               const target = Math.max(1, habit.targetPerPeriod);
               const logged = periodCompletions(habit, today);
               const streak = streakOf(habit);
-              const meta =
+              const base =
                 target > 1
                   ? `${logged}/${target}${habit.unit ? ` ${habit.unit}` : ''}`
                   : streak > 0
                     ? `${streak}-day streak`
                     : 'Daily habit';
+              // Show the slot the habit sits in, so the ordering reads as
+              // deliberate rather than arbitrary. `formatTimeLabel` renders
+              // "Morning" for a day part and "6:40 AM" for a clock time.
+              const meta = habit.reminderTime
+                ? `${formatTimeLabel(habit.reminderTime)} · ${base}`
+                : base;
               return (
                 <View key={habit.id}>
                   {i > 0 && <Divider />}
