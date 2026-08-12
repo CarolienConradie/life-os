@@ -441,10 +441,26 @@ export const useTasksStore = create<TasksState>((set, get) => ({
 
 // ── Selectors ────────────────────────────────────────────────────────────────
 
+/**
+ * True when an occurrence was *actioned* today, whatever day it was for.
+ *
+ * Completing an overdue recurring task logs it at its due date (so history
+ * stays honest — yesterday's laundry counts for yesterday) and rolls the due
+ * date forward, which for a daily task lands on today. Without this check the
+ * next occurrence reappeared in the same row the instant you ticked the last
+ * one, so the tap looked like it had done nothing. Having dealt with a task
+ * today, you shouldn't be asked for it again the same day.
+ */
+function actionedToday(task: Task): boolean {
+  const today = todayISO();
+  return !!task.completionLog?.some((e) => e.completedAt?.startsWith(today));
+}
+
 function notLoggedForToday(task: Task): boolean {
   const today = todayISO();
   // For recurring tasks, exclude if today's occurrence is already logged.
   if (task.completionLog?.some((e) => e.date === today)) return false;
+  if (actionedToday(task)) return false;
   return !task.completed;
 }
 
@@ -453,6 +469,10 @@ function notLoggedForToday(task: Task): boolean {
 export function isCompletedToday(task: Task): boolean {
   const today = todayISO();
   if (task.completionLog?.some((e) => e.date === today && e.status === 'completed')) return true;
+  // A late catch-up still reads as "done today" on today's surfaces, even though
+  // it is filed under the day it was due. See `actionedToday`.
+  if (task.completionLog?.some((e) => e.status === 'completed' && e.completedAt?.startsWith(today)))
+    return true;
   return !!task.completed && !!task.completedAt && task.completedAt.startsWith(today);
 }
 

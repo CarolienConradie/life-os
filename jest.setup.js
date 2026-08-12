@@ -35,3 +35,16 @@ jest.mock('expo-notifications', () => ({
   setNotificationChannelAsync: jest.fn(),
   AndroidImportance: { DEFAULT: 3 },
 }));
+
+// Supabase's realtime client resolves a WebSocket constructor at import time and
+// throws when it can't find one. jsdom/node under Jest provides none, which made
+// every store test fail at *import* (0 tests run) rather than on any assertion.
+// A stub is enough: no test opens a realtime connection.
+if (typeof global.WebSocket === 'undefined') {
+  global.WebSocket = class {
+    close() {}
+    send() {}
+    addEventListener() {}
+    removeEventListener() {}
+  };
+}

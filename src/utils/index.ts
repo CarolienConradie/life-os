@@ -4,6 +4,7 @@ export * from './autoSchedule';
 export * from './confirm';
 export * from './cycle';
 export * from './date';
+export * from './dayOrder';
 export * from './dayParts';
 export * from './dayTimeline';
 export * from './goals';

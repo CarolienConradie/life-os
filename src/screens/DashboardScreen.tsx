@@ -57,6 +57,8 @@ import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Habit, Routine, Task as TaskType } from '@/types';
 import {
+  compareHabitsForDay,
+  compareTasksForDay,
   formatLongDate,
   greeting,
   isHabitDueOn,
@@ -563,8 +565,13 @@ function TasksBlock({
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
   const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? tasks : tasks.slice(0, MAX_INLINE_TASKS);
-  const overflow = tasks.length - Math.min(tasks.length, MAX_INLINE_TASKS);
+  // Time order, open before done — matching Up Next and the Tasks tab.
+  const ordered = useMemo(
+    () => [...tasks].sort((a, b) => compareTasksForDay(a, b, isCompletedToday)),
+    [tasks],
+  );
+  const shown = expanded ? ordered : ordered.slice(0, MAX_INLINE_TASKS);
+  const overflow = ordered.length - Math.min(ordered.length, MAX_INLINE_TASKS);
   // "N left" counts only what's still open — the card keeps today's done tasks
   // below the fold of the list for a satisfying full-day view.
   const openCount = tasks.filter((t) => !isCompletedToday(t)).length;
@@ -784,9 +791,11 @@ function HabitsBlock({
   const streakOf = useGraceStreak();
   const today = todayISO();
   const [expanded, setExpanded] = useState(false);
+  // Open first (earliest scheduled time first), then everything settled —
+  // completed *and* skipped — at the bottom. Same rule as the Habits tab.
   const due = habits
     .filter((h) => !h.archived && isHabitDueOn(h, today))
-    .sort((a, b) => Number(isPeriodComplete(a, today)) - Number(isPeriodComplete(b, today)));
+    .sort((a, b) => compareHabitsForDay(a, b, today));
   const shown = expanded ? due : due.slice(0, MAX_INLINE_HABITS);
   const overflow = due.length - Math.min(due.length, MAX_INLINE_HABITS);
   const active = due.filter((h) => !skipOn(h, today));

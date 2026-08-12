@@ -7,6 +7,7 @@ import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { DatePicker } from '@/components/DatePicker';
+import { DurationPicker } from '@/components/DurationPicker';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
@@ -220,24 +221,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
             </Field>
 
             <Field label="Time estimate · optional">
-              <View style={styles.chips}>
-                {[
-                  { label: 'None', value: undefined as number | undefined },
-                  { label: '5m', value: 5 },
-                  { label: '15m', value: 15 },
-                  { label: '30m', value: 30 },
-                  { label: '45m', value: 45 },
-                  { label: '1h', value: 60 },
-                  { label: '2h', value: 120 },
-                ].map((o) => (
-                  <Chip
-                    key={o.label}
-                    label={o.label}
-                    selected={estimate === o.value}
-                    onPress={() => setEstimate(o.value)}
-                  />
-                ))}
-              </View>
+              <DurationPicker value={estimate} onChange={setEstimate} />
             </Field>
 
             <Field label="Category">

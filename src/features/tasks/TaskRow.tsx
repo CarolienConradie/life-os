@@ -8,6 +8,7 @@ import { Text } from '@/components/Text';
 import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
+import { isCompletedToday } from '@/store/tasksStore';
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
 import { formatDuration, formatTimeLabel, isPast, isToday, relativeDay } from '@/utils';
 
@@ -77,7 +78,11 @@ function TaskRowImpl({
 
   // For occurrence rows, derive completed/overdue from the occurrence log.
   const isOccurrence = !!occurrenceDate;
-  const effectiveCompleted = isOccurrence ? occurrenceLog?.status === 'completed' : task.completed;
+  // A whole-row recurring task never sets `completed` (it rolls forward instead),
+  // so without `isCompletedToday` a task ticked today kept rendering as open.
+  const effectiveCompleted = isOccurrence
+    ? occurrenceLog?.status === 'completed'
+    : task.completed || isCompletedToday(task);
   const effectiveDue = isOccurrence ? occurrenceDate : task.dueDate;
   const overdue = !effectiveCompleted && isPast(effectiveDue);
   const dueToday = !effectiveCompleted && !overdue && isToday(effectiveDue);

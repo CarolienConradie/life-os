@@ -203,6 +203,28 @@ describe('task mutations (local)', () => {
     expect(after.dueDate).toBe(today);
   });
 
+  it('does not re-present an overdue recurring task that was caught up today', () => {
+    // The due date legitimately rolls to today, but having actioned the task
+    // today it must read as done for the rest of the day rather than popping
+    // straight back into the open list.
+    const today = todayISO();
+    const due = addDays(today, -1);
+    const t = mk({
+      id: 'r1c',
+      dueDate: today,
+      recurrence: 'daily',
+      completionLog: [
+        { date: due, status: 'completed', completedAt: new Date().toISOString() },
+      ],
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    expect(isCompletedToday(t)).toBe(true);
+    const dash = selectDashboardTasks(useTasksStore.getState());
+    expect(dash).toHaveLength(1);
+    // Present, but in the "done" bucket rather than as open work.
+    expect(selectDueOrOverdue(useTasksStore.getState())).toHaveLength(0);
+  });
+
   it('logOccurrence logs a specific date and rolls forward from it', async () => {
     const t = mk({
       id: 'r2',

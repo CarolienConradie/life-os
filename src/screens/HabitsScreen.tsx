@@ -21,6 +21,7 @@ import type { Habit, HabitCategory } from '@/types';
 import {
   addDays,
   animateLayout,
+  compareHabitsForDay,
   dayOfMonth,
   isPeriodComplete,
   shortWeekday,
@@ -62,8 +63,7 @@ export function HabitsScreen() {
   const habits = useMemo(
     () =>
       [...(filter === 'all' ? allHabits : allHabits.filter((h) => h.category === filter))].sort(
-        (a, b) =>
-          Number(isPeriodComplete(a, selectedDate)) - Number(isPeriodComplete(b, selectedDate)),
+        (a, b) => compareHabitsForDay(a, b, selectedDate),
       ),
     [allHabits, filter, selectedDate],
   );

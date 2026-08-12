@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { DurationPicker } from '@/components/DurationPicker';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
@@ -100,7 +101,6 @@ export function RoutineBuilderScreen() {
 
   // Estimated length: the user-set whole-routine duration, else the sum of steps.
   const stepMinutes = steps.reduce((sum, s) => sum + (s.durationMinutes ?? 0), 0);
-  const totalMinutes = duration ?? stepMinutes;
   const backupOptions = allRoutines.filter((r) => r.id !== routineId);
 
   async function save() {
@@ -329,32 +329,12 @@ export function RoutineBuilderScreen() {
                 {duration === undefined ? `(auto: ~${stepMinutes}m)` : ''}
               </Text>
             </Text>
-            <View style={styles.durationRow}>
-              <Pressable
-                onPress={() => setDuration((d) => Math.max(0, (d ?? stepMinutes) - 5) || undefined)}
-                accessibilityLabel="Decrease routine duration"
-                style={[styles.durStepBtn, { backgroundColor: theme.colors.backgroundDim }]}
-              >
-                <Ionicons name="remove" size={20} color={theme.colors.text} />
-              </Pressable>
-              <Text variant="heading" style={styles.durStepValue}>
-                {totalMinutes > 0 ? `${totalMinutes}m` : '–'}
-              </Text>
-              <Pressable
-                onPress={() => setDuration((d) => (d ?? stepMinutes) + 5)}
-                accessibilityLabel="Increase routine duration"
-                style={[styles.durStepBtn, { backgroundColor: theme.colors.backgroundDim }]}
-              >
-                <Ionicons name="add" size={20} color={theme.colors.text} />
-              </Pressable>
-              {duration !== undefined && (
-                <Pressable onPress={() => setDuration(undefined)} style={styles.durResetBtn}>
-                  <Text variant="caption" color="accentDeep">
-                    Auto
-                  </Text>
-                </Pressable>
-              )}
-            </View>
+            <DurationPicker
+              value={duration}
+              onChange={setDuration}
+              noneLabel="Auto"
+              presets={[15, 30, 45, 60, 90]}
+            />
           </View>
 
           {/* Backup / Plan B routine */}

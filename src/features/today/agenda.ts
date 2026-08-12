@@ -90,6 +90,9 @@ export function buildAgenda({
   for (const r of routines) {
     if (!r.active || r.steps.length === 0) continue;
     if (!appliesToday(r, now)) continue;
+    // Explicitly skipped for today: gone from the queue, whatever its steps say.
+    // `skipToday` also marks every step handled, but this doesn't depend on that.
+    if (r.skippedOn === today) continue;
     if (!hasUnhandledStep(r)) continue;
     items.push({ key: `routine-${r.id}`, kind: 'routine', time: routineAgendaTime(r), routine: r });
   }
@@ -98,6 +101,9 @@ export function buildAgenda({
   for (const t of tasks) {
     if (t.completed || !t.dueDate || t.dueDate > today) continue;
     if (t.completionLog?.some((e) => e.date === today)) continue;
+    // Caught up today (its occurrence was logged against an earlier date but
+    // actioned now) — don't ask for it again this day.
+    if (t.completionLog?.some((e) => e.completedAt?.startsWith(today))) continue;
     items.push({ key: `task-${t.id}`, kind: 'task', time: t.dueTime, task: t });
   }
 

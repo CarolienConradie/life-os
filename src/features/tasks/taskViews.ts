@@ -1,6 +1,6 @@
 import { PRIORITY_BY_ID, type TaskSortKey } from '@/constants/tasks';
 import type { Task, TaskCategory } from '@/types';
-import { dayHeading, todayISO, toISODate } from '@/utils';
+import { dayHeading, timeSortKey, todayISO, toISODate } from '@/utils';
 import {
   futureOccurrences,
   isRecurring,
@@ -45,7 +45,19 @@ function itemDate(item: SectionItem): string {
 function dueAsc(a: SectionItem, b: SectionItem): number {
   const ad = itemDate(a);
   const bd = itemDate(b);
-  return ad < bd ? -1 : ad > bd ? 1 : 0;
+  if (ad !== bd) return ad < bd ? -1 : 1;
+  // Same day: order by the time set on the task, so a day reads top-to-bottom
+  // in the order it will actually happen. Untimed work sorts after timed work —
+  // it has no slot to claim. (Date-only ordering left a 9am and a 5pm task in
+  // arbitrary order, and disagreed with Up Next.)
+  const taskA = 'task' in a ? a.task : a;
+  const taskB = 'task' in b ? b.task : b;
+  const at = timeSortKey(taskA.dueTime);
+  const bt = timeSortKey(taskB.dueTime);
+  if (at && bt && at !== bt) return at < bt ? -1 : 1;
+  if (at && !bt) return -1;
+  if (!at && bt) return 1;
+  return 0;
 }
 
 function priorityAsc(a: SectionItem, b: SectionItem): number {

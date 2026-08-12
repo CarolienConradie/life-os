@@ -9,6 +9,7 @@ import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { TimePicker } from '@/components/TimePicker';
 import { HABIT_CATEGORIES, HABIT_UNITS, REMINDER_TIMES, WEEKDAYS } from '@/constants/habits';
 import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
 import { useTheme } from '@/hooks/useTheme';
@@ -462,6 +463,16 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                       />
                     ))}
                   </View>
+                  {/* The presets are shortcuts, not the whole vocabulary — a habit
+                      at 06:40 has to be expressible too. */}
+                  <View style={styles.customTimeRow}>
+                    <TimePicker
+                      label="Pick a time"
+                      allowClear={false}
+                      value={isDayPart(reminderTime) ? undefined : reminderTime}
+                      onChange={(v) => v && setReminderTime(v)}
+                    />
+                  </View>
                 </Field>
                 {cadence === 'weekly' && (
                   <Field label="Day">
@@ -520,6 +531,7 @@ const styles = StyleSheet.create({
   },
   colorRow: { flexDirection: 'row', gap: 12 },
   swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2 },
+  customTimeRow: { marginTop: 10, flexDirection: 'row' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   stepBtn: {
