@@ -126,11 +126,26 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       // by a stale server copy.
       const { pending } = splitPending(remote, get().tasks);
       const merged = mergeByUpdatedAt(get().tasks, remote);
-      // `pending` records are already in `merged` (they exist locally); the
-      // sync engine will drain any queued creates on its next tick.
-      void pending;
       set({ tasks: merged, loaded: true });
       persist(merged);
+
+      // Re-push anything the server doesn't have.
+      //
+      // This used to assume the sync engine still had a queued create for every
+      // local-only task. It doesn't: an op that fails 8 times is *retired* and
+      // dropped, so a spell of failing writes (a bad constraint, an outage)
+      // orphaned those tasks permanently — they stayed on the device that made
+      // them, with nothing left to push them, and no amount of retrying helped.
+      // Reconciling on load makes the orphan self-healing instead of terminal.
+      for (const task of pending) {
+        useSyncQueue.getState().enqueue({
+          entity: 'tasks',
+          kind: 'create',
+          recordId: task.id,
+          userId: uid,
+          payload: task as unknown as Record<string, unknown>,
+        });
+      }
     } catch {
       set({ loaded: true });
     }
