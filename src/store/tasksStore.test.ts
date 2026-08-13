@@ -460,3 +460,32 @@ describe('per-occurrence overrides', () => {
     expect(resolveOccurrence(after, '2026-07-08').dueTime).toBe('11:30');
   });
 });
+
+describe('clearOccurrence', () => {
+  it('unchecks a completed occurrence and rewinds the due date to it', async () => {
+    const t = mk({
+      id: 'clr1',
+      dueDate: '2026-07-09',
+      recurrence: 'daily',
+      completionLog: [{ date: '2026-07-08', status: 'completed', completedAt: 'x' }],
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().clearOccurrence('clr1', '2026-07-08');
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.completionLog).toHaveLength(0);
+    // Pending again, so the series is owed from that date.
+    expect(after.dueDate).toBe('2026-07-08');
+  });
+
+  it('leaves a later due date alone when clearing a future occurrence', async () => {
+    const t = mk({
+      id: 'clr2',
+      dueDate: '2026-07-05',
+      recurrence: 'daily',
+      completionLog: [{ date: '2026-07-20', status: 'completed', completedAt: 'x' }],
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().clearOccurrence('clr2', '2026-07-20');
+    expect(useTasksStore.getState().tasks[0]!.dueDate).toBe('2026-07-05');
+  });
+});

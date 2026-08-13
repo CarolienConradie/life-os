@@ -66,6 +66,12 @@ interface TasksState {
    * patch clears the override (back to matching the series).
    */
   updateOccurrence: (id: string, date: ISODateString, patch: TaskOverride) => Promise<void>;
+  /**
+   * Undo an occurrence: drop its log entry and rewind the due date to it.
+   * The counterpart to `logOccurrence` — without it a completed occurrence
+   * could only be re-completed, never unchecked.
+   */
+  clearOccurrence: (id: string, date: ISODateString) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
   /**
    * Persist a hand-chosen order. `orderedIds` is the full visible list after the
@@ -322,6 +328,19 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     if (Object.keys(merged).length === 0) delete next[date];
     else next[date] = merged;
     await get().update(id, { overrides: next });
+  },
+
+  async clearOccurrence(id, date) {
+    const task = get().tasks.find((t) => t.id === id);
+    if (!task) return;
+    const log = (task.completionLog ?? []).filter((e) => e.date !== date);
+    const patch: Partial<Task> = { completionLog: log };
+    // The occurrence is pending again, so the series is due at the earliest
+    // unhandled date — which is this one if it precedes the current due date.
+    if (isRecurring(task.recurrence) && (!task.dueDate || date < task.dueDate)) {
+      patch.dueDate = date;
+    }
+    await get().update(id, patch);
   },
 
   async reschedule(id, dueDate) {

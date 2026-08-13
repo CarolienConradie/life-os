@@ -17,34 +17,39 @@ export const tasksService = {
   },
 
   async create(input: Task): Promise<Task> {
-    const { data, error } = await supabase
-      .from(TABLE)
-      .insert({
-        id: input.id,
-        user_id: input.userId,
-        title: input.title,
-        description: input.description ?? null,
-        category: input.category,
-        priority: input.priority,
-        recurrence: input.recurrence,
-        due_date: input.dueDate ?? null,
-        due_time: input.dueTime ?? null,
-        reminder_enabled: input.reminderEnabled ?? false,
-        completed: input.completed,
-        completed_at: input.completedAt ?? null,
-        completion_log: input.completionLog ?? [],
-        steps: [],
-        tags: input.tags ?? [],
-        estimate_minutes: input.estimateMinutes ?? null,
-        recurrence_days: input.recurrenceDays ?? null,
-        recurrence_anchor_day: input.recurrenceAnchorDay ?? null,
-        sort_index: input.sortIndex ?? null,
-        overrides: input.overrides ?? {},
-        created_at: input.createdAt,
-        updated_at: input.updatedAt,
-      })
-      .select('*')
-      .single();
+    // Only the columns this task actually uses are sent.
+    //
+    // This used to write every column unconditionally, which made a single
+    // missing column (an unapplied migration) reject the whole insert — so no
+    // task could sync at all, silently, while every other entity kept working.
+    // Optional fields are omitted when unset, so a task that doesn't use a
+    // newer field is unaffected by whether its column exists yet.
+    const row: Record<string, unknown> = {
+      id: input.id,
+      user_id: input.userId,
+      title: input.title,
+      category: input.category,
+      priority: input.priority,
+      recurrence: input.recurrence,
+      completed: input.completed,
+      created_at: input.createdAt,
+      updated_at: input.updatedAt,
+    };
+    if (input.description !== undefined) row.description = input.description;
+    if (input.dueDate !== undefined) row.due_date = input.dueDate;
+    if (input.completedAt != null) row.completed_at = input.completedAt;
+    if (input.completionLog?.length) row.completion_log = input.completionLog;
+    if (input.dueTime !== undefined) row.due_time = input.dueTime;
+    if (input.reminderEnabled) row.reminder_enabled = input.reminderEnabled;
+    if (input.tags?.length) row.tags = input.tags;
+    if (input.estimateMinutes !== undefined) row.estimate_minutes = input.estimateMinutes;
+    if (input.recurrenceDays?.length) row.recurrence_days = input.recurrenceDays;
+    if (input.recurrenceAnchorDay !== undefined)
+      row.recurrence_anchor_day = input.recurrenceAnchorDay;
+    if (input.sortIndex !== undefined) row.sort_index = input.sortIndex;
+    if (input.overrides && Object.keys(input.overrides).length > 0) row.overrides = input.overrides;
+
+    const { data, error } = await supabase.from(TABLE).insert(row).select('*').single();
     if (error) throw new Error(error.message);
     return mapTask(data);
   },

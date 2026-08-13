@@ -54,6 +54,7 @@ export function TasksScreen() {
   const tasks = useTasksStore((s) => s.tasks);
   const toggle = useTasksStore((s) => s.toggle);
   const logOccurrence = useTasksStore((s) => s.logOccurrence);
+  const clearOccurrence = useTasksStore((s) => s.clearOccurrence);
   const remove = useTasksStore((s) => s.remove);
   const reschedule = useTasksStore((s) => s.reschedule);
   const reorder = useTasksStore((s) => s.reorder);
@@ -203,6 +204,12 @@ export function TasksScreen() {
     // tasks on the next render).
     if ('task' in item) {
       const id = item.task.id;
+      // An occurrence row always re-completed, so a done occurrence could never
+      // be unchecked. Tapping a completed one now clears it instead.
+      if (item.log?.status === 'completed') {
+        void clearOccurrence(id, item.date);
+        return;
+      }
       complete(id, () => void logOccurrence(id, item.date, 'completed'));
     } else {
       complete(item.id, () => void toggle(item.id));
