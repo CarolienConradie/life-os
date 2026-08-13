@@ -69,7 +69,11 @@ export const tasksService = {
     if ('completionLog' in patch) payload.completion_log = patch.completionLog ?? [];
     if ('tags' in patch) payload.tags = patch.tags ?? [];
     if ('estimateMinutes' in patch) payload.estimate_minutes = patch.estimateMinutes ?? null;
-    if ('recurrenceDays' in patch) payload.recurrence_days = patch.recurrenceDays ?? null;
+    // `recurrence_days` is NOT NULL with a '{}' default. An explicit null
+    // overrides the default and is rejected (23502), which silently blocked
+    // every task write for a non-custom recurrence. Clearing it means "no
+    // specific days" — an empty array, not null.
+    if ('recurrenceDays' in patch) payload.recurrence_days = patch.recurrenceDays ?? [];
     if ('recurrenceAnchorDay' in patch)
       payload.recurrence_anchor_day = patch.recurrenceAnchorDay ?? null;
     if ('sortIndex' in patch) payload.sort_index = patch.sortIndex ?? null;
