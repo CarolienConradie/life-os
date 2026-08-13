@@ -33,7 +33,6 @@ import {
   TodayAgenda,
   UpNextPanel,
 } from '@/features';
-import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
@@ -140,7 +139,6 @@ export function DashboardScreen() {
   const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
   const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
   const skipRitual = useRitualSkipStore((s) => s.skip);
-  const { fire: fireFeedback } = useCompletionFeedback();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
 
@@ -191,16 +189,14 @@ export function DashboardScreen() {
   const onCompleteTask = useCallback(
     (task: TaskType) => {
       void toggleTask(task.id);
-      fireFeedback('taskComplete');
     },
-    [toggleTask, fireFeedback],
+    [toggleTask],
   );
   const onIncrementHabit = useCallback(
     (id: string) => {
       void incrementHabit(id);
-      fireFeedback('habitLogged');
     },
-    [incrementHabit, fireFeedback],
+    [incrementHabit],
   );
   const onDecrementHabit = useCallback((id: string) => void decrementHabit(id), [decrementHabit]);
   /** Skip a recurring task shown as a whole row: synthesise the occurrence for

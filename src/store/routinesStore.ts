@@ -6,7 +6,13 @@ import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { Routine, RoutineStep, RoutineType } from '@/types';
-import { createId, mergeByUpdatedAt, splitPending, todayISO } from '@/utils';
+import {
+  createId,
+  fireCompletionFeedback,
+  mergeByUpdatedAt,
+  splitPending,
+  todayISO,
+} from '@/utils';
 
 import { useAuthStore } from './authStore';
 import { memoSelectorByDay } from './selectorCache';
@@ -230,6 +236,12 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedDates = nextCompletedDates({ ...routine, ...patch }, todayISO());
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(routineId, patch);
+    // Un-ticking is a correction, not a win. Finishing the last step gets the
+    // bigger celebration.
+    if (!has) {
+      const done = completedStepIds.length >= routine.steps.length;
+      void fireCompletionFeedback(done ? 'routineFinished' : 'routineStepDone');
+    }
   },
 
   async setStartTime(id, startedAt) {

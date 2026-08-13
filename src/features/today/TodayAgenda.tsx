@@ -269,7 +269,16 @@ function AgendaRow({
         habit={habit}
         date={today}
         size={32}
-        onIncrement={() => onIncrementHabit(habit.id)}
+        // Same completion grace tasks get: the tick that finishes a habit holds
+        // the checked state for a beat so the check animates, instead of the row
+        // vanishing the instant the store updates. A partial tick on a
+        // multi-target habit doesn't complete it, so it needs no grace.
+        pendingComplete={isCompleting(habit.id)}
+        onIncrement={() =>
+          done + 1 >= target
+            ? complete(habit.id, () => onIncrementHabit(habit.id))
+            : onIncrementHabit(habit.id)
+        }
         onDecrement={() => onDecrementHabit(habit.id)}
         onClearSkip={() => onClearHabitSkip(habit.id)}
       />

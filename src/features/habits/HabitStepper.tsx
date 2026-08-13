@@ -21,6 +21,9 @@ interface HabitStepperProps {
   onClearSkip?: () => void;
   /** Diameter of the control. Min 44 for a comfortable touch target. */
   size?: number;
+  /** Render as complete while the store mutation settles, so the check has time
+   *  to animate before the row is filtered out of its list. */
+  pendingComplete?: boolean;
 }
 
 /**
@@ -42,6 +45,7 @@ export function HabitStepper({
   onDecrement,
   onClearSkip,
   size = 44,
+  pendingComplete = false,
 }: HabitStepperProps) {
   const theme = useTheme();
   const reduced = useReducedMotion();
@@ -50,7 +54,7 @@ export function HabitStepper({
 
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, viewDate);
-  const complete = isPeriodComplete(habit, viewDate);
+  const complete = pendingComplete || isPeriodComplete(habit, viewDate);
   const skip = skipOn(habit, viewDate);
   const multi = target > 1;
 

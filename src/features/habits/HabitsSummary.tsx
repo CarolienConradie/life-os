@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Text } from '@/components/Text';
-import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
@@ -31,7 +30,6 @@ export function HabitsSummary({
   const increment = useHabitsStore((s) => s.increment);
   const decrement = useHabitsStore((s) => s.decrement);
   const clearSkip = useHabitsStore((s) => s.clearSkip);
-  const { fire: fireFeedback } = useCompletionFeedback();
   const streakOf = useGraceStreak();
 
   if (habits.length === 0) {
@@ -108,10 +106,9 @@ export function HabitsSummary({
                 habit={habit}
                 date={today}
                 size={44}
-                onIncrement={() => {
-                  void increment(habit.id);
-                  fireFeedback('habitLogged');
-                }}
+                // Feedback fires from the habits store, so every surface gets
+                // it — no per-screen call to forget.
+                onIncrement={() => void increment(habit.id)}
                 onDecrement={() => void decrement(habit.id)}
                 onClearSkip={() => void clearSkip(habit.id, today)}
               />

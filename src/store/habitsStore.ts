@@ -8,6 +8,7 @@ import type { Habit, HabitCadence, HabitCategory, HabitSkip } from '@/types';
 import {
   addCompletion,
   createId,
+  fireCompletionFeedback,
   isPeriodComplete,
   mergeByUpdatedAt,
   removeCompletion,
@@ -225,6 +226,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       // Completing clears any skip for the day (mutually exclusive).
       ...clearSkipPatch(true, habit, date),
     });
+    void fireCompletionFeedback('habitLogged');
   },
 
   async decrement(id, date = todayISO()) {

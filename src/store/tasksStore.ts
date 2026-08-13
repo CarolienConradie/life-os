@@ -16,6 +16,7 @@ import type {
 import {
   anchorDayFor,
   createId,
+  fireCompletionFeedback,
   isRecurring,
   logForDate,
   mergeByUpdatedAt,
@@ -258,6 +259,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         patch.recurrenceAnchorDay = anchor;
       }
       await get().update(id, patch);
+      void fireCompletionFeedback('taskComplete');
       return;
     }
 
@@ -266,6 +268,8 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       completed,
       completedAt: completed ? new Date().toISOString() : null,
     });
+    // Only completing is celebrated; un-ticking is a correction, not a win.
+    if (completed) void fireCompletionFeedback('taskComplete');
   },
 
   async logOccurrence(id, date, status, note) {
@@ -311,6 +315,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       patch.recurrenceAnchorDay = anchor;
     }
     await get().update(id, patch);
+    if (status === 'completed') void fireCompletionFeedback('taskComplete');
   },
 
   async updateOccurrence(id, date, patch) {
