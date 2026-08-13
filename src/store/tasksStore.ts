@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { isMissingRowError } from '@/services/pgErrors';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
@@ -197,6 +198,29 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       try {
         await tasksService.update(id, patch);
       } catch (err) {
+        // The row isn't on the server — its create never landed. Patching it
+        // can never succeed, so push the whole local record instead. Without
+        // this a task created while writes were failing stayed on one device
+        // forever, retrying an update against a row that doesn't exist.
+        if (isMissingRowError(err)) {
+          const local = get().tasks.find((t) => t.id === id);
+          if (local) {
+            try {
+              await tasksService.create(local);
+              return;
+            } catch (createErr) {
+              useSyncQueue.getState().enqueue({
+                entity: 'tasks',
+                kind: 'create',
+                recordId: id,
+                userId: uid,
+                payload: local as unknown as Record<string, unknown>,
+                lastError: (createErr as Error)?.message,
+              });
+              return;
+            }
+          }
+        }
         useSyncQueue.getState().enqueue({
           entity: 'tasks',
           kind: 'update',

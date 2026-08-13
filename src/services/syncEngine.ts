@@ -1,3 +1,4 @@
+import { useTasksStore } from '@/store/tasksStore';
 import type {
   CoreValue,
   Goal,
@@ -18,6 +19,7 @@ import { habitsService } from './habitsService';
 import { journalService } from './journalService';
 import { moodService } from './moodService';
 import { morningService } from './morningService';
+import { isMissingRowError } from './pgErrors';
 import { startRealtime, stopRealtime } from './realtimeSync';
 import { reflectionService } from './reflectionService';
 import { routinesService } from './routinesService';
@@ -75,7 +77,19 @@ function patchOf<T>(fn: (id: string, patch: T) => Promise<unknown>) {
 const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   tasks: {
     create: payloadOf<Task>((p) => tasksService.create(p)),
-    update: patchOf<Partial<Task>>((id, p) => tasksService.update(id, p)),
+    // A queued patch for a row that never reached the server can never apply.
+    // Fall back to creating it from the local copy, so a task stranded on one
+    // device heals itself the next time the queue drains.
+    update: patchOf<Partial<Task>>(async (id, p) => {
+      try {
+        return await tasksService.update(id, p);
+      } catch (err) {
+        if (!isMissingRowError(err)) throw err;
+        const local = useTasksStore.getState().tasks.find((t) => t.id === id);
+        if (!local) throw err;
+        return await tasksService.create(local);
+      }
+    }),
     remove: (id) => tasksService.remove(id),
     restore: payloadOf<Task>((p) => tasksService.create(p)),
   },
