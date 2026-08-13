@@ -19,7 +19,7 @@ import { habitsService } from './habitsService';
 import { journalService } from './journalService';
 import { moodService } from './moodService';
 import { morningService } from './morningService';
-import { isMissingRowError } from './pgErrors';
+import { isDuplicateKeyError, isMissingRowError } from './pgErrors';
 import { startRealtime, stopRealtime } from './realtimeSync';
 import { reflectionService } from './reflectionService';
 import { routinesService } from './routinesService';
@@ -206,6 +206,15 @@ async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: st
   } catch (err) {
     const message = (err as Error).message ?? 'unknown';
     if (isNoop(message)) return { ok: true };
+    // A create whose row already exists has reached its goal. Ids are
+    // client-generated, so replaying an insert that already landed is a no-op
+    // rather than a conflict to retry.
+    if (
+      (op.kind === 'create' || op.kind === 'restore' || op.kind === 'upsert') &&
+      isDuplicateKeyError(err)
+    ) {
+      return { ok: true };
+    }
     return { ok: false, error: message };
   }
 }

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { isMissingRowError } from '@/services/pgErrors';
+import { isDuplicateKeyError, isMissingRowError } from '@/services/pgErrors';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
@@ -186,6 +186,10 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         set({ tasks: get().tasks.map((t) => (t.id === task.id ? saved : t)) });
         persist(get().tasks);
       } catch (err) {
+        // The row is already on the server (a previous insert landed, or a
+        // reconciliation pushed it). Nothing to retry — that's the end state
+        // this op wanted.
+        if (isDuplicateKeyError(err)) return;
         // Queue for background retry — no more silent drops. The message is
         // recorded up front (not only on the first retry) so a schema mismatch
         // like a missing column is visible in the sync indicator immediately

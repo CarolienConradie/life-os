@@ -20,3 +20,20 @@ export function isMissingRowError(err: unknown): boolean {
     msg.includes('JSON object requested, multiple (or no) rows returned')
   );
 }
+
+/**
+ * Recognises a primary-key collision (Postgres 23505).
+ *
+ * For a replayed create this is success, not failure: ids are client-generated,
+ * so "the row already exists" is exactly the state the op was trying to reach.
+ * It happens whenever an insert lands but its response is lost, or a queued
+ * create is retried after a reconciliation already pushed the record. Treating
+ * it as an error pins the sync indicator to a failure the user cannot clear and
+ * eventually retires the op.
+ *
+ * Only meaningful for create/restore/upsert — an update can't collide.
+ */
+export function isDuplicateKeyError(err: unknown): boolean {
+  const msg = (err as Error)?.message ?? '';
+  return msg.includes('23505') || msg.includes('duplicate key value violates unique constraint');
+}
