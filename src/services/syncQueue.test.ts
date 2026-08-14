@@ -1,6 +1,9 @@
 import { enqueueMissingCreates, readyOps, selectPendingCount, useSyncQueue } from './syncQueue';
 
 const UID = 'user_1';
+// Real uuids: `enqueueMissingCreates` refuses anything Postgres would reject.
+const H1 = '7c1f9a20-3b4d-4e51-9a62-8d0f5c2b1e33';
+const H2 = '2a4b6c8d-1e3f-4a5b-8c7d-9e0f1a2b3c4d';
 
 function base() {
   return {
@@ -186,41 +189,60 @@ describe('enqueueMissingCreates', () => {
     enqueueMissingCreates(
       'habits',
       [
-        { id: 'h1', userId: UID },
-        { id: 'h2', userId: UID },
+        { id: H1, userId: UID },
+        { id: H2, userId: UID },
       ],
       UID,
     );
     const ops = useSyncQueue.getState().ops;
     expect(ops).toHaveLength(2);
-    expect(ops.map((o) => o.recordId)).toEqual(['h1', 'h2']);
+    expect(ops.map((o) => o.recordId)).toEqual([H1, H2]);
     expect(ops.every((o) => o.kind === 'create' && o.entity === 'habits')).toBe(true);
   });
 
   it('re-stamps records created before sign-in with the real user id', () => {
-    enqueueMissingCreates('routines', [{ id: 'r1', userId: 'local' }], UID);
+    enqueueMissingCreates('routines', [{ id: H1, userId: 'local' }], UID);
     const op = useSyncQueue.getState().ops[0]!;
     expect(op.userId).toBe(UID);
     expect(op.payload.userId).toBe(UID);
   });
 
   it('leaves records that already have a queued op alone', () => {
-    useSyncQueue
-      .getState()
-      .enqueue({ ...base(), entity: 'habits', kind: 'update', recordId: 'h1' });
-    enqueueMissingCreates('habits', [{ id: 'h1', userId: UID }], UID);
+    useSyncQueue.getState().enqueue({ ...base(), entity: 'habits', kind: 'update', recordId: H1 });
+    enqueueMissingCreates('habits', [{ id: H1, userId: UID }], UID);
     expect(useSyncQueue.getState().ops).toHaveLength(1);
     expect(useSyncQueue.getState().ops[0]!.kind).toBe('update');
   });
 
   it('ignores a queued op for the same id under a different entity', () => {
-    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 'shared' });
-    enqueueMissingCreates('habits', [{ id: 'shared', userId: UID }], UID);
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: H1 });
+    enqueueMissingCreates('habits', [{ id: H1, userId: UID }], UID);
     expect(useSyncQueue.getState().ops).toHaveLength(2);
   });
 
   it('is a no-op when nothing is pending', () => {
     enqueueMissingCreates('habits', [], UID);
     expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+});
+
+describe('enqueueMissingCreates: legacy ids', () => {
+  it('never queues a pre-UUID-migration id, which Postgres rejects on every retry', () => {
+    enqueueMissingCreates('habits', [{ id: 'habit_lx3k9a2b', userId: UID }], UID);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('still queues the valid records alongside a legacy one', () => {
+    enqueueMissingCreates(
+      'habits',
+      [
+        { id: 'habit_lx3k9a2b', userId: UID },
+        { id: '7c1f9a20-3b4d-4e51-9a62-8d0f5c2b1e33', userId: UID },
+      ],
+      UID,
+    );
+    const ops = useSyncQueue.getState().ops;
+    expect(ops).toHaveLength(1);
+    expect(ops[0]!.recordId).toBe('7c1f9a20-3b4d-4e51-9a62-8d0f5c2b1e33');
   });
 });

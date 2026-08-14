@@ -209,6 +209,12 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
  * Records still carrying the placeholder `'local'` owner are re-stamped with the
  * real user id, or Postgres would reject the insert.
  *
+ * Records whose id isn't a uuid are skipped: Postgres rejects them outright, so
+ * queueing one produces an op that fails on every retry and parks an "invalid
+ * uuid" error in the sync indicator forever. Callers should run
+ * `rekeyLegacyIds` first so such records get a real id and do sync — this guard
+ * is the backstop, not the mechanism.
+ *
  * Ops already queued for a record are left alone, so this is safe to call on
  * every load.
  */
@@ -223,7 +229,7 @@ export function enqueueMissingCreates<T extends { id: string; userId?: string }>
     queue.ops.filter((o) => o.entity === entity).map((o) => o.recordId),
   );
   for (const record of pending) {
-    if (alreadyQueued.has(record.id)) continue;
+    if (alreadyQueued.has(record.id) || !isValidUUID(record.id)) continue;
     queue.enqueue({
       entity,
       kind: 'create',

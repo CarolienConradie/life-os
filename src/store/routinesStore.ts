@@ -10,6 +10,7 @@ import {
   createId,
   fireCompletionFeedback,
   mergeByUpdatedAt,
+  rekeyLegacyIds,
   splitPending,
   todayISO,
 } from '@/utils';
@@ -127,11 +128,23 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     }
     try {
       const remote = await routinesService.list(uid);
-      const { pending } = splitPending(remote, get().routines);
+      // Pre-UUID-migration ids get real ones first, or they can never be
+      // inserted and the queue fails on them forever. `backupRoutineId` points
+      // at another routine, so it has to follow the same remapping or it dangles.
+      const { records: rekeyed, idMap } = rekeyLegacyIds(
+        mergeByUpdatedAt(get().routines, remote),
+      );
+      const merged = rekeyed
+        .map((r) =>
+          r.backupRoutineId && idMap.has(r.backupRoutineId)
+            ? { ...r, backupRoutineId: idMap.get(r.backupRoutineId) }
+            : r,
+        )
+        .map(withDailyReset);
+      const { pending } = splitPending(remote, merged);
       // Routines the server has never seen get (re-)queued so they stop being
       // stranded on this device — see `enqueueMissingCreates`.
       enqueueMissingCreates('routines', pending, uid);
-      const merged = mergeByUpdatedAt(get().routines, remote).map(withDailyReset);
       set({ routines: merged, loaded: true });
       persist(merged);
     } catch {

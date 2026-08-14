@@ -11,6 +11,7 @@ import {
   fireCompletionFeedback,
   isPeriodComplete,
   mergeByUpdatedAt,
+  rekeyLegacyIds,
   removeCompletion,
   splitPending,
   todayISO,
@@ -107,11 +108,13 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     try {
       const remote = await habitsService.list(uid);
       // Preserve locally-created records that never synced; LWW merge the rest.
-      const { pending } = splitPending(remote, get().habits);
+      // Pre-UUID-migration ids get real ones first, or they can never be
+      // inserted and the queue fails on them forever.
+      const { records: merged } = rekeyLegacyIds(mergeByUpdatedAt(get().habits, remote));
+      const { pending } = splitPending(remote, merged);
       // Habits the server has never seen get (re-)queued so they stop being
       // stranded on this device — see `enqueueMissingCreates`.
       enqueueMissingCreates('habits', pending, uid);
-      const merged = mergeByUpdatedAt(get().habits, remote);
       set({ habits: merged, loaded: true });
       persist(merged);
     } catch {
