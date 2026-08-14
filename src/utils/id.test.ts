@@ -1,4 +1,4 @@
-import { createId, isLocalId } from './id';
+import { createId, isLocalId, unresolvedCategoryLabel } from './id';
 
 describe('createId', () => {
   it('returns a UUID v4 string', () => {
@@ -34,5 +34,15 @@ describe('isLocalId', () => {
 
   it('returns false for an empty string', () => {
     expect(isLocalId('')).toBe(false);
+  });
+});
+
+describe('unresolvedCategoryLabel', () => {
+  it('hides a generated id behind a readable word', () => {
+    expect(unresolvedCategoryLabel(createId())).toBe('Custom');
+  });
+
+  it('passes through a built-in category id unchanged', () => {
+    expect(unresolvedCategoryLabel('learning')).toBe('learning');
   });
 });

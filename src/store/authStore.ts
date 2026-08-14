@@ -7,7 +7,9 @@ import { setUser as setSentryUser } from '@/services/sentry';
 import { cache, StorageKeys } from '@/services/storage';
 import { syncEngine } from '@/services/syncEngine';
 import { useSyncQueue } from '@/services/syncQueue';
-import type { UserProfile } from '@/types';
+import type { CustomCategories, UserProfile } from '@/types';
+
+import { registerCustomCategoriesSync, useSettingsStore } from './settingsStore';
 
 export type AuthStatus = 'initializing' | 'unauthenticated' | 'authenticated';
 
@@ -88,6 +90,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       setSentryUser({ id: session.user.id, email });
       syncEngine.start(session.user.id);
       set({ status: 'authenticated', session, profile });
+      // Categories live on the account: fold in anything created on another
+      // device before any screen resolves a category id to a label.
+      useSettingsStore
+        .getState()
+        .mergeRemoteCustomCategories(
+          profile.customCategories ?? { task: [], habit: [], routine: [] },
+        );
     } catch (err) {
       // Offline or transient: trust the cached profile if we have one.
       const cached = get().profile;
@@ -170,3 +179,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ error: null });
   },
 }));
+
+// Settings owns the categories; the profile is how they travel between devices.
+// `updateProfile` already writes through to cache and swallows network failure,
+// and the next sign-in re-merges, so a dropped push is self-healing.
+registerCustomCategoriesSync((categories: CustomCategories) => {
+  if (!useAuthStore.getState().session) return;
+  void useAuthStore.getState().updateProfile({ customCategories: categories });
+});

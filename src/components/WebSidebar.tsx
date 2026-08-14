@@ -10,6 +10,7 @@ import type { AppStackParamList, MainTabParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
 import { type AppModule, useSettingsStore } from '@/store/settingsStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
+import { shortcutLabel } from '@/utils/keyboard';
 
 import { Avatar } from './Avatar';
 import { openCommandPalette } from './CommandPalette';
@@ -184,7 +185,7 @@ export function WebSidebar() {
           ]}
         >
           <Text variant="caption" color="textMuted" style={{ fontWeight: '600', fontSize: 11 }}>
-            ⌘K
+            {shortcutLabel('K')}
           </Text>
         </View>
       </Pressable>

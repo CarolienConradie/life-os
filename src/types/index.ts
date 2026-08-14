@@ -40,9 +40,27 @@ export interface UserProfile {
   favoriteAffirmations: string[];
   /** One-line statement of the life the user is building toward. */
   visionStatement?: string;
+  /** User-defined categories/types. Account-scoped so a category created on one
+   *  device resolves on every other one (see migration 0035). */
+  customCategories: CustomCategories;
   onboardingComplete: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
+}
+
+/** A user-defined task category, habit category or routine type. */
+export interface CustomCategory {
+  id: ID;
+  label: string;
+  icon: string; // Ionicons name
+  color: string;
+}
+
+/** The three surfaces that accept user-defined categories. */
+export interface CustomCategories {
+  task: CustomCategory[];
+  habit: CustomCategory[];
+  routine: CustomCategory[];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

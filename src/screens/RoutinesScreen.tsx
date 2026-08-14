@@ -7,7 +7,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { activeRoutineType, ROUTINE_TYPES, type RoutineTypeMeta } from '@/constants/routines';
+import {
+  activeRoutineType,
+  fallbackRoutineTypeMeta,
+  ROUTINE_TYPES,
+  type RoutineTypeMeta,
+} from '@/constants/routines';
 import { RoutineCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -39,30 +44,6 @@ export function RoutinesScreen() {
   const setRoutineDensity = useSettingsStore((s) => s.setRoutineDensity);
   const compact = routineDensity === 'compact';
 
-  const allTypes = useMemo<RoutineTypeMeta[]>(
-    () => [
-      ...ROUTINE_TYPES,
-      ...customTypes.map((c) => ({
-        id: c.id,
-        label: c.label,
-        description: 'Custom routine',
-        icon: c.icon,
-        color: c.color,
-        window: '',
-      })),
-    ],
-    [customTypes],
-  );
-
-  function confirmDelete(routine: Routine) {
-    // Optimistic delete — the toast gives a 5s window to undo.
-    void remove(routine.id);
-    pushUndo(`Deleted "${routine.name}"`, () => {
-      void restore(routine);
-    });
-  }
-  const nowType = activeRoutineType();
-
   const byType = useMemo(() => {
     const map = new Map<RoutineType, Routine[]>();
     for (const r of routines) {
@@ -72,6 +53,45 @@ export function RoutinesScreen() {
     }
     return map;
   }, [routines]);
+
+  /**
+   * Every type that needs a group header: the built-ins, the user's custom
+   * types, and — crucially — any type a routine actually carries that neither
+   * list knows about. Custom types live in device-local settings while routines
+   * sync across devices, so a routine created on the phone under a custom type
+   * arrives on the desktop with a type id the desktop has never seen. Without
+   * this last pass those routines rendered nowhere at all.
+   */
+  const allTypes = useMemo<RoutineTypeMeta[]>(() => {
+    const metas: RoutineTypeMeta[] = [
+      ...ROUTINE_TYPES,
+      ...customTypes.map((c) => ({
+        id: c.id,
+        label: c.label,
+        description: 'Custom routine',
+        icon: c.icon,
+        color: c.color,
+        window: '',
+      })),
+    ];
+    const known = new Set(metas.map((m) => m.id));
+    for (const type of byType.keys()) {
+      if (!known.has(type)) {
+        metas.push(fallbackRoutineTypeMeta(type));
+        known.add(type);
+      }
+    }
+    return metas;
+  }, [customTypes, byType]);
+
+  function confirmDelete(routine: Routine) {
+    // Optimistic delete — the toast gives a 5s window to undo.
+    void remove(routine.id);
+    pushUndo(`Deleted "${routine.name}"`, () => {
+      void restore(routine);
+    });
+  }
+  const nowType = activeRoutineType();
 
   return (
     <Screen scroll>

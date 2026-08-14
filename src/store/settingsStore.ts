@@ -4,13 +4,32 @@ import { DEFAULT_REMINDER_PREFS, type ReminderPrefs } from '@/constants/reminder
 import type { TaskSortKey } from '@/constants/tasks';
 import type { ThemeMode } from '@/constants/theme';
 import { cache, StorageKeys } from '@/services/storage';
+import type { CustomCategories, CustomCategory } from '@/types';
 import { todayISO } from '@/utils/date';
 
-export interface CustomCategory {
-  id: string;
-  label: string;
-  icon: string;
-  color: string;
+// Re-exported for the many call sites that already import the shape from here.
+// It now lives in `@/types` because the profile carries it over the wire.
+export type { CustomCategories, CustomCategory };
+
+/**
+ * Pushes the user's categories up to their profile so a second device resolves
+ * the same ids. Registered by `registerCustomCategoriesSync` at bootstrap —
+ * injected rather than imported so this store stays free of a dependency on the
+ * auth store (which reads *this* store when a profile arrives).
+ */
+type CustomCategoriesPusher = (categories: CustomCategories) => void;
+let pushCustomCategories: CustomCategoriesPusher | null = null;
+
+export function registerCustomCategoriesSync(push: CustomCategoriesPusher) {
+  pushCustomCategories = push;
+}
+
+/** Union of two category lists; the local entry wins when both hold an id
+ *  (a rename made here shouldn't be undone by a staler remote copy). */
+function unionCategories(local: CustomCategory[], remote: CustomCategory[]): CustomCategory[] {
+  const byId = new Map(remote.map((c) => [c.id, c]));
+  for (const c of local) byId.set(c.id, c);
+  return Array.from(byId.values());
 }
 
 export type CelebrationIntensity = 'off' | 'subtle' | 'full';
@@ -262,6 +281,9 @@ interface SettingsState extends Settings {
   removeHabitCategory: (id: string) => void;
   addRoutineType: (cat: CustomCategory) => void;
   removeRoutineType: (id: string) => void;
+  /** Fold the categories stored on the account into the local set. Called when a
+   *  profile arrives so categories created on another device resolve here. */
+  mergeRemoteCustomCategories: (remote: CustomCategories) => void;
   toggleDashboardSection: (id: DashboardSectionId) => void;
   reorderDashboardSection: (id: DashboardSectionId, direction: 'up' | 'down') => void;
   /** Move a section to a specific position in the enabled + disabled ordering. */
@@ -421,27 +443,46 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   addTaskCategory(cat) {
     set({ customTaskCategories: [...get().customTaskCategories, cat] });
-    persist(get());
+    persistCategories(get());
   },
   removeTaskCategory(id) {
     set({ customTaskCategories: get().customTaskCategories.filter((c) => c.id !== id) });
-    persist(get());
+    persistCategories(get());
   },
   addHabitCategory(cat) {
     set({ customHabitCategories: [...get().customHabitCategories, cat] });
-    persist(get());
+    persistCategories(get());
   },
   removeHabitCategory(id) {
     set({ customHabitCategories: get().customHabitCategories.filter((c) => c.id !== id) });
-    persist(get());
+    persistCategories(get());
   },
   addRoutineType(cat) {
     set({ customRoutineTypes: [...get().customRoutineTypes, cat] });
-    persist(get());
+    persistCategories(get());
   },
   removeRoutineType(id) {
     set({ customRoutineTypes: get().customRoutineTypes.filter((c) => c.id !== id) });
-    persist(get());
+    persistCategories(get());
+  },
+
+  mergeRemoteCustomCategories(remote) {
+    const s = get();
+    const merged = {
+      customTaskCategories: unionCategories(s.customTaskCategories, remote.task),
+      customHabitCategories: unionCategories(s.customHabitCategories, remote.habit),
+      customRoutineTypes: unionCategories(s.customRoutineTypes, remote.routine),
+    };
+    set(merged);
+    // Local-only categories (created before this synced, or while offline) need
+    // pushing back up; the union is a superset of remote, so comparing counts is
+    // enough to tell whether the account copy is behind.
+    const gainedRemotely =
+      merged.customTaskCategories.length > remote.task.length ||
+      merged.customHabitCategories.length > remote.habit.length ||
+      merged.customRoutineTypes.length > remote.routine.length;
+    if (gainedRemotely) persistCategories(get());
+    else persist(get());
   },
 
   toggleDashboardSection(id) {
@@ -513,5 +554,16 @@ function persist(s: SettingsState) {
     taskPrefs: s.taskPrefs,
     savedTaskFilters: s.savedTaskFilters,
     routineDensity: s.routineDensity,
+  });
+}
+
+/** Local persist plus a push of the categories to the account, so the other
+ *  device's copy stops disagreeing with this one. */
+function persistCategories(s: SettingsState) {
+  persist(s);
+  pushCustomCategories?.({
+    task: s.customTaskCategories,
+    habit: s.customHabitCategories,
+    routine: s.customRoutineTypes,
   });
 }

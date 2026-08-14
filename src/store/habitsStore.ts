@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { habitsService } from '@/services/habitsService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
-import { useSyncQueue } from '@/services/syncQueue';
+import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import type { Habit, HabitCadence, HabitCategory, HabitSkip } from '@/types';
 import {
   addCompletion,
@@ -108,7 +108,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       const remote = await habitsService.list(uid);
       // Preserve locally-created records that never synced; LWW merge the rest.
       const { pending } = splitPending(remote, get().habits);
-      void pending; // sync engine will drain queued creates
+      // Habits the server has never seen get (re-)queued so they stop being
+      // stranded on this device — see `enqueueMissingCreates`.
+      enqueueMissingCreates('habits', pending, uid);
       const merged = mergeByUpdatedAt(get().habits, remote);
       set({ habits: merged, loaded: true });
       persist(merged);

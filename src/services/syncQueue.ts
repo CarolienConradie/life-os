@@ -196,6 +196,44 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
   },
 }));
 
+/**
+ * Re-queue creates for records the server has never seen.
+ *
+ * A store's `load()` merges its cache with the remote list, and any local record
+ * absent from that list is preserved — but preserving it is not the same as
+ * *sending* it. If the original create failed and its queued op was lost (signed
+ * out, storage cleared, or the record was created before sign-in so no op was
+ * ever queued), the record lived on that one device forever: present on the
+ * phone, missing on the desktop. Calling this from `load()` closes that hole.
+ *
+ * Records still carrying the placeholder `'local'` owner are re-stamped with the
+ * real user id, or Postgres would reject the insert.
+ *
+ * Ops already queued for a record are left alone, so this is safe to call on
+ * every load.
+ */
+export function enqueueMissingCreates<T extends { id: string; userId?: string }>(
+  entity: SyncEntity,
+  pending: T[],
+  userId: string,
+): void {
+  if (pending.length === 0) return;
+  const queue = useSyncQueue.getState();
+  const alreadyQueued = new Set(
+    queue.ops.filter((o) => o.entity === entity).map((o) => o.recordId),
+  );
+  for (const record of pending) {
+    if (alreadyQueued.has(record.id)) continue;
+    queue.enqueue({
+      entity,
+      kind: 'create',
+      recordId: record.id,
+      userId,
+      payload: { ...record, userId } as unknown as Record<string, unknown>,
+    });
+  }
+}
+
 // ── Selectors ────────────────────────────────────────────────────────────────
 
 /** Total unsynced count for the current user. */

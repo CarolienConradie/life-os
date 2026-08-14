@@ -1,9 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
+import { shortcutLabel } from '@/utils/keyboard';
 
 import { Text } from './Text';
 
@@ -41,6 +51,7 @@ interface CommandPaletteProps {
 export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) {
   const theme = useTheme();
   const { isWide } = useResponsive();
+  const { height: viewportHeight } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
@@ -117,6 +128,13 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
 
   if (!isWide || Platform.OS !== 'web') return null;
 
+  // The panel is pinned near the top of the viewport, so the results list has to
+  // fit in whatever is left over — otherwise the last rows spill past the panel
+  // and sit on top of the footer hints. Reserve the chrome (search row, footer,
+  // bottom breathing room) and give the remainder to the scroll area.
+  const topOffset = Math.min(120, Math.round(viewportHeight * 0.12));
+  const resultsMaxHeight = Math.max(160, viewportHeight - topOffset - CHROME_HEIGHT);
+
   // Handles both the RN synthetic key event (native) and the DOM KeyboardEvent
   // (web) — their shapes differ, so this is a legitimate cross-platform escape.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -141,7 +159,10 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-      <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
+      <Pressable
+        style={[styles.backdrop, { paddingTop: topOffset }]}
+        onPress={() => setOpen(false)}
+      >
         <Pressable
           onPress={(e) => e.stopPropagation()}
           style={[
@@ -173,7 +194,12 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
             </View>
           </View>
 
-          <View style={styles.results}>
+          <ScrollView
+            style={{ maxHeight: resultsMaxHeight }}
+            contentContainerStyle={styles.results}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
             {filtered.length === 0 ? (
               <View style={styles.emptyRow}>
                 <Text variant="body" color="textMuted">
@@ -229,7 +255,7 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
                 </View>
               ))
             )}
-          </View>
+          </ScrollView>
 
           <View style={[styles.footer, { borderTopColor: theme.colors.borderSoft }]}>
             <View style={styles.hint}>
@@ -254,7 +280,7 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
             </View>
             <View style={{ flex: 1 }} />
             <Text variant="caption" color="textFaint">
-              ⌘K to toggle
+              {shortcutLabel('K')} to toggle
             </Text>
           </View>
         </Pressable>
@@ -263,13 +289,16 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
   );
 }
 
+/** Search row (52) + footer (42) + bottom breathing room (40). Kept in sync with
+ *  the `searchRow` / `footer` styles below. */
+const CHROME_HEIGHT = 134;
+
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.35)',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingTop: 120,
     paddingHorizontal: 20,
   },
   panel: {
@@ -302,7 +331,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   results: {
-    maxHeight: 360,
     paddingVertical: 6,
   },
   groupLabel: {

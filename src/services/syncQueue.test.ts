@@ -1,4 +1,4 @@
-import { readyOps, selectPendingCount, useSyncQueue } from './syncQueue';
+import { enqueueMissingCreates, readyOps, selectPendingCount, useSyncQueue } from './syncQueue';
 
 const UID = 'user_1';
 
@@ -178,5 +178,49 @@ describe('selectors', () => {
     const now = Date.now();
     expect(readyOps(useSyncQueue.getState().ops, UID, now)).toHaveLength(0);
     expect(readyOps(useSyncQueue.getState().ops, UID, now + 20_000)).toHaveLength(1);
+  });
+});
+
+describe('enqueueMissingCreates', () => {
+  it('queues a create for each record the server has never seen', () => {
+    enqueueMissingCreates(
+      'habits',
+      [
+        { id: 'h1', userId: UID },
+        { id: 'h2', userId: UID },
+      ],
+      UID,
+    );
+    const ops = useSyncQueue.getState().ops;
+    expect(ops).toHaveLength(2);
+    expect(ops.map((o) => o.recordId)).toEqual(['h1', 'h2']);
+    expect(ops.every((o) => o.kind === 'create' && o.entity === 'habits')).toBe(true);
+  });
+
+  it('re-stamps records created before sign-in with the real user id', () => {
+    enqueueMissingCreates('routines', [{ id: 'r1', userId: 'local' }], UID);
+    const op = useSyncQueue.getState().ops[0]!;
+    expect(op.userId).toBe(UID);
+    expect(op.payload.userId).toBe(UID);
+  });
+
+  it('leaves records that already have a queued op alone', () => {
+    useSyncQueue
+      .getState()
+      .enqueue({ ...base(), entity: 'habits', kind: 'update', recordId: 'h1' });
+    enqueueMissingCreates('habits', [{ id: 'h1', userId: UID }], UID);
+    expect(useSyncQueue.getState().ops).toHaveLength(1);
+    expect(useSyncQueue.getState().ops[0]!.kind).toBe('update');
+  });
+
+  it('ignores a queued op for the same id under a different entity', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 'shared' });
+    enqueueMissingCreates('habits', [{ id: 'shared', userId: UID }], UID);
+    expect(useSyncQueue.getState().ops).toHaveLength(2);
+  });
+
+  it('is a no-op when nothing is pending', () => {
+    enqueueMissingCreates('habits', [], UID);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
   });
 });

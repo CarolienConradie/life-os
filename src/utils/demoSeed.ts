@@ -48,6 +48,7 @@ export const demoProfile: UserProfile = {
   ],
   favoriteAffirmations: [],
   visionStatement: 'Living with intention, creativity, and deep connection.',
+  customCategories: { task: [], habit: [], routine: [] },
   onboardingComplete: true,
   createdAt: new Date(Date.now() - 30 * 86400000).toISOString(),
   updatedAt: now,

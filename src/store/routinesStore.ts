@@ -4,7 +4,7 @@ import { activeRoutineType } from '@/constants/routines';
 import { routinesService } from '@/services/routinesService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
-import { useSyncQueue } from '@/services/syncQueue';
+import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import type { Routine, RoutineStep, RoutineType } from '@/types';
 import {
   createId,
@@ -128,7 +128,9 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     try {
       const remote = await routinesService.list(uid);
       const { pending } = splitPending(remote, get().routines);
-      void pending; // sync engine drains queued creates
+      // Routines the server has never seen get (re-)queued so they stop being
+      // stranded on this device — see `enqueueMissingCreates`.
+      enqueueMissingCreates('routines', pending, uid);
       const merged = mergeByUpdatedAt(get().routines, remote).map(withDailyReset);
       set({ routines: merged, loaded: true });
       persist(merged);

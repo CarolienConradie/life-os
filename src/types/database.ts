@@ -17,6 +17,8 @@ export interface ProfileRow {
   custom_affirmations: string[];
   favorite_affirmations: string[];
   vision_statement: string | null;
+  /** `{ task: CustomCategory[]; habit: CustomCategory[]; routine: CustomCategory[] }` */
+  custom_categories: Record<string, unknown> | null;
   onboarding_complete: boolean;
   created_at: string;
   updated_at: string;

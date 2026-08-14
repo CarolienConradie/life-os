@@ -1,4 +1,5 @@
 import type { RoutineType } from '@/types';
+import { isUuid } from '@/utils/id';
 
 /**
  * Routine taxonomy. The four types are *contexts* (not just clock times):
@@ -59,12 +60,19 @@ export const ROUTINE_TYPE_BY_ID: Record<string, RoutineTypeMeta> = ROUTINE_TYPES
   {} as Record<string, RoutineTypeMeta>,
 );
 
-/** Fallback meta for user-defined routine types that aren't in ROUTINE_TYPES.
- *  Callers should try customRoutineTypes from Settings first, then this. */
+/**
+ * Fallback meta for user-defined routine types that aren't in ROUTINE_TYPES.
+ * Callers should try customRoutineTypes from Settings first, then this.
+ *
+ * Custom type ids are generated uuids, so title-casing the id — which is what
+ * this used to do unconditionally — printed a raw uuid as the routine's label
+ * and group header whenever the category itself hadn't arrived yet. "Custom"
+ * is vague but honest; the real label appears as soon as the profile syncs.
+ */
 export function fallbackRoutineTypeMeta(id: string): RoutineTypeMeta {
   return {
     id,
-    label: id.charAt(0).toUpperCase() + id.slice(1),
+    label: isUuid(id) ? 'Custom' : id.charAt(0).toUpperCase() + id.slice(1),
     description: 'Custom routine',
     icon: 'time-outline',
     color: '#7E9B8A',

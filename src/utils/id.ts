@@ -12,6 +12,23 @@ export function createId(_prefix = 'id'): string {
   });
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Whether a string is a uuid — i.e. a generated id, not something a human
+ *  typed. Used to keep raw ids out of the UI when a lookup misses. */
+export function isUuid(id: string): boolean {
+  return UUID_RE.test(id);
+}
+
+/**
+ * Label to show for a category id that resolved to nothing — a category created
+ * on another device before it had synced, or one since deleted. Showing the id
+ * itself put a raw uuid on screen where a category name belonged.
+ */
+export function unresolvedCategoryLabel(id: string): string {
+  return isUuid(id) ? 'Custom' : id;
+}
+
 export function isLocalId(_id: string): boolean {
   // Both client and server ids are now UUID v4 — indistinguishable by format.
   // Callers should rely on the sync queue / server response set to determine

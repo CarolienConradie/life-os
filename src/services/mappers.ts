@@ -1,5 +1,7 @@
 import type {
   CoreValue,
+  CustomCategories,
+  CustomCategory,
   Emotion,
   FlowIntensity,
   FocusArea,
@@ -52,6 +54,32 @@ import type {
  * services, which keeps the optimistic local shape and the wire shape close.
  */
 
+/** Every category surface, in the order they're stored. */
+const CATEGORY_SURFACES = ['task', 'habit', 'routine'] as const;
+
+/**
+ * `profiles.custom_categories` is free-form jsonb, so it can legitimately be
+ * `{}` (a row from before migration 0035) or carry a surface this build doesn't
+ * know. Normalise to the full three-key shape and drop entries missing the
+ * fields the UI needs, so no caller has to defend against a partial object.
+ */
+export function mapCustomCategories(raw: Record<string, unknown> | null): CustomCategories {
+  const out: CustomCategories = { task: [], habit: [], routine: [] };
+  if (!raw) return out;
+  for (const surface of CATEGORY_SURFACES) {
+    const list = raw[surface];
+    if (!Array.isArray(list)) continue;
+    out[surface] = list.filter(
+      (c): c is CustomCategory =>
+        !!c &&
+        typeof c === 'object' &&
+        typeof (c as CustomCategory).id === 'string' &&
+        typeof (c as CustomCategory).label === 'string',
+    );
+  }
+  return out;
+}
+
 export function mapProfile(row: ProfileRow): UserProfile {
   return {
     id: row.id,
@@ -64,6 +92,7 @@ export function mapProfile(row: ProfileRow): UserProfile {
     customAffirmations: row.custom_affirmations ?? [],
     favoriteAffirmations: row.favorite_affirmations ?? [],
     visionStatement: row.vision_statement ?? undefined,
+    customCategories: mapCustomCategories(row.custom_categories),
     onboardingComplete: row.onboarding_complete,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -97,6 +126,8 @@ export function profileToRow(profile: Partial<UserProfile>): Partial<ProfileRow>
   if (profile.favoriteAffirmations !== undefined)
     row.favorite_affirmations = profile.favoriteAffirmations;
   if (profile.visionStatement !== undefined) row.vision_statement = profile.visionStatement || null;
+  if (profile.customCategories !== undefined)
+    row.custom_categories = profile.customCategories as unknown as Record<string, unknown>;
   if (profile.onboardingComplete !== undefined)
     row.onboarding_complete = profile.onboardingComplete;
   row.updated_at = new Date().toISOString();

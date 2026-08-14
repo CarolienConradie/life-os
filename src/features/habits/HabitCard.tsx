@@ -17,6 +17,7 @@ import {
   loggedOn,
   periodCompletions,
   todayISO,
+  unresolvedCategoryLabel,
 } from '@/utils';
 
 import { HabitStepper } from './HabitStepper';
@@ -61,7 +62,7 @@ function HabitCardImpl({
   const customCats = useSettingsStore((s) => s.customHabitCategories);
   const category = HABIT_CATEGORY_BY_ID[habit.category] ??
     customCats.find((c) => c.id === habit.category) ?? {
-      label: habit.category,
+      label: unresolvedCategoryLabel(habit.category),
       color: theme.colors.textMuted,
       icon: 'ellipse-outline',
       id: habit.category,

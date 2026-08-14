@@ -19,6 +19,10 @@ create table if not exists public.profiles (
   custom_affirmations text[] not null default '{}',
   favorite_affirmations text[] not null default '{}',
   vision_statement text,
+  -- User-defined task categories, habit categories and routine types, keyed by
+  -- surface: { "task": [{id,label,icon,color}], "habit": [...], "routine": [...] }.
+  -- Account-scoped rather than device-local so every device resolves the same ids.
+  custom_categories jsonb not null default '{}'::jsonb,
   onboarding_complete boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

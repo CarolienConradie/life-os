@@ -12,6 +12,7 @@ export * from './goals';
 export * from './haptics';
 export * from './id';
 export * from './insights';
+export * from './keyboard';
 export * from './lww';
 export * from './quickParse';
 export type { TaskOccurrence } from './recurrence';

@@ -10,7 +10,15 @@ import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isCompletedToday } from '@/store/tasksStore';
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
-import { formatDuration, formatTimeLabel, isPast, isToday, pastDay, relativeDay } from '@/utils';
+import {
+  formatDuration,
+  formatTimeLabel,
+  isPast,
+  isToday,
+  pastDay,
+  relativeDay,
+  unresolvedCategoryLabel,
+} from '@/utils';
 
 interface TaskRowProps {
   task: Task;
@@ -67,7 +75,7 @@ function TaskRowImpl({
   const customCats = useSettingsStore((s) => s.customTaskCategories);
   const category = CATEGORY_BY_ID[task.category] ??
     customCats.find((c) => c.id === task.category) ?? {
-      label: task.category,
+      label: unresolvedCategoryLabel(task.category),
       color: theme.colors.textMuted,
     };
   const priority = PRIORITY_BY_ID[task.priority] ?? { tone: 'textFaint' as const };
