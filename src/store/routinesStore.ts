@@ -131,9 +131,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       // Pre-UUID-migration ids get real ones first, or they can never be
       // inserted and the queue fails on them forever. `backupRoutineId` points
       // at another routine, so it has to follow the same remapping or it dangles.
-      const { records: rekeyed, idMap } = rekeyLegacyIds(
-        mergeByUpdatedAt(get().routines, remote),
-      );
+      const { records: rekeyed, idMap } = rekeyLegacyIds(mergeByUpdatedAt(get().routines, remote));
       const merged = rekeyed
         .map((r) =>
           r.backupRoutineId && idMap.has(r.backupRoutineId)

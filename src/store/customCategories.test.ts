@@ -31,10 +31,12 @@ describe('mergeRemoteCustomCategories', () => {
     useSettingsStore
       .getState()
       .mergeRemoteCustomCategories({ task: [], habit: [], routine: [cat('r1', 'Deep work')] });
-    expect(useSettingsStore.getState().customRoutineTypes.map((c) => c.id).sort()).toEqual([
-      'r-local',
-      'r1',
-    ]);
+    expect(
+      useSettingsStore
+        .getState()
+        .customRoutineTypes.map((c) => c.id)
+        .sort(),
+    ).toEqual(['r-local', 'r1']);
   });
 
   it('lets a local edit win over a staler remote copy of the same id', () => {
@@ -47,9 +49,7 @@ describe('mergeRemoteCustomCategories', () => {
 
   it('handles an account that has never stored categories', () => {
     useSettingsStore.setState({ customHabitCategories: [cat('h1', 'Recovery')] });
-    useSettingsStore
-      .getState()
-      .mergeRemoteCustomCategories({ task: [], habit: [], routine: [] });
+    useSettingsStore.getState().mergeRemoteCustomCategories({ task: [], habit: [], routine: [] });
     expect(useSettingsStore.getState().customHabitCategories).toEqual([cat('h1', 'Recovery')]);
   });
 });

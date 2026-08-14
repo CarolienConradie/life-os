@@ -80,9 +80,10 @@ create table if not exists public.habits (
   description text,
   icon text not null default 'sparkles-outline',
   color text not null default '#7E9B8A',
-  category text not null default 'health'
-    check (category in ('health','focus','learning','movement','wellness')),
-  cadence text not null default 'daily' check (cadence in ('daily','weekly')),
+  -- No CHECK on either: the valid sets live in the client, which owns the
+  -- user's custom categories and the cadence vocabulary (see migration 0036).
+  category text not null default 'health',
+  cadence text not null default 'daily',
   target_per_period int not null default 1,
   -- Multiset of ISO dates: one entry per logged completion.
   completed_dates text[] not null default '{}',
@@ -100,8 +101,8 @@ create table if not exists public.routines (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   name text not null,
-  type text not null default 'morning'
-    check (type in ('morning','workday','evening','weekend')),
+  -- No CHECK: user-defined routine types are uuids the DB can't know (see 0036).
+  type text not null default 'morning',
   -- steps is an ordered jsonb array of { id, title, timeBlock?, durationMinutes? }
   steps jsonb not null default '[]',
   completed_step_ids text[] not null default '{}',

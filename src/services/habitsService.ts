@@ -40,7 +40,10 @@ export const habitsService = {
         month_day: input.monthDay ?? null,
         nth_week: input.nthWeek ?? null,
         nth_weekday: input.nthWeekday ?? null,
-        linked_goal_ids: input.linkedGoalIds ?? null,
+        // `linked_goal_ids` is `uuid[] not null default '{}'` — sending an
+        // explicit null fails with 23502 for every habit that links no goals,
+        // which is most of them. The empty array is the "no links" value.
+        linked_goal_ids: input.linkedGoalIds ?? [],
         reminder_enabled: input.reminderEnabled,
         reminder_time: input.reminderTime ?? null,
         reminder_weekday: input.reminderWeekday ?? null,
@@ -72,7 +75,7 @@ export const habitsService = {
     if ('monthDay' in patch) payload.month_day = patch.monthDay ?? null;
     if ('nthWeek' in patch) payload.nth_week = patch.nthWeek ?? null;
     if ('nthWeekday' in patch) payload.nth_weekday = patch.nthWeekday ?? null;
-    if ('linkedGoalIds' in patch) payload.linked_goal_ids = patch.linkedGoalIds ?? null;
+    if ('linkedGoalIds' in patch) payload.linked_goal_ids = patch.linkedGoalIds ?? [];
     if ('reminderEnabled' in patch) payload.reminder_enabled = patch.reminderEnabled;
     if ('reminderTime' in patch) payload.reminder_time = patch.reminderTime ?? null;
     if ('reminderWeekday' in patch) payload.reminder_weekday = patch.reminderWeekday ?? null;
