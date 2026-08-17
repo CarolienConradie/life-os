@@ -1,5 +1,5 @@
 import type { Habit, Routine, Task, TimeOfDay } from '@/types';
-import { isHabitDueOn, isPeriodComplete, skipOn, timeSortKey } from '@/utils';
+import { isHabitDueOn, isPeriodComplete, isRoutineSkippedOn, skipOn, timeSortKey } from '@/utils';
 import { resolveOccurrence } from '@/utils/recurrence';
 
 /**
@@ -93,7 +93,8 @@ export function buildAgenda({
     if (!appliesToday(r, now)) continue;
     // Explicitly skipped for today: gone from the queue, whatever its steps say.
     // `skipToday` also marks every step handled, but this doesn't depend on that.
-    if (r.skippedOn === today) continue;
+    // Shared with the planner so the two views can't disagree about a skip.
+    if (isRoutineSkippedOn(r, today)) continue;
     if (!hasUnhandledStep(r)) continue;
     items.push({ key: `routine-${r.id}`, kind: 'routine', time: routineAgendaTime(r), routine: r });
   }

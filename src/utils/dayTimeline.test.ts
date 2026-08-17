@@ -124,6 +124,50 @@ describe('buildDayTimeline', () => {
     expect(buildDayTimeline([daily], DAY).blocks).toHaveLength(0);
   });
 
+  it('excludes a recurring occurrence skipped for the day', () => {
+    // Skipping said "not today" — re-showing it just asks again.
+    const daily = mk({
+      id: 'rec',
+      recurrence: 'daily',
+      dueDate: DAY,
+      dueTime: '07:00',
+      completionLog: [{ date: DAY, status: 'skipped', completedAt: 'x' }],
+    });
+    expect(buildDayTimeline([daily], DAY).blocks).toHaveLength(0);
+  });
+
+  it('keeps a skipped occurrence out of the unscheduled tray too', () => {
+    const daily = mk({
+      id: 'rec',
+      recurrence: 'daily',
+      dueDate: DAY,
+      completionLog: [{ date: DAY, status: 'skipped', completedAt: 'x' }],
+    });
+    expect(buildDayTimeline([daily], DAY).unscheduled).toHaveLength(0);
+  });
+
+  it('still shows a skip logged for a *different* day', () => {
+    const daily = mk({
+      id: 'rec',
+      recurrence: 'daily',
+      dueDate: DAY,
+      dueTime: '07:00',
+      completionLog: [{ date: '2026-03-11', status: 'skipped', completedAt: 'x' }],
+    });
+    expect(buildDayTimeline([daily], DAY).blocks.map((b) => b.task.id)).toEqual(['rec']);
+  });
+
+  it('keeps a missed occurrence visible — unresolved, not dismissed', () => {
+    const daily = mk({
+      id: 'rec',
+      recurrence: 'daily',
+      dueDate: DAY,
+      dueTime: '07:00',
+      completionLog: [{ date: DAY, status: 'missed', completedAt: 'x' }],
+    });
+    expect(buildDayTimeline([daily], DAY).blocks.map((b) => b.task.id)).toEqual(['rec']);
+  });
+
   it('keeps a finished untimed task out of the unscheduled tray', () => {
     const done = mk({
       id: 'd',

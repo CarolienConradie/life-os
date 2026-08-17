@@ -106,16 +106,26 @@ export function progressForPeriod(habit: Habit, date: ISODateString = todayISO()
 }
 
 /**
- * Current streak — *forgiving* by design. A daily streak counts the days you've
- * shown up in the run ending now; a single missed day is forgiven (one rest day
- * never breaks it), and only two missed days in a row count as a real break.
- * Today is treated as "pending" rather than a miss until the day is over. This
- * keeps habits sustainable and non-punishing rather than fragile and all-or-
- * nothing. Weekly habits break only when a whole week is missed.
+ * Current streak. A day only stays in the run if you *told the app something*
+ * about it — either you logged the habit, or you deliberately skipped it. A day
+ * you simply left blank ends the streak.
  *
- * `isGraceDay` (optional) makes it even kinder: a missed day the predicate marks
- * as "grace" (e.g. a day in your period) is skipped entirely — it neither counts
- * nor breaks the run — so a streak survives resting through your cycle.
+ * The rules, in the order they're applied:
+ *   • an owned miss (`keepStreak: false`) ends the run — that's what owning it means
+ *   • an excused skip (`keepStreak: true`) is invisible: neither counts nor breaks
+ *   • a day that met the target counts
+ *   • today is *pending*, never a miss — the day isn't over yet
+ *   • a day the habit isn't scheduled on (per its cadence) is invisible
+ *   • a grace day from `isGraceDay` (e.g. your period) bridges the run
+ *   • anything else — a scheduled day left blank — ends the run
+ *
+ * This deliberately replaces an earlier rule that forgave one blank day and only
+ * broke on two in a row. Forgiving a silent gap made the number mean "roughly
+ * kept up", which is not what a streak is being read as. Skipping on purpose is
+ * still free — the kindness lives there, where it's a choice you made, rather
+ * than in guessing what a blank day meant.
+ *
+ * Weekly habits are unchanged: they break only when a whole week is missed.
  */
 /** Lookup: what kind of skip (if any) does this habit have on this date? */
 export function skipOn(habit: Habit, date: ISODateString): 'excused' | 'miss' | null {
@@ -148,31 +158,44 @@ export function currentStreak(
 
   const today = todayISO();
   let count = 0;
-  let consecutiveMisses = 0;
   let cursor = today;
   for (let i = 0; i < 400; i += 1) {
     const skip = skipOn(habit, cursor);
-    if (skip === 'miss') {
-      // Owned miss: streak breaks immediately.
-      break;
-    } else if (skip === 'excused') {
+    // Owned miss: the run ends here, by the user's own choice.
+    if (skip === 'miss') break;
+    if (skip === 'excused') {
       // Excused skip: day is invisible to the streak.
-    } else if (completionsOn(habit, cursor) >= target(habit)) {
-      count += 1;
-      consecutiveMisses = 0;
-    } else if (cursor !== today && opts?.isGraceDay?.(cursor)) {
-      // Resting on a grace day (e.g. your period) — bridge it without penalty.
-    } else if (cursor !== today) {
-      // A missed past day: one rest day is forgiven, two in a row breaks.
-      consecutiveMisses += 1;
-      if (consecutiveMisses >= 2) break;
+      cursor = addDays(cursor, -1);
+      continue;
     }
-    cursor = addDays(cursor, -1);
+    if (completionsOn(habit, cursor) >= target(habit)) {
+      count += 1;
+      cursor = addDays(cursor, -1);
+      continue;
+    }
+    // Nothing logged for this day. Today is still pending, not a miss.
+    if (cursor === today) {
+      cursor = addDays(cursor, -1);
+      continue;
+    }
+    // A day this habit was never scheduled on can't be a miss — without this a
+    // Mon/Wed/Fri habit would "break" every Tuesday.
+    if (!isHabitDueOn(habit, cursor)) {
+      cursor = addDays(cursor, -1);
+      continue;
+    }
+    // Resting on a grace day (e.g. your period) — bridge it without penalty.
+    if (opts?.isGraceDay?.(cursor)) {
+      cursor = addDays(cursor, -1);
+      continue;
+    }
+    // A scheduled day left blank: nothing was said about it, so the run ends.
+    break;
   }
   return count;
 }
 
-/** Longest forgiving run ever — same grace rule as the current streak. */
+/** Longest run ever — same rules as `currentStreak`, so the two agree. */
 export function longestStreak(habit: Habit): number {
   if (habit.completedDates.length === 0) return 0;
   const t = target(habit);
@@ -195,21 +218,25 @@ export function longestStreak(habit: Habit): number {
     return best;
   }
 
-  // Daily: walk forward from the first completion, forgiving isolated misses.
+  // Daily: walk forward from the first completion. Mirrors `currentStreak` —
+  // logged or deliberately-skipped days keep a run alive, a scheduled day left
+  // blank ends it.
   const sorted = [...habit.completedDates].sort();
   const today = todayISO();
   let cursor = sorted[0]!;
   let run = 0;
   let best = 0;
-  let consecutiveMisses = 0;
   for (let i = 0; cursor <= today && i < 4000; i += 1) {
+    const skip = skipOn(habit, cursor);
     if (completionsOn(habit, cursor) >= t) {
       run += 1;
       best = Math.max(best, run);
-      consecutiveMisses = 0;
+    } else if (skip === 'miss') {
+      run = 0;
+    } else if (skip === 'excused' || cursor === today || !isHabitDueOn(habit, cursor)) {
+      // Invisible to the run: excused, still pending, or not scheduled.
     } else {
-      consecutiveMisses += 1;
-      if (consecutiveMisses >= 2) run = 0; // two-in-a-row breaks the run
+      run = 0;
     }
     cursor = addDays(cursor, 1);
   }

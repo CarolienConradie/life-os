@@ -37,6 +37,7 @@ import {
   haptic,
   type Interval,
   isRecurring,
+  isRoutineSkippedOn,
   MIN_BLOCK_MINUTES,
   minutesOfDay,
   type TimelineBlock,
@@ -115,6 +116,10 @@ export function TimelineScreen() {
     for (const r of routines) {
       if (r.days.length > 0 && !r.days.includes(weekday)) continue;
       if (r.steps.length === 0) continue;
+      // Skipped for this day: gone from the plan. `skippedDates` is the durable
+      // per-day log, which is what a date-addressable view needs — `skippedOn`
+      // only describes today and resets at midnight.
+      if (isRoutineSkippedOn(r, date)) continue;
       const start = minutesOfDay(routineAgendaTime(r));
       if (start === null) continue;
       bands.push({ routine: r, startMinutes: start, durationMinutes: routineDuration(r) });

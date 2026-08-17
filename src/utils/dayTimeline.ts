@@ -54,10 +54,18 @@ export function timeOfMinutes(minutes: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-/** Does this task belong on `date` at all (scheduled or not)? */
+/**
+ * Does this task belong on `date` at all (scheduled or not)?
+ *
+ * A recurring occurrence that has been *resolved* for the day — completed or
+ * deliberately skipped — is no longer part of that day's plan. Skipping said
+ * "not today"; leaving it on the timeline just asks the question again.
+ * (`missed` stays visible: it's unresolved, not dismissed.)
+ */
 function taskOnDate(task: Task, date: ISODateString): boolean {
   if (isRecurring(task.recurrence)) {
-    return occursOn(task, date) && logForDate(task, date)?.status !== 'completed';
+    const status = logForDate(task, date)?.status;
+    return occursOn(task, date) && status !== 'completed' && status !== 'skipped';
   }
   return task.dueDate === date;
 }

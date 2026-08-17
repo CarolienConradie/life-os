@@ -19,6 +19,7 @@ export type { TaskOccurrence } from './recurrence';
 export * from './recurrence';
 export * from './resolver';
 export * from './review';
+export * from './routineStatus';
 export * from './streak';
 export * from './sync';
 export * from './tags';
