@@ -3,6 +3,13 @@ import { create } from 'zustand';
 import { habitsService } from '@/services/habitsService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
+import {
+  hydrateSyncLedger,
+  noteDeletedLocally,
+  noteRestored,
+  noteSynced,
+  reconcileDeletions,
+} from '@/services/syncLedger';
 import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import type { Habit, HabitCadence, HabitCategory, HabitSkip } from '@/types';
 import {
@@ -105,18 +112,29 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       set({ loaded: true });
       return;
     }
+    await hydrateSyncLedger();
     try {
-      const remote = await habitsService.list(uid);
+      // Settle deletions first, so a habit deleted on another device isn't read
+      // as one the server never received — and re-uploaded.
+      const { remote, local } = reconcileDeletions(
+        'habits',
+        await habitsService.list(uid),
+        get().habits,
+      );
       // Preserve locally-created records that never synced; LWW merge the rest.
       // Pre-UUID-migration ids get real ones first, or they can never be
       // inserted and the queue fails on them forever.
-      const { records: merged } = rekeyLegacyIds(mergeByUpdatedAt(get().habits, remote));
+      const { records: merged } = rekeyLegacyIds(mergeByUpdatedAt(local, remote));
       const { pending } = splitPending(remote, merged);
       // Habits the server has never seen get (re-)queued so they stop being
       // stranded on this device — see `enqueueMissingCreates`.
       enqueueMissingCreates('habits', pending, uid);
       set({ habits: merged, loaded: true });
       persist(merged);
+      noteSynced(
+        'habits',
+        remote.map((h) => h.id),
+      );
     } catch {
       set({ loaded: true });
     }
@@ -257,6 +275,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     const next = get().habits.filter((h) => h.id !== id);
     set({ habits: next });
     persist(next);
+    // Tombstone first: until the server stops returning this row, a load would
+    // otherwise merge it straight back in.
+    noteDeletedLocally('habits', id);
     const uid = userId();
     if (isSupabaseConfigured && uid) {
       try {
@@ -277,6 +298,8 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     const next = [...get().habits.filter((h) => h.id !== habit.id), habit];
     set({ habits: next });
     persist(next);
+    // Undo of a delete — lift the tombstone or the next load would re-remove it.
+    noteRestored('habits', habit.id);
     const uid = userId();
     if (isSupabaseConfigured && uid) {
       try {

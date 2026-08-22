@@ -3,7 +3,14 @@ import { create } from 'zustand';
 import { isDuplicateKeyError, isMissingRowError } from '@/services/pgErrors';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
-import { useSyncQueue } from '@/services/syncQueue';
+import {
+  hydrateSyncLedger,
+  noteDeletedLocally,
+  noteRestored,
+  noteSynced,
+  reconcileDeletions,
+} from '@/services/syncLedger';
+import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import { tasksService } from '@/services/tasksService';
 import type {
   ISODateString,
@@ -119,15 +126,28 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       set({ loaded: true });
       return;
     }
+    await hydrateSyncLedger();
     try {
-      const remote = await tasksService.list(uid);
+      // Settle deletions in both directions *before* merging: drop tasks deleted
+      // on another device, and ignore rows whose local delete hasn't landed yet.
+      // Without this the re-push below reads a task deleted elsewhere as one the
+      // server never received, and uploads it again.
+      const { remote, local } = reconcileDeletions(
+        'tasks',
+        await tasksService.list(uid),
+        get().tasks,
+      );
       // Preserve locally-created records that never synced, then last-write-
       // wins merge everything else so a fresher local edit isn't clobbered
       // by a stale server copy.
-      const { pending } = splitPending(remote, get().tasks);
-      const merged = mergeByUpdatedAt(get().tasks, remote);
+      const { pending } = splitPending(remote, local);
+      const merged = mergeByUpdatedAt(local, remote);
       set({ tasks: merged, loaded: true });
       persist(merged);
+      noteSynced(
+        'tasks',
+        remote.map((t) => t.id),
+      );
 
       // Re-push anything the server doesn't have.
       //
@@ -137,15 +157,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       // orphaned those tasks permanently — they stayed on the device that made
       // them, with nothing left to push them, and no amount of retrying helped.
       // Reconciling on load makes the orphan self-healing instead of terminal.
-      for (const task of pending) {
-        useSyncQueue.getState().enqueue({
-          entity: 'tasks',
-          kind: 'create',
-          recordId: task.id,
-          userId: uid,
-          payload: task as unknown as Record<string, unknown>,
-        });
-      }
+      enqueueMissingCreates('tasks', pending, uid);
     } catch {
       set({ loaded: true });
     }
@@ -436,6 +448,9 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const next = get().tasks.filter((t) => t.id !== id);
     set({ tasks: next });
     persist(next);
+    // Tombstone first: until the server stops returning this row, a load would
+    // otherwise merge it straight back in.
+    noteDeletedLocally('tasks', id);
     const uid = userId();
     if (isSupabaseConfigured && uid) {
       try {
@@ -456,6 +471,8 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const next = [task, ...get().tasks.filter((t) => t.id !== task.id)];
     set({ tasks: next });
     persist(next);
+    // Undo of a delete — lift the tombstone or the next load would re-remove it.
+    noteRestored('tasks', task.id);
     const uid = userId();
     if (isSupabaseConfigured && uid) {
       try {
@@ -488,6 +505,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const next = get().tasks.filter((t) => !idSet.has(t.id));
     set({ tasks: next });
     persist(next);
+    for (const task of removed) noteDeletedLocally('tasks', task.id);
     const uid = userId();
     if (!isSupabaseConfigured || !uid) return;
     for (const task of removed) {

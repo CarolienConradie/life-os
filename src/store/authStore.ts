@@ -6,6 +6,7 @@ import { notifications } from '@/services/notifications';
 import { setUser as setSentryUser } from '@/services/sentry';
 import { cache, StorageKeys } from '@/services/storage';
 import { syncEngine } from '@/services/syncEngine';
+import { clearSyncLedger } from '@/services/syncLedger';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { CustomCategories, UserProfile } from '@/types';
 
@@ -149,6 +150,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const uid = get().session?.user.id ?? get().profile?.id ?? null;
       syncEngine.stop();
       if (uid) useSyncQueue.getState().clearForUser(uid);
+      clearSyncLedger();
       await cache.clearAll();
       setSentryUser(null);
       set({ status: 'unauthenticated', session: null, profile: null, busy: false });

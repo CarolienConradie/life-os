@@ -4,6 +4,13 @@ import { activeRoutineType } from '@/constants/routines';
 import { routinesService } from '@/services/routinesService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
+import {
+  hydrateSyncLedger,
+  noteDeletedLocally,
+  noteRestored,
+  noteSynced,
+  reconcileDeletions,
+} from '@/services/syncLedger';
 import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import type { Routine, RoutineStep, RoutineType } from '@/types';
 import {
@@ -126,8 +133,15 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       set({ loaded: true });
       return;
     }
+    await hydrateSyncLedger();
     try {
-      const remote = await routinesService.list(uid);
+      // Settle deletions first, so a routine deleted on another device isn't
+      // read as one the server never received — and re-uploaded.
+      const { remote, local } = reconcileDeletions(
+        'routines',
+        await routinesService.list(uid),
+        get().routines,
+      );
       // Pre-UUID-migration ids get real ones first, or they can never be
       // inserted and the queue fails on them forever. `backupRoutineId` points
       // at another routine, so it has to follow the same remapping or it dangles.
@@ -145,6 +159,10 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       enqueueMissingCreates('routines', pending, uid);
       set({ routines: merged, loaded: true });
       persist(merged);
+      noteSynced(
+        'routines',
+        remote.map((r) => r.id),
+      );
     } catch {
       set({ loaded: true });
     }
@@ -357,6 +375,9 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const next = get().routines.filter((r) => r.id !== id);
     set({ routines: next });
     persist(next);
+    // Tombstone first: until the server stops returning this row, a load would
+    // otherwise merge it straight back in.
+    noteDeletedLocally('routines', id);
     const uid = userId();
     if (isSupabaseConfigured && uid) {
       try {
@@ -377,6 +398,8 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const next = [...get().routines.filter((r) => r.id !== routine.id), routine];
     set({ routines: next });
     persist(next);
+    // Undo of a delete — lift the tombstone or the next load would re-remove it.
+    noteRestored('routines', routine.id);
     const uid = userId();
     if (isSupabaseConfigured && uid) {
       try {
