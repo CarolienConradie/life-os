@@ -22,7 +22,8 @@ jest.mock('./authStore', () => ({
   useAuthStore: { getState: () => ({ session: { user: { id: mockUid } }, profile: null }) },
 }));
 
-// eslint-disable-next-line import/first -- must come after the mocks above
+// Imported after the mocks on purpose: the store reads its collaborators at
+// module load, so hoisting this above `jest.mock` would bind the real ones.
 import { useTasksStore } from './tasksStore';
 
 const ID_A = '22222222-2222-4222-8222-222222222222';

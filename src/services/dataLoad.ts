@@ -1,5 +1,4 @@
 import { useHabitsStore } from '@/store/habitsStore';
-import { useJournalStore } from '@/store/journalStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -16,7 +15,7 @@ import { useValuesStore } from '@/store/valuesStore';
  *
  *   - **Eager**: the essentials the Dashboard reads on first paint (tasks,
  *     habits, routines, morning, reflection, values, settings-derived nudges).
- *   - **Deferred**: the lighter slices (mood, journal), kicked off after an
+ *   - **Deferred**: the lighter slices (mood, medication), kicked off after an
  *     idle beat so their cache reads don't race the initial render. If a screen
  *     mounts before the deferred wave fires, its own `load()` call still
  *     catches it (every store is idempotent via `loaded`).
@@ -44,7 +43,6 @@ export async function loadAllSlices(): Promise<void> {
   await new Promise<void>((resolve) => {
     setTimeout(() => {
       void useMoodCheckInStore.getState().load();
-      void useJournalStore.getState().load();
       resolve();
     }, 0);
   });

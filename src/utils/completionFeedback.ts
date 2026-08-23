@@ -12,7 +12,8 @@ export type FeedbackEvent =
   | 'routineFinished'
   | 'streakMilestone'
   | 'morningComplete'
-  | 'eveningComplete';
+  | 'eveningComplete'
+  | 'skipped';
 
 /**
  * Completion feedback (haptic + sound), callable from anywhere.
@@ -35,6 +36,12 @@ export async function fireCompletionFeedback(event: FeedbackEvent): Promise<void
         case 'routineFinished':
         case 'streakMilestone':
           haptic.medium();
+          break;
+        // Skipping is a deliberate choice, not an achievement — acknowledge it
+        // with a light tap rather than the success pattern, so the hand can
+        // tell "done" from "set aside" without looking.
+        case 'skipped':
+          haptic.light();
           break;
         default:
           haptic.success();
@@ -60,6 +67,9 @@ export async function fireCompletionFeedback(event: FeedbackEvent): Promise<void
       case 'morningComplete':
       case 'eveningComplete':
         webAudio.tap();
+        break;
+      case 'skipped':
+        webAudio.release();
         break;
     }
   } catch {

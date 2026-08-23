@@ -88,6 +88,30 @@ describe('webAudio', () => {
     expect(mockContext.createOscillator).toHaveBeenCalled();
   });
 
+  it('release() calls createOscillator', () => {
+    const webAudio = loadWebAudio();
+    webAudio.release();
+    expect(mockContext.createOscillator).toHaveBeenCalled();
+  });
+
+  it('waits for a suspended context to resume before scheduling', async () => {
+    // Browsers hand back a suspended context until a user gesture. Scheduling
+    // straight away puts the tone at a `currentTime` that has already passed
+    // by the time it wakes, so the first sound after page load was dropped.
+    let wake: () => void = () => {};
+    mockContext.state = 'suspended';
+    mockContext.resume = jest.fn(() => new Promise<void>((res) => (wake = res)));
+
+    const webAudio = loadWebAudio();
+    webAudio.tap();
+    expect(mockContext.resume).toHaveBeenCalled();
+    expect(mockContext.createOscillator).not.toHaveBeenCalled();
+
+    wake();
+    await Promise.resolve();
+    expect(mockContext.createOscillator).toHaveBeenCalled();
+  });
+
   it('handles missing AudioContext gracefully', () => {
     (window as unknown as WebAudioWindow).AudioContext = undefined;
     const webAudio = loadWebAudio();

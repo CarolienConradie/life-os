@@ -333,6 +333,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     });
     set({ habits: next });
     persist(next);
+    void fireCompletionFeedback('skipped');
     const uid = userId();
     if (isSupabaseConfigured && uid) {
       const patched = next.find((h) => h.id === id);

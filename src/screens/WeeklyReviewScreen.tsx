@@ -271,7 +271,7 @@ export function WeeklyReviewScreen() {
       {insights.length === 0 ? (
         <Card tone="muted" padding={18}>
           <Text variant="body" color="textMuted">
-            Keep journaling — patterns between your mindset and your days appear here as the data
+            Keep reflecting — patterns between your mindset and your days appear here as the data
             grows.
           </Text>
         </Card>

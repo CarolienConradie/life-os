@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { cache, StorageKeys } from '@/services/storage';
-import { todayISO } from '@/utils';
+import { fireCompletionFeedback, todayISO } from '@/utils';
 
 /**
  * Local, per-day record of rituals the user chose to skip — the morning start
@@ -39,6 +39,7 @@ export const useRitualSkipStore = create<RitualSkipState>((set, get) => ({
     const next = { ...get().skips, [date]: [...current, ritual] };
     set({ skips: next });
     void cache.set(StorageKeys.ritualSkips, next);
+    void fireCompletionFeedback('skipped');
   },
 
   unskip(ritual, date = todayISO()) {

@@ -165,6 +165,47 @@ describe('buildAgenda', () => {
     expect(items).toHaveLength(0);
   });
 
+  describe('linger', () => {
+    const base = {
+      routines: [],
+      tasks: [],
+      today: BASE,
+      phase: 'midday' as const,
+      morningDone: true,
+      reflectionDone: true,
+    };
+
+    it('drops a completed habit by default', () => {
+      const done = habit({ id: 'h1', completedDates: [BASE] });
+      expect(buildAgenda({ ...base, habits: [done] })).toHaveLength(0);
+    });
+
+    it('keeps a completed habit while it is lingering', () => {
+      const done = habit({ id: 'h1', completedDates: [BASE] });
+      const items = buildAgenda({ ...base, habits: [done], linger: new Set(['h1']) });
+      expect(items.map((i) => i.key)).toEqual(['habit-h1']);
+    });
+
+    it('keeps a skipped habit while it is lingering', () => {
+      const skipped = habit({
+        id: 'h1',
+        skips: [{ date: BASE, keepStreak: true, createdAt: new Date().toISOString() }],
+      });
+      expect(buildAgenda({ ...base, habits: [skipped] })).toHaveLength(0);
+      expect(buildAgenda({ ...base, habits: [skipped], linger: new Set(['h1']) })).toHaveLength(1);
+    });
+
+    it('lingering an unrelated id changes nothing', () => {
+      const done = habit({ id: 'h1', completedDates: [BASE] });
+      expect(buildAgenda({ ...base, habits: [done], linger: new Set(['other']) })).toHaveLength(0);
+    });
+
+    it('never resurrects an archived or out-of-cadence habit', () => {
+      const archived = habit({ id: 'h1', archived: true, completedDates: [BASE] });
+      expect(buildAgenda({ ...base, habits: [archived], linger: new Set(['h1']) })).toHaveLength(0);
+    });
+  });
+
   it('routineAgendaTime uses the earliest step time, else a type default', () => {
     expect(
       routineAgendaTime(

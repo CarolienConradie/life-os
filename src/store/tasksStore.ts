@@ -370,7 +370,10 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       patch.recurrenceAnchorDay = anchor;
     }
     await get().update(id, patch);
+    // Skipped and missed both get the calm "set aside" acknowledgement — an
+    // occurrence you decided against still deserves a reply, not silence.
     if (status === 'completed') void fireCompletionFeedback('taskComplete');
+    else void fireCompletionFeedback('skipped');
   },
 
   async updateOccurrence(id, date, patch) {

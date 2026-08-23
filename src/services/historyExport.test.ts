@@ -1,14 +1,31 @@
+import type { MoodCheckIn } from '@/types';
+
 import { buildHistoryCSV, type HistoryExportData } from './historyExport';
 
 function makeData(overrides: Partial<HistoryExportData> = {}): HistoryExportData {
   return {
-    journalEntries: [],
     checkIns: [],
     mornings: [],
     reflections: [],
     habits: [],
     tasks: [],
     routines: [],
+    ...overrides,
+  };
+}
+
+/** A minimal mood check-in — the CSV's free-text artifact, used to exercise
+ *  quoting and ordering. */
+function checkIn(overrides: Partial<MoodCheckIn> = {}): MoodCheckIn {
+  return {
+    id: 'm1',
+    userId: 'u1',
+    timestamp: '2026-08-01T08:00:00.000Z',
+    date: '2026-08-01',
+    mood: 3,
+    emotions: [],
+    energy: 5,
+    stress: 5,
     ...overrides,
   };
 }
@@ -26,43 +43,15 @@ describe('buildHistoryCSV', () => {
   });
 
   it('escapes commas and quotes in free-text fields', () => {
-    const csv = buildHistoryCSV(
-      makeData({
-        journalEntries: [
-          {
-            id: 'j1',
-            userId: 'u1',
-            date: '2026-08-01',
-            title: 'A, "quoted" title',
-            body: 'some body text',
-            createdAt: '2026-08-01T08:00:00.000Z',
-            updatedAt: '2026-08-01T08:00:00.000Z',
-          },
-        ],
-      }),
-    );
+    const csv = buildHistoryCSV(makeData({ checkIns: [checkIn({ note: 'A, "quoted" note' })] }));
     const lines = csv.split('\n');
     expect(lines).toHaveLength(2);
-    expect(lines[1]).toBe(
-      '2026-08-01,journal,"A, ""quoted"" title",,,,some body text,2026-08-01T08:00:00.000Z',
-    );
+    expect(lines[1]).toContain('"A, ""quoted"" note"');
+    expect(lines[1]).toMatch(/^2026-08-01,mood,/);
   });
 
   it('quotes embedded newlines so the CSV stays valid', () => {
-    const csv = buildHistoryCSV(
-      makeData({
-        journalEntries: [
-          {
-            id: 'j1',
-            userId: 'u1',
-            date: '2026-08-01',
-            body: 'line one\nline two',
-            createdAt: '2026-08-01T08:00:00.000Z',
-            updatedAt: '2026-08-01T08:00:00.000Z',
-          },
-        ],
-      }),
-    );
+    const csv = buildHistoryCSV(makeData({ checkIns: [checkIn({ note: 'line one\nline two' })] }));
     expect(csv).toContain('"line one\nline two"');
     expect(csv.split('"').length).toBeGreaterThan(2);
   });
@@ -165,23 +154,9 @@ describe('buildHistoryCSV', () => {
 
   it('sorts rows chronologically by date', () => {
     const data = makeData({
-      journalEntries: [
-        {
-          id: 'j2',
-          userId: 'u1',
-          date: '2026-08-10',
-          body: 'later',
-          createdAt: '2026-08-10T08:00:00.000Z',
-          updatedAt: '2026-08-10T08:00:00.000Z',
-        },
-        {
-          id: 'j1',
-          userId: 'u1',
-          date: '2026-08-01',
-          body: 'earlier',
-          createdAt: '2026-08-01T08:00:00.000Z',
-          updatedAt: '2026-08-01T08:00:00.000Z',
-        },
+      checkIns: [
+        checkIn({ id: 'm2', date: '2026-08-10', timestamp: '2026-08-10T08:00:00.000Z' }),
+        checkIn({ id: 'm1', date: '2026-08-01', timestamp: '2026-08-01T08:00:00.000Z' }),
       ],
     });
     const lines = csvToRows(buildHistoryCSV(data));

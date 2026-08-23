@@ -2,7 +2,6 @@ import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import { useHabitsStore } from '@/store/habitsStore';
-import { useJournalStore } from '@/store/journalStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -55,10 +54,6 @@ const HANDLERS: Record<string, TableHandler> = {
   mood_check_ins: {
     reload: () => void useMoodCheckInStore.getState().load(),
     remove: (id) => useMoodCheckInStore.getState().remove(id),
-  },
-  journal_entries: {
-    reload: () => void useJournalStore.getState().load(),
-    remove: (id) => useJournalStore.getState().remove(id),
   },
   // One-row-per-day tables are upsert-only — a DELETE just re-pulls.
   morning_entries: {

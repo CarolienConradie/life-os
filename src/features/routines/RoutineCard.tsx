@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
 import { ProgressBar } from '@/components/ProgressBar';
+import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
@@ -93,19 +94,7 @@ function RoutineCardImpl({
           </View>
           <View style={styles.actions}>
             {onSkip && !skipped && (
-              <Pressable
-                onPress={onSkip}
-                hitSlop={8}
-                style={styles.actionBtn}
-                accessibilityRole="button"
-                accessibilityLabel={`Skip ${routine.name} today`}
-              >
-                <Ionicons
-                  name="play-skip-forward-outline"
-                  size={16}
-                  color={theme.colors.textMuted}
-                />
-              </Pressable>
+              <SkipButton onSkip={onSkip} label={`Skip ${routine.name} today`} size={28} />
             )}
             {onEdit && (
               <Pressable
@@ -183,19 +172,13 @@ function RoutineCardImpl({
                   </Text>
                 ) : null}
                 {onSkipStep && !done && !stepSkipped && (
-                  <Pressable
-                    onPress={() => onSkipStep(step.id)}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Skip ${step.title}`}
-                    style={styles.stepSkipBtn}
-                  >
-                    <Ionicons
-                      name="play-skip-forward-outline"
-                      size={15}
-                      color={theme.colors.textFaint}
+                  <View style={styles.stepSkipBtn}>
+                    <SkipButton
+                      onSkip={() => onSkipStep(step.id)}
+                      label={`Skip ${step.title}`}
+                      size={24}
                     />
-                  </Pressable>
+                  </View>
                 )}
               </View>
             );

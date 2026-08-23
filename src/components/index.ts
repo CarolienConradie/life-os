@@ -19,6 +19,7 @@ export { SectionHeader } from './SectionHeader';
 export { SegmentedControl } from './SegmentedControl';
 export { SelectableCard } from './SelectableCard';
 export { Skeleton, SkeletonCard } from './Skeleton';
+export { SkipButton } from './SkipButton';
 export { SyncIndicator } from './SyncIndicator';
 export { Text } from './Text';
 export { TrendChart } from './TrendChart';

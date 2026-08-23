@@ -26,8 +26,15 @@ export type SyncEntity =
   | 'morning'
   | 'reflection'
   | 'wellness'
-  | 'mood'
-  | 'journal';
+  | 'mood';
+
+/**
+ * Entities the app used to sync and no longer does. A device that was offline
+ * when the feature was removed can still be holding ops for them; without this
+ * they'd hydrate into a queue with no handler and retry until the end of time.
+ * Kept as loose strings because they're deliberately no longer `SyncEntity`.
+ */
+const RETIRED_ENTITIES = new Set<string>(['journal']);
 
 /**
  * Op kinds. `upsert` covers the "one-per-day" entities (morning, reflection,
@@ -100,7 +107,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
       // migration (commit 3554444). PostgreSQL rejects non-UUID values in uuid
       // columns, so these ops would loop forever.
       const before = ops.length;
-      ops = ops.filter((o) => isValidUUID(o.recordId));
+      ops = ops.filter((o) => isValidUUID(o.recordId) && !RETIRED_ENTITIES.has(o.entity));
       if (ops.length !== before) {
         await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(ops));
       }

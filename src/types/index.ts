@@ -495,19 +495,6 @@ export interface MoodCheckIn {
   action?: string;
 }
 
-/** A free-form journal entry — distinct from the structured mood check-in and
- *  the guided evening reflection. Just a title (optional) and body of thoughts. */
-export interface JournalEntry {
-  id: ID;
-  userId: ID;
-  /** Local calendar day the entry belongs to (YYYY-MM-DD). */
-  date: ISODateString;
-  title?: string;
-  body: string;
-  createdAt: ISODateTimeString;
-  updatedAt: ISODateTimeString;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Shopping
 // ─────────────────────────────────────────────────────────────────────────────

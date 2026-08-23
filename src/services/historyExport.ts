@@ -5,7 +5,6 @@ import { describeMood } from '@/constants/mood';
 import type {
   Habit,
   ISODateString,
-  JournalEntry,
   MoodCheckIn,
   MorningEntry,
   Reflection,
@@ -18,7 +17,6 @@ import { buildLogByDate } from '@/utils/taskHistory';
 /** Raw slices the History screen already renders — exported as CSV for
  *  spreadsheet / data-analysis tooling. */
 export interface HistoryExportData {
-  journalEntries: JournalEntry[];
   checkIns: MoodCheckIn[];
   mornings: MorningEntry[];
   reflections: Reflection[];
@@ -63,27 +61,13 @@ function toRow(date: ISODateString, row: Omit<CsvRow, 'date'>): CsvRow {
 
 /**
  * Build a tidy long-format CSV of the History data — one row per artifact
- * occurrence (mood check-in, journal entry, morning, reflection, habit
+ * occurrence (mood check-in, morning, reflection, habit
  * completion/skip, task log, routine completion/skip). Rows are sorted
  * chronologically by day then creation time so the output analyses cleanly in
  * Excel / Google Sheets / pandas.
  */
 export function buildHistoryCSV(data: HistoryExportData): string {
   const rows: CsvRow[] = [];
-
-  for (const j of data.journalEntries) {
-    rows.push(
-      toRow(j.date, {
-        artifact: 'journal',
-        name: j.title ?? '',
-        status: '',
-        value: '',
-        category: '',
-        note: j.body,
-        createdAt: j.createdAt,
-      }),
-    );
-  }
 
   for (const c of data.checkIns) {
     rows.push(

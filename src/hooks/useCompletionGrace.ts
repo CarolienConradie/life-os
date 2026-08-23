@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** How long a just-completed row stays mounted while its checkbox plays the
- *  check animation before the store mutation removes it. Must cover the full
- *  Checkbox check sequence (~200ms fill + checkmark pop) with margin. */
-const GRACE_MS = 400;
+ *  check animation before the store mutation removes it. Must cover the *whole*
+ *  Checkbox check sequence: 180ms scale-up plus the settle spring after it, so
+ *  roughly 430ms. The previous 400 clipped the spring's tail, which is the part
+ *  that makes the tick feel like it lands rather than just appears. */
+export const GRACE_MS = 450;
 
 /**
  * Keeps a just-completed row mounted until its checkbox animation has visibly

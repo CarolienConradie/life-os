@@ -15,20 +15,12 @@ import { describeMood, faceFor } from '@/constants/mood';
 import { useTheme } from '@/hooks/useTheme';
 import { exportHistoryCSV } from '@/services/historyExport';
 import { useHabitsStore } from '@/store/habitsStore';
-import { useJournalStore } from '@/store/journalStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
-import type {
-  ISODateString,
-  JournalEntry,
-  MoodCheckIn,
-  MorningEntry,
-  Reflection,
-  TaskLogEntry,
-} from '@/types';
+import type { ISODateString, MoodCheckIn, MorningEntry, Reflection, TaskLogEntry } from '@/types';
 import {
   addDays,
   buildLogByDate,
@@ -40,8 +32,7 @@ import {
 } from '@/utils';
 
 type WindowKey = '7' | '14' | '30' | 'all';
-type HistoryFilter =
-  'all' | 'journal' | 'mood' | 'morning' | 'evening' | 'habits' | 'tasks' | 'routine';
+type HistoryFilter = 'all' | 'mood' | 'morning' | 'evening' | 'habits' | 'tasks' | 'routine';
 
 /** How many days back each window covers. `all` is unbounded. */
 const WINDOW_DAYS: Record<WindowKey, number | null> = {
@@ -53,7 +44,6 @@ const WINDOW_DAYS: Record<WindowKey, number | null> = {
 
 const FILTERS: { value: HistoryFilter; label: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'journal', label: 'Journal' },
   { value: 'mood', label: 'Mood' },
   { value: 'morning', label: 'Morning' },
   { value: 'evening', label: 'Evening' },
@@ -76,7 +66,6 @@ const TASK_STATUS: Record<
 
 interface DaySection {
   date: ISODateString;
-  journals: JournalEntry[];
   moods: MoodCheckIn[];
   morning: MorningEntry | null;
   reflection: Reflection | null;
@@ -92,13 +81,12 @@ interface DaySection {
   taskEntries: { title: string; status: TaskLogEntry['status'] }[];
 }
 
-/** A day-by-day digest of everything the user wrote about themselves: journal
- *  entries, mood check-ins, the morning's gratitude, and the evening reflection.
+/** A day-by-day digest of everything the user recorded about themselves: mood
+ *  check-ins, the morning's gratitude, and the evening reflection.
  *  An analytics header (mood line chart) summarises a 7/14/30-day/All
  *  window, and the chips filter the arc below by artifact type. */
 export function HistoryScreen() {
   const theme = useTheme();
-  const journalEntries = useJournalStore((s) => s.entries);
   const checkIns = useMoodCheckInStore((s) => s.checkIns);
   const mornings = useMorningStore((s) => s.entries);
   const reflections = useReflectionStore((s) => s.reflections);
@@ -111,7 +99,6 @@ export function HistoryScreen() {
 
   async function onExport() {
     const ok = await exportHistoryCSV({
-      journalEntries,
       checkIns,
       mornings,
       reflections,
@@ -137,7 +124,6 @@ export function HistoryScreen() {
       if (!s) {
         s = {
           date,
-          journals: [],
           moods: [],
           morning: null,
           reflection: null,
@@ -151,7 +137,6 @@ export function HistoryScreen() {
       }
       return s;
     };
-    for (const j of journalEntries) upsert(j.date).journals.push(j);
     // Group by the stored local `date` — not the UTC timestamp — so check-ins
     // land on the day the user actually logged them.
     for (const c of checkIns) upsert(c.date).moods.push(c);
@@ -197,7 +182,7 @@ export function HistoryScreen() {
     }
     // Newest day first.
     return [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
-  }, [journalEntries, checkIns, mornings, reflections, habits, taskLogByDate, routines]);
+  }, [checkIns, mornings, reflections, habits, taskLogByDate, routines]);
 
   // date → average mood, from every check-in the user has logged.
   const dayRatings = useMemo(() => {
@@ -253,8 +238,6 @@ export function HistoryScreen() {
 
   const hasBlock = (s: DaySection): boolean => {
     switch (filter) {
-      case 'journal':
-        return s.journals.length > 0;
       case 'mood':
         return s.moods.length > 0;
       case 'morning':
@@ -269,7 +252,6 @@ export function HistoryScreen() {
         return s.completedRoutines.length > 0 || s.skippedRoutines.length > 0;
       default:
         return (
-          s.journals.length > 0 ||
           s.moods.length > 0 ||
           s.morning != null ||
           s.reflection != null ||
@@ -302,7 +284,7 @@ export function HistoryScreen() {
         <EmptyState
           icon="time-outline"
           title="Nothing here yet"
-          message="Journal entries, mood check-ins, completed habits and tasks, your morning gratitude, the evening reflection and routines will appear here, day by day."
+          message="Mood check-ins, completed habits and tasks, your morning gratitude, the evening reflection and routines will appear here, day by day."
         />
       </Screen>
     );
@@ -314,7 +296,7 @@ export function HistoryScreen() {
         <View style={{ flex: 1 }}>
           <Text variant="title">History</Text>
           <Text variant="caption" color="textMuted">
-            Mood · journal · habits · tasks · routines · reflection
+            Mood · habits · tasks · routines · reflection
           </Text>
         </View>
         <IconButton
@@ -374,8 +356,6 @@ export function HistoryScreen() {
         filteredSections.map((section) => {
           const showMorning = (filter === 'all' || filter === 'morning') && section.morning != null;
           const showMoods = (filter === 'all' || filter === 'mood') && section.moods.length > 0;
-          const showJournal =
-            (filter === 'all' || filter === 'journal') && section.journals.length > 0;
           const showReflection =
             (filter === 'all' || filter === 'evening') && section.reflection != null;
           const showCompletedHabits =
@@ -392,7 +372,6 @@ export function HistoryScreen() {
           if (
             !showMorning &&
             !showMoods &&
-            !showJournal &&
             !showReflection &&
             !showCompletedHabits &&
             !showHabitSkips &&
@@ -447,35 +426,6 @@ export function HistoryScreen() {
                         <Text variant="caption" color="textFaint">
                           {formatClock(m.timestamp.slice(11, 16))}
                         </Text>
-                      </View>
-                    </View>
-                  ))}
-                </Card>
-              )}
-
-              {showJournal && section.journals.length > 0 && (
-                <Card padding={16} style={styles.card}>
-                  {section.journals.map((j, i) => (
-                    <View key={j.id}>
-                      {i > 0 && <Divider />}
-                      <View style={styles.journalRow}>
-                        <View
-                          style={[
-                            styles.journalIcon,
-                            { backgroundColor: theme.colors.warning + '22' },
-                          ]}
-                        >
-                          <Ionicons name="book-outline" size={14} color={theme.colors.warning} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          {j.title ? <Text variant="bodyStrong">{j.title}</Text> : null}
-                          <Text
-                            variant={j.title ? 'caption' : 'body'}
-                            color={j.title ? 'textMuted' : 'textSecondary'}
-                          >
-                            {j.body}
-                          </Text>
-                        </View>
                       </View>
                     </View>
                   ))}
@@ -670,13 +620,4 @@ const styles = StyleSheet.create({
   },
   taskTitle: { flex: 1 },
   faceGlyph: { fontSize: 18, lineHeight: 22 },
-  journalRow: { flexDirection: 'row', gap: 10, paddingVertical: 6 },
-  journalIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
 });

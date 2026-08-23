@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/Checkbox';
 import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
+import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
@@ -348,19 +349,9 @@ export function RoutinePlayerScreen() {
                 </Text>
               )}
               {!done && !stepSkipped ? (
-                <Pressable
-                  onPress={() => skip(step.id)}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Skip ${step.title}`}
-                  style={styles.stepSkipBtn}
-                >
-                  <Ionicons
-                    name="play-skip-forward-outline"
-                    size={15}
-                    color={theme.colors.textFaint}
-                  />
-                </Pressable>
+                <View style={styles.stepSkipBtn}>
+                  <SkipButton onSkip={() => skip(step.id)} label={`Skip ${step.title}`} size={24} />
+                </View>
               ) : (
                 <Text variant="caption" color="textFaint" style={styles.stepIndex}>
                   {i + 1}

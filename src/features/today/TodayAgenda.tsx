@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
+import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
 import { CATEGORY_BY_ID } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
@@ -121,16 +122,12 @@ function AgendaRow({
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
 
-  const skipButton = (onPress: () => void, label: string) => (
-    <Pressable
-      onPress={onPress}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={styles.skipBtn}
-    >
-      <Ionicons name="play-skip-forward-outline" size={16} color={theme.colors.textFaint} />
-    </Pressable>
+  /** `defer` false for skips that only open a confirmation sheet — see
+   *  `SkipButton`. */
+  const skipButton = (onPress: () => void, label: string, defer = true) => (
+    <View style={styles.skipBtn}>
+      <SkipButton onSkip={onPress} label={label} size={28} defer={defer} />
+    </View>
   );
 
   const gutter = (
@@ -290,7 +287,7 @@ function AgendaRow({
           {target > 1 ? `${done}/${target}${unit} today` : 'Tap the ring to complete'}
         </Text>
       </View>
-      {skipButton(() => onSkipHabit(habit), `Skip ${habit.name} today`)}
+      {skipButton(() => onSkipHabit(habit), `Skip ${habit.name} today`, false)}
     </Pressable>
   );
 }

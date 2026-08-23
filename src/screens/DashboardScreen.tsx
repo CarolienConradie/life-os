@@ -10,6 +10,7 @@ import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
+import { SkipButton } from '@/components/SkipButton';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
 import { spacing } from '@/constants/theme';
@@ -36,6 +37,7 @@ import {
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
+import { useLinger } from '@/hooks/useLinger';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -139,6 +141,7 @@ export function DashboardScreen() {
   const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
   const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
   const skipRitual = useRitualSkipStore((s) => s.skip);
+  const { linger: lingeringHabits, hold: holdHabit } = useLinger();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
 
@@ -161,7 +164,6 @@ export function DashboardScreen() {
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
   const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
-  const onOpenJournal = useCallback(() => navigation.navigate('Journal'), [navigation]);
   const onOpenHistory = useCallback(
     () => navigation.navigate('Tabs', { screen: 'History' }),
     [navigation],
@@ -194,9 +196,13 @@ export function DashboardScreen() {
   );
   const onIncrementHabit = useCallback(
     (id: string) => {
+      // Hold the agenda row open: the increment that completes a habit would
+      // otherwise filter it out of the list on the very next render, cutting
+      // off the animation the tap just started.
+      holdHabit(id);
       void incrementHabit(id);
     },
-    [incrementHabit],
+    [incrementHabit, holdHabit],
   );
   const onDecrementHabit = useCallback((id: string) => void decrementHabit(id), [decrementHabit]);
   /** Skip a recurring task shown as a whole row: synthesise the occurrence for
@@ -251,6 +257,7 @@ export function DashboardScreen() {
         routines,
         tasks,
         habits,
+        linger: lingeringHabits,
         today,
         phase: timeOfDay,
         morningDone: !!morningDone,
@@ -268,6 +275,7 @@ export function DashboardScreen() {
       reflectionDone,
       morningSkipped,
       eveningSkipped,
+      lingeringHabits,
     ],
   );
 
@@ -303,13 +311,6 @@ export function DashboardScreen() {
         onPress: onOpenQuickMood,
       },
       {
-        id: 'journal',
-        icon: 'book-outline',
-        label: 'Journal',
-        tone: theme.colors.warning,
-        onPress: onOpenJournal,
-      },
-      {
         id: 'history',
         icon: 'time-outline',
         label: 'History',
@@ -317,15 +318,7 @@ export function DashboardScreen() {
         onPress: onOpenHistory,
       },
     ],
-    [
-      theme,
-      openComposer,
-      openHabitComposer,
-      onOpenRoutineBuilder,
-      onOpenQuickMood,
-      onOpenJournal,
-      onOpenHistory,
-    ],
+    [theme, openComposer, openHabitComposer, onOpenRoutineBuilder, onOpenQuickMood, onOpenHistory],
   );
 
   // ── Blocks: every card defined exactly once, keyed by a stable id ────────────
@@ -871,22 +864,14 @@ function HabitsBlock({
                       </Text>
                     </Pressable>
                     {!skipOn(habit, today) && !isPeriodComplete(habit, today) && (
-                      <Pressable
-                        onPress={() => onSkip(habit)}
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Skip ${habit.name} today`}
-                        style={({ pressed }) => [
-                          styles.habitSkip,
-                          pressed && { opacity: theme.interaction.pressedOpacity },
-                        ]}
-                      >
-                        <Ionicons
-                          name="play-skip-forward-outline"
-                          size={16}
-                          color={theme.colors.textFaint}
+                      <View style={styles.habitSkip}>
+                        <SkipButton
+                          onSkip={() => onSkip(habit)}
+                          label={`Skip ${habit.name} today`}
+                          size={28}
+                          defer={false}
                         />
-                      </Pressable>
+                      </View>
                     )}
                   </View>
                 </View>

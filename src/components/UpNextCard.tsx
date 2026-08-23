@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
+import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
+import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useTheme } from '@/hooks/useTheme';
 
 export interface UpNextItem {
@@ -16,7 +18,9 @@ export interface UpNextItem {
   color: string;
   onPress: () => void;
   onComplete?: () => void;
-  /** Optional: renders a subtle skip button (dashed circle) next to complete. */
+  /** Optional: renders a `SkipButton` next to the complete control. It opens a
+   *  confirmation sheet rather than skipping outright, so the button does not
+   *  play the "set aside" confirmation. */
   onSkip?: () => void;
 }
 
@@ -35,26 +39,10 @@ const TYPE_LABELS: Record<UpNextItem['type'], string> = {
 
 export function UpNextCard({ items }: UpNextCardProps) {
   const theme = useTheme();
-  const [completingIds, setCompletingIds] = useState<Set<string>>(new Set());
-  const completingRef = useRef<Set<string>>(new Set());
-  // Pending completion timers, cleared on unmount so a card dismissed within the
-  // 300ms exit animation doesn't fire its action against a torn-down tree.
-  const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
-  useEffect(() => {
-    const pending = timers.current;
-    return () => pending.forEach(clearTimeout);
-  }, []);
-
-  const handleComplete = useCallback((item: UpNextItem) => {
-    if (completingRef.current.has(item.id)) return;
-    completingRef.current.add(item.id);
-    setCompletingIds((prev) => new Set(prev).add(item.id));
-    const handle = setTimeout(() => {
-      timers.current.delete(handle);
-      item.onComplete?.();
-    }, 300);
-    timers.current.add(handle);
-  }, []);
+  // This used to keep its own 300ms copy of the grace logic, which was shorter
+  // than the checkbox animation it was meant to cover — so the row left while
+  // the tick was still springing. The shared hook owns the timing now.
+  const { isCompleting, complete } = useCompletionGrace();
 
   if (items.length === 0) {
     return (
@@ -72,7 +60,7 @@ export function UpNextCard({ items }: UpNextCardProps) {
   return (
     <View style={styles.list}>
       {items.map((item, i) => {
-        const completing = completingIds.has(item.id);
+        const completing = isCompleting(item.id);
         return (
           <Card key={item.id} padding={0}>
             <View style={styles.row} testID={`up-next-item-${item.id}`}>
@@ -107,24 +95,19 @@ export function UpNextCard({ items }: UpNextCardProps) {
                 )}
               </Pressable>
               {item.onSkip && (
-                <Pressable
-                  onPress={item.onSkip}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Skip ${item.title}`}
-                  style={[styles.skipBtn, { borderColor: theme.colors.border }]}
-                >
-                  <Ionicons
-                    name="play-skip-forward-outline"
-                    size={14}
-                    color={theme.colors.textMuted}
+                <View style={styles.skipSlot}>
+                  <SkipButton
+                    onSkip={item.onSkip}
+                    label={`Skip ${item.title}`}
+                    size={26}
+                    defer={false}
                   />
-                </Pressable>
+                </View>
               )}
               {item.onComplete && (
                 <Checkbox
                   checked={completing}
-                  onToggle={() => handleComplete(item)}
+                  onToggle={() => complete(item.id, () => item.onComplete?.())}
                   size={28}
                   color={item.color}
                 />
@@ -163,16 +146,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textCol: { flex: 1, gap: 2 },
-  skipBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-  },
+  skipSlot: { marginRight: 8 },
   emptyRow: {
     flexDirection: 'row',
     alignItems: 'center',

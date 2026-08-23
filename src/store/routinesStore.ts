@@ -145,7 +145,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       // Pre-UUID-migration ids get real ones first, or they can never be
       // inserted and the queue fails on them forever. `backupRoutineId` points
       // at another routine, so it has to follow the same remapping or it dangles.
-      const { records: rekeyed, idMap } = rekeyLegacyIds(mergeByUpdatedAt(get().routines, remote));
+      const { records: rekeyed, idMap } = rekeyLegacyIds(mergeByUpdatedAt(local, remote));
       const merged = rekeyed
         .map((r) =>
           r.backupRoutineId && idMap.has(r.backupRoutineId)
@@ -329,6 +329,8 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedDates = nextCompletedDates({ ...routine, ...patch }, todayISO());
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(routineId, patch);
+    // Only the skip is acknowledged; un-skipping is a correction.
+    if (!has) void fireCompletionFeedback('skipped');
   },
 
   async resetCompletion(id) {
@@ -369,6 +371,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(id, patch);
+    void fireCompletionFeedback('skipped');
   },
 
   async remove(id) {

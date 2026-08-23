@@ -1,74 +1,21 @@
 import { useCallback } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
 
-import { useSettingsStore } from '@/store/settingsStore';
-import { haptic } from '@/utils';
-import { webAudio } from '@/utils/webAudio';
+import type { FeedbackEvent } from '@/utils/completionFeedback';
+import { celebrationPrefs, fireCompletionFeedback } from '@/utils/completionFeedback';
 
-type FeedbackEvent =
-  | 'taskComplete'
-  | 'habitLogged'
-  | 'routineStepDone'
-  | 'routineFinished'
-  | 'streakMilestone'
-  | 'morningComplete'
-  | 'eveningComplete';
-
+/**
+ * React-facing wrapper over `fireCompletionFeedback`.
+ *
+ * It used to carry its own copy of the haptic/sound switch, which drifted from
+ * the store-level one — a skip could be silent on one surface and chime on
+ * another purely by which entry point a screen happened to use. Delegating
+ * keeps a single definition of what each event sounds and feels like.
+ */
 export function useCompletionFeedback() {
-  const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
-  const feedback = useSettingsStore((s) => s.feedback);
-
-  const fire = useCallback(
-    async (event: FeedbackEvent) => {
-      const reduceMotion = await AccessibilityInfo.isReduceMotionEnabled?.().catch(() => false);
-
-      if (hapticsEnabled) {
-        switch (event) {
-          case 'taskComplete':
-          case 'habitLogged':
-          case 'routineStepDone':
-          case 'morningComplete':
-          case 'eveningComplete':
-            haptic.success();
-            break;
-          case 'routineFinished':
-          case 'streakMilestone':
-            haptic.medium();
-            break;
-        }
-      }
-
-      if (feedback.sounds) {
-        // Web Audio API for PWA; falls back silently on native where expo-av
-        // would be needed for full sound file playback.
-        if (Platform.OS === 'web') {
-          switch (event) {
-            case 'taskComplete':
-            case 'habitLogged':
-            case 'routineStepDone':
-              webAudio.success();
-              break;
-            case 'routineFinished':
-              webAudio.celebrate();
-              break;
-            case 'streakMilestone':
-              webAudio.notify();
-              break;
-            case 'morningComplete':
-            case 'eveningComplete':
-              webAudio.tap();
-              break;
-          }
-        }
-      }
-
-      const shouldAnimate = feedback.animations && !reduceMotion;
-      const intensity = feedback.celebrationIntensity;
-
-      return { shouldAnimate, intensity };
-    },
-    [hapticsEnabled, feedback],
-  );
+  const fire = useCallback(async (event: FeedbackEvent) => {
+    await fireCompletionFeedback(event);
+    return celebrationPrefs();
+  }, []);
 
   return { fire };
 }

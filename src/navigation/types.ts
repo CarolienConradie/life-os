@@ -57,7 +57,6 @@ export type AppStackParamList = {
   Settings: undefined;
   NotificationSettings: undefined;
   QuickMood: undefined;
-  Journal: undefined;
   TaskDetail: { taskId: string };
   TaskHistory: undefined;
   /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */

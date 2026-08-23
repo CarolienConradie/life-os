@@ -192,16 +192,6 @@ export interface MoodCheckInRow {
   created_at: string;
 }
 
-export interface JournalEntryRow {
-  id: string;
-  user_id: string;
-  date: string;
-  title: string | null;
-  body: string;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface PeriodEntryRow {
   id: string;
   user_id: string;
@@ -242,11 +232,6 @@ export interface Database {
         Row: MoodCheckInRow;
         Insert: Partial<MoodCheckInRow>;
         Update: Partial<MoodCheckInRow>;
-      };
-      journal_entries: {
-        Row: JournalEntryRow;
-        Insert: Partial<JournalEntryRow>;
-        Update: Partial<JournalEntryRow>;
       };
       period_entries: {
         Row: PeriodEntryRow;

@@ -67,6 +67,13 @@ export interface BuildAgendaInput {
   /** Rituals the user skipped today — dropped from the agenda. */
   morningSkipped?: boolean;
   eveningSkipped?: boolean;
+  /**
+   * Habit ids to keep in the list even though they've been resolved, so the
+   * row survives long enough for its control to finish animating. See
+   * `useLinger` — without it the last tap on a habit makes the row vanish
+   * mid-animation, which reads as a glitch rather than a completion.
+   */
+  linger?: ReadonlySet<string>;
 }
 
 export function buildAgenda({
@@ -79,6 +86,7 @@ export function buildAgenda({
   reflectionDone,
   morningSkipped = false,
   eveningSkipped = false,
+  linger,
 }: BuildAgendaInput): AgendaItem[] {
   const items: AgendaItem[] = [];
   const now = new Date();
@@ -114,7 +122,8 @@ export function buildAgenda({
   // Habits due today that aren't done or skipped.
   for (const h of habits) {
     if (h.archived || !isHabitDueOn(h, today)) continue;
-    if (isPeriodComplete(h, today) || skipOn(h, today)) continue;
+    const resolved = isPeriodComplete(h, today) || skipOn(h, today);
+    if (resolved && !linger?.has(h.id)) continue;
     items.push({ key: `habit-${h.id}`, kind: 'habit', time: h.reminderTime, habit: h });
   }
 

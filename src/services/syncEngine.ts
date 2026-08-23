@@ -3,7 +3,6 @@ import type {
   CoreValue,
   Goal,
   Habit,
-  JournalEntry,
   MoodCheckIn,
   MorningEntry,
   PeriodEntry,
@@ -16,7 +15,6 @@ import type {
 import { cycleService } from './cycleService';
 import { goalsService } from './goalsService';
 import { habitsService } from './habitsService';
-import { journalService } from './journalService';
 import { moodService } from './moodService';
 import { morningService } from './morningService';
 import { isDuplicateKeyError, isMissingRowError } from './pgErrors';
@@ -129,12 +127,6 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
     remove: (id) => moodService.remove(id),
     restore: payloadOf<MoodCheckIn>((p) => moodService.create(p)),
   },
-  journal: {
-    create: payloadOf<JournalEntry>((p) => journalService.create(p)),
-    update: patchOf<Partial<JournalEntry>>((id, p) => journalService.update(id, p)),
-    remove: (id) => journalService.remove(id),
-    restore: payloadOf<JournalEntry>((p) => journalService.create(p)),
-  },
   morning: {
     upsert: payloadOf<MorningEntry>((p) => morningService.upsert(p)),
   },
@@ -190,6 +182,10 @@ function isNoop(error: string): boolean {
 
 async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: string }> {
   const handlers = HANDLERS[op.entity];
+  // An op queued for an entity the app no longer has — a feature removed while
+  // its writes were still offline. There is nothing left to send it to, so it
+  // is retired rather than retried against a missing handler.
+  if (!handlers) return { ok: false, error: `retired entity ${op.entity}` };
   try {
     if (op.kind === 'create' && handlers.create) await handlers.create(op.payload);
     else if (op.kind === 'update' && handlers.update)

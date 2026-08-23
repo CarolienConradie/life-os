@@ -109,7 +109,7 @@ export function CommandPaletteHost() {
       icon: 'journal-outline',
       label: 'Go to History',
       hint: 'Past days',
-      keywords: ['journal', 'archive', 'past'],
+      keywords: ['archive', 'past'],
       onRun: () => navigation.navigate('Tabs', { screen: 'History' } as never),
     },
     {
@@ -134,7 +134,7 @@ export function CommandPaletteHost() {
       group: 'Rituals',
       icon: 'moon-outline',
       label: 'Evening reflection',
-      keywords: ['reflect', 'review', 'journal'],
+      keywords: ['reflect', 'review'],
       onRun: () => navigation.navigate('Reflection'),
     },
 

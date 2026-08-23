@@ -36,7 +36,6 @@ export const StorageKeys = {
   values: 'values',
   cycle: 'cycle',
   moodCheckIns: 'moodCheckIns',
-  journal: 'journal',
   ritualSkips: 'ritualSkips',
   shopping: 'shopping',
   shoppingLists: 'shoppingLists',

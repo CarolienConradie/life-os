@@ -14,7 +14,7 @@ import { useWellnessStore } from '@/store/wellnessStore';
  * Keeps scheduled reminders reconciled with the user's data and preferences.
  * Re-syncs (debounced) whenever the reminder prefs, habits or routines change —
  * reading the latest check-in / reflection history at sync time so adaptive
- * times stay current without re-running on every journal entry.
+ * times stay current without re-running on every mood check-in.
  */
 export function useReminderSync() {
   const status = useAuthStore((s) => s.status);
