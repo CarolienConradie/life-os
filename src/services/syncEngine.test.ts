@@ -22,6 +22,7 @@ const mockTasksCreate = jest.fn();
 const mockTasksUpdate = jest.fn();
 const mockTasksRemove = jest.fn();
 const mockMorningUpsert = jest.fn();
+const mockDailyStateUpsert = jest.fn();
 
 jest.mock('./tasksService', () => ({
   tasksService: {
@@ -64,6 +65,12 @@ jest.mock('./wellnessService', () => ({
 }));
 jest.mock('./moodService', () => ({
   moodService: { list: jest.fn(), create: jest.fn(), remove: jest.fn() },
+}));
+jest.mock('./dailyStateService', () => ({
+  dailyStateService: {
+    list: jest.fn(),
+    upsert: (...args: unknown[]) => mockDailyStateUpsert(...args),
+  },
 }));
 
 import { flush } from './syncEngine';
@@ -167,6 +174,25 @@ describe('syncEngine.flush', () => {
     await flush(UID);
 
     expect(mockMorningUpsert).toHaveBeenCalledTimes(1);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('routes a daily state check-in to its upsert handler', async () => {
+    // The research entity is upsert-only and keyed by (date, slot); a missing
+    // handler would strand every state answer written offline, which is how
+    // mood check-ins were lost before migration 0018.
+    mockDailyStateUpsert.mockResolvedValue({ id: 's1' });
+    useSyncQueue.getState().enqueue({
+      entity: 'dailyState',
+      kind: 'upsert',
+      recordId: 's1',
+      userId: UID,
+      payload: { eventDate: '2026-08-26', slot: 'morning', mood: 7 },
+    });
+
+    await flush(UID);
+
+    expect(mockDailyStateUpsert).toHaveBeenCalledTimes(1);
     expect(useSyncQueue.getState().ops).toHaveLength(0);
   });
 

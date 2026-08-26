@@ -1,6 +1,7 @@
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
@@ -63,6 +64,10 @@ const HANDLERS: Record<string, TableHandler> = {
   reflections: {
     reload: () => void useReflectionStore.getState().load(),
     remove: () => void useReflectionStore.getState().load(),
+  },
+  daily_state_checkins: {
+    reload: () => void useDailyStateStore.getState().load(),
+    remove: () => void useDailyStateStore.getState().load(),
   },
 };
 

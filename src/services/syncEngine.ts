@@ -1,6 +1,7 @@
 import { useTasksStore } from '@/store/tasksStore';
 import type {
   CoreValue,
+  DailyStateCheckIn,
   Goal,
   Habit,
   MoodCheckIn,
@@ -13,6 +14,7 @@ import type {
 } from '@/types';
 
 import { cycleService } from './cycleService';
+import { dailyStateService } from './dailyStateService';
 import { goalsService } from './goalsService';
 import { habitsService } from './habitsService';
 import { moodService } from './moodService';
@@ -135,6 +137,11 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   },
   wellness: {
     upsert: payloadOf<WellnessCheckIn>((p) => wellnessService.upsert(p)),
+  },
+  // Upsert-only, keyed by (user, event_date, slot) rather than by id — see
+  // dailyStateService.upsert().
+  dailyState: {
+    upsert: payloadOf<DailyStateCheckIn>((p) => dailyStateService.upsert(p)),
   },
 };
 

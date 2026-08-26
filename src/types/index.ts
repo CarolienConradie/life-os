@@ -452,6 +452,91 @@ export interface PeriodEntry {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Daily state check-ins (the research instrument)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Which ritual a state measurement was taken in. */
+export type StateSlot = 'morning' | 'evening';
+
+/**
+ * Where a value came from. Only `manual` is a live self-report; the rest mark
+ * data that was moved or inferred and must never be analysed as a fresh answer.
+ */
+export type StateSource = 'manual' | 'migrated_local' | 'legacy_wellness' | 'import';
+
+/** Every measure this entity can hold, across both slots. All 1–10. */
+export type StateMeasure =
+  // shared
+  | 'mood'
+  | 'energy'
+  | 'stress'
+  | 'anxiety'
+  | 'connection'
+  // morning
+  | 'motivation'
+  | 'sleepQuality'
+  | 'restedness'
+  // evening
+  | 'loneliness'
+  | 'lifeSatisfaction'
+  | 'selfEfficacy'
+  | 'selfTrust'
+  | 'agency'
+  | 'meaning';
+
+/**
+ * A self-reported psychological STATE, measured once per slot per day.
+ *
+ * Deliberately distinct from the PRACTICE (gratitude, affirmations), the
+ * INTENTION and the REFLECTION that share the same rituals — those live in
+ * `morning_entries` and `reflections` and answer different questions.
+ *
+ * **Every measure is `number | null`, never optional-undefined.** `null` is a
+ * value here: it means the question was shown and not answered. Nothing is ever
+ * defaulted to a mid-scale number — an unanswered item that reads as a 6 is
+ * indistinguishable from a reported 6, which is how imputed values got into the
+ * historical `wellness_checkins` rows.
+ *
+ * Never combine these into a single score. They are separate constructs that
+ * happen to share a scale.
+ */
+export interface DailyStateCheckIn {
+  id: ID;
+  userId: ID;
+  /** The **local** calendar day the state refers to. */
+  eventDate: ISODateString;
+  slot: StateSlot;
+  /** The instant the answer was given — diverges from `eventDate` on any
+   *  retrospective entry, which is exactly what we need to be able to detect. */
+  recordedAt: ISODateTimeString;
+  /** IANA zone the answer was given in, when the platform can report it. */
+  timezone?: string;
+  source: StateSource;
+
+  // shared
+  mood: number | null;
+  energy: number | null;
+  stress: number | null;
+  anxiety: number | null;
+  connection: number | null;
+  // morning
+  motivation: number | null;
+  sleepQuality: number | null;
+  restedness: number | null;
+  // evening
+  loneliness: number | null;
+  lifeSatisfaction: number | null;
+  selfEfficacy: number | null;
+  selfTrust: number | null;
+  agency: number | null;
+  meaning: number | null;
+
+  note?: string;
+  createdAt: ISODateTimeString;
+  updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Quick mood check-ins (multiple per day)
 // ─────────────────────────────────────────────────────────────────────────────
 

@@ -19,6 +19,7 @@ import type { AppStackParamList } from '@/navigation/types';
 import { cache, StorageKeys } from '@/services/storage';
 import { useAuthStore } from '@/store/authStore';
 import { useCycleStore } from '@/store/cycleStore';
+import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMedicationStore } from '@/store/medicationStore';
@@ -83,6 +84,7 @@ export function SettingsScreen() {
       reflections: useReflectionStore.getState().reflections,
       wellnessCheckIns: useWellnessStore.getState().checkIns,
       moodCheckIns: useMoodCheckInStore.getState().checkIns,
+      dailyState: useDailyStateStore.getState().entries,
       periods: useCycleStore.getState().periods,
       shoppingLists: useShoppingStore.getState().lists,
       shoppingItems: useShoppingStore.getState().items,
@@ -126,6 +128,7 @@ export function SettingsScreen() {
     await write('reflections', bundle.reflections);
     await write('wellness', bundle.wellnessCheckIns);
     await write('moodCheckIns', bundle.moodCheckIns);
+    await write('dailyState', bundle.dailyState);
     await write('cycle', bundle.periods);
     await write('shoppingLists', bundle.shoppingLists);
     await write('shopping', bundle.shoppingItems);

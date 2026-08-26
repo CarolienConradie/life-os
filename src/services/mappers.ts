@@ -2,6 +2,7 @@ import type {
   CoreValue,
   CustomCategories,
   CustomCategory,
+  DailyStateCheckIn,
   Emotion,
   FlowIntensity,
   FocusArea,
@@ -33,6 +34,7 @@ import type {
   WellnessPriority,
 } from '@/types';
 import type {
+  DailyStateCheckInRow,
   GoalRow,
   HabitRow,
   MoodCheckInRow,
@@ -304,6 +306,41 @@ export function mapReflection(row: ReflectionRow): Reflection {
     learned: row.learned ?? '',
     note: row.note ?? undefined,
     createdAt: row.created_at,
+  };
+}
+
+/**
+ * `null` is carried through deliberately: it means the question was not
+ * answered. Coalescing a missing measure to a mid-scale number would make an
+ * unanswered item indistinguishable from a reported one — the exact defect that
+ * put imputed values into the historical `wellness_checkins` rows.
+ */
+export function mapDailyState(row: DailyStateCheckInRow): DailyStateCheckIn {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    eventDate: row.event_date,
+    slot: row.slot === 'evening' ? 'evening' : 'morning',
+    recordedAt: row.recorded_at,
+    timezone: row.timezone ?? undefined,
+    source: (row.source ?? 'manual') as DailyStateCheckIn['source'],
+    mood: row.mood ?? null,
+    energy: row.energy ?? null,
+    stress: row.stress ?? null,
+    anxiety: row.anxiety ?? null,
+    connection: row.connection ?? null,
+    motivation: row.motivation ?? null,
+    sleepQuality: row.sleep_quality ?? null,
+    restedness: row.restedness ?? null,
+    loneliness: row.loneliness ?? null,
+    lifeSatisfaction: row.life_satisfaction ?? null,
+    selfEfficacy: row.self_efficacy ?? null,
+    selfTrust: row.self_trust ?? null,
+    agency: row.agency ?? null,
+    meaning: row.meaning ?? null,
+    note: row.note ?? undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 

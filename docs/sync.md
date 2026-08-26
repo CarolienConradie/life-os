@@ -34,7 +34,7 @@ by AsyncStorage under `@lifeos/sync-queue-v1`, holding a flat list of
 ```ts
 interface SyncOp {
   id: string; // internally-generated op id
-  entity: SyncEntity; // 'tasks' | 'habits' | 'routines' | …
+  entity: SyncEntity; // 'tasks' | 'habits' | 'routines' | 'dailyState' | …
   kind: SyncOpKind; // 'create' | 'update' | 'delete' | 'restore' | 'upsert'
   recordId: string; // the domain record id
   userId: string; // owner — cleared on sign-out
@@ -103,7 +103,19 @@ async load() {
 ```
 
 `mergeByUpdatedAt` (in `src/utils/lww.ts`) preserves any local record whose
-`updatedAt` is newer than the corresponding remote record. Records that only
+`updatedAt` is newer than the corresponding remote record.
+
+Two variants handle the upsert-by-key slices, which have no id to join on
+(their local copy carries a client id while the server's has a generated one):
+
+- `mergeByNaturalKey(local, remote, keyOf)` — same LWW policy, joined on the
+  natural key instead. `dailyState` uses it, keyed on `date + slot`.
+- `mergeByDate(local, remote)` — for `morning` / `reflection`, which have no
+  `updatedAt` column at all, so the server copy wins per field.
+
+Both overlay via `mergeRemoteRow` rather than replacing wholesale: a field the
+server has no column for (the client-only morning/evening state on
+`morning_entries` and `reflections`) cannot be erased by a round-trip. Records that only
 exist locally are kept as pending creates; the sync engine will drain them
 on its next tick.
 
@@ -129,6 +141,7 @@ on its next tick.
 | morning     | ✓ (upsert)          | list-fetch only   |
 | reflection  | ✓ (upsert)          | list-fetch only   |
 | wellness    | ✓ (upsert)          | list-fetch only   |
+| dailyState  | ✓ (upsert)          | ✓ (natural key)   |
 | shopping    | client-only         | —                 |
 | medication  | client-only         | —                 |
 | moodCheckIn | client-only         | —                 |

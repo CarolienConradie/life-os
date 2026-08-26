@@ -1,3 +1,4 @@
+import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
@@ -36,6 +37,7 @@ export async function loadAllSlices(): Promise<void> {
   void useRoutinesStore.getState().load();
   void useMorningStore.getState().load();
   void useReflectionStore.getState().load();
+  void useDailyStateStore.getState().load();
   void useRitualSkipStore.getState().load();
 
   // Deferred wave — everything else, after the first paint.

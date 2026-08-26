@@ -113,7 +113,7 @@ Setup and CI wiring: [`.maestro/README.md`](./.maestro/README.md).
 3. Apply the migrations in `supabase/migrations/` **in numeric
    order**. Each file is safe to run repeatedly — they use
    `if not exists` / `add column if not exists`. The latest is
-   `0013_session_additions.sql`.
+   `0037_daily_state_checkins.sql`.
 4. Copy your project URL and anon key (**Settings → API**) into
    `.env`:
 

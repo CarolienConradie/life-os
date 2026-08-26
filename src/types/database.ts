@@ -192,6 +192,36 @@ export interface MoodCheckInRow {
   created_at: string;
 }
 
+export interface DailyStateCheckInRow {
+  id: string;
+  user_id: string;
+  /** Local calendar day the state refers to (see migration 0037). */
+  event_date: string;
+  slot: string;
+  /** Instant the answer was given. */
+  recorded_at: string;
+  timezone: string | null;
+  source: string;
+  // Every measure is nullable — null means "not answered", never a default.
+  mood: number | null;
+  energy: number | null;
+  stress: number | null;
+  anxiety: number | null;
+  connection: number | null;
+  motivation: number | null;
+  sleep_quality: number | null;
+  restedness: number | null;
+  loneliness: number | null;
+  life_satisfaction: number | null;
+  self_efficacy: number | null;
+  self_trust: number | null;
+  agency: number | null;
+  meaning: number | null;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PeriodEntryRow {
   id: string;
   user_id: string;
@@ -232,6 +262,11 @@ export interface Database {
         Row: MoodCheckInRow;
         Insert: Partial<MoodCheckInRow>;
         Update: Partial<MoodCheckInRow>;
+      };
+      daily_state_checkins: {
+        Row: DailyStateCheckInRow;
+        Insert: Partial<DailyStateCheckInRow>;
+        Update: Partial<DailyStateCheckInRow>;
       };
       period_entries: {
         Row: PeriodEntryRow;

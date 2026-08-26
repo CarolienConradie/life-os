@@ -73,6 +73,40 @@ export function mergeRemoteRow<T extends object>(local: T, remote: T): T {
  * once the queued write landed, but watching your own writing disappear is
  * alarming and reads as data loss.
  */
+/**
+ * LWW merge for a slice whose identity is a **natural key** rather than an id.
+ *
+ * The upsert-by-key entities (daily state check-ins, keyed by date + slot) can
+ * hold a client-generated id locally and a server-generated one remotely for
+ * the same logical row, so `mergeByUpdatedAt` — which joins on `id` — would
+ * keep both and show the day twice. Joining on the natural key instead, and
+ * comparing `updatedAt` to pick the winner, is the same policy applied at the
+ * right grain.
+ *
+ * Remote wins ties: once the server has a copy it is canonical, and an equal
+ * timestamp means the local row is what produced it.
+ */
+export function mergeByNaturalKey<T extends { updatedAt?: string | null }>(
+  local: T[],
+  remote: T[],
+  keyOf: (row: T) => string,
+): T[] {
+  const byKey = new Map<string, T>();
+  for (const l of local) byKey.set(keyOf(l), l);
+  for (const r of remote) {
+    const key = keyOf(r);
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, r);
+      continue;
+    }
+    const localTs = existing.updatedAt ?? '';
+    const remoteTs = r.updatedAt ?? '';
+    byKey.set(key, localTs > remoteTs ? existing : mergeRemoteRow(existing, r));
+  }
+  return Array.from(byKey.values());
+}
+
 export function mergeByDate<T extends { date: string }>(local: T[], remote: T[]): T[] {
   const byDate = new Map<string, T>();
   for (const l of local) byDate.set(l.date, l);

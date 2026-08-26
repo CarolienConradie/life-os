@@ -62,6 +62,39 @@ export const wellnessSchema = z.object({
 });
 export type WellnessValues = z.infer<typeof wellnessSchema>;
 
+/**
+ * A daily state answer: 1–10, or explicitly unanswered.
+ *
+ * `null` is a legal value and is NOT coerced to a default. An unanswered item
+ * that reads as a mid-scale number is indistinguishable from a reported one,
+ * which is how imputed values reached the historical `wellness_checkins` rows.
+ */
+export const stateScaleSchema = scale10.nullable();
+
+/** An answer as a ritual submits it: a number, an explicit clear, or untouched. */
+const stateAnswer = stateScaleSchema.optional();
+
+/** What a ritual submits. Every measure is optional at the input boundary; the
+ *  store normalises "absent" to an explicit `null` before it is stored. */
+export const dailyStateSchema = z.object({
+  mood: stateAnswer,
+  energy: stateAnswer,
+  stress: stateAnswer,
+  anxiety: stateAnswer,
+  connection: stateAnswer,
+  motivation: stateAnswer,
+  sleepQuality: stateAnswer,
+  restedness: stateAnswer,
+  loneliness: stateAnswer,
+  lifeSatisfaction: stateAnswer,
+  selfEfficacy: stateAnswer,
+  selfTrust: stateAnswer,
+  agency: stateAnswer,
+  meaning: stateAnswer,
+  note: z.string().trim().max(2000).optional().or(z.literal('')),
+});
+export type DailyStateValues = z.infer<typeof dailyStateSchema>;
+
 export const morningSchema = z.object({
   gratitudeList: z.array(z.string().trim().max(200)).max(3),
   dailyIntention: z.string().trim().max(200).optional().or(z.literal('')),

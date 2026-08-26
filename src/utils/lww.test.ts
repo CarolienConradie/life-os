@@ -1,4 +1,4 @@
-import { mergeByDate, mergeByUpdatedAt, mergeRemoteRow } from './lww';
+import { mergeByDate, mergeByNaturalKey, mergeByUpdatedAt, mergeRemoteRow } from './lww';
 
 interface R {
   id: string;
@@ -98,6 +98,75 @@ describe('mergeByDate', () => {
       [{ date: '2026-03-01', tag: 'canonical' } as { date: string; tag: string; mood?: number }],
     );
     expect(merged[0]).toEqual({ date: '2026-03-01', tag: 'canonical', mood: 4 });
+  });
+});
+
+describe('mergeByNaturalKey', () => {
+  interface S {
+    id: string;
+    date: string;
+    slot: string;
+    updatedAt?: string | null;
+    mood?: number;
+  }
+  const keyOf = (r: S) => `${r.date}#${r.slot}`;
+
+  it('joins on the natural key, so client and server ids do not duplicate a row', () => {
+    const local: S[] = [{ id: 'client_1', date: '2026-03-01', slot: 'morning', updatedAt: 'a' }];
+    const remote: S[] = [{ id: 'server_1', date: '2026-03-01', slot: 'morning', updatedAt: 'b' }];
+
+    const merged = mergeByNaturalKey(local, remote, keyOf);
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0]!.id).toBe('server_1');
+  });
+
+  it('keeps the two slots of the same day apart', () => {
+    const local: S[] = [{ id: 'a', date: '2026-03-01', slot: 'morning' }];
+    const remote: S[] = [{ id: 'b', date: '2026-03-01', slot: 'evening' }];
+
+    expect(mergeByNaturalKey(local, remote, keyOf)).toHaveLength(2);
+  });
+
+  it('local wins when its updatedAt is newer', () => {
+    const local: S[] = [
+      {
+        id: 'client_1',
+        date: '2026-03-01',
+        slot: 'morning',
+        updatedAt: '2026-03-01T20:00',
+        mood: 9,
+      },
+    ];
+    const remote: S[] = [
+      {
+        id: 'server_1',
+        date: '2026-03-01',
+        slot: 'morning',
+        updatedAt: '2026-03-01T07:00',
+        mood: 2,
+      },
+    ];
+
+    expect(mergeByNaturalKey(local, remote, keyOf)[0]!.mood).toBe(9);
+  });
+
+  it('remote wins a tie — the server copy is canonical once it exists', () => {
+    const local: S[] = [{ id: 'client_1', date: '2026-03-01', slot: 'morning', updatedAt: 't' }];
+    const remote: S[] = [{ id: 'server_1', date: '2026-03-01', slot: 'morning', updatedAt: 't' }];
+
+    expect(mergeByNaturalKey(local, remote, keyOf)[0]!.id).toBe('server_1');
+  });
+
+  it('keeps a local-only key the server has not seen yet', () => {
+    const local: S[] = [{ id: 'a', date: '2026-03-02', slot: 'morning' }];
+    const remote: S[] = [{ id: 'b', date: '2026-03-01', slot: 'morning' }];
+
+    expect(
+      mergeByNaturalKey(local, remote, keyOf)
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(['a', 'b']);
   });
 });
 

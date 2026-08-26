@@ -26,7 +26,8 @@ export type SyncEntity =
   | 'morning'
   | 'reflection'
   | 'wellness'
-  | 'mood';
+  | 'mood'
+  | 'dailyState';
 
 /**
  * Entities the app used to sync and no longer does. A device that was offline

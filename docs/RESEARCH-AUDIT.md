@@ -7,10 +7,11 @@ Scope: `supabase/schema.sql` + 36 migrations; `src/types`, `src/store`, `src/ser
 
 Baseline health at audit time: `tsc --noEmit` clean.
 
-> **Status:** Phase 0 (§10) has since been implemented — the field-wipe bug in
-> §3.1 and the day-attribution bug in §3.7 are fixed, with regression tests.
+> **Status:** Phases 0 and 1 (§10) have since been implemented — the field-wipe
+> bug in §3.1 and the day-attribution bug in §3.7 are fixed, and the
+> `daily_state_checkins` entity of §4.3 exists end to end with no UI attached.
 > Everything else in this document is still a proposal. See "Phase 0 — landed"
-> at the foot of §10.
+> and "Phase 1 — landed" at the foot of §10.
 
 Purpose: determine what LifeOS already measures, where wellbeing concepts are
 conflated, and the minimum change needed to make it a trustworthy longitudinal
@@ -607,6 +608,48 @@ Build `buildResearchDataset` alongside it, don't retrofit it.
 Baseline measurement begins at the **end of Phase 2**. Phases 3–6 can proceed
 during the 14–30 day baseline window without disturbing collection, because every
 change in them is additive and read-side.
+
+### Phase 1 — landed
+
+`daily_state_checkins` exists end to end. **Nothing renders it yet** — that is
+Phase 2, and until then no state is being collected.
+
+| Piece                                                                                                                          | Files                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Migration — table, `unique(user_id, event_date, slot)`, indexes, `updated_at` trigger, RLS owner policy                        | `supabase/migrations/0037_daily_state_checkins.sql`                                                                                      |
+| Domain types — `DailyStateCheckIn`, `StateSlot`, `StateSource`, `StateMeasure`; DB row + `Database` entry                      | `src/types/index.ts`, `src/types/database.ts`                                                                                            |
+| Variable dictionary — the 8 morning and 11 evening questions, with the exact wording as each variable's operational definition | `src/constants/dailyState.ts`                                                                                                            |
+| Zod — `stateScaleSchema` (1–10 **nullable**), `dailyStateSchema`                                                               | `src/utils/validation.ts`                                                                                                                |
+| Mapper — null preserved, never coalesced                                                                                       | `src/services/mappers.ts`                                                                                                                |
+| Service — upsert on `(user_id, event_date, slot)`, client id withheld                                                          | `src/services/dailyStateService.ts`                                                                                                      |
+| Store — local-first save/load, `answeredCount`, slot selectors                                                                 | `src/store/dailyStateStore.ts`                                                                                                           |
+| `mergeByNaturalKey` — LWW joined on a natural key rather than an id                                                            | `src/utils/lww.ts`                                                                                                                       |
+| Sync — `'dailyState'` in `SyncEntity` + an upsert handler                                                                      | `src/services/syncQueue.ts`, `src/services/syncEngine.ts`                                                                                |
+| Wiring — storage key, realtime channel, eager load wave, JSON export/import bundle                                             | `src/services/storage.ts`, `realtimeSync.ts`, `dataLoad.ts`, `src/screens/SettingsScreen.tsx`                                            |
+| Tests — 26 new across store, mapper, merge policy and sync routing                                                             | `src/store/dailyStateStore.test.ts`, `src/services/dailyStateMapper.test.ts`, `src/utils/lww.test.ts`, `src/services/syncEngine.test.ts` |
+
+Three decisions worth recording, because they are the ones that protect the
+data rather than merely move it:
+
+1. **Nothing is ever defaulted.** Every measure is `number | null` in the type,
+   nullable in the column, and null in the mapper when absent. An input that
+   omits a key _clears_ it rather than inheriting the previous answer — skipping
+   a question on a re-save means "no answer", not "same as before".
+2. **`mergeByNaturalKey`, not `mergeByUpdatedAt`.** Because the service upserts
+   on `(user, date, slot)` without sending the client id, an unsynced local row
+   and its server counterpart carry different ids. An id-keyed merge would have
+   shown the same morning twice.
+3. **No cross-slot column constraint.** Which question is asked in which ritual
+   is a UX decision that will be tuned during baseline; encoding it in the
+   schema would make every tweak a migration.
+
+Verified: `tsc --noEmit` clean · `eslint .` clean · `prettier --check .` clean ·
+**46 suites / 460 tests pass** (up from 44 / 434).
+
+Still outstanding before Phase 2 collection starts: the migration has **not been
+applied to the live Supabase project**, and the pre-migration inspection in §5
+(row counts, date ranges, and the `wellness_checkins` value distribution that
+would quantify §3.4) has not been run.
 
 ### Phase 0 — landed
 
