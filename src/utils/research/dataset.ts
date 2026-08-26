@@ -46,6 +46,15 @@ import { isHabitDueOn, isPeriodComplete, skipOn } from '../streak';
  */
 
 export interface DailyObservation {
+  /**
+   * Which subject this row belongs to.
+   *
+   * The study has two participants, so a row is only interpretable alongside
+   * the person it describes. Carried per row rather than only in the file
+   * header so two exports can be concatenated into one dataframe without
+   * losing track of whose day is whose.
+   */
+  subject_id: string | null;
   date: ISODateString;
   day_of_week: number;
   is_weekend: boolean;
@@ -163,10 +172,13 @@ export interface ResearchDatasetInput {
   ritualSkips: Record<string, ('morning' | 'evening')[]>;
   /** Retired daily wellness series — historical only. */
   wellness?: WellnessCheckIn[];
+  /** The account whose data this is. Becomes the `subject_id` column. */
+  subjectId?: string | null;
 }
 
 /** Column order for the CSV. Also the canonical field list. */
 export const DATASET_COLUMNS: (keyof DailyObservation)[] = [
+  'subject_id',
   'date',
   'day_of_week',
   'is_weekend',
@@ -377,6 +389,7 @@ export function buildResearchDataset(
     const intention = morning?.dailyIntention?.trim() ?? '';
 
     out.push({
+      subject_id: input.subjectId ?? null,
       date,
       day_of_week: jsDay,
       is_weekend: isWeekend(date),

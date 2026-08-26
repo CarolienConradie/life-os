@@ -34,6 +34,8 @@ export interface ResearchExportOptions {
 export interface ResearchExportBundle {
   schema_version: number;
   generated_at: string;
+  /** The account this export came from; also a per-row column. */
+  subject_id: string | null;
   timezone: string | null;
   columns: string[];
   row_count: number;
@@ -53,6 +55,8 @@ const CAVEATS = [
   '*_entry_lag_days is non-zero for catch-up entries, answered up to 2 days after the day they describe.',
   'legacy_wellness_* comes from the retired wellness check-in. Inspection found roughly two thirds of those rows sitting at the QuickLog defaults (focus 6, stress 4, sleep_quality 6), i.e. never actually answered, over a handful of rows total. Do not analyse it; the columns exist for completeness only.',
   'Consecutive days are not independent observations. Expect autocorrelation.',
+  "This study has TWO subjects. Analyse within-person first and compare afterwards. Pooling both people's daily rows into one regression mixes within-person and between-person variation and can reverse the sign of a relationship (Simpson's paradox). Group by subject_id.",
+  'Each export contains one subject only — RLS scopes the data and the dataset is built client-side from the signed-in account. Pooling requires each person to export their own file.',
   'Missingness is not random: the days a ritual is skipped are disproportionately hard ones. ritual_skipped flags separate a decision from an absence.',
 ];
 
@@ -74,6 +78,7 @@ export function buildResearchExport(
   return {
     schema_version: RESEARCH_SCHEMA_VERSION,
     generated_at: new Date().toISOString(),
+    subject_id: input.subjectId ?? null,
     timezone,
     columns: DATASET_COLUMNS as string[],
     row_count: rows.length,

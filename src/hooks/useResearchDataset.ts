@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { useAuthStore } from '@/store/authStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -35,6 +36,11 @@ export function useResearchDataset(days: number) {
   const wellness = useWellnessStore((s) => s.checkIns);
   // Re-derive on day rollover, not just on data change.
   const today = useToday();
+  // The study has two participants. Tagging every row with the account it came
+  // from is what lets the two exports be pooled without losing whose day is
+  // whose — and RLS plus the client-side build mean an export can only ever
+  // contain the signed-in subject's own rows.
+  const subjectId = useAuthStore((s) => s.session?.user.id ?? s.profile?.id ?? null);
 
   return useMemo(() => {
     const input: ResearchDatasetInput = {
@@ -48,6 +54,7 @@ export function useResearchDataset(days: number) {
       context,
       ritualSkips,
       wellness,
+      subjectId,
     };
     return { input, rows: buildResearchDataset(input, days, today) };
   }, [
@@ -61,6 +68,7 @@ export function useResearchDataset(days: number) {
     context,
     ritualSkips,
     wellness,
+    subjectId,
     days,
     today,
   ]);

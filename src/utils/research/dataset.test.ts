@@ -84,6 +84,23 @@ function build(patch: Partial<ResearchDatasetInput>, days = 3) {
   return buildResearchDataset({ ...empty(), ...patch }, days, TODAY);
 }
 
+describe('subject tagging', () => {
+  it('tags every row with the subject, so two exports can be pooled', () => {
+    // Two participants. A row is only interpretable next to whose day it is,
+    // and concatenating two files must not lose that.
+    const rows = buildResearchDataset({ ...empty(), subjectId: 'user-a' }, 2, TODAY);
+    expect(rows.every((r) => r.subject_id === 'user-a')).toBe(true);
+  });
+
+  it('is null when no subject is supplied rather than inventing one', () => {
+    expect(build({})[0]!.subject_id).toBeNull();
+  });
+
+  it('puts subject_id first in the CSV so pooled files line up', () => {
+    expect(DATASET_COLUMNS[0]).toBe('subject_id');
+  });
+});
+
 describe('shape', () => {
   it('returns one row per day, oldest first', () => {
     // A time series wants oldest-first; every UI surface sorts newest-first and

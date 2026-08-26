@@ -607,47 +607,97 @@ Baseline measurement begins at the **end of Phase 2**. Phases 3–6 can proceed
 during the 14–30 day baseline window without disturbing collection, because every
 change in them is additive and read-side.
 
-### Baseline inspection — first results (2026-08-26)
+### Baseline inspection — results (2026-08-26)
 
-The §5 inspection has now been run. Five findings, in order of how much they
-change what to do next.
+Run per-user. (The first attempt had no `user_id` filter and the Supabase SQL
+editor runs as `postgres`, which bypasses RLS, so it aggregated two accounts
+into one set of totals.)
 
-**⚠️ The figures below are cross-user.** The Supabase SQL editor runs as
-`postgres`, which bypasses RLS, and the first version of the query had no
-`user_id` filter — so it aggregated every account in the project. Three tables
-reported more rows than distinct days (`morning_entries` 47/39, `reflections`
-10/8, `wellness_checkins` 6/5), which is impossible under their
-`unique (user_id, date)` constraint and therefore proves a second account
-exists. The query is now grouped by user; **re-run it for the real per-account
-picture.** Everything below is an upper bound on any one account.
+**Two accounts exist in this project**, and the second one is the more active:
 
-1. **`daily_state_checkins` has 0 rows.** The instrument is built, migrated and
-   deployed to the database, but has never been written to. Baseline has not
-   started. Nothing else on this list matters until a morning or evening ritual
-   is completed on a build that includes Phase 2.
-2. **The evening ritual stopped a month ago.** `reflections` ends 2026-07-28
-   while `morning_entries` runs to today. Mornings: 39 days over a 76-day span
-   (~51%). Evenings: 8 days over 22, then nothing. This is the single most
-   important thing the inspection found, because the evening slot carries
-   loneliness, life satisfaction, self-efficacy, self-trust, agency, meaning and
-   connection — seven of the eleven outcome-shaped variables. If evenings don't
-   happen, those are never collected at all, and the 11-question evening card is
-   the longest ask in the app.
-3. **The legacy wellness series is unusable, and §3.4 is confirmed.** Of 6 rows:
-   `stress` sits at the QuickLog default in 5 (83%), `focus` and `sleep_quality`
-   in 4 each (67%), and 4 rows have all three at default simultaneously. Those
-   are one-tap writes where the dimensions were never answered. With n=6 and two
-   thirds imputed, the recommendation moves from "provenance-flag it" to **do
-   not analyse it**; the `legacy_wellness_*` columns stay for completeness and
-   the export caveat now says so.
-4. **Mood check-ins are the healthiest existing stream** — 21 across 13 days in
-   the last 37. Momentary mood is the one thing with real recent coverage.
-5. **30 active habits.** Aggregate `habit_completion_rate` over 30 habits is a
-   coarse number dominated by whichever are daily. Worth revisiting at analysis
-   time as per-habit series rather than one ratio; no code change proposed yet.
+|                     | Account A                       | Account B                       |
+| ------------------- | ------------------------------- | ------------------------------- |
+| account created     | 2026-06-09                      | 2026-06-23                      |
+| morning entries     | 15 days / 73-day span (**21%**) | 32 days / 58-day span (**55%**) |
+| morning last done   | 3 days ago                      | **today**                       |
+| evening reflections | **4 days, ever**                | **6 days, ever**                |
+| evening last done   | **30 days ago**                 | **29 days ago**                 |
+| mood check-ins      | 9 across 6 days                 | 12 across 10 days               |
+| wellness check-ins  | 5 (4 of them imputed)           | 1                               |
+| active habits       | 25                              | 5                               |
+| tasks               | 174                             | 38                              |
 
-Entry lag is 0 for all 47 morning entries, as expected — the catch-up window
-only just shipped.
+`daily_state_checkins`, `ritual_skips` and `day_context` return no rows for
+either account, so they do not appear above — the new instrument has not
+collected anything yet.
+
+**1. The evening ritual barely exists.** Four completions ever on one account,
+six on the other, both abandoned about a month ago. This is the finding that
+should change the design, because the evening slot carries loneliness, life
+satisfaction, self-efficacy, self-trust, agency, meaning and connection — seven
+of the eleven outcome-shaped variables. Phase 2 gave that ritual an
+eleven-question card, the longest screen in the app, which is the opposite of
+what its completion history can support. **Coverage beats completeness**: a
+variable captured on 60% of days is worth more than one captured on 5%.
+
+**2. Morning coverage is the realistic ceiling to design around** — 21% and 55%.
+The morning ritual is alive on both accounts (one done today, one three days
+ago), so it is the surface that can carry measurement.
+
+**3. §3.4 confirmed, and the legacy series is unusable.** On
+Account A, 4 of 5 wellness rows sit at the QuickLog default on `focus`,
+`stress` _and_ `sleep_quality` simultaneously (80% each) — one-tap writes where
+the dimensions were never answered. With n=5 the recommendation is **do not
+analyse it**; the `legacy_wellness_*` columns exist for completeness only, and
+the export caveat says so.
+
+**4. Entry lag is 0 across all 47 morning entries**, as expected — the catch-up
+window only just shipped.
+
+**5. There are two subjects, not one.** Both accounts are research
+participants. See "Two subjects" below.
+
+### Two subjects, not N-of-1
+
+Both accounts are research participants. The audit was written assuming N-of-1, and several of
+its statistical notes need re-reading in that light.
+
+What changed in the code:
+
+- **`subject_id` is the first column of the dataset**, on every row, and is also
+  in the JSON envelope. Two exports can now be concatenated into one dataframe
+  without losing whose day is whose.
+- **Two export caveats added.** The load-bearing one: pooling both people's
+  daily rows into a single regression mixes within-person and between-person
+  variation and can _reverse_ the sign of a relationship (Simpson's paradox).
+  Analyse within-person first, compare afterwards, group by `subject_id`.
+
+What did not change, and did not need to:
+
+- **Each export contains one subject only.** RLS scopes every table by
+  `user_id`, and the dataset is built client-side from the signed-in account's
+  stores — so an export can only ever contain the exporter's own rows. Pooling
+  requires each person to export their own file from their own device. That is
+  the right default for two people sharing a project, and it means neither
+  person's data leaves their control by accident.
+- The SQL editor _does_ bypass RLS, which is how the cross-account totals were
+  visible in the first inspection. That is a dashboard-owner capability, not an
+  app one.
+
+Design questions this opens, none urgent, none answered yet: whether any
+between-person comparison is meaningful at n=2, and whether shared days (same
+household, same events) violate the independence a pooled analysis would assume.
+They almost certainly do.
+
+### Evening ritual length — decided, unchanged
+
+The evening ritual has 4 completions ever on one account and 6 on the other,
+both stopped ~a month ago, and Phase 2 gave it an eleven-question card. That
+mismatch was raised with options to shorten it. **Decision: keep all eleven
+questions unchanged**; the adherence problem is being treated as behavioural
+rather than as a design fault. Recorded so the reasoning is not re-litigated,
+and so that if evening coverage stays near zero after a couple of weeks of
+baseline, the trade-off is already documented.
 
 ### Phase 4 — landed
 
