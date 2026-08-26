@@ -7,9 +7,10 @@ Scope: `supabase/schema.sql` + 36 migrations; `src/types`, `src/store`, `src/ser
 
 Baseline health at audit time: `tsc --noEmit` clean.
 
-> **Status:** Phases 0–3 (§10) have since been implemented, and migrations
-> 0037–0040 are applied to the live project. **Baseline collection can start.**
-> Phases 4–7 are still a proposal. See the "landed" sections at the foot of §10.
+> **Status:** Phases 0–4 (§10) have since been implemented, and migrations
+> 0037–0040 are applied to the live project. **Baseline collection can start,
+> and the dataset can already be exported.** Phases 5–7 are still a proposal.
+> See the "landed" sections at the foot of §10.
 
 Purpose: determine what LifeOS already measures, where wellbeing concepts are
 conflated, and the minimum change needed to make it a trustworthy longitudinal
@@ -605,6 +606,56 @@ Build `buildResearchDataset` alongside it, don't retrofit it.
 Baseline measurement begins at the **end of Phase 2**. Phases 3–6 can proceed
 during the 14–30 day baseline window without disturbing collection, because every
 change in them is additive and read-side.
+
+### Phase 4 — landed
+
+The dataset builder and export. This is the piece that turns everything above
+into something Python can read.
+
+| Change                                                                                                                                | Files                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `buildResearchDataset()` — one row per local day, 72 columns, pure                                                                    | `src/utils/research/dataset.ts`                                               |
+| `toResearchCSV()` — wide CSV, nulls as empty fields, booleans as 1/0                                                                  | same                                                                          |
+| `researchTags.ts` — maps your habit and routine-step names onto `exercise` / `meditation` / `breathwork` / `social`, no schema change | `src/constants/researchTags.ts`                                               |
+| CSV + JSON export, the JSON carrying a schema version, the column list and the caveats                                                | `src/services/researchExport.ts`                                              |
+| `useResearchDataset()` — gathers the slices, memoised, re-derives on day rollover                                                     | `src/hooks/useResearchDataset.ts`                                             |
+| Two export rows in Settings → Data                                                                                                    | `src/screens/SettingsScreen.tsx`                                              |
+| `DayContextPicker` in the evening ritual's final step, writing immediately                                                            | `src/features/state/DayContextPicker.tsx`, `src/screens/ReflectionScreen.tsx` |
+| Single-statement baseline inspection query                                                                                            | `supabase/queries/baseline_inspection.sql`                                    |
+| Tests — 26 covering shape, non-imputation, slot pivoting, missingness, lag, tagging, CSV escaping                                     | `src/utils/research/dataset.test.ts`                                          |
+
+Implemented **once**, as a pure function — not a `daily_logs` table and not a
+SQL view. The app is local-first and must work offline, so the dataset has to be
+derivable on-device; the export is that same function's output serialised, which
+means the file and any in-app view can never disagree.
+
+The three rules that hold throughout:
+
+1. **Nothing is imputed.** `habit_completion_rate` is `null` on a day with no
+   scheduled habits, because "no habits due" is not "0% done" — a zero there
+   would drag every average down with days that had nothing to do.
+2. **Nothing is composited.** No score, no index, no cross-construct average.
+3. **Provenance travels with the data.** Coverage counts, `recorded_at`,
+   `source` and `*_entry_lag_days` are columns, and the JSON export carries the
+   caveat list so a notebook opened in six months still knows what a blank means.
+
+`legacy_wellness_*` is quarantined in its own columns rather than merged into
+the state columns, since some of those values are imputed defaults that cannot
+be told apart from reported ones at row level (§3.4).
+
+**A bug found by running it, not by testing it:** `selectContextFor` returned a
+fresh array from `filter` on every render, and Zustand v5 compares selector
+output by reference — an infinite render loop that crashed the evening ritual to
+the error boundary. Fixed with the same per-key reference cache
+`wellnessStore.selectRecentCheckIns` already uses.
+
+Verified in the running app: the evening ritual renders and multi-selects
+context (two rows persisted for one day), and the CSV export produced 42 KB /
+366 lines / 72 fields with correct nulls, rates, tagged constructs and
+`travel;illness` in `context_kinds`.
+
+Verified: `tsc` clean · `eslint` clean · `prettier` clean · **51 suites / 528
+tests pass** (up from 50 / 502).
 
 ### Phase 3 — landed
 

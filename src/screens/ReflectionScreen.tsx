@@ -12,13 +12,20 @@ import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
 import { EVENING_STATE_VARIABLES } from '@/constants/dailyState';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
-import { answeredIn, MorningReviewCard, StateCheckInCard, type StateValues } from '@/features';
+import {
+  answeredIn,
+  DayContextPicker,
+  MorningReviewCard,
+  StateCheckInCard,
+  type StateValues,
+} from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
+import { selectContextFor, useDayContextStore } from '@/store/dayContextStore';
 import { selectReflectionFor, useReflectionStore } from '@/store/reflectionStore';
-import type { IntentionLived } from '@/types';
+import type { DayContextKind, IntentionLived } from '@/types';
 import { formatDate, formatLongDate, haptic, isCatchUpDate, todayISO } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -55,6 +62,9 @@ export function ReflectionScreen() {
   const saveToday = useReflectionStore((s) => s.saveToday);
   const existingState = useDailyStateStore(selectStateFor(targetDate, 'evening'));
   const saveState = useDailyStateStore((s) => s.save);
+  const dayContext = useDayContextStore(selectContextFor(targetDate));
+  const addContext = useDayContextStore((s) => s.add);
+  const removeContext = useDayContextStore((s) => s.remove);
 
   const [stepIndex, setStepIndex] = useState(0);
   // No `?? 5` anywhere: an untouched scale stays null so "not answered" and
@@ -76,6 +86,16 @@ export function ReflectionScreen() {
   const [saving, setSaving] = useState(false);
 
   const answeredState = answeredIn(EVENING_STATE_VARIABLES, stateValues);
+  const contextKinds = dayContext.map((c) => c.kind);
+
+  // Context is written immediately rather than on completion: it is a fact
+  // about the day, not part of the reflection, and it should survive closing
+  // the flow half-way.
+  function toggleContext(kind: DayContextKind) {
+    const existingTag = dayContext.find((c) => c.kind === kind);
+    if (existingTag) void removeContext(existingTag.id);
+    else void addContext(targetDate, kind);
+  }
   const step = STEPS[stepIndex]!;
   const isLast = stepIndex === STEPS.length - 1;
 
@@ -281,6 +301,8 @@ export function ReflectionScreen() {
 
         {step.id === 'tomorrow' && (
           <View style={styles.stepContent}>
+            <DayContextPicker selected={contextKinds} onToggle={toggleContext} />
+
             <Input
               label="Notes for tomorrow"
               icon="document-text-outline"

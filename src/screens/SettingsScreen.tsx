@@ -14,8 +14,10 @@ import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { config } from '@/constants/config';
 import type { ThemeMode } from '@/constants/theme';
+import { useResearchDataset } from '@/hooks/useResearchDataset';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { exportResearchCSV, exportResearchJSON } from '@/services/researchExport';
 import { cache, StorageKeys } from '@/services/storage';
 import { useAuthStore } from '@/store/authStore';
 import { useCycleStore } from '@/store/cycleStore';
@@ -46,6 +48,8 @@ type Nav = NativeStackNavigationProp<AppStackParamList>;
 
 export function SettingsScreen() {
   const theme = useTheme();
+  // A year of daily rows — the whole baseline, plus room for it to grow.
+  const research = useResearchDataset(365);
   const navigation = useNavigation<Nav>();
   const settings = useSettingsStore();
   const signOut = useAuthStore((s) => s.signOut);
@@ -406,6 +410,42 @@ export function SettingsScreen() {
             <Text variant="bodyStrong">Export data</Text>
             <Text variant="caption" color="textMuted">
               A JSON snapshot of everything you've saved
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+        </Pressable>
+        <Divider />
+        <Pressable
+          style={styles.toggleRow}
+          onPress={() => void exportResearchCSV(research.input)}
+          accessibilityRole="button"
+          accessibilityLabel="Export the research dataset as CSV"
+        >
+          <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
+            <Ionicons name="grid-outline" size={18} color={theme.colors.textSecondary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">Research dataset · CSV</Text>
+            <Text variant="caption" color="textMuted">
+              One row per day, ready for pandas
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+        </Pressable>
+        <Divider />
+        <Pressable
+          style={styles.toggleRow}
+          onPress={() => void exportResearchJSON(research.input)}
+          accessibilityRole="button"
+          accessibilityLabel="Export the research dataset as JSON"
+        >
+          <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
+            <Ionicons name="code-outline" size={18} color={theme.colors.textSecondary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong">Research dataset · JSON</Text>
+            <Text variant="caption" color="textMuted">
+              Same rows, with the column list and caveats attached
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />

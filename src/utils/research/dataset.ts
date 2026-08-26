@@ -1,0 +1,493 @@
+import { EVENING_STATE_VARIABLES, MORNING_STATE_VARIABLES } from '@/constants/dailyState';
+import {
+  constructsFor,
+  RESEARCH_CONSTRUCTS,
+  type ResearchConstruct,
+} from '@/constants/researchTags';
+import type {
+  DailyStateCheckIn,
+  DayContext,
+  DayContextKind,
+  Habit,
+  IntentionLived,
+  ISODateString,
+  ISODateTimeString,
+  MoodCheckIn,
+  MorningEntry,
+  Reflection,
+  Routine,
+  StateMeasure,
+  Task,
+  WellnessCheckIn,
+} from '@/types';
+
+import { addDays, isWeekend, todayISO, toISODate } from '../date';
+import { isHabitDueOn, isPeriodComplete, skipOn } from '../streak';
+
+/**
+ * The research dataset: one row per local calendar day.
+ *
+ * Implemented once, here, as a pure function — not as a `daily_logs` table and
+ * not as a SQL view. LifeOS is local-first and must work offline, so the
+ * dataset has to be derivable on-device from the stores; the export is this
+ * function's output serialised. A second SQL implementation would be a second
+ * source of truth to keep in step.
+ *
+ * Three rules hold everywhere in this file:
+ *
+ *   1. **Nothing is imputed.** A missing value is `null`, never a zero and
+ *      never a mid-scale default. `habit_completion_rate` is `null` on a day
+ *      with no scheduled habits, because "no habits due" is not "0% done".
+ *   2. **Nothing is composited.** No wellbeing score, no index, no weighted
+ *      average across constructs. The columns go out as measured.
+ *   3. **Provenance travels with the data.** Coverage counts, recorded-at
+ *      timestamps and source flags are columns, so no analysis has to assume
+ *      a blank is a blank for the reason it hopes.
+ */
+
+export interface DailyObservation {
+  date: ISODateString;
+  day_of_week: number;
+  is_weekend: boolean;
+  timezone: string | null;
+
+  // ── STATE: morning slot ───────────────────────────────────────────────────
+  morning_mood: number | null;
+  morning_energy: number | null;
+  morning_stress: number | null;
+  morning_anxiety: number | null;
+  morning_motivation: number | null;
+  morning_sleep_quality: number | null;
+  morning_restedness: number | null;
+  morning_connection: number | null;
+
+  // ── STATE: evening slot ───────────────────────────────────────────────────
+  evening_mood: number | null;
+  evening_energy: number | null;
+  evening_stress: number | null;
+  evening_anxiety: number | null;
+  evening_loneliness: number | null;
+  evening_life_satisfaction: number | null;
+  evening_self_efficacy: number | null;
+  evening_self_trust: number | null;
+  evening_agency: number | null;
+  evening_meaning: number | null;
+  evening_connection: number | null;
+
+  // ── STATE: momentary (mood check-ins) — summarised, never merged in ───────
+  mood_checkin_count: number;
+  mood_mean_1to5: number | null;
+  mood_min_1to5: number | null;
+  mood_max_1to5: number | null;
+  mood_first_at: ISODateTimeString | null;
+  mood_last_at: ISODateTimeString | null;
+
+  // ── PRACTICE ──────────────────────────────────────────────────────────────
+  gratitude_completed: boolean;
+  gratitude_count: number;
+  affirmations_completed: boolean;
+  affirmations_count: number;
+
+  // ── INTENTION ─────────────────────────────────────────────────────────────
+  intention_present: boolean;
+  intention_length: number;
+
+  // ── REFLECTION ────────────────────────────────────────────────────────────
+  reflection_completed: boolean;
+  intention_lived: IntentionLived | null;
+
+  // ── BEHAVIOUR ─────────────────────────────────────────────────────────────
+  habits_scheduled: number;
+  habits_completed: number;
+  habits_skipped_excused: number;
+  habits_skipped_owned: number;
+  habit_completion_rate: number | null;
+
+  routines_scheduled: number;
+  routines_completed: number;
+  routines_skipped: number;
+  routine_completion_rate: number | null;
+
+  tasks_due: number;
+  tasks_completed: number;
+  tasks_overdue: number;
+  task_completion_rate: number | null;
+  first_task_completed_at: ISODateTimeString | null;
+  last_task_completed_at: ISODateTimeString | null;
+
+  // ── TAGGED CONSTRUCTS (see constants/researchTags.ts) ─────────────────────
+  exercise_completed: boolean;
+  meditation_completed: boolean;
+  breathwork_completed: boolean;
+  social_completed: boolean;
+
+  // ── CONTEXT ───────────────────────────────────────────────────────────────
+  context_kinds: DayContextKind[];
+
+  // ── MISSINGNESS + PROVENANCE ──────────────────────────────────────────────
+  morning_ritual_skipped: boolean;
+  evening_ritual_skipped: boolean;
+  morning_state_coverage: number; // 0–8 answered
+  evening_state_coverage: number; // 0–11 answered
+  morning_state_recorded_at: ISODateTimeString | null;
+  evening_state_recorded_at: ISODateTimeString | null;
+  morning_state_source: string | null;
+  evening_state_source: string | null;
+  /** Lag in days between the day an entry is about and the day it was written. */
+  morning_entry_lag_days: number | null;
+  evening_entry_lag_days: number | null;
+  /**
+   * The retired `wellness_checkins` series, carried through so pre-baseline days
+   * are usable — but never silently mixed with the new state columns. Some of
+   * these values are imputed defaults that cannot be told apart from reported
+   * ones at the row level (see §3.4 of the audit); treat the whole series as
+   * provenance-unknown.
+   */
+  legacy_wellness_mood: number | null;
+  legacy_wellness_energy: number | null;
+  legacy_wellness_focus: number | null;
+  legacy_wellness_stress: number | null;
+  legacy_wellness_sleep_quality: number | null;
+}
+
+export interface ResearchDatasetInput {
+  state: DailyStateCheckIn[];
+  mornings: MorningEntry[];
+  reflections: Reflection[];
+  moods: MoodCheckIn[];
+  habits: Habit[];
+  routines: Routine[];
+  tasks: Task[];
+  context: DayContext[];
+  /** date → skipped rituals, from `ritualSkipStore`. */
+  ritualSkips: Record<string, ('morning' | 'evening')[]>;
+  /** Retired daily wellness series — historical only. */
+  wellness?: WellnessCheckIn[];
+}
+
+/** Column order for the CSV. Also the canonical field list. */
+export const DATASET_COLUMNS: (keyof DailyObservation)[] = [
+  'date',
+  'day_of_week',
+  'is_weekend',
+  'timezone',
+  'morning_mood',
+  'morning_energy',
+  'morning_stress',
+  'morning_anxiety',
+  'morning_motivation',
+  'morning_sleep_quality',
+  'morning_restedness',
+  'morning_connection',
+  'evening_mood',
+  'evening_energy',
+  'evening_stress',
+  'evening_anxiety',
+  'evening_loneliness',
+  'evening_life_satisfaction',
+  'evening_self_efficacy',
+  'evening_self_trust',
+  'evening_agency',
+  'evening_meaning',
+  'evening_connection',
+  'mood_checkin_count',
+  'mood_mean_1to5',
+  'mood_min_1to5',
+  'mood_max_1to5',
+  'mood_first_at',
+  'mood_last_at',
+  'gratitude_completed',
+  'gratitude_count',
+  'affirmations_completed',
+  'affirmations_count',
+  'intention_present',
+  'intention_length',
+  'reflection_completed',
+  'intention_lived',
+  'habits_scheduled',
+  'habits_completed',
+  'habits_skipped_excused',
+  'habits_skipped_owned',
+  'habit_completion_rate',
+  'routines_scheduled',
+  'routines_completed',
+  'routines_skipped',
+  'routine_completion_rate',
+  'tasks_due',
+  'tasks_completed',
+  'tasks_overdue',
+  'task_completion_rate',
+  'first_task_completed_at',
+  'last_task_completed_at',
+  'exercise_completed',
+  'meditation_completed',
+  'breathwork_completed',
+  'social_completed',
+  'context_kinds',
+  'morning_ritual_skipped',
+  'evening_ritual_skipped',
+  'morning_state_coverage',
+  'evening_state_coverage',
+  'morning_state_recorded_at',
+  'evening_state_recorded_at',
+  'morning_state_source',
+  'evening_state_source',
+  'morning_entry_lag_days',
+  'evening_entry_lag_days',
+  'legacy_wellness_mood',
+  'legacy_wellness_energy',
+  'legacy_wellness_focus',
+  'legacy_wellness_stress',
+  'legacy_wellness_sleep_quality',
+];
+
+const MORNING_MEASURES = MORNING_STATE_VARIABLES.map((v) => v.id);
+const EVENING_MEASURES = EVENING_STATE_VARIABLES.map((v) => v.id);
+
+function answered(entry: DailyStateCheckIn | undefined, measures: StateMeasure[]): number {
+  if (!entry) return 0;
+  return measures.filter((m) => entry[m] != null).length;
+}
+
+function measure(entry: DailyStateCheckIn | undefined, key: StateMeasure): number | null {
+  return entry?.[key] ?? null;
+}
+
+/** Whole days between the day an entry is about and the day it was written. */
+function lagDays(date: ISODateString, recordedAt?: ISODateTimeString): number | null {
+  if (!recordedAt) return null;
+  const written = toISODate(new Date(recordedAt));
+  let n = 0;
+  let cursor = date;
+  // Walk forward rather than subtracting timestamps: `date` is a local calendar
+  // day and `recordedAt` an instant, so a naive difference is off by the
+  // timezone offset.
+  while (cursor < written && n < 400) {
+    cursor = addDays(cursor, 1);
+    n += 1;
+  }
+  return cursor === written ? n : null;
+}
+
+function mean(values: number[]): number | null {
+  if (values.length === 0) return null;
+  return values.reduce((a, b) => a + b, 0) / values.length;
+}
+
+/**
+ * Whether a construct was done on `date`, via any completed habit or fully
+ * completed routine whose name maps to it.
+ *
+ * Returns a plain boolean rather than null-when-unknown: an activity you never
+ * named and never logged is indistinguishable from one you did not do, and
+ * pretending otherwise would put a null in every row. The limitation is real
+ * and documented rather than encoded.
+ */
+function constructDone(
+  construct: ResearchConstruct,
+  date: ISODateString,
+  habits: Habit[],
+  routines: Routine[],
+): boolean {
+  const habitHit = habits.some(
+    (h) => constructsFor(h.name).includes(construct) && isPeriodComplete(h, date),
+  );
+  if (habitHit) return true;
+  return routines.some(
+    (r) =>
+      (r.completedDates ?? []).includes(date) &&
+      (constructsFor(r.name).includes(construct) ||
+        r.steps.some((s) => constructsFor(s.title).includes(construct))),
+  );
+}
+
+/**
+ * Build the daily dataset for the `days` days ending at `today`, oldest first.
+ *
+ * Oldest-first because that is what a time series wants; every UI surface in
+ * the app sorts newest-first, and the two should not be confused.
+ */
+export function buildResearchDataset(
+  input: ResearchDatasetInput,
+  days: number,
+  today: ISODateString = todayISO(),
+): DailyObservation[] {
+  const stateByKey = new Map(input.state.map((s) => [`${s.eventDate}#${s.slot}`, s]));
+  const morningByDate = new Map(input.mornings.map((m) => [m.date, m]));
+  const reflectionByDate = new Map(input.reflections.map((r) => [r.date, r]));
+  const wellnessByDate = new Map((input.wellness ?? []).map((w) => [w.date, w]));
+
+  const moodsByDate = new Map<string, MoodCheckIn[]>();
+  for (const m of input.moods) {
+    moodsByDate.set(m.date, [...(moodsByDate.get(m.date) ?? []), m]);
+  }
+
+  const contextByDate = new Map<string, DayContextKind[]>();
+  for (const c of input.context) {
+    const current = contextByDate.get(c.date) ?? [];
+    if (!current.includes(c.kind)) contextByDate.set(c.date, [...current, c.kind]);
+  }
+
+  // Task completions are keyed by the *local* day of `completedAt`, not by due
+  // date: "what did I finish today" is the behavioural fact.
+  const completionsByDate = new Map<string, ISODateTimeString[]>();
+  for (const t of input.tasks) {
+    if (!t.completed || !t.completedAt) continue;
+    const d = toISODate(new Date(t.completedAt));
+    completionsByDate.set(d, [...(completionsByDate.get(d) ?? []), t.completedAt]);
+  }
+
+  const activeHabits = input.habits.filter((h) => !h.archived);
+  const activeRoutines = input.routines.filter((r) => r.active);
+
+  const out: DailyObservation[] = [];
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const date = addDays(today, -i);
+    const morningState = stateByKey.get(`${date}#morning`);
+    const eveningState = stateByKey.get(`${date}#evening`);
+    const morning = morningByDate.get(date);
+    const reflection = reflectionByDate.get(date);
+    const wellness = wellnessByDate.get(date);
+    const dayMoods = moodsByDate.get(date) ?? [];
+    const skips = input.ritualSkips[date] ?? [];
+
+    // ── habits ──────────────────────────────────────────────────────────────
+    const scheduled = activeHabits.filter((h) => isHabitDueOn(h, date));
+    const completed = scheduled.filter((h) => isPeriodComplete(h, date));
+    const excused = scheduled.filter((h) => skipOn(h, date) === 'excused');
+    const owned = scheduled.filter((h) => skipOn(h, date) === 'miss');
+
+    // ── routines ────────────────────────────────────────────────────────────
+    const jsDay = new Date(`${date}T00:00:00`).getDay();
+    const routinesDue = activeRoutines.filter((r) => r.days.length === 0 || r.days.includes(jsDay));
+    const routinesDone = routinesDue.filter((r) => (r.completedDates ?? []).includes(date));
+    const routinesSkipped = routinesDue.filter((r) => (r.skippedDates ?? []).includes(date));
+
+    // ── tasks ───────────────────────────────────────────────────────────────
+    const due = input.tasks.filter((t) => t.dueDate === date);
+    const doneToday = completionsByDate.get(date) ?? [];
+    const sortedCompletions = [...doneToday].sort();
+    const overdue = input.tasks.filter((t) => t.dueDate && t.dueDate < date && !t.completed).length;
+
+    const moodValues = dayMoods.map((m) => m.mood);
+    const moodTimes = dayMoods.map((m) => m.timestamp).sort();
+
+    const gratitudeCount = (morning?.gratitudeList ?? []).filter((g) => g.trim()).length;
+    const affirmationCount = (morning?.affirmationsUsed ?? []).length;
+    const intention = morning?.dailyIntention?.trim() ?? '';
+
+    out.push({
+      date,
+      day_of_week: jsDay,
+      is_weekend: isWeekend(date),
+      timezone: morningState?.timezone ?? eveningState?.timezone ?? morning?.timezone ?? null,
+
+      morning_mood: measure(morningState, 'mood'),
+      morning_energy: measure(morningState, 'energy'),
+      morning_stress: measure(morningState, 'stress'),
+      morning_anxiety: measure(morningState, 'anxiety'),
+      morning_motivation: measure(morningState, 'motivation'),
+      morning_sleep_quality: measure(morningState, 'sleepQuality'),
+      morning_restedness: measure(morningState, 'restedness'),
+      morning_connection: measure(morningState, 'connection'),
+
+      evening_mood: measure(eveningState, 'mood'),
+      evening_energy: measure(eveningState, 'energy'),
+      evening_stress: measure(eveningState, 'stress'),
+      evening_anxiety: measure(eveningState, 'anxiety'),
+      evening_loneliness: measure(eveningState, 'loneliness'),
+      evening_life_satisfaction: measure(eveningState, 'lifeSatisfaction'),
+      evening_self_efficacy: measure(eveningState, 'selfEfficacy'),
+      evening_self_trust: measure(eveningState, 'selfTrust'),
+      evening_agency: measure(eveningState, 'agency'),
+      evening_meaning: measure(eveningState, 'meaning'),
+      evening_connection: measure(eveningState, 'connection'),
+
+      mood_checkin_count: dayMoods.length,
+      mood_mean_1to5: mean(moodValues),
+      mood_min_1to5: moodValues.length ? Math.min(...moodValues) : null,
+      mood_max_1to5: moodValues.length ? Math.max(...moodValues) : null,
+      mood_first_at: moodTimes[0] ?? null,
+      mood_last_at: moodTimes[moodTimes.length - 1] ?? null,
+
+      gratitude_completed: gratitudeCount > 0,
+      gratitude_count: gratitudeCount,
+      affirmations_completed: affirmationCount > 0,
+      affirmations_count: affirmationCount,
+
+      intention_present: intention.length > 0,
+      intention_length: intention.length,
+
+      reflection_completed: !!reflection,
+      intention_lived: reflection?.intentionLived ?? null,
+
+      habits_scheduled: scheduled.length,
+      habits_completed: completed.length,
+      habits_skipped_excused: excused.length,
+      habits_skipped_owned: owned.length,
+      // null, not 0: a day with nothing scheduled has no rate to report.
+      habit_completion_rate: scheduled.length ? completed.length / scheduled.length : null,
+
+      routines_scheduled: routinesDue.length,
+      routines_completed: routinesDone.length,
+      routines_skipped: routinesSkipped.length,
+      routine_completion_rate: routinesDue.length ? routinesDone.length / routinesDue.length : null,
+
+      tasks_due: due.length,
+      tasks_completed: doneToday.length,
+      tasks_overdue: overdue,
+      task_completion_rate: due.length ? due.filter((t) => t.completed).length / due.length : null,
+      first_task_completed_at: sortedCompletions[0] ?? null,
+      last_task_completed_at: sortedCompletions[sortedCompletions.length - 1] ?? null,
+
+      exercise_completed: constructDone('exercise', date, activeHabits, activeRoutines),
+      meditation_completed: constructDone('meditation', date, activeHabits, activeRoutines),
+      breathwork_completed: constructDone('breathwork', date, activeHabits, activeRoutines),
+      social_completed: constructDone('social', date, activeHabits, activeRoutines),
+
+      context_kinds: contextByDate.get(date) ?? [],
+
+      morning_ritual_skipped: skips.includes('morning'),
+      evening_ritual_skipped: skips.includes('evening'),
+      morning_state_coverage: answered(morningState, MORNING_MEASURES),
+      evening_state_coverage: answered(eveningState, EVENING_MEASURES),
+      morning_state_recorded_at: morningState?.recordedAt ?? null,
+      evening_state_recorded_at: eveningState?.recordedAt ?? null,
+      morning_state_source: morningState?.source ?? null,
+      evening_state_source: eveningState?.source ?? null,
+      morning_entry_lag_days: lagDays(date, morning?.recordedAt),
+      evening_entry_lag_days: lagDays(date, reflection?.recordedAt),
+
+      legacy_wellness_mood: wellness?.mood ?? null,
+      legacy_wellness_energy: wellness?.energy ?? null,
+      legacy_wellness_focus: wellness?.focus ?? null,
+      legacy_wellness_stress: wellness?.stress ?? null,
+      legacy_wellness_sleep_quality: wellness?.sleepQuality ?? null,
+    });
+  }
+  return out;
+}
+
+/** Escape one CSV field per RFC 4180. */
+function csvCell(value: unknown): string {
+  if (value == null) return ''; // null and undefined both export as empty
+  if (Array.isArray(value)) return csvCell(value.join(';'));
+  if (typeof value === 'boolean') return value ? '1' : '0';
+  const s = String(value);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/**
+ * Wide-format CSV: one row per day, one column per variable.
+ *
+ * Booleans go out as 1/0 and nulls as empty fields, which is what pandas'
+ * `read_csv` wants — an empty field becomes `NaN`, and the column keeps a
+ * numeric dtype instead of turning into a string of "true"/"false"/"".
+ */
+export function toResearchCSV(rows: DailyObservation[]): string {
+  const header = DATASET_COLUMNS.join(',');
+  const body = rows.map((row) => DATASET_COLUMNS.map((c) => csvCell(row[c])).join(','));
+  return [header, ...body].join('\n');
+}
+
+export { RESEARCH_CONSTRUCTS };

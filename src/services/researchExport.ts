@@ -1,0 +1,130 @@
+import { Platform, Share } from 'react-native';
+
+import type { ISODateString } from '@/types';
+import {
+  buildResearchDataset,
+  type DailyObservation,
+  DATASET_COLUMNS,
+  type ResearchDatasetInput,
+  todayISO,
+  toResearchCSV,
+} from '@/utils';
+
+/**
+ * Export the research dataset for analysis in Python.
+ *
+ * The app collects; Python analyses. Nothing here computes a statistic — it
+ * serialises the same `buildResearchDataset` output the in-app dashboard reads,
+ * so the file and the screen can never disagree.
+ */
+
+/** A year of daily rows is comfortably enough for any baseline analysis. */
+export const DEFAULT_EXPORT_DAYS = 365;
+
+export interface ResearchExportOptions {
+  days?: number;
+  today?: ISODateString;
+}
+
+/**
+ * The JSON envelope. Carries the column list and a schema version alongside the
+ * rows so a notebook can assert it is reading what it thinks it is, rather than
+ * inferring the shape from whichever day happens to be first.
+ */
+export interface ResearchExportBundle {
+  schema_version: number;
+  generated_at: string;
+  timezone: string | null;
+  columns: string[];
+  row_count: number;
+  /** What the reader must not assume. Travels with the data on purpose. */
+  caveats: string[];
+  rows: DailyObservation[];
+}
+
+export const RESEARCH_SCHEMA_VERSION = 1;
+
+const CAVEATS = [
+  'One row per local calendar day. Empty CSV fields and JSON nulls both mean "not recorded" — never zero.',
+  'Rate columns are null when nothing was scheduled that day; a null rate is not a 0% rate.',
+  'State variables are separate constructs that share a 1-10 scale. Do not average them into an index.',
+  'morning_state_coverage / evening_state_coverage give how many questions were answered. A slot answered 2/8 is not comparable to one answered 8/8.',
+  'Evening "about today" items are same-day summaries of the day just lived, so regressing them on that same day\'s behaviour is close to tautological. Prefer lagged framing.',
+  '*_entry_lag_days is non-zero for catch-up entries, answered up to 2 days after the day they describe.',
+  'legacy_wellness_* comes from the retired wellness check-in and contains imputed defaults that cannot be told apart from reported values at row level. Treat as provenance-unknown.',
+  'Consecutive days are not independent observations. Expect autocorrelation.',
+  'Missingness is not random: the days a ritual is skipped are disproportionately hard ones. ritual_skipped flags separate a decision from an absence.',
+];
+
+export function buildResearchExport(
+  input: ResearchDatasetInput,
+  options: ResearchExportOptions = {},
+): ResearchExportBundle {
+  const rows = buildResearchDataset(
+    input,
+    options.days ?? DEFAULT_EXPORT_DAYS,
+    options.today ?? todayISO(),
+  );
+  let timezone: string | null = null;
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    timezone = null;
+  }
+  return {
+    schema_version: RESEARCH_SCHEMA_VERSION,
+    generated_at: new Date().toISOString(),
+    timezone,
+    columns: DATASET_COLUMNS as string[],
+    row_count: rows.length,
+    caveats: CAVEATS,
+    rows,
+  };
+}
+
+/** Trigger a browser download (web) or the native share sheet. */
+async function deliver(filename: string, body: string, mime: string): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    // The BOM keeps Excel from mangling UTF-8; pandas ignores it.
+    const blob = new Blob([mime.startsWith('text/csv') ? `\uFEFF${body}` : body], {
+      type: `${mime};charset=utf-8`,
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    return true;
+  }
+  try {
+    await Share.share({ message: body, title: filename });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function exportResearchCSV(
+  input: ResearchDatasetInput,
+  options: ResearchExportOptions = {},
+): Promise<boolean> {
+  const bundle = buildResearchExport(input, options);
+  if (bundle.row_count === 0) return false;
+  return deliver(`lifeos-research-${todayISO()}.csv`, toResearchCSV(bundle.rows), 'text/csv');
+}
+
+export async function exportResearchJSON(
+  input: ResearchDatasetInput,
+  options: ResearchExportOptions = {},
+): Promise<boolean> {
+  const bundle = buildResearchExport(input, options);
+  if (bundle.row_count === 0) return false;
+  return deliver(
+    `lifeos-research-${todayISO()}.json`,
+    JSON.stringify(bundle, null, 2),
+    'application/json',
+  );
+}

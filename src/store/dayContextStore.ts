@@ -169,8 +169,23 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
 
 // ── Selectors ────────────────────────────────────────────────────────────────
 
-export const selectContextFor = (date: ISODateString) => (s: DayContextState) =>
-  s.items.filter((i) => i.date === date);
+/**
+ * Per-`date` cache so the selector returns a **stable reference** until
+ * `items` changes.
+ *
+ * A bare `s.items.filter(...)` builds a new array every render, and Zustand v5
+ * compares selector output by reference — so the component re-renders, which
+ * re-runs the selector, which builds another new array. That is an infinite
+ * loop, and it is the same shape as `selectRecentCheckIns` in `wellnessStore`.
+ */
+const _contextCache = new Map<string, { src: DayContext[]; out: DayContext[] }>();
+export const selectContextFor = (date: ISODateString) => (s: DayContextState) => {
+  const hit = _contextCache.get(date);
+  if (hit && hit.src === s.items) return hit.out;
+  const out = s.items.filter((i) => i.date === date);
+  _contextCache.set(date, { src: s.items, out });
+  return out;
+};
 
 /** date → kinds, the shape the analytical dataset wants. */
 export function contextKindsByDate(items: DayContext[]): Map<ISODateString, DayContextKind[]> {

@@ -22,6 +22,7 @@ export { DraggableStepEditor } from './routines/DraggableStepEditor';
 export { RoutineCard } from './routines/RoutineCard';
 export { RoutinePickerSheet } from './routines/RoutinePickerSheet';
 export { TimeBlockSheet } from './routines/TimeBlockSheet';
+export { CONTEXT_OPTIONS, DayContextPicker } from './state/DayContextPicker';
 export { RitualHistoryCard } from './state/RitualHistoryCard';
 export { answeredIn, StateCheckInCard, type StateValues } from './state/StateCheckInCard';
 export { type RecurrenceScope, RecurrenceScopeSheet } from './tasks/RecurrenceScopeSheet';
