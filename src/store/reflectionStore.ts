@@ -5,7 +5,7 @@ import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { IntentionLived, Reflection } from '@/types';
-import { createId, mergeByDate, todayISO } from '@/utils';
+import { createId, mergeByDate, mergeRemoteRow, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 
@@ -86,7 +86,12 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
     if (uid && isSupabaseConfigured) {
       try {
         const saved = await reflectionService.upsert(reflection);
-        set({ reflections: [saved, ...get().reflections.filter((r) => r.date !== today)] });
+        // Overlay, don't replace — see morningStore.saveToday(). `reflections`
+        // has no columns for the evening state check-in (mood / energy) or for
+        // gratitude / tomorrowNotes, so the mapped server row comes back
+        // without them.
+        const reconciled = mergeRemoteRow(reflection, saved);
+        set({ reflections: [reconciled, ...get().reflections.filter((r) => r.date !== today)] });
         persist(get().reflections);
       } catch {
         useSyncQueue.getState().enqueue({

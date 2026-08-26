@@ -5,7 +5,7 @@ import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { MorningEntry } from '@/types';
-import { createId, mergeByDate, todayISO } from '@/utils';
+import { createId, mergeByDate, mergeRemoteRow, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 
@@ -94,7 +94,13 @@ export const useMorningStore = create<MorningState>((set, get) => ({
     if (uid && isSupabaseConfigured) {
       try {
         const saved = await morningService.upsert(entry);
-        set({ entries: [saved, ...get().entries.filter((e) => e.date !== today)] });
+        // Overlay, don't replace. `morning_entries` has no columns for the
+        // morning state check-in (mood / energy / sleepQuality / excitement /
+        // morningNote / todayFocus), so the mapped server row comes back
+        // without them — assigning it straight into state erased them from
+        // memory, and the persist() below wrote that loss to disk.
+        const reconciled = mergeRemoteRow(entry, saved);
+        set({ entries: [reconciled, ...get().entries.filter((e) => e.date !== today)] });
         persist(get().entries);
       } catch {
         useSyncQueue.getState().enqueue({

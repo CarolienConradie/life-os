@@ -1,4 +1,4 @@
-import { mergeByDate, mergeByUpdatedAt } from './lww';
+import { mergeByDate, mergeByUpdatedAt, mergeRemoteRow } from './lww';
 
 interface R {
   id: string;
@@ -88,5 +88,36 @@ describe('mergeByDate', () => {
       [local('2026-03-03', 'c'), local('2026-03-02', 'b')],
     );
     expect(merged.map((e) => e.date)).toEqual(['2026-03-03', '2026-03-02', '2026-03-01']);
+  });
+
+  it('keeps local fields the server has no column for', () => {
+    // morning_entries / reflections carry client-only state (mood, energy…).
+    // Their mappers omit those keys, so a whole-row replacement erased them.
+    const merged = mergeByDate(
+      [{ date: '2026-03-01', tag: 'stale', mood: 4 }],
+      [{ date: '2026-03-01', tag: 'canonical' } as { date: string; tag: string; mood?: number }],
+    );
+    expect(merged[0]).toEqual({ date: '2026-03-01', tag: 'canonical', mood: 4 });
+  });
+});
+
+describe('mergeRemoteRow', () => {
+  it('lets the remote value win for every key it carries', () => {
+    expect(mergeRemoteRow({ a: 1, b: 2 }, { a: 9, b: 2 })).toEqual({ a: 9, b: 2 });
+  });
+
+  it('preserves a local key the remote row omits entirely', () => {
+    const merged = mergeRemoteRow({ a: 1, mood: 4 } as { a: number; mood?: number }, { a: 9 });
+    expect(merged).toEqual({ a: 9, mood: 4 });
+  });
+
+  it('honours a deliberate clear — an empty array is a value, not an absence', () => {
+    const merged = mergeRemoteRow({ gratitudeList: ['coffee'] }, { gratitudeList: [] });
+    expect(merged.gratitudeList).toEqual([]);
+  });
+
+  it('treats an explicit undefined as "not carried" rather than a clear', () => {
+    const merged = mergeRemoteRow({ mood: 4 }, { mood: undefined } as { mood?: number });
+    expect(merged.mood).toBe(4);
   });
 });

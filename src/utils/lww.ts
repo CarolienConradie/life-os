@@ -37,19 +37,48 @@ export function mergeByUpdatedAt<T extends Timestamped>(local: T[], remote: T[])
 }
 
 /**
+ * Overlay a remote row on its local counterpart without dropping fields the
+ * server does not carry.
+ *
+ * `morning_entries` and `reflections` have client-side fields with no column
+ * behind them (the morning/evening state check-in: mood, energy, sleepQuality,
+ * excitement, gratitude, tomorrowNotes…). Their mappers therefore return rows
+ * where those keys are simply absent. A plain `remote` replacement silently
+ * erased them — from memory *and*, once persisted, from the AsyncStorage cache
+ * that held the only surviving copy.
+ *
+ * So: remote wins for every key it actually carries (including a deliberate
+ * clear, e.g. `gratitudeList: []`), and local supplies the rest. A key the
+ * server has no column for can never be un-set by a round-trip.
+ */
+export function mergeRemoteRow<T extends object>(local: T, remote: T): T {
+  const out = { ...local };
+  for (const [key, value] of Object.entries(remote)) {
+    if (value === undefined) continue;
+    (out as Record<string, unknown>)[key] = value;
+  }
+  return out;
+}
+
+/**
  * Merge for the one-row-per-day slices (morning entries, reflections) whose
  * natural key is `date` and which carry no `updatedAt` to compare.
  *
- * Remote wins where a day exists on both sides — the server copy is canonical
- * once it has one. Local-only days are **kept**, which is the whole point:
- * these stores previously did `set({ entries: remote })`, so a reflection
- * written offline vanished from the UI the moment a load ran before the sync
- * queue had drained. It reappeared once the queued write landed, but watching
- * your own writing disappear is alarming and reads as data loss.
+ * Remote wins field-by-field where a day exists on both sides — the server copy
+ * is canonical for everything it stores, but see `mergeRemoteRow` for why it
+ * must not clobber the fields it doesn't. Local-only days are **kept**, which
+ * is the other half of the point: these stores previously did
+ * `set({ entries: remote })`, so a reflection written offline vanished from the
+ * UI the moment a load ran before the sync queue had drained. It reappeared
+ * once the queued write landed, but watching your own writing disappear is
+ * alarming and reads as data loss.
  */
 export function mergeByDate<T extends { date: string }>(local: T[], remote: T[]): T[] {
   const byDate = new Map<string, T>();
   for (const l of local) byDate.set(l.date, l);
-  for (const r of remote) byDate.set(r.date, r);
+  for (const r of remote) {
+    const existing = byDate.get(r.date);
+    byDate.set(r.date, existing ? mergeRemoteRow(existing, r) : r);
+  }
   return Array.from(byDate.values()).sort((a, b) => (a.date < b.date ? 1 : -1));
 }

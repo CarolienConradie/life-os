@@ -1,0 +1,655 @@
+# LifeOS as a Research Instrument — Phase 1 Audit
+
+Audit date: 2026-08-26
+Scope: `supabase/schema.sql` + 36 migrations; `src/types`, `src/store`, `src/services`,
+`src/screens`, `src/features`, `src/hooks`, `src/utils`, `src/navigation`.
+**No code was modified for this report.**
+
+Baseline health at audit time: `tsc --noEmit` clean.
+
+> **Status:** Phase 0 (§10) has since been implemented — the field-wipe bug in
+> §3.1 and the day-attribution bug in §3.7 are fixed, with regression tests.
+> Everything else in this document is still a proposal. See "Phase 0 — landed"
+> at the foot of §10.
+
+Purpose: determine what LifeOS already measures, where wellbeing concepts are
+conflated, and the minimum change needed to make it a trustworthy longitudinal
+instrument for a personal Human Flourishing baseline (14–30 days, measure only).
+
+---
+
+## 0. The single most important structural fact
+
+`navigation/types.ts` splits routes into **core** and **retired**. Retired
+screens, stores, services and tests all still exist and compile, but their
+routes are **not registered in `AppNavigator`**, so nothing can reach them.
+
+The six core experiences are: **Habits, Routines, Tasks, Mood, Morning Review,
+Evening Reflection**.
+
+Retired (unreachable at runtime): `Wellness`, `Analytics`, `WeeklyReview`,
+`AlignmentMap`, `Goals`, `Values`, `Cycle`, `DailyOverview`, `Shopping`,
+`Medication`, `CustomizeDashboard`, `More`.
+
+**Consequence for research:** `wellness_checkins` — the one table that already
+holds daily 1–10 mood/energy/focus/stress/sleep — has **no live write path**.
+Its only writers are `WellnessScreen` (retired) and `features/today/QuickLog.tsx`
+(imported by nothing). It is a frozen historical series.
+
+Meanwhile the entire analytics engine (`utils/insights.ts` → `buildDayData`,
+`trendSeries`, `lifeAlignmentScore`, `moodVsProductivity`) reads
+`wellness_checkins` as its **primary** mood/energy/stress source. So the analysis
+layer is reading a stream that is no longer fed, and its output silently degrades
+to nulls for every day since retirement.
+
+This is the fact that determines the whole design: **the new research state
+measurements must live in the two live rituals (Morning Review, Evening
+Reflection), not in a revived wellness screen.**
+
+---
+
+## 1. EXISTING LIFEOS DATA MODEL
+
+### 1.1 Wellbeing / state tables
+
+| Table               | Grain                               | Key columns                                                                                                                | Time integrity                                                                           | Live writer?                                                       |
+| ------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `wellness_checkins` | 1 row / day, `unique(user_id,date)` | `mood`,`energy`,`focus`,`stress`,`sleep_quality` all **NOT NULL 1–10**, `note`                                             | `date` only. No `updated_at`, no `recorded_at`, no timezone                              | ❌ retired                                                         |
+| `morning_entries`   | 1 row / day, `unique(user_id,date)` | `gratitude_list[]`, `affirmations_used[]`, `custom_affirmations[]`, `daily_intention`                                      | `date` + `created_at` (client-supplied, pinned to first save)                            | ✅ MorningMindsetScreen                                            |
+| `reflections`       | 1 row / day, `unique(user_id,date)` | `intention_lived` (yes/partly/no), `went_well`, `challenged`, `learned`, `note`                                            | same                                                                                     | ✅ ReflectionScreen                                                |
+| `mood_check_ins`    | **append-only, many / day**         | `mood` **1–5**, `emotions[]`, `emotion_levels` jsonb, `energy` 1–10, `stress` 1–10, `note`, `cause`, `action` (deprecated) | **`date` (local day) + `logged_at` (instant)** — the only table that does this correctly | ✅ QuickMoodScreen / InlineMoodRow                                 |
+| `journal_entries`   | append-only                         | `title`, `body`                                                                                                            | `date`                                                                                   | ❌ feature removed (commit `cf51d2b`); table deliberately retained |
+| `period_entries`    | 1 row / cycle                       | `flow`, `symptoms[]`, plus **cycle-level** `sleep_quality`/`energy`/`mood`                                                 | `start_date`/`end_date`                                                                  | ❌ retired                                                         |
+
+### 1.2 Behaviour tables
+
+**`habits`** — `completed_dates text[]` is a **multiset** of ISO dates (one entry
+per logged completion, so a date repeats when `target_per_period > 1`).
+`skips jsonb` = `[{date, keepStreak, note, createdAt}]` where `keepStreak: true`
+is an excused skip and `false` an owned miss. Cadence is fully specified:
+`cadence`, `target_per_period`, `schedule_days[]`, `interval_days` +
+`interval_start_date`, `month_day`, `nth_week` + `nth_weekday`. Plus `archived`,
+`linked_goal_ids[]`, `unit`.
+
+**`routines`** — `steps jsonb` (ordered `{id,title,timeBlock?,durationMinutes?,essential?}`),
+`completed_step_ids[]` and `skipped_step_ids` and `started_at` are **today-only
+and destroyed by `withDailyReset`** (`store/routinesStore.ts:78`), `completed_dates[]`
+and `skipped_dates[]` are the durable day-level history, `days[]` gives the
+schedule, `last_completed_on`, `active`.
+
+**`tasks`** — the best-instrumented behaviour stream. `due_date` (planned),
+`completed` + **`completed_at timestamptz`** (real completion timing),
+`completion_log jsonb` (per-occurrence outcomes for recurring series),
+`overrides jsonb` (per-occurrence edits), `category`, `priority`, `recurrence`,
+`recurrence_days[]`, `recurrence_anchor_day`, `sort_index`.
+
+**`goals`** — `horizon` (vision→week), `value_id`, `parent_goal_id`,
+`milestones jsonb`, `linked_task_ids[]`, `linked_habit_ids[]`, `status`,
+`completed_at`. **`core_values`** — `name`, `sort_order` (priority order).
+
+### 1.3 Client-only state (no table, no sync)
+
+| Store                      | Holds                                               | Research relevance                                                                                                       |
+| -------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `eventsStore` (`DayEvent`) | `{date, title}` free text, AsyncStorage only        | The **only existing place for CONTEXT**. Not synced, no `kind`.                                                          |
+| `ritualSkipStore`          | `{date: ['morning'\|'evening']}`, AsyncStorage only | The **missingness log** — distinguishes "deliberately skipped" from "never opened the app". Device-local, unrecoverable. |
+| `settingsStore`            | reminders, feedback, custom taxonomies              | —                                                                                                                        |
+
+### 1.4 Architecture the research layer must respect
+
+`screens → features → hooks → stores → services → AsyncStorage + Supabase`.
+Sync is an AsyncStorage-backed outbox (`services/syncQueue.ts`) drained by a 10s
+tick with exponential backoff (`services/syncEngine.ts`), with LWW reconciliation
+by `updated_at` (`utils/lww.ts`) for the entity tables.
+
+`SyncEntity` today: `tasks | habits | routines | goals | values | cycle | morning | reflection | wellness | mood`.
+`SyncOpKind`: `create | update | delete | restore | upsert` — `upsert` exists
+precisely for the one-row-per-day entities.
+
+RLS: every table is `auth.uid() = user_id`, applied uniformly. Nothing to change.
+
+---
+
+## 2. EXISTING USER FLOWS
+
+### Morning flow — `MorningMindsetScreen` (modal, 4 steps)
+
+1. **`checkin`** — `MoodSelector` 1–5 emoji + three `ScaleSelector` 1–10 rows
+   (energy, sleep quality, excitement) + a free-text `morningNote`.
+2. **`gratitude`** — fixed slots, empty strings filtered on save.
+3. **`affirmations`** — browse a pool (`customs + favorites + valueAffirmations`),
+   heart to favourite, add custom. Favourites/customs write to `profiles`.
+4. **`intention`** — free text + word chips, plus `todayFocus`.
+
+Saves via `morningStore.saveToday()` → `morningService.upsert()` on
+`(user_id, date)`.
+
+> **Every value from step 1 is lost.** See §3.1.
+
+`features/reflection/MorningReviewCard.tsx` renders the saved entry read-only on
+the dashboard. `features/today/MorningRitualCard.tsx` is the entry point.
+
+### Evening flow — `ReflectionScreen` (modal, 4 steps)
+
+1. **`checkin`** — mood 1–5 + energy 1–10.
+2. **`review`** — `intentionLived` (yes/partly/no), `wentWell`, `challenged`.
+3. **`gratitude`** — evening gratitude list + `learned`.
+4. **`tomorrow`** — `tomorrowNotes`, `note`.
+
+Saves via `reflectionStore.saveToday()` → `reflectionService.upsert()`.
+
+> Mood, energy, gratitude and tomorrowNotes are all lost. See §3.1.
+
+### Mood flow — `QuickMoodScreen` / `InlineMoodRow`
+
+Append-only, several per day. Mood 1–5, emotions with 1–5 intensities, energy
+1–10, stress 1–10, note, cause. Correctly carries a local `date` **and** a
+`logged_at` instant.
+
+### Wellness flow
+
+**Does not exist at runtime.** `WellnessScreen` (5× 1–10 dimensions, one row/day,
+overwrite-on-resave) is retired; `QuickLog` is orphaned.
+
+### Habit flow
+
+`toggleToday(id)` → `toggleDate(id, todayISO())` → appends/removes a date in
+`completed_dates`. `logSkip(id, date, keepStreak, note)` writes a `HabitSkip` and
+clears any completion for that date (done and skipped are mutually exclusive).
+`toggleDate` accepts **any** date — retro-logging is fully supported and
+**leaves no trace**.
+
+### Routine flow
+
+`RoutinePlayerScreen` → `toggleStep()`; the first completion of the day stamps
+`startedAt`. When every step is handled, the day is appended to `completed_dates`.
+`skipRoutine()` appends to `skipped_dates`. On the next `load()`, `withDailyReset`
+**wipes** `completedStepIds`, `skippedStepIds` and `startedAt`.
+
+### Task flow
+
+Create / complete / skip per occurrence; `completed_at` is stamped on completion;
+recurring series write `completion_log` entries. `buildDayData` counts a task on
+`toISODate(new Date(t.completedAt))` — correct local-day conversion.
+
+---
+
+## 3. DATA CONFLATION
+
+### 3.1 🔴 CRITICAL — the morning/evening state fields are silently destroyed
+
+`MorningEntry` (`types/index.ts:340`) declares `mood`, `energy`, `sleepQuality`,
+`excitement`, `morningNote`, `todayFocus`. `MorningMindsetScreen` collects them.
+`morningStore.saveToday` puts them in local state and the AsyncStorage cache.
+
+But `morning_entries` **has no such columns**, `morningService.upsert` does not
+send them, and `mapMorning` does not read them. And `saveToday` does this:
+
+```ts
+const saved = await morningService.upsert(entry);
+set({ entries: [saved, ...] });   // ← `saved` is the stripped server row
+persist(get().entries);            // ← the stripped row overwrites the cache
+```
+
+So when Supabase is configured, **every morning save overwrites the local entry
+with a server round-trip that has already dropped those six fields**, and then
+persists that loss to disk. The same pattern applies verbatim to
+`reflectionStore.saveToday` for `mood`, `energy`, `gratitude[]`, `tomorrowNotes`.
+
+This is not merely "the fields don't sync" — the local copy is destroyed too.
+The morning/evening state history the baseline most needs is the history that is
+currently being erased on every save.
+
+Nothing else can be trusted until this is fixed. It is Phase 0.
+
+### 3.2 Four tables, four different constructs — mostly _not_ conflated
+
+Contrary to the initial suspicion, the four tables are conceptually distinct and
+should **stay separate**:
+
+| Table               | Construct                                               | Grain |
+| ------------------- | ------------------------------------------------------- | ----- |
+| `mood_check_ins`    | STATE, momentary, repeated                              | event |
+| `wellness_checkins` | STATE, whole-day, single                                | day   |
+| `morning_entries`   | PRACTICE (gratitude, affirmations) + INTENTION          | day   |
+| `reflections`       | REFLECTION (qualitative) + one intention-alignment item | day   |
+
+The genuine conflations are **within** rows, not between tables:
+
+- **`morning_entries` mixes PRACTICE + INTENTION + (intended) STATE.** Correct
+  fix: keep practice + intention here, move state out.
+- **`reflections` mixes REFLECTION + INTENTION-outcome + (intended) STATE.** Same.
+- **`wellness_checkins` mixes an unattributed whole-day STATE** with no time slot,
+  so a value entered at 07:00 and one at 22:00 are indistinguishable — and
+  re-saving overwrites, so the "day's" value is whatever was entered last.
+
+### 3.3 Scale conflation
+
+Mood exists on **two incompatible scales**: 1–5 (`mood_check_ins.mood`,
+`MorningEntry.mood`, `Reflection.mood`) and 1–10 (`wellness_checkins.mood`).
+`features/today/QuickLog.tsx` bridged them by writing `face * 2` → values of
+only {2,4,6,8,10} into the 1–10 column, and `moodFace = Math.ceil(mood/2)` back.
+Any historical `wellness_checkins` row written by QuickLog therefore holds a
+**quantised, inflated** mood on a scale that implies precision it doesn't have.
+
+### 3.4 Fabricated precision in historical `wellness_checkins`
+
+`QuickLog.wellness()` filled unmeasured dimensions with literal defaults —
+`focus: 6`, `stress: 4`, `sleepQuality: 6` — and wrote them as NOT NULL values.
+Because the columns are NOT NULL there is **no way to distinguish an imputed 6
+from a reported 6**. Any historical wellness series must be treated as
+provenance-unknown until the actual row distribution is inspected (an excess of
+exactly 6 / exactly 4 is the tell).
+
+### 3.5 `affirmations_used` does not measure affirmation use
+
+`MorningMindsetScreen.complete()`:
+
+```ts
+affirmationsUsed: favorites.length > 0 ? favorites
+                : valueAffs.length > 0 ? valueAffs
+                : DEFAULT_AFFIRMATIONS,
+```
+
+It records the **pool**, not what was read — and never empty. So
+`buildDayData.hasAffirmation` is effectively "the user has favourites", constant
+across all days, and `affirmationAnalytics` is built on it. **Unusable as a
+practice variable without a UI change.** Gratitude, by contrast, is sound
+(`gratitudeCount > 0` reflects actual typing).
+
+### 3.6 A composite score already exists
+
+`lifeAlignmentScore()` returns an `overall` 0–100 averaging values alignment,
+habit consistency, task completion, mood _stability_, gratitude consistency and
+intention alignment. It is a product feature on a retired screen. It must not
+enter the research dataset as an outcome — it is a weighted opinion, not a
+measurement, and it mixes state with behaviour with practice.
+
+### 3.7 Day-boundary bug still live in mood analytics
+
+`hooks/useMoodAnalytics.ts:32` groups by `c.timestamp.slice(0, 10)` — the **UTC**
+day — while `moodCheckInStore.selectTodayMoodCheckIns` correctly uses `c.date`.
+This is exactly the bug `docs/AUDIT.md` C2 fixed at the store level, still
+present in the analytics hook. Evening check-ins are filed a day late in every
+`useMoodAnalytics` output.
+
+### 3.8 No `updated_at` on any of the four day-scoped tables
+
+`wellness_checkins`, `morning_entries`, `reflections`, `mood_check_ins` have
+`created_at` only, and are not in the `touch_updated_at` trigger list. Therefore:
+
+- They cannot participate in `mergeByUpdatedAt` LWW.
+- `morningStore` / `reflectionStore` fall back to `mergeByDate`;
+  `wellnessStore.load()` **replaces local with remote outright** — a stale server
+  copy silently beats a fresh local edit.
+- `created_at` is client-supplied and pinned to the _first_ save of the day, so
+  there is no record of when a row was last written.
+
+---
+
+## 4. PROPOSED RESEARCH MODEL
+
+### 4.1 Existing data → REUSED AS-IS (no schema change)
+
+| Source                                                 | Research role                                                                            | Classification                                          |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `habits.completed_dates` + `skips` + cadence fields    | habit planned / completed / skipped / missed / streak / consistency                      | BEHAVIOUR                                               |
+| `routines.completed_dates` / `skipped_dates` / `days`  | routine completed / skipped / scheduled                                                  | BEHAVIOUR                                               |
+| `tasks` (`due_date`, `completed_at`, `completion_log`) | tasks planned / completed / overdue / completion timing / workload / category / priority | BEHAVIOUR                                               |
+| `goals`, `core_values`                                 | goal + value structure                                                                   | CONTEXT (slow-moving)                                   |
+| `morning_entries.gratitude_list`                       | gratitude practice + count                                                               | PRACTICE                                                |
+| `morning_entries.daily_intention`                      | intention present + text                                                                 | INTENTION                                               |
+| `reflections.went_well/challenged/learned/note`        | qualitative                                                                              | REFLECTION                                              |
+| `reflections.intention_lived`                          | intention–behaviour alignment                                                            | OUTCOME (self-report)                                   |
+| `mood_check_ins`                                       | momentary mood/energy/stress, emotions, causes                                           | STATE (event grain)                                     |
+| `wellness_checkins`                                    | **frozen historical** daily state                                                        | STATE, `source = 'legacy_wellness'`, provenance-flagged |
+
+`isPeriodComplete()` (`utils/streak.ts`) and the cadence fields together already
+answer "was this habit scheduled on date D?" — the derivation for habit
+completion rate exists and does **not** need a new habit event table for baseline.
+
+### 4.2 Existing data → SMALL, ADDITIVE MODIFICATION
+
+| Change                                                                                                                     | Why                                                                                             | Size                        |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------- |
+| **Stop the field wipe** in `morningStore` / `reflectionStore` (`{...entry, ...saved}` keeping `saved.id`)                  | §3.1 — active data destruction                                                                  | ~4 lines + tests            |
+| `updated_at` + trigger on the four day tables, backfilled from `created_at`                                                | enables LWW; ends the wellness stale-overwrite                                                  | 1 migration, additive       |
+| `recorded_at timestamptz` + `timezone text` on `morning_entries`, `reflections`                                            | separates _when it happened_ from _when it was entered_                                         | 1 migration, additive       |
+| Log the affirmations **actually marked as read** in the morning UI                                                         | §3.5 — makes the practice variable real                                                         | UI + existing column        |
+| `routines.step_history jsonb` = `{ "2026-08-26": {completed:[…],skipped:[…],startedAt} }`, written before `withDailyReset` | **partial routine completion is currently unrecoverable**; explicitly on the research wish list | 1 migration + 1 store write |
+| Promote `ritualSkipStore` to a synced entity                                                                               | separates _skipped_ from _missing_ — essential for missingness handling                         | new small entity            |
+| Add `kind` to `DayEvent` + a table + sync                                                                                  | CONTEXT (illness, travel, deadline, social, conflict, holiday, positive)                        | 1 migration                 |
+
+**Deliberately NOT proposed now:** a habit-event / completion-log table. The
+cadence + `completed_dates` + `skips` triple already yields planned, completed,
+skipped, missed, streak and consistency at day grain. What it _cannot_ give is
+time-of-day and retro-log detection. That matters for lagged within-day analysis,
+not for a 14–30 day descriptive baseline. Defer to Phase 7, when there is data
+to justify the migration cost.
+
+### 4.3 NEW research data — exactly one new state entity
+
+**`daily_state_checkins`** — one row per `(user_id, event_date, slot)` where
+`slot ∈ ('morning','evening')`.
+
+All measure columns are **nullable `smallint` 1–10**. Null means _not answered_.
+Never defaulted. Never composited.
+
+```
+morning slot:  mood, energy, stress, anxiety, motivation,
+               sleep_quality, restedness, connection
+evening slot:  mood, energy, stress, anxiety, loneliness,
+               life_satisfaction, self_efficacy, self_trust,
+               agency, meaning, connection
+provenance:    event_date (local day) · recorded_at (instant) · timezone
+               · source ('manual'|'migrated_local'|'legacy_wellness'|'import')
+               · created_at · updated_at
+```
+
+**Why a new table rather than extending `wellness_checkins`:** that table is
+`unique(user_id, date)` with five **NOT NULL** measure columns. Holding two
+observations per day would require changing its unique key; holding a
+partially-answered check-in would require dropping NOT NULL — both destructive
+migrations on the only historical state series in the database, and the NOT NULL
+constraint is precisely what created the fabricated-precision problem in §3.4.
+Freeze it, read it, don't touch it.
+
+**Why one table with a `slot` discriminator rather than `morning_state` +
+`evening_state`:** identical shape, identical lifecycle, one store, one service,
+one sync handler, one set of tests. The analytical layer pivots on `slot`
+trivially. Two tables would double the sync/store/test surface for no gain.
+
+**Why not extend `morning_entries` / `reflections` with state columns:** that is
+exactly the STATE/PRACTICE/REFLECTION conflation the research principle
+forbids. Keeping state in its own table means the analytical view can join on
+`(user_id, date)` and still answer "was gratitude practised on a day when no
+state was recorded?".
+
+### 4.4 Data classification — documentation, not abstraction
+
+A `docs/research-variables.md` table: `variable | class | scale | source table |
+derivation | grain | provenance`, where `class ∈ {state, behaviour, practice,
+intention, reflection, context, outcome, derived_metric}`. No DB abstraction, no
+runtime cost, and it is the artifact Python reads to know what each column means.
+
+### 4.5 Constructs that cannot currently be derived
+
+`exercise`, `meditation`, `breathwork`, `social_activity` appear in the target
+dataset but have **no first-class representation**. They exist only as
+user-named habits, routine steps or tasks.
+
+Cheapest honest solution, no schema change: `src/constants/researchTags.ts`
+mapping habit/routine ids → research construct, plus a matching column in the
+export. Explicit, auditable, and revisable without a migration. A
+`habits.research_tag` column can follow later if the mapping stabilises.
+
+---
+
+## 5. MIGRATION PLAN — the minimum
+
+All additive. **No drops. No column removals. No data rewrites.**
+
+| #      | Migration              | Contents                                                                                                                                                                                                   |
+| ------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0037` | `daily_state_checkins` | table + `unique(user_id, event_date, slot)` + `(user_id, event_date)` index + RLS owner policy + `set_updated_at` trigger                                                                                  |
+| `0038` | day-table integrity    | `add column if not exists updated_at timestamptz` on `wellness_checkins`, `morning_entries`, `reflections`, `mood_check_ins`; backfill `= created_at`; add all four to the `touch_updated_at` trigger loop |
+| `0039` | provenance             | `recorded_at timestamptz`, `timezone text` on `morning_entries` + `reflections`                                                                                                                            |
+| `0040` | routine step history   | `routines.step_history jsonb not null default '{}'::jsonb`                                                                                                                                                 |
+| `0041` | context + missingness  | `day_context` (date, kind, note) and `ritual_skips` (date, ritual) + RLS                                                                                                                                   |
+
+**Local (client-side) migration, one-time, on store load:** read any cached
+`MorningEntry.{mood,energy,sleepQuality,excitement}` and
+`Reflection.{mood,energy}` that survived on this device and write them into
+`daily_state_checkins` with `source = 'migrated_local'`. Whatever is still in
+AsyncStorage is the only surviving copy of that history — it must be rescued
+_before_ the store code changes.
+
+**Before running anything:** inspect the live Supabase project to establish what
+history actually exists — row counts and date ranges per table, and the value
+distribution of `wellness_checkins.focus` / `stress` / `sleep_quality` to
+quantify §3.4. This has not been done (it needs a live query against your data)
+and it should gate the migration.
+
+---
+
+## 6. UX PLAN
+
+Non-negotiables: nothing pre-filled with a number; an untouched scale stays
+**null**; every item skippable; a skipped ritual is **recorded as a skip**, never
+as a blank.
+
+### Morning — target 60–120s, adds ~45s to today's flow
+
+`MorningMindsetScreen` step 1 (`checkin`) is replaced by a **single scrollable
+card of eight compact 1–10 rows** using the existing `ScaleSelector` — mood,
+energy, stress, anxiety, motivation, sleep quality, restedness, connection.
+One thumb-scroll, no per-item screen, no paging. Rows 2–4 (gratitude,
+affirmations, intention) are untouched, except that affirmations gain a tap to
+mark the ones actually read, so `affirmations_used` becomes real (§3.5).
+
+The existing `excitement` and `morningNote` fields keep working — `excitement`
+becomes `motivation`'s neighbour or is retired to documentation, and
+`morningNote` stays as qualitative morning reflection ("What is weighing on me?
+What do I need today?").
+
+### Evening — target 2–3 min
+
+`ReflectionScreen` step 1 (`checkin`) becomes the eleven evening variables in
+**two labelled groups** on one card:
+
+- _Right now_: mood, energy, stress, anxiety
+- _About today_: loneliness, life satisfaction, self-efficacy, self-trust,
+  agency, meaning, connection
+
+Steps 2–4 (review / gratitude & growth / tomorrow) are unchanged. The qualitative
+prompts already map cleanly onto the requested reflection concepts —
+`went_well` → what went well, `challenged` → what was challenging, `learned` →
+what I learned, `note` → free. `what_affected_my_mood`, `what_i_am_proud_of` and
+`what_i_want_to_change` are **not** worth new columns during baseline; `note`
+absorbs them and the prompt can rotate.
+
+### Neither flow gains a score, a streak on state, or any feedback on the numbers.
+
+---
+
+## 7. ANALYTICAL DATASET
+
+Implemented **once**, as a pure function — `src/utils/research/dataset.ts`,
+`buildResearchDataset(input, range): DailyObservation[]` — in the same style as
+the existing `buildDayData`. Not a materialized view, not a `daily_logs` table:
+the app is local-first and offline, so the dataset must be derivable on-device
+from the stores, and the export is that same function's output serialised.
+
+One row per local calendar date. Every column nullable. No composites.
+
+```
+date, timezone
+
+-- STATE (from daily_state_checkins, pivoted on slot)
+morning_mood, morning_energy, morning_stress, morning_anxiety,
+morning_motivation, morning_sleep_quality, morning_restedness, morning_connection
+evening_mood, evening_energy, evening_stress, evening_anxiety, evening_loneliness,
+evening_life_satisfaction, evening_self_efficacy, evening_self_trust,
+evening_agency, evening_meaning, evening_connection
+
+-- STATE, event grain, summarised NOT merged (from mood_check_ins)
+mood_checkin_count, mood_mean_1to5, mood_min, mood_max, mood_first_at, mood_last_at
+
+-- PRACTICE (from morning_entries)
+gratitude_completed, gratitude_count, affirmations_completed, affirmations_count
+
+-- INTENTION
+intention_present, intention_text_length
+
+-- REFLECTION
+reflection_completed, intention_lived (yes/partly/no)
+
+-- BEHAVIOUR (derived from habits / routines / tasks)
+habits_scheduled, habits_completed, habits_skipped_excused, habits_skipped_owned,
+habit_completion_rate
+routines_scheduled, routines_completed, routines_skipped, routine_completion_rate
+tasks_due, tasks_completed, tasks_overdue, task_completion_rate,
+tasks_completed_by_category, first_task_completed_at, last_task_completed_at
+
+-- TAGGED CONSTRUCTS (via researchTags.ts)
+exercise_completed, meditation_completed, breathwork_completed, social_activity
+
+-- CONTEXT
+context_kinds[], is_weekend, day_of_week, cycle_phase (when available)
+
+-- MISSINGNESS / PROVENANCE
+morning_ritual_skipped, evening_ritual_skipped,
+morning_state_recorded_at, evening_state_recorded_at,
+morning_state_source, evening_state_source,
+state_coverage_morning (0–8 answered), state_coverage_evening (0–11 answered)
+```
+
+**No duplication:** every column is either read straight from a source table or
+computed from one. Nothing is hand-entered twice. `wellness_checkins` history
+enters the same shape with `*_source = 'legacy_wellness'` and its own caveat
+column, so the pre-baseline series is usable but never silently mixed.
+
+Export: CSV (one row per date, the above columns) and JSON, both via the existing
+export plumbing — `services/historyExport.ts` already writes RFC-4180 CSV with a
+web-download / native-share split, and `SettingsScreen` already exports a full
+JSON bundle. Extend, don't rebuild.
+
+---
+
+## 8. BASELINE DASHBOARD
+
+A dedicated route (**not** the Today dashboard). Read-only. No score, no advice,
+no nudge, no "you should".
+
+1. **Coverage first.** Days in baseline, days with a morning check-in, days with
+   an evening check-in, per-variable answered-% and a missingness calendar. This
+   is the most important panel during baseline: it tells you whether the dataset
+   is worth analysing at all.
+2. **Morning state** — eight small-multiple sparklines, raw daily points with
+   7-day and 14-day rolling means overlaid. Each on its own axis, labelled with
+   its question text. Never averaged together.
+3. **Evening state** — same, eleven panels.
+4. **Behaviour** — habit / routine / task completion rates, raw + rolling.
+5. **Practices** — gratitude, affirmations, intention presence strips (binary
+   per day), plus tagged constructs where `researchTags.ts` supports them.
+6. **Variability** — per-variable mean, SD, min, max, IQR over the window. Plain
+   descriptive statistics answering "what does my normal actually look like?".
+
+Explicitly out of scope for the dashboard during baseline: correlations,
+lagged plots, any statement about one variable affecting another. Those belong
+in Python, after 14–30 days, and phrased as "associated with" / "preceded".
+
+---
+
+## 9. RISKS
+
+**Active data loss (highest).** §3.1 — morning and evening state fields are being
+destroyed on every save right now. Every day before the fix is a day of the
+baseline's most valuable variables lost. This must ship first, alone.
+
+**Retrospective logging is invisible.** `habitsStore.toggleDate` accepts any
+date and records nothing about _when_ the tick happened. A week of habits logged
+in one sitting on Sunday is indistinguishable from a week logged daily.
+`daily_state_checkins.recorded_at` fixes this for state; for habits it remains a
+known, documented limitation of the baseline until Phase 7.
+
+**Fabricated precision.** §3.4/§3.5 — historical `wellness_checkins` may contain
+imputed 6s and 4s, and `affirmations_used` is not a use record. Both must be
+provenance-flagged in the export rather than quietly analysed.
+
+**Scale incompatibility.** 1–5 vs 1–10 mood. Do **not** rescale one into the
+other in the dataset. Export both, named distinctly, and let Python decide.
+
+**Temporal leakage.** The evening slot measures the same day it summarises;
+`evening_self_trust` is a _consequence_ of the day's behaviour, so regressing it
+on same-day habit completion is near-tautological. The dataset must carry
+`recorded_at` so leakage is detectable, and lagged analysis (X today → Y
+tomorrow) must be the default framing.
+
+**Missingness is not random.** A bad day is exactly the day the ritual gets
+skipped, so blanks are informative. Syncing `ritual_skips` and exporting
+`state_coverage_*` is what makes this analysable instead of a silent bias.
+
+**Autocorrelation.** Consecutive days are not independent observations. Flagged
+here so it is not forgotten at analysis time; nothing in the app needs to change.
+
+**Sync.** The four day-tables have no `updated_at`, so LWW cannot apply and
+`wellnessStore.load()` replaces local with remote outright. Any new research
+entity must carry `updated_at` from day one and register in `SyncEntity` +
+`HANDLERS` + `syncEngine` tests, or it will silently fail to sync exactly like
+`mood` did before migration 0018.
+
+**Backwards compatibility.** `unique(user_id, date)` upserts, retired-but-compiled
+screens, and the `RETIRED_ENTITIES` sync mechanism all mean the codebase tolerates
+removal but not renaming. All migrations here are additive; nothing existing is
+dropped, renamed or rewritten.
+
+**Analytics engine drift.** `utils/insights.ts` reads a table nothing writes.
+Whatever is decided about `wellness_checkins`, `buildDayData` should not be the
+research dataset — it embeds a composite score and product-facing assumptions.
+Build `buildResearchDataset` alongside it, don't retrofit it.
+
+---
+
+## 10. IMPLEMENTATION PHASES
+
+| Phase                          | Contents                                                                                                                                                                                                                                            | Gate                                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| **0 — Stop the bleeding**      | Fix the morning/reflection field wipe; fix `useMoodAnalytics` UTC day bug; rescue whatever `MorningEntry`/`Reflection` state survives in AsyncStorage on this device; decide and document the fate of `wellness_checkins` (freeze). Tests for each. | ship immediately, alone                                   |
+| **1 — Research entity**        | Migration 0037; `DailyStateCheckIn` type + Zod schema + mapper + service + store + `SyncEntity` + `HANDLERS` + sync/store/date/mapper tests. **No UI.**                                                                                             | `npm run typecheck && lint && format:check && test` green |
+| **2 — Ritual UX**              | Morning 8-variable card; evening 11-variable card; real affirmation logging; explicit skip recording.                                                                                                                                               | **← baseline starts here**                                |
+| **3 — Provenance**             | Migrations 0038–0039; `recorded_at` / `timezone` wiring; `ritual_skips` + `day_context` sync (0041).                                                                                                                                                |                                                           |
+| **4 — Dataset + export**       | `buildResearchDataset` pure function + tests; `researchTags.ts`; CSV + JSON export via existing plumbing.                                                                                                                                           |                                                           |
+| **5 — Baseline dashboard**     | Read-only research route. Coverage, small multiples, rolling means, descriptive stats. No score.                                                                                                                                                    |                                                           |
+| **6 — Analysis environment**   | `/data-science` (`notebooks/`, `scripts/`, `exports/`, `analysis/`) + first descriptive notebook. Python only; nothing added to the RN bundle.                                                                                                      |                                                           |
+| **7 — After ≥14 days of data** | Migration 0040 routine `step_history`; habit completion events with timestamps; lagged and autocorrelation analysis.                                                                                                                                | only if baseline shows they're needed                     |
+
+Baseline measurement begins at the **end of Phase 2**. Phases 3–6 can proceed
+during the 14–30 day baseline window without disturbing collection, because every
+change in them is additive and read-side.
+
+### Phase 0 — landed
+
+| Change                                                                                                           | Files                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `mergeRemoteRow(local, remote)` — remote wins per key it carries; keys the server has no column for survive      | `src/utils/lww.ts`                                                                                       |
+| `mergeByDate` now overlays instead of replacing, closing the same wipe on the `load()` path                      | `src/utils/lww.ts`                                                                                       |
+| `saveToday` overlays the server response instead of assigning it                                                 | `src/store/morningStore.ts`, `src/store/reflectionStore.ts`                                              |
+| Mood analytics group by the stored local `date`; weekly/monthly windows compare local days against local cutoffs | `src/hooks/useMoodAnalytics.ts`                                                                          |
+| Regression cover: overlay semantics, save round-trip, load reconciliation, day attribution                       | `src/utils/lww.test.ts`, `src/store/dayEntryPreservation.test.ts`, `src/hooks/useMoodAnalytics.test.tsx` |
+
+Not done in Phase 0, and deliberately: the local rescue of surviving
+`MorningEntry` / `Reflection` state into a research table. There is nowhere to
+put it until `daily_state_checkins` exists (Phase 1). Stopping the destruction is
+what was urgent; whatever is in the cache now stays there.
+
+Verified: `tsc --noEmit` clean · `eslint .` clean · `prettier --check .` clean ·
+**44 suites / 434 tests pass** (up from 41 / 421).
+
+> **Environment note.** This checkout lives under
+> `~/Documents/Documents - <name>’s MacBook Pro (2)/…` — an iCloud
+> Desktop-&-Documents merge artifact. `jest-expo`'s native-module mock lookup
+> walks up from a stack-frame path and cannot resolve one containing that
+> directory's spaces and curly apostrophe, so **every suite that imports an
+> `expo-*` module fails at import time on this path**, and cold runs take ~370s
+> instead of ~13s. This is not a code problem and CI is unaffected. The 434-test
+> figure above was verified from a copy at `/private/tmp/lifeos-jest`. Moving the
+> repo to a path without spaces or apostrophes fixes both.
+
+---
+
+## Appendix — file reference
+
+| Concern                   | Files                                                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Field-wipe bug            | `src/store/morningStore.ts:88-101`, `src/store/reflectionStore.ts:84-97`                                 |
+| Missing columns           | `src/services/morningService.ts`, `src/services/reflectionService.ts`, `src/services/mappers.ts:283-308` |
+| Retired routes            | `src/navigation/types.ts:78-92`, `src/navigation/AppNavigator.tsx:60-75`                                 |
+| Orphaned wellness writers | `src/screens/WellnessScreen.tsx`, `src/features/today/QuickLog.tsx`                                      |
+| UTC day bug               | `src/hooks/useMoodAnalytics.ts:32`                                                                       |
+| Routine daily reset       | `src/store/routinesStore.ts:78-88`                                                                       |
+| Habit derivation          | `src/utils/streak.ts` (`isPeriodComplete`), `src/store/habitsStore.ts:216-260`                           |
+| Existing daily matrix     | `src/utils/insights.ts:73` (`buildDayData`)                                                              |
+| Composite score           | `src/utils/insights.ts:476` (`lifeAlignmentScore`)                                                       |
+| Export plumbing           | `src/services/historyExport.ts`, `src/screens/SettingsScreen.tsx:70-110`                                 |
+| Context / missingness     | `src/store/eventsStore.ts`, `src/store/ritualSkipStore.ts`                                               |
