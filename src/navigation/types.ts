@@ -52,8 +52,10 @@ export type AppStackParamList = {
   HabitDetail: { habitId: string };
   RoutineBuilder: { routineId?: string } | undefined;
   RoutinePlayer: { routineId: string };
-  MorningMindset: undefined;
-  Reflection: undefined;
+  /** Optional ISO date so a missed ritual can be caught up within the
+   *  catch-up window (see `CATCH_UP_DAYS`). Defaults to today. */
+  MorningMindset: { date?: string } | undefined;
+  Reflection: { date?: string } | undefined;
   Settings: undefined;
   NotificationSettings: undefined;
   QuickMood: undefined;

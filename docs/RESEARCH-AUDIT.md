@@ -7,11 +7,10 @@ Scope: `supabase/schema.sql` + 36 migrations; `src/types`, `src/store`, `src/ser
 
 Baseline health at audit time: `tsc --noEmit` clean.
 
-> **Status:** Phases 0 and 1 (§10) have since been implemented — the field-wipe
-> bug in §3.1 and the day-attribution bug in §3.7 are fixed, and the
-> `daily_state_checkins` entity of §4.3 exists end to end with no UI attached.
-> Everything else in this document is still a proposal. See "Phase 0 — landed"
-> and "Phase 1 — landed" at the foot of §10.
+> **Status:** Phases 0–2 (§10) have since been implemented, and migration 0037
+> is applied to the live project. **Baseline collection can start.** Everything
+> from Phase 3 onward is still a proposal. See the "landed" sections at the foot
+> of §10.
 
 Purpose: determine what LifeOS already measures, where wellbeing concepts are
 conflated, and the minimum change needed to make it a trustworthy longitudinal
@@ -609,6 +608,97 @@ Baseline measurement begins at the **end of Phase 2**. Phases 3–6 can proceed
 during the 14–30 day baseline window without disturbing collection, because every
 change in them is additive and read-side.
 
+### Ritual recoverability — landed
+
+Phase 2 made the rituals collect state but did not change how you get _into_
+them, and an audit of the entry points found the instrument was losing days it
+did not need to lose.
+
+**What was wrong**
+
+- `AlertBar` ran the overdue-task alert and the ritual prompt through one
+  if/else chain, so a single overdue task hid "Start your morning" — and since
+  the task dismissal resets daily, a long-overdue task suppressed it every day.
+- A tapped Skip removed the prompt outright. `ritualSkipStore.unskip()` existed
+  and was tested, but **nothing in the UI ever called it**, so a mistap cost the
+  whole day's state with no recovery.
+- The evening prompt only appeared from 18:00, and after midnight the day was
+  unreachable.
+- `MorningRitualCard` and `EveningReflectionCard` are exported but rendered
+  nowhere — orphaned, like `QuickLog`. `AlertBar` is the live entry point.
+- The command palette has ungated entries for both rituals, but it is web-only
+  (⌘K, or a desktop sidebar button) — no escape hatch on a phone.
+
+**What changed**
+
+| Change                                                                                                                      | Files                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Task and ritual alerts render as independent slots; neither can mask the other                                              | `src/features/today/AlertBar.tsx`                                                         |
+| A skipped ritual leaves a quiet "changed your mind?" row with a "Do it" that unskips and opens                              | `src/features/today/AlertBar.tsx`                                                         |
+| Catch-up window: `CATCH_UP_DAYS = 2`, plus `buildRitualHistory` / `ritualStreak` / `ritualCoverage`                         | `src/utils/ritualHistory.ts`                                                              |
+| Both rituals accept an optional `date` route param, validated against the window (an out-of-range date falls back to today) | `src/screens/MorningMindsetScreen.tsx`, `ReflectionScreen.tsx`, `src/navigation/types.ts` |
+| `saveToday(input, date?)` on the morning and reflection stores; `selectMorningFor` / `selectReflectionFor`                  | `src/store/morningStore.ts`, `reflectionStore.ts`                                         |
+| Check-in history card in History: 14 days × 2 rituals, open days tappable to catch up                                       | `src/features/state/RitualHistoryCard.tsx`, `src/screens/HistoryScreen.tsx`               |
+| Tests — window arithmetic, four statuses, streak, coverage, alert composition                                               | `src/utils/ritualHistory.test.ts`, `src/features/today/AlertBar.test.tsx`                 |
+
+**On the streak.** It was asked for, and it is a nudge mechanic, which the
+baseline brief otherwise rules out. It is built as _coverage_ — the figure this
+phase of the research actually needs — and deliberately defanged: no
+celebration, no warning before it lapses, no target. Two rules keep it
+descriptive rather than motivational:
+
+- **A still-open day never breaks it.** An unfinished today is not a zero.
+- **A skip breaks it exactly like a miss.** The number counts observations
+  recorded, not effort expended; an "excused skip" concept would make it a
+  judgement about the person rather than a description of the dataset.
+
+`skipped` and `missed` stay distinct everywhere, because missingness is not
+random — the days a reflection gets skipped are disproportionately the hard
+ones, and analysis has to be able to tell a decision from an absence.
+
+**Catch-up is bounded at 2 days** on purpose: "how anxious did I feel on
+Tuesday" answered on Friday is not the same measurement. The lag is recorded
+either way — `event_date` and `recorded_at` are separate columns, so any
+analysis can filter on how late an answer arrived.
+
+Verified in the running app: a catch-up entry for the previous day stored
+`eventDate 2026-08-25` with `recordedAt 2026-08-26T09:17` and
+`timezone Africa/Johannesburg`; the history card moved from "1 in a row · 8%
+logged" to "2 in a row · 15% logged"; Skip left a recovery row and "Do it"
+restored the prompt.
+
+Verified: `tsc` clean · `eslint` clean · `prettier` clean · **49 suites / 490
+tests pass** (up from 47 / 468).
+
+### Phase 2 — landed
+
+The two live rituals now collect state. **This is the phase that starts
+baseline**: from here on, every completed morning and evening writes a
+`daily_state_checkins` row.
+
+| Change                                                                                                                                         | Files                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `StateCheckInCard` — the shared questionnaire: one compact 1–10 row per question, nothing pre-selected, every row clearable back to unanswered | `src/features/state/StateCheckInCard.tsx`      |
+| Morning step 1 replaced by the 8-variable card; the free-text prompt became "What's weighing on you? What do you need today?"                  | `src/screens/MorningMindsetScreen.tsx`         |
+| Evening step 1 replaced by the 11-variable card, split into _Right now_ and _About today_                                                      | `src/screens/ReflectionScreen.tsx`             |
+| `affirmations_used` now records what was **marked as read**, not the pool on offer (§3.5)                                                      | `src/screens/MorningMindsetScreen.tsx`         |
+| Legacy `MorningEntry` state fields deprecated and carried forward on save, so a re-save from the new ritual cannot blank a historical morning  | `src/store/morningStore.ts`                    |
+| Tests — render, tap, clear, per-slot coverage counting                                                                                         | `src/features/state/StateCheckInCard.test.tsx` |
+
+Measurement rules enforced in the UI, not just the store:
+
+- **Nothing is pre-selected.** An untouched scale renders empty and stays null.
+  There is no `?? 5` anywhere in either screen's seeding.
+- **Every row is clearable** back to unanswered, not merely to another number.
+- **An all-blank slot writes no row at all** — the ritual can be completed
+  without answering anything, and that is recorded as absence, not as data.
+
+Verified in the running app (web, demo mode): both cards render all questions,
+tapping sets a value, Clear returns a row to "Not answered", the coverage
+counter tracks correctly, and completing the morning enqueues **two** sync ops —
+the morning entry and the state check-in — confirming the new entity is wired
+into the outbox.
+
 ### Phase 1 — landed
 
 `daily_state_checkins` exists end to end. **Nothing renders it yet** — that is
@@ -646,10 +736,12 @@ data rather than merely move it:
 Verified: `tsc --noEmit` clean · `eslint .` clean · `prettier --check .` clean ·
 **46 suites / 460 tests pass** (up from 44 / 434).
 
-Still outstanding before Phase 2 collection starts: the migration has **not been
-applied to the live Supabase project**, and the pre-migration inspection in §5
-(row counts, date ranges, and the `wellness_checkins` value distribution that
-would quantify §3.4) has not been run.
+Migration 0037 is **applied to the live project** (verified: the table and its
+full column set resolve, and `supabase db push --dry-run` reports the remote up
+to date). The pre-migration inspection in §5 — row counts, date ranges, and the
+`wellness_checkins` value distribution that would quantify §3.4 — has **not**
+been run; it needs an authenticated session, so it belongs in the Supabase SQL
+editor rather than in the app.
 
 ### Phase 0 — landed
 

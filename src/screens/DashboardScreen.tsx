@@ -144,6 +144,7 @@ export function DashboardScreen() {
   const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
   const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
   const skipRitual = useRitualSkipStore((s) => s.skip);
+  const unskipRitual = useRitualSkipStore((s) => s.unskip);
   const { linger: lingeringHabits, hold: holdHabit } = useLinger();
 
   const firstName = profile?.displayName?.split(' ')[0] ?? 'there';
@@ -475,6 +476,7 @@ export function DashboardScreen() {
           onViewMorning={onOpenMorning}
           onViewReflection={onOpenReflection}
           onSkipRitual={skipRitual}
+          onUnskipRitual={unskipRitual}
         />
 
         <View onLayout={onMeasure}>

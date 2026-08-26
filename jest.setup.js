@@ -1,12 +1,24 @@
 // Silence noisy expected warnings from RN test renderer during store tests.
 // Zustand v5 warns about set() during render in dev; tests explicitly drive
 // mutations, so filter that specific message rather than blanket-mute console.
+const isActNoise = (args) => {
+  const first = typeof args[0] === 'string' ? args[0] : '';
+  return first.includes('An update to') && first.includes('inside a test was not wrapped in act');
+};
+
 const originalWarn = console.warn;
 console.warn = (...args) => {
-  const first = typeof args[0] === 'string' ? args[0] : '';
-  if (first.includes('An update to') && first.includes('inside a test was not wrapped in act'))
-    return;
+  if (isActNoise(args)) return;
   originalWarn(...args);
+};
+
+// React logs the same act() complaint via console.error for component tests
+// (e.g. the async icon-font load in AlertBar). Same narrow filter, so genuine
+// errors still surface.
+const originalError = console.error;
+console.error = (...args) => {
+  if (isActNoise(args)) return;
+  originalError(...args);
 };
 
 // Provide a minimal `__DEV__` since we're in the Jest env, not Metro's.

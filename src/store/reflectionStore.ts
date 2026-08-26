@@ -4,7 +4,7 @@ import { reflectionService } from '@/services/reflectionService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
-import type { IntentionLived, Reflection } from '@/types';
+import type { IntentionLived, ISODateString, Reflection } from '@/types';
 import { createId, mergeByDate, mergeRemoteRow, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
@@ -25,7 +25,8 @@ interface ReflectionState {
   reflections: Reflection[];
   loaded: boolean;
   load: () => Promise<void>;
-  saveToday: (input: ReflectionInput) => Promise<void>;
+  /** Save the reflection for `date` (default today) — see morningStore. */
+  saveToday: (input: ReflectionInput, date?: ISODateString) => Promise<void>;
 }
 
 function userId(): string | null {
@@ -60,9 +61,9 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
     }
   },
 
-  async saveToday(input) {
+  async saveToday(input, date) {
     const uid = userId();
-    const today = todayISO();
+    const today = date ?? todayISO();
     const existing = get().reflections.find((r) => r.date === today);
     const reflection: Reflection = {
       id: existing?.id ?? createId('refl'),
@@ -107,5 +108,8 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
 }));
 
 // ── Selectors ────────────────────────────────────────────────────────────────
+export const selectReflectionFor = (date: ISODateString) => (s: ReflectionState) =>
+  s.reflections.find((r) => r.date === date) ?? null;
+
 export const selectTodayReflection = (s: ReflectionState) =>
   s.reflections.find((r) => r.date === todayISO()) ?? null;

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,12 +9,10 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
-import { MoodSelector } from '@/components/MoodSelector';
-import { ScaleSelector } from '@/components/ScaleSelector';
 import { Text } from '@/components/Text';
+import { MORNING_STATE_VARIABLES } from '@/constants/dailyState';
 import {
   affirmationPool,
-  DEFAULT_AFFIRMATIONS,
   GRATITUDE_EXAMPLES,
   GRATITUDE_PROMPT,
   GRATITUDE_SLOTS,
@@ -22,12 +20,15 @@ import {
   INTENTION_SUGGESTIONS,
 } from '@/constants/mindset';
 import { valueAffirmation } from '@/constants/values';
+import { answeredIn, StateCheckInCard, type StateValues } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
+import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
-import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
+import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
+import { selectMorningFor, useMorningStore } from '@/store/morningStore';
 import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
-import { greeting, haptic } from '@/utils';
+import { formatDate, greeting, haptic, isCatchUpDate, todayISO } from '@/utils';
 
 type StepId = 'checkin' | 'gratitude' | 'affirmations' | 'intention';
 
@@ -35,7 +36,7 @@ const STEPS: { id: StepId; title: string; subtitle: string }[] = [
   {
     id: 'checkin',
     title: 'How are you?',
-    subtitle: 'A quick check-in to start your day with awareness.',
+    subtitle: 'Answer what you can. Skipping a question is a real answer — leave it blank.',
   },
   { id: 'gratitude', title: 'Gratitude', subtitle: GRATITUDE_PROMPT },
   {
@@ -49,9 +50,20 @@ const STEPS: { id: StepId; title: string; subtitle: string }[] = [
 export function MorningMindsetScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
+  const route = useRoute<RouteProp<AppStackParamList, 'MorningMindset'>>();
+  const today = todayISO();
+  // A catch-up date is honoured only if it is still inside the window; anything
+  // older silently falls back to today rather than writing a date the rest of
+  // the app would treat as unreachable.
+  const requested = route.params?.date;
+  const targetDate = requested && isCatchUpDate(requested, today) ? requested : today;
+  const isCatchUp = targetDate !== today;
+
   const { fire: fireFeedback } = useCompletionFeedback();
-  const existing = useMorningStore(selectTodayMorning);
+  const existing = useMorningStore(selectMorningFor(targetDate));
   const saveToday = useMorningStore((s) => s.saveToday);
+  const existingState = useDailyStateStore(selectStateFor(targetDate, 'morning'));
+  const saveState = useDailyStateStore((s) => s.save);
 
   const profile = useAuthStore((s) => s.profile);
   const updateProfile = useAuthStore((s) => s.updateProfile);
@@ -62,10 +74,12 @@ export function MorningMindsetScreen() {
   const pool = affirmationPool(customs, favorites, valueAffs);
 
   const [stepIndex, setStepIndex] = useState(0);
-  const [mood, setMood] = useState<number | null>(existing?.mood ?? null);
-  const [energy, setEnergy] = useState(existing?.energy ?? 5);
-  const [sleepQuality, setSleepQuality] = useState(existing?.sleepQuality ?? 5);
-  const [excitement, setExcitement] = useState(existing?.excitement ?? 5);
+  // Seeded from the stored answers only. There is deliberately no `?? 5`
+  // fallback anywhere here: an untouched scale must stay null so "not answered"
+  // and "answered 5" never collapse into the same value.
+  const [stateValues, setStateValues] = useState<StateValues>(() =>
+    Object.fromEntries(MORNING_STATE_VARIABLES.map((v) => [v.id, existingState?.[v.id] ?? null])),
+  );
   const [morningNote, setMorningNote] = useState(existing?.morningNote ?? '');
   const seedGratitude = () => {
     const base = existing?.gratitudeList ?? [];
@@ -75,7 +89,14 @@ export function MorningMindsetScreen() {
   const [intention, setIntention] = useState(existing?.dailyIntention ?? '');
   const [todayFocus, setTodayFocus] = useState(existing?.todayFocus ?? '');
   const [newAffirmation, setNewAffirmation] = useState('');
+  // Affirmations the user actually marked as read in this sitting. Previously
+  // `affirmationsUsed` was written as the whole favourites pool regardless, so
+  // the "affirmation practised" variable was constant across every day and
+  // measured nothing.
+  const [affirmationsRead, setAffirmationsRead] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+
+  const answeredState = answeredIn(MORNING_STATE_VARIABLES, stateValues);
 
   const step = STEPS[stepIndex]!;
   const isLast = stepIndex === STEPS.length - 1;
@@ -90,6 +111,13 @@ export function MorningMindsetScreen() {
       ? favorites.filter((f) => f !== text)
       : [...favorites, text];
     void updateProfile({ favoriteAffirmations: next });
+  }
+
+  function toggleRead(text: string) {
+    haptic.select();
+    setAffirmationsRead((prev) =>
+      prev.includes(text) ? prev.filter((t) => t !== text) : [...prev, text],
+    );
   }
 
   function addCustomAffirmation() {
@@ -119,19 +147,26 @@ export function MorningMindsetScreen() {
   async function complete() {
     setSaving(true);
     fireFeedback('morningComplete');
-    await saveToday({
-      mood: mood ?? undefined,
-      energy,
-      sleepQuality,
-      excitement,
-      morningNote: morningNote || undefined,
-      gratitudeList: gratitude,
-      affirmationsUsed:
-        favorites.length > 0 ? favorites : valueAffs.length > 0 ? valueAffs : DEFAULT_AFFIRMATIONS,
-      customAffirmations: customs,
-      dailyIntention: intention,
-      todayFocus: todayFocus || undefined,
-    });
+
+    // STATE and PRACTICE are written to different places on purpose: gratitude,
+    // affirmations and intention are things done, the scales are how the day
+    // feels. Conflating them would make "did gratitude help?" unanswerable.
+    if (answeredState > 0) {
+      await saveState('morning', stateValues, targetDate);
+    }
+
+    await saveToday(
+      {
+        morningNote: morningNote || undefined,
+        gratitudeList: gratitude,
+        // What was actually read, not the pool that was on offer.
+        affirmationsUsed: affirmationsRead,
+        customAffirmations: customs,
+        dailyIntention: intention,
+        todayFocus: todayFocus || undefined,
+      },
+      targetDate,
+    );
     navigation.goBack();
   }
 
@@ -183,7 +218,9 @@ export function MorningMindsetScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Text variant="caption" color="accentDeep" style={styles.kicker}>
-          {greeting()} · Morning mindset
+          {isCatchUp
+            ? `Catching up · ${formatDate(targetDate)}`
+            : `${greeting()} · Morning mindset`}
         </Text>
         <Text variant="title" style={styles.title}>
           {step.title}
@@ -194,53 +231,21 @@ export function MorningMindsetScreen() {
 
         {step.id === 'checkin' && (
           <View style={styles.checkin}>
-            <Text variant="bodyStrong" style={styles.checkinLabel}>
-              Mood
+            <StateCheckInCard
+              variables={MORNING_STATE_VARIABLES}
+              values={stateValues}
+              onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
+            />
+
+            <Text variant="caption" color="textFaint" style={styles.hint}>
+              {answeredState === 0
+                ? 'Nothing answered yet — that’s allowed. Blank is recorded as blank.'
+                : `${answeredState} of ${MORNING_STATE_VARIABLES.length} answered.`}
             </Text>
-            <MoodSelector value={mood} onChange={setMood} />
-
-            <View style={styles.scaleRow}>
-              <Text variant="body" style={{ width: 80 }}>
-                Energy
-              </Text>
-              <View style={{ flex: 1 }}>
-                <ScaleSelector value={energy} onChange={setEnergy} min={1} max={10} />
-              </View>
-            </View>
-
-            <View style={styles.scaleRow}>
-              <Text variant="body" style={{ width: 80 }}>
-                Sleep
-              </Text>
-              <View style={{ flex: 1 }}>
-                <ScaleSelector
-                  value={sleepQuality}
-                  onChange={setSleepQuality}
-                  min={1}
-                  max={10}
-                  color={theme.colors.info}
-                />
-              </View>
-            </View>
-
-            <View style={styles.scaleRow}>
-              <Text variant="body" style={{ width: 80 }}>
-                Excited
-              </Text>
-              <View style={{ flex: 1 }}>
-                <ScaleSelector
-                  value={excitement}
-                  onChange={setExcitement}
-                  min={1}
-                  max={10}
-                  color={theme.colors.warning}
-                />
-              </View>
-            </View>
 
             <Input
               icon="chatbubble-ellipses-outline"
-              placeholder="Anything on your mind this morning?"
+              placeholder="What’s weighing on you? What do you need today?"
               value={morningNote}
               onChangeText={setMorningNote}
               multiline
@@ -269,13 +274,30 @@ export function MorningMindsetScreen() {
 
         {step.id === 'affirmations' && (
           <View style={styles.affirmations}>
+            <Text variant="caption" color="textFaint" style={styles.hint}>
+              Tap ○ on the ones you actually read. ♥ keeps one in your rotation.
+            </Text>
             {pool.map((text) => {
               const fav = favorites.includes(text);
+              const read = affirmationsRead.includes(text);
               return (
                 <Card key={text} padding={16} style={styles.affirmationCard}>
                   <Text variant="serif" style={styles.affirmationText}>
                     {text}
                   </Text>
+                  <Pressable
+                    onPress={() => toggleRead(text)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={read ? 'Marked as read' : 'Mark as read'}
+                    accessibilityState={{ selected: read }}
+                  >
+                    <Ionicons
+                      name={read ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={22}
+                      color={read ? theme.colors.success : theme.colors.textMuted}
+                    />
+                  </Pressable>
                   <Pressable onPress={() => toggleFavorite(text)} hitSlop={8}>
                     <Ionicons
                       name={fav ? 'heart' : 'heart-outline'}
@@ -381,9 +403,7 @@ const styles = StyleSheet.create({
   kicker: { fontWeight: '600', marginBottom: 8 },
   title: { marginBottom: 8 },
   subtitle: { marginBottom: 28, lineHeight: 28 },
-  checkin: { gap: 20 },
-  checkinLabel: { marginBottom: 4 },
-  scaleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  checkin: { gap: 16 },
   gratitude: { gap: 12 },
   hint: { marginTop: 4, marginLeft: 2 },
   affirmations: { gap: 10 },

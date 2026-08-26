@@ -16,6 +16,8 @@ interface AlertBarProps {
   onViewMorning: () => void;
   onViewReflection: () => void;
   onSkipRitual: (kind: 'morning' | 'evening', date: string) => void;
+  /** Undo a skip so the ritual becomes reachable again the same day. */
+  onUnskipRitual: (kind: 'morning' | 'evening', date: string) => void;
 }
 
 interface Alert {
@@ -28,14 +30,23 @@ interface Alert {
   onView: () => void;
   dismissLabel: string;
   onDismiss: () => void;
+  /** A recovery row rather than a prompt: quieter, and dismissible for the day
+   *  without recording anything (the skip is already recorded). */
+  muted?: boolean;
 }
 
 /**
- * Slim, dismissible notification bar for the dashboard. Surfaces the single most
- * urgent thing the user should know — overdue tasks first, then the morning
- * ritual, then the evening reflection — with a one-tap "View" and a "Dismiss".
- * Ritual dismissals go through the per-day skip store (persisted); the overdue
- * task alert re-arms the next day.
+ * Slim notification bar for the dashboard.
+ *
+ * Renders the task alert and the ritual alert as **independent** slots. They
+ * used to share one if/else chain, which meant a single overdue task hid the
+ * "Start your morning" prompt for the whole day — and because the task
+ * dismissal resets daily, a long-overdue task suppressed the ritual prompt
+ * every single day. The two are unrelated concerns and neither should be able
+ * to mask the other.
+ *
+ * A skipped ritual leaves a quiet "changed your mind?" row rather than
+ * vanishing, so a mistapped Skip is recoverable within the day.
  */
 export function AlertBar({
   today,
@@ -43,10 +54,15 @@ export function AlertBar({
   onViewMorning,
   onViewReflection,
   onSkipRitual,
+  onUnskipRitual,
 }: AlertBarProps) {
   const theme = useTheme();
   const [tasksDismissedFor, setTasksDismissedFor] = useState<string | null>(null);
-  useEffect(() => setTasksDismissedFor(null), [today]);
+  const [ritualDismissedFor, setRitualDismissedFor] = useState<string | null>(null);
+  useEffect(() => {
+    setTasksDismissedFor(null);
+    setRitualDismissedFor(null);
+  }, [today]);
 
   const overdueCount = useTasksStore(selectOverdue).length;
   const morningDone = !!useMorningStore(selectTodayMorning);
@@ -60,10 +76,10 @@ export function AlertBar({
   const timeSlot = useTimeOfDay();
   const isEvening = timeSlot === 'evening' || timeSlot === 'night';
 
-  let alert: Alert | null = null;
+  const alerts: Alert[] = [];
 
   if (overdueCount > 0 && tasksDismissedFor !== today) {
-    alert = {
+    alerts.push({
       id: 'overdue',
       icon: 'alert-circle-outline',
       tone: theme.colors.danger,
@@ -73,35 +89,90 @@ export function AlertBar({
       onView: onViewTasks,
       dismissLabel: 'Dismiss',
       onDismiss: () => setTasksDismissedFor(today),
-    };
-  } else if (!morningDone && !morningSkipped) {
-    alert = {
-      id: 'morning',
-      icon: 'partly-sunny-outline',
-      tone: theme.colors.accentDeep,
-      title: 'Start your morning',
-      subtitle: 'Gratitude, affirmation, intention.',
-      viewLabel: 'Start',
-      onView: onViewMorning,
-      dismissLabel: 'Skip',
-      onDismiss: () => onSkipRitual('morning', today),
-    };
-  } else if (isEvening && !reflectionDone && !eveningSkipped) {
-    alert = {
-      id: 'evening',
-      icon: 'moon-outline',
-      tone: theme.colors.warning,
-      title: 'Close your day',
-      subtitle: 'Reflect on how today went.',
-      viewLabel: 'Start',
-      onView: onViewReflection,
-      dismissLabel: 'Skip',
-      onDismiss: () => onSkipRitual('evening', today),
-    };
+    });
   }
 
-  if (!alert) return null;
+  // ── the ritual slot ────────────────────────────────────────────────────────
+  // Morning first while it is outstanding; the evening prompt waits until 18:00
+  // so the day isn't closed before it's over. A skip turns the prompt into an
+  // undo rather than removing it.
+  if (!morningDone) {
+    if (morningSkipped) {
+      alerts.push({
+        id: 'morning-skipped',
+        icon: 'partly-sunny-outline',
+        tone: theme.colors.textMuted,
+        title: 'Morning skipped',
+        subtitle: 'Changed your mind? It\u2019s still here.',
+        viewLabel: 'Do it',
+        onView: () => {
+          onUnskipRitual('morning', today);
+          onViewMorning();
+        },
+        dismissLabel: 'Leave it',
+        onDismiss: () => setRitualDismissedFor(today),
+        muted: true,
+      });
+    } else {
+      alerts.push({
+        id: 'morning',
+        icon: 'partly-sunny-outline',
+        tone: theme.colors.accentDeep,
+        title: 'Start your morning',
+        subtitle: 'Gratitude, affirmation, intention.',
+        viewLabel: 'Start',
+        onView: onViewMorning,
+        dismissLabel: 'Skip',
+        onDismiss: () => onSkipRitual('morning', today),
+      });
+    }
+  } else if (isEvening && !reflectionDone) {
+    if (eveningSkipped) {
+      alerts.push({
+        id: 'evening-skipped',
+        icon: 'moon-outline',
+        tone: theme.colors.textMuted,
+        title: 'Evening skipped',
+        subtitle: 'Changed your mind? It\u2019s still here.',
+        viewLabel: 'Do it',
+        onView: () => {
+          onUnskipRitual('evening', today);
+          onViewReflection();
+        },
+        dismissLabel: 'Leave it',
+        onDismiss: () => setRitualDismissedFor(today),
+        muted: true,
+      });
+    } else {
+      alerts.push({
+        id: 'evening',
+        icon: 'moon-outline',
+        tone: theme.colors.warning,
+        title: 'Close your day',
+        subtitle: 'Reflect on how today went.',
+        viewLabel: 'Start',
+        onView: onViewReflection,
+        dismissLabel: 'Skip',
+        onDismiss: () => onSkipRitual('evening', today),
+      });
+    }
+  }
 
+  const visible = alerts.filter((a) => !(a.muted && ritualDismissedFor === today));
+
+  if (visible.length === 0) return null;
+
+  return (
+    <View style={styles.stack}>
+      {visible.map((alert) => (
+        <AlertRow key={alert.id} alert={alert} />
+      ))}
+    </View>
+  );
+}
+
+function AlertRow({ alert }: { alert: Alert }) {
+  const theme = useTheme();
   return (
     <View
       style={[styles.bar, { backgroundColor: alert.tone + '14', borderColor: alert.tone + '44' }]}
@@ -149,6 +220,7 @@ export function AlertBar({
 }
 
 const styles = StyleSheet.create({
+  stack: { gap: 8, marginBottom: 20 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -157,7 +229,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: 20,
   },
   icon: {
     width: 30,

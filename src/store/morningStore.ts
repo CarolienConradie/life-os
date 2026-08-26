@@ -4,15 +4,23 @@ import { morningService } from '@/services/morningService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
-import type { MorningEntry } from '@/types';
+import type { ISODateString, MorningEntry } from '@/types';
 import { createId, mergeByDate, mergeRemoteRow, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 
 export interface MorningInput {
+  /**
+   * @deprecated Morning STATE moved to `daily_state_checkins` in Phase 1 — the
+   * ritual no longer collects these. They remain on the type and are carried
+   * forward on save so historical entries keep the values they already hold.
+   */
   mood?: number;
+  /** @deprecated see `mood`. */
   energy?: number;
+  /** @deprecated see `mood`. */
   sleepQuality?: number;
+  /** @deprecated see `mood`. */
   excitement?: number;
   morningNote?: string;
   gratitudeList: string[];
@@ -26,7 +34,10 @@ interface MorningState {
   entries: MorningEntry[];
   loaded: boolean;
   load: () => Promise<void>;
-  saveToday: (input: MorningInput) => Promise<void>;
+  /** Save the entry for `date` (default today). A date is accepted so a missed
+   *  morning can be caught up within the catch-up window — see
+   *  `CATCH_UP_DAYS`. */
+  saveToday: (input: MorningInput, date?: ISODateString) => Promise<void>;
 }
 
 function userId(): string | null {
@@ -67,18 +78,21 @@ export const useMorningStore = create<MorningState>((set, get) => ({
     }
   },
 
-  async saveToday(input) {
+  async saveToday(input, date) {
     const uid = userId();
-    const today = todayISO();
+    const today = date ?? todayISO();
     const existing = get().entries.find((e) => e.date === today);
     const entry: MorningEntry = {
       id: existing?.id ?? createId('morn'),
       userId: uid ?? 'local',
       date: today,
-      mood: input.mood,
-      energy: input.energy,
-      sleepQuality: input.sleepQuality,
-      excitement: input.excitement,
+      // Retired fields: carried forward from the stored entry when the caller
+      // omits them, so a re-save from the current ritual — which no longer
+      // collects them — cannot blank out a historical morning's state.
+      mood: input.mood ?? existing?.mood,
+      energy: input.energy ?? existing?.energy,
+      sleepQuality: input.sleepQuality ?? existing?.sleepQuality,
+      excitement: input.excitement ?? existing?.excitement,
       morningNote: input.morningNote?.trim() || undefined,
       gratitudeList: input.gratitudeList.map((g) => g.trim()).filter(Boolean),
       affirmationsUsed: input.affirmationsUsed,
@@ -116,5 +130,8 @@ export const useMorningStore = create<MorningState>((set, get) => ({
 }));
 
 // ── Selectors ────────────────────────────────────────────────────────────────
+export const selectMorningFor = (date: ISODateString) => (s: MorningState) =>
+  s.entries.find((e) => e.date === date) ?? null;
+
 export const selectTodayMorning = (s: MorningState) =>
   s.entries.find((e) => e.date === todayISO()) ?? null;

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -9,24 +9,28 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
-import { MoodSelector } from '@/components/MoodSelector';
-import { ScaleSelector } from '@/components/ScaleSelector';
 import { Text } from '@/components/Text';
+import { EVENING_STATE_VARIABLES } from '@/constants/dailyState';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
-import { MorningReviewCard } from '@/features';
+import { answeredIn, MorningReviewCard, StateCheckInCard, type StateValues } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
+import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
+import { selectReflectionFor, useReflectionStore } from '@/store/reflectionStore';
 import type { IntentionLived } from '@/types';
-import { formatLongDate, haptic } from '@/utils';
+import { formatDate, formatLongDate, haptic, isCatchUpDate, todayISO } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
 type StepId = 'checkin' | 'review' | 'gratitude' | 'tomorrow';
 
 const STEPS: { id: StepId; title: string; subtitle: string }[] = [
-  { id: 'checkin', title: 'How are you now?', subtitle: 'Check in with yourself after today.' },
+  {
+    id: 'checkin',
+    title: 'How are you now?',
+    subtitle: 'Answer what you can. Leaving one blank is a real answer.',
+  },
   { id: 'review', title: "Today's review", subtitle: 'Look back on how the day unfolded.' },
   {
     id: 'gratitude',
@@ -40,12 +44,24 @@ export function ReflectionScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const { fire: fireFeedback } = useCompletionFeedback();
-  const existing = useReflectionStore(selectTodayReflection);
+  const route = useRoute<RouteProp<AppStackParamList, 'Reflection'>>();
+  const today = todayISO();
+  // See MorningMindsetScreen: an out-of-window date falls back to today.
+  const requested = route.params?.date;
+  const targetDate = requested && isCatchUpDate(requested, today) ? requested : today;
+  const isCatchUp = targetDate !== today;
+
+  const existing = useReflectionStore(selectReflectionFor(targetDate));
   const saveToday = useReflectionStore((s) => s.saveToday);
+  const existingState = useDailyStateStore(selectStateFor(targetDate, 'evening'));
+  const saveState = useDailyStateStore((s) => s.save);
 
   const [stepIndex, setStepIndex] = useState(0);
-  const [mood, setMood] = useState<number | null>(existing?.mood ?? null);
-  const [energy, setEnergy] = useState(existing?.energy ?? 5);
+  // No `?? 5` anywhere: an untouched scale stays null so "not answered" and
+  // "answered 5" can never collapse into the same value.
+  const [stateValues, setStateValues] = useState<StateValues>(() =>
+    Object.fromEntries(EVENING_STATE_VARIABLES.map((v) => [v.id, existingState?.[v.id] ?? null])),
+  );
   const [intentionLived, setIntentionLived] = useState<IntentionLived | null>(
     existing?.intentionLived ?? null,
   );
@@ -59,6 +75,7 @@ export function ReflectionScreen() {
   const [note, setNote] = useState(existing?.note ?? '');
   const [saving, setSaving] = useState(false);
 
+  const answeredState = answeredIn(EVENING_STATE_VARIABLES, stateValues);
   const step = STEPS[stepIndex]!;
   const isLast = stepIndex === STEPS.length - 1;
 
@@ -69,17 +86,26 @@ export function ReflectionScreen() {
   async function complete() {
     setSaving(true);
     fireFeedback('eveningComplete');
-    await saveToday({
-      mood: mood ?? undefined,
-      energy,
-      intentionLived,
-      wentWell,
-      challenged,
-      learned,
-      gratitude: gratitude.filter((g) => g.trim()),
-      tomorrowNotes: tomorrowNotes || undefined,
-      note: note || undefined,
-    });
+
+    // STATE goes to its own entity; the qualitative review stays on the
+    // reflection. `mood` / `energy` are deliberately not passed — the store
+    // carries any historical values forward rather than blanking them.
+    if (answeredState > 0) {
+      await saveState('evening', stateValues, targetDate);
+    }
+
+    await saveToday(
+      {
+        intentionLived,
+        wentWell,
+        challenged,
+        learned,
+        gratitude: gratitude.filter((g) => g.trim()),
+        tomorrowNotes: tomorrowNotes || undefined,
+        note: note || undefined,
+      },
+      targetDate,
+    );
     navigation.goBack();
   }
 
@@ -126,7 +152,9 @@ export function ReflectionScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Text variant="caption" color="accentDeep" style={styles.kicker}>
-          {formatLongDate()} · Evening reflection
+          {isCatchUp
+            ? `Catching up · ${formatDate(targetDate)}`
+            : `${formatLongDate()} · Evening reflection`}
         </Text>
         <Text variant="title" style={styles.title}>
           {step.title}
@@ -137,19 +165,23 @@ export function ReflectionScreen() {
 
         {step.id === 'checkin' && (
           <View style={styles.stepContent}>
-            <Text variant="bodyStrong" style={styles.fieldLabel}>
-              Mood
+            <StateCheckInCard
+              heading="Right now"
+              variables={EVENING_STATE_VARIABLES.slice(0, 4)}
+              values={stateValues}
+              onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
+            />
+            <StateCheckInCard
+              heading="About today"
+              variables={EVENING_STATE_VARIABLES.slice(4)}
+              values={stateValues}
+              onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
+            />
+            <Text variant="caption" color="textFaint" style={styles.hint}>
+              {answeredState === 0
+                ? 'Nothing answered yet — that’s allowed. Blank is recorded as blank.'
+                : `${answeredState} of ${EVENING_STATE_VARIABLES.length} answered.`}
             </Text>
-            <MoodSelector value={mood} onChange={setMood} />
-
-            <View style={styles.scaleRow}>
-              <Text variant="body" style={{ width: 80 }}>
-                Energy
-              </Text>
-              <View style={{ flex: 1 }}>
-                <ScaleSelector value={energy} onChange={setEnergy} min={1} max={10} />
-              </View>
-            </View>
           </View>
         )}
 
@@ -321,7 +353,7 @@ const styles = StyleSheet.create({
   subtitle: { marginBottom: 28, lineHeight: 28 },
   stepContent: { gap: 16 },
   fieldLabel: { marginBottom: 4 },
-  scaleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  hint: { marginTop: 4, marginLeft: 2 },
   intentionPrompt: { marginBottom: 14 },
   intentionOptions: { flexDirection: 'row', gap: 8 },
   intentionOption: {
