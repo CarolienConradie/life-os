@@ -16,6 +16,8 @@ export { HabitStepper } from './habits/HabitStepper';
 export { MedicationCalendar } from './medication/MedicationCalendar';
 export { QuickMedLogSheet } from './medication/QuickMedLogSheet';
 export { MorningReviewCard } from './reflection/MorningReviewCard';
+export { CoveragePanel } from './research/CoveragePanel';
+export { VariablePanel } from './research/VariablePanel';
 export { ActiveRoutineCard } from './routines/ActiveRoutineCard';
 export type { DraftStepRow } from './routines/DraggableStepEditor';
 export { DraggableStepEditor } from './routines/DraggableStepEditor';

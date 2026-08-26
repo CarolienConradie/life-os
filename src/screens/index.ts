@@ -12,6 +12,7 @@ export { NotificationSettingsScreen } from './NotificationSettingsScreen';
 export { OnboardingScreen } from './OnboardingScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { ReflectionScreen } from './ReflectionScreen';
+export { ResearchScreen } from './ResearchScreen';
 export { RoutinesScreen } from './RoutinesScreen';
 export { SettingsScreen } from './SettingsScreen';
 export { SplashScreen } from './SplashScreen';

@@ -7,10 +7,10 @@ Scope: `supabase/schema.sql` + 36 migrations; `src/types`, `src/store`, `src/ser
 
 Baseline health at audit time: `tsc --noEmit` clean.
 
-> **Status:** Phases 0–4 (§10) have since been implemented, and migrations
+> **Status:** Phases 0–5 (§10) have since been implemented, and migrations
 > 0037–0040 are applied to the live project. **Baseline collection can start,
-> and the dataset can already be exported.** Phases 5–7 are still a proposal.
-> See the "landed" sections at the foot of §10.
+> the dataset can be exported, and the dashboard is live.** Phases 6–7 are still
+> a proposal. See the "landed" sections at the foot of §10.
 
 Purpose: determine what LifeOS already measures, where wellbeing concepts are
 conflated, and the minimum change needed to make it a trustworthy longitudinal
@@ -606,6 +606,52 @@ Build `buildResearchDataset` alongside it, don't retrofit it.
 Baseline measurement begins at the **end of Phase 2**. Phases 3–6 can proceed
 during the 14–30 day baseline window without disturbing collection, because every
 change in them is additive and read-side.
+
+### Phase 5 — landed
+
+The baseline dashboard. Read-only, reachable from Profile → **Baseline
+dashboard**, deliberately not part of the Today loop.
+
+| Change                                                                                              | Files                                                                          |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Descriptive statistics — `describe`, `rollingMean`, `coverage`, `longestGap`, `shareTrue`           | `src/utils/research/descriptives.ts`                                           |
+| Coverage panel — per-stream answered/total, plus longest gap                                        | `src/features/research/CoveragePanel.tsx`                                      |
+| Variable panel — raw series + 7d/14d rolling means, with mean/sd/median/range/IQR and a visible `n` | `src/features/research/VariablePanel.tsx`                                      |
+| The screen: 8 morning + 11 evening + 3 behaviour + 5 practice panels, 14/30/90-day window           | `src/screens/ResearchScreen.tsx`                                               |
+| Route + Profile entry point                                                                         | `src/navigation/types.ts`, `AppNavigator.tsx`, `src/screens/ProfileScreen.tsx` |
+| Tests — 18 on the statistics                                                                        | `src/utils/research/descriptives.test.ts`                                      |
+
+It reads from `useResearchDataset`, the same function the export serialises, so
+the screen and the file can never disagree.
+
+What it refuses to do, all from the brief:
+
+- **No composite score.** A single number invites optimising the number, which
+  changes the behaviour being measured before it has been described.
+- **No correlations, no advice, no nudges.** Correlations on a fortnight of
+  autocorrelated self-report look confident and mean very little, and a
+  suggestion drawn from them would contaminate the baseline it came from.
+- **Coverage first**, because nothing below it is safe to read without it.
+
+Four statistical choices that are visible in the UI:
+
+1. **Small multiples, never a combined chart.** These variables share a 1–10
+   scale without measuring the same thing; one shared axis invites reading the
+   gap between mood and loneliness as meaningful.
+2. **The raw series is never hidden.** Rolling means sit _on top of_ the daily
+   points, because a smoothed line alone hides how variable a fortnight was —
+   which during baseline is most of the answer.
+3. **A rolling mean is null until its window is genuinely full.** Averaging a
+   partial window makes the start of a line noisier than the rest while looking
+   equally confident. That is how a chart invents a trend.
+4. **SD is the sample SD and is null at n=1** — one observation has unknown
+   spread, not zero spread — and IQR is withheld below four observations.
+
+Verified in the running app against 30 days of seeded state: coverage read
+24/30 mornings (gap 3d) and 11/30 evenings (gap 5d) matching the seed exactly;
+inverse variables (loneliness, stress, anxiety) rendered in the warning tone;
+gaps broke the lines into points rather than interpolating; and Task completion
+with `n=1/30` correctly showed `sd —` and `iqr —`.
 
 ### Baseline inspection — results (2026-08-26)
 

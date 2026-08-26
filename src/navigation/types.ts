@@ -61,6 +61,8 @@ export type AppStackParamList = {
   QuickMood: undefined;
   TaskDetail: { taskId: string };
   TaskHistory: undefined;
+  /** Read-only baseline dashboard. Deliberately outside the daily loop. */
+  Research: undefined;
   /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */
   Showcase: undefined;
 };
