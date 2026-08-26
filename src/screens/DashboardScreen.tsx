@@ -39,6 +39,7 @@ import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useLinger } from '@/hooks/useLinger';
 import { useResponsive } from '@/hooks/useResponsive';
+import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
@@ -96,6 +97,8 @@ export function DashboardScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const { isDesktop } = useResponsive();
+  // Logging a habit re-sorts the habits block; keep the page where it was.
+  const { preserveScroll, anchorProps } = useScrollAnchor();
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskType | null>(null);
@@ -200,9 +203,10 @@ export function DashboardScreen() {
       // otherwise filter it out of the list on the very next render, cutting
       // off the animation the tap just started.
       holdHabit(id);
+      preserveScroll();
       void incrementHabit(id);
     },
-    [incrementHabit, holdHabit],
+    [incrementHabit, holdHabit, preserveScroll],
   );
   const onDecrementHabit = useCallback((id: string) => void decrementHabit(id), [decrementHabit]);
   /** Skip a recurring task shown as a whole row: synthesise the occurrence for
@@ -434,7 +438,7 @@ export function DashboardScreen() {
     <View style={styles.root}>
       {/* Fluid on desktop so the three columns span the content area rather than
           sitting in a centred 960px box with dead space around them. */}
-      <Screen scroll fluid={isDesktop}>
+      <Screen scroll fluid={isDesktop} {...anchorProps}>
         <View style={styles.header}>
           <View style={styles.greeting}>
             <Text variant="caption" color="textMuted">
@@ -497,7 +501,14 @@ export function DashboardScreen() {
 
       <HabitComposer visible={habitComposerOpen} onClose={() => setHabitComposerOpen(false)} />
 
-      <HabitSkipSheet habit={skipHabit} date={today} onClose={() => setSkipHabit(null)} />
+      <HabitSkipSheet
+        habit={skipHabit}
+        date={today}
+        onClose={() => {
+          preserveScroll();
+          setSkipHabit(null);
+        }}
+      />
 
       <RoutineSwapSheet
         routine={swapRoutine}

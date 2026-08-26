@@ -12,6 +12,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORIES } from '@/constants/habits';
 import { GraceBanner, HabitCard, HabitComposer, HabitSkipSheet } from '@/features';
+import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
@@ -55,6 +56,9 @@ export function HabitsScreen() {
   const [selectedDate, setSelectedDate] = useState(todayISO());
   const dayStripRef = useRef<ScrollView>(null);
   const days = useDayStrip();
+  // Logging a habit re-sorts the list (done/skipped rows sink to the bottom).
+  // Hold the page where it was so the user isn't dumped at the end of the list.
+  const { preserveScroll, anchorProps } = useScrollAnchor();
 
   // Subscribe to the calendar day so the screen re-renders at midnight rollover.
   const today = useToday();
@@ -72,7 +76,7 @@ export function HabitsScreen() {
   const ratio = allHabits.length ? doneOnDate / allHabits.length : 0;
 
   return (
-    <Screen scroll>
+    <Screen scroll {...anchorProps}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text variant="title">Habits</Text>
@@ -238,14 +242,17 @@ export function HabitsScreen() {
               date={selectedDate}
               onIncrement={() => {
                 animateLayout();
+                preserveScroll();
                 void increment(habit.id, selectedDate);
               }}
               onDecrement={() => {
                 animateLayout();
+                preserveScroll();
                 void decrement(habit.id, selectedDate);
               }}
               onClearSkip={() => {
                 animateLayout();
+                preserveScroll();
                 void clearSkip(habit.id, selectedDate);
               }}
               onPress={() => navigation.navigate('HabitDetail', { habitId: habit.id })}
@@ -256,7 +263,14 @@ export function HabitsScreen() {
       )}
 
       <HabitComposer visible={composerOpen} onClose={() => setComposerOpen(false)} />
-      <HabitSkipSheet habit={skipHabit} date={selectedDate} onClose={() => setSkipHabit(null)} />
+      <HabitSkipSheet
+        habit={skipHabit}
+        date={selectedDate}
+        onClose={() => {
+          preserveScroll();
+          setSkipHabit(null);
+        }}
+      />
     </Screen>
   );
 }

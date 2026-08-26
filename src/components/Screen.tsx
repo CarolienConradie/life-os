@@ -1,6 +1,8 @@
 import React from 'react';
 import {
   KeyboardAvoidingView,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   ScrollView,
   StyleSheet,
@@ -27,6 +29,10 @@ interface ScreenProps {
    * around it.
    */
   fluid?: boolean;
+  /** Handle on the scroll view — see `useScrollAnchor`. Only used with `scroll`. */
+  scrollRef?: React.Ref<ScrollView>;
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  scrollEventThrottle?: number;
 }
 
 export function Screen({
@@ -38,6 +44,9 @@ export function Screen({
   background = 'background',
   narrow = false,
   fluid = false,
+  scrollRef,
+  onScroll,
+  scrollEventThrottle,
 }: ScreenProps) {
   const safeEdges = edges ?? (Platform.OS === 'web' ? [] : ['top', 'bottom']);
   const theme = useTheme();
@@ -72,6 +81,9 @@ export function Screen({
       >
         {scroll ? (
           <ScrollView
+            ref={scrollRef}
+            onScroll={onScroll}
+            scrollEventThrottle={scrollEventThrottle}
             style={styles.flex}
             contentContainerStyle={[
               styles.scrollContent,
