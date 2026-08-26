@@ -48,7 +48,11 @@ export function RoutinePlayerScreen() {
     return (
       <Screen>
         <View style={styles.header}>
-          <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+          <IconButton
+            icon="chevron-back"
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Go back"
+          />
         </View>
         <Text variant="body" color="textMuted" center style={{ marginTop: 40 }}>
           This routine is no longer available.
@@ -109,7 +113,7 @@ export function RoutinePlayerScreen() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <IconButton icon="close" onPress={() => navigation.goBack()} />
+        <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
         <IconButton
           icon="refresh-outline"
           tone="surface"

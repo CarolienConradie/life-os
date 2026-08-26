@@ -64,11 +64,21 @@ export function CycleCalendar({ onPressDay }: CycleCalendarProps) {
   return (
     <Card padding={16}>
       <View style={styles.header}>
-        <IconButton icon="chevron-back" size={18} onPress={() => setMonthOffset((v) => v - 1)} />
+        <IconButton
+          icon="chevron-back"
+          size={18}
+          onPress={() => setMonthOffset((v) => v - 1)}
+          accessibilityLabel="Previous month"
+        />
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text variant="bodyStrong">{monthLabel}</Text>
         </View>
-        <IconButton icon="chevron-forward" size={18} onPress={() => setMonthOffset((v) => v + 1)} />
+        <IconButton
+          icon="chevron-forward"
+          size={18}
+          onPress={() => setMonthOffset((v) => v + 1)}
+          accessibilityLabel="Next month"
+        />
       </View>
 
       <View style={styles.weekRow}>

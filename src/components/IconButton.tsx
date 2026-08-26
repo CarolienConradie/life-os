@@ -11,7 +11,14 @@ interface IconButtonProps {
   size?: number;
   color?: string;
   tone?: 'plain' | 'surface' | 'soft';
-  accessibilityLabel?: string;
+  /**
+   * Required, not optional. An icon-only control has no text for a screen
+   * reader to fall back on, so an unlabelled one is announced as bare "button".
+   * 57 of 70 call sites were shipping exactly that. Making the prop required
+   * turns the whole class of bug into a compile error rather than something
+   * that has to be caught in review every time.
+   */
+  accessibilityLabel: string;
   style?: ViewStyle;
   disabled?: boolean;
 }

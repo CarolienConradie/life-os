@@ -94,7 +94,13 @@ export function UpNextPanel({ visible, title, onClose, children }: UpNextPanelPr
           <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
             <View style={styles.header}>
               <Text variant="heading">{title}</Text>
-              <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+              <IconButton
+                icon="close"
+                tone="soft"
+                size={18}
+                onPress={onClose}
+                accessibilityLabel="Close"
+              />
             </View>
             <ScrollView
               showsVerticalScrollIndicator={false}

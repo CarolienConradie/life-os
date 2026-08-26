@@ -163,7 +163,13 @@ function DatePickerModal({
         >
           <View style={styles.header}>
             <Text variant="heading">Pick a date</Text>
-            <IconButton icon="close" onPress={onClose} tone="soft" size={18} />
+            <IconButton
+              icon="close"
+              onPress={onClose}
+              tone="soft"
+              size={18}
+              accessibilityLabel="Close"
+            />
           </View>
 
           <View style={styles.quickRow}>
@@ -181,11 +187,23 @@ function DatePickerModal({
           </View>
 
           <View style={styles.monthHeader}>
-            <IconButton icon="chevron-back" tone="soft" size={16} onPress={() => step(-1)} />
+            <IconButton
+              icon="chevron-back"
+              tone="soft"
+              size={16}
+              onPress={() => step(-1)}
+              accessibilityLabel="Previous month"
+            />
             <Text variant="bodyStrong">
               {MONTH_NAMES[viewMonth]} {viewYear}
             </Text>
-            <IconButton icon="chevron-forward" tone="soft" size={16} onPress={() => step(1)} />
+            <IconButton
+              icon="chevron-forward"
+              tone="soft"
+              size={16}
+              onPress={() => step(1)}
+              accessibilityLabel="Next month"
+            />
           </View>
 
           <View style={styles.weekdayRow}>

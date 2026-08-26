@@ -40,7 +40,12 @@ export function Button({
   const theme = useTheme();
   const isDisabled = disabled || loading;
 
-  const heights: Record<Size, number> = { lg: 54, md: 46, sm: 38 };
+  // `minHeight`, not `height`. A fixed height clips its own label once the user
+  // raises the system text size, and the clipping looks deliberate rather than
+  // broken. Paired with vertical padding the control grows with its content.
+  // `sm` is 44 rather than its old 38 so the smallest button still meets the
+  // 44pt minimum touch target.
+  const minHeights: Record<Size, number> = { lg: 54, md: 46, sm: 44 };
   const tones: Record<Variant, { bg: string; fg: string; border?: string }> = {
     primary: { bg: theme.colors.primary, fg: theme.colors.onPrimary },
     secondary: { bg: theme.colors.surface, fg: theme.colors.text, border: theme.colors.border },
@@ -63,13 +68,14 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         {
-          height: heights[size],
+          minHeight: minHeights[size],
           backgroundColor: tone.bg,
           borderRadius: theme.radius.lg,
           borderWidth: tone.border ? StyleSheet.hairlineWidth : 0,
           borderColor: tone.border,
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
           paddingHorizontal: fullWidth ? 16 : 22,
+          paddingVertical: theme.spacing.sm,
         },
         pressed && !isDisabled && styles.pressed,
         isDisabled && styles.disabled,

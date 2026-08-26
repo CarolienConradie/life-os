@@ -115,7 +115,7 @@ export function DailyOverviewScreen() {
   return (
     <View style={[styles.safe, { backgroundColor: theme.colors.background }]}>
       <View style={[styles.topBar, { borderBottomColor: theme.colors.borderSoft }]}>
-        <IconButton icon="close" onPress={() => navigation.goBack()} />
+        <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
         <View style={{ alignItems: 'center' }}>
           <Text variant="caption" color="textMuted">
             {shortWeekday(date)}
@@ -409,6 +409,7 @@ export function DailyOverviewScreen() {
                   addEvent(date, newEventTitle.trim());
                   setNewEventTitle('');
                 }}
+                accessibilityLabel="Add event"
               />
             )}
           </View>

@@ -35,7 +35,13 @@ export function TimeBlockSheet({ visible, current, onPick, onClose }: TimeBlockS
         <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
         <View style={styles.header}>
           <Text variant="heading">Time block</Text>
-          <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+          <IconButton
+            icon="close"
+            tone="soft"
+            size={18}
+            onPress={onClose}
+            accessibilityLabel="Close"
+          />
         </View>
 
         <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>

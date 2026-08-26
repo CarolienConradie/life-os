@@ -30,6 +30,12 @@ export function SelectableCard({
 
   return (
     <Pressable
+      // Multi-select tile: `checkbox` is the honest role, since choosing one
+      // does not deselect the others. The description joins the name so the
+      // tile reads as one unit rather than two unrelated strings.
+      accessibilityRole="checkbox"
+      accessibilityLabel={description ? `${title}. ${description}` : title}
+      accessibilityState={{ checked: selected }}
       onPress={() => {
         haptic.select();
         onPress();

@@ -49,7 +49,11 @@ export function AlignmentMapScreen() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        <IconButton
+          icon="chevron-back"
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Go back"
+        />
         <View style={styles.headerTitles}>
           <Text variant="title">Alignment map</Text>
           <Text variant="caption" color="textMuted">

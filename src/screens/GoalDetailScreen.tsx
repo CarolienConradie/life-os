@@ -67,7 +67,11 @@ export function GoalDetailScreen() {
     return (
       <Screen>
         <View style={styles.header}>
-          <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+          <IconButton
+            icon="chevron-back"
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Go back"
+          />
         </View>
         <Text variant="body" color="textMuted" center style={{ marginTop: 40 }}>
           This goal is no longer available.
@@ -115,12 +119,17 @@ export function GoalDetailScreen() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        <IconButton
+          icon="chevron-back"
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Go back"
+        />
         <IconButton
           icon="create-outline"
           tone="surface"
           size={18}
           onPress={() => setEditing(true)}
+          accessibilityLabel="Edit goal"
         />
       </View>
 
@@ -253,6 +262,7 @@ export function GoalDetailScreen() {
                 animateLayout();
                 removeMilestone(goal.id, m.id);
               }}
+              accessibilityLabel="Remove milestone"
             />
           </View>
         ))}
@@ -397,7 +407,13 @@ function LinkedRow({
       <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
         {title}
       </Text>
-      <IconButton icon="close" size={16} color={theme.colors.textFaint} onPress={onUnlink} />
+      <IconButton
+        icon="close"
+        size={16}
+        color={theme.colors.textFaint}
+        onPress={onUnlink}
+        accessibilityLabel="Unlink from goal"
+      />
     </View>
   );
 }

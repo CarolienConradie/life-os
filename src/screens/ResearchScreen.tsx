@@ -61,7 +61,13 @@ export function ResearchScreen() {
             Observation only. No score, no suggestions — just the measurements.
           </Text>
         </View>
-        <IconButton icon="close" tone="soft" size={18} onPress={() => navigation.goBack()} />
+        <IconButton
+          icon="close"
+          tone="soft"
+          size={18}
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Close"
+        />
       </View>
 
       <View style={styles.control}>

@@ -11,6 +11,9 @@ interface CardProps {
   padding?: number;
   elevated?: boolean;
   tone?: 'surface' | 'muted';
+  /** Accessible name. Only meaningful when the card is pressable — an
+   *  interactive card is announced as a button and needs something to say. */
+  accessibilityLabel?: string;
 }
 
 export function Card({
@@ -21,6 +24,7 @@ export function Card({
   padding = 16,
   elevated = true,
   tone = 'surface',
+  accessibilityLabel,
 }: CardProps) {
   const theme = useTheme();
   const [hovered, setHovered] = useState(false);
@@ -57,6 +61,10 @@ export function Card({
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
+      // A pressable Card was previously announced as plain text, so a whole
+      // class of tappable surface was invisible to a screen reader.
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [base, hoverStyle, pressed && styles.pressed, style]}
       {...webHoverProps}
     >

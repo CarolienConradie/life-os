@@ -74,7 +74,7 @@ export function QuickMoodScreen() {
   return (
     <View style={[styles.safe, { backgroundColor: theme.colors.background }]}>
       <View style={styles.topBar}>
-        <IconButton icon="close" onPress={() => navigation.goBack()} />
+        <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
         <Text variant="bodyStrong">How are you feeling?</Text>
         <View style={{ width: 36 }} />
       </View>

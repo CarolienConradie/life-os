@@ -185,7 +185,11 @@ export function SettingsScreen() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        <IconButton
+          icon="chevron-back"
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Go back"
+        />
         <Text variant="title">Settings</Text>
         <View style={{ width: 40 }} />
       </View>

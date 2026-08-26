@@ -47,7 +47,13 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
           <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
           <View style={styles.header}>
             <Text variant="heading">Link {type === 'task' ? 'tasks' : 'habits'}</Text>
-            <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+            <IconButton
+              icon="close"
+              tone="soft"
+              size={18}
+              onPress={onClose}
+              accessibilityLabel="Close"
+            />
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>

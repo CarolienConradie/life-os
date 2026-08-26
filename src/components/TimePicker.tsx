@@ -125,7 +125,13 @@ function TimePickerModal({
         >
           <View style={styles.header}>
             <Text variant="heading">{preview}</Text>
-            <IconButton icon="close" onPress={onClose} tone="soft" size={18} />
+            <IconButton
+              icon="close"
+              onPress={onClose}
+              tone="soft"
+              size={18}
+              accessibilityLabel="Close"
+            />
           </View>
 
           <View style={styles.quickRow}>

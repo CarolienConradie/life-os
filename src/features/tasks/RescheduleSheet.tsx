@@ -73,7 +73,13 @@ export function RescheduleSheet({ task, onClose, onPick }: RescheduleSheetProps)
                 </Text>
               )}
             </View>
-            <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+            <IconButton
+              icon="close"
+              tone="soft"
+              size={18}
+              onPress={onClose}
+              accessibilityLabel="Close"
+            />
           </View>
 
           <View style={styles.options}>

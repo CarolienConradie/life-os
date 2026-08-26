@@ -15,15 +15,24 @@ const palette = {
 
   ink: '#23211C',
   inkSoft: '#56524A',
-  inkMuted: '#8A857B',
-  inkFaint: '#B4AFA4',
+  // `inkMuted` and `inkFaint` are the light theme's secondary and tertiary text.
+  // They were #8A857B / #B4AFA4, which measured 3.39:1 and 2.02:1 against the
+  // paper background — below the 4.5:1 WCAG AA needs for body text, and in
+  // `inkFaint`'s case below the 3:1 floor for anything at all. Both are darkened
+  // along their own warm hue so the palette keeps its character: the surface
+  // still recedes, it just stays legible in bright light. See colors.test.ts,
+  // which fails if either drifts back.
+  inkMuted: '#747068',
+  inkFaint: '#928E85',
 
   line: '#E7E4DD',
   lineSoft: '#EFEDE7',
 
   // Calm sage accent
   sage: '#7E9B8A',
-  sageDeep: '#5E7A6A',
+  // Nudged from #5E7A6A: it carried links and emphasis at 4.35:1 on the paper
+  // background, a hair under AA. Two hex points buys 4.52:1 and is invisible.
+  sageDeep: '#5C7768',
   sageSoft: '#E8EFEA',
 
   // Charcoal — used for primary actions, premium feel
@@ -31,9 +40,12 @@ const palette = {
   charcoalSoft: '#3C3A35',
 
   // Semantic
-  success: '#6F9A7F',
+  // Nudged from #6F9A7F (2.94:1 on paper) to clear the 3:1 non-text floor.
+  success: '#6D977D',
   successSoft: '#E6F0E9',
-  warning: '#C29A3B',
+  // Darkened from #C29A3B (2.43:1 on paper) to clear the 3:1 non-text floor —
+  // warning is used for status dots and icons where colour carries meaning.
+  warning: '#AE8935',
   warningSoft: '#F5EDDA',
   danger: '#C26B5A',
   dangerSoft: '#F4E3DF',
@@ -114,7 +126,9 @@ export const darkColors: ThemeColors = {
   text: '#F2F0EA',
   textSecondary: '#C7C3B9',
   textMuted: '#938E83',
-  textFaint: '#6A655C',
+  // Lifted from #6A655C: 2.68:1 against the dark surface, below the 3:1 floor.
+  // The dark theme's tertiary text was the one place it failed as badly as light.
+  textFaint: '#726D63',
   border: '#34322B',
   borderSoft: '#2C2A24',
   primary: '#F2F0EA',

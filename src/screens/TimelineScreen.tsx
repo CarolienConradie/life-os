@@ -298,6 +298,7 @@ export function TimelineScreen() {
             tone="soft"
             size={18}
             onPress={() => shiftDay(-1)}
+            accessibilityLabel="Previous day"
           />
           <Text variant="body" color="textSecondary">
             {formatLongDate(new Date(`${date}T00:00:00`))}
@@ -307,6 +308,7 @@ export function TimelineScreen() {
             tone="soft"
             size={18}
             onPress={() => shiftDay(1)}
+            accessibilityLabel="Next day"
           />
         </View>
 

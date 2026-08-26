@@ -25,12 +25,21 @@ export function SegmentedControl<T extends string>({
   const theme = useTheme();
 
   return (
-    <View style={[styles.track, { backgroundColor: theme.colors.backgroundDim }]}>
+    <View
+      accessibilityRole="tablist"
+      style={[styles.track, { backgroundColor: theme.colors.backgroundDim }]}
+    >
       {segments.map((segment) => {
         const active = segment.value === value;
         return (
           <Pressable
             key={segment.value}
+            // A segmented control is a tab set: the role makes the group
+            // navigable, and `selected` is the only cue that the active
+            // segment is active — it is otherwise carried by background alone.
+            accessibilityRole="tab"
+            accessibilityLabel={segment.label}
+            accessibilityState={{ selected: active }}
             onPress={() => {
               haptic.select();
               onChange(segment.value);

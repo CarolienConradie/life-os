@@ -60,7 +60,11 @@ export function ProfileScreen() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        <IconButton
+          icon="chevron-back"
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Go back"
+        />
         <Text variant="title" style={{ flex: 1 }}>
           Profile
         </Text>
@@ -69,6 +73,7 @@ export function ProfileScreen() {
           tone="surface"
           size={20}
           onPress={() => navigation.navigate('Settings')}
+          accessibilityLabel="Open settings"
         />
       </View>
 

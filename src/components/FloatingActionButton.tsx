@@ -40,6 +40,8 @@ export function FloatingActionButton({ primary, actions = [] }: FloatingActionBu
           {actions.map((a) => (
             <Pressable
               key={a.label}
+              accessibilityRole="button"
+              accessibilityLabel={a.label}
               onPress={() => {
                 setOpen(false);
                 a.onPress();

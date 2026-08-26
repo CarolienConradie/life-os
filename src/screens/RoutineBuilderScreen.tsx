@@ -183,7 +183,7 @@ export function RoutineBuilderScreen() {
         ]}
       >
         <View style={styles.header}>
-          <IconButton icon="close" onPress={() => navigation.goBack()} />
+          <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
           <Text variant="heading">{editing ? 'Edit routine' : 'New routine'}</Text>
           <View style={{ width: 40 }} />
         </View>

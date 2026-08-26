@@ -190,7 +190,7 @@ export function MorningMindsetScreen() {
       edges={['top']}
     >
       <View style={styles.topBar}>
-        <IconButton icon="close" onPress={() => navigation.goBack()} />
+        <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
         <View style={styles.dots}>
           {STEPS.map((s, i) => (
             <View

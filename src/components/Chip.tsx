@@ -52,6 +52,11 @@ export function Chip({ label, selected, onPress, icon, tone }: ChipProps) {
   if (!onPress) return body;
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      // Filter chips carry their on/off state visually only; without this a
+      // screen reader cannot tell a selected chip from an unselected one.
+      accessibilityState={{ selected: !!selected }}
       onPress={() => {
         haptic.select();
         onPress();

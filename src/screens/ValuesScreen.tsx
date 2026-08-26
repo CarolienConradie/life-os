@@ -62,7 +62,11 @@ export function ValuesScreen() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        <IconButton
+          icon="chevron-back"
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Go back"
+        />
         <Text variant="title" style={{ flex: 1 }}>
           Values & vision
         </Text>
@@ -130,6 +134,7 @@ export function ValuesScreen() {
                 size={16}
                 color={theme.colors.textFaint}
                 onPress={() => removeValue(v.id)}
+                accessibilityLabel="Remove value"
               />
             </View>
           ))}

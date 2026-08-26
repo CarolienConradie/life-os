@@ -53,7 +53,11 @@ export function HabitDetailScreen() {
     return (
       <Screen>
         <View style={styles.header}>
-          <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+          <IconButton
+            icon="chevron-back"
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Go back"
+          />
         </View>
         <Text variant="body" color="textMuted" center style={{ marginTop: 40 }}>
           This habit is no longer available.
@@ -126,12 +130,17 @@ export function HabitDetailScreen() {
     <Screen scroll>
       {/* Header */}
       <View style={styles.header}>
-        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+        <IconButton
+          icon="chevron-back"
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Go back"
+        />
         <IconButton
           icon="create-outline"
           tone="surface"
           size={18}
           onPress={() => setEditing(true)}
+          accessibilityLabel="Edit habit"
         />
       </View>
 

@@ -160,6 +160,8 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close"
         style={[styles.backdrop, { paddingTop: topOffset }]}
         onPress={() => setOpen(false)}
       >
@@ -218,6 +220,8 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
                     return (
                       <Pressable
                         key={cmd.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={cmd.label}
                         onPress={() => {
                           setOpen(false);
                           setQuery('');

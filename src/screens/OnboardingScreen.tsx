@@ -108,7 +108,7 @@ export function OnboardingScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
       <View style={styles.topBar}>
         {stepIndex > 0 ? (
-          <IconButton icon="chevron-back" onPress={back} />
+          <IconButton icon="chevron-back" onPress={back} accessibilityLabel="Go back" />
         ) : (
           <View style={styles.iconSpacer} />
         )}
@@ -205,14 +205,24 @@ function HabitGoalStepper({ value, onChange }: { value: number; onChange: (n: nu
         { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
       ]}
     >
-      <IconButton icon="remove" tone="soft" onPress={() => onChange(Math.max(1, value - 1))} />
+      <IconButton
+        icon="remove"
+        tone="soft"
+        onPress={() => onChange(Math.max(1, value - 1))}
+        accessibilityLabel="One fewer habit a day"
+      />
       <View style={styles.stepperValue}>
         <Text variant="display">{value}</Text>
         <Text variant="caption" color="textMuted">
           habit{value === 1 ? '' : 's'} a day
         </Text>
       </View>
-      <IconButton icon="add" tone="soft" onPress={() => onChange(Math.min(12, value + 1))} />
+      <IconButton
+        icon="add"
+        tone="soft"
+        onPress={() => onChange(Math.min(12, value + 1))}
+        accessibilityLabel="One more habit a day"
+      />
     </View>
   );
 }

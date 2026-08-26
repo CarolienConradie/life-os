@@ -124,7 +124,13 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
           <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
           <View style={styles.header}>
             <Text variant="heading">{editing ? 'Edit goal' : 'New goal'}</Text>
-            <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+            <IconButton
+              icon="close"
+              tone="soft"
+              size={18}
+              onPress={onClose}
+              accessibilityLabel="Close"
+            />
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -263,6 +269,7 @@ export function GoalComposer({ visible, onClose, goal }: GoalComposerProps) {
                             onPress={() =>
                               setMilestones((prev) => prev.filter((m) => m.key !== row.key))
                             }
+                            accessibilityLabel="Remove milestone"
                           />
                         )}
                       </View>

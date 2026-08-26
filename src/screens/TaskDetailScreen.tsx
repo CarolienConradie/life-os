@@ -33,7 +33,11 @@ export function TaskDetailScreen() {
     return (
       <Screen>
         <View style={styles.header}>
-          <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
+          <IconButton
+            icon="chevron-back"
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Go back"
+          />
         </View>
         <Text variant="body" color="textMuted" center style={{ marginTop: 40 }}>
           This task is no longer available.
@@ -56,8 +60,17 @@ export function TaskDetailScreen() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <IconButton icon="chevron-back" onPress={() => navigation.goBack()} />
-        <IconButton icon="create-outline" tone="soft" onPress={() => setEditing(true)} />
+        <IconButton
+          icon="chevron-back"
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Go back"
+        />
+        <IconButton
+          icon="create-outline"
+          tone="soft"
+          onPress={() => setEditing(true)}
+          accessibilityLabel="Edit task"
+        />
       </View>
 
       <View style={styles.titleBlock}>

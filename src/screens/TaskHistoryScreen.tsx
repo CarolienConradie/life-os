@@ -129,11 +129,23 @@ export function TaskHistoryScreen() {
 
       {/* Month navigation */}
       <View style={styles.monthNav}>
-        <IconButton icon="chevron-back-outline" tone="soft" size={18} onPress={prevMonth} />
+        <IconButton
+          icon="chevron-back-outline"
+          tone="soft"
+          size={18}
+          onPress={prevMonth}
+          accessibilityLabel="Previous month"
+        />
         <Text variant="heading">
           {MONTHS[month]} {year}
         </Text>
-        <IconButton icon="chevron-forward-outline" tone="soft" size={18} onPress={nextMonth} />
+        <IconButton
+          icon="chevron-forward-outline"
+          tone="soft"
+          size={18}
+          onPress={nextMonth}
+          accessibilityLabel="Next month"
+        />
       </View>
 
       {/* Calendar grid */}

@@ -42,7 +42,13 @@ export function SheetOrModal({
       <Text variant="heading">{title}</Text>
       <View style={styles.headerRight}>
         {headerRight}
-        <IconButton icon="close" tone="soft" size={18} onPress={onClose} />
+        <IconButton
+          icon="close"
+          tone="soft"
+          size={18}
+          onPress={onClose}
+          accessibilityLabel="Close"
+        />
       </View>
     </View>
   );
@@ -51,6 +57,8 @@ export function SheetOrModal({
     return (
       <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close"
           style={[styles.centerBackdrop, { backgroundColor: theme.colors.scrim }]}
           onPress={onClose}
         >
@@ -77,10 +85,19 @@ export function SheetOrModal({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Close"
         style={[styles.mobileBackdrop, { backgroundColor: theme.colors.scrim }]}
         onPress={onClose}
       />
-      <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
+      {/* Traps screen-reader focus inside the sheet: without it, VoiceOver
+          keeps walking the dimmed screen behind the scrim. */}
+      <SafeAreaView
+        accessibilityViewIsModal
+        edges={['bottom']}
+        style={styles.sheetWrap}
+        pointerEvents="box-none"
+      >
         <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
           <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
           {header}

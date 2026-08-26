@@ -7,7 +7,6 @@ import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-nativ
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
-import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { SkipButton } from '@/components/SkipButton';
@@ -32,7 +31,6 @@ import {
   TaskRow,
   TaskSkipSheet,
   TodayAgenda,
-  UpNextPanel,
 } from '@/features';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
@@ -109,7 +107,6 @@ export function DashboardScreen() {
   const [habitComposerOpen, setHabitComposerOpen] = useState(false);
   // Mobile-only: the "Up next" agenda lives in a side panel you open on demand
   // instead of the first block in the phone stack.
-  const [upNextOpen, setUpNextOpen] = useState(false);
   // Measured width of the content area, feeding the responsive column count.
   // Seeded from the window breakpoint so the first paint isn't visibly wrong.
   const [contentWidth, setContentWidth] = useState(isDesktop ? 960 : 375);
@@ -327,7 +324,6 @@ export function DashboardScreen() {
   );
 
   // ── Blocks: every card defined exactly once, keyed by a stable id ────────────
-  // The Up Next agenda is shared by the desktop rail and the mobile side panel.
   const agendaNode = (
     <TodayAgenda
       items={agenda}
@@ -428,12 +424,19 @@ export function DashboardScreen() {
   //    artifacts → Today at a glance → quick actions → tasks → habits), with Up
   //    Next in a wider right rail. Mood lives inside quick actions only. See
   //    DashboardColumns for how these collapse to one stack.
-  //    On mobile Up Next is a side panel (see UpNextPanel), not part of the
-  //    stack. ───────────────────────────────────────────────────────────────────
+  //
+  //    On mobile the order is deliberately *not* the desktop order. Up Next
+  //    answers "what do I do now", which is the question the screen exists to
+  //    answer, so it leads. It previously lived only behind a header icon —
+  //    off-screen and undiscovered — while the first viewport was spent on a
+  //    greeting, a stats summary and the morning's saved artifacts. Those are
+  //    context, not action, so they now sit below the fold. Quick actions stay
+  //    high because capture has to be fast; there is no FAB on this
+  //    layout. ───────────────────────────────────────────────────────────────────
   const left = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routines'];
   const center: string[] = [];
   const right = ['agenda'];
-  const mobileOrder = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routines'];
+  const mobileOrder = ['agenda', 'quickActions', 'tasks', 'habits', 'routines', 'stats', 'morning'];
 
   return (
     <View style={styles.root}>
@@ -450,14 +453,6 @@ export function DashboardScreen() {
             </Text>
           </View>
           <View style={styles.headerActions}>
-            {columns === 1 && (
-              <IconButton
-                icon="today-outline"
-                tone="soft"
-                onPress={() => setUpNextOpen(true)}
-                accessibilityLabel="Open Up next"
-              />
-            )}
             <SyncIndicator />
             <Pressable
               onPress={() => navigation.navigate('Profile')}
@@ -533,15 +528,6 @@ export function DashboardScreen() {
         onReschedule={(item) => !('task' in item) && openComposer(item)}
         onSkip={(item) => !('task' in item) && onSkipTask(item)}
       />
-
-      {/* Mobile-only: Up Next lives in a side panel you open from the header. */}
-      <UpNextPanel
-        visible={columns === 1 && upNextOpen}
-        title="Up next"
-        onClose={() => setUpNextOpen(false)}
-      >
-        {agendaNode}
-      </UpNextPanel>
     </View>
   );
 }

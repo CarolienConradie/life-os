@@ -59,7 +59,13 @@ export function WellnessScreen() {
             A quiet moment to notice. No right answers.
           </Text>
         </View>
-        <IconButton icon="close" tone="soft" size={18} onPress={() => navigation.goBack()} />
+        <IconButton
+          icon="close"
+          tone="soft"
+          size={18}
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Close"
+        />
       </View>
 
       <View style={styles.list}>
