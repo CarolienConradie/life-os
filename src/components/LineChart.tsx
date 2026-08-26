@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
+import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 import { Text } from './Text';
@@ -115,6 +116,6 @@ export function LineChart({ series, min = 0, max = 1, height = 120, labels }: Li
 }
 
 const styles = StyleSheet.create({
-  labels: { flexDirection: 'row', marginTop: 6 },
+  labels: { flexDirection: 'row', marginTop: spacing['xs+'] },
   label: { flex: 1, textAlign: 'center' },
 });

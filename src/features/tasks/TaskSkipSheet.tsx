@@ -16,6 +16,7 @@ interface TaskSkipSheetProps {
   onClose: () => void;
 }
 
+import { radius, spacing } from '@/constants/theme';
 import type { TaskOccurrence } from '@/utils/recurrence';
 
 /**
@@ -170,23 +171,23 @@ function ActionRow({
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingBottom: 20, gap: 12 },
-  hint: { marginTop: -4, marginBottom: 4 },
+  body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.md },
+  hint: { marginTop: -4, marginBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    padding: 14,
-    borderRadius: 14,
+    gap: spacing['md+'],
+    padding: spacing['md+'],
+    borderRadius: radius.md,
     borderWidth: 1,
   },
   iconWrap: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  noteLabel: { marginTop: 8 },
-  clearBtn: { marginTop: 4 },
+  noteLabel: { marginTop: spacing.sm },
+  clearBtn: { marginTop: spacing.xs },
 });

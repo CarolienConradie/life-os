@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { forwardRef, useState } from 'react';
 import { StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 
+import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 import { Text } from './Text';
@@ -92,16 +93,16 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
 });
 
 const styles = StyleSheet.create({
-  wrap: { gap: 6 },
-  label: { marginLeft: 2 },
+  wrap: { gap: spacing['xs+'] },
+  label: { marginLeft: spacing['2xs'] },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing['sm+'],
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: spacing['md+'],
+    paddingVertical: spacing.md,
   },
   input: { flex: 1, fontSize: 15, padding: 0 },
-  hint: { marginLeft: 2 },
+  hint: { marginLeft: spacing['2xs'] },
 });

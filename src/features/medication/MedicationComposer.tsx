@@ -7,6 +7,7 @@ import { Input } from '@/components/Input';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { spacing } from '@/constants/theme';
 import { useMedicationStore } from '@/store/medicationStore';
 import type { Medication, MedicationFrequency } from '@/types';
 import { todayISO } from '@/utils';
@@ -290,10 +291,15 @@ export function MedicationComposer({ visible, onClose, medication }: MedicationC
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 16, gap: 12 },
-  sectionLabel: { marginTop: 12, marginBottom: 6 },
+  content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg, gap: spacing.md },
+  sectionLabel: { marginTop: spacing.md, marginBottom: spacing['xs+'] },
   hint: { marginTop: -4 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  customTimeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 },
-  intervalRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  customTimeRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  intervalRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

@@ -10,6 +10,7 @@ import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { REMINDER_TIME_PRESETS } from '@/constants/reminders';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { notifications, type PermissionStatus, reminderScheduler } from '@/services';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -255,21 +256,32 @@ function ReminderCategory({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 8 },
-  intro: { marginBottom: 20 },
-  card: { marginBottom: 12 },
-  masterRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  intro: { marginBottom: spacing.xl },
+  card: { marginBottom: spacing.md },
+  masterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  icon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   warning: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    marginTop: 12,
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    marginTop: spacing.md,
   },
-  sectionLabel: { marginTop: 12, marginBottom: 10, marginLeft: 4 },
-  adaptive: { marginTop: 12, marginLeft: 2 },
-  times: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  footer: { marginTop: 24 },
+  sectionLabel: { marginTop: spacing.md, marginBottom: spacing['sm+'], marginLeft: spacing.xs },
+  adaptive: { marginTop: spacing.md, marginLeft: spacing['2xs'] },
+  times: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  footer: { marginTop: spacing['2xl'] },
 });

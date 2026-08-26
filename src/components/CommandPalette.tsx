@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { radius, spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import { shortcutLabel } from '@/utils/keyboard';
@@ -303,21 +304,21 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.35)',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.xl,
   },
   panel: {
     width: '100%',
     maxWidth: 580,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    gap: spacing['sm+'],
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing['md+'],
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   input: {
@@ -327,40 +328,40 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
   kbd: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
+    paddingHorizontal: spacing['xs+'],
+    paddingVertical: spacing['2xs'],
+    borderRadius: radius.xs,
     borderWidth: StyleSheet.hairlineWidth,
     minWidth: 22,
     alignItems: 'center',
   },
   results: {
-    paddingVertical: 6,
+    paddingVertical: spacing['xs+'],
   },
   groupLabel: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 4,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing['sm+'],
+    paddingBottom: spacing.xs,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing['sm+'],
   },
   emptyRow: {
-    paddingHorizontal: 16,
-    paddingVertical: 24,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing['2xl'],
     alignItems: 'center',
   },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    gap: spacing['md+'],
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing['sm+'],
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  hint: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
 });

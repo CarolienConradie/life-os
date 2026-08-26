@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, DimensionValue, StyleSheet, View, ViewStyle } from 'react-native';
 
+import { motion, radius, spacing } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
@@ -25,8 +26,16 @@ export function Skeleton({ width = '100%', height = 16, radius = 8, style }: Ske
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 800, useNativeDriver: USE_NATIVE_DRIVER }),
-        Animated.timing(pulse, { toValue: 0.5, duration: 800, useNativeDriver: USE_NATIVE_DRIVER }),
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: motion.duration.ambient,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.5,
+          duration: motion.duration.ambient,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
       ]),
     );
     loop.start();
@@ -72,10 +81,10 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    padding: 16,
-    borderRadius: 20,
+    gap: spacing['md+'],
+    padding: spacing.lg,
+    borderRadius: radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  lines: { flex: 1, gap: 8 },
+  lines: { flex: 1, gap: spacing.sm },
 });

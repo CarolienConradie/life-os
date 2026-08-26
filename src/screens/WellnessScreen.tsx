@@ -10,6 +10,7 @@ import { Input } from '@/components/Input';
 import { ScaleSelector } from '@/components/ScaleSelector';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import {
   scaleWord,
   WELLNESS_DEFAULT,
@@ -134,23 +135,23 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    paddingTop: 8,
-    marginBottom: 20,
-    gap: 12,
+    paddingTop: spacing.sm,
+    marginBottom: spacing.xl,
+    gap: spacing.md,
   },
-  kicker: { fontWeight: '600', marginBottom: 4 },
-  sub: { marginTop: 6 },
-  list: { gap: 12 },
-  dimCard: { gap: 14 },
-  dimHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  kicker: { fontWeight: '600', marginBottom: spacing.xs },
+  sub: { marginTop: spacing['xs+'] },
+  list: { gap: spacing.md },
+  dimCard: { gap: spacing['md+'] },
+  dimHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   dimIcon: {
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   scaleLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  noteBlock: { marginTop: 16, marginBottom: 20 },
-  skip: { marginTop: 16 },
+  noteBlock: { marginTop: spacing.lg, marginBottom: spacing.xl },
+  skip: { marginTop: spacing.lg },
 });

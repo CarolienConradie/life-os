@@ -7,6 +7,7 @@ import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { Text } from '@/components/Text';
 import { affirmationOfTheDay } from '@/constants/mindset';
+import { radius, spacing } from '@/constants/theme';
 import { valueAffirmation } from '@/constants/values';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
@@ -115,13 +116,24 @@ export function MorningReviewCard({ onStartMorning }: { onStartMorning: () => vo
 }
 
 const styles = StyleSheet.create({
-  label: { marginBottom: 8 },
-  emptyText: { marginBottom: 14 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
-  icon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  block: { paddingVertical: 12, gap: 6 },
+  label: { marginBottom: spacing.sm },
+  emptyText: { marginBottom: spacing['md+'] },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['sm+'],
+    marginBottom: spacing.md,
+  },
+  icon: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  block: { paddingVertical: spacing.md, gap: spacing['xs+'] },
   blockLabel: {},
-  gratitudeItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  gratitudeItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   affirmation: { lineHeight: 26 },
-  intentionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  intentionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

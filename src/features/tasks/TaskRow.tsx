@@ -6,6 +6,7 @@ import { Swipeable } from 'react-native-gesture-handler';
 import { Checkbox } from '@/components/Checkbox';
 import { Text } from '@/components/Text';
 import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isCompletedToday } from '@/store/tasksStore';
@@ -393,30 +394,30 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
+    gap: spacing['md+'],
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
   },
-  body: { flex: 1, gap: 3 },
+  body: { flex: 1, gap: spacing.xs },
   title: { lineHeight: 20 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  categoryDot: { width: 7, height: 7, borderRadius: 4 },
-  description: { marginTop: 1 },
-  priorityDot: { width: 8, height: 8, borderRadius: 4 },
-  rightSide: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  categoryDot: { width: 7, height: 7, borderRadius: radius.xs },
+  description: { marginTop: spacing['2xs'] },
+  priorityDot: { width: 8, height: 8, borderRadius: radius.full },
+  rightSide: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
   moreBtn: {
     width: 28,
     height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 14,
+    borderRadius: radius.full,
   },
   leftAction: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'flex-start',
-    paddingLeft: 24,
+    paddingLeft: spacing['2xl'],
   },
   rightActions: { flexDirection: 'row', alignItems: 'stretch' },
   actionBtn: {

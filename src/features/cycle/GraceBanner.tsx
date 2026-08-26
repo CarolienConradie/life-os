@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
+import { spacing } from '@/constants/theme';
 import { useGraceMode } from '@/hooks/useGraceMode';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -36,6 +37,6 @@ export function GraceBanner() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  wrap: { marginBottom: spacing.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
 });

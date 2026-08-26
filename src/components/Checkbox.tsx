@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
 
+import { motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
@@ -40,7 +41,7 @@ export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }
             Animated.sequence([
               Animated.timing(scale, {
                 toValue: 1.22,
-                duration: 180,
+                duration: motion.duration.fast,
                 useNativeDriver: USE_NATIVE_DRIVER,
               }),
               Animated.spring(scale, {
@@ -53,12 +54,16 @@ export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }
             Animated.sequence([
               Animated.timing(checkScale, {
                 toValue: 1,
-                duration: 150,
+                duration: motion.duration.fast,
                 easing: Easing.back(1.7),
                 useNativeDriver: USE_NATIVE_DRIVER,
               }),
             ]),
-            Animated.timing(bgOpacity, { toValue: 1, duration: 200, useNativeDriver: false }),
+            Animated.timing(bgOpacity, {
+              toValue: 1,
+              duration: motion.duration.base,
+              useNativeDriver: false,
+            }),
           ]).start();
         } else {
           // Uncheck: pop the checkmark out fully before it disappears instead
@@ -70,7 +75,7 @@ export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }
             Animated.sequence([
               Animated.timing(scale, {
                 toValue: 0.9,
-                duration: 150,
+                duration: motion.duration.fast,
                 useNativeDriver: USE_NATIVE_DRIVER,
               }),
               Animated.spring(scale, {

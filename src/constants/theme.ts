@@ -6,27 +6,45 @@ import { darkColors, lightColors, ThemeColors } from './colors';
  * Spacing scale (4pt base). Generous by default — calm interfaces breathe.
  */
 export const spacing = {
+  /** Hairline pairing — icon-to-label, label-to-value. */
+  '2xs': 2,
   xs: 4,
+  /** Half-steps. The scale is 4pt-based, but 6/10/14 are used ~324 times
+   *  across the app — that volume is a convention, not drift, so they are
+   *  named rather than rounded away. Reach for the whole step first; a `+`
+   *  step is for when a full 4pt jump is visibly too much. */
+  'xs+': 6,
   sm: 8,
+  'sm+': 10,
   md: 12,
+  'md+': 14,
   lg: 16,
   xl: 20,
   '2xl': 24,
-  '3xl': 32,
-  '4xl': 40,
-  '5xl': 56,
-  '6xl': 72,
+  '3xl': 28,
+  '4xl': 32,
+  '5xl': 40,
+  '6xl': 48,
+  '7xl': 56,
+  '8xl': 72,
 } as const;
 
 /**
  * Corner radii — soft, premium.
  */
 export const radius = {
+  /** Micro-rounding for small surfaces — chart bars, heatmap cells, chips of
+   *  a few pixels. Below this, rounding is geometric rather than stylistic:
+   *  a dot or a pill sets its radius from its own height, not from here. */
+  xs: 4,
   sm: 8,
   md: 12,
   lg: 16,
   xl: 20,
-  '2xl': 28,
+  /** Added to close a real gap: nine call sites clustered between `xl` (20) and
+   *  the old 28, and were being forced apart in both directions. */
+  '2xl': 24,
+  '3xl': 28,
   full: 999,
 } as const;
 
@@ -156,6 +174,18 @@ export const motion = {
     slow: 320,
     /** Screen transitions between destinations. */
     screen: 280,
+    /**
+     * Content settling into place — an entrance fade, a splash hand-off. Longer
+     * than a transition because nothing is waiting on it.
+     */
+    deliberate: 420,
+    /**
+     * Looping or long-running motion that is never blocking: a skeleton
+     * shimmer, a progress ring filling to its resting value. These were the
+     * durations (750, 800) with nowhere to live on the old four-step scale, so
+     * they stayed raw — the scale was missing a tier, not being ignored.
+     */
+    ambient: 800,
   },
   easing: {
     /** Default in/out — soft on both ends. */
@@ -173,8 +203,23 @@ export const motion = {
  * opacity for the next pressable and lets us tune globally.
  */
 export const interaction = {
-  /** Opacity applied to Pressables while their `pressed` state is true. */
+  /**
+   * Press feedback comes in two strengths, because press is a *proportional*
+   * signal: dimming a 40pt icon button to 0.6 reads as a firm tap, while
+   * dimming a full-width card by the same amount reads as the screen breaking.
+   * Large surfaces get the gentle pair (opacity + a slight scale); small
+   * controls get the plain dim.
+   *
+   * Previously Button, Card and IconButton each invented their own value
+   * (0.88 / 0.92 / 0.6) and none of them used the token that existed to
+   * prevent exactly that.
+   */
+  /** Small, self-contained controls — icon buttons, chips, plain pressables. */
   pressedOpacity: 0.6,
+  /** Large surfaces — cards, full-width buttons, list rows. */
+  pressedSurfaceOpacity: 0.9,
+  /** Paired with `pressedSurfaceOpacity`; the surface settles rather than flashes. */
+  pressedScale: 0.99,
   /** Opacity applied to disabled controls. */
   disabledOpacity: 0.4,
   /** Standard hitSlop used on small icon-only affordances. */

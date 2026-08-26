@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import type { AuthStackParamList } from '@/navigation/types';
@@ -91,29 +92,29 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     alignSelf: 'center',
     width: '100%',
-    paddingTop: 40,
+    paddingTop: spacing['5xl'],
   },
-  hero: { paddingTop: 48, gap: 16 },
+  hero: { paddingTop: spacing['6xl'], gap: spacing.lg },
   mark: {
     width: 56,
     height: 56,
-    borderRadius: 18,
+    borderRadius: radius.lg,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: { width: 18, height: 18, borderRadius: 9 },
-  title: { marginTop: 8 },
+  dot: { width: 18, height: 18, borderRadius: radius.full },
+  title: { marginTop: spacing.sm },
   subtitle: { maxWidth: 320 },
-  pillars: { marginTop: 40, gap: 18 },
-  pillar: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  pillars: { marginTop: spacing['5xl'], gap: spacing.xl },
+  pillar: { flexDirection: 'row', alignItems: 'center', gap: spacing['md+'] },
   pillarIcon: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillarText: { flex: 1, gap: 2 },
-  actions: { marginTop: 48, gap: 8 },
+  pillarText: { flex: 1, gap: spacing['2xs'] },
+  actions: { marginTop: spacing['6xl'], gap: spacing.sm },
 });

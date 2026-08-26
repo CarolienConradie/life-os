@@ -16,7 +16,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
-import { motion, spacing, type Theme } from '@/constants/theme';
+import { motion, radius, spacing, type Theme } from '@/constants/theme';
 import { IntentionPill, WeekStrip } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -128,7 +128,7 @@ export function ShowcaseScreen() {
 
       <ShowcaseSection title="Selection">
         <View style={{ gap: spacing.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] }}>
             <Checkbox checked={checked} onToggle={() => setChecked((v) => !v)} />
             <Text variant="body">Checkbox — tap to toggle</Text>
           </View>
@@ -141,7 +141,7 @@ export function ShowcaseScreen() {
               { value: 'c', label: 'Month' },
             ]}
           />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing['xs+'] }}>
             <Chip label="Personal" tone={theme.colors.accent} />
             <Chip label="High" tone={theme.colors.danger} />
             <Chip label="Deep work" tone={theme.colors.info} />
@@ -314,7 +314,7 @@ function ColorSwatches({ theme }: { theme: Theme }) {
               width: 52,
               height: 40,
               backgroundColor: hex,
-              borderRadius: 8,
+              borderRadius: radius.sm,
               borderColor: theme.colors.border,
               borderWidth: StyleSheet.hairlineWidth,
             }}
@@ -349,19 +349,19 @@ function TokenTile({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: spacing.md, gap: 6, marginBottom: spacing.xl },
+  header: { paddingTop: spacing.md, gap: spacing['xs+'], marginBottom: spacing.xl },
   section: { marginBottom: spacing['2xl'], gap: spacing.md },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  swatch: { alignItems: 'center', gap: 4, minWidth: 60 },
-  colorTile: { alignItems: 'center', gap: 4, width: 84 },
+  swatch: { alignItems: 'center', gap: spacing.xs, minWidth: 60 },
+  colorTile: { alignItems: 'center', gap: spacing.xs, width: 84 },
   tokenGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tokenTile: {
     flexBasis: '47%',
     flexGrow: 1,
-    paddingVertical: 10,
+    paddingVertical: spacing['sm+'],
     paddingHorizontal: spacing.md,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    gap: 2,
+    gap: spacing['2xs'],
   },
 });

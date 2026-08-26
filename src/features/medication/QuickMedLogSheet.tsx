@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import {
@@ -43,7 +44,7 @@ export function QuickMedLogSheet({ visible, onClose }: QuickMedLogSheetProps) {
     <SheetOrModal visible={visible} onClose={onClose} title="Log medication">
       <View style={styles.body}>
         {pending.length === 0 && asNeeded.length === 0 ? (
-          <Text variant="body" color="textMuted" style={{ paddingVertical: 12 }}>
+          <Text variant="body" color="textMuted" style={{ paddingVertical: spacing.md }}>
             Nothing to log — you're all set for now.
           </Text>
         ) : (
@@ -133,27 +134,27 @@ export function QuickMedLogSheet({ visible, onClose }: QuickMedLogSheetProps) {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingBottom: 20, gap: 16 },
-  section: { gap: 8 },
-  sectionLabel: { marginLeft: 2 },
+  body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.lg },
+  section: { gap: spacing.sm },
+  sectionLabel: { marginLeft: spacing['2xs'] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
   },
   time: {
     minWidth: 56,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing['xs+'],
+    borderRadius: radius.sm,
     alignItems: 'center',
   },
   check: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

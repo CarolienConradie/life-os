@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 
+import { radius, spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -91,27 +92,27 @@ const styles = StyleSheet.create({
     bottom: 28,
     right: 28,
     alignItems: 'flex-end',
-    gap: 10,
+    gap: spacing['sm+'],
     zIndex: 100,
   },
   fab: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
   menu: {
-    gap: 8,
+    gap: spacing.sm,
     alignItems: 'flex-end',
   },
   actionItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
+    gap: spacing['sm+'],
+    paddingHorizontal: spacing['md+'],
+    paddingVertical: spacing['sm+'],
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
   },
 });

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 
@@ -67,7 +68,7 @@ export function MorningArtifacts() {
           <Text variant="caption" color="textMuted" style={styles.kicker}>
             AFFIRMATION
           </Text>
-          <Text variant="serif" style={{ color: theme.colors.text, marginTop: 4 }}>
+          <Text variant="serif" style={{ color: theme.colors.text, marginTop: spacing.xs }}>
             {affirmation}
           </Text>
         </View>
@@ -78,17 +79,17 @@ export function MorningArtifacts() {
 
 const styles = StyleSheet.create({
   card: {
-    gap: 12,
+    gap: spacing.md,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing.md,
   },
   iconWrap: {
     width: 34,
     height: 34,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -96,23 +97,23 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     fontSize: 10,
-    marginBottom: 2,
+    marginBottom: spacing['2xs'],
   },
   section: {
-    gap: 4,
+    gap: spacing.xs,
   },
   gratitudes: {
-    gap: 6,
+    gap: spacing['xs+'],
   },
   gratitudeRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: spacing['sm+'],
   },
   dot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
-    marginTop: 8,
+    borderRadius: radius.full,
+    marginTop: spacing.sm,
   },
 });

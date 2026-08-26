@@ -11,6 +11,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { CYCLE_CAVEAT, FLOW_OPTIONS, PHASE_BY_ID, SYMPTOM_LABEL } from '@/constants/cycle';
+import { radius, spacing } from '@/constants/theme';
 import { CycleCalendar, PeriodComposer } from '@/features';
 import { useCycle } from '@/hooks/useCycle';
 import { useTheme } from '@/hooks/useTheme';
@@ -292,7 +293,7 @@ export function CycleScreen() {
                 Wellbeing trends
               </Text>
               <Card padding={16} style={styles.block}>
-                <Text variant="caption" color="textFaint" style={{ marginBottom: 10 }}>
+                <Text variant="caption" color="textFaint" style={{ marginBottom: spacing['sm+'] }}>
                   Averages across your last {wellbeingTrends.count}{' '}
                   {wellbeingTrends.count === 1 ? 'period' : 'periods'}
                 </Text>
@@ -444,7 +445,7 @@ function TrendCell({ label, value, scale }: { label: string; value: number; scal
       <Text variant="caption" color="textMuted">
         {label}
       </Text>
-      <Text variant="heading" style={{ marginTop: 2 }}>
+      <Text variant="heading" style={{ marginTop: spacing['2xs'] }}>
         {value.toFixed(1)}
       </Text>
       <Text variant="caption" color="textFaint">
@@ -455,76 +456,86 @@ function TrendCell({ label, value, scale }: { label: string; value: number; scal
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 8 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+    marginBottom: spacing.sm,
+  },
   headerTitles: { flex: 1, alignItems: 'center' },
-  statusCard: { marginBottom: 14 },
-  statusTop: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  statusText: { flex: 1, gap: 3 },
+  statusCard: { marginBottom: spacing['md+'] },
+  statusTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+  statusText: { flex: 1, gap: spacing.xs },
   graceLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    marginTop: 16,
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    marginTop: spacing.lg,
   },
-  empty: { alignItems: 'center', gap: 8, paddingVertical: 8 },
+  empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   emptyIcon: {
     width: 48,
     height: 48,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
-  actions: { gap: 10 },
-  sectionLabel: { marginTop: 24, marginBottom: 10, marginLeft: 4 },
-  block: { marginBottom: 4 },
-  predRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  caveat: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 16 },
+  actions: { gap: spacing['sm+'] },
+  sectionLabel: { marginTop: spacing['2xl'], marginBottom: spacing['sm+'], marginLeft: spacing.xs },
+  block: { marginBottom: spacing.xs },
+  predRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
+  caveat: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing['xs+'],
+    marginTop: spacing.lg,
+  },
   avgRow: { flexDirection: 'row' },
-  avg: { flex: 1, alignItems: 'center', gap: 2 },
-  patterns: { gap: 10 },
-  patternCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avg: { flex: 1, alignItems: 'center', gap: spacing['2xs'] },
+  patterns: { gap: spacing['sm+'] },
+  patternCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   patternIcon: {
     width: 30,
     height: 30,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
   regularity: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 16,
-    paddingTop: 14,
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+    paddingTop: spacing['md+'],
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  symChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  symChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   trendGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
   },
   trendCell: {
     width: '50%',
-    paddingVertical: 8,
-    gap: 2,
+    paddingVertical: spacing.sm,
+    gap: spacing['2xs'],
   },
   symChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
+    gap: spacing.xs,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing['xs+'],
+    borderRadius: radius.sm,
   },
   histRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    gap: spacing.md,
+    paddingVertical: spacing['sm+'],
+    paddingHorizontal: spacing.sm,
   },
-  histDot: { width: 8, height: 8, borderRadius: 4 },
+  histDot: { width: 8, height: 8, borderRadius: radius.full },
 });

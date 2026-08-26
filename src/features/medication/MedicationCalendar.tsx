@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { MedicationLog } from '@/types';
 import { addDays, todayISO } from '@/utils';
@@ -113,26 +114,26 @@ export function MedicationCalendar({ logs, weeks = 6 }: MedicationCalendarProps)
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
+  wrap: { gap: spacing.sm },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginLeft: 4,
+    marginLeft: spacing.xs,
   },
   grid: {
     flexDirection: 'row',
-    gap: 4,
+    gap: spacing.xs,
   },
   col: {
     flex: 1,
-    gap: 4,
+    gap: spacing.xs,
     alignItems: 'stretch',
   },
-  weekdayLabel: { textAlign: 'center', marginBottom: 2 },
+  weekdayLabel: { textAlign: 'center', marginBottom: spacing['2xs'] },
   cell: {
     aspectRatio: 1,
-    borderRadius: 4,
+    borderRadius: radius.xs,
     minHeight: 12,
   },
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, ViewStyle } from 'react-native';
 
+import { motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
 
@@ -40,14 +41,14 @@ export function FadeInView({ children, delay = 0, offset = 10, style }: FadeInVi
     const animation = Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 420,
+        duration: motion.duration.deliberate,
         delay,
         easing: Easing.out(Easing.quad),
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(translateY, {
         toValue: 0,
-        duration: 420,
+        duration: motion.duration.deliberate,
         delay,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: USE_NATIVE_DRIVER,

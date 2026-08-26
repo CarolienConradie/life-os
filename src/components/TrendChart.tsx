@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 import { Text } from './Text';
@@ -55,10 +56,15 @@ export function TrendChart({ values, max = 10, color, height = 64, labels }: Tre
 }
 
 const styles = StyleSheet.create({
-  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing['xs+'] },
   col: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  track: { height: '100%', justifyContent: 'flex-end', borderRadius: 6, overflow: 'hidden' },
-  bar: { width: '100%', borderRadius: 6, minHeight: 4 },
-  labels: { flexDirection: 'row', gap: 6, marginTop: 6 },
+  track: {
+    height: '100%',
+    justifyContent: 'flex-end',
+    borderRadius: radius.xs,
+    overflow: 'hidden',
+  },
+  bar: { width: '100%', borderRadius: radius.xs, minHeight: 4 },
+  labels: { flexDirection: 'row', gap: spacing['xs+'], marginTop: spacing['xs+'] },
   label: { flex: 1, textAlign: 'center' },
 });

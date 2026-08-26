@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { isRecurring } from '@/utils/recurrence';
 
@@ -107,14 +108,14 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingBottom: 20, gap: 8 },
+  body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 14,
+    gap: spacing['md+'],
+    paddingVertical: spacing['md+'],
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     minHeight: 44,
   },

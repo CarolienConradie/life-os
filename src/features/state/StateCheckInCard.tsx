@@ -5,6 +5,7 @@ import { Card } from '@/components/Card';
 import { ScaleSelector } from '@/components/ScaleSelector';
 import { Text } from '@/components/Text';
 import { STATE_SCALE_MAX, STATE_SCALE_MIN, type StateVariable } from '@/constants/dailyState';
+import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { StateMeasure } from '@/types';
 import { haptic } from '@/utils/haptics';
@@ -115,9 +116,9 @@ export function answeredIn(variables: StateVariable[], values: StateValues): num
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 10 },
-  heading: { marginTop: 4, marginBottom: 2 },
-  row: { gap: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  wrap: { gap: spacing['sm+'] },
+  heading: { marginTop: spacing.xs, marginBottom: spacing['2xs'] },
+  row: { gap: spacing.md },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   foot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });

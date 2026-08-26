@@ -8,6 +8,7 @@ import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
+import { radius, spacing } from '@/constants/theme';
 import { TaskComposer } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -39,7 +40,7 @@ export function TaskDetailScreen() {
             accessibilityLabel="Go back"
           />
         </View>
-        <Text variant="body" color="textMuted" center style={{ marginTop: 40 }}>
+        <Text variant="body" color="textMuted" center style={{ marginTop: spacing['5xl'] }}>
           This task is no longer available.
         </Text>
       </Screen>
@@ -144,21 +145,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 8,
+    paddingTop: spacing.sm,
   },
-  titleBlock: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
-  categoryDot: { width: 10, height: 10, borderRadius: 5 },
+  titleBlock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['sm+'],
+    marginTop: spacing.md,
+  },
+  categoryDot: { width: 10, height: 10, borderRadius: radius.full },
   title: { flex: 1 },
-  description: { marginTop: 10 },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  description: { marginTop: spacing['sm+'] },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.lg },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
+    gap: spacing.xs,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing['xs+'],
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  completeBtn: { marginTop: 20 },
+  completeBtn: { marginTop: spacing.xl },
 });

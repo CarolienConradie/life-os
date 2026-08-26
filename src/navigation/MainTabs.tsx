@@ -4,6 +4,7 @@ import React from 'react';
 import { PixelRatio } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import { DashboardScreen } from '@/screens/DashboardScreen';
@@ -57,13 +58,13 @@ export function MainTabs() {
               borderTopColor: theme.colors.borderSoft,
               borderTopWidth: 0.5,
               height: mobileTabHeight,
-              paddingTop: 8,
+              paddingTop: spacing.sm,
               paddingBottom: Math.max(insets.bottom, 6),
             },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600' as const,
-          marginTop: 2,
+          marginTop: spacing['2xs'],
         },
         tabBarLabelPosition: 'below-icon' as const,
         tabBarIcon: ({ color, focused, size }) => (

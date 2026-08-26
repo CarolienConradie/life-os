@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
@@ -220,28 +221,28 @@ function AlertRow({ alert }: { alert: Alert }) {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 8, marginBottom: 20 },
+  stack: { gap: spacing.sm, marginBottom: spacing.xl },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 14,
+    gap: spacing['sm+'],
+    paddingHorizontal: spacing['md+'],
+    paddingVertical: spacing['sm+'],
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
   },
   icon: {
     width: 30,
     height: 30,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  text: { flex: 1, gap: 1 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  text: { flex: 1, gap: spacing['2xs'] },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   action: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing['xs+'],
+    borderRadius: radius.full,
   },
 });

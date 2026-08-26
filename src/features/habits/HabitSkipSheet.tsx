@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -176,23 +177,23 @@ function ActionRow({
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingBottom: 20, gap: 12 },
-  hint: { marginTop: -4, marginBottom: 4 },
+  body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.md },
+  hint: { marginTop: -4, marginBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    padding: 14,
-    borderRadius: 14,
+    gap: spacing['md+'],
+    padding: spacing['md+'],
+    borderRadius: radius.md,
     borderWidth: 1,
   },
   iconWrap: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  noteLabel: { marginTop: 8 },
-  clearBtn: { marginTop: 4 },
+  noteLabel: { marginTop: spacing.sm },
+  clearBtn: { marginTop: spacing.xs },
 });

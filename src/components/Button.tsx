@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 
+import { interaction, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';
 
@@ -104,8 +105,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   label: { letterSpacing: 0.1 },
-  pressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },
-  disabled: { opacity: 0.45 },
+  pressed: {
+    opacity: interaction.pressedSurfaceOpacity,
+    transform: [{ scale: interaction.pressedScale }],
+  },
+  disabled: { opacity: interaction.disabledOpacity },
 });

@@ -13,6 +13,7 @@ import { Screen } from '@/components/Screen';
 import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
+import { radius, spacing } from '@/constants/theme';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -54,7 +55,7 @@ export function RoutinePlayerScreen() {
             accessibilityLabel="Go back"
           />
         </View>
-        <Text variant="body" color="textMuted" center style={{ marginTop: 40 }}>
+        <Text variant="body" color="textMuted" center style={{ marginTop: spacing['5xl'] }}>
           This routine is no longer available.
         </Text>
       </Screen>
@@ -306,7 +307,7 @@ export function RoutinePlayerScreen() {
               onPress={() => toggle(step.id)}
               style={[
                 styles.stepRow,
-                isCurrent && { backgroundColor: accent + '12', borderRadius: 12 },
+                isCurrent && { backgroundColor: accent + '12', borderRadius: radius.md },
               ]}
             >
               {stepSkipped ? (
@@ -374,59 +375,69 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 8,
+    paddingTop: spacing.sm,
   },
-  identity: { alignItems: 'center', gap: 6, marginTop: 8, marginBottom: 12 },
+  identity: {
+    alignItems: 'center',
+    gap: spacing['xs+'],
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
   controlRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 16,
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
   },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  stepTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  stepTitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
   stepTitleText: { flexShrink: 1 },
   icon: {
     width: 56,
     height: 56,
-    borderRadius: 18,
+    borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
-  progressCard: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  progressText: { flex: 1, gap: 4 },
-  currentMeta: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 2 },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  cta: { marginTop: 16 },
-  skipCta: { marginTop: 8 },
-  listLabel: { marginTop: 28, marginBottom: 10, marginLeft: 4 },
+  progressCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+  progressText: { flex: 1, gap: spacing.xs },
+  currentMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing['2xs'],
+  },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  cta: { marginTop: spacing.lg },
+  skipCta: { marginTop: spacing.sm },
+  listLabel: { marginTop: spacing['3xl'], marginBottom: spacing['sm+'], marginLeft: spacing.xs },
   skipDot: {
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: radius.full,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepSkipBtn: { padding: 4, width: 24, alignItems: 'center' },
+  stepSkipBtn: { padding: spacing.xs, width: 24, alignItems: 'center' },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
   },
   stepBody: { flex: 1 },
   stepIndex: { width: 18, textAlign: 'right' },

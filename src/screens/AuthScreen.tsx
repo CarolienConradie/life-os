@@ -8,6 +8,7 @@ import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { spacing } from '@/constants/theme';
 import type { AuthStackParamList } from '@/navigation/types';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useAuthStore } from '@/store/authStore';
@@ -164,7 +165,7 @@ export function AuthScreen() {
           size="md"
           icon="eye-outline"
           onPress={activateDemo}
-          style={{ marginTop: 4 }}
+          style={{ marginTop: spacing.xs }}
           testID="auth-demo-button"
         />
       </View>
@@ -177,10 +178,10 @@ export function AuthScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingTop: 24, gap: 8, marginBottom: 24 },
-  notice: { marginBottom: 16 },
-  form: { gap: 16 },
+  header: { paddingTop: spacing['2xl'], gap: spacing.sm, marginBottom: spacing['2xl'] },
+  notice: { marginBottom: spacing.lg },
+  form: { gap: spacing.lg },
   serverError: { marginTop: -4 },
-  submit: { marginTop: 4 },
-  legal: { marginTop: 32 },
+  submit: { marginTop: spacing.xs },
+  legal: { marginTop: spacing['4xl'] },
 });

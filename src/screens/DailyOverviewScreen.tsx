@@ -9,6 +9,7 @@ import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { RetiredScreenParamList } from '@/navigation/types';
 import { useEventsStore } from '@/store/eventsStore';
@@ -240,7 +241,7 @@ export function DailyOverviewScreen() {
                   <Text
                     variant="caption"
                     color="textMuted"
-                    style={{ fontWeight: '600', marginBottom: 6 }}
+                    style={{ fontWeight: '600', marginBottom: spacing['xs+'] }}
                   >
                     Gratitude
                   </Text>
@@ -255,7 +256,7 @@ export function DailyOverviewScreen() {
                 </View>
               )}
               {dayData.morning.excitement && (
-                <View style={[styles.artifactRow, { marginTop: 8 }]}>
+                <View style={[styles.artifactRow, { marginTop: spacing.sm }]}>
                   <Ionicons name="flash-outline" size={16} color={theme.colors.warning} />
                   <Text variant="body" color="textSecondary">
                     Excitement: {dayData.morning.excitement}/10
@@ -300,7 +301,7 @@ export function DailyOverviewScreen() {
                 </View>
               )}
               {dayData.reflection.challenged && (
-                <View style={[styles.artifactRow, { marginTop: 10 }]}>
+                <View style={[styles.artifactRow, { marginTop: spacing['sm+'] }]}>
                   <Ionicons name="thunderstorm-outline" size={16} color={theme.colors.warning} />
                   <View style={{ flex: 1 }}>
                     <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
@@ -313,7 +314,7 @@ export function DailyOverviewScreen() {
                 </View>
               )}
               {dayData.reflection.learned && (
-                <View style={[styles.artifactRow, { marginTop: 10 }]}>
+                <View style={[styles.artifactRow, { marginTop: spacing['sm+'] }]}>
                   <Ionicons name="bulb-outline" size={16} color={theme.colors.info} />
                   <View style={{ flex: 1 }}>
                     <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
@@ -326,11 +327,11 @@ export function DailyOverviewScreen() {
                 </View>
               )}
               {dayData.reflection.gratitude && dayData.reflection.gratitude.length > 0 && (
-                <View style={[styles.artifactBlock, { marginTop: 10 }]}>
+                <View style={[styles.artifactBlock, { marginTop: spacing['sm+'] }]}>
                   <Text
                     variant="caption"
                     color="textMuted"
-                    style={{ fontWeight: '600', marginBottom: 6 }}
+                    style={{ fontWeight: '600', marginBottom: spacing['xs+'] }}
                   >
                     Grateful for
                   </Text>
@@ -577,53 +578,53 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  addEventRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  addEventRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   eventInput: {
     flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 12,
+    paddingVertical: spacing['sm+'],
+    paddingHorizontal: spacing['md+'],
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     fontSize: 15,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 32,
-    gap: 20,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing['4xl'],
+    gap: spacing.xl,
   },
-  section: { gap: 8 },
-  sectionLabel: { marginLeft: 2 },
-  intentionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  noteBlock: { marginTop: 10, lineHeight: 22 },
+  section: { gap: spacing.sm },
+  sectionLabel: { marginLeft: spacing['2xs'] },
+  intentionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
+  noteBlock: { marginTop: spacing['sm+'], lineHeight: 22 },
 
   // Mood timeline
-  moodTimeline: { gap: 12 },
-  moodEntry: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  moodDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
+  moodTimeline: { gap: spacing.md },
+  moodEntry: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing['sm+'] },
+  moodDot: { width: 8, height: 8, borderRadius: radius.full, marginTop: spacing['xs+'] },
   moodFace: { fontSize: 22, lineHeight: 26 },
-  moodInfo: { flex: 1, gap: 2 },
+  moodInfo: { flex: 1, gap: spacing['2xs'] },
 
   // Wellness
   wellnessGrid: { flexDirection: 'row', justifyContent: 'space-between' },
-  wellStat: { alignItems: 'center', gap: 2, minWidth: 40 },
-  wellnessNote: { marginTop: 10, lineHeight: 20 },
+  wellStat: { alignItems: 'center', gap: spacing['2xs'], minWidth: 40 },
+  wellnessNote: { marginTop: spacing['sm+'], lineHeight: 20 },
 
   // Artifacts
-  artifactRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  artifactBlock: { marginTop: 10 },
+  artifactRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  artifactBlock: { marginTop: spacing['sm+'] },
 
   // Tasks
   taskRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    gap: spacing['sm+'],
+    paddingVertical: spacing['sm+'],
+    paddingHorizontal: spacing.sm,
   },
   taskDone: { textDecorationLine: 'line-through' },
 });

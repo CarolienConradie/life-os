@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
+import { motion, radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useUndoStore } from '@/store/undoStore';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
@@ -31,7 +32,7 @@ export function UndoToast() {
     }
     Animated.timing(anim, {
       toValue: target,
-      duration: 180,
+      duration: motion.duration.fast,
       useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   }, [entry, anim]);
@@ -89,10 +90,10 @@ const styles = StyleSheet.create({
   toast: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 999,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.full,
     maxWidth: 480,
     minWidth: 280,
     shadowOffset: { width: 0, height: 4 },

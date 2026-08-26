@@ -2,7 +2,7 @@ import React, { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { spacing } from '@/constants/theme';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore, type WeekStartDay } from '@/store/settingsStore';
 import { addDays, todayISO } from '@/utils';
@@ -107,15 +107,15 @@ export const WeekStrip = memo(function WeekStrip({ selectedDate, onSelect }: Wee
 const styles = StyleSheet.create({
   strip: {
     flexDirection: 'row',
-    gap: 6,
+    gap: spacing['xs+'],
     marginBottom: spacing.md,
   },
   cell: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 12,
-    gap: 3,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    gap: spacing.xs,
   },
   dow: {
     fontSize: 10,
@@ -127,6 +127,6 @@ const styles = StyleSheet.create({
   dot: {
     width: 4,
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.full,
   },
 });

@@ -8,6 +8,7 @@ import { Input } from '@/components/Input';
 import { ScaleSelector } from '@/components/ScaleSelector';
 import { Text } from '@/components/Text';
 import { MOOD_SCALE } from '@/constants/options';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { type MorningInput, selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayCheckIn, useWellnessStore, type WellnessInput } from '@/store/wellnessStore';
@@ -175,26 +176,26 @@ function DeepLink({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: 4 },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+  wrap: { marginBottom: spacing.xs },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing['md+'] },
   badge: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { marginBottom: 10 },
-  moods: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  label: { marginBottom: spacing['sm+'] },
+  moods: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   mood: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 14,
+    paddingVertical: spacing['sm+'],
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
   },
   emoji: { fontSize: 24 },
-  energyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16 },
-  field: { marginTop: 12 },
-  deeper: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 },
+  energyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.lg },
+  field: { marginTop: spacing.md },
+  deeper: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xl },
 });

@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
 import { affirmationOfTheDay } from '@/constants/mindset';
+import { radius, spacing } from '@/constants/theme';
 import { valueAffirmation } from '@/constants/values';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
@@ -129,19 +130,35 @@ function DoneState({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
-  icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing['md+'],
+  },
+  icon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
+    gap: spacing.xs,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
   },
-  affirmation: { lineHeight: 28, marginBottom: 12 },
-  hintRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  intentionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  compactMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 },
-  metaChip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  affirmation: { lineHeight: 28, marginBottom: spacing.md },
+  hintRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
+  intentionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  compactMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: spacing.xs },
+  metaChip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
 });

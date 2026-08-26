@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { config } from '@/constants/config';
+import { motion, radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
 
@@ -19,7 +20,7 @@ export function SplashScreen() {
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 600,
+        duration: motion.duration.deliberate,
         easing: Easing.out(Easing.quad),
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
@@ -49,13 +50,13 @@ const styles = StyleSheet.create({
   mark: {
     width: 72,
     height: 72,
-    borderRadius: 24,
+    borderRadius: radius['2xl'],
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 20,
+    marginBottom: spacing.xl,
   },
-  dot: { width: 22, height: 22, borderRadius: 11 },
+  dot: { width: 22, height: 22, borderRadius: radius.full },
   title: { letterSpacing: 1 },
-  tagline: { marginTop: 8, maxWidth: 240 },
+  tagline: { marginTop: spacing.sm, maxWidth: 240 },
 });

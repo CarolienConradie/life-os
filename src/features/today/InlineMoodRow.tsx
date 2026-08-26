@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { spacing } from '@/constants/theme';
+import { radius, spacing } from '@/constants/theme';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import { selectTodayMoodCheckIns, useMoodCheckInStore } from '@/store/moodCheckInStore';
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   face: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: 999,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
     flexShrink: 1,
     minHeight: 44,

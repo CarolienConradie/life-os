@@ -5,6 +5,7 @@ import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
 import { CYCLE_MARKER_COLORS, PHASE_BY_ID } from '@/constants/cycle';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { selectSortedPeriods, useCycleStore } from '@/store/cycleStore';
 import type { CyclePhase, ISODateString, PeriodEntry } from '@/types';
@@ -289,19 +290,19 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
-  weekRow: { flexDirection: 'row', marginBottom: 6 },
-  weekCell: { flex: 1, alignItems: 'center', paddingVertical: 4 },
+  weekRow: { flexDirection: 'row', marginBottom: spacing['xs+'] },
+  weekCell: { flex: 1, alignItems: 'center', paddingVertical: spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: {
     width: `${100 / 7}%` as DimensionValue,
     aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
+    borderRadius: radius.sm,
     borderWidth: 1.5,
-    gap: 2,
+    gap: spacing['2xs'],
   },
   dot: {
     width: 5,
@@ -311,12 +312,12 @@ const styles = StyleSheet.create({
   legend: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 14,
-    paddingTop: 12,
-    marginTop: 12,
+    gap: spacing['md+'],
+    paddingTop: spacing.md,
+    marginTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
   },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
   legendDot: { width: 8, height: 8 },
 });

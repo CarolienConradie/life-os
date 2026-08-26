@@ -12,6 +12,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { SkipButton } from '@/components/SkipButton';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
+import { radius } from '@/constants/theme';
 import { spacing } from '@/constants/theme';
 import {
   AlertBar,
@@ -925,18 +926,18 @@ const styles = StyleSheet.create({
   habitRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: spacing['md+'],
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
   },
-  habitMain: { flex: 1, gap: 3 },
-  habitSkip: { padding: 4 },
+  habitMain: { flex: 1, gap: spacing.xs },
+  habitSkip: { padding: spacing.xs },
   // Same 26px footprint as the task checkbox / habit stepper, so all three
   // cards' leading controls share one left edge.
   routineIcon: {
     width: 26,
     height: 26,
-    borderRadius: 13,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

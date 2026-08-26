@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Text } from '@/components/Text';
+import { spacing } from '@/constants/theme';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
@@ -134,10 +135,15 @@ export function HabitsSummary({
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  summary: { flex: 1, gap: 4 },
-  streakRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  pills: { gap: 14, marginTop: 16, paddingBottom: 2, paddingHorizontal: 2 },
-  chip: { width: 64, alignItems: 'center', gap: 6 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  summary: { flex: 1, gap: spacing.xs },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  pills: {
+    gap: spacing['md+'],
+    marginTop: spacing.lg,
+    paddingBottom: spacing['2xs'],
+    paddingHorizontal: spacing['2xs'],
+  },
+  chip: { width: 64, alignItems: 'center', gap: spacing['xs+'] },
   chipName: { textAlign: 'center', maxWidth: 64 },
 });

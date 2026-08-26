@@ -9,6 +9,7 @@ import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { type DashboardSectionId, useSettingsStore } from '@/store/settingsStore';
 
@@ -223,15 +224,15 @@ export function CustomizeDashboardScreen() {
                   display: 'flex',
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 12,
-                  paddingLeft: 8,
-                  paddingRight: 8,
-                  paddingTop: 12,
-                  paddingBottom: 12,
+                  gap: spacing.md,
+                  paddingLeft: spacing.sm,
+                  paddingRight: spacing.sm,
+                  paddingTop: spacing.md,
+                  paddingBottom: spacing.md,
                   cursor: 'grab',
                   opacity: isDragging ? 0.4 : 1,
                   backgroundColor: isDropTarget ? theme.colors.accentSoft : 'transparent',
-                  borderRadius: 8,
+                  borderRadius: radius.sm,
                 },
               },
               rowInner,
@@ -265,15 +266,20 @@ export function CustomizeDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 16 },
-  headerTitles: { flex: 1, alignItems: 'center', gap: 2 },
-  list: { paddingHorizontal: 8, paddingVertical: 4 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  headerTitles: { flex: 1, alignItems: 'center', gap: spacing['2xs'] },
+  list: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 12,
+    gap: spacing.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.md,
     ...(Platform.OS === 'web' ? ({ cursor: 'grab' } as unknown as ViewStyle) : {}),
   },
   dragHandle: {
@@ -284,30 +290,30 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 36,
     height: 36,
-    borderRadius: 11,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowBody: { flex: 1, gap: 2 },
-  reorder: { gap: 2 },
+  rowBody: { flex: 1, gap: spacing['2xs'] },
+  reorder: { gap: spacing['2xs'] },
   toggle: {
     width: 40,
     height: 24,
-    borderRadius: 12,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
   },
   toggleKnob: {
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: radius.full,
   },
-  footer: { marginTop: 16, alignItems: 'center' },
+  footer: { marginTop: spacing.lg, alignItems: 'center' },
   hint: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 6,
-    marginTop: 24,
-    paddingHorizontal: 4,
+    gap: spacing['xs+'],
+    marginTop: spacing['2xl'],
+    paddingHorizontal: spacing.xs,
   },
 });

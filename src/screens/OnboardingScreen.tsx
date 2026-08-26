@@ -9,6 +9,7 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { SelectableCard } from '@/components/SelectableCard';
 import { Text } from '@/components/Text';
 import { FOCUS_AREAS, ROUTINE_TIMES, WELLNESS_PRIORITIES } from '@/constants/options';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
 import { ALL_MODULES, type AppModule, useSettingsStore } from '@/store/settingsStore';
@@ -232,31 +233,31 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
   },
   iconSpacer: { width: 40, height: 40 },
   progressWrap: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
-  kicker: { marginBottom: 8, fontWeight: '600' },
-  title: { marginBottom: 8 },
-  subtitle: { marginBottom: 28, maxWidth: 340 },
-  options: { gap: 10 },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing['4xl'] },
+  kicker: { marginBottom: spacing.sm, fontWeight: '600' },
+  title: { marginBottom: spacing.sm },
+  subtitle: { marginBottom: spacing['3xl'], maxWidth: 340 },
+  options: { gap: spacing['sm+'] },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 28,
-    paddingVertical: 28,
-    borderRadius: 20,
+    paddingHorizontal: spacing['3xl'],
+    paddingVertical: spacing['3xl'],
+    borderRadius: radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  stepperValue: { alignItems: 'center', gap: 2 },
+  stepperValue: { alignItems: 'center', gap: spacing['2xs'] },
   footer: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

@@ -18,6 +18,7 @@ function formatDays(days: number[]): string {
     .map((d) => DAY_LABELS[d])
     .join(' · ');
 }
+import { radius, spacing } from '@/constants/theme';
 import {
   hasEssentialSubset,
   routineProgress,
@@ -228,36 +229,46 @@ function RoutineCardImpl({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  actions: { flexDirection: 'row', gap: 4 },
-  actionBtn: { padding: 4 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  actions: { flexDirection: 'row', gap: spacing.xs },
+  actionBtn: { padding: spacing.xs },
   timeIcon: {
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headTitles: { flex: 1, gap: 2 },
-  progress: { marginTop: 14 },
-  steps: { marginTop: 12, gap: 2 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7 },
+  headTitles: { flex: 1, gap: spacing['2xs'] },
+  progress: { marginTop: spacing['md+'] },
+  steps: { marginTop: spacing.md, gap: spacing['2xs'] },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+  },
   stepTitle: { flex: 1 },
-  stepSkipBtn: { padding: 4 },
-  controlRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  stepSkipBtn: { padding: spacing.xs },
+  controlRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing['md+'],
+  },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
   skipDot: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: radius.full,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     alignItems: 'center',

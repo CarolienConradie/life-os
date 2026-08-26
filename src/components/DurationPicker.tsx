@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { formatDuration } from '@/utils';
 
@@ -130,20 +131,20 @@ export function DurationPicker({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 10 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  wrap: { gap: spacing['sm+'] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
     borderWidth: 1,
   },
-  customRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  customRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   input: {
     borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing.sm,
     minWidth: 90,
     fontSize: 14,
   },

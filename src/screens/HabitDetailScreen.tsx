@@ -10,6 +10,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { formatReminderTime, HABIT_CATEGORY_BY_ID, WEEKDAYS } from '@/constants/habits';
+import { radius, spacing } from '@/constants/theme';
 import { HabitComposer, HabitHeatmap } from '@/features';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
@@ -59,7 +60,7 @@ export function HabitDetailScreen() {
             accessibilityLabel="Go back"
           />
         </View>
-        <Text variant="body" color="textMuted" center style={{ marginTop: 40 }}>
+        <Text variant="body" color="textMuted" center style={{ marginTop: spacing['5xl'] }}>
           This habit is no longer available.
         </Text>
       </Screen>
@@ -286,7 +287,7 @@ export function HabitDetailScreen() {
               variant="ghost"
               size="sm"
               onPress={() => setEditing(true)}
-              style={{ marginTop: 8 }}
+              style={{ marginTop: spacing.sm }}
             />
           )}
         </Card>
@@ -344,47 +345,52 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 8,
+    paddingTop: spacing.sm,
   },
-  identity: { alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 20 },
+  identity: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xl,
+  },
   icon: {
     width: 56,
     height: 56,
-    borderRadius: 18,
+    borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
-  description: { maxWidth: 300, marginTop: 4 },
-  progressCard: { alignItems: 'center', gap: 18 },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  statRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  description: { maxWidth: 300, marginTop: spacing.xs },
+  progressCard: { alignItems: 'center', gap: spacing.xl },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: spacing['md+'] },
+  statRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
   graceNote: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
-    paddingHorizontal: 4,
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.xs,
   },
-  stat: { flex: 1, gap: 4, alignItems: 'flex-start' },
+  stat: { flex: 1, gap: spacing.xs, alignItems: 'flex-start' },
   statIcon: {
     width: 28,
     height: 28,
-    borderRadius: 9,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 2,
+    marginBottom: spacing['2xs'],
   },
-  section: { marginTop: 24, gap: 10 },
-  sectionLabel: { marginLeft: 4 },
-  reminderRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  section: { marginTop: spacing['2xl'], gap: spacing['sm+'] },
+  sectionLabel: { marginLeft: spacing.xs },
+  reminderRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   reminderIcon: {
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  manage: { marginTop: 28, gap: 10 },
-  manageRow: { flexDirection: 'row', gap: 10 },
+  manage: { marginTop: spacing['3xl'], gap: spacing['sm+'] },
+  manageRow: { flexDirection: 'row', gap: spacing['sm+'] },
 });

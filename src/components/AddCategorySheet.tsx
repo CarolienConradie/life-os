@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SWATCH_COLORS } from '@/constants/prompts';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { CustomCategory } from '@/store/settingsStore';
 import { createId } from '@/utils/id';
@@ -142,35 +143,35 @@ const styles = StyleSheet.create({
     maxHeight: '85%',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 24,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing['sm+'],
+    paddingBottom: spacing['2xl'],
   },
   handle: {
     alignSelf: 'center',
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.full,
     // colour applied inline from the theme (see the handle View)
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
-  sectionLabel: { marginTop: 16, marginBottom: 8, marginLeft: 2 },
-  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sectionLabel: { marginTop: spacing.lg, marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
+  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   iconTile: {
     width: 42,
     height: 42,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
   },
-  colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 2 },
-  submit: { marginTop: 20 },
+  colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['sm+'] },
+  swatch: { width: 30, height: 30, borderRadius: radius.full, borderWidth: 2 },
+  submit: { marginTop: spacing.xl },
 });

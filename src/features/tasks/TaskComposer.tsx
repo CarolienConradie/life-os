@@ -13,6 +13,7 @@ import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { RECURRENCE_OPTIONS, TASK_CATEGORIES, TASK_PRIORITIES } from '@/constants/tasks';
+import { radius, spacing } from '@/constants/theme';
 import { TagInput } from '@/features/tasks/TagInput';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -342,7 +343,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                 />
               </View>
               {recurrence === 'custom' && (
-                <View style={[styles.chips, { marginTop: 8 }]}>
+                <View style={[styles.chips, { marginTop: spacing.sm }]}>
                   {[
                     { d: 1, label: 'Mon' },
                     { d: 2, label: 'Tue' },
@@ -444,18 +445,23 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
-  reminderRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
-  form: { gap: 16, paddingHorizontal: 20, paddingBottom: 16 },
+  reminderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  form: { gap: spacing.lg, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
   deleteBtn: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fieldLabel: { marginBottom: 8, marginLeft: 2 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  datePickerWrap: { marginTop: 8 },
+  fieldLabel: { marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  datePickerWrap: { marginTop: spacing.sm },
   customChipWrap: { position: 'relative' },
   removeBtn: {
     position: 'absolute',
@@ -463,7 +469,7 @@ const styles = StyleSheet.create({
     right: -4,
     width: 16,
     height: 16,
-    borderRadius: 8,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

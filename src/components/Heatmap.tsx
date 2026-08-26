@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { ISODateString } from '@/types';
 import { addDays, todayISO, weekStartISO } from '@/utils';
@@ -81,10 +82,15 @@ export function Heatmap({ getIntensity, weeks = 12, color, legend = true }: Heat
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 10 },
-  grid: { flexDirection: 'row', gap: 4, justifyContent: 'space-between' },
-  column: { gap: 4, flex: 1 },
+  wrap: { gap: spacing['sm+'] },
+  grid: { flexDirection: 'row', gap: spacing.xs, justifyContent: 'space-between' },
+  column: { gap: spacing.xs, flex: 1 },
   cell: { width: '100%', aspectRatio: 1, borderRadius: 3, minHeight: 9 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 4, justifyContent: 'flex-end' },
+  legend: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    justifyContent: 'flex-end',
+  },
   legendCell: { width: 11, height: 11, borderRadius: 3 },
 });

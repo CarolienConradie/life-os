@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { ISODateString } from '@/types';
 import {
@@ -172,15 +173,15 @@ export function RitualHistoryCard({
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 14 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  row: { gap: 6 },
-  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  track: { flexDirection: 'row', gap: 3 },
+  card: { gap: spacing['md+'] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  row: { gap: spacing['xs+'] },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
+  track: { flexDirection: 'row', gap: spacing.xs },
   cellHit: { flex: 1 },
-  cell: { height: 22, borderRadius: 5, width: '100%' },
+  cell: { height: 22, borderRadius: radius.xs, width: '100%' },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   legendSwatch: { width: 10, height: 10, borderRadius: 3 },
 });

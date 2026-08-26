@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
+import { motion, radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { syncEngine } from '@/services/syncEngine';
 import { selectPendingCount, useSyncQueue } from '@/services/syncQueue';
@@ -34,13 +35,13 @@ export function SyncIndicator() {
     setShowError(true);
     Animated.timing(tooltipOpacity, {
       toValue: 1,
-      duration: 150,
+      duration: motion.duration.fast,
       useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
     timerRef.current = setTimeout(() => {
       Animated.timing(tooltipOpacity, {
         toValue: 0,
-        duration: 200,
+        duration: motion.duration.base,
         useNativeDriver: USE_NATIVE_DRIVER,
       }).start(() => setShowError(false));
     }, 4000);
@@ -98,22 +99,22 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
+    gap: spacing['xs+'],
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
   dot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: radius.full,
   },
   tooltip: {
-    marginTop: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
+    marginTop: spacing['xs+'],
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
     maxWidth: 260,
   },
 });

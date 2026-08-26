@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
+import { radius, spacing } from '@/constants/theme';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -199,26 +200,26 @@ function HabitCardImpl({
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   icon: {
     width: 42,
     height: 42,
-    borderRadius: 13,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  titles: { flex: 1, gap: 2 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  titles: { flex: 1, gap: spacing['2xs'] },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   moreBtn: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: -4,
   },
-  strip: { flexDirection: 'row', gap: 7, marginTop: 16 },
-  dot: { flex: 1, height: 8, borderRadius: 4 },
+  strip: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+  dot: { flex: 1, height: 8, borderRadius: radius.full },
 });
 
 export const HabitCard = memo(HabitCardImpl);

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { DailyObservation } from '@/utils';
 import { coverage, longestGap } from '@/utils';
@@ -95,12 +96,12 @@ export function CoveragePanel({ rows }: CoveragePanelProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12 },
-  notice: { padding: 10, borderRadius: 10 },
-  rows: { gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  card: { gap: spacing.md },
+  notice: { padding: spacing['sm+'], borderRadius: radius.sm },
+  rows: { gap: spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   rowLabel: { width: 104 },
-  bar: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4 },
+  bar: { flex: 1, height: 8, borderRadius: radius.full, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: radius.xs },
   rowValue: { width: 84, textAlign: 'right' },
 });

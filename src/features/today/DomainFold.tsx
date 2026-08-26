@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
-import { spacing } from '@/constants/theme';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 export interface DomainFoldRow {
@@ -78,20 +78,20 @@ const styles = StyleSheet.create({
   card: {
     paddingHorizontal: spacing.xs,
     paddingVertical: spacing.xs,
-    borderRadius: 20,
+    borderRadius: radius.xl,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    borderRadius: 16,
+    paddingVertical: spacing.md,
+    borderRadius: radius.lg,
   },
   tile: {
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -103,6 +103,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   chev: {
-    marginLeft: 6,
+    marginLeft: spacing['xs+'],
   },
 });

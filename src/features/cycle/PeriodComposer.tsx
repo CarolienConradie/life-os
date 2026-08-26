@@ -10,6 +10,7 @@ import { ScaleSelector } from '@/components/ScaleSelector';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { FLOW_OPTIONS, SYMPTOM_OPTIONS } from '@/constants/cycle';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useCycleStore } from '@/store/cycleStore';
 import type { FlowIntensity, PainArea, PeriodEntry } from '@/types';
@@ -401,35 +402,35 @@ function FlowCard({
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 20, paddingHorizontal: 20, paddingBottom: 16 },
-  section: { gap: 8 },
-  sectionLabel: { marginBottom: 4 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  stripContent: { gap: 8, paddingVertical: 2 },
+  form: { gap: spacing.xl, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
+  section: { gap: spacing.sm },
+  sectionLabel: { marginBottom: spacing.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  stripContent: { gap: spacing.sm, paddingVertical: spacing['2xs'] },
   stripCell: {
     width: 44,
     height: 60,
-    borderRadius: 14,
+    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: spacing['2xs'],
   },
-  datePickerRow: { marginTop: 4 },
-  flowRow: { flexDirection: 'row', gap: 8 },
+  datePickerRow: { marginTop: spacing.xs },
+  flowRow: { flexDirection: 'row', gap: spacing.sm },
   flowCard: {
     flex: 1,
     minHeight: 76,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 6,
+    gap: spacing['xs+'],
+    paddingHorizontal: spacing['xs+'],
   },
   flowDrops: {
     flexDirection: 'row',
-    gap: 2,
+    gap: spacing['2xs'],
     alignItems: 'center',
   },
 });

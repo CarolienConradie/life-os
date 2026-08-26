@@ -6,6 +6,7 @@ import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { Text } from '@/components/Text';
 import { affirmationOfTheDay } from '@/constants/mindset';
+import { radius, spacing } from '@/constants/theme';
 import { valueAffirmation } from '@/constants/values';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
@@ -90,18 +91,34 @@ export function MorningMindsetCard({ onOpen }: { onOpen: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
-  icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing['md+'],
+  },
+  icon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
+    gap: spacing.xs,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
   },
-  affirmation: { lineHeight: 28, marginBottom: 16 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 12 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
+  affirmation: { lineHeight: 28, marginBottom: spacing.lg },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: spacing['md+'],
+    gap: spacing.md,
+  },
+  status: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'], flex: 1 },
   statusRight: { justifyContent: 'flex-end' },
 });

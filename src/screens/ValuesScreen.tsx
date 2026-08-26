@@ -10,6 +10,7 @@ import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { CORE_VALUES, VALUES_PROMPT, VALUES_RECOMMENDED, VISION_PROMPT } from '@/constants/values';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
@@ -180,36 +181,47 @@ export function ValuesScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 8 },
-  intro: { marginBottom: 20, maxWidth: 360 },
-  sectionLabel: { marginBottom: 10, marginLeft: 4 },
-  block: { marginBottom: 12, gap: 12 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  intro: { marginBottom: spacing.xl, maxWidth: 360 },
+  sectionLabel: { marginBottom: spacing['sm+'], marginLeft: spacing.xs },
+  block: { marginBottom: spacing.md, gap: spacing.md },
   prompt: { lineHeight: 26 },
   valuesHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 12,
-    marginLeft: 4,
+    marginTop: spacing.md,
+    marginLeft: spacing.xs,
   },
-  helper: { marginTop: 4, marginBottom: 12, marginLeft: 4 },
+  helper: { marginTop: spacing.xs, marginBottom: spacing.md, marginLeft: spacing.xs },
   selectedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+    gap: spacing.md,
+    paddingVertical: spacing['sm+'],
+    paddingHorizontal: spacing.xs,
   },
-  rank: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  customRow: { flexDirection: 'row', marginBottom: 16 },
+  rank: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg },
+  customRow: { flexDirection: 'row', marginBottom: spacing.lg },
   tieIn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    marginBottom: 20,
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    marginBottom: spacing.xl,
   },
-  done: { marginTop: 4 },
+  done: { marginTop: spacing.xs },
 });

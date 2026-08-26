@@ -13,6 +13,7 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { TrendChart } from '@/components/TrendChart';
+import { radius, spacing } from '@/constants/theme';
 import { LifeAlignmentCard } from '@/features';
 import { useInsights } from '@/hooks/useInsights';
 import { useMoodAnalytics } from '@/hooks/useMoodAnalytics';
@@ -208,7 +209,7 @@ export function AnalyticsScreen() {
 
           {moodAnalytics.causeFrequencies.length > 0 && (
             <Card padding={16} style={styles.block}>
-              <Text variant="bodyStrong" style={{ marginBottom: 10 }}>
+              <Text variant="bodyStrong" style={{ marginBottom: spacing['sm+'] }}>
                 Common triggers
               </Text>
               <View style={styles.causeList}>
@@ -233,7 +234,7 @@ export function AnalyticsScreen() {
                   <Text
                     variant="caption"
                     color="textMuted"
-                    style={{ fontWeight: '600', marginBottom: 6 }}
+                    style={{ fontWeight: '600', marginBottom: spacing['xs+'] }}
                   >
                     Best days
                   </Text>
@@ -247,7 +248,7 @@ export function AnalyticsScreen() {
                   <Text
                     variant="caption"
                     color="textMuted"
-                    style={{ fontWeight: '600', marginBottom: 6 }}
+                    style={{ fontWeight: '600', marginBottom: spacing['xs+'] }}
                   >
                     Toughest days
                   </Text>
@@ -519,77 +520,92 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 12,
-    marginBottom: 20,
+    paddingTop: spacing.md,
+    marginBottom: spacing.xl,
   },
-  block: { marginBottom: 12 },
+  block: { marginBottom: spacing.md },
   moodInsightHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: spacing['md+'],
   },
-  moodInsightGrid: { gap: 8, marginBottom: 14 },
-  moodFreqRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  moodFreqBar: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  moodInsightGrid: { gap: spacing.sm, marginBottom: spacing['md+'] },
+  moodFreqRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  moodFreqBar: { flex: 1, height: 6, borderRadius: radius.full, overflow: 'hidden' },
   moodFreqFill: { height: '100%', borderRadius: 3 },
-  moodMetaRow: { flexDirection: 'row', gap: 20 },
-  moodMeta: { gap: 2 },
-  causeList: { gap: 8 },
+  moodMetaRow: { flexDirection: 'row', gap: spacing.xl },
+  moodMeta: { gap: spacing['2xs'] },
+  causeList: { gap: spacing.sm },
   causeRow: { flexDirection: 'row', alignItems: 'center' },
-  bestWorstRow: { flexDirection: 'row', gap: 16 },
-  mapRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bestWorstRow: { flexDirection: 'row', gap: spacing.lg },
+  mapRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   mapIcon: {
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sectionLabel: { marginTop: 18, marginBottom: 10, marginLeft: 4 },
-  streams: { gap: 10 },
-  streamCard: { gap: 12 },
-  streamHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sectionLabel: { marginTop: spacing.xl, marginBottom: spacing['sm+'], marginLeft: spacing.xs },
+  streams: { gap: spacing['sm+'] },
+  streamCard: { gap: spacing.md },
+  streamHead: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
   streamIcon: {
     width: 30,
     height: 30,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  metrics: { gap: 8 },
+  metrics: { gap: spacing.sm },
   metricRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  chartTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-  legend: { flexDirection: 'row', gap: 16, marginTop: 12, justifyContent: 'center' },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  chartTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing['md+'],
+  },
+  legend: {
+    flexDirection: 'row',
+    gap: spacing.lg,
+    marginTop: spacing.md,
+    justifyContent: 'center',
+  },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
+  legendDot: { width: 10, height: 10, borderRadius: radius.full },
   insightLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    marginTop: 14,
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    marginTop: spacing['md+'],
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
-  insights: { gap: 10 },
-  insightCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing['md+'] },
+  insights: { gap: spacing['sm+'] },
+  insightCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   insightIcon: {
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  warmHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  warmHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['sm+'],
+    marginBottom: spacing['sm+'],
+  },
   warmIcon: {
     width: 30,
     height: 30,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  warmMsg: { marginBottom: 14 },
-  warmCount: { marginTop: 8 },
-  footer: { marginTop: 28 },
+  warmMsg: { marginBottom: spacing['md+'] },
+  warmCount: { marginTop: spacing.sm },
+  footer: { marginTop: spacing['3xl'] },
 });

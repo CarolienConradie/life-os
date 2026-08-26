@@ -8,6 +8,7 @@ import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { RetiredScreenParamList } from '@/navigation/types';
 import { type AppModule, useSettingsStore } from '@/store/settingsStore';
@@ -136,26 +137,26 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 8,
-    marginBottom: 16,
-    gap: 8,
+    paddingTop: spacing.sm,
+    marginBottom: spacing.lg,
+    gap: spacing.sm,
   },
   titles: { flex: 1 },
   sectionLabel: {
-    marginTop: 12,
-    marginBottom: 8,
-    marginLeft: 4,
+    marginTop: spacing.md,
+    marginBottom: spacing.sm,
+    marginLeft: spacing.xs,
   },
-  list: { gap: 10 },
+  list: { gap: spacing['sm+'] },
   linkCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: spacing['md+'],
   },
   iconBox: {
     width: 36,
     height: 36,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

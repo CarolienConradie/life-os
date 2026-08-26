@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { EMOTIONS, QUICK_MOODS } from '@/constants/wellness';
 import { useTheme } from '@/hooks/useTheme';
 import { type MoodCheckInInput, useMoodCheckInStore } from '@/store/moodCheckInStore';
@@ -202,34 +203,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
   },
-  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 },
-  moodRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing['5xl'] },
+  moodRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
   moodCard: {
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 14,
-    borderRadius: 18,
+    gap: spacing['xs+'],
+    paddingVertical: spacing['md+'],
+    borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
     flex: 1,
     minWidth: 88,
   },
   moodGlyph: { fontSize: 30, lineHeight: 36 },
-  sectionLabel: { marginTop: 28, marginBottom: 4 },
-  hint: { marginBottom: 12 },
-  emotionList: { gap: 8 },
-  emotionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sectionLabel: { marginTop: spacing['3xl'], marginBottom: spacing.xs },
+  hint: { marginBottom: spacing.md },
+  emotionList: { gap: spacing.sm },
+  emotionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   emotionChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 999,
+    paddingHorizontal: spacing['md+'],
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
     minWidth: 120,
   },
-  levels: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  levelDot: { width: 18, height: 18, borderRadius: 9 },
-  reason: { minHeight: 80, marginTop: 4 },
-  save: { marginTop: 28 },
+  levels: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
+  levelDot: { width: 18, height: 18, borderRadius: radius.full },
+  reason: { minHeight: 80, marginTop: spacing.xs },
+  save: { marginTop: spacing['3xl'] },
 });

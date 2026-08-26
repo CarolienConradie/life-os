@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, PressableProps, StyleSheet, View, ViewStyle } from 'react-native';
 
+import { interaction } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { haptic } from '@/utils/haptics';
 
 interface CardProps {
   children: React.ReactNode;
@@ -58,7 +60,13 @@ export function Card({
 
   return (
     <Pressable
-      onPress={onPress}
+      // A pressable Card was the one interactive primitive with no tactile
+      // response — tapping a card felt inert next to tapping a button, which
+      // read as the card not being tappable at all.
+      onPress={(e) => {
+        haptic.light();
+        onPress?.(e);
+      }}
       onLongPress={onLongPress}
       delayLongPress={350}
       // A pressable Card was previously announced as plain text, so a whole
@@ -74,5 +82,8 @@ export function Card({
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.92, transform: [{ scale: 0.992 }] },
+  pressed: {
+    opacity: interaction.pressedSurfaceOpacity,
+    transform: [{ scale: interaction.pressedScale }],
+  },
 });

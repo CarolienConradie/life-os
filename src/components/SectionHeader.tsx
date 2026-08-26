@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 import { Text } from './Text';
@@ -70,14 +71,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: spacing.md,
   },
-  titles: { gap: 2, flex: 1 },
-  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  titles: { gap: spacing['2xs'], flex: 1 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   addBtn: {
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

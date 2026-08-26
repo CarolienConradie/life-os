@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { GoalCard, GoalComposer } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { RetiredScreenParamList } from '@/navigation/types';
@@ -95,16 +96,22 @@ export function GoalsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 16, gap: 8 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+    marginBottom: spacing.lg,
+    gap: spacing.sm,
+  },
   titles: { flex: 1 },
   addBtn: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  list: { gap: 12 },
-  section: { marginTop: 24 },
-  sectionLabel: { marginBottom: 10, marginLeft: 4 },
+  list: { gap: spacing.md },
+  section: { marginTop: spacing['2xl'] },
+  sectionLabel: { marginBottom: spacing['sm+'], marginLeft: spacing.xs },
 });

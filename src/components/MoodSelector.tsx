@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { MOOD_SCALE } from '@/constants/options';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils';
 
@@ -57,16 +58,16 @@ export function MoodSelector({ value, onChange, size = 'regular' }: MoodSelector
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   item: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 12,
-    borderRadius: 14,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    gap: 4,
+    gap: spacing.xs,
   },
-  itemCompact: { paddingVertical: 8 },
+  itemCompact: { paddingVertical: spacing.sm },
   emoji: { fontSize: 28 },
   emojiCompact: { fontSize: 22 },
 });

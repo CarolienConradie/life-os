@@ -6,6 +6,7 @@ import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -161,18 +162,33 @@ export function GettingStartedCard({ onNavigate }: { onNavigate: (t: SetupTarget
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 20 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 14 },
-  progress: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
+  wrap: { marginTop: spacing.xl },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    marginBottom: spacing['md+'],
+  },
+  progress: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['sm+'],
+    marginBottom: spacing['md+'],
+  },
   count: { width: 30, textAlign: 'right' },
-  steps: { gap: 4 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  steps: { gap: spacing.xs },
+  step: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing['sm+'],
+  },
   stepIcon: {
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepText: { flex: 1, gap: 2 },
+  stepText: { flex: 1, gap: spacing['2xs'] },
 });

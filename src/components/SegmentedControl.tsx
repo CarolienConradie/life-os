@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';
 
@@ -71,15 +72,15 @@ export function SegmentedControl<T extends string>({
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    padding: 4,
-    borderRadius: 14,
-    gap: 4,
+    padding: spacing.xs,
+    borderRadius: radius.md,
+    gap: spacing.xs,
   },
   segment: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
-    borderRadius: 10,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
   },
 });

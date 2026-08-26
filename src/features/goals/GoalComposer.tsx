@@ -10,6 +10,7 @@ import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
 import { GOAL_HORIZONS, GOAL_TYPES, horizonRank, targetDatePresets } from '@/constants/goals';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useGoalsStore } from '@/store/goalsStore';
 import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
@@ -318,36 +319,42 @@ const styles = StyleSheet.create({
     maxHeight: '90%',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 16,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing['sm+'],
+    paddingBottom: spacing.lg,
   },
   handle: {
     alignSelf: 'center',
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.full,
     // colour applied inline from the theme (see the handle View)
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
-  form: { gap: 18, paddingBottom: 12 },
-  fieldLabel: { marginBottom: 8, marginLeft: 2 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  milestones: { gap: 10 },
-  msRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  form: { gap: spacing.xl, paddingBottom: spacing.md },
+  fieldLabel: { marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  milestones: { gap: spacing['sm+'] },
+  msRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   msIndex: {
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addMs: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, marginLeft: 2 },
-  submit: { marginTop: 8 },
+  addMs: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['xs+'],
+    marginTop: spacing.md,
+    marginLeft: spacing['2xs'],
+  },
+  submit: { marginTop: spacing.sm },
 });

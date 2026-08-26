@@ -13,6 +13,7 @@ import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Text } from '@/components/Text';
 import { FOCUS_AREAS, WELLNESS_PRIORITIES } from '@/constants/options';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
@@ -234,31 +235,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 12,
-    marginBottom: 16,
+    paddingTop: spacing.md,
+    marginBottom: spacing.lg,
   },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 8 },
-  identityText: { flex: 1, gap: 3 },
-  section: { marginTop: 24, gap: 12 },
-  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  reviewCard: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12 },
+  identity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  identityText: { flex: 1, gap: spacing.xs },
+  section: { marginTop: spacing['2xl'], gap: spacing.md },
+  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['sm+'] },
+  reviewCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['md+'],
+    marginTop: spacing.md,
+  },
   reviewIcon: {
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statTile: { width: '31.5%', gap: 6 },
+  statTile: { width: '31.5%', gap: spacing['xs+'] },
   statIcon: {
     width: 30,
     height: 30,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 2,
+    marginBottom: spacing['2xs'],
   },
   statValue: { fontSize: 22 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  settingsBtn: { marginTop: 28 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  settingsBtn: { marginTop: spacing['3xl'] },
 });

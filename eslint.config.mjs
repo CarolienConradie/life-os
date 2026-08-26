@@ -7,6 +7,8 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import prettier from 'eslint-config-prettier';
 
+import designTokensPlugin from './eslint-rules/design-tokens.mjs';
+
 export default [
   {
     ignores: [
@@ -47,6 +49,7 @@ export default [
     },
     plugins: {
       react,
+      lifeos: designTokensPlugin,
       'react-hooks': reactHooks,
       'simple-import-sort': simpleImportSort,
     },
@@ -73,6 +76,10 @@ export default [
       // Correctness
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'no-empty': ['warn', { allowEmptyCatch: true }],
+
+      // Design system — raw numbers where a token exists. See
+      // eslint-rules/design-tokens.mjs for what it deliberately ignores.
+      'lifeos/design-tokens': 'error',
     },
   },
   {

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { LineChart } from '@/components/LineChart';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { describe as describeStats, rollingMean } from '@/utils';
 
@@ -122,9 +123,9 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 10 },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  empty: { padding: 14, borderRadius: 10, alignItems: 'center' },
+  card: { gap: spacing['sm+'] },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  empty: { padding: spacing['md+'], borderRadius: radius.sm, alignItems: 'center' },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  stat: { alignItems: 'center', gap: 1 },
+  stat: { alignItems: 'center', gap: spacing['2xs'] },
 });

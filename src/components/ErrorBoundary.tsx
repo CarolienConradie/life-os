@@ -1,6 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { radius, spacing } from '@/constants/theme';
+
 import { Text } from './Text';
 
 interface Props {
@@ -88,18 +90,18 @@ function DefaultFallback({
 const styles = StyleSheet.create({
   wrap: {
     flex: 1,
-    padding: 24,
+    padding: spacing['2xl'],
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing.md,
   },
   body: { textAlign: 'center', maxWidth: 320 },
   detail: { textAlign: 'center', opacity: 0.6 },
   button: {
-    marginTop: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 999,
+    marginTop: spacing.sm,
+    paddingVertical: spacing['sm+'],
+    paddingHorizontal: spacing.xl,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
 });

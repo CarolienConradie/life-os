@@ -310,8 +310,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  body: { flex: 1, gap: 2 },
-  skipBtn: { padding: 4 },
+  body: { flex: 1, gap: spacing['2xs'] },
+  skipBtn: { padding: spacing.xs },
   empty: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   emptyIcon: {
     width: 38,

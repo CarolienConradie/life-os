@@ -12,6 +12,7 @@ import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { HABIT_CATEGORIES, HABIT_UNITS, REMINDER_TIMES, WEEKDAYS } from '@/constants/habits';
 import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { selectActiveGoals, useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -420,7 +421,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                 day: it orders Today and the Habits tab, and it is deliberately
                 separate from whether the habit notifies. */}
             <Field label="When">
-              <Text variant="caption" color="textMuted" style={{ marginBottom: 8 }}>
+              <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.sm }}>
                 Sets where it sits in your day. Leave it out for an anytime habit.
               </Text>
               <View style={styles.chips}>
@@ -474,7 +475,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
 
             {goals.length > 0 && (
               <Field label="Linked goals · optional">
-                <Text variant="caption" color="textMuted" style={{ marginBottom: 8 }}>
+                <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.sm }}>
                   Tag this habit to the goals it supports.
                 </Text>
                 <View style={styles.chips}>
@@ -538,26 +539,26 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 18, paddingHorizontal: 20, paddingBottom: 16 },
-  fieldLabel: { marginBottom: 8, marginLeft: 2 },
-  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  form: { gap: spacing.xl, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
+  fieldLabel: { marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
+  iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['sm+'] },
   iconTile: {
     width: 48,
     height: 48,
-    borderRadius: 14,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
   },
-  colorRow: { flexDirection: 'row', gap: 12 },
-  swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2 },
-  customTimeRow: { marginTop: 10, flexDirection: 'row' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  colorRow: { flexDirection: 'row', gap: spacing.md },
+  swatch: { width: 34, height: 34, borderRadius: radius.full, borderWidth: 2 },
+  customTimeRow: { marginTop: spacing['sm+'], flexDirection: 'row' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
   stepBtn: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -569,9 +570,9 @@ const styles = StyleSheet.create({
     right: -4,
     width: 16,
     height: 16,
-    borderRadius: 8,
+    borderRadius: radius.full,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
-  reminderHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  reminderHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 
@@ -65,12 +66,12 @@ const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
+    gap: spacing['sm+'],
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
   text: {
     flex: 1,
@@ -78,7 +79,7 @@ const styles = StyleSheet.create({
   },
   gratitudeDots: {
     flexDirection: 'row',
-    gap: 4,
+    gap: spacing.xs,
     alignItems: 'center',
   },
   dot: {

@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
+import { spacing } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
@@ -139,9 +140,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 8,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing['md+'],
+    paddingBottom: spacing.sm,
   },
-  scrollContent: { paddingHorizontal: 12, paddingBottom: 24 },
+  scrollContent: { paddingHorizontal: spacing.md, paddingBottom: spacing['2xl'] },
 });

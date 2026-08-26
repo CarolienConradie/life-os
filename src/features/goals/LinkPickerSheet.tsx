@@ -9,6 +9,7 @@ import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { CATEGORY_BY_ID } from '@/constants/tasks';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { selectGoalById, useGoalsStore } from '@/store/goalsStore';
 import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
@@ -138,25 +139,25 @@ const styles = StyleSheet.create({
     maxHeight: '80%',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 16,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing['sm+'],
+    paddingBottom: spacing.lg,
   },
   handle: {
     alignSelf: 'center',
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.full,
     // colour applied inline from the theme (see the handle View)
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   scroll: { flexGrow: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md },
+  dot: { width: 8, height: 8, borderRadius: radius.full },
 });

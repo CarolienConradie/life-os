@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';
 
@@ -70,7 +71,7 @@ export function ScaleSelector({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 5 },
+  row: { flexDirection: 'row', gap: spacing.xs },
   segmentHit: { flex: 1 },
-  segment: { height: 12, borderRadius: 6, width: '100%' },
+  segment: { height: 12, borderRadius: radius.full, width: '100%' },
 });

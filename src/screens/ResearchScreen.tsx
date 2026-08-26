@@ -8,6 +8,7 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { EVENING_STATE_VARIABLES, MORNING_STATE_VARIABLES } from '@/constants/dailyState';
+import { spacing } from '@/constants/theme';
 import { CoveragePanel, VariablePanel } from '@/features';
 import { useResearchDataset } from '@/hooks/useResearchDataset';
 import type { DailyObservation } from '@/utils';
@@ -204,13 +205,13 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    paddingTop: 8,
-    marginBottom: 16,
-    gap: 12,
+    paddingTop: spacing.sm,
+    marginBottom: spacing.lg,
+    gap: spacing.md,
   },
-  kicker: { fontWeight: '600', marginBottom: 4 },
-  sub: { marginTop: 6 },
-  control: { marginBottom: 16 },
-  stack: { gap: 10, marginBottom: 8 },
-  footnote: { marginTop: 20, marginBottom: 8, lineHeight: 18 },
+  kicker: { fontWeight: '600', marginBottom: spacing.xs },
+  sub: { marginTop: spacing['xs+'] },
+  control: { marginBottom: spacing.lg },
+  stack: { gap: spacing['sm+'], marginBottom: spacing.sm },
+  footnote: { marginTop: spacing.xl, marginBottom: spacing.sm, lineHeight: 18 },
 });

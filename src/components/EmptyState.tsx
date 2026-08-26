@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 import { Button } from './Button';
@@ -37,14 +38,19 @@ export function EmptyState({ icon, title, message, actionLabel, onAction }: Empt
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: 12, paddingVertical: 48, paddingHorizontal: 24 },
+  wrap: {
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing['6xl'],
+    paddingHorizontal: spacing['2xl'],
+  },
   iconWrap: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
   message: { maxWidth: 280 },
 });

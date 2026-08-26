@@ -14,6 +14,7 @@ import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { config } from '@/constants/config';
 import type { ThemeMode } from '@/constants/theme';
+import { radius, spacing } from '@/constants/theme';
 import { useResearchDataset } from '@/hooks/useResearchDataset';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -242,7 +243,7 @@ export function SettingsScreen() {
           onValueChange={(v) => settings.setFeedback({ animations: v })}
         />
       </Card>
-      <Card padding={16} style={[styles.card, { marginTop: 8 }]}>
+      <Card padding={16} style={[styles.card, { marginTop: spacing.sm }]}>
         <Text variant="bodyStrong" style={styles.cardTitle}>
           Celebrations
         </Text>
@@ -255,7 +256,7 @@ export function SettingsScreen() {
             { value: 'full', label: 'Full' },
           ]}
         />
-        <Text variant="caption" color="textFaint" style={{ marginTop: 8 }}>
+        <Text variant="caption" color="textFaint" style={{ marginTop: spacing.sm }}>
           {settings.feedback.celebrationIntensity === 'off'
             ? 'No visual celebrations'
             : settings.feedback.celebrationIntensity === 'subtle'
@@ -300,7 +301,7 @@ export function SettingsScreen() {
           ]}
         />
       </Card>
-      <Card padding={4} style={[styles.card, { marginTop: 8 }]}>
+      <Card padding={4} style={[styles.card, { marginTop: spacing.sm }]}>
         <ToggleRow
           icon="time-outline"
           title="24-hour time"
@@ -310,11 +311,11 @@ export function SettingsScreen() {
         />
       </Card>
 
-      <Card padding={16} style={[styles.card, { marginTop: 8 }]}>
+      <Card padding={16} style={[styles.card, { marginTop: spacing.sm }]}>
         <Text variant="bodyStrong" style={styles.cardTitle}>
           Planning hours
         </Text>
-        <Text variant="caption" color="textMuted" style={{ marginBottom: 12 }}>
+        <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.md }}>
           The window Plan treats as your day — it sets the free time you have left and where
           auto-schedule places tasks.
         </Text>
@@ -355,11 +356,11 @@ export function SettingsScreen() {
         </View>
       </Card>
 
-      <Card padding={16} style={[styles.card, { marginTop: 8 }]}>
+      <Card padding={16} style={[styles.card, { marginTop: spacing.sm }]}>
         <Text variant="bodyStrong" style={styles.cardTitle}>
           Weekly review day
         </Text>
-        <Text variant="caption" color="textMuted" style={{ marginBottom: 12 }}>
+        <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.md }}>
           Nudged on this day. You can still review any day and it logs for that week.
         </Text>
         <SegmentedControl
@@ -582,37 +583,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 8,
-    marginBottom: 16,
+    paddingTop: spacing.sm,
+    marginBottom: spacing.lg,
   },
-  sectionLabel: { marginTop: 20, marginBottom: 10, marginLeft: 4 },
-  planHours: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sectionLabel: { marginTop: spacing.xl, marginBottom: spacing['sm+'], marginLeft: spacing.xs },
+  planHours: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
   card: { gap: 0 },
-  cardTitle: { marginBottom: 10 },
+  cardTitle: { marginBottom: spacing['sm+'] },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
   },
   toggleIcon: {
     width: 36,
     height: 36,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toggleText: { flex: 1, gap: 2 },
-  aboutRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  toggleText: { flex: 1, gap: spacing['2xs'] },
+  aboutRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['md+'] },
   mark: {
     width: 40,
     height: 40,
-    borderRadius: 13,
+    borderRadius: radius.md,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: { width: 14, height: 14, borderRadius: 7 },
-  signOut: { marginTop: 28 },
+  dot: { width: 14, height: 14, borderRadius: radius.full },
+  signOut: { marginTop: spacing['3xl'] },
 });

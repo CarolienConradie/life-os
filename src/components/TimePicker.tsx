@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { formatClock } from '@/utils';
 
@@ -217,31 +218,36 @@ const styles = StyleSheet.create({
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    borderRadius: 999,
+    gap: spacing.sm,
+    borderRadius: radius.full,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     alignSelf: 'flex-start',
   },
   triggerLabel: { flexShrink: 1 },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.4)' },
-  centerWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  centerWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl },
   sheet: {
     width: '100%',
     maxWidth: 340,
-    borderRadius: 24,
+    borderRadius: radius['2xl'],
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 20,
-    gap: 12,
+    padding: spacing.xl,
+    gap: spacing.md,
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  quickChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  columns: { flexDirection: 'row', gap: 12 },
-  column: { flex: 1, gap: 6 },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  quickChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing['xs+'],
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  columns: { flexDirection: 'row', gap: spacing.md },
+  column: { flex: 1, gap: spacing['xs+'] },
   columnCaption: { textAlign: 'center' },
   columnScroll: { maxHeight: 200 },
-  option: { paddingVertical: 10, alignItems: 'center', borderRadius: 12 },
+  option: { paddingVertical: spacing['sm+'], alignItems: 'center', borderRadius: radius.md },
   clearBtn: { marginTop: -4 },
 });

@@ -7,6 +7,7 @@ import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { spacing } from '@/constants/theme';
 import { selectSectionsInActiveList, useShoppingStore } from '@/store/shoppingStore';
 import type { ShoppingCategory, ShoppingItem } from '@/types';
 
@@ -132,7 +133,7 @@ export function ShoppingComposer({ visible, onClose, item }: ShoppingComposerPro
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 16, gap: 12 },
-  sectionLabel: { marginTop: 12, marginBottom: 6 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg, gap: spacing.md },
+  sectionLabel: { marginTop: spacing.md, marginBottom: spacing['xs+'] },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

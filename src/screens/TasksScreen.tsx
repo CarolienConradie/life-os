@@ -16,6 +16,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { SORT_OPTIONS, TASK_CATEGORIES, type TaskSortKey } from '@/constants/tasks';
+import { radius, spacing } from '@/constants/theme';
 import {
   buildSections,
   type CategoryFilter,
@@ -336,7 +337,7 @@ export function TasksScreen() {
           >
             <Ionicons name="close" size={20} color={theme.colors.textSecondary} />
           </Pressable>
-          <View style={{ flex: 1, marginLeft: 12 }}>
+          <View style={{ flex: 1, marginLeft: spacing.md }}>
             <Text variant="title">{selectedIds.size} selected</Text>
           </View>
           <Pressable onPress={toggleSelectAll} hitSlop={8} accessibilityRole="button">
@@ -817,14 +818,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 12,
-    marginBottom: 16,
+    paddingTop: spacing.md,
+    marginBottom: spacing.lg,
   },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
   iconBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
@@ -832,27 +833,32 @@ const styles = StyleSheet.create({
   addBtn: {
     width: 46,
     height: 46,
-    borderRadius: 23,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segment: { marginBottom: 14 },
-  searchWrap: { marginBottom: 12 },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  tagRow: { marginTop: 8 },
+  segment: { marginBottom: spacing['md+'] },
+  searchWrap: { marginBottom: spacing.md },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['sm+'],
+    marginBottom: spacing.sm,
+  },
+  tagRow: { marginTop: spacing.sm },
   batchBar: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 8,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
   batchAction: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: 12,
+    gap: spacing['xs+'],
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
   },
   savedChipWrap: { position: 'relative' },
@@ -862,40 +868,40 @@ const styles = StyleSheet.create({
     right: -4,
     width: 16,
     height: 16,
-    borderRadius: 8,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveSheet: { paddingHorizontal: 20, paddingBottom: 12, gap: 12 },
+  saveSheet: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md, gap: spacing.md },
   filterScrollWrap: { flex: 1, minWidth: 0 },
-  filterRow: { gap: 8, paddingRight: 8 },
+  filterRow: { gap: spacing.sm, paddingRight: spacing.sm },
   sortBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  section: { marginTop: 16, gap: 8 },
+  section: { marginTop: spacing.lg, gap: spacing.sm },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginLeft: 4,
+    marginLeft: spacing.xs,
   },
-  sortSheet: { gap: 8, paddingBottom: 12 },
+  sortSheet: { gap: spacing.sm, paddingBottom: spacing.md },
   sortRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 14,
+    paddingVertical: spacing['md+'],
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     minHeight: 44,
   },
-  listCard: { paddingHorizontal: 8, overflow: 'hidden' },
-  emptyDay: { marginLeft: 4, paddingVertical: 6 },
+  listCard: { paddingHorizontal: spacing.sm, overflow: 'hidden' },
+  emptyDay: { marginLeft: spacing.xs, paddingVertical: spacing['xs+'] },
 });

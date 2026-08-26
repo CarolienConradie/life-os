@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -115,13 +116,13 @@ const styles = StyleSheet.create({
 
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing['2xl'],
   },
   centerCard: {
     width: '100%',
     maxWidth: 560,
     maxHeight: '88%',
-    borderRadius: 22,
+    borderRadius: radius.xl,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
@@ -133,33 +134,33 @@ const styles = StyleSheet.create({
     maxHeight: '92%',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    paddingBottom: 8,
+    paddingBottom: spacing.sm,
   },
   handle: {
     width: 44,
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.full,
     alignSelf: 'center',
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 8,
-    gap: 8,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing['md+'],
+    paddingBottom: spacing.sm,
+    gap: spacing.sm,
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.sm,
   },
   body: { flexShrink: 1 },
   footer: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
   },
 });

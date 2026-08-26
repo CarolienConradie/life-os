@@ -6,6 +6,7 @@ import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
 import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -124,33 +125,33 @@ export function UpNextCard({ items }: UpNextCardProps) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 8 },
+  list: { gap: spacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: 16,
+    paddingRight: spacing.lg,
   },
   rowContent: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+    gap: spacing['md+'],
+    paddingVertical: spacing['md+'],
+    paddingHorizontal: spacing.lg,
   },
   iconWrap: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  textCol: { flex: 1, gap: 2 },
-  skipSlot: { marginRight: 8 },
+  textCol: { flex: 1, gap: spacing['2xs'] },
+  skipSlot: { marginRight: spacing.sm },
   emptyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: spacing.md,
   },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: 70 },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: spacing['8xl'] },
 });

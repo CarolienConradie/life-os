@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -51,7 +52,7 @@ export function ProgressRing({
     }
     const animation = Animated.timing(anim, {
       toValue: clamped,
-      duration: 750,
+      duration: motion.duration.ambient,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false, // SVG props can't use the native driver
     });

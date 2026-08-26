@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -110,9 +111,15 @@ export function ReviewPromptCard({
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 20, gap: 14 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  headText: { flex: 1, gap: 2 },
-  secondary: { marginTop: 2 },
+  wrap: { marginTop: spacing.xl, gap: spacing['md+'] },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  icon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headText: { flex: 1, gap: spacing['2xs'] },
+  secondary: { marginTop: spacing['2xs'] },
 });

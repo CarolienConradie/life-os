@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMorningStore } from '@/store/morningStore';
@@ -24,7 +25,7 @@ function Delta({ value, label }: { value: number; label: string }) {
     );
   const up = value > 0;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
       <Ionicons
         name={up ? 'arrow-up' : 'arrow-down'}
         size={11}
@@ -56,7 +57,10 @@ function StatTile({
   return (
     <View style={[tileStyles.tile, { backgroundColor: theme.colors.surfaceMuted }]}>
       <Ionicons name={icon} size={16} color={color} />
-      <Text variant="caption" style={{ fontWeight: '700', color: theme.colors.text, marginTop: 2 }}>
+      <Text
+        variant="caption"
+        style={{ fontWeight: '700', color: theme.colors.text, marginTop: spacing['2xs'] }}
+      >
         {value}
       </Text>
       <Text variant="caption" color="textMuted" style={{ fontSize: 10 }}>
@@ -70,9 +74,9 @@ const tileStyles = StyleSheet.create({
   tile: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 10,
-    borderRadius: 10,
-    gap: 2,
+    paddingVertical: spacing['sm+'],
+    borderRadius: radius.sm,
+    gap: spacing['2xs'],
   },
 });
 
@@ -132,7 +136,7 @@ export function WeeklyReportCard({ onOpenReport }: WeeklyReportCardProps) {
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: 12,
+            marginBottom: spacing.md,
           }}
         >
           <View>
@@ -148,7 +152,9 @@ export function WeeklyReportCard({ onOpenReport }: WeeklyReportCardProps) {
 
         {hasData ? (
           <>
-            <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
+            <View
+              style={{ flexDirection: 'row', gap: spacing['xs+'], marginBottom: spacing['sm+'] }}
+            >
               <StatTile
                 icon="checkmark-circle-outline"
                 label="tasks done"
@@ -175,7 +181,14 @@ export function WeeklyReportCard({ onOpenReport }: WeeklyReportCardProps) {
               />
             </View>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: spacing.sm,
+                alignItems: 'center',
+              }}
+            >
               {report.tasksDelta !== 0 && <Delta value={report.tasksDelta} label="tasks" />}
               {report.moodAvg != null && (
                 <Text variant="caption" color="textMuted">
@@ -203,7 +216,7 @@ export function WeeklyReportCard({ onOpenReport }: WeeklyReportCardProps) {
           <Text
             variant="caption"
             color="textMuted"
-            style={{ fontStyle: 'italic', paddingVertical: 4 }}
+            style={{ fontStyle: 'italic', paddingVertical: spacing.xs }}
           >
             No data yet this week — start tracking to see your weekly summary here.
           </Text>

@@ -11,6 +11,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORIES } from '@/constants/habits';
+import { radius, spacing } from '@/constants/theme';
 import { GraceBanner, HabitCard, HabitComposer, HabitSkipSheet } from '@/features';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { useTheme } from '@/hooks/useTheme';
@@ -280,38 +281,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 12,
-    marginBottom: 16,
+    paddingTop: spacing.md,
+    marginBottom: spacing.lg,
   },
   addBtn: {
     width: 46,
     height: 46,
-    borderRadius: 23,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayStrip: { gap: 4, paddingBottom: 4, marginBottom: 12 },
+  dayStrip: { gap: spacing.xs, paddingBottom: spacing.xs, marginBottom: spacing.md },
   dayCell: {
     alignItems: 'center',
     justifyContent: 'center',
     width: 44,
-    paddingVertical: 8,
-    borderRadius: 22,
-    gap: 2,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.xl,
+    gap: spacing['2xs'],
   },
   dayDot: { width: 5, height: 5, borderRadius: 3 },
   todayPill: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    marginBottom: 12,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing['xs+'],
+    borderRadius: radius.full,
+    marginBottom: spacing.md,
   },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: 18, marginBottom: 16 },
-  summaryText: { flex: 1, gap: 4 },
-  filterRow: { gap: 8, paddingBottom: 4, marginBottom: 4 },
-  list: { gap: 12, marginTop: 12 },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xl,
+    marginBottom: spacing.lg,
+  },
+  summaryText: { flex: 1, gap: spacing.xs },
+  filterRow: { gap: spacing.sm, paddingBottom: spacing.xs, marginBottom: spacing.xs },
+  list: { gap: spacing.md, marginTop: spacing.md },
 });

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { normalizeTag } from '@/utils';
 
@@ -92,21 +93,21 @@ export function TagInput({ value, onChange, suggestions = [] }: TagInputProps) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  wrap: { gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['xs+'] },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingLeft: 10,
-    paddingRight: 8,
-    paddingVertical: 5,
-    borderRadius: 999,
+    gap: spacing.xs,
+    paddingLeft: spacing['sm+'],
+    paddingRight: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
   },
   suggestion: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
 });

@@ -6,6 +6,7 @@ import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { TIME_BLOCKS } from '@/constants/routines';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { formatClock } from '@/utils';
 
@@ -104,32 +105,32 @@ const styles = StyleSheet.create({
     maxHeight: '70%',
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 28,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing['sm+'],
+    paddingBottom: spacing['3xl'],
   },
   handle: {
     alignSelf: 'center',
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: radius.full,
     // colour applied inline from the theme (see the handle View)
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
   scroll: { flexGrow: 0 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingBottom: spacing.sm },
   customRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingTop: 6,
-    paddingBottom: 4,
+    gap: spacing['sm+'],
+    paddingTop: spacing['xs+'],
+    paddingBottom: spacing.xs,
   },
-  clear: { alignItems: 'center', paddingTop: 14 },
+  clear: { alignItems: 'center', paddingTop: spacing['md+'] },
 });

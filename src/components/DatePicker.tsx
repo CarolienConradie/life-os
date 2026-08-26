@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { addDays, todayISO, toISODate } from '@/utils';
@@ -271,11 +272,11 @@ const styles = StyleSheet.create({
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    borderRadius: 999,
+    gap: spacing.sm,
+    borderRadius: radius.full,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     alignSelf: 'flex-start',
   },
   triggerLabel: { flexShrink: 1 },
@@ -287,38 +288,38 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: spacing.xl,
   },
   sheet: {
     width: '100%',
     maxWidth: 380,
-    borderRadius: 24,
+    borderRadius: radius['2xl'],
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 20,
-    gap: 12,
+    padding: spacing.xl,
+    gap: spacing.md,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   quickChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing['xs+'],
+    borderRadius: radius.full,
     borderWidth: 1,
   },
   monthHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   weekdayRow: {
     flexDirection: 'row',
   },
-  weekdayCell: { flex: 1, textAlign: 'center', paddingVertical: 4 },
+  weekdayCell: { flex: 1, textAlign: 'center', paddingVertical: spacing.xs },
   gridScroll: { maxHeight: 260 },
   grid: {
     flexDirection: 'row',
@@ -329,7 +330,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 999,
+    borderRadius: radius.full,
   },
-  clearBtn: { marginTop: 4 },
+  clearBtn: { marginTop: spacing.xs },
 });

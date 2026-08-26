@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { FadeInView } from '@/components/FadeInView';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -337,22 +338,22 @@ function getNextSetupStep(have: {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
+  wrap: { gap: spacing.sm },
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingLeft: 6,
-    paddingRight: 14,
-    paddingVertical: 6,
-    borderRadius: 999,
+    gap: spacing['sm+'],
+    paddingLeft: spacing['xs+'],
+    paddingRight: spacing['md+'],
+    paddingVertical: spacing['xs+'],
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
     alignSelf: 'flex-start',
   },
   triggerIcon: {
     width: 26,
     height: 26,
-    borderRadius: 13,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -367,40 +368,45 @@ const styles = StyleSheet.create({
   badge: {
     minWidth: 18,
     height: 18,
-    paddingHorizontal: 5,
-    borderRadius: 9,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  panel: { gap: 10, marginTop: 4 },
-  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  nudgeCard: { gap: 12 },
-  nudgeHeader: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  panel: { gap: spacing['sm+'], marginTop: spacing.xs },
+  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
+  nudgeCard: { gap: spacing.md },
+  nudgeHeader: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   nudgeIcon: {
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  nudgeText: { flex: 1, gap: 2 },
-  nudgeActions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  nudgeText: { flex: 1, gap: spacing['2xs'] },
+  nudgeActions: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   nudgeFooter: {
     flexDirection: 'row',
-    gap: 16,
-    paddingTop: 4,
+    gap: spacing.lg,
+    paddingTop: spacing.xs,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(0,0,0,0.05)',
-    marginTop: 2,
-    paddingHorizontal: 4,
+    marginTop: spacing['2xs'],
+    paddingHorizontal: spacing.xs,
   },
-  linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
+  linkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
   restoreRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
+    gap: spacing['xs+'],
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
     alignSelf: 'center',
   },
 });

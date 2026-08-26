@@ -6,6 +6,7 @@ import { Card } from '@/components/Card';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Text } from '@/components/Text';
 import { GOAL_HORIZON_LABEL, GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { radius, spacing } from '@/constants/theme';
 import { useGoalRollup } from '@/hooks/useGoalProgress';
 import { useTheme } from '@/hooks/useTheme';
 import { useValuesStore } from '@/store/valuesStore';
@@ -78,10 +79,10 @@ export function GoalCard({ goal, onPress }: { goal: Goal; onPress?: () => void }
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  body: { flex: 1, gap: 4 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  typeDot: { width: 7, height: 7, borderRadius: 4 },
-  targetRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing['md+'] },
+  body: { flex: 1, gap: spacing.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'], flexWrap: 'wrap' },
+  typeDot: { width: 7, height: 7, borderRadius: radius.xs },
+  targetRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
 });

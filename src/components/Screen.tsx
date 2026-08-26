@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 
+import { spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -105,9 +106,9 @@ export function Screen({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  padded: { paddingHorizontal: 20 },
-  desktopPadded: { paddingHorizontal: 32, paddingTop: 12 },
-  scrollContent: { paddingBottom: 24 },
+  padded: { paddingHorizontal: spacing.xl },
+  desktopPadded: { paddingHorizontal: spacing['4xl'], paddingTop: spacing.md },
+  scrollContent: { paddingBottom: spacing['2xl'] },
   scrollContentWide: { alignItems: 'center' },
   wideContainer: { alignItems: 'center' },
 });

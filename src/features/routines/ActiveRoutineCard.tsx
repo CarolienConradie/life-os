@@ -11,6 +11,7 @@ import {
   fallbackRoutineTypeMeta,
   ROUTINE_TYPE_BY_ID,
 } from '@/constants/routines';
+import { radius, spacing } from '@/constants/theme';
 import { RoutinePickerSheet } from '@/features/routines/RoutinePickerSheet';
 import { useTheme } from '@/hooks/useTheme';
 import {
@@ -255,25 +256,31 @@ function ActionPill({
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  headText: { flex: 1, gap: 2 },
-  icon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  progress: { marginTop: 14 },
-  next: { marginTop: 10 },
-  skipBtn: { padding: 4 },
-  steps: { marginTop: 12, gap: 2 },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  headText: { flex: 1, gap: spacing['2xs'] },
+  icon: {
+    width: 42,
+    height: 42,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  progress: { marginTop: spacing['md+'] },
+  next: { marginTop: spacing['sm+'] },
+  skipBtn: { padding: spacing.xs },
+  steps: { marginTop: spacing.md, gap: spacing['2xs'] },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'], minHeight: 44 },
   stepDone: { textDecorationLine: 'line-through' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
+    gap: spacing.xs,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  buildBtn: { marginTop: 14, alignSelf: 'flex-start' },
+  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  buildBtn: { marginTop: spacing['md+'], alignSelf: 'flex-start' },
 });

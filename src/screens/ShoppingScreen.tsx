@@ -13,6 +13,7 @@ import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { ShoppingComposer } from '@/features/shopping/ShoppingComposer';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
@@ -391,52 +392,52 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 8,
-    marginBottom: 12,
-    gap: 8,
+    paddingTop: spacing.sm,
+    marginBottom: spacing.md,
+    gap: spacing.sm,
   },
   titles: { flex: 1 },
   addBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  listSelector: { gap: 8, paddingBottom: 8, marginBottom: 4 },
+  listSelector: { gap: spacing.sm, paddingBottom: spacing.sm, marginBottom: spacing.xs },
   listActions: {
     flexDirection: 'row',
-    gap: 16,
-    marginBottom: 16,
-    marginLeft: 4,
+    gap: spacing.lg,
+    marginBottom: spacing.lg,
+    marginLeft: spacing.xs,
   },
-  section: { marginBottom: 20 },
+  section: { marginBottom: spacing.xl },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 6,
-    marginBottom: 8,
-    marginLeft: 4,
+    gap: spacing['xs+'],
+    marginBottom: spacing.sm,
+    marginLeft: spacing.xs,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    gap: spacing.md,
+    paddingHorizontal: spacing['md+'],
+    paddingVertical: spacing.md,
   },
   checkbox: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: radius.full,
     borderWidth: 1.5,
   },
   checkboxChecked: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowText: { flex: 1, gap: 2 },
+  rowText: { flex: 1, gap: spacing['2xs'] },
   strike: { textDecorationLine: 'line-through' },
-  sheetBody: { paddingHorizontal: 20, paddingBottom: 16 },
+  sheetBody: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
 });

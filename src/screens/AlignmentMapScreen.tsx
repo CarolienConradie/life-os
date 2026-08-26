@@ -10,6 +10,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { GOAL_HORIZON_LABEL, GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { RetiredScreenParamList } from '@/navigation/types';
 import { useGoalsStore } from '@/store/goalsStore';
@@ -65,7 +66,7 @@ export function AlignmentMapScreen() {
 
       {isEmpty ? (
         <Card tone="muted" padding={20} style={styles.block}>
-          <Text variant="body" color="textMuted" style={{ marginBottom: 14 }}>
+          <Text variant="body" color="textMuted" style={{ marginBottom: spacing['md+'] }}>
             Your map is empty. Name a value or set a goal, then link the habits and tasks that bring
             it to life — the connections will appear here.
           </Text>
@@ -322,29 +323,39 @@ function GoalRow({
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, marginBottom: 12 },
-  headerTitles: { flex: 1, alignItems: 'center', gap: 2 },
-  block: { marginBottom: 12 },
-  coherenceTop: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  coherenceText: { flex: 1, gap: 3 },
-  stats: { marginTop: 18, gap: 12 },
-  statRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  group: { marginTop: 14, gap: 10 },
-  valueHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginLeft: 2 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  headerTitles: { flex: 1, alignItems: 'center', gap: spacing['2xs'] },
+  block: { marginBottom: spacing.md },
+  coherenceTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+  coherenceText: { flex: 1, gap: spacing.xs },
+  stats: { marginTop: spacing.xl, gap: spacing.md },
+  statRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  group: { marginTop: spacing['md+'], gap: spacing['sm+'] },
+  valueHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['sm+'],
+    marginLeft: spacing['2xs'],
+  },
   valueIcon: {
     width: 30,
     height: 30,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyHint: { padding: 12 },
+  emptyHint: { padding: spacing.md },
   goalRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    gap: spacing['sm+'],
+    paddingVertical: spacing['sm+'],
+    paddingHorizontal: spacing.sm,
   },
   connector: {
     position: 'absolute',
@@ -353,36 +364,36 @@ const styles = StyleSheet.create({
     bottom: 0,
     borderLeftWidth: StyleSheet.hairlineWidth,
   },
-  goalDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
-  goalTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  conns: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  goalDot: { width: 8, height: 8, borderRadius: radius.full, marginTop: spacing['xs+'] },
+  goalTitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  conns: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['xs+'], marginTop: spacing.sm },
   conn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
   },
-  looseCopy: { marginBottom: 12 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  looseCopy: { marginBottom: spacing.md },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
+    gap: spacing.xs,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing['xs+'],
+    borderRadius: radius.sm,
     maxWidth: '100%',
   },
-  emptyActions: { flexDirection: 'row', gap: 10 },
+  emptyActions: { flexDirection: 'row', gap: spacing['sm+'] },
   emptyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
+    gap: spacing['xs+'],
+    paddingHorizontal: spacing['md+'],
+    paddingVertical: spacing['sm+'],
+    borderRadius: radius.md,
   },
-  footer: { marginTop: 28 },
+  footer: { marginTop: spacing['3xl'] },
 });

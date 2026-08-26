@@ -5,6 +5,7 @@ import { Card } from '@/components/Card';
 import { ProgressBar } from '@/components/ProgressBar';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Text } from '@/components/Text';
+import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { LifeAlignment } from '@/utils/insights';
 
@@ -76,9 +77,9 @@ export function LifeAlignmentCard({ alignment }: { alignment: LifeAlignment }) {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  headText: { flex: 1, gap: 3 },
-  components: { marginTop: 20, gap: 12 },
-  component: { gap: 6 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+  headText: { flex: 1, gap: spacing.xs },
+  components: { marginTop: spacing.xl, gap: spacing.md },
+  component: { gap: spacing['xs+'] },
   componentHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

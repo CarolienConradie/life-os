@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { routineTotalMinutes } from '@/store/routinesStore';
 import type { Routine } from '@/types';
@@ -147,20 +148,20 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingBottom: 20, gap: 12 },
-  hint: { marginTop: -4, marginBottom: 4 },
+  body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.md },
+  hint: { marginTop: -4, marginBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    padding: 14,
-    borderRadius: 14,
+    gap: spacing['md+'],
+    padding: spacing['md+'],
+    borderRadius: radius.md,
     borderWidth: 1,
   },
   iconWrap: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

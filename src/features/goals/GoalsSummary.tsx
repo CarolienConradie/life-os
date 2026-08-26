@@ -7,6 +7,7 @@ import { Card } from '@/components/Card';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Text } from '@/components/Text';
 import { GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { radius, spacing } from '@/constants/theme';
 import { useGoalRollup } from '@/hooks/useGoalProgress';
 import { useTheme } from '@/hooks/useTheme';
 import { selectActiveGoals, useGoalsStore } from '@/store/goalsStore';
@@ -84,15 +85,21 @@ function GoalRow({ goal, first, onPress }: { goal: Goal; first: boolean; onPress
 }
 
 const styles = StyleSheet.create({
-  emptyText: { marginBottom: 14 },
+  emptyText: { marginBottom: spacing['md+'] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing['sm+'],
   },
-  icon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, gap: 6 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  icon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: { flex: 1, gap: spacing['xs+'] },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

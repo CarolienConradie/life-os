@@ -19,6 +19,7 @@ import {
   INTENTION_PROMPT,
   INTENTION_SUGGESTIONS,
 } from '@/constants/mindset';
+import { radius, spacing } from '@/constants/theme';
 import { valueAffirmation } from '@/constants/values';
 import { answeredIn, StateCheckInCard, type StateValues } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
@@ -359,7 +360,7 @@ export function MorningMindsetScreen() {
               value={todayFocus}
               onChangeText={setTodayFocus}
               multiline
-              containerStyle={{ marginTop: 8 }}
+              containerStyle={{ marginTop: spacing.sm }}
             />
           </View>
         )}
@@ -393,33 +394,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
-  dots: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { height: 7, borderRadius: 4 },
-  skip: { paddingHorizontal: 8 },
-  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
-  kicker: { fontWeight: '600', marginBottom: 8 },
-  title: { marginBottom: 8 },
-  subtitle: { marginBottom: 28, lineHeight: 28 },
-  checkin: { gap: 16 },
-  gratitude: { gap: 12 },
-  hint: { marginTop: 4, marginLeft: 2 },
-  affirmations: { gap: 10 },
-  affirmationCard: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
+  dot: { height: 7, borderRadius: radius.xs },
+  skip: { paddingHorizontal: spacing.sm },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing['4xl'] },
+  kicker: { fontWeight: '600', marginBottom: spacing.sm },
+  title: { marginBottom: spacing.sm },
+  subtitle: { marginBottom: spacing['3xl'], lineHeight: 28 },
+  checkin: { gap: spacing.lg },
+  gratitude: { gap: spacing.md },
+  hint: { marginTop: spacing.xs, marginLeft: spacing['2xs'] },
+  affirmations: { gap: spacing['sm+'] },
+  affirmationCard: { flexDirection: 'row', alignItems: 'center', gap: spacing['md+'] },
   affirmationText: { flex: 1, lineHeight: 26 },
-  addRow: { flexDirection: 'row', marginTop: 4 },
-  intention: { gap: 14 },
-  suggestLabel: { marginTop: 4 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  addRow: { flexDirection: 'row', marginTop: spacing.xs },
+  intention: { gap: spacing['md+'] },
+  suggestLabel: { marginTop: spacing.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

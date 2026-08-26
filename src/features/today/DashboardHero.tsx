@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { FadeInView } from '@/components/FadeInView';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
-import { spacing } from '@/constants/theme';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 export interface DashboardHeroProps {
@@ -134,10 +134,10 @@ const styles = StyleSheet.create({
   pill: {
     flex: 1,
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    borderRadius: 14,
+    paddingVertical: spacing['sm+'],
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    gap: 3,
+    gap: spacing.xs,
   },
   label: {
     fontSize: 10,
@@ -146,12 +146,12 @@ const styles = StyleSheet.create({
   valueRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 2,
+    gap: spacing['2xs'],
   },
   bar: {
     height: 3,
     borderRadius: 2,
-    marginTop: 4,
+    marginTop: spacing.xs,
     overflow: 'hidden',
   },
   barFill: {

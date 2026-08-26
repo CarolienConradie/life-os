@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { spacing } from '@/constants/theme';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 
@@ -61,16 +61,16 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing['sm+'],
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    borderRadius: 999,
+    paddingVertical: spacing['sm+'],
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
   iconDot: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -13,6 +13,7 @@ import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { GOAL_HORIZON_LABEL, GOAL_TYPE_BY_ID } from '@/constants/goals';
+import { radius, spacing } from '@/constants/theme';
 import { GoalComposer, LinkPickerSheet } from '@/features';
 import { useGoalRollup } from '@/hooks/useGoalProgress';
 import { useTheme } from '@/hooks/useTheme';
@@ -73,7 +74,7 @@ export function GoalDetailScreen() {
             accessibilityLabel="Go back"
           />
         </View>
-        <Text variant="body" color="textMuted" center style={{ marginTop: 40 }}>
+        <Text variant="body" color="textMuted" center style={{ marginTop: spacing['5xl'] }}>
           This goal is no longer available.
         </Text>
       </Screen>
@@ -423,59 +424,64 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 8,
+    paddingTop: spacing.sm,
   },
-  identity: { alignItems: 'center', gap: 6, marginTop: 8, marginBottom: 20 },
+  identity: {
+    alignItems: 'center',
+    gap: spacing['xs+'],
+    marginTop: spacing.sm,
+    marginBottom: spacing.xl,
+  },
   icon: {
     width: 56,
     height: 56,
-    borderRadius: 18,
+    borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
-  valueRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-  description: { maxWidth: 300, marginTop: 4 },
-  progressCard: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  breakdown: { flex: 1, gap: 10 },
+  valueRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
+  description: { maxWidth: 300, marginTop: spacing.xs },
+  progressCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+  breakdown: { flex: 1, gap: spacing['sm+'] },
   breakdownRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionLabel: { marginTop: 24, marginBottom: 10, marginLeft: 4 },
+  sectionLabel: { marginTop: spacing['2xl'], marginBottom: spacing['sm+'], marginLeft: spacing.xs },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 24,
-    marginBottom: 10,
-    marginLeft: 4,
+    marginTop: spacing['2xl'],
+    marginBottom: spacing['sm+'],
+    marginLeft: spacing.xs,
   },
-  linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  linkBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   block: {},
-  emptyInline: { padding: 8 },
+  emptyInline: { padding: spacing.sm },
   msRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
   },
   msTitle: { flex: 1 },
-  addMsRow: { flexDirection: 'row', paddingHorizontal: 4, paddingTop: 4 },
+  addMsRow: { flexDirection: 'row', paddingHorizontal: spacing.xs, paddingTop: spacing.xs },
   linkedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
   },
   feedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    gap: spacing['sm+'],
+    paddingVertical: spacing['sm+'],
+    paddingHorizontal: spacing.sm,
   },
-  feedDot: { width: 8, height: 8, borderRadius: 4 },
+  feedDot: { width: 8, height: 8, borderRadius: radius.full },
   feedPct: { width: 44, textAlign: 'right' },
-  actions: { marginTop: 28, gap: 10 },
-  actionRow: { flexDirection: 'row', gap: 10 },
+  actions: { marginTop: spacing['3xl'], gap: spacing['sm+'] },
+  actionRow: { flexDirection: 'row', gap: spacing['sm+'] },
 });

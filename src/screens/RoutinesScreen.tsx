@@ -13,6 +13,7 @@ import {
   ROUTINE_TYPES,
   type RoutineTypeMeta,
 } from '@/constants/routines';
+import { radius, spacing } from '@/constants/theme';
 import { RoutineCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -222,22 +223,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 12,
-    marginBottom: 16,
+    paddingTop: spacing.md,
+    marginBottom: spacing.lg,
   },
   addBtn: {
     width: 46,
     height: 46,
-    borderRadius: 23,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  densityBtn: { padding: 8, marginRight: 4 },
-  groups: { gap: 24 },
-  group: { gap: 12 },
-  groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 2 },
-  nowBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
+  densityBtn: { padding: spacing.sm, marginRight: spacing.xs },
+  groups: { gap: spacing['2xl'] },
+  group: { gap: spacing.md },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['xs+'],
+    marginLeft: spacing['2xs'],
+  },
+  nowBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing['2xs'],
+    borderRadius: radius.full,
+  },
   nowText: { fontWeight: '700', fontSize: 10 },
-  groupItems: { gap: 12 },
-  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  groupItems: { gap: spacing.md },
+  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
 });

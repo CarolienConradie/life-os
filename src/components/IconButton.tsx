@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, ViewStyle } from 'react-native';
 
+import { interaction, radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';
 
@@ -58,7 +59,7 @@ export function IconButton({
           backgroundColor: backgrounds[tone],
           borderColor: tone === 'surface' ? theme.colors.border : 'transparent',
           borderWidth: tone === 'surface' ? StyleSheet.hairlineWidth : 0,
-          opacity: disabled ? 0.35 : 1,
+          opacity: disabled ? interaction.disabledOpacity : 1,
         },
         pressed && !disabled && styles.pressed,
         style,
@@ -73,9 +74,9 @@ const styles = StyleSheet.create({
   base: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.6 },
+  pressed: { opacity: interaction.pressedOpacity },
 });

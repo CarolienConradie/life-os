@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
 
+import { motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
@@ -72,7 +73,7 @@ export function SkipButton({ onSkip, label, size = 30, color, defer = true }: Sk
           ? [
               Animated.timing(fill, {
                 toValue: 1,
-                duration: 180,
+                duration: motion.duration.fast,
                 easing: Easing.out(Easing.quad),
                 useNativeDriver: false,
               }),
@@ -82,7 +83,7 @@ export function SkipButton({ onSkip, label, size = 30, color, defer = true }: Sk
         Animated.sequence([
           Animated.timing(nudge, {
             toValue: 5,
-            duration: 160,
+            duration: motion.duration.fast,
             easing: Easing.out(Easing.cubic),
             useNativeDriver: USE_NATIVE_DRIVER,
           }),
@@ -96,7 +97,7 @@ export function SkipButton({ onSkip, label, size = 30, color, defer = true }: Sk
         Animated.sequence([
           Animated.timing(scale, {
             toValue: 1.18,
-            duration: 150,
+            duration: motion.duration.fast,
             useNativeDriver: USE_NATIVE_DRIVER,
           }),
           Animated.spring(scale, {

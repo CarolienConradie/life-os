@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
@@ -71,17 +72,33 @@ export function EveningReflectionCard({ onOpen }: EveningReflectionCardProps) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing['sm+'],
+  },
+  icon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
+    gap: spacing.xs,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
   },
-  intentionContext: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  livedRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  previewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  intentionContext: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
+  livedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['xs+'],
+    marginBottom: spacing.sm,
+  },
+  previewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
 });

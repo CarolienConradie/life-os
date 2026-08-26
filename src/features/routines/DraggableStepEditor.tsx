@@ -9,6 +9,7 @@ import {
 } from 'react-native-gesture-handler';
 
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { formatClock, haptic } from '@/utils';
 
@@ -252,8 +253,8 @@ const styles = StyleSheet.create({
     height: ROW_H,
     flexDirection: 'row',
     alignItems: 'stretch',
-    marginBottom: 8,
-    borderRadius: 14,
+    marginBottom: spacing.sm,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
   },
   handle: {
@@ -261,23 +262,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowBody: { flex: 1, justifyContent: 'center', paddingRight: 10, gap: 6 },
+  rowBody: { flex: 1, justifyContent: 'center', paddingRight: spacing['sm+'], gap: spacing['xs+'] },
   rowTop: { flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, fontSize: 15, paddingVertical: 0 },
-  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   metaChip: {
     minWidth: 34,
     height: 28,
-    paddingHorizontal: 6,
-    borderRadius: 8,
+    paddingHorizontal: spacing['xs+'],
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  durationGroup: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  durationGroup: { flexDirection: 'row', alignItems: 'center', gap: spacing['2xs'] },
   durBtn: {
     width: 26,
     height: 28,
-    borderRadius: 8,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
