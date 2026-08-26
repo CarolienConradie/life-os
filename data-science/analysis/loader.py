@@ -1,0 +1,246 @@
+"""Load a LifeOS research export into a typed pandas DataFrame.
+
+The app collects; this analyses. Nothing here writes back to LifeOS.
+
+The loader's real job is to stop the export's contract being lost in
+translation. Three things go wrong silently if a notebook just calls
+``pd.read_csv``:
+
+1. **A blank becomes a zero.** Empty CSV fields mean "not recorded". Pandas
+   reads them as ``NaN`` correctly, but a later ``.fillna(0)`` — the reflex —
+   turns "I didn't answer" into "I answered zero", which is a real number on a
+   1-10 scale.
+2. **Booleans stop being booleans.** They export as 1/0 so the column stays
+   numeric; without an explicit dtype they end up as float64 and quietly
+   participate in means that should have been proportions.
+3. **Two people get pooled.** ``subject_id`` exists because this study has two
+   participants. Pooling their daily rows into one regression mixes
+   within-person and between-person variation and can reverse the sign of a
+   relationship. :func:`by_subject` is the safe default.
+"""
+
+from __future__ import annotations
+
+import json
+import warnings
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterator
+
+import pandas as pd
+
+#: The ``schema_version`` this loader was written against.
+EXPECTED_SCHEMA_VERSION = 1
+
+#: Columns that are 1/0 in the file but mean true/false.
+BOOLEAN_COLUMNS = [
+    "is_weekend",
+    "gratitude_completed",
+    "affirmations_completed",
+    "intention_present",
+    "reflection_completed",
+    "exercise_completed",
+    "meditation_completed",
+    "breathwork_completed",
+    "social_completed",
+    "morning_ritual_skipped",
+    "evening_ritual_skipped",
+]
+
+#: Free-text / categorical columns that must not be coerced to numbers.
+TEXT_COLUMNS = [
+    "subject_id",
+    "date",
+    "timezone",
+    "intention_lived",
+    "context_kinds",
+    "mood_first_at",
+    "mood_last_at",
+    "first_task_completed_at",
+    "last_task_completed_at",
+    "morning_state_recorded_at",
+    "evening_state_recorded_at",
+    "morning_state_source",
+    "evening_state_source",
+]
+
+#: The eight morning state variables, in questionnaire order.
+MORNING_STATE = [
+    "morning_mood",
+    "morning_energy",
+    "morning_stress",
+    "morning_anxiety",
+    "morning_motivation",
+    "morning_sleep_quality",
+    "morning_restedness",
+    "morning_connection",
+]
+
+#: The eleven evening state variables, in questionnaire order.
+EVENING_STATE = [
+    "evening_mood",
+    "evening_energy",
+    "evening_stress",
+    "evening_anxiety",
+    "evening_loneliness",
+    "evening_life_satisfaction",
+    "evening_self_efficacy",
+    "evening_self_trust",
+    "evening_agency",
+    "evening_meaning",
+    "evening_connection",
+]
+
+#: Higher is the less desirable direction. Never silently reverse these — if an
+#: analysis wants "everything points the same way", flip them explicitly and say
+#: so in the write-up.
+INVERSE_VARIABLES = {
+    "morning_stress",
+    "morning_anxiety",
+    "evening_stress",
+    "evening_anxiety",
+    "evening_loneliness",
+}
+
+#: Rates are null when nothing was scheduled. A null rate is not a 0% rate.
+RATE_COLUMNS = ["habit_completion_rate", "routine_completion_rate", "task_completion_rate"]
+
+
+@dataclass(frozen=True)
+class Export:
+    """A loaded export: the rows, plus the metadata that qualifies them."""
+
+    frame: pd.DataFrame
+    schema_version: int | None = None
+    generated_at: str | None = None
+    #: The caveats the app attached. Printed by :meth:`show_caveats`.
+    caveats: tuple[str, ...] = ()
+
+    @property
+    def subjects(self) -> list[str]:
+        if "subject_id" not in self.frame:
+            return []
+        return sorted(self.frame["subject_id"].dropna().unique().tolist())
+
+    def show_caveats(self) -> None:
+        """Print what the data does not support. Worth running before analysing."""
+        if not self.caveats:
+            print("No caveats travelled with this file (CSV exports carry none).")
+            return
+        for i, caveat in enumerate(self.caveats, 1):
+            print(f"{i}. {caveat}\n")
+
+
+def _coerce(frame: pd.DataFrame) -> pd.DataFrame:
+    """Apply the export's contract to a raw frame."""
+    out = frame.copy()
+
+    if "date" in out:
+        out["date"] = pd.to_datetime(out["date"], errors="coerce")
+
+    for col in BOOLEAN_COLUMNS:
+        if col in out:
+            # Nullable boolean: a missing flag stays missing rather than
+            # becoming False, which would be an assertion we cannot make.
+            out[col] = out[col].astype("float").astype("boolean")
+
+    # Everything not explicitly text or boolean is a measurement.
+    numeric = [c for c in out.columns if c not in TEXT_COLUMNS and c not in BOOLEAN_COLUMNS]
+    for col in numeric:
+        out[col] = pd.to_numeric(out[col], errors="coerce")
+
+    if "context_kinds" in out:
+        # Semicolon-joined in the CSV so it survives as one field.
+        out["context_kinds"] = out["context_kinds"].fillna("").apply(
+            lambda s: [k for k in str(s).split(";") if k]
+        )
+
+    if "date" in out:
+        out = out.sort_values("date").reset_index(drop=True)
+    return out
+
+
+def load_csv(path: str | Path) -> Export:
+    """Load a ``lifeos-research-*.csv`` export."""
+    frame = pd.read_csv(path, keep_default_na=True)
+    return Export(frame=_coerce(frame))
+
+
+def load_json(path: str | Path) -> Export:
+    """Load a ``lifeos-research-*.json`` export, including its caveats.
+
+    Prefer this over :func:`load_csv`: the JSON envelope carries the schema
+    version and the caveat list, so the file can say what it does not support.
+    """
+    payload = json.loads(Path(path).read_text())
+    version = payload.get("schema_version")
+    if version != EXPECTED_SCHEMA_VERSION:
+        warnings.warn(
+            f"Export schema_version={version!r} but this loader expects "
+            f"{EXPECTED_SCHEMA_VERSION}. Columns may have moved; check "
+            "analysis/loader.py against the export before trusting results.",
+            stacklevel=2,
+        )
+    return Export(
+        frame=_coerce(pd.DataFrame(payload["rows"])),
+        schema_version=version,
+        generated_at=payload.get("generated_at"),
+        caveats=tuple(payload.get("caveats", [])),
+    )
+
+
+def load(path: str | Path) -> Export:
+    """Load either format, chosen by file extension."""
+    path = Path(path)
+    return load_json(path) if path.suffix.lower() == ".json" else load_csv(path)
+
+
+def load_all(directory: str | Path = "exports") -> Export:
+    """Load and concatenate every export in a directory.
+
+    This is how two subjects are combined: each person exports their own file
+    from their own device (RLS and the client-side build mean an export can only
+    ever contain the exporter's own rows), and the files are stacked here.
+    Rows stay tagged by ``subject_id``, so nothing is merged — only stacked.
+    """
+    directory = Path(directory)
+    paths = sorted([*directory.glob("*.json"), *directory.glob("*.csv")])
+    if not paths:
+        raise FileNotFoundError(
+            f"No exports found in {directory.resolve()}. "
+            "Export from LifeOS: Settings -> Data -> Research dataset."
+        )
+    loaded = [load(p) for p in paths]
+    frame = pd.concat([e.frame for e in loaded], ignore_index=True)
+
+    if "subject_id" in frame and "date" in frame:
+        before = len(frame)
+        # Two exports from the same account (an older and a newer file) overlap
+        # on date. Keep the last, which is the fresher export.
+        frame = frame.drop_duplicates(subset=["subject_id", "date"], keep="last")
+        if len(frame) < before:
+            print(f"Dropped {before - len(frame)} duplicate subject/date rows across files.")
+        frame = frame.sort_values(["subject_id", "date"]).reset_index(drop=True)
+
+    caveats: tuple[str, ...] = ()
+    for e in loaded:
+        if e.caveats:
+            caveats = e.caveats
+            break
+    return Export(frame=frame, caveats=caveats, schema_version=loaded[0].schema_version)
+
+
+def by_subject(export: Export | pd.DataFrame) -> Iterator[tuple[str, pd.DataFrame]]:
+    """Iterate ``(subject_id, frame)``, sorted by date within each subject.
+
+    The safe default for anything that looks like a relationship. Pooling two
+    people's rows mixes within-person and between-person variation, and at n=2
+    the between-person part is not estimable anyway — so there is nothing to
+    gain by pooling and a sign error to lose.
+    """
+    frame = export.frame if isinstance(export, Export) else export
+    if "subject_id" not in frame:
+        yield ("(unknown)", frame.sort_values("date"))
+        return
+    for subject, group in frame.groupby("subject_id", dropna=False):
+        yield (str(subject), group.sort_values("date").reset_index(drop=True))
