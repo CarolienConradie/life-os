@@ -51,7 +51,7 @@ const CAVEATS = [
   'morning_state_coverage / evening_state_coverage give how many questions were answered. A slot answered 2/8 is not comparable to one answered 8/8.',
   'Evening "about today" items are same-day summaries of the day just lived, so regressing them on that same day\'s behaviour is close to tautological. Prefer lagged framing.',
   '*_entry_lag_days is non-zero for catch-up entries, answered up to 2 days after the day they describe.',
-  'legacy_wellness_* comes from the retired wellness check-in and contains imputed defaults that cannot be told apart from reported values at row level. Treat as provenance-unknown.',
+  'legacy_wellness_* comes from the retired wellness check-in. Inspection found roughly two thirds of those rows sitting at the QuickLog defaults (focus 6, stress 4, sleep_quality 6), i.e. never actually answered, over a handful of rows total. Do not analyse it; the columns exist for completeness only.',
   'Consecutive days are not independent observations. Expect autocorrelation.',
   'Missingness is not random: the days a ritual is skipped are disproportionately hard ones. ritual_skipped flags separate a decision from an absence.',
 ];

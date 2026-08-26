@@ -6,4 +6,5 @@ ios
 public
 showcase
 supabase/migrations
+supabase/queries
 package-lock.json

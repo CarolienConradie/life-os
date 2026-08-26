@@ -607,6 +607,48 @@ Baseline measurement begins at the **end of Phase 2**. Phases 3–6 can proceed
 during the 14–30 day baseline window without disturbing collection, because every
 change in them is additive and read-side.
 
+### Baseline inspection — first results (2026-08-26)
+
+The §5 inspection has now been run. Five findings, in order of how much they
+change what to do next.
+
+**⚠️ The figures below are cross-user.** The Supabase SQL editor runs as
+`postgres`, which bypasses RLS, and the first version of the query had no
+`user_id` filter — so it aggregated every account in the project. Three tables
+reported more rows than distinct days (`morning_entries` 47/39, `reflections`
+10/8, `wellness_checkins` 6/5), which is impossible under their
+`unique (user_id, date)` constraint and therefore proves a second account
+exists. The query is now grouped by user; **re-run it for the real per-account
+picture.** Everything below is an upper bound on any one account.
+
+1. **`daily_state_checkins` has 0 rows.** The instrument is built, migrated and
+   deployed to the database, but has never been written to. Baseline has not
+   started. Nothing else on this list matters until a morning or evening ritual
+   is completed on a build that includes Phase 2.
+2. **The evening ritual stopped a month ago.** `reflections` ends 2026-07-28
+   while `morning_entries` runs to today. Mornings: 39 days over a 76-day span
+   (~51%). Evenings: 8 days over 22, then nothing. This is the single most
+   important thing the inspection found, because the evening slot carries
+   loneliness, life satisfaction, self-efficacy, self-trust, agency, meaning and
+   connection — seven of the eleven outcome-shaped variables. If evenings don't
+   happen, those are never collected at all, and the 11-question evening card is
+   the longest ask in the app.
+3. **The legacy wellness series is unusable, and §3.4 is confirmed.** Of 6 rows:
+   `stress` sits at the QuickLog default in 5 (83%), `focus` and `sleep_quality`
+   in 4 each (67%), and 4 rows have all three at default simultaneously. Those
+   are one-tap writes where the dimensions were never answered. With n=6 and two
+   thirds imputed, the recommendation moves from "provenance-flag it" to **do
+   not analyse it**; the `legacy_wellness_*` columns stay for completeness and
+   the export caveat now says so.
+4. **Mood check-ins are the healthiest existing stream** — 21 across 13 days in
+   the last 37. Momentary mood is the one thing with real recent coverage.
+5. **30 active habits.** Aggregate `habit_completion_rate` over 30 habits is a
+   coarse number dominated by whichever are daily. Worth revisiting at analysis
+   time as per-habit series rather than one ratio; no code change proposed yet.
+
+Entry lag is 0 for all 47 morning entries, as expected — the catch-up window
+only just shipped.
+
 ### Phase 4 — landed
 
 The dataset builder and export. This is the piece that turns everything above
