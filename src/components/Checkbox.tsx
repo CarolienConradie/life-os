@@ -8,6 +8,9 @@ import { useTheme } from '@/hooks/useTheme';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
 import { haptic } from '@/utils/haptics';
 
+/** How long the checkmark takes to pop out and vanish on uncheck. */
+const CHECK_EXIT_MS = motion.duration.fast + motion.duration.base;
+
 interface CheckboxProps {
   checked: boolean;
   onToggle: () => void;
@@ -88,20 +91,28 @@ export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }
             Animated.sequence([
               Animated.timing(checkScale, {
                 toValue: 1.35,
-                duration: 140,
+                duration: motion.duration.fast,
                 easing: Easing.out(Easing.cubic),
                 useNativeDriver: USE_NATIVE_DRIVER,
               }),
               Animated.timing(checkScale, {
                 toValue: 0,
-                duration: 220,
+                duration: motion.duration.base,
                 easing: Easing.in(Easing.cubic),
                 useNativeDriver: USE_NATIVE_DRIVER,
               }),
             ]),
             Animated.sequence([
-              Animated.delay(360),
-              Animated.timing(bgOpacity, { toValue: 0, duration: 220, useNativeDriver: false }),
+              // Wait for the checkmark's pop-out above to finish before the
+              // fill starts fading — expressed as the sum of that sequence
+              // rather than a hard 360 so retuning either token keeps the two
+              // halves in step.
+              Animated.delay(CHECK_EXIT_MS),
+              Animated.timing(bgOpacity, {
+                toValue: 0,
+                duration: motion.duration.base,
+                useNativeDriver: false,
+              }),
             ]),
           ]).start();
         }

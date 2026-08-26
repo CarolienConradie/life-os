@@ -4,6 +4,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { config } from '@/constants/config';
 import { motion, radius, spacing } from '@/constants/theme';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
 
@@ -13,10 +14,24 @@ import { USE_NATIVE_DRIVER } from '@/utils/animation';
  */
 export function SplashScreen() {
   const theme = useTheme();
+  const reduced = useReducedMotion();
   const scale = useRef(new Animated.Value(0.9)).current;
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    // Under reduce-motion the mark still fades in — a cross-fade is the
+    // recommended substitute for movement, not something to remove as well —
+    // but it does not zoom. Scaling is the part that reads as motion.
+    if (reduced) {
+      scale.setValue(1);
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: motion.duration.deliberate,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }).start();
+      return;
+    }
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
@@ -26,7 +41,7 @@ export function SplashScreen() {
       }),
       Animated.spring(scale, { toValue: 1, friction: 7, useNativeDriver: USE_NATIVE_DRIVER }),
     ]).start();
-  }, [opacity, scale]);
+  }, [opacity, scale, reduced]);
 
   return (
     <View style={[styles.wrap, { backgroundColor: theme.colors.background }]}>

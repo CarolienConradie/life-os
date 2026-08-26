@@ -21,7 +21,12 @@
 
 const SPACING = new Set([2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 56, 72]);
 const RADIUS = new Set([4, 8, 12, 16, 20, 24, 28, 999]);
-const DURATION = new Set([140, 220, 320, 280]);
+/**
+ * Durations are checked differently from spacing and radius: *any* bare number
+ * is reported, even one that happens to equal a token today. A literal `140`
+ * silently stops tracking `motion.duration.fast` the moment that value is
+ * tuned, which is the whole reason the token exists.
+ */
 
 const SPACING_PROP =
   /^(padding|margin|gap|rowGap|columnGap)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?$/;
@@ -45,7 +50,7 @@ export const designTokens = {
       radius:
         'Raw corner radius `{{value}}`. Use the `radius` token from @/constants/theme (nearest: {{nearest}}).',
       duration:
-        'Raw animation duration `{{value}}`. Use `motion.duration` from @/constants/theme (nearest: {{nearest}}).',
+        'Raw animation duration `{{value}}`. Use a `motion.duration` token from @/constants/theme.',
     },
   },
 
@@ -100,12 +105,8 @@ export const designTokens = {
               break;
             }
           }
-          if (inAnimation && !DURATION.has(val.value)) {
-            context.report({
-              node: val,
-              messageId: 'duration',
-              data: { value: val.value, nearest: nearest(DURATION, val.value) },
-            });
+          if (inAnimation && val.value !== 0) {
+            context.report({ node: val, messageId: 'duration', data: { value: val.value } });
           }
           return;
         }

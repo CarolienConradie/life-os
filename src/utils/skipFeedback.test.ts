@@ -9,6 +9,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 
 import { fireCompletionFeedback } from './completionFeedback';
 import { haptic } from './haptics';
+import { resetSoundChannel } from './sound';
 import { webAudio } from './webAudio';
 
 jest.mock('./haptics', () => ({
@@ -28,6 +29,10 @@ const original = { ...useSettingsStore.getState() };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // These cases fire cues milliseconds apart, which the overlap guard would
+  // otherwise (correctly) swallow. They are about *which* cue is chosen, so
+  // the channel starts free each time.
+  resetSoundChannel();
   Platform.OS = 'web';
   useSettingsStore.setState({
     hapticsEnabled: true,

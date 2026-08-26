@@ -9,7 +9,8 @@ import {
 } from 'react-native-gesture-handler';
 
 import { Text } from '@/components/Text';
-import { radius, spacing } from '@/constants/theme';
+import { motion, radius, spacing } from '@/constants/theme';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { formatClock, haptic } from '@/utils';
 
@@ -62,6 +63,11 @@ export function DraggableStepEditor({
   onToggleEssential,
   onDraggingChange,
 }: DraggableStepEditorProps) {
+  // `applyShifts` is a plain function called from gesture handlers, not a
+  // hook, so the current setting is mirrored into a ref it can read.
+  const reduced = useReducedMotion();
+  const reducedRef = useRef(reduced);
+  reducedRef.current = reduced;
   const theme = useTheme();
 
   const dragY = useRef(new Animated.Value(0)).current;
@@ -87,9 +93,13 @@ export function DraggableStepEditor({
       let target = 0;
       if (a < h && i > a && i <= h) target = -ROW_H;
       else if (a > h && i >= h && i < a) target = ROW_H;
+      // The dragged row follows the finger and is left alone — that is direct
+      // manipulation, not decoration. What is animated here is the *other*
+      // rows sliding aside to open a gap, which is decorative, so under
+      // reduce-motion they snap to their new position instead.
       Animated.timing(shiftFor(row.key), {
         toValue: target,
-        duration: 140,
+        duration: reducedRef.current ? 0 : motion.duration.fast,
         useNativeDriver: false,
       }).start();
     });

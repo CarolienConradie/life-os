@@ -48,6 +48,20 @@ jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 3 },
 }));
 
+// Mock expo-audio — its native module doesn't exist under Jest, and reading
+// `.prototype` off the missing module throws at *import*, taking down every
+// suite that transitively reaches completionFeedback.ts. The player is a
+// fire-and-forget decoration, so a stub is enough.
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: jest.fn(() => ({
+    play: jest.fn(),
+    pause: jest.fn(),
+    seekTo: jest.fn(),
+    remove: jest.fn(),
+  })),
+  setAudioModeAsync: jest.fn(() => Promise.resolve()),
+}));
+
 // Supabase's realtime client resolves a WebSocket constructor at import time and
 // throws when it can't find one. jsdom/node under Jest provides none, which made
 // every store test fail at *import* (0 tests run) rather than on any assertion.

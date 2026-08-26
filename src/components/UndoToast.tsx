@@ -4,6 +4,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { motion, radius, spacing } from '@/constants/theme';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { useUndoStore } from '@/store/undoStore';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
@@ -13,6 +14,7 @@ import { USE_NATIVE_DRIVER } from '@/utils/animation';
  * with the store's timeout. Mount once at the top of the app tree.
  */
 export function UndoToast() {
+  const reduced = useReducedMotion();
   const theme = useTheme();
   const entry = useUndoStore((s) => s.entry);
   const undo = useUndoStore((s) => s.undo);
@@ -46,9 +48,12 @@ export function UndoToast() {
         styles.wrap,
         {
           opacity: anim,
-          transform: [
-            { translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) },
-          ],
+          // The slide is the motion; the fade is not. Under reduce-motion the
+          // toast still fades in so its arrival is noticed, but it does not
+          // travel.
+          transform: reduced
+            ? []
+            : [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }],
         },
       ]}
     >

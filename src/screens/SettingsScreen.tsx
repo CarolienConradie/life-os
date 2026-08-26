@@ -42,10 +42,14 @@ import { useShoppingStore } from '@/store/shoppingStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useValuesStore } from '@/store/valuesStore';
 import { useWellnessStore } from '@/store/wellnessStore';
-import { minutesOfDay, timeOfMinutes } from '@/utils';
+import { addDays, formatDate, minutesOfDay, timeOfMinutes, todayISO } from '@/utils';
 import { confirmDialog } from '@/utils/confirm';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
+
+/** Length of a "go easy on me" window — a week, so it covers a bad patch
+ *  without becoming a setting the user forgets is on. */
+const GRACE_DAYS = 7;
 
 export function SettingsScreen() {
   const theme = useTheme();
@@ -53,6 +57,7 @@ export function SettingsScreen() {
   const research = useResearchDataset(365);
   const navigation = useNavigation<Nav>();
   const settings = useSettingsStore();
+  const graceActive = settings.graceUntil != null && todayISO() <= settings.graceUntil;
   const signOut = useAuthStore((s) => s.signOut);
 
   async function confirmSignOut() {
@@ -211,6 +216,30 @@ export function SettingsScreen() {
             { value: 'light', label: 'Light' },
             { value: 'dark', label: 'Dark' },
           ]}
+        />
+      </Card>
+
+      {/* Pace */}
+      <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+        Pace
+      </Text>
+      <Card padding={4} style={styles.card}>
+        <ToggleRow
+          icon="leaf-outline"
+          title="Go easy on me"
+          subtitle={
+            graceActive
+              ? `Streaks are forgiven through ${formatDate(settings.graceUntil!)}`
+              : 'Forgive missed days for a week, without losing your streaks'
+          }
+          value={graceActive}
+          onValueChange={(v) =>
+            settings.set(
+              v
+                ? { graceFrom: todayISO(), graceUntil: addDays(todayISO(), GRACE_DAYS - 1) }
+                : { graceFrom: undefined, graceUntil: undefined },
+            )
+          }
         />
       </Card>
 

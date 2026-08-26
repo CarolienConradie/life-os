@@ -241,6 +241,22 @@ interface Settings {
   lastWeeklyReviewAt?: string;
   lastQuarterlyReviewAt?: string;
   reviewSnoozedUntil?: string;
+  /**
+   * "Go easy on me" — ISO date of the last day grace applies (inclusive).
+   *
+   * Grace used to be derived purely from cycle phase, which meant it could
+   * never turn on in the shipped app: period logging lives on a retired route,
+   * so `cycleStore` was always empty and the streak forgiveness never fired.
+   * This is the manual input — available to everyone, whether or not they
+   * track a cycle — and it composes with the cycle-derived signal rather than
+   * replacing it.
+   *
+   * Stored as an explicit `[graceFrom, graceUntil]` window rather than an end
+   * date alone: a streak has to ask "was *that* day forgiven", and an end date
+   * on its own would answer yes for all of history.
+   */
+  graceFrom?: string;
+  graceUntil?: string;
   gettingStartedSnoozedUntil?: string;
   reminders: ReminderPrefs;
   feedback: FeedbackPrefs;
@@ -541,6 +557,8 @@ function persist(s: SettingsState) {
     lastWeeklyReviewAt: s.lastWeeklyReviewAt,
     lastQuarterlyReviewAt: s.lastQuarterlyReviewAt,
     reviewSnoozedUntil: s.reviewSnoozedUntil,
+    graceFrom: s.graceFrom,
+    graceUntil: s.graceUntil,
     gettingStartedSnoozedUntil: s.gettingStartedSnoozedUntil,
     reminders: s.reminders,
     feedback: s.feedback,

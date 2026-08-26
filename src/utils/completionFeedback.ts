@@ -1,9 +1,9 @@
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import { useSettingsStore } from '@/store/settingsStore';
 
 import { haptic } from './haptics';
-import { webAudio } from './webAudio';
+import { playCue } from './sound';
 
 export type FeedbackEvent =
   | 'taskComplete'
@@ -49,27 +49,28 @@ export async function fireCompletionFeedback(event: FeedbackEvent): Promise<void
     }
 
     if (!feedback.sounds) return;
-    // Web Audio API for the PWA; native would need expo-av, so it stays silent
-    // there rather than pretending.
-    if (Platform.OS !== 'web') return;
+    // `playCue` picks the platform (synthesised on web, rendered assets on
+    // native) and drops a cue that would overlap one already sounding. This
+    // used to be a web-only branch, so the Sounds setting did nothing at all
+    // on a phone.
     switch (event) {
       case 'taskComplete':
       case 'habitLogged':
       case 'routineStepDone':
-        webAudio.success();
+        playCue('success');
         break;
       case 'routineFinished':
-        webAudio.celebrate();
+        playCue('celebrate');
         break;
       case 'streakMilestone':
-        webAudio.notify();
+        playCue('notify');
         break;
       case 'morningComplete':
       case 'eveningComplete':
-        webAudio.tap();
+        playCue('tap');
         break;
       case 'skipped':
-        webAudio.release();
+        playCue('release');
         break;
     }
   } catch {
