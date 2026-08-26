@@ -34,7 +34,7 @@ by AsyncStorage under `@lifeos/sync-queue-v1`, holding a flat list of
 ```ts
 interface SyncOp {
   id: string; // internally-generated op id
-  entity: SyncEntity; // 'tasks' | 'habits' | 'routines' | 'dailyState' | …
+  entity: SyncEntity; // 'tasks' | 'habits' | 'dailyState' | 'ritualSkip' | …
   kind: SyncOpKind; // 'create' | 'update' | 'delete' | 'restore' | 'upsert'
   recordId: string; // the domain record id
   userId: string; // owner — cleared on sign-out
@@ -110,8 +110,10 @@ Two variants handle the upsert-by-key slices, which have no id to join on
 
 - `mergeByNaturalKey(local, remote, keyOf)` — same LWW policy, joined on the
   natural key instead. `dailyState` uses it, keyed on `date + slot`.
-- `mergeByDate(local, remote)` — for `morning` / `reflection`, which have no
-  `updatedAt` column at all, so the server copy wins per field.
+- `mergeByDate(local, remote)` — the pre-0038 policy for `morning` /
+  `reflection`, kept for any slice with no `updatedAt` to compare. Those two now
+  carry one (migration 0038) and use `mergeByNaturalKey` instead, so a fresher
+  local edit finally wins over a stale server copy.
 
 Both overlay via `mergeRemoteRow` rather than replacing wholesale: a field the
 server has no column for (the client-only morning/evening state on
@@ -142,12 +144,20 @@ on its next tick.
 | reflection  | ✓ (upsert)          | list-fetch only   |
 | wellness    | ✓ (upsert)          | list-fetch only   |
 | dailyState  | ✓ (upsert)          | ✓ (natural key)   |
+| ritualSkip  | ✓ (upsert/delete)   | union on load     |
+| dayContext  | ✓                   | ✓                 |
 | shopping    | client-only         | —                 |
 | medication  | client-only         | —                 |
 | moodCheckIn | client-only         | —                 |
 
-The three client-only stores have DB tables in the schema but no service
-methods yet — see the note in the README.
+`ritualSkip` deletes are keyed by `(user, date, ritual)` rather than by row id —
+the client may never have seen the server's id — so its queue op carries the key
+in `recordId` and the handler reads it off the payload. That is why
+`EntityHandlers.remove` takes a payload argument; every id-keyed handler ignores
+it.
+
+The remaining client-only stores (shopping, medication) have DB tables in the
+schema but no service methods yet — see the note in the README.
 
 ## Testing
 

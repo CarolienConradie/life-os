@@ -113,7 +113,7 @@ Setup and CI wiring: [`.maestro/README.md`](./.maestro/README.md).
 3. Apply the migrations in `supabase/migrations/` **in numeric
    order**. Each file is safe to run repeatedly — they use
    `if not exists` / `add column if not exists`. The latest is
-   `0037_daily_state_checkins.sql`.
+   `0040_ritual_skips_and_day_context.sql`.
 4. Copy your project URL and anon key (**Settings → API**) into
    `.env`:
 
@@ -137,8 +137,8 @@ Details: [docs/sync.md](./docs/sync.md).
 
 ### Client-only stores
 
-`shopping_lists`, `shopping_items`, `medications`, `medication_logs`,
-and `mood_checkins` are still client-only. Their tables ship in the
+`shopping_lists`, `shopping_items`, `medications` and `medication_logs` are
+still client-only. Their tables ship in the
 migrations but the services layer doesn't sync them yet — add matching
 service methods (mirroring `tasksService`) and extend `SyncEntity` +
 `HANDLERS` (see [docs/sync.md](./docs/sync.md)) to enable sync.

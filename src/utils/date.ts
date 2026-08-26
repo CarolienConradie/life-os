@@ -8,6 +8,21 @@ export function toISODate(date: Date = new Date()): ISODateString {
   return `${y}-${m}-${d}`;
 }
 
+/**
+ * Best-effort IANA zone for the device.
+ *
+ * Undefined rather than a guess when the platform can't report one: a
+ * fabricated timezone is worse than a missing one, because it reads as a
+ * measurement.
+ */
+export function localTimezone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function todayISO(): ISODateString {
   return toISODate(new Date());
 }

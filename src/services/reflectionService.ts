@@ -33,6 +33,8 @@ export const reflectionService = {
           challenged: input.challenged,
           learned: input.learned,
           note: input.note ?? null,
+          recorded_at: input.recordedAt ?? new Date().toISOString(),
+          timezone: input.timezone ?? null,
           created_at: input.createdAt,
         },
         { onConflict: 'user_id,date' },

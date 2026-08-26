@@ -5,7 +5,7 @@ import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { IntentionLived, ISODateString, Reflection } from '@/types';
-import { createId, mergeByDate, mergeRemoteRow, todayISO } from '@/utils';
+import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 
@@ -52,8 +52,10 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
     }
     try {
       const remote = await reflectionService.list(uid);
-      // Merge rather than replace — see morningStore.load().
-      const merged = mergeByDate(get().reflections, remote);
+      // Natural-key LWW — see morningStore.load().
+      const merged = mergeByNaturalKey(get().reflections, remote, (r) => r.date).sort((a, b) =>
+        a.date < b.date ? 1 : -1,
+      );
       set({ reflections: merged, loaded: true });
       persist(merged);
     } catch {
@@ -64,6 +66,7 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
   async saveToday(input, date) {
     const uid = userId();
     const today = date ?? todayISO();
+    const now = new Date().toISOString();
     const existing = get().reflections.find((r) => r.date === today);
     const reflection: Reflection = {
       id: existing?.id ?? createId('refl'),
@@ -78,7 +81,12 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
       gratitude: input.gratitude?.map((g) => g.trim()).filter(Boolean) ?? existing?.gratitude,
       tomorrowNotes: input.tomorrowNotes?.trim() || existing?.tomorrowNotes || undefined,
       note: input.note?.trim() || undefined,
-      createdAt: existing?.createdAt ?? new Date().toISOString(),
+      // Provenance: when this was written and where. `date` says which day it
+      // is about; these say when the answer actually happened.
+      recordedAt: now,
+      timezone: localTimezone(),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
     };
     const next = [reflection, ...get().reflections.filter((r) => r.date !== today)];
     set({ reflections: next });

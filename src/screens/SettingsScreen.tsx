@@ -20,12 +20,14 @@ import { cache, StorageKeys } from '@/services/storage';
 import { useAuthStore } from '@/store/authStore';
 import { useCycleStore } from '@/store/cycleStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
+import { useDayContextStore } from '@/store/dayContextStore';
 import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMedicationStore } from '@/store/medicationStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
+import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import {
   type CelebrationIntensity,
@@ -85,6 +87,8 @@ export function SettingsScreen() {
       wellnessCheckIns: useWellnessStore.getState().checkIns,
       moodCheckIns: useMoodCheckInStore.getState().checkIns,
       dailyState: useDailyStateStore.getState().entries,
+      dayContext: useDayContextStore.getState().items,
+      ritualSkips: useRitualSkipStore.getState().skips,
       periods: useCycleStore.getState().periods,
       shoppingLists: useShoppingStore.getState().lists,
       shoppingItems: useShoppingStore.getState().items,
@@ -129,6 +133,8 @@ export function SettingsScreen() {
     await write('wellness', bundle.wellnessCheckIns);
     await write('moodCheckIns', bundle.moodCheckIns);
     await write('dailyState', bundle.dailyState);
+    await write('dayContext', bundle.dayContext);
+    await write('ritualSkips', bundle.ritualSkips);
     await write('cycle', bundle.periods);
     await write('shoppingLists', bundle.shoppingLists);
     await write('shopping', bundle.shoppingItems);

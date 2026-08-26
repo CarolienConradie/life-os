@@ -2,10 +2,12 @@ import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import { useDailyStateStore } from '@/store/dailyStateStore';
+import { useDayContextStore } from '@/store/dayContextStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
+import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useValuesStore } from '@/store/valuesStore';
@@ -68,6 +70,16 @@ const HANDLERS: Record<string, TableHandler> = {
   daily_state_checkins: {
     reload: () => void useDailyStateStore.getState().load(),
     remove: () => void useDailyStateStore.getState().load(),
+  },
+  ritual_skips: {
+    reload: () => void useRitualSkipStore.getState().load(),
+    // A remote unskip is a DELETE; a re-pull won't remove it from the local
+    // union merge, so the local map is corrected directly.
+    remove: () => void useRitualSkipStore.getState().load(),
+  },
+  day_context: {
+    reload: () => void useDayContextStore.getState().load(),
+    remove: (id) => void useDayContextStore.getState().remove(id),
   },
 };
 

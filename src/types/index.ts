@@ -340,7 +340,12 @@ export interface WellnessCheckIn {
 export interface MorningEntry {
   id: ID;
   userId: ID;
+  /** The local calendar day this entry is **about**. */
   date: ISODateString;
+  /** When it was written — differs from `date` on a catch-up entry (0039). */
+  recordedAt?: ISODateTimeString;
+  /** IANA zone it was written in, when the platform reports one. */
+  timezone?: string;
   mood?: number; // 1–5 (emoji scale)
   energy?: number; // 1–10
   sleepQuality?: number; // 1–10
@@ -352,6 +357,9 @@ export interface MorningEntry {
   dailyIntention: string;
   todayFocus?: string;
   createdAt: ISODateTimeString;
+  /** Server-stamped on every write (0038). Absent on rows cached before that
+   *  migration, which is why every consumer treats it as optional. */
+  updatedAt?: ISODateTimeString;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -364,7 +372,11 @@ export type IntentionLived = 'yes' | 'partly' | 'no';
 export interface Reflection {
   id: ID;
   userId: ID;
+  /** The local calendar day this reflection is **about**. */
   date: ISODateString;
+  /** When it was written — differs from `date` on a catch-up entry (0039). */
+  recordedAt?: ISODateTimeString;
+  timezone?: string;
   mood?: number; // 1–5 (emoji scale)
   energy?: number; // 1–10
   /** Morning review: did you live according to today's intention? */
@@ -377,6 +389,8 @@ export interface Reflection {
   tomorrowNotes?: string;
   note?: string;
   createdAt: ISODateTimeString;
+  /** Server-stamped on every write (0038). */
+  updatedAt?: ISODateTimeString;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -534,6 +548,50 @@ export interface DailyStateCheckIn {
   note?: string;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Ritual skips + day context (the missingness and context layers)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Which ritual a skip applies to. */
+export type SkippableRitual = 'morning' | 'evening';
+
+/**
+ * A recorded decision not to do a ritual on a given day.
+ *
+ * The point of storing this at all is that "no entry" is ambiguous — declined
+ * and never-opened are different observations, and the days a reflection gets
+ * skipped are not a random sample of days.
+ */
+export interface RitualSkip {
+  id: ID;
+  userId: ID;
+  date: ISODateString;
+  ritual: SkippableRitual;
+  createdAt: ISODateTimeString;
+  updatedAt?: ISODateTimeString;
+}
+
+/** The small closed set of contextual markers. `other` carries the long tail. */
+export type DayContextKind =
+  'illness' | 'travel' | 'deadline' | 'social' | 'conflict' | 'holiday' | 'good_event' | 'other';
+
+/**
+ * A contextual marker for a day — the thing that explains an outlier.
+ *
+ * Several per day are legitimate (ill *and* travelling), so this is not keyed
+ * one-per-day. Deliberately minimal: one row, one day, one tag, an optional
+ * note. Not an event system.
+ */
+export interface DayContext {
+  id: ID;
+  userId: ID;
+  date: ISODateString;
+  kind: DayContextKind;
+  note?: string;
+  createdAt: ISODateTimeString;
+  updatedAt?: ISODateTimeString;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

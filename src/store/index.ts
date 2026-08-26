@@ -1,5 +1,6 @@
 export * from './authStore';
 export * from './dailyStateStore';
+export * from './dayContextStore';
 export * from './goalsStore';
 export * from './habitsStore';
 export * from './morningStore';

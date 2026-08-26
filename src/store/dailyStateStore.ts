@@ -12,7 +12,7 @@ import type {
   StateSlot,
   StateSource,
 } from '@/types';
-import { createId, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
+import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 
@@ -41,16 +41,6 @@ function persist(entries: DailyStateCheckIn[]) {
 /** The natural key: one check-in per slot per local day. */
 export function stateKey(entry: Pick<DailyStateCheckIn, 'eventDate' | 'slot'>): string {
   return `${entry.eventDate}#${entry.slot}`;
-}
-
-/** Best-effort IANA zone. Undefined rather than a guess when unavailable — a
- *  fabricated timezone is worse than a missing one. */
-function localTimezone(): string | undefined {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function sortEntries(entries: DailyStateCheckIn[]): DailyStateCheckIn[] {

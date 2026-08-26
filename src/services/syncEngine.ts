@@ -2,12 +2,14 @@ import { useTasksStore } from '@/store/tasksStore';
 import type {
   CoreValue,
   DailyStateCheckIn,
+  DayContext,
   Goal,
   Habit,
   MoodCheckIn,
   MorningEntry,
   PeriodEntry,
   Reflection,
+  RitualSkip,
   Routine,
   Task,
   WellnessCheckIn,
@@ -15,6 +17,7 @@ import type {
 
 import { cycleService } from './cycleService';
 import { dailyStateService } from './dailyStateService';
+import { dayContextService } from './dayContextService';
 import { goalsService } from './goalsService';
 import { habitsService } from './habitsService';
 import { moodService } from './moodService';
@@ -22,6 +25,7 @@ import { morningService } from './morningService';
 import { isDuplicateKeyError, isMissingRowError } from './pgErrors';
 import { startRealtime, stopRealtime } from './realtimeSync';
 import { reflectionService } from './reflectionService';
+import { ritualSkipService } from './ritualSkipService';
 import { routinesService } from './routinesService';
 import { captureException } from './sentry';
 import { isSupabaseConfigured } from './supabase';
@@ -58,7 +62,9 @@ type SyncPayload = Record<string, unknown>;
 type EntityHandlers = {
   create?: (payload: SyncPayload) => Promise<unknown>;
   update?: (id: string, payload: SyncPayload) => Promise<unknown>;
-  remove?: (id: string) => Promise<unknown>;
+  /** `payload` is passed for entities whose delete is keyed by a natural key
+   *  rather than a row id (ritualSkip). Id-keyed handlers ignore it. */
+  remove?: (id: string, payload: SyncPayload) => Promise<unknown>;
   restore?: (payload: SyncPayload) => Promise<unknown>;
   /** For "one-per-day" upsert-only services (morning, reflection, wellness). */
   upsert?: (payload: SyncPayload) => Promise<unknown>;
@@ -143,6 +149,21 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   dailyState: {
     upsert: payloadOf<DailyStateCheckIn>((p) => dailyStateService.upsert(p)),
   },
+  // Keyed by (user, date, ritual) rather than by id, so the delete path reads
+  // the key off the payload instead of using `recordId` as a row id.
+  ritualSkip: {
+    upsert: payloadOf<RitualSkip>((p) => ritualSkipService.upsert(p)),
+    remove: async (_id: string, payload: SyncPayload) => {
+      const p = payload as unknown as RitualSkip;
+      return ritualSkipService.remove(p.userId, p.date, p.ritual);
+    },
+  },
+  dayContext: {
+    create: payloadOf<DayContext>((p) => dayContextService.create(p)),
+    update: patchOf<Partial<DayContext>>((id, p) => dayContextService.update(id, p)),
+    remove: (id) => dayContextService.remove(id),
+    restore: payloadOf<DayContext>((p) => dayContextService.create(p)),
+  },
 };
 
 // Backoff schedule (ms). Index = op.attempts. Capped at 30 minutes for very
@@ -197,7 +218,8 @@ async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: st
     if (op.kind === 'create' && handlers.create) await handlers.create(op.payload);
     else if (op.kind === 'update' && handlers.update)
       await handlers.update(op.recordId, op.payload);
-    else if (op.kind === 'delete' && handlers.remove) await handlers.remove(op.recordId);
+    else if (op.kind === 'delete' && handlers.remove)
+      await handlers.remove(op.recordId, op.payload);
     else if (op.kind === 'restore' && handlers.restore) await handlers.restore(op.payload);
     else if (op.kind === 'upsert' && handlers.upsert) await handlers.upsert(op.payload);
     else {

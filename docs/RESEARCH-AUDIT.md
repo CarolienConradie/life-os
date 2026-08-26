@@ -7,10 +7,9 @@ Scope: `supabase/schema.sql` + 36 migrations; `src/types`, `src/store`, `src/ser
 
 Baseline health at audit time: `tsc --noEmit` clean.
 
-> **Status:** Phases 0–2 (§10) have since been implemented, and migration 0037
-> is applied to the live project. **Baseline collection can start.** Everything
-> from Phase 3 onward is still a proposal. See the "landed" sections at the foot
-> of §10.
+> **Status:** Phases 0–3 (§10) have since been implemented, and migrations
+> 0037–0040 are applied to the live project. **Baseline collection can start.**
+> Phases 4–7 are still a proposal. See the "landed" sections at the foot of §10.
 
 Purpose: determine what LifeOS already measures, where wellbeing concepts are
 conflated, and the minimum change needed to make it a trustworthy longitudinal
@@ -394,8 +393,7 @@ All additive. **No drops. No column removals. No data rewrites.**
 | `0037` | `daily_state_checkins` | table + `unique(user_id, event_date, slot)` + `(user_id, event_date)` index + RLS owner policy + `set_updated_at` trigger                                                                                  |
 | `0038` | day-table integrity    | `add column if not exists updated_at timestamptz` on `wellness_checkins`, `morning_entries`, `reflections`, `mood_check_ins`; backfill `= created_at`; add all four to the `touch_updated_at` trigger loop |
 | `0039` | provenance             | `recorded_at timestamptz`, `timezone text` on `morning_entries` + `reflections`                                                                                                                            |
-| `0040` | routine step history   | `routines.step_history jsonb not null default '{}'::jsonb`                                                                                                                                                 |
-| `0041` | context + missingness  | `day_context` (date, kind, note) and `ritual_skips` (date, ritual) + RLS                                                                                                                                   |
+| `0040` | context + missingness  | `day_context` (date, kind, note) and `ritual_skips` (date, ritual) + RLS                                                                                                                                   |
 
 **Local (client-side) migration, one-time, on store load:** read any cached
 `MorningEntry.{mood,energy,sleepQuality,excitement}` and
@@ -598,15 +596,56 @@ Build `buildResearchDataset` alongside it, don't retrofit it.
 | **0 — Stop the bleeding**      | Fix the morning/reflection field wipe; fix `useMoodAnalytics` UTC day bug; rescue whatever `MorningEntry`/`Reflection` state survives in AsyncStorage on this device; decide and document the fate of `wellness_checkins` (freeze). Tests for each. | ship immediately, alone                                   |
 | **1 — Research entity**        | Migration 0037; `DailyStateCheckIn` type + Zod schema + mapper + service + store + `SyncEntity` + `HANDLERS` + sync/store/date/mapper tests. **No UI.**                                                                                             | `npm run typecheck && lint && format:check && test` green |
 | **2 — Ritual UX**              | Morning 8-variable card; evening 11-variable card; real affirmation logging; explicit skip recording.                                                                                                                                               | **← baseline starts here**                                |
-| **3 — Provenance**             | Migrations 0038–0039; `recorded_at` / `timezone` wiring; `ritual_skips` + `day_context` sync (0041).                                                                                                                                                |                                                           |
+| **3 — Provenance**             | Migrations 0038–0040; `recorded_at` / `timezone` wiring; `ritual_skips` + `day_context` sync.                                                                                                                                                       |                                                           |
 | **4 — Dataset + export**       | `buildResearchDataset` pure function + tests; `researchTags.ts`; CSV + JSON export via existing plumbing.                                                                                                                                           |                                                           |
 | **5 — Baseline dashboard**     | Read-only research route. Coverage, small multiples, rolling means, descriptive stats. No score.                                                                                                                                                    |                                                           |
 | **6 — Analysis environment**   | `/data-science` (`notebooks/`, `scripts/`, `exports/`, `analysis/`) + first descriptive notebook. Python only; nothing added to the RN bundle.                                                                                                      |                                                           |
-| **7 — After ≥14 days of data** | Migration 0040 routine `step_history`; habit completion events with timestamps; lagged and autocorrelation analysis.                                                                                                                                | only if baseline shows they're needed                     |
+| **7 — After ≥14 days of data** | A routine `step_history` migration; habit completion events with timestamps; lagged and autocorrelation analysis.                                                                                                                                   | only if baseline shows they're needed                     |
 
 Baseline measurement begins at the **end of Phase 2**. Phases 3–6 can proceed
 during the 14–30 day baseline window without disturbing collection, because every
 change in them is additive and read-side.
+
+### Phase 3 — landed
+
+Provenance on the older day tables, and the two client-only slices brought into
+the sync layer. Migrations 0038–0040 are applied to the live project (verified:
+every new column and both new tables resolve).
+
+| Change                                                                                                                          | Files                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `updated_at` + trigger on `wellness_checkins`, `morning_entries`, `reflections`, `mood_check_ins`, backfilled from `created_at` | `supabase/migrations/0038_day_table_updated_at.sql`                                                         |
+| `recorded_at` + `timezone` on the two ritual tables                                                                             | `supabase/migrations/0039_ritual_provenance.sql`                                                            |
+| `ritual_skips` and `day_context` tables + RLS                                                                                   | `supabase/migrations/0040_ritual_skips_and_day_context.sql`                                                 |
+| Morning/reflection saves stamp `recordedAt`, `timezone`, `updatedAt`; services send them                                        | `src/store/morningStore.ts`, `reflectionStore.ts`, `src/services/morningService.ts`, `reflectionService.ts` |
+| Those two stores switch from remote-wins `mergeByDate` to `mergeByNaturalKey` LWW                                               | same                                                                                                        |
+| `localTimezone()` extracted to `utils/date.ts`, shared by all three ritual stores                                               | `src/utils/date.ts`                                                                                         |
+| `ritualSkipStore` syncs — upsert on skip, natural-key delete on unskip, union merge on load                                     | `src/store/ritualSkipStore.ts`, `src/services/ritualSkipService.ts`                                         |
+| `dayContextStore` — new synced entity with a `kind` enum, replacing the unsynced `eventsStore`                                  | `src/store/dayContextStore.ts`, `src/services/dayContextService.ts`                                         |
+| One-time local import of any cached `DayEvent` into day context as `kind: 'other'`                                              | `src/store/dayContextStore.ts`                                                                              |
+| `EntityHandlers.remove` now receives the payload, so a natural-key delete is expressible                                        | `src/services/syncEngine.ts`                                                                                |
+| Tests — provenance, LWW both directions, client-only-field preservation, skip sync, natural-key delete routing                  | `src/store/provenance.test.ts`, `src/services/syncEngine.test.ts`                                           |
+
+Three things worth recording:
+
+1. **The `updated_at` backfill is a lower bound, not a measurement.** Rows
+   predating 0038 take their `created_at`, which for a day re-saved several
+   times claims the first save. The column comment says so; nothing beyond that
+   is invented.
+2. **`recorded_at` backfills honestly.** For rows written before the catch-up
+   window existed, entry was same-day by construction, so `created_at` is
+   accurate rather than merely convenient. `timezone` is left NULL for old rows —
+   a guessed zone reads as a measurement and is worse than a missing one.
+3. **`ritual_skips` deletes by natural key.** The client may never have seen the
+   server's row id, so the queue op carries `(date, ritual)` and the handler
+   reads the key off the payload. `day_context` is id-keyed and ordinary, and is
+   deliberately _not_ one-row-per-day: ill _and_ travelling is two facts.
+
+`eventsStore` and the retired `DailyOverviewScreen` are untouched, per the
+no-delete policy — the import reads their cache without disturbing them.
+
+Verified: `tsc` clean · `eslint` clean · `prettier` clean · **50 suites / 502
+tests pass** (up from 49 / 490).
 
 ### Ritual recoverability — landed
 

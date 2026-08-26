@@ -5,7 +5,7 @@ import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { ISODateString, MorningEntry } from '@/types';
-import { createId, mergeByDate, mergeRemoteRow, todayISO } from '@/utils';
+import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 
@@ -68,9 +68,13 @@ export const useMorningStore = create<MorningState>((set, get) => ({
     }
     try {
       const remote = await morningService.list(uid);
-      // Merge rather than replace: a local entry that hasn't synced yet must
-      // not disappear from the UI while its queued write is still in flight.
-      const merged = mergeByDate(get().entries, remote);
+      // Natural-key LWW: these rows carry `updated_at` since migration 0038, so
+      // a fresher local edit now wins over a stale server copy instead of the
+      // server always winning. Keyed on `date` because the client id and the
+      // server id differ for a row that hasn't synced yet.
+      const merged = mergeByNaturalKey(get().entries, remote, (e) => e.date).sort((a, b) =>
+        a.date < b.date ? 1 : -1,
+      );
       set({ entries: merged, loaded: true });
       persist(merged);
     } catch {
@@ -81,6 +85,7 @@ export const useMorningStore = create<MorningState>((set, get) => ({
   async saveToday(input, date) {
     const uid = userId();
     const today = date ?? todayISO();
+    const now = new Date().toISOString();
     const existing = get().entries.find((e) => e.date === today);
     const entry: MorningEntry = {
       id: existing?.id ?? createId('morn'),
@@ -99,7 +104,12 @@ export const useMorningStore = create<MorningState>((set, get) => ({
       customAffirmations: input.customAffirmations,
       dailyIntention: input.dailyIntention.trim(),
       todayFocus: input.todayFocus?.trim() || undefined,
-      createdAt: existing?.createdAt ?? new Date().toISOString(),
+      // Provenance: when this was written and where. `date` says which day it
+      // is about; these say when the answer actually happened.
+      recordedAt: now,
+      timezone: localTimezone(),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
     };
     const next = [entry, ...get().entries.filter((e) => e.date !== today)];
     set({ entries: next });

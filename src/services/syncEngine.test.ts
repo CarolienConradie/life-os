@@ -23,6 +23,7 @@ const mockTasksUpdate = jest.fn();
 const mockTasksRemove = jest.fn();
 const mockMorningUpsert = jest.fn();
 const mockDailyStateUpsert = jest.fn();
+const mockRitualSkipRemove = jest.fn();
 
 jest.mock('./tasksService', () => ({
   tasksService: {
@@ -65,6 +66,16 @@ jest.mock('./wellnessService', () => ({
 }));
 jest.mock('./moodService', () => ({
   moodService: { list: jest.fn(), create: jest.fn(), remove: jest.fn() },
+}));
+jest.mock('./ritualSkipService', () => ({
+  ritualSkipService: {
+    list: jest.fn(),
+    upsert: jest.fn(),
+    remove: (...args: unknown[]) => mockRitualSkipRemove(...args),
+  },
+}));
+jest.mock('./dayContextService', () => ({
+  dayContextService: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
 }));
 jest.mock('./dailyStateService', () => ({
   dailyStateService: {
@@ -193,6 +204,25 @@ describe('syncEngine.flush', () => {
     await flush(UID);
 
     expect(mockDailyStateUpsert).toHaveBeenCalledTimes(1);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('deletes a ritual skip by its natural key, not by recordId', async () => {
+    // ritual_skips is keyed (user, date, ritual) and the client may never have
+    // seen the server's row id — so the delete handler has to read the key off
+    // the payload rather than treating recordId as an id.
+    mockRitualSkipRemove.mockResolvedValue(undefined);
+    useSyncQueue.getState().enqueue({
+      entity: 'ritualSkip',
+      kind: 'delete',
+      recordId: '2026-08-26#evening',
+      userId: UID,
+      payload: { userId: UID, date: '2026-08-26', ritual: 'evening' },
+    });
+
+    await flush(UID);
+
+    expect(mockRitualSkipRemove).toHaveBeenCalledWith(UID, '2026-08-26', 'evening');
     expect(useSyncQueue.getState().ops).toHaveLength(0);
   });
 

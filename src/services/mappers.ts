@@ -3,6 +3,8 @@ import type {
   CustomCategories,
   CustomCategory,
   DailyStateCheckIn,
+  DayContext,
+  DayContextKind,
   Emotion,
   FlowIntensity,
   FocusArea,
@@ -20,9 +22,11 @@ import type {
   MorningEntry,
   PeriodEntry,
   Reflection,
+  RitualSkip,
   Routine,
   RoutineStep,
   RoutineType,
+  SkippableRitual,
   Task,
   TaskCategory,
   TaskLogEntry,
@@ -35,6 +39,7 @@ import type {
 } from '@/types';
 import type {
   DailyStateCheckInRow,
+  DayContextRow,
   GoalRow,
   HabitRow,
   MoodCheckInRow,
@@ -42,6 +47,7 @@ import type {
   PeriodEntryRow,
   ProfileRow,
   ReflectionRow,
+  RitualSkipRow,
   RoutineRow,
   TaskRow,
   ValueRow,
@@ -291,7 +297,12 @@ export function mapMorning(row: MorningEntryRow): MorningEntry {
     affirmationsUsed: row.affirmations_used ?? [],
     customAffirmations: row.custom_affirmations ?? [],
     dailyIntention: row.daily_intention ?? '',
+    // Rows written before migration 0039 have no `recorded_at`; fall back to
+    // created_at, which for those rows was same-day by construction.
+    recordedAt: row.recorded_at ?? row.created_at,
+    timezone: row.timezone ?? undefined,
     createdAt: row.created_at,
+    updatedAt: row.updated_at ?? undefined,
   };
 }
 
@@ -305,7 +316,51 @@ export function mapReflection(row: ReflectionRow): Reflection {
     challenged: row.challenged ?? '',
     learned: row.learned ?? '',
     note: row.note ?? undefined,
+    recordedAt: row.recorded_at ?? row.created_at,
+    timezone: row.timezone ?? undefined,
     createdAt: row.created_at,
+    updatedAt: row.updated_at ?? undefined,
+  };
+}
+
+const RITUALS: SkippableRitual[] = ['morning', 'evening'];
+const CONTEXT_KINDS: DayContextKind[] = [
+  'illness',
+  'travel',
+  'deadline',
+  'social',
+  'conflict',
+  'holiday',
+  'good_event',
+  'other',
+];
+
+export function mapRitualSkip(row: RitualSkipRow): RitualSkip {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    date: row.date,
+    // Narrow rather than cast: an unknown value from a future schema falls back
+    // to 'morning' instead of poisoning the union.
+    ritual: RITUALS.includes(row.ritual as SkippableRitual)
+      ? (row.ritual as SkippableRitual)
+      : 'morning',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function mapDayContext(row: DayContextRow): DayContext {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    date: row.date,
+    kind: CONTEXT_KINDS.includes(row.kind as DayContextKind)
+      ? (row.kind as DayContextKind)
+      : 'other',
+    note: row.note ?? undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 

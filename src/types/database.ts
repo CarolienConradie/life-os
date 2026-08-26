@@ -129,6 +129,7 @@ export interface WellnessRow {
   sleep_quality: number;
   note: string | null;
   created_at: string;
+  updated_at?: string | null;
 }
 
 export interface GoalRow {
@@ -154,23 +155,31 @@ export interface MorningEntryRow {
   id: string;
   user_id: string;
   date: string;
+  /** When the entry was written — differs from `date` on catch-up (0039). */
+  recorded_at?: string | null;
+  timezone?: string | null;
   gratitude_list: string[];
   affirmations_used: string[];
   custom_affirmations: string[];
   daily_intention: string;
   created_at: string;
+  /** Server-stamped (0038). Optional: rows read before the migration lack it. */
+  updated_at?: string | null;
 }
 
 export interface ReflectionRow {
   id: string;
   user_id: string;
   date: string;
+  recorded_at?: string | null;
+  timezone?: string | null;
   intention_lived: string | null;
   went_well: string;
   challenged: string;
   learned: string;
   note: string | null;
   created_at: string;
+  updated_at?: string | null;
 }
 
 export interface MoodCheckInRow {
@@ -190,6 +199,26 @@ export interface MoodCheckInRow {
   cause: string | null;
   action: string | null;
   created_at: string;
+  updated_at?: string | null;
+}
+
+export interface RitualSkipRow {
+  id: string;
+  user_id: string;
+  date: string;
+  ritual: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DayContextRow {
+  id: string;
+  user_id: string;
+  date: string;
+  kind: string;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface DailyStateCheckInRow {
@@ -262,6 +291,16 @@ export interface Database {
         Row: MoodCheckInRow;
         Insert: Partial<MoodCheckInRow>;
         Update: Partial<MoodCheckInRow>;
+      };
+      ritual_skips: {
+        Row: RitualSkipRow;
+        Insert: Partial<RitualSkipRow>;
+        Update: Partial<RitualSkipRow>;
+      };
+      day_context: {
+        Row: DayContextRow;
+        Insert: Partial<DayContextRow>;
+        Update: Partial<DayContextRow>;
       };
       daily_state_checkins: {
         Row: DailyStateCheckInRow;
