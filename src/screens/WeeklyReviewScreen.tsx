@@ -39,7 +39,7 @@ const DAY_LABELS = Array.from({ length: 7 }, (_, i) =>
 export function WeeklyReviewScreen() {
   const theme = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RetiredScreenParamList>>();
-  const { gratitude, affirmations, weekly, insights, alignment } = useInsights();
+  const { gratitude, affirmations, weekly, alignment } = useInsights();
 
   const lastWeeklyReviewAt = useSettingsStore((s) => s.lastWeeklyReviewAt);
   const lastQuarterlyReviewAt = useSettingsStore((s) => s.lastQuarterlyReviewAt);
@@ -270,33 +270,6 @@ export function WeeklyReviewScreen() {
           ))
         )}
       </Card>
-
-      {/* Insight engine */}
-      <SectionTitle index={6} title="Insights" />
-      {insights.length === 0 ? (
-        <Card tone="muted" padding={18}>
-          <Text variant="body" color="textMuted">
-            Keep reflecting — patterns between your mindset and your days appear here as the data
-            grows.
-          </Text>
-        </Card>
-      ) : (
-        <View style={styles.insights}>
-          {insights.map((ins) => (
-            <Card key={ins.id} padding={16} style={styles.insightCard}>
-              <View style={[styles.insightIcon, { backgroundColor: theme.colors.successSoft }]}>
-                <Ionicons name="trending-up-outline" size={16} color={theme.colors.success} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">{ins.text}</Text>
-                <Text variant="caption" color="textMuted">
-                  {ins.detail}
-                </Text>
-              </View>
-            </Card>
-          ))}
-        </View>
-      )}
 
       {/* Close the loop — mark the cadence done so it re-arms next cycle */}
       <View style={styles.actions}>

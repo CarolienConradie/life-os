@@ -227,3 +227,41 @@ The tests that matter most are the refusals, not the computations:
   sooner should be a deliberate, recorded decision, not a tweak.
 - **Two subjects.** Every finding here is within-person by construction, which
   is correct. Nothing should ever pool the two accounts.
+
+---
+
+## 9. Landed
+
+### Logging changes (before Phase A, per §6)
+
+Migration `0043_completion_logs.sql` — `habits.completion_log` and
+`routines.step_log`. Both only fill forward, so they shipped ahead of the
+analysis that will read them. `src/utils/completionLog.ts` owns the shape; the
+two refusals it encodes (no time on a back-dated completion; a whole-routine
+skip records no step decisions) are pinned by tests.
+
+### Phase A
+
+**A discovery that changed the shape of the phase.** `Analytics` turned out to
+be a _retired route_ — the screen compiled but was never registered, so
+`computeInsights` was not reachable in the shipped app at all. "Move the chart
+into Analytics" therefore meant building the screen, not editing it.
+
+- `AnalyticsScreen` rewritten and registered as a live route, reachable from
+  Profile alongside the baseline dashboard. Its previous contents — the life
+  alignment score, the insight list, the mood-vs-productivity overlay — were
+  the composite-score and two-variable shapes this plan rules out, and are left
+  in git history rather than carried forward.
+- Mood over time and the check-in coverage strip moved out of History.
+  `buildMoodSeries` (`utils/analytics/moodSeries.ts`) is the pure computation;
+  History keeps its window control for filtering the day log.
+- `computeInsights` removed, along with its render site in the (still retired)
+  Weekly Review. The reasoning sits in a comment where the function was, so the
+  next person to want one finds the argument rather than the gap.
+- `utils/analytics/gate.ts` — the §2 threshold table, and a `finding()` that
+  takes its claim as a thunk and only invokes it once the gate passes. A
+  below-threshold statement is unreachable rather than merely unshown.
+- `FindingCard` renders a finding or its wait, always with the n, never with
+  verdict styling.
+
+The Findings section is deliberately empty, and says so. Phase B fills it.

@@ -1,4 +1,6 @@
 export * from './alignmentMap';
+export * from './analytics/gate';
+export * from './analytics/moodSeries';
 export * from './animation';
 export * from './autoSchedule';
 export * from './completionFeedback';

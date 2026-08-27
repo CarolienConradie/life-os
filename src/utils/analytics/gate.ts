@@ -1,0 +1,128 @@
+/**
+ * The evidence gate.
+ *
+ * Every finding the app states declares the sample it needs, and cannot render
+ * its claim until it has one. See `docs/ANALYTICS-PLAN.md` §2.
+ *
+ * ── Why this is a module and not a set of `if`s ─────────────────────────────
+ *
+ * Thresholds scattered through computation drift, get lowered one at a time to
+ * make a card appear sooner, and end up undocumented. Collected here they are
+ * still judgement calls — but *stated* ones, changed deliberately.
+ *
+ * `finding()` takes the claim as a thunk and only invokes it once the gate
+ * passes, so a below-threshold statement is never even constructed. This is
+ * deliberately stricter than checking `n` before rendering: it makes the
+ * unsupported sentence unreachable rather than merely unshown.
+ *
+ * ── What is NOT here ────────────────────────────────────────────────────────
+ *
+ * No gate for a relationship between two variables, because the app does not
+ * state one at any sample size. Multiple comparisons, autocorrelation between
+ * consecutive days, and the same-day leakage in the evening items make those
+ * unreadable on a phone. They belong in the notebook, where the caveats travel
+ * with the number.
+ */
+
+/**
+ * Minimum observations per finding shape.
+ *
+ * These are conservative on purpose. A number here is not a statistical
+ * guarantee — it is the point below which a statement stops being worth making
+ * about a single person's month.
+ */
+export const EVIDENCE_GATES = {
+  /** A mean of one variable. */
+  mean: 5,
+  /** A spread (SD) — needs more than a centre does. */
+  spread: 8,
+  /** Quartiles / IQR. */
+  quartiles: 12,
+  /** One point on a time-of-day curve, counted within its own bucket. */
+  timeOfDayBucket: 6,
+  /** Naming when a measure peaks or troughs across the day. */
+  timeOfDayClaim: 20,
+  /** Drawing a day-of-week profile, counted per weekday. */
+  weekdayProfile: 4,
+  /** Naming a highest or lowest weekday, per weekday (≈ 6 weeks). */
+  weekdayClaim: 6,
+  /** Weekend vs weekday, counted per side. */
+  weekendSplit: 10,
+  /** A habit's adherence rate, counted in scheduled occurrences. */
+  habitAdherence: 10,
+  /** Typical days-past-due, counted in completed dated tasks. */
+  taskLatency: 15,
+  /** A cycle-phase mean, counted in days within the phase. */
+  cyclePhase: 3,
+} as const;
+
+export type GateKey = keyof typeof EVIDENCE_GATES;
+
+export interface FindingSpec {
+  id: string;
+  /** What the finding is about, shown whether or not it is ready. */
+  title: string;
+  /** Observations actually used — not days elapsed, not rows scanned. */
+  n: number;
+  gate: GateKey | number;
+  /**
+   * The claim. Only invoked once the gate passes, so an unsupported statement
+   * is never built.
+   */
+  statement: () => string;
+  /** Optional supporting figures, same gating. */
+  detail?: () => string;
+  /** What `n` counts, for the waiting message: "days", "check-ins", … */
+  unit?: string;
+}
+
+export interface Finding {
+  id: string;
+  title: string;
+  n: number;
+  needed: number;
+  ready: boolean;
+  /** Null until the gate passes. */
+  statement: string | null;
+  detail: string | null;
+  /** How many more observations before the claim can be made. 0 when ready. */
+  shortfall: number;
+  unit: string;
+}
+
+export function gateFor(gate: GateKey | number): number {
+  return typeof gate === 'number' ? gate : EVIDENCE_GATES[gate];
+}
+
+/**
+ * Build a finding, gated.
+ *
+ * Below threshold the result carries the title, the `n` so far and the
+ * shortfall, and no claim at all. The wait is meant to be visible: a finding
+ * that is not ready yet is information about the dataset, so it is rendered as
+ * "needs 9 more days" rather than hidden until it quietly appears.
+ */
+export function finding(spec: FindingSpec): Finding {
+  const needed = gateFor(spec.gate);
+  const ready = spec.n >= needed;
+  return {
+    id: spec.id,
+    title: spec.title,
+    n: spec.n,
+    needed,
+    ready,
+    statement: ready ? spec.statement() : null,
+    detail: ready && spec.detail ? spec.detail() : null,
+    shortfall: ready ? 0 : needed - spec.n,
+    unit: spec.unit ?? 'observations',
+  };
+}
+
+/** "needs 3 more days" — the copy shown in place of an ungated claim. */
+export function waitingLabel(f: Finding): string {
+  return `needs ${f.shortfall} more ${f.shortfall === 1 ? singular(f.unit) : f.unit}`;
+}
+
+function singular(unit: string): string {
+  return unit.endsWith('s') ? unit.slice(0, -1) : unit;
+}

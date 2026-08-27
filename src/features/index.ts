@@ -1,4 +1,6 @@
+export { FindingCard } from './analytics/FindingCard';
 export { LifeAlignmentCard } from './analytics/LifeAlignmentCard';
+export { MoodOverTimeCard } from './analytics/MoodOverTimeCard';
 export { CycleCalendar } from './cycle/CycleCalendar';
 export { CycleCard } from './cycle/CycleCard';
 export { GraceBanner } from './cycle/GraceBanner';

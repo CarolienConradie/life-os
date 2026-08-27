@@ -267,142 +267,28 @@ export function weeklyReview(input: AnalyticsInput): WeeklyReview {
   };
 }
 
-// ── Insight engine (correlations) ────────────────────────────────────────────
-export interface Insight {
-  id: string;
-  text: string;
-  detail: string;
-  tone: 'positive' | 'neutral';
-}
-
-function compareMean(
-  days: DayData[],
-  predicate: (d: DayData) => boolean,
-  value: (d: DayData) => number | null,
-) {
-  const withVals: number[] = [];
-  const withoutVals: number[] = [];
-  for (const d of days) {
-    const v = value(d);
-    if (v == null) continue;
-    (predicate(d) ? withVals : withoutVals).push(v);
-  }
-  return {
-    withMean: withVals.length ? mean(withVals) : null,
-    withoutMean: withoutVals.length ? mean(withoutVals) : null,
-    nWith: withVals.length,
-    nWithout: withoutVals.length,
-  };
-}
-
-export function computeInsights(input: AnalyticsInput): Insight[] {
-  const days = buildDayData(input, 28);
-  const insights: Insight[] = [];
-
-  // Gratitude → task completion
-  const g = compareMean(
-    days,
-    (d) => d.hasGratitude,
-    (d) => d.tasksCompleted,
-  );
-  if (g.withMean != null && g.withoutMean != null && g.nWith >= 3 && g.nWithout >= 2) {
-    if (g.withMean - g.withoutMean >= 0.5) {
-      insights.push({
-        id: 'gratitude-tasks',
-        text: 'Days with gratitude entries show higher task completion.',
-        detail: `~${g.withMean.toFixed(1)} vs ${g.withoutMean.toFixed(1)} tasks completed`,
-        tone: 'positive',
-      });
-    }
-  }
-
-  // Morning intention → focus
-  const f = compareMean(
-    days,
-    (d) => d.hasIntention,
-    (d) => d.focus,
-  );
-  if (f.withMean != null && f.withoutMean != null && f.nWith >= 3 && f.nWithout >= 2) {
-    if (f.withMean - f.withoutMean >= 0.6) {
-      insights.push({
-        id: 'intention-focus',
-        text: 'Your focus improves when a morning intention is set.',
-        detail: `focus ~${f.withMean.toFixed(1)} vs ${f.withoutMean.toFixed(1)} / 10`,
-        tone: 'positive',
-      });
-    }
-  }
-
-  // Affirmations → habit consistency
-  const a = compareMean(
-    days,
-    (d) => d.hasAffirmation,
-    (d) => d.habitRatio,
-  );
-  if (a.withMean != null && a.withoutMean != null && a.nWith >= 3 && a.nWithout >= 2) {
-    if (a.withMean - a.withoutMean >= 0.1) {
-      insights.push({
-        id: 'affirmation-habits',
-        text: 'Affirmations correlate with stronger habit consistency.',
-        detail: `${Math.round(a.withMean * 100)}% vs ${Math.round(a.withoutMean * 100)}% of habits`,
-        tone: 'positive',
-      });
-    }
-  }
-
-  // Gratitude → mood
-  const m = compareMean(
-    days,
-    (d) => d.hasGratitude,
-    (d) => d.mood,
-  );
-  if (m.withMean != null && m.withoutMean != null && m.nWith >= 3 && m.nWithout >= 2) {
-    if (m.withMean - m.withoutMean >= 0.6) {
-      insights.push({
-        id: 'gratitude-mood',
-        text: 'Gratitude days tend to feel brighter.',
-        detail: `mood ~${m.withMean.toFixed(1)} vs ${m.withoutMean.toFixed(1)} / 10`,
-        tone: 'positive',
-      });
-    }
-  }
-
-  // Morning intention → habit completion
-  const ih = compareMean(
-    days,
-    (d) => d.hasIntention,
-    (d) => d.habitRatio,
-  );
-  if (ih.withMean != null && ih.withoutMean != null && ih.nWith >= 3 && ih.nWithout >= 2) {
-    if (ih.withMean - ih.withoutMean >= 0.1) {
-      insights.push({
-        id: 'intention-habits',
-        text: 'When you set an intention, you complete more habits.',
-        detail: `${Math.round(ih.withMean * 100)}% vs ${Math.round(ih.withoutMean * 100)}% of habits`,
-        tone: 'positive',
-      });
-    }
-  }
-
-  // Affirmations → mood stability
-  const am = compareMean(
-    days,
-    (d) => d.hasAffirmation,
-    (d) => d.mood,
-  );
-  if (am.withMean != null && am.withoutMean != null && am.nWith >= 3 && am.nWithout >= 2) {
-    if (am.withMean - am.withoutMean >= 0.6) {
-      insights.push({
-        id: 'affirmation-mood',
-        text: 'Affirmation consistency supports a steadier mood.',
-        detail: `mood ~${am.withMean.toFixed(1)} vs ${am.withoutMean.toFixed(1)} / 10`,
-        tone: 'positive',
-      });
-    }
-  }
-
-  return insights;
-}
+// ── Insight engine — REMOVED ─────────────────────────────────────────────────
+//
+// `computeInsights` used to state things like "Your focus improves when a
+// morning intention is set", gated at three days with the behaviour against two
+// without, computed from the retired `wellness_checkins` rows that the baseline
+// inspection found to be roughly two-thirds default-valued.
+//
+// That is a causal claim, from five days, on data partly fabricated by a
+// default. It was removed rather than re-tuned, for reasons that apply to any
+// replacement built the same way (see `docs/ANALYTICS-PLAN.md` §2):
+//
+//   - Scanning many variable pairs and showing whichever cleared a bar
+//     manufactures a false positive by construction.
+//   - Consecutive days of self-report are autocorrelated, so every n is
+//     smaller than it looks.
+//   - The evening items summarise the day just lived, so relating them to that
+//     same day's behaviour restates one fact twice rather than predicting
+//     anything.
+//
+// Findings the app *does* state now live behind `utils/analytics/gate.ts`,
+// which declares the sample each one needs and never builds a claim below it.
+// Relationships between two variables belong in the exported dataset.
 
 // ── Life Alignment Score ─────────────────────────────────────────────────────
 function clamp01(v: number): number {

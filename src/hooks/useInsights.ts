@@ -11,7 +11,6 @@ import { useWellnessStore } from '@/store/wellnessStore';
 import {
   affirmationAnalytics,
   type AnalyticsInput,
-  computeInsights,
   gratitudeAnalytics,
   gratitudeCountByDate,
   lifeAlignmentScore,
@@ -49,7 +48,6 @@ export function useInsights() {
       gratitude: gratitudeAnalytics(morning),
       affirmations: { ...affirmationAnalytics(morning), customCount: customAffirmationCount },
       weekly: weeklyReview(input),
-      insights: computeInsights(input),
       alignment: lifeAlignmentScore(input),
       trends: trendSeries(input, 14),
       moodProductivity: moodVsProductivity(input),

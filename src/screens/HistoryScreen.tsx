@@ -9,23 +9,19 @@ import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
-import { LineChart } from '@/components/LineChart';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SkeletonList } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
-import { describeMood, faceFor, LEGACY_MOOD_SCALE, MOOD_SCALE_MAX } from '@/constants/mood';
+import { describeMood, faceFor } from '@/constants/mood';
 import { radius, spacing } from '@/constants/theme';
-import { RitualHistoryCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { exportHistoryCSV } from '@/services/historyExport';
-import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
-import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import type { ISODateString, MoodCheckIn, MorningEntry, Reflection, TaskLogEntry } from '@/types';
@@ -60,9 +56,6 @@ const FILTERS: { value: HistoryFilter; label: string }[] = [
   { value: 'routine', label: 'Routine' },
 ];
 
-/** Cap the mood chart so a multi-year history stays readable (≈1 year of dots). */
-const MAX_CHART_DAYS = 365;
-
 const TASK_STATUS: Record<
   TaskLogEntry['status'],
   { icon: keyof typeof Ionicons.glyphMap; label: string }
@@ -96,10 +89,7 @@ interface DaySection {
 export function HistoryScreen() {
   const theme = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const ritualSkips = useRitualSkipStore((s) => s.skips);
-  const unskipRitual = useRitualSkipStore((s) => s.unskip);
   const checkIns = useMoodCheckInStore((s) => s.checkIns);
-  const stateEntries = useDailyStateStore((s) => s.entries);
   const mornings = useMorningStore((s) => s.entries);
   const reflections = useReflectionStore((s) => s.reflections);
   const habits = useHabitsStore((s) => s.habits);
@@ -203,91 +193,6 @@ export function HistoryScreen() {
     // Newest day first.
     return [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
   }, [checkIns, mornings, reflections, habits, taskLogByDate, routines]);
-
-  // date → average mood, on the 1–10 scale the app asks today: the morning and
-  // evening rituals, plus every quick check-in taken since the check-in moved
-  // onto that same scale.
-  //
-  // Check-ins answered before that change are 1–5 and are deliberately NOT
-  // mixed in — a 4 meant "good" on the old scale and "below middling" on the
-  // new one, and doubling it would invent values that can only land on even
-  // numbers. They get their own axis below instead.
-  const dayRatings = useMemo(() => {
-    const map = new Map<ISODateString, { sum: number; count: number }>();
-    const add = (date: ISODateString, mood: number) => {
-      const r = map.get(date) ?? { sum: 0, count: 0 };
-      r.sum += mood;
-      r.count += 1;
-      map.set(date, r);
-    };
-    for (const c of checkIns) {
-      if ((c.moodScale ?? LEGACY_MOOD_SCALE) !== MOOD_SCALE_MAX) continue;
-      add(c.date, c.mood);
-    }
-    for (const e of stateEntries) {
-      if (e.mood != null) add(e.eventDate, e.mood);
-    }
-    return map;
-  }, [checkIns, stateEntries]);
-
-  // The same, for the retired 1–5 check-ins. Kept visible rather than dropped:
-  // the days before the change are still days that were lived.
-  const legacyRatings = useMemo(() => {
-    const map = new Map<ISODateString, { sum: number; count: number }>();
-    for (const c of checkIns) {
-      if ((c.moodScale ?? LEGACY_MOOD_SCALE) !== LEGACY_MOOD_SCALE) continue;
-      const r = map.get(c.date) ?? { sum: 0, count: 0 };
-      r.sum += c.mood;
-      r.count += 1;
-      map.set(c.date, r);
-    }
-    return map;
-  }, [checkIns]);
-
-  // ── Analytics for the active window ─────────────────────────────────────────
-  const analytics = useMemo(() => {
-    const allDates = [...dayRatings.keys(), ...legacyRatings.keys()].sort();
-    const earliest = allDates.length > 0 ? allDates[0]! : today;
-    let rangeStart = cutoff ?? earliest;
-    const oldestShown = addDays(today, -MAX_CHART_DAYS);
-    if (rangeStart < oldestShown) rangeStart = oldestShown;
-
-    const dates: string[] = [];
-    let d = rangeStart;
-    while (d <= today) {
-      dates.push(d);
-      d = addDays(d, 1);
-    }
-
-    const meanOn = (map: Map<ISODateString, { sum: number; count: number }>) =>
-      dates.map((date) => {
-        const r = map.get(date);
-        return r ? r.sum / r.count : null;
-      });
-    const values = meanOn(dayRatings);
-    const legacyValues = meanOn(legacyRatings);
-    const labels = dates.map((date, i) => {
-      if (i === 0 || i === dates.length - 1 || i === Math.floor(dates.length / 2)) {
-        return date.slice(5).replace('-', '/');
-      }
-      return '';
-    });
-
-    const rated = values.filter((v): v is number => v != null);
-    const avg = rated.length > 0 ? rated.reduce((a, b) => a + b, 0) / rated.length : null;
-    const legacyRated = legacyValues.filter((v): v is number => v != null);
-    const legacyAvg =
-      legacyRated.length > 0 ? legacyRated.reduce((a, b) => a + b, 0) / legacyRated.length : null;
-    return {
-      values,
-      legacyValues,
-      labels,
-      avg,
-      legacyAvg,
-      count: rated.length,
-      legacyCount: legacyRated.length,
-    };
-  }, [dayRatings, legacyRatings, cutoff, today]);
 
   const visibleSections = useMemo(() => {
     if (!cutoff) return sections;
@@ -395,27 +300,7 @@ export function HistoryScreen() {
         />
       </View>
 
-      <View style={styles.historyCard}>
-        <RitualHistoryCard
-          mornings={mornings}
-          checkIns={checkIns}
-          reflections={reflections}
-          skips={ritualSkips}
-          today={today}
-          onOpen={(ritual, date) => {
-            // A skipped day that is still inside the catch-up window is openable:
-            // clear the skip first so the day stops reading as declined.
-            unskipRitual(ritual, date);
-            // The quick check-in is only ever openable for today, so it needs no
-            // date — it records the moment it is answered in.
-            if (ritual === 'midday') navigation.navigate('QuickMood');
-            else
-              navigation.navigate(ritual === 'morning' ? 'MorningMindset' : 'Reflection', { date });
-          }}
-        />
-      </View>
-
-      <Card padding={16} style={styles.analyticsCard}>
+      <View style={styles.control}>
         <SegmentedControl<WindowKey>
           value={window}
           onChange={setWindow}
@@ -426,60 +311,7 @@ export function HistoryScreen() {
             { value: 'all', label: 'All' },
           ]}
         />
-
-        <View style={styles.chartBlock}>
-          <View style={styles.chartHeader}>
-            <View style={styles.chartTitle}>
-              <Text variant="bodyStrong">Mood over time</Text>
-              <Text variant="caption" color="textFaint">
-                Morning, check-ins and evening · 1–10
-              </Text>
-            </View>
-            {analytics.avg != null && (
-              <Text variant="caption" color="textMuted">
-                {faceFor(analytics.avg, MOOD_SCALE_MAX).glyph} Avg {analytics.avg.toFixed(1)} ·{' '}
-                {analytics.count} {analytics.count === 1 ? 'day' : 'days'}
-              </Text>
-            )}
-          </View>
-          <LineChart
-            series={[{ values: analytics.values, color: theme.colors.accentDeep }]}
-            min={1}
-            max={MOOD_SCALE_MAX}
-            height={140}
-            labels={analytics.labels}
-          />
-        </View>
-
-        {/* The retired 1–5 check-in, on its own axis. Same x-range, so the two
-            read as one timeline without either being converted to the other. */}
-        {analytics.legacyCount > 0 && (
-          <View style={styles.chartBlock}>
-            <View style={styles.chartHeader}>
-              <View style={styles.chartTitle}>
-                <Text variant="bodyStrong">Before the scale change</Text>
-                <Text variant="caption" color="textFaint">
-                  Quick check-ins on the old 1–5 scale
-                </Text>
-              </View>
-              {analytics.legacyAvg != null && (
-                <Text variant="caption" color="textMuted">
-                  {faceFor(analytics.legacyAvg, LEGACY_MOOD_SCALE).glyph} Avg{' '}
-                  {analytics.legacyAvg.toFixed(1)} · {analytics.legacyCount}{' '}
-                  {analytics.legacyCount === 1 ? 'day' : 'days'}
-                </Text>
-              )}
-            </View>
-            <LineChart
-              series={[{ values: analytics.legacyValues, color: theme.colors.textFaint }]}
-              min={1}
-              max={LEGACY_MOOD_SCALE}
-              height={100}
-              labels={analytics.labels}
-            />
-          </View>
-        )}
-      </Card>
+      </View>
 
       <View style={styles.chipRow}>
         {FILTERS.map((f) => (
@@ -720,21 +552,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   headerTitle: { flex: 1 },
-  historyCard: { marginBottom: spacing.lg },
-  analyticsCard: { gap: spacing.xl, paddingVertical: spacing.xs },
-  chartBlock: { gap: spacing.md },
-  chartHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  chartTitle: { flex: 1, gap: spacing['2xs'] },
+  control: { marginBottom: spacing.lg },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    marginTop: spacing['2xl'],
     marginBottom: spacing.md,
   },
   noneInWindow: { marginLeft: spacing.xs, paddingVertical: spacing.sm },

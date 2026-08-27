@@ -184,6 +184,14 @@ export function ProfileScreen() {
       />
 
       <Button
+        label="Analytics"
+        variant="secondary"
+        icon="trending-up-outline"
+        onPress={() => navigation.navigate('Analytics')}
+        style={styles.settingsBtn}
+      />
+
+      <Button
         label="Baseline dashboard"
         variant="secondary"
         icon="analytics-outline"

@@ -6,6 +6,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { WebSidebar } from '@/components/WebSidebar';
 import { motion } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
+import { AnalyticsScreen } from '@/screens/AnalyticsScreen';
 import { HabitDetailScreen } from '@/screens/HabitDetailScreen';
 import { HistoryScreen } from '@/screens/HistoryScreen';
 import { MorningMindsetScreen } from '@/screens/MorningMindsetScreen';
@@ -67,6 +68,7 @@ export function AppNavigator() {
       <Stack.Screen name="TaskHistory" component={TaskHistoryScreen} />
       <Stack.Screen name="History" component={HistoryScreen} />
       <Stack.Screen name="Research" component={ResearchScreen} />
+      <Stack.Screen name="Analytics" component={AnalyticsScreen} />
       <Stack.Group screenOptions={{ presentation: 'modal' }}>
         <Stack.Screen name="RoutineBuilder" component={RoutineBuilderScreen} />
         <Stack.Screen name="MorningMindset" component={MorningMindsetScreen} />

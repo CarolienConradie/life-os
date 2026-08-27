@@ -73,6 +73,8 @@ export type AppStackParamList = {
   Research: undefined;
   /** Retrospective stats. Opened deliberately, so not a tab — see above. */
   History: undefined;
+  /** Patterns over the log. Like Research, outside the daily loop on purpose. */
+  Analytics: undefined;
   /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */
   Showcase: undefined;
 };
@@ -101,7 +103,6 @@ export type RetiredStackParamList = {
   DailyOverview: { date: string };
   Shopping: undefined;
   Medication: undefined;
-  Analytics: undefined;
   More: undefined;
 };
 
