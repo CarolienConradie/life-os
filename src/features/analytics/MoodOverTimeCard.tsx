@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { LineChart } from '@/components/LineChart';
 import { Text } from '@/components/Text';
-import { faceFor, LEGACY_MOOD_SCALE, MOOD_SCALE_MAX } from '@/constants/mood';
+import { faceFor, MOOD_SCALE_MAX } from '@/constants/mood';
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { MoodSeries } from '@/utils';
@@ -16,10 +16,10 @@ interface MoodOverTimeCardProps {
 /**
  * Mood, day by day, from every surface that asks for it.
  *
- * The 1–5 check-ins recorded before the scale change get their own axis
- * underneath rather than being doubled onto this one — see `buildMoodSeries`.
- * They share the x-range, so the two read as one timeline while neither number
- * is converted into the other.
+ * The series starts at the first answer on the current 1–10 scale. Check-ins
+ * from before the scale change are excluded rather than converted or drawn
+ * alongside — see `buildMoodSeries`. They are still stored and still exported;
+ * they are simply not part of this measurement.
  *
  * The average is stated as days, not answers: a day checked in on three times
  * is still one day, and saying "9 check-ins" would imply a larger sample than
@@ -45,24 +45,6 @@ export function MoodOverTimeCard({ series }: MoodOverTimeCardProps) {
           labels={series.labels}
         />
       </Block>
-
-      {series.legacyCount > 0 && (
-        <Block
-          title="Before the scale change"
-          subtitle="Quick check-ins on the old 1–5 scale"
-          avg={series.legacyAvg}
-          count={series.legacyCount}
-          scale={LEGACY_MOOD_SCALE}
-        >
-          <LineChart
-            series={[{ values: series.legacyValues, color: theme.colors.textFaint }]}
-            min={1}
-            max={LEGACY_MOOD_SCALE}
-            height={100}
-            labels={series.labels}
-          />
-        </Block>
-      )}
     </Card>
   );
 }

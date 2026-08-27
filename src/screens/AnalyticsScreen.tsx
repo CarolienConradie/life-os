@@ -10,13 +10,10 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { spacing } from '@/constants/theme';
-import { MoodOverTimeCard, RitualHistoryCard } from '@/features';
+import { MoodOverTimeCard } from '@/features';
 import type { AppStackParamList } from '@/navigation/types';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
-import { useMorningStore } from '@/store/morningStore';
-import { useReflectionStore } from '@/store/reflectionStore';
-import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { addDays, buildMoodSeries, todayISO } from '@/utils';
 
 type WindowKey = '7' | '14' | '30' | 'all';
@@ -56,10 +53,6 @@ export function AnalyticsScreen() {
 
   const checkIns = useMoodCheckInStore((s) => s.checkIns);
   const stateEntries = useDailyStateStore((s) => s.entries);
-  const mornings = useMorningStore((s) => s.entries);
-  const reflections = useReflectionStore((s) => s.reflections);
-  const ritualSkips = useRitualSkipStore((s) => s.skips);
-  const unskipRitual = useRitualSkipStore((s) => s.unskip);
 
   const [window, setWindow] = useState<WindowKey>('30');
 
@@ -103,23 +96,6 @@ export function AnalyticsScreen() {
 
       <View style={styles.stack}>
         <MoodOverTimeCard series={series} />
-      </View>
-
-      <SectionHeader title="Coverage" caption="How much of the window was recorded" />
-      <View style={styles.stack}>
-        <RitualHistoryCard
-          mornings={mornings}
-          checkIns={checkIns}
-          reflections={reflections}
-          skips={ritualSkips}
-          today={today}
-          onOpen={(ritual, date) => {
-            unskipRitual(ritual, date);
-            if (ritual === 'midday') navigation.navigate('QuickMood');
-            else
-              navigation.navigate(ritual === 'morning' ? 'MorningMindset' : 'Reflection', { date });
-          }}
-        />
       </View>
 
       <SectionHeader title="Findings" caption="Stated only once there is enough to state" />

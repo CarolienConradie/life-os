@@ -15,6 +15,7 @@ import { SkeletonList } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { describeMood, faceFor } from '@/constants/mood';
 import { radius, spacing } from '@/constants/theme';
+import { RitualHistoryCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { exportHistoryCSV } from '@/services/historyExport';
@@ -22,6 +23,7 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
+import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import type { ISODateString, MoodCheckIn, MorningEntry, Reflection, TaskLogEntry } from '@/types';
@@ -90,6 +92,8 @@ export function HistoryScreen() {
   const theme = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const checkIns = useMoodCheckInStore((s) => s.checkIns);
+  const ritualSkips = useRitualSkipStore((s) => s.skips);
+  const unskipRitual = useRitualSkipStore((s) => s.unskip);
   const mornings = useMorningStore((s) => s.entries);
   const reflections = useReflectionStore((s) => s.reflections);
   const habits = useHabitsStore((s) => s.habits);
@@ -297,6 +301,26 @@ export function HistoryScreen() {
           tone="soft"
           accessibilityLabel="Export history as CSV"
           onPress={onExport}
+        />
+      </View>
+
+      <View style={styles.historyCard}>
+        <RitualHistoryCard
+          mornings={mornings}
+          checkIns={checkIns}
+          reflections={reflections}
+          skips={ritualSkips}
+          today={today}
+          onOpen={(ritual, date) => {
+            // A skipped day that is still inside the catch-up window is openable:
+            // clear the skip first so the day stops reading as declined.
+            unskipRitual(ritual, date);
+            // The quick check-in is only ever openable for today, so it needs no
+            // date — it records the moment it is answered in.
+            if (ritual === 'midday') navigation.navigate('QuickMood');
+            else
+              navigation.navigate(ritual === 'morning' ? 'MorningMindset' : 'Reflection', { date });
+          }}
         />
       </View>
 
@@ -552,6 +576,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   headerTitle: { flex: 1 },
+  historyCard: { marginBottom: spacing.xl },
   control: { marginBottom: spacing.lg },
   chipRow: {
     flexDirection: 'row',

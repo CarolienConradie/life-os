@@ -22,9 +22,10 @@ be by _job_, not by feature:
 Concretely:
 
 - **"Mood over time" moves out of History into Analytics.** A chart summarising
-  a 90-day window is not a log entry. History keeps the window control and the
-  day cards; the line chart, the averages and the check-in-history coverage
-  strip go to Analytics.
+  a 90-day window is not a log entry. History keeps the window control, the day
+  cards and the check-in history strip — that strip is one cell per day and its
+  action is "go fill in Tuesday", which is log grain and a log action. Coverage
+  as an _audit_ of the dataset already lives on Baseline.
 - **Baseline does not change.** It stays deliberately dumb: coverage,
   distributions, per-variable descriptives, no findings, no comparisons. It is
   the page that says whether anything else on this list is safe to read.
@@ -127,8 +128,8 @@ stay. `lifeAlignmentScore` is a composite score and should go the same way as
 
 No new findings. Establish the split and remove the unsafe ones.
 
-- Move the mood line chart and the check-in coverage strip from History into
-  Analytics. History keeps the day log.
+- Move the mood line chart from History into Analytics. History keeps the day
+  log and the check-in history strip.
 - Retire `computeInsights` and its two render sites.
 - Add `src/utils/analytics/gate.ts`: the threshold table from §2, plus a
   `Finding` type that cannot be constructed without an `n` and a `gate`.
@@ -252,9 +253,15 @@ into Analytics" therefore meant building the screen, not editing it.
   alignment score, the insight list, the mood-vs-productivity overlay — were
   the composite-score and two-variable shapes this plan rules out, and are left
   in git history rather than carried forward.
-- Mood over time and the check-in coverage strip moved out of History.
-  `buildMoodSeries` (`utils/analytics/moodSeries.ts`) is the pure computation;
-  History keeps its window control for filtering the day log.
+- Mood over time moved out of History. `buildMoodSeries`
+  (`utils/analytics/moodSeries.ts`) is the pure computation; History keeps its
+  window control, its day log and the check-in history strip.
+- The mood series **starts at the first answer on the current 1–10 scale**. The
+  retired 1–5 check-ins are excluded outright rather than converted or drawn on
+  a second axis, and a window reaching back past the change opens at the change
+  rather than on a run of empty days. Those rows are still stored and still
+  exported with their `mood_scale`; they are simply not part of the
+  measurement, which starts when the instrument settled.
 - `computeInsights` removed, along with its render site in the (still retired)
   Weekly Review. The reasoning sits in a comment where the function was, so the
   next person to want one finds the argument rather than the gap.
