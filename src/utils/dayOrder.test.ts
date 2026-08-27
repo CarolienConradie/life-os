@@ -1,6 +1,6 @@
 import type { Habit } from '@/types';
 
-import { compareHabitsForDay } from './dayOrder';
+import { compareHabitsForDay, compareTasksForDay } from './dayOrder';
 
 const DATE = '2026-08-12';
 
@@ -101,5 +101,43 @@ describe('compareHabitsForDay — held rows keep their place', () => {
 
   it('holding an unrelated id changes nothing', () => {
     expect(sorted([done, open], new Set(['someone-else']))).toEqual(['bbb', 'aaa']);
+  });
+});
+
+describe('compareTasksForDay — overdue leads', () => {
+  const t = (id: string, dueDate?: string, dueTime?: string) =>
+    ({ id, title: id, dueDate, dueTime }) as unknown as Parameters<typeof compareTasksForDay>[0];
+  const noneDone = () => false;
+
+  const order = (list: ReturnType<typeof t>[], today?: string) =>
+    [...list].sort((a, b) => compareTasksForDay(a, b, noneDone, today)).map((x) => x.id);
+
+  it('puts an overdue task above one due earlier in the day', () => {
+    const late = t('late', '2026-08-01', '23:00');
+    const today8 = t('today8', DATE, '08:00');
+    expect(order([today8, late], DATE)).toEqual(['late', 'today8']);
+  });
+
+  it('orders overdue oldest first', () => {
+    expect(order([t('recent', '2026-08-10'), t('ancient', '2026-08-01')], DATE)).toEqual([
+      'ancient',
+      'recent',
+    ]);
+  });
+
+  it('falls back to time order without a `today` argument', () => {
+    // The parameter is optional so existing time-only callers are unaffected.
+    const late = t('late', '2026-08-01', '23:00');
+    const today8 = t('today8', DATE, '08:00');
+    expect(order([late, today8])).toEqual(['today8', 'late']);
+  });
+
+  it('keeps completed tasks last regardless of how overdue they are', () => {
+    const late = t('late', '2026-08-01');
+    const open = t('open', DATE, '09:00');
+    const done = (x: { id: string }) => x.id === 'late';
+    expect(
+      [late, open].sort((a, b) => compareTasksForDay(a, b, done, DATE)).map((x) => x.id),
+    ).toEqual(['open', 'late']);
   });
 });

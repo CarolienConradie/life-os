@@ -131,7 +131,22 @@ export function buildAgenda({
     items.push({ key: 'ritual-evening', kind: 'evening', time: '20:00' });
   }
 
+  /** The due date of an overdue task, or null for anything else. */
+  const overdueSince = (item: AgendaItem): string | null =>
+    item.kind === 'task' && item.task?.dueDate && item.task.dueDate < today
+      ? item.task.dueDate
+      : null;
+
   return items.sort((a, b) => {
+    // Overdue tasks lead the whole queue. Sorting purely by time put a task
+    // that was due last week among today's morning items, because an overdue
+    // task's due *time* stops being meaningful once its due *date* has passed.
+    const ao = overdueSince(a);
+    const bo = overdueSince(b);
+    if (!!ao !== !!bo) return ao ? -1 : 1;
+    // Both overdue: oldest first — the longer it has waited, the worse.
+    if (ao && bo && ao !== bo) return ao < bo ? -1 : 1;
+
     // Timed items first, ascending; timeless items after, by kind then title.
     const at = timeSortKey(a.time);
     const bt = timeSortKey(b.time);

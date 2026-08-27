@@ -347,7 +347,7 @@ export function DashboardScreen() {
       <View style={styles.section}>
         <SectionHeader
           title="Up next"
-          caption={agenda.length > 0 ? 'ordered by time' : undefined}
+          caption={agenda.length > 0 ? 'overdue first, then by time' : undefined}
         />
         {agendaNode}
       </View>
@@ -562,26 +562,28 @@ function TasksBlock({
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
   const [expanded, setExpanded] = useState(false);
-  // Time order, open before done — matching Up Next and the Tasks tab.
-  const ordered = useMemo(
-    () =>
+  // Overdue first, then time order, done last — matching Up next.
+  const ordered = useMemo(() => {
+    const today = todayISO();
+    return (
       tasks
         // Today's card shows today's version of a repeating task.
-        .map((t) => resolveOccurrence(t, todayISO()))
-        .sort((a, b) => compareTasksForDay(a, b, isCompletedToday)),
-    [tasks],
-  );
+        .map((t) => resolveOccurrence(t, today))
+        .sort((a, b) => compareTasksForDay(a, b, isCompletedToday, today))
+    );
+  }, [tasks]);
   const shown = expanded ? ordered : ordered.slice(0, MAX_INLINE_TASKS);
   const overflow = ordered.length - Math.min(ordered.length, MAX_INLINE_TASKS);
-  // "N left" counts only what's still open — the card keeps today's done tasks
-  // below the fold of the list for a satisfying full-day view.
-  const openCount = tasks.filter((t) => !isCompletedToday(t)).length;
+  // Phrased as "N of M done" to match the habits and routines sections — the
+  // three read as one row of progress, rather than one counting up and the
+  // others counting down.
+  const doneCount = tasks.filter((t) => isCompletedToday(t)).length;
 
   return (
     <View style={styles.section}>
       <SectionHeader
         title="Today's tasks"
-        caption={openCount > 0 ? `${openCount} left` : undefined}
+        caption={tasks.length > 0 ? `${doneCount} of ${tasks.length} done` : undefined}
         onAdd={onAdd}
         addLabel="Add a task"
         actionLabel="All"

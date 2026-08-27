@@ -222,3 +222,59 @@ describe('buildAgenda', () => {
     );
   });
 });
+
+describe('buildAgenda — overdue leads the queue', () => {
+  const base = {
+    routines: [],
+    habits: [],
+    today: BASE,
+    phase: 'morning' as const,
+    morningDone: true,
+    reflectionDone: true,
+  };
+
+  it('puts an overdue task above an earlier-timed task due today', () => {
+    // Sorting purely by time put a task due last week among today's morning
+    // items, because an overdue task's due *time* stops meaning anything once
+    // its due *date* has passed.
+    const items = buildAgenda({
+      ...base,
+      tasks: [
+        task({ id: 'today-8am', title: 'today 8am', dueDate: BASE, dueTime: '08:00' }),
+        task({ id: 'late', title: 'late', dueDate: '2026-07-19', dueTime: '23:00' }),
+      ],
+    });
+    expect(items.map((i) => i.key)).toEqual(['task-late', 'task-today-8am']);
+  });
+
+  it('orders several overdue tasks oldest first', () => {
+    const items = buildAgenda({
+      ...base,
+      tasks: [
+        task({ id: 'recent', title: 'recent', dueDate: '2026-07-24', dueTime: '06:00' }),
+        task({ id: 'ancient', title: 'ancient', dueDate: '2026-07-10', dueTime: '22:00' }),
+      ],
+    });
+    expect(items.map((i) => i.key)).toEqual(['task-ancient', 'task-recent']);
+  });
+
+  it('keeps overdue above habits and routines too', () => {
+    const items = buildAgenda({
+      ...base,
+      tasks: [task({ id: 'late', title: 'late', dueDate: '2026-07-19' })],
+      habits: [habit({ id: 'h1', name: 'habit', reminderTime: '06:00' })],
+    });
+    expect(items[0]!.key).toBe('task-late');
+  });
+
+  it('leaves same-day ordering by time untouched', () => {
+    const items = buildAgenda({
+      ...base,
+      tasks: [
+        task({ id: 'late-in-day', title: 'late in day', dueDate: BASE, dueTime: '17:00' }),
+        task({ id: 'early', title: 'early', dueDate: BASE, dueTime: '07:00' }),
+      ],
+    });
+    expect(items.map((i) => i.key)).toEqual(['task-early', 'task-late-in-day']);
+  });
+});

@@ -34,10 +34,30 @@ function byTimeThenTitle(
 }
 
 /** Sorts tasks for a day: open first, then by due time, then title. */
-export function compareTasksForDay(a: Task, b: Task, isDone: (t: Task) => boolean): number {
+export function compareTasksForDay(
+  a: Task,
+  b: Task,
+  isDone: (t: Task) => boolean,
+  /** Local today. Required for overdue tasks to lead; omit for time-only order. */
+  today?: string,
+): number {
   const ad = isDone(a);
   const bd = isDone(b);
   if (ad !== bd) return ad ? 1 : -1;
+
+  // Overdue leads everything still open. A task due 09:00 today is not more
+  // urgent than one that was due last Tuesday, but pure time-of-day ordering
+  // says it is — an overdue item's own due *time* is the wrong thing to rank it
+  // by once its due *date* has passed.
+  if (today) {
+    const overdue = (t: Task) => (!isDone(t) && t.dueDate && t.dueDate < today ? t.dueDate : null);
+    const ao = overdue(a);
+    const bo = overdue(b);
+    if (!!ao !== !!bo) return ao ? -1 : 1;
+    // Both overdue: oldest first — the longer it has been waiting, the worse.
+    if (ao && bo && ao !== bo) return ao < bo ? -1 : 1;
+  }
+
   return byTimeThenTitle(a.dueTime, b.dueTime, a.title, b.title);
 }
 
