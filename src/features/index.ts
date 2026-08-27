@@ -12,6 +12,7 @@ export { LinkPickerSheet } from './goals/LinkPickerSheet';
 export { HabitCard } from './habits/HabitCard';
 export { HabitComposer } from './habits/HabitComposer';
 export { HabitHeatmap } from './habits/HabitHeatmap';
+export { HabitHistoryTable } from './habits/HabitHistoryTable';
 export { HabitSkipSheet } from './habits/HabitSkipSheet';
 export { HabitsSummary } from './habits/HabitsSummary';
 export { HabitStepper } from './habits/HabitStepper';

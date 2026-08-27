@@ -12,6 +12,7 @@ export * from './dayOrder';
 export * from './dayParts';
 export * from './dayTimeline';
 export * from './goals';
+export * from './habitHistory';
 export * from './haptics';
 export * from './id';
 export * from './insights';

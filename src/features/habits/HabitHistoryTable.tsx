@@ -1,0 +1,212 @@
+import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Card } from '@/components/Card';
+import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
+import type { Habit, ISODateString } from '@/types';
+import { buildHabitHistory, type HabitDayCell, type HabitHistoryRow, shortWeekday } from '@/utils';
+
+const DAYS = 14;
+
+interface HabitHistoryTableProps {
+  habits: Habit[];
+  today: ISODateString;
+}
+
+/**
+ * Every habit's fortnight on one grid — a row per habit, a column per day.
+ *
+ * The day cards below answer "what did I do on Tuesday". They cannot answer
+ * "how is this habit going", because one habit's fortnight is spread across
+ * fourteen of them. Here the shape of a habit is one glance: a solid run, a
+ * ragged patch, a clean stop.
+ *
+ * ── Reading the cells ───────────────────────────────────────────────────────
+ *
+ * The four ways a day can be blank are drawn differently on purpose, because
+ * they mean different things (see `buildHabitHistory`):
+ *
+ *   - filled       — done, in the habit's own colour
+ *   - half-filled  — logged, but short of a multi-count target
+ *   - outlined     — today, still open
+ *   - dashed       — explicitly skipped: a decision, not an absence
+ *   - dim          — scheduled, past, nothing recorded
+ *   - empty        — not scheduled. Not a miss, and in no denominator.
+ *
+ * The last one is why the ratio on the right reads "4 of 6" and not "4 of 14".
+ * Weekly habits show days completed instead of a ratio, since no single day was
+ * ever owed.
+ *
+ * Nothing here is coloured as good or bad. It is a record, and during baseline a
+ * record that praises or warns would change the behaviour it is recording.
+ */
+export function HabitHistoryTable({ habits, today }: HabitHistoryTableProps) {
+  const theme = useTheme();
+  const { dates, rows } = buildHabitHistory(habits, DAYS, today);
+
+  if (rows.length === 0) return null;
+
+  return (
+    <Card padding={16} style={styles.card}>
+      <View style={styles.header}>
+        <Text variant="bodyStrong" style={{ flex: 1 }}>
+          Habits
+        </Text>
+        <Text variant="caption" color="textFaint">
+          Last {DAYS} days
+        </Text>
+      </View>
+
+      <View style={styles.axis}>
+        <View style={styles.labelColumn} />
+        <View style={styles.track}>
+          {dates.map((date) => (
+            <Text key={date} variant="caption" color="textFaint" style={styles.axisDay}>
+              {shortWeekday(date).charAt(0)}
+            </Text>
+          ))}
+        </View>
+        <View style={styles.summaryColumn} />
+      </View>
+
+      {rows.map((row) => (
+        <HabitRow key={row.habit.id} row={row} />
+      ))}
+
+      <View style={styles.legend}>
+        <LegendSwatch label="Done" tone={{ backgroundColor: theme.colors.textSecondary }} />
+        <LegendSwatch
+          label="Skipped"
+          tone={{
+            borderColor: theme.colors.textFaint,
+            borderWidth: 1,
+            borderStyle: 'dashed',
+          }}
+        />
+        <LegendSwatch label="Missed" tone={{ backgroundColor: theme.colors.backgroundDim }} />
+        <LegendSwatch label="Not scheduled" tone={{}} />
+      </View>
+    </Card>
+  );
+}
+
+function HabitRow({ row }: { row: HabitHistoryRow }) {
+  const theme = useTheme();
+  const { habit, cells, adherence, completed, scheduled, streak } = row;
+
+  return (
+    <View style={styles.row}>
+      <View style={styles.labelColumn}>
+        <Ionicons
+          name={habit.icon as keyof typeof Ionicons.glyphMap}
+          size={13}
+          color={theme.colors.textMuted}
+        />
+        <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ flex: 1 }}>
+          {habit.name}
+        </Text>
+      </View>
+
+      <View style={styles.track}>
+        {cells.map((cell) => (
+          <DayCell key={cell.date} cell={cell} color={habit.color} />
+        ))}
+      </View>
+
+      <View style={styles.summaryColumn}>
+        <Text variant="caption" color="textMuted" style={styles.summaryValue}>
+          {adherence == null ? `${completed}d` : `${completed}/${scheduled}`}
+        </Text>
+        {streak > 0 && (
+          <Text variant="caption" color="textFaint" style={styles.summaryValue}>
+            {streak} run
+          </Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function DayCell({ cell, color }: { cell: HabitDayCell; color: string }) {
+  const theme = useTheme();
+
+  switch (cell.status) {
+    case 'done':
+      return <View style={[styles.cell, { backgroundColor: color }]} />;
+    case 'partial':
+      // Drawn as the fraction actually logged, so a 1-of-3 day never reads as
+      // a finished one — nor as a blank.
+      return (
+        <View style={[styles.cell, { backgroundColor: theme.colors.backgroundDim }]}>
+          <View
+            style={[
+              styles.partialFill,
+              { backgroundColor: color, height: `${(cell.count / cell.target) * 100}%` },
+            ]}
+          />
+        </View>
+      );
+    case 'excused':
+    case 'missed-owned':
+      return (
+        <View
+          style={[
+            styles.cell,
+            {
+              borderColor: theme.colors.textFaint,
+              borderWidth: 1,
+              borderStyle: 'dashed',
+            },
+          ]}
+        />
+      );
+    case 'open':
+      return <View style={[styles.cell, { borderColor: color, borderWidth: 1 }]} />;
+    case 'missed':
+      return <View style={[styles.cell, { backgroundColor: theme.colors.backgroundDim }]} />;
+    case 'unscheduled':
+      return <View style={styles.cell} />;
+  }
+}
+
+function LegendSwatch({ label, tone }: { label: string; tone: object }) {
+  return (
+    <View style={styles.legendItem}>
+      <View style={[styles.legendSwatch, tone]} />
+      <Text variant="caption" color="textFaint">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: spacing['sm+'] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  axis: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  axisDay: { flex: 1, textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  labelColumn: {
+    width: 96,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  track: { flex: 1, flexDirection: 'row', gap: spacing['2xs'] },
+  cell: {
+    flex: 1,
+    height: 18,
+    borderRadius: radius.xs,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+  },
+  partialFill: { width: '100%' },
+  summaryColumn: { width: 44, alignItems: 'flex-end' },
+  summaryValue: { textAlign: 'right' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: spacing.xs },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  legendSwatch: { width: 10, height: 10, borderRadius: 3 },
+});

@@ -15,7 +15,7 @@ import { SkeletonList } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { describeMood, faceFor } from '@/constants/mood';
 import { radius, spacing } from '@/constants/theme';
-import { RitualHistoryCard } from '@/features';
+import { HabitHistoryTable, RitualHistoryCard } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { exportHistoryCSV } from '@/services/historyExport';
@@ -130,6 +130,7 @@ export function HistoryScreen() {
   const cutoff = windowDays === null ? null : addDays(today, -(windowDays - 1));
 
   const taskLogByDate = useMemo(() => buildLogByDate(tasks), [tasks]);
+  const activeHabits = useMemo(() => habits.filter((h) => !h.archived), [habits]);
 
   const sections = useMemo(() => {
     const byDate = new Map<ISODateString, DaySection>();
@@ -347,6 +348,12 @@ export function HistoryScreen() {
           />
         ))}
       </View>
+
+      {(filter === 'all' || filter === 'habits') && activeHabits.length > 0 && (
+        <View style={styles.habitTable}>
+          <HabitHistoryTable habits={activeHabits} today={today} />
+        </View>
+      )}
 
       {filteredSections.length === 0 ? (
         <Text variant="caption" color="textFaint" style={styles.noneInWindow}>
@@ -577,6 +584,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { flex: 1 },
   historyCard: { marginBottom: spacing.xl },
+  habitTable: { marginBottom: spacing.xl },
   control: { marginBottom: spacing.lg },
   chipRow: {
     flexDirection: 'row',
