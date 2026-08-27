@@ -206,6 +206,20 @@ export interface HabitSkip {
   createdAt: ISODateTimeString;
 }
 
+/**
+ * One logged habit completion, with the time it was tapped.
+ *
+ * Parallel to `Habit.completedDates` — one entry per completion, so a date may
+ * repeat for a multi-count habit. Entries only exist from the day this shipped
+ * (migration 0043): a completion with no entry has an *unknown* time, which is
+ * not the same as a completion at midnight and must never be treated as one.
+ */
+export interface HabitCompletion {
+  date: ISODateString;
+  /** When complete was tapped. */
+  at: ISODateTimeString;
+}
+
 export interface Habit {
   id: ID;
   userId: ID;
@@ -237,6 +251,13 @@ export interface Habit {
    * A date appears at most once in `skips`; the last-write wins.
    */
   skips?: HabitSkip[];
+  /**
+   * Completion times, parallel to `completedDates`. Undoing a completion drops
+   * its entry. Shorter than `completedDates` for any habit that predates
+   * migration 0043 — the difference is unrecorded time, not missing
+   * completions.
+   */
+  completionLog?: HabitCompletion[];
   /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
   scheduleDays?: number[];
   /** When `cadence === 'interval'`: repeat every N days. */
@@ -280,6 +301,21 @@ export interface RoutineStep {
   essential?: boolean;
 }
 
+/**
+ * One step outcome on one day — the history that `completedStepIds` throws
+ * away at midnight.
+ *
+ * Recorded from migration 0043 onward. A step with no entry for a day was
+ * neither completed nor explicitly skipped; that is an absence, not a miss.
+ */
+export interface RoutineStepEvent {
+  date: ISODateString;
+  stepId: ID;
+  /** Completed, or explicitly skipped — a recorded decision, not an absence. */
+  status: 'completed' | 'skipped';
+  at: ISODateTimeString;
+}
+
 export interface Routine {
   id: ID;
   userId: ID;
@@ -303,6 +339,11 @@ export interface Routine {
    *  fully handled) — keeps a day-by-day log for History even after the daily
    *  reset clears `completedStepIds`. A date appears at most once. */
   completedDates?: ISODateString[];
+  /**
+   * Per-day step outcomes, kept across the daily reset. One entry per step per
+   * day; re-deciding a step replaces its entry rather than appending a second.
+   */
+  stepLog?: RoutineStepEvent[];
   /** ISO timestamp of when today's run was started; reset daily. Editable —
    *  "started at 6am" or corrected to 7 when life happens. */
   startedAt?: ISODateTimeString;

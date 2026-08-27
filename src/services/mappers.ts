@@ -15,6 +15,7 @@ import type {
   Habit,
   HabitCadence,
   HabitCategory,
+  HabitCompletion,
   HabitSkip,
   IntentionLived,
   Milestone,
@@ -25,6 +26,7 @@ import type {
   RitualSkip,
   Routine,
   RoutineStep,
+  RoutineStepEvent,
   RoutineType,
   SkippableRitual,
   Task,
@@ -201,6 +203,7 @@ export function mapHabit(row: HabitRow): Habit {
     unit: row.unit ?? undefined,
     completedDates: row.completed_dates ?? [],
     skips: parseSkips(row.skips),
+    completionLog: parseHabitCompletionLog(row.completion_log),
     scheduleDays: row.schedule_days ?? undefined,
     intervalDays: row.interval_days ?? undefined,
     intervalStartDate: row.interval_start_date ?? undefined,
@@ -215,6 +218,35 @@ export function mapHabit(row: HabitRow): Habit {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+/** Defensive, like `parseSkips`: jsonb is untyped, and a malformed entry must
+ *  drop out rather than reach analysis as a completion at an invalid time. */
+function parseHabitCompletionLog(raw: unknown): HabitCompletion[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw.filter(
+    (e): e is HabitCompletion =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as HabitCompletion).date === 'string' &&
+      typeof (e as HabitCompletion).at === 'string',
+  );
+  return valid.length > 0 ? valid : undefined;
+}
+
+function parseStepLog(raw: unknown): RoutineStepEvent[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw.filter(
+    (e): e is RoutineStepEvent =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as RoutineStepEvent).date === 'string' &&
+      typeof (e as RoutineStepEvent).stepId === 'string' &&
+      typeof (e as RoutineStepEvent).at === 'string' &&
+      ((e as RoutineStepEvent).status === 'completed' ||
+        (e as RoutineStepEvent).status === 'skipped'),
+  );
+  return valid.length > 0 ? valid : undefined;
 }
 
 function parseSkips(raw: unknown): HabitSkip[] | undefined {
@@ -243,6 +275,7 @@ export function mapRoutine(row: RoutineRow): Routine {
     skippedOn: row.skipped_on ?? undefined,
     skippedDates: Array.isArray(row.skipped_dates) ? row.skipped_dates : [],
     completedDates: Array.isArray(row.completed_dates) ? row.completed_dates : [],
+    stepLog: parseStepLog(row.step_log),
     startedAt: row.started_at ?? undefined,
     backupRoutineId: row.backup_routine_id ?? undefined,
     durationMinutes: row.duration_minutes ?? undefined,

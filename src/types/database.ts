@@ -82,6 +82,8 @@ export interface HabitRow {
   completed_dates: string[];
   /** JSONB array of HabitSkip: [{date, keepStreak, note?, createdAt}] */
   skips: unknown; // jsonb
+  /** JSONB array of HabitCompletion: [{date, at}] — see migration 0043. */
+  completion_log: unknown; // jsonb
   schedule_days: number[] | null;
   interval_days: number | null;
   interval_start_date: string | null;
@@ -106,6 +108,8 @@ export interface RoutineRow {
   steps: unknown; // jsonb
   completed_step_ids: string[];
   skipped_step_ids: string[] | null;
+  /** JSONB array of RoutineStepEvent: [{date, stepId, status, at}] — see 0043. */
+  step_log: unknown; // jsonb
   last_completed_on: string | null;
   skipped_on: string | null;
   skipped_dates: string[] | null;

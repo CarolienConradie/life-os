@@ -17,11 +17,13 @@ import {
   createId,
   fireCompletionFeedback,
   isPeriodComplete,
+  logCompletionAt,
   mergeByUpdatedAt,
   rekeyLegacyIds,
   removeCompletion,
   splitPending,
   todayISO,
+  unlogCompletion,
 } from '@/utils';
 
 import { useAuthStore } from './authStore';
@@ -224,10 +226,19 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     const completedDates = completing
       ? addCompletion(habit.completedDates, date)
       : removeCompletion(habit.completedDates, date);
+    // The time is only meaningful for the day it happened on. Back-dating a
+    // completion records that it was done, with no claim about when.
+    const completionLog = completing
+      ? logCompletionAt(habit.completionLog, date)
+      : unlogCompletion(habit.completionLog, date);
     // Done and skipped are mutually exclusive: completing a day clears any skip
     // logged for it, so the two flags can never coexist (which read as the skip
     // "coming back" on other screens).
-    await get().update(id, { completedDates, ...clearSkipPatch(completing, habit, date) });
+    await get().update(id, {
+      completedDates,
+      completionLog,
+      ...clearSkipPatch(completing, habit, date),
+    });
   },
 
   async markComplete(id) {
@@ -246,6 +257,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     if (isPeriodComplete(habit, date)) return;
     await get().update(id, {
       completedDates: addCompletion(habit.completedDates, date),
+      completionLog: logCompletionAt(habit.completionLog, date),
       // Completing clears any skip for the day (mutually exclusive).
       ...clearSkipPatch(true, habit, date),
     });
@@ -255,7 +267,10 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   async decrement(id, date = todayISO()) {
     const habit = get().habits.find((h) => h.id === id);
     if (!habit) return;
-    await get().update(id, { completedDates: removeCompletion(habit.completedDates, date) });
+    await get().update(id, {
+      completedDates: removeCompletion(habit.completedDates, date),
+      completionLog: unlogCompletion(habit.completionLog, date),
+    });
   },
 
   async setReminder(id, reminder) {

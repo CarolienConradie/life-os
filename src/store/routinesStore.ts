@@ -14,12 +14,16 @@ import {
 import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import type { Routine, RoutineStep, RoutineType } from '@/types';
 import {
+  clearStepLogFor,
   createId,
   fireCompletionFeedback,
+  logStepEvent,
+  logStepEvents,
   mergeByUpdatedAt,
   rekeyLegacyIds,
   splitPending,
   todayISO,
+  unlogStepEvent,
 } from '@/utils';
 
 import { useAuthStore } from './authStore';
@@ -261,6 +265,12 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       completedStepIds,
       skippedStepIds,
       lastCompletedOn: todayISO(),
+      // Un-ticking clears the entry rather than recording a skip: a cleared
+      // step is an absence, and writing it down as a decision would blur the
+      // one distinction the skip design exists to keep.
+      stepLog: has
+        ? unlogStepEvent(routine.stepLog, stepId)
+        : logStepEvent(routine.stepLog, { stepId, status: 'completed' }),
     };
     // Auto-stamp the start time on the first action of the day, unless already set.
     if (!has && !startedToday(routine)) patch.startedAt = new Date().toISOString();
@@ -305,6 +315,14 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       skippedStepIds,
       completedStepIds,
       lastCompletedOn: todayISO(),
+      // Entering lite mode is a batch of real skip decisions; leaving it
+      // withdraws them.
+      stepLog: inLite
+        ? nonEssential.reduce((log, st) => unlogStepEvent(log, st.id), routine.stepLog ?? [])
+        : logStepEvents(
+            routine.stepLog,
+            nonEssential.map((st) => ({ stepId: st.id, status: 'skipped' as const })),
+          ),
     };
     const completedDates = nextCompletedDates({ ...routine, ...patch }, todayISO());
     if (completedDates !== undefined) patch.completedDates = completedDates;
@@ -325,6 +343,9 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       completedStepIds,
       skippedStepIds,
       lastCompletedOn: todayISO(),
+      stepLog: has
+        ? unlogStepEvent(routine.stepLog, stepId)
+        : logStepEvent(routine.stepLog, { stepId, status: 'skipped' }),
     };
     const completedDates = nextCompletedDates({ ...routine, ...patch }, todayISO());
     if (completedDates !== undefined) patch.completedDates = completedDates;
@@ -344,6 +365,9 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       lastCompletedOn: today,
       skippedOn: undefined,
       skippedDates,
+      // Resetting the day withdraws today's step decisions too — the history
+      // should say the day is blank, not that every step was undone.
+      stepLog: clearStepLogFor(routine?.stepLog, today),
     };
     if (routine) {
       const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
@@ -366,6 +390,11 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       lastCompletedOn: today,
       skippedOn: today,
       skippedDates,
+      // Skipping the whole routine is one decision about the routine, not a
+      // decision about each step. `skippedDates` records it; the step log stays
+      // empty for the day so "where does this routine stop" isn't polluted by
+      // days it never started.
+      stepLog: clearStepLogFor(routine.stepLog, today),
     };
     // A skipped day is never logged as completed.
     const completedDates = nextCompletedDates({ ...routine, ...patch }, today);

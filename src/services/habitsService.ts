@@ -34,6 +34,7 @@ export const habitsService = {
         unit: input.unit ?? null,
         completed_dates: input.completedDates,
         skips: input.skips ?? [],
+        completion_log: input.completionLog ?? [],
         schedule_days: input.scheduleDays ?? null,
         interval_days: input.intervalDays ?? null,
         interval_start_date: input.intervalStartDate ?? null,
@@ -69,6 +70,7 @@ export const habitsService = {
     if ('unit' in patch) payload.unit = patch.unit ?? null;
     if ('completedDates' in patch) payload.completed_dates = patch.completedDates;
     if ('skips' in patch) payload.skips = patch.skips ?? [];
+    if ('completionLog' in patch) payload.completion_log = patch.completionLog ?? [];
     if ('scheduleDays' in patch) payload.schedule_days = patch.scheduleDays ?? null;
     if ('intervalDays' in patch) payload.interval_days = patch.intervalDays ?? null;
     if ('intervalStartDate' in patch) payload.interval_start_date = patch.intervalStartDate ?? null;

@@ -353,3 +353,92 @@ describe('routine selectors', () => {
     expect(selectRoutineById('missing')(useRoutinesStore.getState())).toBeNull();
   });
 });
+
+describe('step log — the history the daily reset used to destroy', () => {
+  const today = todayISO();
+  const logOf = (id: string) =>
+    useRoutinesStore.getState().routines.find((r) => r.id === id)!.stepLog ?? [];
+
+  it('records a completed step for today', async () => {
+    const r = mk();
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleStep(r.id, 's1');
+
+    expect(logOf(r.id)).toEqual([
+      expect.objectContaining({ date: today, stepId: 's1', status: 'completed' }),
+    ]);
+  });
+
+  it('records a skipped step distinctly from a completed one', async () => {
+    const r = mk();
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleStep(r.id, 's1');
+    await useRoutinesStore.getState().skipStep(r.id, 's2');
+
+    expect(logOf(r.id).map((e) => [e.stepId, e.status])).toEqual([
+      ['s1', 'completed'],
+      ['s2', 'skipped'],
+    ]);
+  });
+
+  it('un-ticking clears the entry instead of recording a skip', async () => {
+    const r = mk();
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleStep(r.id, 's1');
+    await useRoutinesStore.getState().toggleStep(r.id, 's1');
+
+    expect(logOf(r.id)).toEqual([]);
+  });
+
+  it('changing a decision replaces the entry rather than adding a second', async () => {
+    const r = mk();
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleStep(r.id, 's1');
+    await useRoutinesStore.getState().skipStep(r.id, 's1');
+
+    expect(logOf(r.id)).toHaveLength(1);
+    expect(logOf(r.id)[0]!.status).toBe('skipped');
+  });
+
+  it("keeps yesterday's entries when the day resets", async () => {
+    // The whole reason this column exists: completedStepIds is wiped at
+    // midnight, so before it there was no way to know where a routine stopped
+    // on any day but today.
+    const yesterday = '2026-08-01';
+    const r = mk({
+      lastCompletedOn: yesterday,
+      completedStepIds: ['s1', 's2'],
+      stepLog: [
+        { date: yesterday, stepId: 's1', status: 'completed', at: `${yesterday}T06:10:00.000Z` },
+        { date: yesterday, stepId: 's2', status: 'skipped', at: `${yesterday}T06:12:00.000Z` },
+      ],
+    });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleStep(r.id, 's3');
+
+    const log = logOf(r.id);
+    expect(log.filter((e) => e.date === yesterday)).toHaveLength(2);
+    expect(log.filter((e) => e.date === today)).toHaveLength(1);
+  });
+
+  it('a whole-routine skip records no step decisions', async () => {
+    // Skipping the routine is one decision about the routine. Writing it down
+    // as "every step skipped" would make a day it never started look like a
+    // day it stopped at the end.
+    const r = mk();
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+
+    await useRoutinesStore.getState().toggleStep(r.id, 's1');
+    await useRoutinesStore.getState().skipToday(r.id);
+
+    expect(logOf(r.id)).toEqual([]);
+    expect(useRoutinesStore.getState().routines.find((x) => x.id === r.id)!.skippedDates).toContain(
+      today,
+    );
+  });
+});

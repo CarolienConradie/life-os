@@ -272,3 +272,69 @@ describe('habits selectors', () => {
     expect(selectHabitById('active-empty')(useHabitsStore.getState())?.name).toBe('A');
   });
 });
+
+describe('completion times — what completedDates could never say', () => {
+  const today = todayISO();
+  const logOf = (id: string) =>
+    useHabitsStore.getState().habits.find((h) => h.id === id)!.completionLog ?? [];
+
+  it('stamps a time when a habit is completed today', async () => {
+    const h = mk();
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().toggleDate(h.id, today);
+
+    expect(logOf(h.id)).toHaveLength(1);
+    expect(logOf(h.id)[0]!.date).toBe(today);
+    expect(Number.isNaN(Date.parse(logOf(h.id)[0]!.at))).toBe(false);
+  });
+
+  it('records no time for a back-dated completion', async () => {
+    // Ticking Tuesday off on Thursday is a real completion, but "now" is
+    // Thursday and says nothing about when Tuesday happened. An invented hour
+    // is worse than no hour.
+    const h = mk();
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().toggleDate(h.id, '2026-08-01');
+
+    const stored = useHabitsStore.getState().habits.find((x) => x.id === h.id)!;
+    expect(stored.completedDates).toEqual(['2026-08-01']);
+    expect(stored.completionLog ?? []).toEqual([]);
+  });
+
+  it('keeps one entry per completion on a multi-count habit', async () => {
+    const h = mk({ targetPerPeriod: 3 });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().increment(h.id);
+    await useHabitsStore.getState().increment(h.id);
+
+    expect(logOf(h.id)).toHaveLength(2);
+  });
+
+  it('drops the entry again when a completion is undone', async () => {
+    const h = mk({ targetPerPeriod: 3 });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().increment(h.id);
+    await useHabitsStore.getState().increment(h.id);
+    await useHabitsStore.getState().decrement(h.id);
+
+    expect(logOf(h.id)).toHaveLength(1);
+    expect(
+      useHabitsStore.getState().habits.find((x) => x.id === h.id)!.completedDates,
+    ).toHaveLength(1);
+  });
+
+  it('leaves older undated completions alone', async () => {
+    // Everything logged before migration 0043 has no time and never will.
+    // Completing today must not backfill them.
+    const h = mk({ completedDates: ['2026-08-01', '2026-08-02'] });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().toggleDate(h.id, today);
+
+    expect(logOf(h.id).map((c) => c.date)).toEqual([today]);
+  });
+});
