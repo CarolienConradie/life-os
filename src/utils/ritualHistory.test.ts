@@ -16,12 +16,18 @@ const TODAY = '2026-08-26';
 const d = (n: number) => addDays(TODAY, -n);
 
 function history(
-  spec: { mornings?: string[]; reflections?: string[]; skips?: Record<string, Ritual[]> },
+  spec: {
+    mornings?: string[];
+    checkIns?: string[];
+    reflections?: string[];
+    skips?: Record<string, Ritual[]>;
+  },
   days = 7,
 ) {
   return buildRitualHistory(
     {
       mornings: (spec.mornings ?? []).map((date) => ({ date })),
+      checkIns: (spec.checkIns ?? []).map((date) => ({ date })),
       reflections: (spec.reflections ?? []).map((date) => ({ date })),
       skips: spec.skips ?? {},
       today: TODAY,
@@ -29,6 +35,24 @@ function history(
     days,
   );
 }
+
+describe('the quick check-in does not stay open', () => {
+  // The morning and evening rituals describe a whole day, so they can be
+  // answered late. The check-in asks how you feel right now — answering
+  // Tuesday's on Thursday would be a fabricated observation, not a catch-up.
+  it('closes a check-in with its day, while the rituals stay open', () => {
+    const [today, yesterday] = history({});
+    expect(today!.midday).toBe('open');
+    expect(yesterday!.midday).toBe('missed');
+    expect(yesterday!.morning).toBe('open');
+    expect(yesterday!.evening).toBe('open');
+  });
+
+  it('still marks a day done when a check-in exists', () => {
+    const h = history({ checkIns: [d(3)] });
+    expect(h[3]!.midday).toBe('done');
+  });
+});
 
 describe('catch-up window', () => {
   it('covers today plus CATCH_UP_DAYS back', () => {

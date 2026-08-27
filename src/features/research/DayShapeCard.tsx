@@ -185,9 +185,9 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm + spacing.xs },
-  note: { padding: spacing['sm+'], borderRadius: radius.sm },
-  track: { gap: spacing.xs },
+  card: { gap: spacing.lg },
+  note: { padding: spacing.md, borderRadius: radius.sm },
+  track: { gap: spacing['xs+'] },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   legend: { flexDirection: 'row', gap: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

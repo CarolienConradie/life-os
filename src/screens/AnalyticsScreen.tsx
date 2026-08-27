@@ -523,7 +523,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     marginBottom: spacing.xl,
   },
-  block: { marginBottom: spacing.md },
+  block: { marginBottom: spacing.lg },
   moodInsightHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',

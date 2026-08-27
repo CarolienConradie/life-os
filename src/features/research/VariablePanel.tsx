@@ -123,9 +123,9 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing['sm+'] },
+  card: { gap: spacing.md },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   empty: { padding: spacing['md+'], borderRadius: radius.sm, alignItems: 'center' },
-  statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  statsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
   stat: { alignItems: 'center', gap: spacing['2xs'] },
 });

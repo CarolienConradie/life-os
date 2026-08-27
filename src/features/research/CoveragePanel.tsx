@@ -96,9 +96,9 @@ export function CoveragePanel({ rows }: CoveragePanelProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.md },
-  notice: { padding: spacing['sm+'], borderRadius: radius.sm },
-  rows: { gap: spacing.sm },
+  card: { gap: spacing.lg },
+  notice: { padding: spacing.md, borderRadius: radius.sm },
+  rows: { gap: spacing['sm+'] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   rowLabel: { width: 104 },
   bar: { flex: 1, height: 8, borderRadius: radius.full, overflow: 'hidden' },

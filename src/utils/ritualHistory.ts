@@ -78,7 +78,12 @@ export function buildRitualHistory(input: RitualHistoryInput, days: number): Rit
   const statusFor = (date: ISODateString, ritual: Ritual, done: boolean): RitualStatus => {
     if (done) return 'done';
     if ((input.skips[date] ?? []).includes(ritual)) return 'skipped';
-    return isCatchUpDate(date, today) ? 'open' : 'missed';
+    // The morning and evening rituals ask how a *day* was, so they can be
+    // answered late. The quick check-in asks how you feel *now* — there is no
+    // honest way to fill one in for Tuesday on Thursday, so it closes with the
+    // day rather than staying open through the catch-up window.
+    const openable = ritual === 'midday' ? date === today : isCatchUpDate(date, today);
+    return openable ? 'open' : 'missed';
   };
 
   return Array.from({ length: days }, (_, i) => {

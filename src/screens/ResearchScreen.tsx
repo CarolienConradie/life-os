@@ -88,10 +88,14 @@ export function ResearchScreen() {
         />
       </View>
 
-      <CoveragePanel rows={rows} />
+      <View style={styles.coverage}>
+        <CoveragePanel rows={rows} />
+      </View>
 
       <SectionHeader title="Within a day" caption="Morning, check-ins and evening on one clock" />
-      <DayShapeCard shape={dayShape} measure={shapeMeasure} onMeasureChange={setShapeMeasure} />
+      <View style={styles.stack}>
+        <DayShapeCard shape={dayShape} measure={shapeMeasure} onMeasureChange={setShapeMeasure} />
+      </View>
 
       <SectionHeader title="Morning state" caption="Each on its own scale, 1–10" />
       <View style={styles.stack}>
@@ -219,7 +223,12 @@ const styles = StyleSheet.create({
   },
   kicker: { fontWeight: '600', marginBottom: spacing.xs },
   sub: { marginTop: spacing['xs+'] },
-  control: { marginBottom: spacing.lg },
-  stack: { gap: spacing['sm+'], marginBottom: spacing.sm },
-  footnote: { marginTop: spacing.xl, marginBottom: spacing.sm, lineHeight: 18 },
+  control: { marginBottom: spacing.xl },
+  coverage: { marginBottom: spacing['2xl'] },
+  // A section is a header plus its panels. The gap above separates the header
+  // from what it labels; the one below separates this section from the next,
+  // and has to be the larger of the two or the header reads as belonging to the
+  // section above it.
+  stack: { gap: spacing.md, marginTop: spacing.md, marginBottom: spacing['2xl'] },
+  footnote: { marginTop: spacing.md, marginBottom: spacing.xl, lineHeight: 18 },
 });

@@ -29,6 +29,11 @@ export const FACES: MoodFace[] = [
 /** The scale mood is answered on now. Legacy rows carry 5. */
 export const MOOD_SCALE_MAX = 10;
 
+/** The scale the quick check-in used before it moved onto the ritual's. Rows
+ *  written then have no `mood_scale` column value of their own, so a missing
+ *  scale means this one — never the current one. */
+export const LEGACY_MOOD_SCALE = 5;
+
 /** label lookup keyed by the raw 1–5 face value. */
 export const MOOD_LABELS: Record<number, string> = FACES.reduce(
   (acc, f) => {
