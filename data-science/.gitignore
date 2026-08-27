@@ -1,0 +1,20 @@
+# ── Exports are personal wellbeing data. Never commit them. ──────────────────
+# The repo is private, but "private repo" is not a data-protection strategy: it
+# is one access-control change, one fork, or one collaborator away from being
+# wrong — and this directory holds two people's daily mood, anxiety, loneliness
+# and sleep. The analysis code is versioned; the data is not.
+exports/*
+!exports/.gitkeep
+
+# Notebook outputs embed the data they were run against — a committed .ipynb
+# with outputs is an export in disguise. Clear outputs before committing:
+#   jupyter nbconvert --clear-output --inplace notebooks/*.ipynb
+# The fixtures under tests/ are synthetic and safe; they are not ignored.
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.pytest_cache/

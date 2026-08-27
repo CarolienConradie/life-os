@@ -1,0 +1,15 @@
+# Analysis environment for the LifeOS research dataset.
+#   python3 -m venv .venv && source .venv/bin/activate
+#   pip install -r requirements.txt
+#
+# Pinned to major versions only: this is a personal analysis environment, not a
+# reproducible-paper artefact. If a result ever needs to be reproduced exactly,
+# freeze it at that point.
+pandas>=2.0
+numpy>=1.26
+matplotlib>=3.8
+jupyterlab>=4.0
+
+# Optional — only needed to run the test suite with pytest. The tests also run
+# standalone: python tests/test_loader.py
+pytest>=8.0
