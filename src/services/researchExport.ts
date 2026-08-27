@@ -44,7 +44,14 @@ export interface ResearchExportBundle {
   rows: DailyObservation[];
 }
 
-export const RESEARCH_SCHEMA_VERSION = 1;
+/**
+ * 2 — mood moved to a 1–10 scale on every surface (migration 0041). The
+ *     `mood_*_1to5` columns are renamed to `mood_*` and joined by `mood_scale`,
+ *     and `checkin_energy_mean` / `checkin_stress_mean` are added now that
+ *     check-ins genuinely ask them.
+ * 1 — initial.
+ */
+export const RESEARCH_SCHEMA_VERSION = 2;
 
 const CAVEATS = [
   'One row per local calendar day. Empty CSV fields and JSON nulls both mean "not recorded" — never zero.',
@@ -53,6 +60,8 @@ const CAVEATS = [
   'morning_state_coverage / evening_state_coverage give how many questions were answered. A slot answered 2/8 is not comparable to one answered 8/8.',
   'Evening "about today" items are same-day summaries of the day just lived, so regressing them on that same day\'s behaviour is close to tautological. Prefer lagged framing.',
   '*_entry_lag_days is non-zero for catch-up entries, answered up to 2 days after the day they describe.',
+  'mood_scale says which scale the mood_* figures are on: 10 since the check-in moved to the ritual scale, 5 for older days. Never compare or pool the two without converting deliberately — and a conversion is lossy, since a 1-5 answer can only land on five of the ten points.',
+  'checkin_energy_mean / checkin_stress_mean are null before the check-in began asking them. Those older rows hold a hardcoded 5 that was never an answer, and are excluded rather than averaged into a fictitious midday reading.',
   'legacy_wellness_* comes from the retired wellness check-in. Inspection found roughly two thirds of those rows sitting at the QuickLog defaults (focus 6, stress 4, sleep_quality 6), i.e. never actually answered, over a handful of rows total. Do not analyse it; the columns exist for completeness only.',
   'Consecutive days are not independent observations. Expect autocorrelation.',
   "This study has TWO subjects. Analyse within-person first and compare afterwards. Pooling both people's daily rows into one regression mixes within-person and between-person variation and can reverse the sign of a relationship (Simpson's paradox). Group by subject_id.",

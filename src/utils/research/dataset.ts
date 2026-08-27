@@ -84,12 +84,32 @@ export interface DailyObservation {
   evening_connection: number | null;
 
   // ── STATE: momentary (mood check-ins) — summarised, never merged in ───────
+  /** Every check-in that day, whichever scale it was answered on. */
   mood_checkin_count: number;
-  mood_mean_1to5: number | null;
-  mood_min_1to5: number | null;
-  mood_max_1to5: number | null;
+  /**
+   * The scale the `mood_*` figures below are on: 10 since migration 0041, 5 for
+   * days answered before it, null when there were no check-ins.
+   *
+   * On the rare day that mixes both, only the current-scale rows are
+   * summarised — averaging a 1–5 and a 1–10 answer together would produce a
+   * number that is on neither scale.
+   */
+  mood_scale: number | null;
+  mood_mean: number | null;
+  mood_min: number | null;
+  mood_max: number | null;
   mood_first_at: ISODateTimeString | null;
   mood_last_at: ISODateTimeString | null;
+  /**
+   * Energy and stress as reported *in check-ins* — the middle of the day, which
+   * neither ritual can see.
+   *
+   * Null before migration 0041: those columns were written as a hardcoded 5 on
+   * every check-in and were never actually asked, so they are excluded rather
+   * than averaged into a fictitious midday reading.
+   */
+  checkin_energy_mean: number | null;
+  checkin_stress_mean: number | null;
 
   // ── PRACTICE ──────────────────────────────────────────────────────────────
   gratitude_completed: boolean;
@@ -203,11 +223,14 @@ export const DATASET_COLUMNS: (keyof DailyObservation)[] = [
   'evening_meaning',
   'evening_connection',
   'mood_checkin_count',
-  'mood_mean_1to5',
-  'mood_min_1to5',
-  'mood_max_1to5',
+  'mood_scale',
+  'mood_mean',
+  'mood_min',
+  'mood_max',
   'mood_first_at',
   'mood_last_at',
+  'checkin_energy_mean',
+  'checkin_stress_mean',
   'gratitude_completed',
   'gratitude_count',
   'affirmations_completed',
@@ -381,8 +404,18 @@ export function buildResearchDataset(
     const sortedCompletions = [...doneToday].sort();
     const overdue = input.tasks.filter((t) => t.dueDate && t.dueDate < date && !t.completed).length;
 
-    const moodValues = dayMoods.map((m) => m.mood);
+    // Summarise one scale only. Prefer the current one; a day with nothing but
+    // legacy check-ins is still reportable, on its own scale, clearly labelled.
+    const currentScale = dayMoods.filter((m) => (m.moodScale ?? 5) === 10);
+    const scored = currentScale.length > 0 ? currentScale : dayMoods;
+    const moodScale = dayMoods.length === 0 ? null : currentScale.length > 0 ? 10 : 5;
+    const moodValues = scored.map((m) => m.mood);
     const moodTimes = dayMoods.map((m) => m.timestamp).sort();
+
+    // Only check-ins that actually asked. Pre-0041 rows hold a hardcoded 5.
+    const asked = dayMoods.filter((m) => (m.moodScale ?? 5) === 10);
+    const energyValues = asked.map((m) => m.energy).filter((v): v is number => v != null);
+    const stressValues = asked.map((m) => m.stress).filter((v): v is number => v != null);
 
     const gratitudeCount = (morning?.gratitudeList ?? []).filter((g) => g.trim()).length;
     const affirmationCount = (morning?.affirmationsUsed ?? []).length;
@@ -417,11 +450,14 @@ export function buildResearchDataset(
       evening_connection: measure(eveningState, 'connection'),
 
       mood_checkin_count: dayMoods.length,
-      mood_mean_1to5: mean(moodValues),
-      mood_min_1to5: moodValues.length ? Math.min(...moodValues) : null,
-      mood_max_1to5: moodValues.length ? Math.max(...moodValues) : null,
+      mood_scale: moodScale,
+      mood_mean: mean(moodValues),
+      mood_min: moodValues.length ? Math.min(...moodValues) : null,
+      mood_max: moodValues.length ? Math.max(...moodValues) : null,
       mood_first_at: moodTimes[0] ?? null,
       mood_last_at: moodTimes[moodTimes.length - 1] ?? null,
+      checkin_energy_mean: mean(energyValues),
+      checkin_stress_mean: mean(stressValues),
 
       gratitude_completed: gratitudeCount > 0,
       gratitude_count: gratitudeCount,

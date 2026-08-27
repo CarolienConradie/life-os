@@ -472,7 +472,8 @@ evening_life_satisfaction, evening_self_efficacy, evening_self_trust,
 evening_agency, evening_meaning, evening_connection
 
 -- STATE, event grain, summarised NOT merged (from mood_check_ins)
-mood_checkin_count, mood_mean_1to5, mood_min, mood_max, mood_first_at, mood_last_at
+mood_checkin_count, mood_scale, mood_mean, mood_min, mood_max, mood_first_at, mood_last_at,
+checkin_energy_mean, checkin_stress_mean
 
 -- PRACTICE (from morning_entries)
 gratitude_completed, gratitude_count, affirmations_completed, affirmations_count

@@ -30,7 +30,7 @@ from typing import Iterator
 import pandas as pd
 
 #: The ``schema_version`` this loader was written against.
-EXPECTED_SCHEMA_VERSION = 1
+EXPECTED_SCHEMA_VERSION = 2
 
 #: Columns that are 1/0 in the file but mean true/false.
 BOOLEAN_COLUMNS = [

@@ -74,12 +74,35 @@ def test_rows_are_sorted_oldest_first():
 
 def test_json_carries_caveats_and_schema_version():
     export = load_json(JSON)
-    assert export.schema_version == 1
+    assert export.schema_version == 2
     assert len(export.caveats) >= 5
     # The two that matter most must be present.
     joined = " ".join(export.caveats).lower()
     assert "never zero" in joined
     assert "subject_id" in joined
+
+
+def test_mood_columns_carry_their_scale():
+    """Schema v2 renamed the mood aggregates and added the scale that reads them.
+
+    The old names said 1to5 in the column itself, which stopped being true when
+    the quick check-in moved to the ritual's 1-10 scale. A row is now readable
+    only alongside ``mood_scale``, so the loader must keep both.
+    """
+    frame = load_csv(CSV).frame
+    for column in ("mood_scale", "mood_mean", "mood_min", "mood_max"):
+        assert column in frame.columns
+    assert not [c for c in frame.columns if c.endswith("_1to5")]
+    scales = frame["mood_scale"].dropna().unique()
+    assert set(scales) <= {5, 10}
+
+
+def test_checkin_energy_and_stress_are_nullable():
+    """Pre-migration check-ins wrote a hardcoded 5; those rows must stay empty."""
+    frame = load_csv(CSV).frame
+    for column in ("checkin_energy_mean", "checkin_stress_mean"):
+        assert column in frame.columns
+        assert pd.api.types.is_numeric_dtype(frame[column])
 
 
 def test_subject_id_is_present_and_groups():

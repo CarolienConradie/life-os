@@ -204,12 +204,74 @@ describe('mood check-ins are summarised, not merged into the slots', () => {
     const today = rows[rows.length - 1]!;
 
     expect(today.mood_checkin_count).toBe(2);
-    expect(today.mood_mean_1to5).toBe(3);
-    expect(today.mood_min_1to5).toBe(2);
-    expect(today.mood_max_1to5).toBe(4);
+    expect(today.mood_scale).toBe(5);
+    expect(today.mood_mean).toBe(3);
+    expect(today.mood_min).toBe(2);
+    expect(today.mood_max).toBe(4);
     expect(today.mood_first_at).toBe(`${TODAY}T08:00:00.000Z`);
     // The 1–5 momentary scale must never leak into the 1–10 slot columns.
     expect(today.morning_mood).toBeNull();
+  });
+});
+
+describe('check-in scale and midday energy', () => {
+  const checkin = (patch: Partial<MoodCheckIn>): MoodCheckIn => ({
+    id: `c${Math.random()}`,
+    userId: 'u',
+    timestamp: `${TODAY}T13:00:00.000Z`,
+    date: TODAY,
+    mood: 6,
+    moodScale: 10,
+    emotions: [],
+    energy: 4,
+    stress: 7,
+    ...patch,
+  });
+
+  it('reports the scale the mood figures are on', () => {
+    const today = build({ moods: [checkin({})] }).slice(-1)[0]!;
+    expect(today.mood_scale).toBe(10);
+    expect(today.mood_mean).toBe(6);
+  });
+
+  it('summarises only the current scale on a day that mixes both', () => {
+    // Averaging a 1–5 and a 1–10 answer yields a number on neither scale.
+    const today = build({
+      moods: [checkin({ mood: 8 }), checkin({ id: 'old', mood: 3, moodScale: 5 })],
+    }).slice(-1)[0]!;
+    expect(today.mood_scale).toBe(10);
+    expect(today.mood_mean).toBe(8);
+    // The event count still counts every check-in that happened.
+    expect(today.mood_checkin_count).toBe(2);
+  });
+
+  it('still reports a legacy-only day, labelled with its own scale', () => {
+    const today = build({ moods: [checkin({ mood: 4, moodScale: 5 })] }).slice(-1)[0]!;
+    expect(today.mood_scale).toBe(5);
+    expect(today.mood_mean).toBe(4);
+  });
+
+  it('carries check-in energy and stress — the middle of the day', () => {
+    const today = build({
+      moods: [checkin({ energy: 4, stress: 8 }), checkin({ id: 'b', energy: 6, stress: 6 })],
+    }).slice(-1)[0]!;
+    expect(today.checkin_energy_mean).toBe(5);
+    expect(today.checkin_stress_mean).toBe(7);
+  });
+
+  it('excludes pre-0041 energy and stress rather than averaging a hardcoded 5', () => {
+    const today = build({
+      moods: [checkin({ moodScale: 5, energy: 5, stress: 5 })],
+    }).slice(-1)[0]!;
+    expect(today.checkin_energy_mean).toBeNull();
+    expect(today.checkin_stress_mean).toBeNull();
+  });
+
+  it('is null everywhere on a day with no check-ins', () => {
+    const today = build({}).slice(-1)[0]!;
+    expect(today.mood_scale).toBeNull();
+    expect(today.mood_mean).toBeNull();
+    expect(today.checkin_energy_mean).toBeNull();
   });
 });
 
