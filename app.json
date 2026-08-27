@@ -13,9 +13,7 @@
       "backgroundColor": "#F7F6F2",
       "resizeMode": "contain"
     },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.lifeos.app"
@@ -35,8 +33,6 @@
       "supabaseUrl": "",
       "supabaseAnonKey": ""
     },
-    "plugins": [
-      "expo-audio"
-    ]
+    "plugins": ["expo-audio"]
   }
 }
