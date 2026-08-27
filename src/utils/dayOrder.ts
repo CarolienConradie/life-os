@@ -45,9 +45,25 @@ export function compareTasksForDay(a: Task, b: Task, isDone: (t: Task) => boolea
  * Sorts habits for a day: open first, then by scheduled time, then name.
  * Completed *and* skipped both count as handled and sink to the bottom.
  */
-export function compareHabitsForDay(a: Habit, b: Habit, date: string): number {
-  const ah = isPeriodComplete(a, date) || !!skipOn(a, date);
-  const bh = isPeriodComplete(b, date) || !!skipOn(b, date);
+export function compareHabitsForDay(
+  a: Habit,
+  b: Habit,
+  date: string,
+  /**
+   * Ids to sort as though they were still unhandled.
+   *
+   * A habit sinks to the bottom the instant it is logged, which yanks the row
+   * away before its control has finished animating — the tap reads as the row
+   * escaping rather than as completion. Holding the id here (see `useLinger`)
+   * keeps it in place for a beat so the check lands where the finger is, then
+   * lets it sink.
+   */
+  hold?: ReadonlySet<string>,
+): number {
+  const handled = (h: Habit) =>
+    !hold?.has(h.id) && (isPeriodComplete(h, date) || !!skipOn(h, date));
+  const ah = handled(a);
+  const bh = handled(b);
   if (ah !== bh) return ah ? 1 : -1;
   return byTimeThenTitle(a.reminderTime, b.reminderTime, a.name, b.name);
 }

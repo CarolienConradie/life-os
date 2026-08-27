@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
@@ -13,6 +13,7 @@ import { Text } from '@/components/Text';
 import { HABIT_CATEGORIES } from '@/constants/habits';
 import { radius, spacing } from '@/constants/theme';
 import { GraceBanner, HabitCard, HabitComposer, HabitSkipSheet } from '@/features';
+import { useLinger } from '@/hooks/useLinger';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -60,6 +61,10 @@ export function HabitsScreen() {
   // Logging a habit re-sorts the list (done/skipped rows sink to the bottom).
   // Hold the page where it was so the user isn't dumped at the end of the list.
   const { preserveScroll, anchorProps } = useScrollAnchor();
+  // ...and hold the *row* where it was for a beat, so the stepper's check has
+  // somewhere to land. Without this the mutation re-sorts on the same frame as
+  // the tap and the row is gone before the animation reads as completion.
+  const { linger, hold } = useLinger();
 
   // Subscribe to the calendar day so the screen re-renders at midnight rollover.
   const today = useToday();
@@ -68,10 +73,20 @@ export function HabitsScreen() {
   const habits = useMemo(
     () =>
       [...(filter === 'all' ? allHabits : allHabits.filter((h) => h.category === filter))].sort(
-        (a, b) => compareHabitsForDay(a, b, selectedDate),
+        (a, b) => compareHabitsForDay(a, b, selectedDate, linger),
       ),
-    [allHabits, filter, selectedDate],
+    [allHabits, filter, selectedDate, linger],
   );
+
+  // The row moves when the hold expires, not when it was tapped — so the
+  // reorder is what gets animated, rather than an already-settled list.
+  useEffect(() => {
+    if (linger.size === 0) return;
+    return () => {
+      animateLayout();
+      preserveScroll();
+    };
+  }, [linger, preserveScroll]);
 
   const doneOnDate = allHabits.filter((h) => isPeriodComplete(h, selectedDate)).length;
   const ratio = allHabits.length ? doneOnDate / allHabits.length : 0;
@@ -242,18 +257,18 @@ export function HabitsScreen() {
               habit={habit}
               date={selectedDate}
               onIncrement={() => {
-                animateLayout();
-                preserveScroll();
+                // No animateLayout here: the mutation lands at once so the
+                // control animates immediately, and `hold` keeps the row in
+                // place until it has.
+                hold(habit.id);
                 void increment(habit.id, selectedDate);
               }}
               onDecrement={() => {
-                animateLayout();
-                preserveScroll();
+                hold(habit.id);
                 void decrement(habit.id, selectedDate);
               }}
               onClearSkip={() => {
-                animateLayout();
-                preserveScroll();
+                hold(habit.id);
                 void clearSkip(habit.id, selectedDate);
               }}
               onPress={() => navigation.navigate('HabitDetail', { habitId: habit.id })}

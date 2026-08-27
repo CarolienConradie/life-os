@@ -29,8 +29,13 @@ interface UpNextConfig {
  * "Up next" section. Extracted from DashboardScreen so the ranking logic is
  * testable in isolation and the screen stays readable.
  *
- * Order:  morning ritual → due/overdue tasks (priority-sorted) → active
- *         habits → evening reflection.
+ * Order:  overdue tasks → morning ritual → tasks due today → active habits →
+ *         evening reflection.
+ *
+ * Overdue leads the queue unconditionally. Previously due-today and overdue
+ * tasks were one list sorted by priority alone, so a high-priority task due
+ * today outranked something a week late — which is precisely backwards for a
+ * queue whose job is "what needs attention first".
  */
 export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
   const {
@@ -54,27 +59,23 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
     const items: UpNextItem[] = [];
     const today = todayISO();
 
-    if (!morningDone && phase === 'morning') {
-      items.push({
-        id: 'morning-ritual',
-        type: 'morning',
-        title: 'Start your morning',
-        subtitle: 'Gratitude, affirmations & intention',
-        icon: 'partly-sunny-outline',
-        color: theme.colors.accent,
-        onPress: onOpenMorning,
-      });
-    }
+    const PRIORITY_RANK: Record<string, number> = { high: 0, medium: 1, low: 2, none: 3 };
+    const byPriority = (a: Task, b: Task) =>
+      (PRIORITY_RANK[a.priority] ?? 3) - (PRIORITY_RANK[b.priority] ?? 3);
 
-    const overdue = dueOrOverdue
-      .filter((t) => !t.completed)
-      .sort((a, b) => {
-        const prio: Record<string, number> = { high: 0, medium: 1, low: 2, none: 3 };
-        return (prio[a.priority] ?? 3) - (prio[b.priority] ?? 3);
-      });
-    for (const task of overdue) {
-      // Positive when the due date is in the past → the task is overdue.
-      const overdueDays = task.dueDate ? daysBetween(task.dueDate, today) : 0;
+    /** Days past due. Positive means overdue; 0 or less means due today or later. */
+    const overdueDaysFor = (task: Task) => (task.dueDate ? daysBetween(task.dueDate, today) : 0);
+
+    const open = dueOrOverdue.filter((t) => !t.completed);
+    const overdue = open
+      .filter((t) => overdueDaysFor(t) > 0)
+      // Longest-overdue first, then priority. Age leads because it is the thing
+      // that makes an overdue task worse the longer it is ignored.
+      .sort((a, b) => overdueDaysFor(b) - overdueDaysFor(a) || byPriority(a, b));
+    const dueToday = open.filter((t) => overdueDaysFor(t) <= 0).sort(byPriority);
+
+    const pushTask = (task: Task) => {
+      const overdueDays = overdueDaysFor(task);
       const isOverdue = overdueDays > 0;
       const parts: string[] = [];
       if (isOverdue) {
@@ -91,7 +92,24 @@ export function useUpNextItems(config: UpNextConfig): UpNextItem[] {
         onPress: () => onOpenTask(task),
         onComplete: () => onCompleteTask(task),
       });
+    };
+
+    // Everything overdue, ahead of everything else.
+    overdue.forEach(pushTask);
+
+    if (!morningDone && phase === 'morning') {
+      items.push({
+        id: 'morning-ritual',
+        type: 'morning',
+        title: 'Start your morning',
+        subtitle: 'Gratitude, affirmations & intention',
+        icon: 'partly-sunny-outline',
+        color: theme.colors.accent,
+        onPress: onOpenMorning,
+      });
     }
+
+    dueToday.forEach(pushTask);
 
     // Exclude archived (paused) habits and any habit the user has already
     // logged as skipped for today — they shouldn't nag from Up Next.
