@@ -218,6 +218,7 @@ function TaskRowImpl({
           checked={selectable ? selected : pendingComplete || effectiveCompleted}
           onToggle={selectable ? (onToggleSelect ?? onToggle) : onToggle}
           color={selectable ? theme.colors.accent : category.color}
+          accessibilityLabel={selectable ? `Select ${task.title}` : `Complete ${task.title}`}
         />
         <View style={styles.body}>
           <Text

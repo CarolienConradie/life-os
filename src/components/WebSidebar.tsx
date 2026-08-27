@@ -60,13 +60,6 @@ const NAV_ITEMS: NavItem[] = [
   },
   { key: 'habits', label: 'Habits', icon: 'repeat-outline', iconActive: 'repeat', tab: 'Habits' },
   { key: 'routines', label: 'Routines', icon: 'time-outline', iconActive: 'time', tab: 'Routines' },
-  {
-    key: 'history',
-    label: 'History',
-    icon: 'stats-chart-outline',
-    iconActive: 'stats-chart',
-    tab: 'History',
-  },
 ];
 
 /**
@@ -84,7 +77,11 @@ const EXTRA_ITEMS: {
   icon: keyof typeof Ionicons.glyphMap;
   screen: keyof AppStackParamList;
   module?: AppModule;
-}[] = [];
+}[] = [
+  // Desktop keeps History in the rail: the crowding that pushed it off the
+  // mobile tab bar is a bottom-bar constraint, and there is room here.
+  { key: 'history', label: 'History', icon: 'stats-chart-outline', screen: 'History' },
+];
 
 export function WebSidebar() {
   const theme = useTheme();

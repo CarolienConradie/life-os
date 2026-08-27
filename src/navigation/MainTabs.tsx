@@ -9,7 +9,6 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import { DashboardScreen } from '@/screens/DashboardScreen';
 import { HabitsScreen } from '@/screens/HabitsScreen';
-import { HistoryScreen } from '@/screens/HistoryScreen';
 import { RoutinesScreen } from '@/screens/RoutinesScreen';
 import { TasksScreen } from '@/screens/TasksScreen';
 import { TimelineScreen } from '@/screens/TimelineScreen';
@@ -25,7 +24,6 @@ const ICONS: Record<keyof MainTabParamList, keyof typeof Ionicons.glyphMap> = {
   Tasks: 'checkmark-circle-outline',
   Habits: 'repeat-outline',
   Routines: 'time-outline',
-  History: 'stats-chart-outline',
 };
 
 export function MainTabs() {
@@ -98,7 +96,6 @@ export function MainTabs() {
       />
       <Tab.Screen name="Habits" component={HabitsScreen} />
       <Tab.Screen name="Routines" component={RoutinesScreen} />
-      <Tab.Screen name="History" component={HistoryScreen} options={{ title: 'History' }} />
     </Tab.Navigator>
   );
 }

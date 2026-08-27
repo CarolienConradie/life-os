@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
+import { StepTransition } from '@/components/StepTransition';
 import { Text } from '@/components/Text';
 import { EVENING_STATE_VARIABLES } from '@/constants/dailyState';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
@@ -177,163 +178,167 @@ export function ReflectionScreen() {
             ? `Catching up · ${formatDate(targetDate)}`
             : `${formatLongDate()} · Evening reflection`}
         </Text>
-        <Text variant="title" style={styles.title}>
-          {step.title}
-        </Text>
-        <Text variant="serif" color="textSecondary" style={styles.subtitle}>
-          {step.subtitle}
-        </Text>
+        <StepTransition stepKey={step.id} tone="settle">
+          <Text variant="title" style={styles.title}>
+            {step.title}
+          </Text>
+          <Text variant="serif" color="textSecondary" style={styles.subtitle}>
+            {step.subtitle}
+          </Text>
 
-        {step.id === 'checkin' && (
-          <View style={styles.stepContent}>
-            <StateCheckInCard
-              heading="Right now"
-              variables={EVENING_STATE_VARIABLES.slice(0, 4)}
-              values={stateValues}
-              onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
-            />
-            <StateCheckInCard
-              heading="About today"
-              variables={EVENING_STATE_VARIABLES.slice(4)}
-              values={stateValues}
-              onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
-            />
-            <Text variant="caption" color="textFaint" style={styles.hint}>
-              {answeredState === 0
-                ? 'Nothing answered yet — that’s allowed. Blank is recorded as blank.'
-                : `${answeredState} of ${EVENING_STATE_VARIABLES.length} answered.`}
-            </Text>
-          </View>
-        )}
-
-        {step.id === 'review' && (
-          <View style={styles.stepContent}>
-            <MorningReviewCard onStartMorning={() => navigation.navigate('MorningMindset')} />
-
-            <Card padding={18}>
-              <Text variant="subheading" style={styles.intentionPrompt}>
-                Did you live according to your intention?
-              </Text>
-              <View style={styles.intentionOptions}>
-                {INTENTION_LIVED_OPTIONS.map((opt) => {
-                  const active = intentionLived === opt.id;
-                  return (
-                    <Pressable
-                      key={opt.id}
-                      onPress={() => {
-                        haptic.select();
-                        setIntentionLived(active ? null : opt.id);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      style={[
-                        styles.intentionOption,
-                        {
-                          backgroundColor: active ? theme.colors.accentSoft : theme.colors.surface,
-                          borderColor: active ? theme.colors.accent : theme.colors.border,
-                        },
-                      ]}
-                    >
-                      <Ionicons
-                        name={opt.icon as keyof typeof Ionicons.glyphMap}
-                        size={20}
-                        color={active ? theme.colors.accentDeep : theme.colors.textMuted}
-                      />
-                      <Text
-                        variant="caption"
-                        color={active ? 'accentDeep' : 'textMuted'}
-                        style={{ fontWeight: '600' }}
-                      >
-                        {opt.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </Card>
-
-            <Input
-              label="What went well?"
-              icon="sunny-outline"
-              placeholder="Take a breath, then write..."
-              value={wentWell}
-              onChangeText={setWentWell}
-              multiline
-            />
-            <Input
-              label="What was difficult?"
-              icon="thunderstorm-outline"
-              placeholder="What challenged you today?"
-              value={challenged}
-              onChangeText={setChallenged}
-              multiline
-            />
-          </View>
-        )}
-
-        {step.id === 'gratitude' && (
-          <View style={styles.stepContent}>
-            <Text variant="bodyStrong" style={styles.fieldLabel}>
-              Grateful for
-            </Text>
-            {gratitude.map((value, i) => (
-              <Input
-                key={i}
-                icon="heart-outline"
-                placeholder={
-                  ['Something that made you smile', 'Someone you appreciate', 'A small win'][i] ??
-                  'Something good'
-                }
-                value={value}
-                onChangeText={(t) => setGratitudeAt(i, t)}
+          {step.id === 'checkin' && (
+            <View style={styles.stepContent}>
+              <StateCheckInCard
+                heading="Right now"
+                variables={EVENING_STATE_VARIABLES.slice(0, 4)}
+                values={stateValues}
+                onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
               />
-            ))}
-
-            <Input
-              label="What did you learn?"
-              icon="bulb-outline"
-              placeholder="A lesson from today..."
-              value={learned}
-              onChangeText={setLearned}
-              multiline
-            />
-          </View>
-        )}
-
-        {step.id === 'tomorrow' && (
-          <View style={styles.stepContent}>
-            <DayContextPicker selected={contextKinds} onToggle={toggleContext} />
-
-            <Input
-              label="Notes for tomorrow"
-              icon="document-text-outline"
-              placeholder="Anything you want to remember..."
-              value={tomorrowNotes}
-              onChangeText={setTomorrowNotes}
-              multiline
-            />
-
-            <Input
-              label="Anything else"
-              placeholder="Let your thoughts settle here..."
-              value={note}
-              onChangeText={setNote}
-              multiline
-              style={{ height: 100 }}
-            />
-
-            <Pressable
-              onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })}
-              style={styles.weeklyLink}
-              hitSlop={8}
-            >
-              <Ionicons name="repeat-outline" size={16} color={theme.colors.accentDeep} />
-              <Text variant="bodyStrong" color="accentDeep">
-                See your habit rhythm
+              <StateCheckInCard
+                heading="About today"
+                variables={EVENING_STATE_VARIABLES.slice(4)}
+                values={stateValues}
+                onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
+              />
+              <Text variant="caption" color="textFaint" style={styles.hint}>
+                {answeredState === 0
+                  ? 'Nothing answered yet — that’s allowed. Blank is recorded as blank.'
+                  : `${answeredState} of ${EVENING_STATE_VARIABLES.length} answered.`}
               </Text>
-            </Pressable>
-          </View>
-        )}
+            </View>
+          )}
+
+          {step.id === 'review' && (
+            <View style={styles.stepContent}>
+              <MorningReviewCard onStartMorning={() => navigation.navigate('MorningMindset')} />
+
+              <Card padding={18}>
+                <Text variant="subheading" style={styles.intentionPrompt}>
+                  Did you live according to your intention?
+                </Text>
+                <View style={styles.intentionOptions}>
+                  {INTENTION_LIVED_OPTIONS.map((opt) => {
+                    const active = intentionLived === opt.id;
+                    return (
+                      <Pressable
+                        key={opt.id}
+                        onPress={() => {
+                          haptic.select();
+                          setIntentionLived(active ? null : opt.id);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        style={[
+                          styles.intentionOption,
+                          {
+                            backgroundColor: active
+                              ? theme.colors.accentSoft
+                              : theme.colors.surface,
+                            borderColor: active ? theme.colors.accent : theme.colors.border,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name={opt.icon as keyof typeof Ionicons.glyphMap}
+                          size={20}
+                          color={active ? theme.colors.accentDeep : theme.colors.textMuted}
+                        />
+                        <Text
+                          variant="caption"
+                          color={active ? 'accentDeep' : 'textMuted'}
+                          style={{ fontWeight: '600' }}
+                        >
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </Card>
+
+              <Input
+                label="What went well?"
+                icon="sunny-outline"
+                placeholder="Take a breath, then write..."
+                value={wentWell}
+                onChangeText={setWentWell}
+                multiline
+              />
+              <Input
+                label="What was difficult?"
+                icon="thunderstorm-outline"
+                placeholder="What challenged you today?"
+                value={challenged}
+                onChangeText={setChallenged}
+                multiline
+              />
+            </View>
+          )}
+
+          {step.id === 'gratitude' && (
+            <View style={styles.stepContent}>
+              <Text variant="bodyStrong" style={styles.fieldLabel}>
+                Grateful for
+              </Text>
+              {gratitude.map((value, i) => (
+                <Input
+                  key={i}
+                  icon="heart-outline"
+                  placeholder={
+                    ['Something that made you smile', 'Someone you appreciate', 'A small win'][i] ??
+                    'Something good'
+                  }
+                  value={value}
+                  onChangeText={(t) => setGratitudeAt(i, t)}
+                />
+              ))}
+
+              <Input
+                label="What did you learn?"
+                icon="bulb-outline"
+                placeholder="A lesson from today..."
+                value={learned}
+                onChangeText={setLearned}
+                multiline
+              />
+            </View>
+          )}
+
+          {step.id === 'tomorrow' && (
+            <View style={styles.stepContent}>
+              <DayContextPicker selected={contextKinds} onToggle={toggleContext} />
+
+              <Input
+                label="Notes for tomorrow"
+                icon="document-text-outline"
+                placeholder="Anything you want to remember..."
+                value={tomorrowNotes}
+                onChangeText={setTomorrowNotes}
+                multiline
+              />
+
+              <Input
+                label="Anything else"
+                placeholder="Let your thoughts settle here..."
+                value={note}
+                onChangeText={setNote}
+                multiline
+                style={{ height: 100 }}
+              />
+
+              <Pressable
+                onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })}
+                style={styles.weeklyLink}
+                hitSlop={8}
+              >
+                <Ionicons name="repeat-outline" size={16} color={theme.colors.accentDeep} />
+                <Text variant="bodyStrong" color="accentDeep">
+                  See your habit rhythm
+                </Text>
+              </Pressable>
+            </View>
+          )}
+        </StepTransition>
       </ScrollView>
 
       <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>

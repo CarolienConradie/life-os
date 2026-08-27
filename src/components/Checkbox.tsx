@@ -16,6 +16,12 @@ interface CheckboxProps {
   onToggle: () => void;
   color?: string;
   size?: number;
+  /**
+   * Accessible name — required, for the same reason `IconButton`'s is. A
+   * checkbox with state but no name announces "checkbox, not checked" and
+   * leaves the user to guess what it belongs to.
+   */
+  accessibilityLabel: string;
   /** Suppress the built-in tap haptic. Callers that fire their own completion
    *  feedback (e.g. HabitStepper, whose parents own the haptic) set this to
    *  avoid double-vibration. Defaults to true. */
@@ -25,7 +31,14 @@ interface CheckboxProps {
 /** Rounded check control with a soft fill and a scale-pop on check. The
  *  uncheck mirrors it: the checkmark visibly pops out and the fill fades,
  *  so a completed control never just snaps empty. */
-export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }: CheckboxProps) {
+export function Checkbox({
+  checked,
+  onToggle,
+  color,
+  size = 26,
+  haptics = true,
+  accessibilityLabel,
+}: CheckboxProps) {
   const theme = useTheme();
   const reduced = useReducedMotion();
   const accent = color ?? theme.colors.accent;
@@ -127,7 +140,13 @@ export function Checkbox({ checked, onToggle, color, size = 26, haptics = true }
   return (
     <Pressable
       accessibilityRole="checkbox"
+      accessibilityLabel={accessibilityLabel}
+      // Both spellings on purpose. `accessibilityState` is what native reads;
+      // react-native-web does not translate it to `aria-checked`, so on the web
+      // build these announced as an unlabelled state-less checkbox. RN maps the
+      // `aria-*` form on native too, so passing both is safe and covers both.
       accessibilityState={{ checked }}
+      aria-checked={checked}
       hitSlop={10}
       onPress={() => {
         if (haptics) {

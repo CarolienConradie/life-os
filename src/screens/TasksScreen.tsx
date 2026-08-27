@@ -14,6 +14,7 @@ import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SheetOrModal } from '@/components/SheetOrModal';
+import { SkeletonList } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { SORT_OPTIONS, TASK_CATEGORIES, type TaskSortKey } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
@@ -53,6 +54,7 @@ export function TasksScreen() {
   const { isCompleting, complete } = useCompletionGrace();
   const nav = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const tasks = useTasksStore((s) => s.tasks);
+  const tasksLoaded = useTasksStore((s) => s.loaded);
   const toggle = useTasksStore((s) => s.toggle);
   const logOccurrence = useTasksStore((s) => s.logOccurrence);
   const clearOccurrence = useTasksStore((s) => s.clearOccurrence);
@@ -555,7 +557,12 @@ export function TasksScreen() {
       )}
 
       {/* Sections */}
-      {!hasAny ? (
+      {/* Distinguish "still loading" from "genuinely empty": both used to render
+          the empty state, so a cold start briefly told the user they had no
+          tasks before their tasks appeared. */}
+      {!tasksLoaded ? (
+        <SkeletonList count={4} />
+      ) : !hasAny ? (
         <EmptyState
           icon={view === 'today' ? 'cafe-outline' : 'calendar-outline'}
           title="A clear slate"

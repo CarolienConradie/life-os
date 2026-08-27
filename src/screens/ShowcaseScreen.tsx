@@ -129,7 +129,11 @@ export function ShowcaseScreen() {
       <ShowcaseSection title="Selection">
         <View style={{ gap: spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] }}>
-            <Checkbox checked={checked} onToggle={() => setChecked((v) => !v)} />
+            <Checkbox
+              checked={checked}
+              onToggle={() => setChecked((v) => !v)}
+              accessibilityLabel="Demo checkbox"
+            />
             <Text variant="body">Checkbox — tap to toggle</Text>
           </View>
           <SegmentedControl

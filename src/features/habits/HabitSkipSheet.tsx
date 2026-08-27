@@ -102,7 +102,11 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
           icon="close-circle-outline"
           iconColor={theme.colors.danger}
           title="Skip today · miss"
-          subtitle="Own it — streak resets"
+          // "Own it" put a moral frame on a checkbox. The rest of the app is
+          // deliberately non-judgemental ("consistency over perfection",
+          // "small steps, gently"), and this was the one line that scolded.
+          // State the consequence; let the user draw their own conclusion.
+          subtitle="Streak starts again tomorrow"
           active={currentSkip === 'miss'}
           onPress={() => markSkip(false)}
         />

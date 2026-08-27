@@ -9,6 +9,7 @@ import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
+import { Skeleton } from '@/components/Skeleton';
 import { SkipButton } from '@/components/SkipButton';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
@@ -166,10 +167,7 @@ export function DashboardScreen() {
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
   const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
-  const onOpenHistory = useCallback(
-    () => navigation.navigate('Tabs', { screen: 'History' }),
-    [navigation],
-  );
+  const onOpenHistory = useCallback(() => navigation.navigate('History'), [navigation]);
   const onOpenRoutineBuilder = useCallback(
     () => navigation.navigate('RoutineBuilder'),
     [navigation],
@@ -357,6 +355,7 @@ export function DashboardScreen() {
 
     tasks: (
       <TasksBlock
+        loaded={tasksLoaded}
         tasks={dueOrOverdue}
         onAdd={() => openComposer()}
         onToggle={onCompleteTask}
@@ -537,6 +536,7 @@ export function DashboardScreen() {
  *  expands *here* — nothing on today's screen is reachable only via the Tasks
  *  tab. */
 function TasksBlock({
+  loaded,
   tasks,
   onAdd,
   onToggle,
@@ -546,6 +546,8 @@ function TasksBlock({
   onDelete,
   onViewAll,
 }: {
+  /** False while the store is still restoring — see the render below. */
+  loaded: boolean;
   tasks: TaskType[];
   onAdd: () => void;
   onToggle: (task: TaskType) => void;
@@ -586,7 +588,14 @@ function TasksBlock({
         onAction={onViewAll}
       />
       <Card padding={spacing.xs} style={styles.listCard}>
-        {tasks.length === 0 ? (
+        {/* "A clear, open day" is a lovely thing to read and a terrible thing to
+            read while your tasks are still loading. Hold the line until the
+            store has answered. */}
+        {!loaded ? (
+          <View style={styles.emptyInline}>
+            <Skeleton width="60%" height={14} />
+          </View>
+        ) : tasks.length === 0 ? (
           <View style={styles.emptyInline}>
             <Ionicons name="sunny-outline" size={18} color={theme.colors.textMuted} />
             <Text variant="body" color="textMuted">

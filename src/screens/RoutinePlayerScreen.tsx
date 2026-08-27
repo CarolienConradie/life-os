@@ -321,7 +321,12 @@ export function RoutinePlayerScreen() {
                   <Ionicons name="pause" size={13} color={theme.colors.textMuted} />
                 </Pressable>
               ) : (
-                <Checkbox checked={done} onToggle={() => toggle(step.id)} color={accent} />
+                <Checkbox
+                  checked={done}
+                  onToggle={() => toggle(step.id)}
+                  color={accent}
+                  accessibilityLabel={step.title}
+                />
               )}
               <View style={styles.stepBody}>
                 <View style={styles.stepTitleRow}>

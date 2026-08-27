@@ -16,9 +16,18 @@ export type OnboardingStackParamList = {
 };
 
 /**
- * The five core destinations. Anything reached from a screen rather than lived
+ * The five daily destinations. Anything reached from a screen rather than lived
  * in — profile, settings, detail views — belongs on `AppStackParamList`, not
  * here.
+ *
+ * History used to sit here as a sixth tab. It is retrospective — you open it
+ * deliberately, not in the course of a day — so it was taking primary space on
+ * the strength of being a noun rather than a habit, and crowding five labels
+ * that are used daily. It now lives on the stack, reached from Profile (and
+ * from the sidebar on desktop, where there is vertical room for it).
+ *
+ * Five is also the practical ceiling for a bottom bar before labels crowd and
+ * targets narrow.
  *
  * Note there are deliberately no route names shared with `AppStackParamList`.
  * A duplicated name (this list previously repeated `Goals`, `Shopping` and
@@ -34,7 +43,6 @@ export type MainTabParamList = {
   Tasks: undefined;
   Habits: undefined;
   Routines: undefined;
-  History: undefined;
 };
 
 /**
@@ -63,6 +71,8 @@ export type AppStackParamList = {
   TaskHistory: undefined;
   /** Read-only baseline dashboard. Deliberately outside the daily loop. */
   Research: undefined;
+  /** Retrospective stats. Opened deliberately, so not a tab — see above. */
+  History: undefined;
   /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */
   Showcase: undefined;
 };

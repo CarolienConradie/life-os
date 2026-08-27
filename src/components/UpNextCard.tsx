@@ -111,6 +111,7 @@ export function UpNextCard({ items }: UpNextCardProps) {
                   onToggle={() => complete(item.id, () => item.onComplete?.())}
                   size={28}
                   color={item.color}
+                  accessibilityLabel={`Complete ${item.title}`}
                 />
               )}
             </View>

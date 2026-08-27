@@ -12,6 +12,7 @@ import { IconButton } from '@/components/IconButton';
 import { LineChart } from '@/components/LineChart';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { SkeletonList } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { describeMood, faceFor } from '@/constants/mood';
 import { radius, spacing } from '@/constants/theme';
@@ -102,6 +103,14 @@ export function HistoryScreen() {
   const habits = useHabitsStore((s) => s.habits);
   const tasks = useTasksStore((s) => s.tasks);
   const routines = useRoutinesStore((s) => s.routines);
+  // History is a join over several stores; it is only trustworthy once the two
+  // that carry most of its rows have loaded. Showing "Nothing here yet" before
+  // then tells the user their history is empty when it simply hasn't arrived.
+  // Both hooks must run unconditionally — `&&` between two hook calls
+  // short-circuits the second one out of the render.
+  const tasksLoaded = useTasksStore((st) => st.loaded);
+  const habitsLoaded = useHabitsStore((st) => st.loaded);
+  const historyLoaded = tasksLoaded && habitsLoaded;
 
   const [window, setWindow] = useState<WindowKey>('all');
   const [filter, setFilter] = useState<HistoryFilter>('all');
@@ -276,10 +285,33 @@ export function HistoryScreen() {
   const filteredSections = visibleSections.filter(hasBlock);
   const total = sections.length;
 
+  if (!historyLoaded) {
+    return (
+      <Screen scroll>
+        <View style={styles.header}>
+          <IconButton
+            icon="chevron-back"
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Go back"
+          />
+          <Text variant="title" style={styles.headerTitle}>
+            History
+          </Text>
+        </View>
+        <SkeletonList count={4} />
+      </Screen>
+    );
+  }
+
   if (total === 0) {
     return (
       <Screen scroll>
         <View style={styles.header}>
+          <IconButton
+            icon="chevron-back"
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Go back"
+          />
           <Text variant="title" style={styles.headerTitle}>
             History
           </Text>
@@ -302,6 +334,13 @@ export function HistoryScreen() {
   return (
     <Screen scroll>
       <View style={styles.header}>
+        {/* History moved off the tab bar to the stack, so it now needs its own
+            way back — a tab never did. */}
+        <IconButton
+          icon="chevron-back"
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Go back"
+        />
         <View style={{ flex: 1 }}>
           <Text variant="title">History</Text>
           <Text variant="caption" color="textMuted">

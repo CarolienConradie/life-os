@@ -37,3 +37,52 @@ export function isDuplicateKeyError(err: unknown): boolean {
   const msg = (err as Error)?.message ?? '';
   return msg.includes('23505') || msg.includes('duplicate key value violates unique constraint');
 }
+
+/**
+ * Turns a sync failure into something a person can act on.
+ *
+ * The sync indicator used to print the raw driver string — "Cannot coerce the
+ * result to a single JSON object", or a bare `TypeError: Failed to fetch`.
+ * That tells the user nothing about what to do, and reads as the app being
+ * broken rather than the network being out.
+ *
+ * Each branch answers two questions: what happened, and is there anything to
+ * do about it. Where there is nothing to do, the message says so plainly
+ * rather than implying the user should act — writes are queued locally, so
+ * "not synced yet" is genuinely safe.
+ */
+export function describeSyncError(err: unknown): string {
+  const msg = ((err as Error)?.message ?? String(err ?? '')).toLowerCase();
+
+  if (
+    msg.includes('failed to fetch') ||
+    msg.includes('network request failed') ||
+    msg.includes('networkerror') ||
+    msg.includes('offline')
+  ) {
+    return 'No connection. Your changes are saved on this device and will sync when you’re back online.';
+  }
+
+  if (msg.includes('timeout') || msg.includes('timed out') || msg.includes('etimedout')) {
+    return 'The server took too long to answer. Your changes are safe here — try again in a moment.';
+  }
+
+  if (
+    msg.includes('jwt') ||
+    msg.includes('401') ||
+    msg.includes('unauthorized') ||
+    msg.includes('invalid token')
+  ) {
+    return 'Your session has expired. Sign in again to start syncing.';
+  }
+
+  if (msg.includes('42501') || msg.includes('row-level security') || msg.includes('403')) {
+    return 'This account doesn’t have permission to save that. It’s still here on this device.';
+  }
+
+  if (msg.includes('503') || msg.includes('502') || msg.includes('service unavailable')) {
+    return 'The server is unavailable right now. Your changes are saved here and will sync once it’s back.';
+  }
+
+  return 'Couldn’t sync your latest changes. They’re saved on this device — tap to try again.';
+}

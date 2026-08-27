@@ -82,6 +82,7 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
                         checked={linked}
                         onToggle={() => toggleTask(goalId, task.id)}
                         color={cat.color}
+                        accessibilityLabel={`Link ${task.title} to this goal`}
                       />
                       <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
                         {task.title}
@@ -112,6 +113,7 @@ export function LinkPickerSheet({ visible, goalId, type, onClose }: LinkPickerSh
                       checked={linked}
                       onToggle={() => toggleHabit(goalId, habit.id)}
                       color={accent}
+                      accessibilityLabel={`Link ${habit.name} to this goal`}
                     />
                     <Ionicons
                       name={(habit.icon as keyof typeof Ionicons.glyphMap) ?? 'sparkles-outline'}

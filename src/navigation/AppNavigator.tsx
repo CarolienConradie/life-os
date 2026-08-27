@@ -7,6 +7,7 @@ import { WebSidebar } from '@/components/WebSidebar';
 import { motion } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { HabitDetailScreen } from '@/screens/HabitDetailScreen';
+import { HistoryScreen } from '@/screens/HistoryScreen';
 import { MorningMindsetScreen } from '@/screens/MorningMindsetScreen';
 import { NotificationSettingsScreen } from '@/screens/NotificationSettingsScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
@@ -64,6 +65,7 @@ export function AppNavigator() {
       <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
       <Stack.Screen name="RoutinePlayer" component={RoutinePlayerScreen} />
       <Stack.Screen name="TaskHistory" component={TaskHistoryScreen} />
+      <Stack.Screen name="History" component={HistoryScreen} />
       <Stack.Screen name="Research" component={ResearchScreen} />
       <Stack.Group screenOptions={{ presentation: 'modal' }}>
         <Stack.Screen name="RoutineBuilder" component={RoutineBuilderScreen} />

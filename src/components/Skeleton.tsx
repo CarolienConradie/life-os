@@ -77,6 +77,24 @@ export function SkeletonCard() {
   );
 }
 
+/**
+ * A stack of card skeletons standing in for a list that hasn't loaded.
+ *
+ * Screens used to render straight from empty to populated. With a local-first
+ * store that is usually instantaneous, so the placeholder is deliberately
+ * cheap — but on a cold start or a slow restore it is the difference between a
+ * blank screen that looks broken and one that looks busy.
+ */
+export function SkeletonList({ count = 3 }: { count?: number }) {
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel="Loading" style={styles.list}>
+      {Array.from({ length: count }, (_, i) => (
+        <SkeletonCard key={i} />
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
@@ -87,4 +105,5 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   lines: { flex: 1, gap: spacing.sm },
+  list: { gap: spacing.md },
 });

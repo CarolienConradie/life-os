@@ -148,6 +148,7 @@ export function ActiveRoutineCard({ onOpen, onBuild, hideWhenEmpty }: ActiveRout
                   onPress={() => toggleStep(routine.id, step.id)}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: stepDone }}
+                  aria-checked={stepDone}
                   accessibilityLabel={step.title}
                   style={({ pressed }) => [
                     styles.stepRow,

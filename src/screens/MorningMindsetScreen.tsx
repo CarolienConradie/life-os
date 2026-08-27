@@ -9,6 +9,7 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
+import { StepTransition } from '@/components/StepTransition';
 import { Text } from '@/components/Text';
 import { MORNING_STATE_VARIABLES } from '@/constants/dailyState';
 import {
@@ -223,147 +224,149 @@ export function MorningMindsetScreen() {
             ? `Catching up · ${formatDate(targetDate)}`
             : `${greeting()} · Morning mindset`}
         </Text>
-        <Text variant="title" style={styles.title}>
-          {step.title}
-        </Text>
-        <Text variant="serif" color="textSecondary" style={styles.subtitle}>
-          {step.subtitle}
-        </Text>
+        <StepTransition stepKey={step.id} tone="lift">
+          <Text variant="title" style={styles.title}>
+            {step.title}
+          </Text>
+          <Text variant="serif" color="textSecondary" style={styles.subtitle}>
+            {step.subtitle}
+          </Text>
 
-        {step.id === 'checkin' && (
-          <View style={styles.checkin}>
-            <StateCheckInCard
-              variables={MORNING_STATE_VARIABLES}
-              values={stateValues}
-              onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
-            />
-
-            <Text variant="caption" color="textFaint" style={styles.hint}>
-              {answeredState === 0
-                ? 'Nothing answered yet — that’s allowed. Blank is recorded as blank.'
-                : `${answeredState} of ${MORNING_STATE_VARIABLES.length} answered.`}
-            </Text>
-
-            <Input
-              icon="chatbubble-ellipses-outline"
-              placeholder="What’s weighing on you? What do you need today?"
-              value={morningNote}
-              onChangeText={setMorningNote}
-              multiline
-            />
-          </View>
-        )}
-
-        {step.id === 'gratitude' && (
-          <View style={styles.gratitude}>
-            {gratitude.map((value, i) => (
-              <Input
-                key={i}
-                icon="leaf-outline"
-                placeholder={
-                  GRATITUDE_EXAMPLES[i] ? `e.g. ${GRATITUDE_EXAMPLES[i]}` : 'Something good'
-                }
-                value={value}
-                onChangeText={(t) => setGratitudeAt(i, t)}
+          {step.id === 'checkin' && (
+            <View style={styles.checkin}>
+              <StateCheckInCard
+                variables={MORNING_STATE_VARIABLES}
+                values={stateValues}
+                onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
               />
-            ))}
-            <Text variant="caption" color="textFaint" style={styles.hint}>
-              Big or small. There’s no wrong answer.
-            </Text>
-          </View>
-        )}
 
-        {step.id === 'affirmations' && (
-          <View style={styles.affirmations}>
-            <Text variant="caption" color="textFaint" style={styles.hint}>
-              Tap ○ on the ones you actually read. ♥ keeps one in your rotation.
-            </Text>
-            {pool.map((text) => {
-              const fav = favorites.includes(text);
-              const read = affirmationsRead.includes(text);
-              return (
-                <Card key={text} padding={16} style={styles.affirmationCard}>
-                  <Text variant="serif" style={styles.affirmationText}>
-                    {text}
-                  </Text>
-                  <Pressable
-                    onPress={() => toggleRead(text)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={read ? 'Marked as read' : 'Mark as read'}
-                    accessibilityState={{ selected: read }}
-                  >
-                    <Ionicons
-                      name={read ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={22}
-                      color={read ? theme.colors.success : theme.colors.textMuted}
-                    />
-                  </Pressable>
-                  <Pressable onPress={() => toggleFavorite(text)} hitSlop={8}>
-                    <Ionicons
-                      name={fav ? 'heart' : 'heart-outline'}
-                      size={22}
-                      color={fav ? theme.colors.danger : theme.colors.textMuted}
-                    />
-                  </Pressable>
-                </Card>
-              );
-            })}
-            <View style={styles.addRow}>
+              <Text variant="caption" color="textFaint" style={styles.hint}>
+                {answeredState === 0
+                  ? 'Nothing answered yet — that’s allowed. Blank is recorded as blank.'
+                  : `${answeredState} of ${MORNING_STATE_VARIABLES.length} answered.`}
+              </Text>
+
               <Input
-                containerStyle={{ flex: 1 }}
-                icon="add-circle-outline"
-                placeholder="Write your own affirmation"
-                value={newAffirmation}
-                onChangeText={setNewAffirmation}
-                onSubmitEditing={addCustomAffirmation}
-                returnKeyType="done"
+                icon="chatbubble-ellipses-outline"
+                placeholder="What’s weighing on you? What do you need today?"
+                value={morningNote}
+                onChangeText={setMorningNote}
+                multiline
               />
             </View>
-            {newAffirmation.trim().length > 0 && (
-              <Button
-                label="Add affirmation"
-                variant="secondary"
-                size="sm"
-                icon="add"
-                onPress={addCustomAffirmation}
-              />
-            )}
-          </View>
-        )}
+          )}
 
-        {step.id === 'intention' && (
-          <View style={styles.intention}>
-            <Input
-              icon="compass-outline"
-              placeholder="Today, I want to be…"
-              value={intention}
-              onChangeText={setIntention}
-              multiline
-            />
-            <Text variant="label" color="textMuted" style={styles.suggestLabel}>
-              A little inspiration
-            </Text>
-            <View style={styles.chips}>
-              {INTENTION_SUGGESTIONS.map((word) => (
-                <Chip
-                  key={word}
-                  label={word}
-                  selected={activeIntentions.includes(word)}
-                  onPress={() => addIntentionWord(word)}
+          {step.id === 'gratitude' && (
+            <View style={styles.gratitude}>
+              {gratitude.map((value, i) => (
+                <Input
+                  key={i}
+                  icon="leaf-outline"
+                  placeholder={
+                    GRATITUDE_EXAMPLES[i] ? `e.g. ${GRATITUDE_EXAMPLES[i]}` : 'Something good'
+                  }
+                  value={value}
+                  onChangeText={(t) => setGratitudeAt(i, t)}
                 />
               ))}
+              <Text variant="caption" color="textFaint" style={styles.hint}>
+                Big or small. There’s no wrong answer.
+              </Text>
             </View>
-            <Input
-              icon="eye-outline"
-              placeholder="Today's focus — what matters most?"
-              value={todayFocus}
-              onChangeText={setTodayFocus}
-              multiline
-              containerStyle={{ marginTop: spacing.sm }}
-            />
-          </View>
-        )}
+          )}
+
+          {step.id === 'affirmations' && (
+            <View style={styles.affirmations}>
+              <Text variant="caption" color="textFaint" style={styles.hint}>
+                Tap ○ on the ones you actually read. ♥ keeps one in your rotation.
+              </Text>
+              {pool.map((text) => {
+                const fav = favorites.includes(text);
+                const read = affirmationsRead.includes(text);
+                return (
+                  <Card key={text} padding={16} style={styles.affirmationCard}>
+                    <Text variant="serif" style={styles.affirmationText}>
+                      {text}
+                    </Text>
+                    <Pressable
+                      onPress={() => toggleRead(text)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={read ? 'Marked as read' : 'Mark as read'}
+                      accessibilityState={{ selected: read }}
+                    >
+                      <Ionicons
+                        name={read ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={22}
+                        color={read ? theme.colors.success : theme.colors.textMuted}
+                      />
+                    </Pressable>
+                    <Pressable onPress={() => toggleFavorite(text)} hitSlop={8}>
+                      <Ionicons
+                        name={fav ? 'heart' : 'heart-outline'}
+                        size={22}
+                        color={fav ? theme.colors.danger : theme.colors.textMuted}
+                      />
+                    </Pressable>
+                  </Card>
+                );
+              })}
+              <View style={styles.addRow}>
+                <Input
+                  containerStyle={{ flex: 1 }}
+                  icon="add-circle-outline"
+                  placeholder="Write your own affirmation"
+                  value={newAffirmation}
+                  onChangeText={setNewAffirmation}
+                  onSubmitEditing={addCustomAffirmation}
+                  returnKeyType="done"
+                />
+              </View>
+              {newAffirmation.trim().length > 0 && (
+                <Button
+                  label="Add affirmation"
+                  variant="secondary"
+                  size="sm"
+                  icon="add"
+                  onPress={addCustomAffirmation}
+                />
+              )}
+            </View>
+          )}
+
+          {step.id === 'intention' && (
+            <View style={styles.intention}>
+              <Input
+                icon="compass-outline"
+                placeholder="Today, I want to be…"
+                value={intention}
+                onChangeText={setIntention}
+                multiline
+              />
+              <Text variant="label" color="textMuted" style={styles.suggestLabel}>
+                A little inspiration
+              </Text>
+              <View style={styles.chips}>
+                {INTENTION_SUGGESTIONS.map((word) => (
+                  <Chip
+                    key={word}
+                    label={word}
+                    selected={activeIntentions.includes(word)}
+                    onPress={() => addIntentionWord(word)}
+                  />
+                ))}
+              </View>
+              <Input
+                icon="eye-outline"
+                placeholder="Today's focus — what matters most?"
+                value={todayFocus}
+                onChangeText={setTodayFocus}
+                multiline
+                containerStyle={{ marginTop: spacing.sm }}
+              />
+            </View>
+          )}
+        </StepTransition>
       </ScrollView>
 
       <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>

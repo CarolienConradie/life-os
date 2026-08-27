@@ -37,6 +37,7 @@ export function SelectableCard({
       accessibilityRole="checkbox"
       accessibilityLabel={description ? `${title}. ${description}` : title}
       accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       onPress={() => {
         haptic.select();
         onPress();

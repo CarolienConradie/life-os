@@ -176,6 +176,14 @@ export function ProfileScreen() {
       </View>
 
       <Button
+        label="History"
+        variant="secondary"
+        icon="stats-chart-outline"
+        onPress={() => navigation.navigate('History')}
+        style={styles.settingsBtn}
+      />
+
+      <Button
         label="Baseline dashboard"
         variant="secondary"
         icon="analytics-outline"

@@ -198,6 +198,7 @@ export function HabitStepper({
       color={accent}
       size={size}
       haptics={false}
+      accessibilityLabel={`Log ${habit.name}`}
     />
   );
 }

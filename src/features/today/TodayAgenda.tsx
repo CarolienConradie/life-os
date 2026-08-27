@@ -232,6 +232,7 @@ function AgendaRow({
           onToggle={() => complete(task.id, () => onToggleTask(task))}
           color={category?.color ?? theme.colors.accent}
           size={32}
+          accessibilityLabel={`Complete ${task.title}`}
         />
         <View style={styles.body}>
           <Text variant="bodyStrong" numberOfLines={1}>

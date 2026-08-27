@@ -237,6 +237,7 @@ export function GoalDetailScreen() {
             <Checkbox
               checked={m.completed}
               color={accent}
+              accessibilityLabel={`Complete milestone ${m.title}`}
               onToggle={() => {
                 animateLayout();
                 toggleMilestone(goal.id, m.id);

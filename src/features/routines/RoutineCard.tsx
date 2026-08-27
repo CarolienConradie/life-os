@@ -151,6 +151,7 @@ function RoutineCardImpl({
                     checked={done}
                     onToggle={() => onToggleStep(step.id)}
                     color={accent}
+                    accessibilityLabel={step.title}
                   />
                 )}
                 {step.essential && <Ionicons name="star" size={11} color={theme.colors.warning} />}
