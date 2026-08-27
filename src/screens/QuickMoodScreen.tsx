@@ -5,7 +5,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
+import { ScaleSelector } from '@/components/ScaleSelector';
 import { Text } from '@/components/Text';
+import { MOOD_SCALE_MAX } from '@/constants/mood';
 import { radius, spacing } from '@/constants/theme';
 import { EMOTIONS, QUICK_MOODS } from '@/constants/wellness';
 import { useTheme } from '@/hooks/useTheme';
@@ -29,7 +31,13 @@ export function QuickMoodScreen() {
   // value (Tired and Anxious are both a 2), so the number alone can neither
   // identify the selection nor describe it afterwards.
   const [picked, setPicked] = useState<(typeof QUICK_MOODS)[number] | null>(null);
-  const mood = picked?.mood ?? null;
+  // Mood, energy and stress are asked here on the same 1–10 scales as the
+  // morning and evening rituals, so the three points of the day are one series
+  // rather than three that merely sound alike. Null until answered — the card
+  // above names the feeling, it does not score it.
+  const [mood, setMood] = useState<number | null>(null);
+  const [energy, setEnergy] = useState<number | null>(null);
+  const [stress, setStress] = useState<number | null>(null);
   const [levels, setLevels] = useState<Partial<Record<Emotion, number>>>({});
   const [reason, setReason] = useState('');
 
@@ -49,22 +57,24 @@ export function QuickMoodScreen() {
   };
 
   async function save() {
-    if (!picked) return;
+    if (mood == null) return;
     // Record the chosen card as an emotion so the log remembers *what* was felt,
     // not just how low or high it scored. Without this a quick "Tired" tap was
     // stored as a bare 2 and read back as "Feeling low". An explicit intensity
     // the user set for that emotion wins over the implied one.
     const withPicked: Partial<Record<Emotion, number>> = {
-      [picked.emotion]: 3,
+      ...(picked ? { [picked.emotion]: 3 } : {}),
       ...levels,
     };
     const emotions = Object.keys(withPicked) as Emotion[];
     const input: MoodCheckInInput = {
-      mood: picked.mood,
+      mood,
       emotions,
       emotionLevels: withPicked,
-      energy: 5,
-      stress: 5,
+      // Whatever was actually answered. These used to be saved as a literal 5,
+      // which stored a fabricated mid-scale reading on every single check-in.
+      energy,
+      stress,
       note: reason.trim() || undefined,
     };
     await addCheckIn(input);
@@ -81,7 +91,32 @@ export function QuickMoodScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Overall mood */}
+        {/* The same three questions the rituals ask, on the same 1–10 scales. */}
+        <View style={styles.scales}>
+          <ScaleRow
+            label="How do I feel right now?"
+            value={mood}
+            onChange={setMood}
+            color={theme.colors.accent}
+          />
+          <ScaleRow
+            label="How much energy do I have right now?"
+            value={energy}
+            onChange={setEnergy}
+            color={theme.colors.accent}
+          />
+          <ScaleRow
+            label="How stressed do I feel right now?"
+            value={stress}
+            onChange={setStress}
+            color={theme.colors.warning}
+          />
+        </View>
+
+        {/* What the feeling is — the card names it, it does not score it. */}
+        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+          What is it? · optional
+        </Text>
         <View style={styles.moodRow}>
           {QUICK_MOODS.map((m) => {
             const active = picked?.emotion === m.emotion;
@@ -197,6 +232,39 @@ export function QuickMoodScreen() {
   );
 }
 
+/** One 1–10 question. Nothing pre-selected; an untouched scale stays null so
+ *  "not answered" and "answered 5" can never become the same number. */
+function ScaleRow({
+  label,
+  value,
+  onChange,
+  color,
+}: {
+  label: string;
+  value: number | null;
+  onChange: (n: number) => void;
+  color: string;
+}) {
+  return (
+    <View style={styles.scaleRow}>
+      <View style={styles.scaleFoot}>
+        <Text variant="body">{label}</Text>
+        <Text variant="body" style={{ color }}>
+          {value ?? '—'}
+        </Text>
+      </View>
+      <ScaleSelector
+        value={value ?? 0}
+        onChange={onChange}
+        min={1}
+        max={MOOD_SCALE_MAX}
+        color={color}
+        label={label}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   topBar: {
@@ -207,6 +275,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   content: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing['5xl'] },
+  scales: { gap: spacing.md, marginBottom: spacing.lg },
+  scaleRow: { gap: 6 },
+  scaleFoot: { flexDirection: 'row', justifyContent: 'space-between' },
   moodRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
   moodCard: {
     alignItems: 'center',

@@ -18,6 +18,7 @@ export * from './quickParse';
 export type { TaskOccurrence } from './recurrence';
 export * from './recurrence';
 export * from './research/dataset';
+export * from './research/dayShape';
 export * from './research/descriptives';
 export * from './resolver';
 export * from './review';

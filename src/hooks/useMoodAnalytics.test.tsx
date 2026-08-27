@@ -13,6 +13,7 @@ function mk(patch: Partial<MoodCheckIn> = {}): MoodCheckIn {
     timestamp: new Date().toISOString(),
     date: todayISO(),
     mood: 3,
+    moodScale: 5,
     emotions: [],
     energy: 5,
     stress: 5,

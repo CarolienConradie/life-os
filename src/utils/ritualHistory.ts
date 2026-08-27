@@ -2,7 +2,7 @@ import type { ISODateString } from '@/types';
 
 import { addDays, todayISO } from './date';
 
-export type Ritual = 'morning' | 'evening';
+export type Ritual = 'morning' | 'midday' | 'evening';
 
 /**
  * How far back a missed ritual can be caught up.
@@ -36,6 +36,7 @@ export type RitualStatus = 'done' | 'skipped' | 'missed' | 'open';
 export interface RitualDay {
   date: ISODateString;
   morning: RitualStatus;
+  midday: RitualStatus;
   evening: RitualStatus;
 }
 
@@ -44,6 +45,8 @@ type Dated = { date: ISODateString };
 
 export interface RitualHistoryInput {
   mornings: Dated[];
+  /** Mood check-ins — several a day is normal, so any one marks the day done. */
+  checkIns?: Dated[];
   reflections: Dated[];
   /** date → skipped rituals, from `ritualSkipStore`. */
   skips: Record<string, Ritual[]>;
@@ -69,6 +72,7 @@ export interface RitualHistoryInput {
 export function buildRitualHistory(input: RitualHistoryInput, days: number): RitualDay[] {
   const today = input.today ?? todayISO();
   const morningDates = new Set(input.mornings.map((m) => m.date));
+  const middayDates = new Set((input.checkIns ?? []).map((c) => c.date));
   const reflectionDates = new Set(input.reflections.map((r) => r.date));
 
   const statusFor = (date: ISODateString, ritual: Ritual, done: boolean): RitualStatus => {
@@ -82,6 +86,7 @@ export function buildRitualHistory(input: RitualHistoryInput, days: number): Rit
     return {
       date,
       morning: statusFor(date, 'morning', morningDates.has(date)),
+      midday: statusFor(date, 'midday', middayDates.has(date)),
       evening: statusFor(date, 'evening', reflectionDates.has(date)),
     };
   });

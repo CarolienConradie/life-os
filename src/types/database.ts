@@ -190,11 +190,14 @@ export interface MoodCheckInRow {
   /** Absolute instant the check-in was recorded. */
   logged_at: string;
   mood: number;
+  /** Scale `mood` was answered on: 5 (legacy) or 10 (see migration 0041). */
+  mood_scale?: number | null;
   emotions: string[];
   /** JSONB map of emotion → intensity (1–5). */
   emotion_levels: unknown;
-  energy: number;
-  stress: number;
+  /** Nullable since 0041 — see the column comment. */
+  energy: number | null;
+  stress: number | null;
   note: string | null;
   cause: string | null;
   action: string | null;

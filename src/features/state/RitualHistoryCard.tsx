@@ -21,6 +21,7 @@ const DAYS = 14;
 
 interface RitualHistoryCardProps {
   mornings: { date: ISODateString }[];
+  checkIns?: { date: ISODateString }[];
   reflections: { date: ISODateString }[];
   skips: Record<string, Ritual[]>;
   today: ISODateString;
@@ -39,19 +40,21 @@ interface RitualHistoryCardProps {
  */
 export function RitualHistoryCard({
   mornings,
+  checkIns,
   reflections,
   skips,
   today,
   onOpen,
 }: RitualHistoryCardProps) {
   const theme = useTheme();
-  const history = buildRitualHistory({ mornings, reflections, skips, today }, DAYS);
+  const history = buildRitualHistory({ mornings, checkIns, reflections, skips, today }, DAYS);
 
   // Oldest → newest reads naturally left to right on a timeline.
   const days = [...history].reverse();
 
   const rows: { ritual: Ritual; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
     { ritual: 'morning', label: 'Morning', icon: 'partly-sunny-outline' },
+    { ritual: 'midday', label: 'Check-in', icon: 'happy-outline' },
     { ritual: 'evening', label: 'Evening', icon: 'moon-outline' },
   ];
 

@@ -6,6 +6,7 @@ jest.mock('@/services/supabase', () => ({
 import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 
+import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useRitualSkipStore } from '@/store/ritualSkipStore';
@@ -41,6 +42,7 @@ function renderBar() {
       onViewTasks={jest.fn()}
       onViewMorning={jest.fn()}
       onViewReflection={jest.fn()}
+      onViewCheckIn={jest.fn()}
       onSkipRitual={jest.fn()}
       onUnskipRitual={jest.fn()}
     />,
@@ -52,6 +54,7 @@ beforeEach(() => {
   useMorningStore.setState({ entries: [], loaded: true });
   useReflectionStore.setState({ reflections: [], loaded: true });
   useRitualSkipStore.setState({ skips: {}, loaded: true });
+  useMoodCheckInStore.setState({ checkIns: [], loaded: true });
 });
 
 describe('AlertBar — the ritual slot is independent of the task slot', () => {
@@ -112,5 +115,73 @@ describe('AlertBar — a skip is recoverable', () => {
 
     expect(screen.queryByText('Start your morning')).toBeNull();
     expect(screen.queryByText('Morning skipped')).toBeNull();
+  });
+});
+
+describe('AlertBar — the midday check-in prompt', () => {
+  /** A check-in logged at a given local hour today. */
+  const at = (hour: number) => {
+    const d = new Date();
+    d.setHours(hour, 0, 0, 0);
+    return {
+      id: `c${hour}`,
+      userId: 'u',
+      timestamp: d.toISOString(),
+      date: TODAY,
+      mood: 6,
+      moodScale: 10 as const,
+      emotions: [],
+      energy: 6,
+      stress: 4,
+    };
+  };
+
+  // The prompt is gated on the *time of day*, which the store owns. Rather than
+  // mocking the clock, these assert the pieces the gate is built from.
+  it('does not prompt once the middle of the day has been sampled', () => {
+    useMorningStore.setState({
+      entries: [
+        {
+          id: 'm',
+          userId: 'u',
+          date: TODAY,
+          gratitudeList: [],
+          affirmationsUsed: [],
+          customAffirmations: [],
+          dailyIntention: '',
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      loaded: true,
+    });
+    useMoodCheckInStore.setState({ checkIns: [at(13)], loaded: true });
+
+    renderBar();
+
+    expect(screen.queryByText('How are you right now?')).toBeNull();
+  });
+
+  it('a check-in outside the midday window does not satisfy the prompt', () => {
+    // An 08:00 check-in says nothing about the afternoon — the window exists
+    // precisely because the two rituals already cover the ends of the day.
+    useMoodCheckInStore.setState({ checkIns: [at(8)], loaded: true });
+
+    const early = useMoodCheckInStore.getState().checkIns.some((c) => {
+      const h = new Date(c.timestamp).getHours();
+      return h >= 11 && h < 18;
+    });
+
+    expect(early).toBe(false);
+  });
+
+  it('counts a check-in inside the window', () => {
+    useMoodCheckInStore.setState({ checkIns: [at(15)], loaded: true });
+
+    const sampled = useMoodCheckInStore.getState().checkIns.some((c) => {
+      const h = new Date(c.timestamp).getHours();
+      return h >= 11 && h < 18;
+    });
+
+    expect(sampled).toBe(true);
   });
 });

@@ -323,7 +323,7 @@ export function mapReflection(row: ReflectionRow): Reflection {
   };
 }
 
-const RITUALS: SkippableRitual[] = ['morning', 'evening'];
+const RITUALS: SkippableRitual[] = ['morning', 'midday', 'evening'];
 const CONTEXT_KINDS: DayContextKind[] = [
   'illness',
   'travel',
@@ -406,10 +406,13 @@ export function mapMoodCheckIn(row: MoodCheckInRow): MoodCheckIn {
     date: row.date,
     timestamp: row.logged_at,
     mood: row.mood,
+    // Absent only on a row read before migration 0041 landed, which by
+    // definition was written on the five-point scale.
+    moodScale: row.mood_scale === 10 ? 10 : 5,
     emotions: (row.emotions ?? []) as Emotion[],
     emotionLevels: parseEmotionLevels(row.emotion_levels),
-    energy: row.energy,
-    stress: row.stress,
+    energy: row.energy ?? null,
+    stress: row.stress ?? null,
     note: row.note ?? undefined,
     cause: row.cause ?? undefined,
     action: row.action ?? undefined,

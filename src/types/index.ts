@@ -555,7 +555,7 @@ export interface DailyStateCheckIn {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Which ritual a skip applies to. */
-export type SkippableRitual = 'morning' | 'evening';
+export type SkippableRitual = 'morning' | 'midday' | 'evening';
 
 /**
  * A recorded decision not to do a ritual on a given day.
@@ -626,12 +626,26 @@ export interface MoodCheckIn {
    * `reflections` already use.
    */
   date: ISODateString;
-  mood: number; // 1–5 (emoji scale)
+  /**
+   * How you felt, on `moodScale`.
+   *
+   * Read it with `moodScale`, never alone: a `4` is "good" on the old
+   * five-point scale and "below middle" on the ten-point one.
+   */
+  mood: number;
+  /**
+   * The scale `mood` was answered on — 5 for check-ins predating migration
+   * 0041, 10 for everything since, matching the morning and evening rituals.
+   */
+  moodScale: 5 | 10;
   emotions: Emotion[];
   /** Per-emotion intensity 1–5, keyed by emotion, e.g. { anxious: 4 }. */
   emotionLevels?: Partial<Record<Emotion, number>>;
-  energy: number; // 1–10
-  stress: number; // 1–10
+  /** 1–10. Null when not asked. Rows with `moodScale: 5` predate the question
+   *  and hold a hardcoded 5 — treat those as unanswered. */
+  energy: number | null;
+  /** 1–10. Null when not asked — see `energy`. */
+  stress: number | null;
   note?: string;
   cause?: string;
   /** @deprecated The "what will you do" step was removed; kept for old rows. */

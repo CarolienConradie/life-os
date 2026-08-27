@@ -470,6 +470,7 @@ export function DashboardScreen() {
           onViewTasks={onOpenTasksTab}
           onViewMorning={onOpenMorning}
           onViewReflection={onOpenReflection}
+          onViewCheckIn={onOpenQuickMood}
           onSkipRitual={skipRitual}
           onUnskipRitual={unskipRitual}
         />

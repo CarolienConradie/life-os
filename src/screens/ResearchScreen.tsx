@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
@@ -9,9 +9,9 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { EVENING_STATE_VARIABLES, MORNING_STATE_VARIABLES } from '@/constants/dailyState';
 import { spacing } from '@/constants/theme';
-import { CoveragePanel, VariablePanel } from '@/features';
+import { CoveragePanel, DayShapeCard, VariablePanel } from '@/features';
 import { useResearchDataset } from '@/hooks/useResearchDataset';
-import type { DailyObservation } from '@/utils';
+import { buildDayShape, type DailyObservation, type DayShapeMeasure } from '@/utils';
 
 type WindowKey = '14' | '30' | '90';
 const WINDOW_DAYS: Record<WindowKey, number> = { '14': 14, '30': 30, '90': 90 };
@@ -41,8 +41,13 @@ const asPercent = (n: number) => `${Math.round(n * 100)}%`;
 export function ResearchScreen() {
   const navigation = useNavigation();
   const [window, setWindow] = useState<WindowKey>('30');
+  const [shapeMeasure, setShapeMeasure] = useState<DayShapeMeasure>('energy');
   const days = WINDOW_DAYS[window];
-  const { rows } = useResearchDataset(days);
+  const { rows, input } = useResearchDataset(days);
+  const dayShape = useMemo(
+    () => buildDayShape({ state: input.state, moods: input.moods }, shapeMeasure, days),
+    [input.state, input.moods, shapeMeasure, days],
+  );
 
   const col = <K extends keyof DailyObservation>(key: K) =>
     rows.map((r) => r[key] as number | null);
@@ -84,6 +89,9 @@ export function ResearchScreen() {
       </View>
 
       <CoveragePanel rows={rows} />
+
+      <SectionHeader title="Within a day" caption="Morning, check-ins and evening on one clock" />
+      <DayShapeCard shape={dayShape} measure={shapeMeasure} onMeasureChange={setShapeMeasure} />
 
       <SectionHeader title="Morning state" caption="Each on its own scale, 1–10" />
       <View style={styles.stack}>

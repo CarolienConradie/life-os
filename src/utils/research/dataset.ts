@@ -169,7 +169,7 @@ export interface ResearchDatasetInput {
   tasks: Task[];
   context: DayContext[];
   /** date → skipped rituals, from `ritualSkipStore`. */
-  ritualSkips: Record<string, ('morning' | 'evening')[]>;
+  ritualSkips: Record<string, ('morning' | 'midday' | 'evening')[]>;
   /** Retired daily wellness series — historical only. */
   wellness?: WellnessCheckIn[];
   /** The account whose data this is. Becomes the `subject_id` column. */

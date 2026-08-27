@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { MOOD_SCALE_MAX } from '@/constants/mood';
 import { moodService } from '@/services/moodService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
@@ -10,11 +11,13 @@ import { createId, todayISO, toISODate } from '@/utils';
 import { useAuthStore } from './authStore';
 
 export interface MoodCheckInInput {
+  /** 1–10, matching the morning and evening rituals. */
   mood: number;
   emotions: Emotion[];
   emotionLevels?: Partial<Record<Emotion, number>>;
-  energy: number;
-  stress: number;
+  /** 1–10, or null when the surface did not ask. Never defaulted. */
+  energy?: number | null;
+  stress?: number | null;
   note?: string;
   cause?: string;
   action?: string;
@@ -45,8 +48,11 @@ function persist(checkIns: MoodCheckIn[]) {
  * local calendar day recovers the day the user actually meant.
  */
 function withLocalDate(entry: MoodCheckIn): MoodCheckIn {
-  if (entry.date) return entry;
-  return { ...entry, date: toISODate(new Date(entry.timestamp)) };
+  const dated = entry.date ? entry : { ...entry, date: toISODate(new Date(entry.timestamp)) };
+  // A cached row written before migration 0041 carries no scale, and by
+  // definition was answered on the five-point one. Stamping it here keeps the
+  // repair in one place rather than at every read site.
+  return dated.moodScale ? dated : { ...dated, moodScale: 5 };
 }
 
 /** Union merge on id, preferring the server copy. Mood rows are append-only —
@@ -95,13 +101,16 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
       // The local day, not the UTC one — see `withLocalDate`.
       date: todayISO(),
       mood: input.mood,
+      // Everything written from here on is on the ritual's ten-point scale.
+      // Older rows keep their 5 so the two series stay distinguishable.
+      moodScale: MOOD_SCALE_MAX,
       emotions: input.emotions,
       emotionLevels:
         input.emotionLevels && Object.keys(input.emotionLevels).length > 0
           ? input.emotionLevels
           : undefined,
-      energy: input.energy,
-      stress: input.stress,
+      energy: input.energy ?? null,
+      stress: input.stress ?? null,
       note: input.note?.trim() || undefined,
       cause: input.cause?.trim() || undefined,
       action: input.action?.trim() || undefined,

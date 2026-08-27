@@ -5,21 +5,30 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { selectTodayMoodCheckIns, useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectOverdue, useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay } from '@/store/todayStore';
+import type { SkippableRitual } from '@/types';
 
 interface AlertBarProps {
   today: string;
   onViewTasks: () => void;
   onViewMorning: () => void;
   onViewReflection: () => void;
-  onSkipRitual: (kind: 'morning' | 'evening', date: string) => void;
+  /** Opens the mood check-in. */
+  onViewCheckIn: () => void;
+  onSkipRitual: (kind: SkippableRitual, date: string) => void;
   /** Undo a skip so the ritual becomes reachable again the same day. */
-  onUnskipRitual: (kind: 'morning' | 'evening', date: string) => void;
+  onUnskipRitual: (kind: SkippableRitual, date: string) => void;
 }
+
+/** The window the midday check-in is prompted in — after the morning ritual's
+ *  reach and before the evening's, so the three prompts never overlap. */
+const MIDDAY_FROM = 11;
+const MIDDAY_UNTIL = 18;
 
 interface Alert {
   id: string;
@@ -54,6 +63,7 @@ export function AlertBar({
   onViewTasks,
   onViewMorning,
   onViewReflection,
+  onViewCheckIn,
   onSkipRitual,
   onUnskipRitual,
 }: AlertBarProps) {
@@ -69,13 +79,22 @@ export function AlertBar({
   const morningDone = !!useMorningStore(selectTodayMorning);
   const reflectionDone = !!useReflectionStore(selectTodayReflection);
   const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
+  const middaySkipped = useRitualSkipStore(selectRitualSkipped('midday', today));
   const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
+  // Several check-ins a day are expected, so "done" is not a boolean: what
+  // matters is whether the *middle* of the day has been sampled at all.
+  const todayCheckIns = useMoodCheckInStore(selectTodayMoodCheckIns);
+  const checkedInMidday = todayCheckIns.some((c) => {
+    const hour = new Date(c.timestamp).getHours();
+    return hour >= MIDDAY_FROM && hour < MIDDAY_UNTIL;
+  });
   // Closing the day is the *last* prompt of the day: hold it back until evening
   // (18:00) rather than nagging from the moment the morning ritual is done.
   // Subscribed, not read once, so the bar appears at the boundary without a
   // reload. Matches EveningReflectionCard's gate.
   const timeSlot = useTimeOfDay();
   const isEvening = timeSlot === 'evening' || timeSlot === 'night';
+  const isMidday = timeSlot === 'midday' || timeSlot === 'afternoon';
 
   const alerts: Alert[] = [];
 
@@ -125,6 +144,38 @@ export function AlertBar({
         onView: onViewMorning,
         dismissLabel: 'Skip',
         onDismiss: () => onSkipRitual('morning', today),
+      });
+    }
+  } else if (isMidday && !checkedInMidday) {
+    // The gap the two rituals cannot see. Prompted only in the middle of the
+    // day, and only until the middle of the day has actually been sampled.
+    if (middaySkipped) {
+      alerts.push({
+        id: 'midday-skipped',
+        icon: 'partly-sunny-outline',
+        tone: theme.colors.textMuted,
+        title: 'Check-in skipped',
+        subtitle: 'Changed your mind? It\u2019s still here.',
+        viewLabel: 'Do it',
+        onView: () => {
+          onUnskipRitual('midday', today);
+          onViewCheckIn();
+        },
+        dismissLabel: 'Leave it',
+        onDismiss: () => setRitualDismissedFor(today),
+        muted: true,
+      });
+    } else {
+      alerts.push({
+        id: 'midday',
+        icon: 'happy-outline',
+        tone: theme.colors.info,
+        title: 'How are you right now?',
+        subtitle: 'Mood, energy and stress \u2014 takes a moment.',
+        viewLabel: 'Check in',
+        onView: onViewCheckIn,
+        dismissLabel: 'Skip',
+        onDismiss: () => onSkipRitual('midday', today),
       });
     }
   } else if (isEvening && !reflectionDone) {

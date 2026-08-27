@@ -25,7 +25,7 @@ import { useAuthStore } from './authStore';
  * The in-memory shape stays a `date → rituals` map because that is what the UI
  * reads; the wire shape is one row per (date, ritual).
  */
-type Ritual = 'morning' | 'evening';
+type Ritual = 'morning' | 'midday' | 'evening';
 
 interface RitualSkipState {
   /** date → set of skipped rituals, e.g. { '2026-07-26': ['morning'] }. */

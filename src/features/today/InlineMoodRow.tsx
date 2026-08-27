@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
+import { faceFor, MOOD_SCALE_MAX } from '@/constants/mood';
 import { radius, spacing } from '@/constants/theme';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
@@ -23,10 +24,6 @@ const FACES: { mood: number; glyph: string; label: string }[] = [
   { mood: 4, glyph: '🙂', label: 'Good' },
   { mood: 5, glyph: '😄', label: 'Great' },
 ];
-
-function faceFor(mood: number) {
-  return FACES.find((f) => f.mood === Math.round(mood)) ?? FACES[2]!;
-}
 
 interface InlineMoodRowProps {
   /** Deep-link to the full mood picker for emotions + energy + stress. */
@@ -71,10 +68,15 @@ export function InlineMoodRow({ onOpenFull }: InlineMoodRowProps) {
           : { icon: 'remove' as const, tone: theme.colors.textMuted, text: 'same as yesterday' }
       : null;
 
-  const handleQuickLog = (mood: number) => {
-    // Reasonable defaults; the full screen captures a richer check-in. Matches
-    // the defaults QuickMoodScreen itself writes so the data stays consistent.
-    void addMood({ mood, emotions: [], energy: 5, stress: 5 });
+  const handleQuickLog = (face: number) => {
+    // The row shows five faces; mood is stored on the ritual's 1–10 scale, so
+    // the face is a *shortcut into* that scale rather than a value of its own:
+    // face 1 → 1, face 5 → 10, evenly spaced.
+    const mood = Math.round(1 + ((face - 1) / (FACES.length - 1)) * (MOOD_SCALE_MAX - 1));
+    // Energy and stress are deliberately absent, not 5. This row does not ask
+    // them, and writing a mid-scale constant made every check-in look like a
+    // reported reading of exactly 5.
+    void addMood({ mood, emotions: [] });
     fire('habitLogged');
     setExpanded(false);
   };
@@ -88,16 +90,16 @@ export function InlineMoodRow({ onOpenFull }: InlineMoodRowProps) {
           <Pressable
             onPress={onOpenFull}
             accessibilityRole="button"
-            accessibilityLabel={`Mood today: ${faceFor(latest.mood).label}. Open full check-in.`}
+            accessibilityLabel={`Mood today: ${faceFor(latest.mood, latest.moodScale).label}. Open full check-in.`}
             style={({ pressed }) => [
               styles.chip,
               { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
               pressed && { opacity: theme.interaction.pressedOpacity },
             ]}
           >
-            <Text style={styles.faceGlyph}>{faceFor(latest.mood).glyph}</Text>
+            <Text style={styles.faceGlyph}>{faceFor(latest.mood, latest.moodScale).glyph}</Text>
             <Text variant="caption" color="textSecondary">
-              Feeling {faceFor(latest.mood).label.toLowerCase()}
+              Feeling {faceFor(latest.mood, latest.moodScale).label.toLowerCase()}
             </Text>
             {trend && (
               <>
