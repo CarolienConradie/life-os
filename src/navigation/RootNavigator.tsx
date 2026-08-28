@@ -1,5 +1,5 @@
 import { NavigationContainer } from '@react-navigation/native';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 import { useBootstrapData } from '@/hooks/useBootstrap';
 import { useForegroundSync } from '@/hooks/useForegroundSync';
@@ -38,10 +38,35 @@ export function RootNavigator() {
   // stale while the app stays open (see todayStore).
   useEffect(() => startTodayTracking(), []);
 
+  /**
+   * Whether this session has already reached the app.
+   *
+   * Swapping zones unmounts everything below it, and unmounting is total: every
+   * screen's local state goes, including a composer the user is part-way
+   * through typing into.
+   *
+   * `onboardingComplete` reads `profile?.onboardingComplete ?? false`, so it
+   * silently becomes false whenever `profile` is momentarily absent — and it
+   * can be. `hydrateFromSession` re-runs on Supabase auth events (a token
+   * refresh among them) and, if the profile fetch fails while nothing is
+   * cached, it lands on `status: 'authenticated'` with a null profile. The zone
+   * switch then reads that as "not onboarded", tears the whole app down and
+   * puts up onboarding, for as long as the blip lasts.
+   *
+   * A signed-in user who has already onboarded does not stop being onboarded
+   * because one request failed. So the app zone is sticky: only an actual
+   * change of auth status can leave it.
+   */
+  const enteredApp = useRef(false);
+  useEffect(() => {
+    if (status === 'unauthenticated') enteredApp.current = false;
+    else if (status === 'authenticated' && onboardingComplete) enteredApp.current = true;
+  }, [status, onboardingComplete]);
+
   function renderZone() {
     if (status === 'initializing') return <SplashScreen />;
     if (status === 'unauthenticated') return <AuthNavigator />;
-    if (!onboardingComplete) return <OnboardingScreen />;
+    if (!onboardingComplete && !enteredApp.current) return <OnboardingScreen />;
     return <AppNavigator />;
   }
 
