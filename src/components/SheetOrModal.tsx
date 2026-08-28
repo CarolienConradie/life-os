@@ -57,14 +57,33 @@ export function SheetOrModal({
   if (isWide) {
     return (
       <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+        {/* The backdrop is a *sibling* of the card, never its parent — the same
+            shape the mobile branch below already uses.
+
+            It used to wrap the card, which on react-native-web made every field
+            in every composer a descendant of a real focusable
+            `<button aria-label="Close">`. That put a dismiss control in the tab
+            order ahead of the form it contained, so a Tab out of a field could
+            land on it and the next Space or Enter would close the sheet mid-edit
+            — and it nested interactive elements inside a button, which is
+            invalid HTML the console was already flagging. The inner
+            `stopPropagation` only ever patched the mouse half of that problem;
+            keyboard activation of an ancestor button does not propagate, so
+            there was nothing to stop. */}
+        {/* Dismiss-on-tap for the mouse, deliberately out of the tab order:
+            the header's close button is the keyboard and screen-reader way out,
+            and a full-screen second control labelled "Close" only adds a focus
+            stop that can be activated without the user seeing what they hit. */}
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
+          focusable={false}
+          importantForAccessibility="no"
+          accessibilityElementsHidden
           style={[styles.centerBackdrop, { backgroundColor: theme.colors.scrim }]}
           onPress={onClose}
-        >
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
+        />
+        <View style={styles.centerWrap} pointerEvents="box-none">
+          <View
+            accessibilityViewIsModal
             style={[
               styles.centerCard,
               {
@@ -77,8 +96,8 @@ export function SheetOrModal({
             {header}
             <View style={styles.body}>{children}</View>
             {footer && <View style={styles.footer}>{footer}</View>}
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     );
   }
@@ -86,8 +105,9 @@ export function SheetOrModal({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Close"
+        focusable={false}
+        importantForAccessibility="no"
+        accessibilityElementsHidden
         style={[styles.mobileBackdrop, { backgroundColor: theme.colors.scrim }]}
         onPress={onClose}
       />
@@ -112,8 +132,10 @@ export function SheetOrModal({
 
 const styles = StyleSheet.create({
   centerBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  centerWrap: {
     flex: 1,
-
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing['2xl'],
