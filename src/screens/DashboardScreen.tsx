@@ -312,8 +312,19 @@ export function DashboardScreen() {
         tone: theme.colors.accentDeep,
         onPress: onOpenQuickMood,
       },
+      // The morning ritual's prompt retires at 11:00 (see `AlertBar`), but the
+      // ritual itself does not — a gratitude and an intention written at 14:00
+      // are still worth writing. This is where it stays reachable once the
+      // prompt has gone.
+      {
+        id: 'morning',
+        icon: 'partly-sunny-outline',
+        label: 'Morning',
+        tone: theme.colors.warning,
+        onPress: onOpenMorning,
+      },
     ],
-    [theme, openComposer, openHabitComposer, onOpenRoutineBuilder, onOpenQuickMood],
+    [theme, openComposer, openHabitComposer, onOpenRoutineBuilder, onOpenQuickMood, onOpenMorning],
   );
 
   // ── Blocks: every card defined exactly once, keyed by a stable id ────────────

@@ -95,6 +95,12 @@ export function AlertBar({
   const timeSlot = useTimeOfDay();
   const isEvening = timeSlot === 'evening' || timeSlot === 'night';
   const isMidday = timeSlot === 'midday' || timeSlot === 'afternoon';
+  // The morning prompt keeps morning hours. Past 11:00 the greeting already
+  // says "Good afternoon", and a bar still asking you to start your morning is
+  // no longer a prompt — it is a reproach for a window that has closed. The
+  // ritual itself stays open all day: it moves to the Morning quick action,
+  // which is reachable whatever the hour.
+  const isMorning = timeSlot === 'morning';
 
   const alerts: Alert[] = [];
 
@@ -113,10 +119,15 @@ export function AlertBar({
   }
 
   // ── the ritual slot ────────────────────────────────────────────────────────
-  // Morning first while it is outstanding; the evening prompt waits until 18:00
-  // so the day isn't closed before it's over. A skip turns the prompt into an
-  // undo rather than removing it.
-  if (!morningDone) {
+  // Each ritual prompts inside its own window: morning until 11:00, the midday
+  // check-in from 11:00 to 18:00, the evening reflection after 18:00 so the day
+  // isn't closed before it's over. A skip turns the prompt into an undo rather
+  // than removing it.
+  //
+  // An unfinished morning no longer blocks the later prompts. It used to gate
+  // the whole chain, so a day you never opened before lunch showed "Start your
+  // morning" until midnight and never once offered the check-in.
+  if (!morningDone && isMorning) {
     if (morningSkipped) {
       alerts.push({
         id: 'morning-skipped',

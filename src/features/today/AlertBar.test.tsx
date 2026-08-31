@@ -3,6 +3,17 @@ jest.mock('@/services/supabase', () => ({
   supabase: {},
 }));
 
+// Each ritual prompt is gated on the time of day, so the clock has to be an
+// input to the test rather than whatever hour the suite happens to run at.
+// Before this, a suite run after 11:00 would have disagreed with one run at
+// 09:00 about whether the morning prompt should be on screen.
+// The `mock` prefix is what lets jest's factory close over it.
+let mockSlot: 'morning' | 'midday' | 'afternoon' | 'evening' | 'night' = 'morning';
+jest.mock('@/store/todayStore', () => ({
+  ...jest.requireActual('@/store/todayStore'),
+  useTimeOfDay: () => mockSlot,
+}));
+
 import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 
@@ -50,6 +61,7 @@ function renderBar() {
 }
 
 beforeEach(() => {
+  mockSlot = 'morning';
   useTasksStore.setState({ tasks: [], loaded: true });
   useMorningStore.setState({ entries: [], loaded: true });
   useReflectionStore.setState({ reflections: [], loaded: true });
@@ -75,11 +87,35 @@ describe('AlertBar — the ritual slot is independent of the task slot', () => {
     expect(screen.getByText('Start your morning')).toBeTruthy();
   });
 
-  it('keeps showing the morning prompt all day, not only in the morning phase', () => {
-    // No time gate on the morning slot: a ritual you have not done yet stays
-    // reachable until you do it or decline it.
+  it('retires the morning prompt once it is no longer morning', () => {
+    // Past 11:00 the greeting says "Good afternoon"; a bar still asking you to
+    // start your morning is a reproach for a window that has closed. The ritual
+    // stays reachable from the Morning quick action.
+    mockSlot = 'afternoon';
+
     renderBar();
-    expect(screen.getByText('Start your morning')).toBeTruthy();
+
+    expect(screen.queryByText('Start your morning')).toBeNull();
+  });
+
+  it('offers the midday check-in even when the morning was never done', () => {
+    // The morning used to gate the whole chain: a day you did not open before
+    // lunch showed "Start your morning" until midnight and never once offered
+    // the check-in.
+    mockSlot = 'afternoon';
+
+    renderBar();
+
+    expect(screen.getByText('How are you right now?')).toBeTruthy();
+  });
+
+  it('retires the morning recovery row with the morning too', () => {
+    mockSlot = 'afternoon';
+    useRitualSkipStore.setState({ skips: { [TODAY]: ['morning'] }, loaded: true });
+
+    renderBar();
+
+    expect(screen.queryByText('Morning skipped')).toBeNull();
   });
 });
 
@@ -136,9 +172,8 @@ describe('AlertBar — the midday check-in prompt', () => {
     };
   };
 
-  // The prompt is gated on the *time of day*, which the store owns. Rather than
-  // mocking the clock, these assert the pieces the gate is built from.
   it('does not prompt once the middle of the day has been sampled', () => {
+    mockSlot = 'afternoon';
     useMorningStore.setState({
       entries: [
         {

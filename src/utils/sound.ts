@@ -25,12 +25,18 @@ import { webAudio } from './webAudio';
 export type Cue = 'success' | 'tap' | 'release' | 'notify' | 'celebrate';
 
 /**
- * How long each cue sounds for, in ms — the end of its last tone, taken from
- * the definitions in `webAudio`. Used only to decide when the channel is free
- * again.
+ * How long the channel stays busy after each cue, in ms.
+ *
+ * For the short cues this is simply the end of the last tone. `success` is the
+ * exception: it rings for about 800ms, but its tail is a long exponential decay
+ * that is already near-silent for most of its length, and two of those
+ * overlapping sound like one note ringing rather than mud. Holding the channel
+ * for the full 800 would have swallowed the second, third and fourth tick of a
+ * quick pass down a list — the moment the feedback is most wanted. So the guard
+ * covers the cue's *body*, not its tail.
  */
 const CUE_MS: Record<Cue, number> = {
-  success: 180,
+  success: 320,
   tap: 60,
   release: 210,
   notify: 350,

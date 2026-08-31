@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useNavigationState } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, spacing } from '@/constants/theme';
@@ -101,20 +101,42 @@ export function WebSidebar() {
     (item) => !item.module || enabledModules.includes(item.module),
   );
 
-  const currentRoute = useNavigationState((state) => {
-    if (!state) return 'Dashboard';
+  /**
+   * The route the rail should highlight.
+   *
+   * Returns `null` rather than guessing when the tab navigator has no state of
+   * its own yet — which happens on cold start, and again on the frame you
+   * return to the tabs from a stack screen like History. Guessing "first tab"
+   * there is what made the highlight jump to Today for a frame on the way to
+   * Habits: the page was already right, the rail was answering from a state
+   * that had not been rebuilt yet.
+   *
+   * The pending `screen` param covers that frame — a navigate to
+   * `Tabs, { screen: 'Habits' }` carries the destination before the tab
+   * navigator has processed it.
+   */
+  const currentRoute = useNavigationState<AppStackParamList, string | null>((state) => {
+    if (!state) return null;
     const idx = state.index ?? 0;
     const route = state.routes[idx];
-    if (!route) return 'Dashboard';
+    if (!route) return null;
     if (route.name === 'Tabs') {
-      // route.state is undefined until the tab navigator initialises; treat
-      // that as "on the first tab" so Today lights up on cold start.
       const tabState = (route as { state?: NavigationSubState }).state;
       const tabIdx = tabState?.index ?? 0;
-      return tabState?.routes?.[tabIdx]?.name ?? 'Dashboard';
+      const fromState = tabState?.routes?.[tabIdx]?.name;
+      const pending = (route.params as { screen?: string } | undefined)?.screen;
+      return fromState ?? pending ?? null;
     }
     return route.name;
   });
+
+  // Last route we could actually resolve. Holding it means an unresolvable
+  // frame keeps the previous highlight rather than flashing a wrong one, and
+  // the very first render (before anything has resolved) falls back to Today,
+  // which is where a cold start lands.
+  const lastResolved = useRef('Dashboard');
+  if (currentRoute) lastResolved.current = currentRoute;
+  const activeRoute = currentRoute ?? lastResolved.current;
 
   const habitRatio = overview.habitsTarget ? overview.habitsCompleted / overview.habitsTarget : 0;
   const routineRatio = overview.routinesActive
@@ -200,7 +222,7 @@ export function WebSidebar() {
           NAVIGATE
         </Text>
         {NAV_ITEMS.map((item) => {
-          const active = currentRoute === item.tab;
+          const active = activeRoute === item.tab;
           return (
             <Pressable
               key={item.key}
@@ -248,7 +270,7 @@ export function WebSidebar() {
             LIFE
           </Text>
           {visibleExtras.map((item) => {
-            const active = currentRoute === item.screen;
+            const active = activeRoute === item.screen;
             return (
               <Pressable
                 key={item.key}

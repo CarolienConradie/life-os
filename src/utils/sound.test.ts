@@ -39,8 +39,8 @@ describe('sound channel', () => {
   });
 
   it('plays again once the previous cue has finished', () => {
-    playCue('success'); // 180ms long
-    jest.advanceTimersByTime(181);
+    playCue('success'); // holds the channel for 320ms
+    jest.advanceTimersByTime(321);
     expect(playCue('success')).toBe(true);
     expect(webAudio.success).toHaveBeenCalledTimes(2);
   });

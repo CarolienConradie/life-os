@@ -26,6 +26,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
 import { selectContextFor, useDayContextStore } from '@/store/dayContextStore';
+import { selectMorningFor, useMorningStore } from '@/store/morningStore';
 import { selectReflectionFor, useReflectionStore } from '@/store/reflectionStore';
 import type { DayContextKind, IntentionLived } from '@/types';
 import { formatDate, formatLongDate, haptic, isCatchUpDate, todayISO } from '@/utils';
@@ -61,6 +62,13 @@ export function ReflectionScreen() {
   const isCatchUp = targetDate !== today;
 
   const existing = useReflectionStore(selectReflectionFor(targetDate));
+  // Was an intention actually set this morning? "Did you live according to your
+  // intention?" is unanswerable on a day you never set one — it asks you to
+  // grade yourself against a standard that does not exist, which is the kind of
+  // question that makes a reflection feel like an audit. The whole card is
+  // hidden in that case rather than shown with a disabled state.
+  const morningEntry = useMorningStore(selectMorningFor(targetDate));
+  const hasIntention = !!morningEntry?.dailyIntention?.trim();
   const saveToday = useReflectionStore((s) => s.saveToday);
   const existingState = useDailyStateStore(selectStateFor(targetDate, 'evening'));
   const saveState = useDailyStateStore((s) => s.save);
@@ -212,49 +220,51 @@ export function ReflectionScreen() {
             <View style={styles.stepContent}>
               <MorningReviewCard onStartMorning={() => navigation.navigate('MorningMindset')} />
 
-              <Card padding={18}>
-                <Text variant="subheading" style={styles.intentionPrompt}>
-                  Did you live according to your intention?
-                </Text>
-                <View style={styles.intentionOptions}>
-                  {INTENTION_LIVED_OPTIONS.map((opt) => {
-                    const active = intentionLived === opt.id;
-                    return (
-                      <Pressable
-                        key={opt.id}
-                        onPress={() => {
-                          haptic.select();
-                          setIntentionLived(active ? null : opt.id);
-                        }}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
-                        style={[
-                          styles.intentionOption,
-                          {
-                            backgroundColor: active
-                              ? theme.colors.accentSoft
-                              : theme.colors.surface,
-                            borderColor: active ? theme.colors.accent : theme.colors.border,
-                          },
-                        ]}
-                      >
-                        <Ionicons
-                          name={opt.icon as keyof typeof Ionicons.glyphMap}
-                          size={20}
-                          color={active ? theme.colors.accentDeep : theme.colors.textMuted}
-                        />
-                        <Text
-                          variant="caption"
-                          color={active ? 'accentDeep' : 'textMuted'}
-                          style={{ fontWeight: '600' }}
+              {hasIntention && (
+                <Card padding={18}>
+                  <Text variant="subheading" style={styles.intentionPrompt}>
+                    Did you live according to your intention?
+                  </Text>
+                  <View style={styles.intentionOptions}>
+                    {INTENTION_LIVED_OPTIONS.map((opt) => {
+                      const active = intentionLived === opt.id;
+                      return (
+                        <Pressable
+                          key={opt.id}
+                          onPress={() => {
+                            haptic.select();
+                            setIntentionLived(active ? null : opt.id);
+                          }}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: active }}
+                          style={[
+                            styles.intentionOption,
+                            {
+                              backgroundColor: active
+                                ? theme.colors.accentSoft
+                                : theme.colors.surface,
+                              borderColor: active ? theme.colors.accent : theme.colors.border,
+                            },
+                          ]}
                         >
-                          {opt.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </Card>
+                          <Ionicons
+                            name={opt.icon as keyof typeof Ionicons.glyphMap}
+                            size={20}
+                            color={active ? theme.colors.accentDeep : theme.colors.textMuted}
+                          />
+                          <Text
+                            variant="caption"
+                            color={active ? 'accentDeep' : 'textMuted'}
+                            style={{ fontWeight: '600' }}
+                          >
+                            {opt.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </Card>
+              )}
 
               <Input
                 label="What went well?"

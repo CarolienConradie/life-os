@@ -23,7 +23,13 @@ function createOscillatorMock() {
 
 function createGainMock() {
   return {
-    gain: { setValueAtTime: jest.fn(), exponentialRampToValueAtTime: jest.fn() },
+    gain: {
+      setValueAtTime: jest.fn(),
+      // The envelope ramps up from silence before it decays — a gain that jumps
+      // straight to full amplitude is a step, and a step is an audible click.
+      linearRampToValueAtTime: jest.fn(),
+      exponentialRampToValueAtTime: jest.fn(),
+    },
     connect: jest.fn(),
   };
 }
@@ -68,6 +74,22 @@ describe('webAudio', () => {
     expect(mockContext.createGain).toHaveBeenCalled();
     expect(mockOscillator.start).toHaveBeenCalled();
     expect(mockOscillator.stop).toHaveBeenCalled();
+  });
+
+  it('schedules every voice of a cue synchronously, on the audio clock', () => {
+    // The voices used to be spaced with `setTimeout`, which drifts under load —
+    // and the frame a completion lands on is exactly when the main thread is
+    // busiest. They are now scheduled together at fixed audio-clock offsets.
+    const webAudio = loadWebAudio();
+    webAudio.success();
+    expect(mockContext.createOscillator).toHaveBeenCalledTimes(3);
+    expect(mockGain.gain.linearRampToValueAtTime).toHaveBeenCalledTimes(3);
+  });
+
+  it('opens every voice from silence rather than jumping to full volume', () => {
+    const webAudio = loadWebAudio();
+    webAudio.tap();
+    expect(mockGain.gain.setValueAtTime).toHaveBeenCalledWith(0.0001, 0);
   });
 
   it('tap() calls createOscillator', () => {
