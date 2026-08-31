@@ -1,4 +1,5 @@
 export * from './alignmentMap';
+export * from './analytics/findings';
 export * from './analytics/gate';
 export * from './analytics/moodSeries';
 export * from './animation';

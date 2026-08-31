@@ -10,11 +10,13 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { spacing } from '@/constants/theme';
-import { MoodOverTimeCard } from '@/features';
+import { FindingCard, MoodOverTimeCard } from '@/features';
 import type { AppStackParamList } from '@/navigation/types';
 import { useDailyStateStore } from '@/store/dailyStateStore';
+import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
-import { addDays, buildMoodSeries, todayISO } from '@/utils';
+import { useTasksStore } from '@/store/tasksStore';
+import { addDays, buildFindings, buildMoodSeries, todayISO } from '@/utils';
 
 type WindowKey = '7' | '14' | '30' | 'all';
 
@@ -53,6 +55,8 @@ export function AnalyticsScreen() {
 
   const checkIns = useMoodCheckInStore((s) => s.checkIns);
   const stateEntries = useDailyStateStore((s) => s.entries);
+  const habits = useHabitsStore((s) => s.habits);
+  const tasks = useTasksStore((s) => s.tasks);
 
   const [window, setWindow] = useState<WindowKey>('30');
 
@@ -63,6 +67,16 @@ export function AnalyticsScreen() {
   const series = useMemo(
     () => buildMoodSeries({ checkIns, state: stateEntries }, { cutoff, today }),
     [checkIns, stateEntries, cutoff, today],
+  );
+
+  // `all` is unbounded on screen; the builders take a day count, so it becomes
+  // a decade — long enough to be every row anyone has, without an unbounded
+  // loop over dates.
+  const findingDays = windowDays ?? 3650;
+  const findings = useMemo(
+    () =>
+      buildFindings({ state: stateEntries, moods: checkIns, habits, tasks }, findingDays, today),
+    [stateEntries, checkIns, habits, tasks, findingDays, today],
   );
 
   return (
@@ -100,17 +114,24 @@ export function AnalyticsScreen() {
 
       <SectionHeader title="Findings" caption="Stated only once there is enough to state" />
       <View style={styles.stack}>
-        <Card padding={16} style={styles.placeholder}>
-          <Text variant="body" color="textSecondary">
-            Nothing here yet — by design.
-          </Text>
-          <Text variant="caption" color="textFaint" style={{ lineHeight: 18 }}>
-            Findings about your day — when a measure tends to sit lowest, which habits lapse and
-            when, how long a task usually waits — each need a minimum number of observations before
-            they say anything about you rather than about chance. As each one reaches its threshold
-            it appears here, with the count it was built from.
-          </Text>
-        </Card>
+        {findings.length === 0 ? (
+          <Card padding={16} style={styles.placeholder}>
+            <Text variant="body" color="textSecondary">
+              Nothing here yet — by design.
+            </Text>
+            <Text variant="caption" color="textFaint" style={{ lineHeight: 18 }}>
+              Findings about your day — when a measure tends to sit lowest, which habits lapse and
+              when, how long a task usually waits — each need a minimum number of observations
+              before they say anything about you rather than about chance. As each one reaches its
+              threshold it appears here, with the count it was built from.
+            </Text>
+          </Card>
+        ) : (
+          // Findings below their gate are rendered too, showing the wait rather
+          // than a blank — an absent finding and an unsupported one are
+          // different things, and the reader should be able to tell them apart.
+          findings.map((f) => <FindingCard key={f.id} finding={f} />)
+        )}
       </View>
 
       <Text variant="caption" color="textFaint" style={styles.footnote}>

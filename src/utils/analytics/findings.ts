@@ -1,0 +1,264 @@
+import type { DailyStateCheckIn, Habit, ISODateString, MoodCheckIn, Task } from '@/types';
+
+import { addDays, todayISO } from '../date';
+import { buildDayShape, slotDeltas } from '../research/dayShape';
+import { isHabitDueOn, loggedOn } from '../streak';
+import { EVIDENCE_GATES, finding, type Finding } from './gate';
+
+/**
+ * The findings list — fixed in code, computed the same way every time.
+ *
+ * This is the pre-registration rule from `docs/ANALYTICS-PLAN.md` §2 made
+ * literal: the app computes *this* set and gates each one, rather than
+ * searching for whichever comparison currently looks strongest. Adding a
+ * finding is an edit to this file and a decision on the record; it is not
+ * something the data can do on its own.
+ *
+ * Every finding here is about **one variable**. Nothing relates two, at any
+ * sample size — see the gate module for why.
+ *
+ * A finding below its threshold is still returned. The wait is the point: "needs
+ * 9 more days" says something about the dataset, while omitting the card would
+ * make an absent finding indistinguishable from one with nothing to say.
+ */
+
+export interface FindingsInput {
+  state: DailyStateCheckIn[];
+  moods: MoodCheckIn[];
+  habits: Habit[];
+  tasks: Task[];
+}
+
+/** How many habit cards the list will carry, most-scheduled first. Every habit
+ *  is a legitimate finding, but twenty of them turn a page you read into a page
+ *  you scroll past, and the Habits tab is where the full picture lives. */
+const MAX_HABIT_FINDINGS = 5;
+
+export function buildFindings(
+  input: FindingsInput,
+  days: number,
+  today: ISODateString = todayISO(),
+): Finding[] {
+  return [
+    energyLowPoint(input, days, today),
+    moodDrift(input, days, today),
+    ...habitAdherence(input, days, today),
+    taskLatency(input, days, today),
+  ];
+}
+
+// ── Time of day ──────────────────────────────────────────────────────────────
+
+/** "14:00" from a fractional hour. */
+function clock(hour: number): string {
+  const h = Math.floor(hour);
+  const m = Math.round((hour - h) * 60);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/**
+ * The two-hour window a bucket covers, in words.
+ *
+ * `buildDayShape` labels a bucket by its **midpoint** (a 14:00–16:00 bucket is
+ * reported as 15), so the edges are the midpoint ± an hour. Printing the label
+ * itself would name a window an hour later than the readings in it.
+ */
+function window2h(midpointHour: number): string {
+  return `${clock(midpointHour - 1)} and ${clock(midpointHour + 1)}`;
+}
+
+/**
+ * When energy tends to sit lowest.
+ *
+ * Two thresholds apply, per the plan: enough observations overall to talk about
+ * a typical day at all, *and* enough inside the winning two-hour window to
+ * believe that window in particular. Whichever is binding is the one reported,
+ * so the wait names the thing actually missing rather than a total that is
+ * already large enough.
+ */
+function energyLowPoint(input: FindingsInput, days: number, today: ISODateString): Finding {
+  const shape = buildDayShape({ state: input.state, moods: input.moods }, 'energy', days, today);
+  const track = shape.tracks[0];
+  const total = track?.points.length ?? 0;
+  const buckets = (track?.buckets ?? []).filter((b) => b.n >= EVIDENCE_GATES.timeOfDayBucket);
+
+  const low = buckets.reduce<(typeof buckets)[number] | null>(
+    (best, b) => (best === null || b.mean < best.mean ? b : best),
+    null,
+  );
+  const high = buckets.reduce<(typeof buckets)[number] | null>(
+    (best, b) => (best === null || b.mean > best.mean ? b : best),
+    null,
+  );
+
+  const spec = {
+    id: 'energy-low-point',
+    title: 'Where energy sits lowest in the day',
+    statement: () => `Energy usually sits lowest between ${window2h(low!.hour)}.`,
+    detail: () =>
+      `Mean ${low!.mean.toFixed(1)} there (n=${low!.n}), against ${high!.mean.toFixed(1)} between ${window2h(
+        high!.hour,
+      )} (n=${high!.n}).`,
+    unit: 'readings',
+  };
+
+  // Not enough of the day recorded to describe its shape at all.
+  if (total < EVIDENCE_GATES.timeOfDayClaim) {
+    return finding({ ...spec, n: total, gate: 'timeOfDayClaim' });
+  }
+  // Plenty of readings overall, but scattered — no single window is dense
+  // enough to name yet, so the shortfall reported is that window's, not the
+  // total's. A reader with 40 readings spread thinly should be told which
+  // number is actually holding the claim back.
+  if (low === null || high === null) {
+    const best = (track?.buckets ?? []).reduce((max, b) => Math.max(max, b.n), 0);
+    return finding({
+      ...spec,
+      n: best,
+      gate: 'timeOfDayBucket',
+      unit: 'readings in a single two-hour window',
+    });
+  }
+  return finding({ ...spec, n: total, gate: 'timeOfDayClaim' });
+}
+
+/**
+ * Morning → evening movement in mood.
+ *
+ * Counted in *days with both ends recorded*, which is the only honest
+ * denominator: a day missing its evening has no delta, and treating it as "no
+ * change" would invent one.
+ */
+function moodDrift(input: FindingsInput, days: number, today: ISODateString): Finding {
+  const deltas = slotDeltas(input.state, 'mood', days, today);
+  const higher = deltas.filter((d) => d.delta > 0).length;
+  const lower = deltas.filter((d) => d.delta < 0).length;
+  const level = deltas.length - higher - lower;
+
+  return finding({
+    id: 'mood-drift',
+    title: 'How mood moves from morning to evening',
+    n: deltas.length,
+    gate: 'pairedSlots',
+    unit: 'days with both ends recorded',
+    statement: () =>
+      `Mood was higher in the evening on ${higher} of ${deltas.length} days with both ends recorded.`,
+    detail: () =>
+      `Lower on ${lower}, unchanged on ${level}. Median change ${signed(median(deltas.map((d) => d.delta)))}.`,
+  });
+}
+
+// ── Behaviour ────────────────────────────────────────────────────────────────
+
+/**
+ * Per-habit adherence: logged days over scheduled days.
+ *
+ * Counted in *scheduled occurrences*, not days elapsed — a Monday/Wednesday
+ * habit that has come round eleven times has eleven observations, however long
+ * the window is. Skips are reported alongside rather than folded in: an excused
+ * skip and a silent miss are different events, and the app records the
+ * difference specifically so it can be read back.
+ */
+function habitAdherence(input: FindingsInput, days: number, today: ISODateString): Finding[] {
+  const from = addDays(today, -(days - 1));
+  const rows = input.habits
+    .filter((h) => !h.archived)
+    .map((habit) => {
+      let scheduled = 0;
+      let logged = 0;
+      for (let d = from; d <= today; d = addDays(d, 1)) {
+        if (!isHabitDueOn(habit, d)) continue;
+        scheduled += 1;
+        if (loggedOn(habit, d)) logged += 1;
+      }
+      const skips = (habit.skips ?? []).filter((s) => s.date >= from && s.date <= today);
+      return {
+        habit,
+        scheduled,
+        logged,
+        excused: skips.filter((s) => s.keepStreak).length,
+        owned: skips.filter((s) => !s.keepStreak).length,
+      };
+    })
+    .filter((r) => r.scheduled > 0)
+    .sort((a, b) => b.scheduled - a.scheduled)
+    .slice(0, MAX_HABIT_FINDINGS);
+
+  return rows.map((r) =>
+    finding({
+      id: `habit-adherence-${r.habit.id}`,
+      title: r.habit.name,
+      n: r.scheduled,
+      gate: 'habitAdherence',
+      unit: 'scheduled days',
+      statement: () =>
+        `Logged on ${r.logged} of ${r.scheduled} scheduled days (${Math.round(
+          (r.logged / r.scheduled) * 100,
+        )}%).`,
+      detail: () =>
+        r.excused + r.owned === 0
+          ? 'No days were set aside in this window.'
+          : `${r.excused} day${r.excused === 1 ? '' : 's'} set aside as excused, ${r.owned} owned as missed.`,
+    }),
+  );
+}
+
+/**
+ * How long a completed task waits past its due date.
+ *
+ * Median rather than mean: one task finished three weeks late would drag an
+ * average into describing nothing that ever happens. Only tasks with both a due
+ * date and a completion time count — an undated task cannot be late.
+ */
+function taskLatency(input: FindingsInput, days: number, today: ISODateString): Finding {
+  const from = addDays(today, -(days - 1));
+  const lags: number[] = [];
+  for (const task of input.tasks) {
+    if (!task.dueDate || !task.completedAt) continue;
+    const done = task.completedAt.slice(0, 10);
+    if (done < from || done > today) continue;
+    lags.push(daysBetween(task.dueDate, done));
+  }
+  const onTime = lags.filter((l) => l <= 0).length;
+
+  return finding({
+    id: 'task-latency',
+    title: 'How long a task waits past its due date',
+    n: lags.length,
+    gate: 'taskLatency',
+    unit: 'completed dated tasks',
+    statement: () => {
+      const m = median(lags);
+      return m <= 0
+        ? 'Tasks were typically completed on or before the day they were due.'
+        : `Tasks were typically completed ${formatDays(m)} after their due date.`;
+    },
+    detail: () =>
+      `${onTime} of ${lags.length} were finished on or before the due date; the slowest waited ${formatDays(
+        Math.max(...lags),
+      )}.`,
+  });
+}
+
+// ── Small shared arithmetic ──────────────────────────────────────────────────
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
+}
+
+function signed(n: number): string {
+  return n > 0 ? `+${n}` : `${n}`;
+}
+
+function formatDays(n: number): string {
+  return n === 1 ? '1 day' : `${n} days`;
+}
+
+/** Whole days from `a` to `b`, both ISO dates. */
+function daysBetween(a: ISODateString, b: ISODateString): number {
+  const ms = new Date(`${b}T00:00:00`).getTime() - new Date(`${a}T00:00:00`).getTime();
+  return Math.round(ms / 86400000);
+}

@@ -115,17 +115,30 @@ export function RoutinePlayerScreen() {
     <Screen scroll>
       <View style={styles.header}>
         <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
-        <IconButton
-          icon="refresh-outline"
-          tone="surface"
-          size={18}
-          accessibilityLabel="Start over"
-          onPress={() => {
-            haptic.light();
-            animateLayout();
-            resetCompletion(routine.id);
-          }}
-        />
+        <View style={styles.headerActions}>
+          {/* Editing from inside the player, rather than only from the list.
+              A step you want to change is a step you are standing on — closing
+              the routine, finding it again and opening the builder is three
+              moves for a one-word edit. */}
+          <IconButton
+            icon="create-outline"
+            tone="surface"
+            size={18}
+            accessibilityLabel={`Edit ${routine.name}`}
+            onPress={() => navigation.navigate('RoutineBuilder', { routineId: routine.id })}
+          />
+          <IconButton
+            icon="refresh-outline"
+            tone="surface"
+            size={18}
+            accessibilityLabel="Start over"
+            onPress={() => {
+              haptic.light();
+              animateLayout();
+              resetCompletion(routine.id);
+            }}
+          />
+        </View>
       </View>
 
       {/* Identity + progress */}
@@ -382,6 +395,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: spacing.sm,
   },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   identity: {
     alignItems: 'center',
     gap: spacing['xs+'],

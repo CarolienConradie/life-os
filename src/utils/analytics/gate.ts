@@ -48,6 +48,15 @@ export const EVIDENCE_GATES = {
   weekdayClaim: 6,
   /** Weekend vs weekday, counted per side. */
   weekendSplit: 10,
+  /**
+   * Comparing a day's two slots against each other, counted in days where
+   * *both* ends were recorded.
+   *
+   * Higher than `mean` because the quantity is a proportion of days rather than
+   * a centre, and a proportion out of six days can only land on six values —
+   * it looks precise and is not.
+   */
+  pairedSlots: 12,
   /** A habit's adherence rate, counted in scheduled occurrences. */
   habitAdherence: 10,
   /** Typical days-past-due, counted in completed dated tasks. */
