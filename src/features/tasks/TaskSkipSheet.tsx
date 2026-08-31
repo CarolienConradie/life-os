@@ -21,7 +21,14 @@ import type { TaskOccurrence } from '@/utils/recurrence';
 
 /**
  * Action sheet for a single occurrence of a recurring task.
- * Lets the user: Complete, Skip (keep streak), Miss (owned), or Clear.
+ * Lets the user: Complete, Skip, or Clear.
+ *
+ * There is deliberately one skip, not two. Habits split theirs into "excused"
+ * and "owned miss" because a habit has a streak for that choice to protect;
+ * a task has none, so the split asked the user to grade themselves against a
+ * number that does not exist. A deliberate skip is logged as `skipped`;
+ * `missed` is still a real status, but only the store writes it — for an
+ * occurrence that simply passed unlogged.
  */
 export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps) {
   const theme = useTheme();
@@ -40,8 +47,8 @@ export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps)
     onClose();
   }
 
-  async function handleSkip(keepStreak: boolean) {
-    await logOccurrence(t.id, d, keepStreak ? 'skipped' : 'missed', note.trim() || undefined);
+  async function handleSkip() {
+    await logOccurrence(t.id, d, 'skipped', note.trim() || undefined);
     onClose();
   }
 
@@ -68,7 +75,7 @@ export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps)
   }
 
   return (
-    <SheetOrModal visible={!!occurrence} onClose={onClose} title={t.title}>
+    <SheetOrModal visible={!!occurrence} onClose={onClose} title={t.title} scroll>
       <View style={styles.body}>
         <Text variant="caption" color="textMuted" style={styles.hint}>
           {relativeDay(d)} — how was it?
@@ -86,19 +93,13 @@ export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps)
         <ActionRow
           icon="pause-circle-outline"
           iconColor={theme.colors.accent}
-          title="Skip (keep streak)"
-          subtitle="Excused — sick, travel, planned pause"
-          active={existingLog?.status === 'skipped'}
-          onPress={() => handleSkip(true)}
-        />
-
-        <ActionRow
-          icon="close-circle-outline"
-          iconColor={theme.colors.danger}
-          title="Skip (miss)"
-          subtitle="Own it — just didn't happen"
-          active={existingLog?.status === 'missed'}
-          onPress={() => handleSkip(false)}
+          title="Skip"
+          subtitle="Not this time — roll it forward"
+          // A previously auto-logged miss reads as skipped here: to the user
+          // this occurrence is simply "not done", and there is no second state
+          // for them to move it to.
+          active={isSkipped}
+          onPress={handleSkip}
         />
 
         <Text variant="label" color="textMuted" style={styles.noteLabel}>

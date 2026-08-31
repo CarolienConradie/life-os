@@ -6,7 +6,7 @@ import { routineProgress, useRoutinesStore } from '@/store/routinesStore';
 import { isCompletedToday, useTasksStore } from '@/store/tasksStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 import type { DailyOverview } from '@/types';
-import { isPeriodComplete, todayISO } from '@/utils';
+import { isPeriodComplete, skipOn, todayISO } from '@/utils';
 
 /**
  * Single derived snapshot of "today" used by the dashboard. Recomputes from the
@@ -21,7 +21,12 @@ export function useDailyOverview(): DailyOverview {
 
   return useMemo(() => {
     const today = todayISO();
-    const activeHabits = habits.filter((h) => !h.archived);
+    // A skipped habit is *handled*, not outstanding — so it leaves both halves
+    // of the count, the way Up next and the habits card already treat it.
+    // Counting it in the denominator alone made skipping look like falling
+    // behind: the ring dropped and "9/25" stayed 25, which is the opposite of
+    // what the escape hatch is for.
+    const activeHabits = habits.filter((h) => !h.archived && !skipOn(h, today));
     const habitsCompleted = activeHabits.filter((h) => isPeriodComplete(h, today)).length;
     const activeRoutines = routines.filter((r) => r.active);
     const routinesCompleted = activeRoutines.filter(

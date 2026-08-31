@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { SkipButton } from '@/components/SkipButton';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { Text } from '@/components/Text';
+import { cadenceLabel } from '@/constants/habits';
 import { radius } from '@/constants/theme';
 import { spacing } from '@/constants/theme';
 import {
@@ -59,6 +60,7 @@ import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Habit, Routine, Task as TaskType } from '@/types';
 import {
+  animateLayout,
   compareHabitsForDay,
   compareTasksForDay,
   formatLongDate,
@@ -167,7 +169,6 @@ export function DashboardScreen() {
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
   const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
-  const onOpenHistory = useCallback(() => navigation.navigate('History'), [navigation]);
   const onOpenRoutineBuilder = useCallback(
     () => navigation.navigate('RoutineBuilder'),
     [navigation],
@@ -311,15 +312,8 @@ export function DashboardScreen() {
         tone: theme.colors.accentDeep,
         onPress: onOpenQuickMood,
       },
-      {
-        id: 'history',
-        icon: 'time-outline',
-        label: 'History',
-        tone: theme.colors.textMuted,
-        onPress: onOpenHistory,
-      },
     ],
-    [theme, openComposer, openHabitComposer, onOpenRoutineBuilder, onOpenQuickMood, onOpenHistory],
+    [theme, openComposer, openHabitComposer, onOpenRoutineBuilder, onOpenQuickMood],
   );
 
   // ── Blocks: every card defined exactly once, keyed by a stable id ────────────
@@ -370,6 +364,8 @@ export function DashboardScreen() {
     habits: (
       <HabitsBlock
         habits={habits}
+        linger={lingeringHabits}
+        preserveScroll={preserveScroll}
         onAdd={openHabitComposer}
         onIncrement={onIncrementHabit}
         onDecrement={onDecrementHabit}
@@ -425,18 +421,21 @@ export function DashboardScreen() {
   //    Next in a wider right rail. Mood lives inside quick actions only. See
   //    DashboardColumns for how these collapse to one stack.
   //
-  //    On mobile the order is deliberately *not* the desktop order. Up Next
-  //    answers "what do I do now", which is the question the screen exists to
-  //    answer, so it leads. It previously lived only behind a header icon —
-  //    off-screen and undiscovered — while the first viewport was spent on a
-  //    greeting, a stats summary and the morning's saved artifacts. Those are
-  //    context, not action, so they now sit below the fold. Quick actions stay
+  //    The morning's artifacts lead on every layout. The intention you set this
+  //    morning is the one thing on this screen you wrote to be *re-read* — it
+  //    only works as a reminder if it is the first thing you meet when you open
+  //    the app, and it renders nothing at all until the ritual is done, so on a
+  //    morning before the ritual the agenda still leads.
+  //
+  //    Up Next follows it on mobile: it answers "what do I do now", which is
+  //    the question the screen exists to answer, and it previously lived only
+  //    behind a header icon — off-screen and undiscovered. Quick actions stay
   //    high because capture has to be fast; there is no FAB on this
   //    layout. ───────────────────────────────────────────────────────────────────
   const left = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routines'];
   const center: string[] = [];
   const right = ['agenda'];
-  const mobileOrder = ['agenda', 'quickActions', 'tasks', 'habits', 'routines', 'stats', 'morning'];
+  const mobileOrder = ['morning', 'agenda', 'quickActions', 'tasks', 'habits', 'routines', 'stats'];
 
   return (
     <View style={styles.root}>
@@ -780,6 +779,8 @@ const MAX_INLINE_ROUTINES = 6;
  *  mirroring TasksBlock so both rhythm cards share a look and behaviour. */
 function HabitsBlock({
   habits,
+  linger,
+  preserveScroll,
   onAdd,
   onIncrement,
   onDecrement,
@@ -789,6 +790,10 @@ function HabitsBlock({
   onViewAll,
 }: {
   habits: Habit[];
+  /** Ids held in place for a beat after they were logged — see `useLinger`. */
+  linger: ReadonlySet<string>;
+  /** Keeps the page anchored when the held row finally sinks. */
+  preserveScroll: () => void;
   onAdd: () => void;
   onIncrement: (id: string) => void;
   onDecrement: (id: string) => void;
@@ -804,13 +809,27 @@ function HabitsBlock({
   const [expanded, setExpanded] = useState(false);
   // Open first (earliest scheduled time first), then everything settled —
   // completed *and* skipped — at the bottom. Same rule as the Habits tab.
+  // `linger` holds a just-logged habit in its open slot for a beat, so the
+  // stepper's check has somewhere to land instead of the row sinking to the
+  // bottom on the same frame as the tap. Up next and the Habits tab both do
+  // this; without it, completing a habit here read as the row escaping.
   const due = habits
     .filter((h) => !h.archived && isHabitDueOn(h, today))
-    .sort((a, b) => compareHabitsForDay(a, b, today));
+    .sort((a, b) => compareHabitsForDay(a, b, today, linger));
   const shown = expanded ? due : due.slice(0, MAX_INLINE_HABITS);
   const overflow = due.length - Math.min(due.length, MAX_INLINE_HABITS);
   const active = due.filter((h) => !skipOn(h, today));
   const done = active.filter((h) => isPeriodComplete(h, today)).length;
+
+  // The row moves when the hold expires, not when it was tapped — so it is the
+  // reorder that gets animated, rather than an already-settled list.
+  useEffect(() => {
+    if (linger.size === 0) return;
+    return () => {
+      animateLayout();
+      preserveScroll();
+    };
+  }, [linger, preserveScroll]);
 
   return (
     <View style={styles.section}>
@@ -839,9 +858,7 @@ function HabitsBlock({
               const base =
                 target > 1
                   ? `${logged}/${target}${habit.unit ? ` ${habit.unit}` : ''}`
-                  : streak > 0
-                    ? `${streak}-day streak`
-                    : 'Daily habit';
+                  : cadenceLabel(habit);
               // Show the slot the habit sits in, so the ordering reads as
               // deliberate rather than arbitrary. `formatTimeLabel` renders
               // "Morning" for a day part and "6:40 AM" for a clock time.
@@ -871,9 +888,26 @@ function HabitsBlock({
                       <Text variant="bodyStrong" numberOfLines={1}>
                         {habit.name}
                       </Text>
-                      <Text variant="caption" color="textMuted" numberOfLines={1}>
-                        {meta}
-                      </Text>
+                      <View style={styles.habitMeta}>
+                        {/* The flame carries the word: `12` beside it reads as
+                            a streak without spending the row on "12-day
+                            streak", and matches the habit cards. */}
+                        {streak > 0 && (
+                          <>
+                            <Ionicons
+                              name="flame-outline"
+                              size={12}
+                              color={theme.colors.textMuted}
+                            />
+                            <Text variant="caption" color="textMuted">
+                              {streak} ·
+                            </Text>
+                          </>
+                        )}
+                        <Text variant="caption" color="textMuted" numberOfLines={1}>
+                          {meta}
+                        </Text>
+                      </View>
                     </Pressable>
                     {!skipOn(habit, today) && !isPeriodComplete(habit, today) && (
                       <View style={styles.habitSkip}>
@@ -942,6 +976,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
   },
+  habitMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing['2xs'] },
   habitMain: { flex: 1, gap: spacing.xs },
   habitSkip: { padding: spacing.xs },
   // Same 26px footprint as the task checkbox / habit stepper, so all three

@@ -20,6 +20,10 @@ interface ProgressRingProps {
   /** Override the default label font size (auto-scales with `size` when not given). */
   labelSize?: number;
   caption?: string;
+  /** Fill duration. Defaults to the ambient tempo, which suits the big
+   *  at-a-glance rings; small interactive rings (the habit stepper) pass a
+   *  shorter one so a tap gets an answer rather than a slow sweep. */
+  duration?: number;
 }
 
 /**
@@ -36,6 +40,7 @@ export function ProgressRing({
   label,
   labelSize,
   caption,
+  duration = motion.duration.ambient,
 }: ProgressRingProps) {
   const theme = useTheme();
   const reduced = useReducedMotion();
@@ -52,13 +57,13 @@ export function ProgressRing({
     }
     const animation = Animated.timing(anim, {
       toValue: clamped,
-      duration: motion.duration.ambient,
+      duration,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false, // SVG props can't use the native driver
     });
     animation.start();
     return () => animation.stop();
-  }, [clamped, reduced, anim]);
+  }, [clamped, reduced, anim, duration]);
 
   const strokeDashoffset = anim.interpolate({
     inputRange: [0, 1],

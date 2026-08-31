@@ -50,7 +50,7 @@ export function TaskActionsSheet({
   };
 
   return (
-    <SheetOrModal visible={!!item} onClose={onClose} title={task.title}>
+    <SheetOrModal visible={!!item} onClose={onClose} title={task.title} scroll>
       <View style={styles.body}>
         <Row icon="open-outline" label="Open" onPress={run(onOpen)} />
         {recurring || isOccurrence ? (

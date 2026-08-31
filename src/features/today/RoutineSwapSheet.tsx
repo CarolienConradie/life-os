@@ -53,7 +53,7 @@ export function RoutineSwapSheet({
   };
 
   return (
-    <SheetOrModal visible={!!routine} onClose={onClose} title={`Instead of ${routine.name}`}>
+    <SheetOrModal visible={!!routine} onClose={onClose} title={`Instead of ${routine.name}`} scroll>
       <View style={styles.body}>
         <Text variant="caption" color="textMuted" style={styles.hint}>
           Rough day? Run something else, or let it go.

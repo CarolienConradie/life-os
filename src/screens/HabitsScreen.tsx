@@ -28,6 +28,7 @@ import {
   dayOfMonth,
   isPeriodComplete,
   shortWeekday,
+  skipOn,
   todayISO,
 } from '@/utils';
 
@@ -88,8 +89,11 @@ export function HabitsScreen() {
     };
   }, [linger, preserveScroll]);
 
-  const doneOnDate = allHabits.filter((h) => isPeriodComplete(h, selectedDate)).length;
-  const ratio = allHabits.length ? doneOnDate / allHabits.length : 0;
+  // Skips leave the count entirely (same rule as the dashboard): a day you
+  // deliberately set a habit aside should not read as a day you missed it.
+  const countable = allHabits.filter((h) => !skipOn(h, selectedDate));
+  const doneOnDate = countable.filter((h) => isPeriodComplete(h, selectedDate)).length;
+  const ratio = countable.length ? doneOnDate / countable.length : 0;
 
   return (
     <Screen scroll {...anchorProps}>
@@ -306,7 +310,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayStrip: { gap: spacing.xs, paddingBottom: spacing.xs, marginBottom: spacing.md },
+  // `flexGrow` + `space-between` let the strip fill the column on a wide screen
+  // — 14 fixed 44px cells left a visible gap on the right while every card
+  // beneath spanned the full width. On a phone the days overflow, `flexGrow`
+  // does nothing, and it scrolls as before.
+  dayStrip: {
+    gap: spacing.xs,
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.md,
+  },
   dayCell: {
     alignItems: 'center',
     justifyContent: 'center',

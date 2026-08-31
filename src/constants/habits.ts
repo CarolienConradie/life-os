@@ -1,4 +1,4 @@
-import type { HabitCategory } from '@/types';
+import type { HabitCadence, HabitCategory } from '@/types';
 
 /**
  * Habit taxonomy and reminder presets. Colour + icon per category keep habit
@@ -85,4 +85,40 @@ export function formatReminderTime(time?: string): string {
   const period = hour >= 12 ? 'PM' : 'AM';
   const display = hour % 12 === 0 ? 12 : hour % 12;
   return `${display}:${minute} ${period}`;
+}
+
+/**
+ * How often a habit is due, in words — 'Daily', 'Weekly', 'Mon, Wed, Fri'.
+ *
+ * Rows used to fall back to a hardcoded "Daily habit" whenever there was no
+ * streak to show, which quietly mislabelled every habit that isn't daily: a
+ * Monday/Wednesday/Friday gym session read as a daily one you had missed.
+ */
+export function cadenceLabel(habit: {
+  cadence: HabitCadence;
+  scheduleDays?: number[];
+  intervalDays?: number;
+}): string {
+  switch (habit.cadence) {
+    case 'weekly':
+      return 'Weekly';
+    case 'monthly':
+      return 'Monthly';
+    case 'nthWeekday':
+      return 'Monthly';
+    case 'interval': {
+      const n = habit.intervalDays ?? 2;
+      return n === 1 ? 'Daily' : `Every ${n} days`;
+    }
+    case 'specificDays': {
+      const days = habit.scheduleDays ?? [];
+      if (days.length === 0) return 'On chosen days';
+      if (days.length === 7) return 'Daily';
+      return WEEKDAYS.filter((d) => days.includes(d.value))
+        .map((d) => d.label)
+        .join(', ');
+    }
+    default:
+      return 'Daily habit';
+  }
 }

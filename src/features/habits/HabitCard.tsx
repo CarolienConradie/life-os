@@ -43,10 +43,12 @@ function lastSevenDays(anchor: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(anchor, i - 6));
 }
 
+/** The streak, read next to a flame: `12d`, `4w`, or an invitation at zero.
+ *  Short on purpose — the flame already says "streak", so spelling it out again
+ *  spent half a metadata row on a word the icon had covered. */
 function streakLabel(habit: Habit, streak: number): string {
   if (streak === 0) return habit.cadence === 'weekly' ? 'Start this week' : 'Start today';
-  const unit = habit.cadence === 'weekly' ? 'week' : 'day';
-  return `${streak} ${unit}${streak === 1 ? '' : 's'} streak`;
+  return `${streak}${habit.cadence === 'weekly' ? 'w' : 'd'}`;
 }
 
 function HabitCardImpl({

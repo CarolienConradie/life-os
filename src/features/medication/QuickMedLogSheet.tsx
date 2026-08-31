@@ -41,7 +41,7 @@ export function QuickMedLogSheet({ visible, onClose }: QuickMedLogSheetProps) {
   }
 
   return (
-    <SheetOrModal visible={visible} onClose={onClose} title="Log medication">
+    <SheetOrModal visible={visible} onClose={onClose} title="Log medication" scroll>
       <View style={styles.body}>
         {pending.length === 0 && asNeeded.length === 0 ? (
           <Text variant="body" color="textMuted" style={{ paddingVertical: spacing.md }}>

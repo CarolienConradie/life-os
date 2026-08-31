@@ -1,5 +1,13 @@
-import type { Habit, Routine, Task, TimeOfDay } from '@/types';
-import { isHabitDueOn, isPeriodComplete, isRoutineSkippedOn, skipOn, timeSortKey } from '@/utils';
+import type { Habit, ISODateString, Routine, Task, TimeOfDay } from '@/types';
+import {
+  isHabitDueOn,
+  isPeriodComplete,
+  isRoutineSkippedOn,
+  routineStartedTimeOn,
+  skipOn,
+  timeSortKey,
+  todayISO,
+} from '@/utils';
 import { resolveOccurrence } from '@/utils/recurrence';
 
 /**
@@ -28,8 +36,21 @@ const TYPE_TIME: Record<string, string> = {
   evening: '20:00',
 };
 
-/** A routine's representative time: its earliest step time, else a type default. */
-export function routineAgendaTime(routine: Routine): string | undefined {
+/**
+ * A routine's representative time, in order of what the day actually knows:
+ *
+ *   1. when it really started on `date` — the first step ticked stamps
+ *      `startedAt`, and once a routine is underway the schedule should show
+ *      where it landed rather than where it was planned;
+ *   2. its earliest step time;
+ *   3. a type default.
+ *
+ * Only the day it started is re-timed: `startedAt` is compared against `date`,
+ * so past and future days keep the planned time.
+ */
+export function routineAgendaTime(routine: Routine, date?: ISODateString): string | undefined {
+  const started = routineStartedTimeOn(routine, date ?? todayISO());
+  if (started) return started;
   const times = routine.steps.map((s) => s.timeBlock).filter((t): t is string => !!t);
   if (times.length > 0) return [...times].sort()[0];
   return TYPE_TIME[routine.type];
@@ -104,7 +125,12 @@ export function buildAgenda({
     // Shared with the planner so the two views can't disagree about a skip.
     if (isRoutineSkippedOn(r, today)) continue;
     if (!hasUnhandledStep(r)) continue;
-    items.push({ key: `routine-${r.id}`, kind: 'routine', time: routineAgendaTime(r), routine: r });
+    items.push({
+      key: `routine-${r.id}`,
+      kind: 'routine',
+      time: routineAgendaTime(r, today),
+      routine: r,
+    });
   }
 
   // Open tasks due today or earlier.

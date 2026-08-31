@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { Checkbox } from '@/components/Checkbox';
 import { ProgressRing } from '@/components/ProgressRing';
+import { motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import type { Habit } from '@/types';
@@ -58,14 +59,9 @@ export function HabitStepper({
   const skip = skipOn(habit, viewDate);
   const multi = target > 1;
 
-  // A gentle pop whenever the logged count changes.
-  //
-  // Deliberately native-only. The pop shrinks the control and springs it back,
-  // so it is only safe where the animation is guaranteed to finish: on
-  // react-native-web the JS-driven spring does not reliably tick, which leaves
-  // the stepper permanently at 0.86 — a visibly shrunken control, which is far
-  // worse than no animation. The cleanup restores the resting scale on any
-  // interruption so the control can never be left mid-pop.
+  // A gentle pop whenever the logged count changes: the control shrinks and
+  // springs back. The cleanup restores the resting scale on any interruption so
+  // the control can never be left mid-pop.
   const scale = useRef(new Animated.Value(1)).current;
   const firstRun = useRef(true);
   useEffect(() => {
@@ -73,17 +69,28 @@ export function HabitStepper({
       firstRun.current = false;
       return;
     }
-    if (reduced || !USE_NATIVE_DRIVER) {
+    if (reduced) {
       scale.setValue(1);
       return;
     }
     scale.setValue(0.86);
-    const anim = Animated.spring(scale, {
-      toValue: 1,
-      friction: 4,
-      tension: 100,
-      useNativeDriver: USE_NATIVE_DRIVER,
-    });
+    // Native gets the spring; web gets an equivalent eased timing. A JS-driven
+    // spring does not reliably tick on react-native-web and could leave the
+    // control stranded at 0.86 — a timing always lands on its `toValue`, so the
+    // pop is available everywhere instead of only on device.
+    const anim = USE_NATIVE_DRIVER
+      ? Animated.spring(scale, {
+          toValue: 1,
+          friction: 4,
+          tension: 100,
+          useNativeDriver: true,
+        })
+      : Animated.timing(scale, {
+          toValue: 1,
+          duration: motion.duration.base,
+          easing: Easing.out(Easing.back(2)),
+          useNativeDriver: false,
+        });
     anim.start(({ finished }) => {
       if (!finished) scale.setValue(1);
     });
@@ -180,6 +187,9 @@ export function HabitStepper({
             progress={done / target}
             size={size}
             strokeWidth={4}
+            // A stepper ring answers a tap; it should not sweep at the ambient
+            // tempo the dashboard's glance rings use.
+            duration={motion.duration.slow}
             color={accent}
             label={complete ? '✓' : '＋'}
             labelSize={Math.round(size * 0.4)}

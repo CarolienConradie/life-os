@@ -21,6 +21,7 @@ import {
   logStepEvents,
   mergeByUpdatedAt,
   rekeyLegacyIds,
+  routineStartedTimeOn,
   splitPending,
   todayISO,
   unlogStepEvent,
@@ -521,11 +522,11 @@ export function startedToday(routine: Routine): boolean {
   return !!routine.startedAt && routine.startedAt.slice(0, 10) === todayISO();
 }
 
-/** Today's start time as 'HH:mm', or undefined if not started today. */
+/** Today's start time as 'HH:mm', or undefined if not started today. The same
+ *  reading the agenda and timeline place the routine by — one source, so the
+ *  player's "started 07:12" and its slot on the schedule can't disagree. */
 export function startedTimeToday(routine: Routine): string | undefined {
-  if (!startedToday(routine)) return undefined;
-  const d = new Date(routine.startedAt!);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return routineStartedTimeOn(routine, todayISO());
 }
 
 /** Estimated routine length: the user-set whole-routine duration, else the sum

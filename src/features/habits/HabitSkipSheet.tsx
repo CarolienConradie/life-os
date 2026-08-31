@@ -72,7 +72,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
   }
 
   return (
-    <SheetOrModal visible={!!habit} onClose={onClose} title={habit.name}>
+    <SheetOrModal visible={!!habit} onClose={onClose} title={habit.name} scroll>
       <View style={styles.body}>
         <Text variant="caption" color="textMuted" style={styles.hint}>
           What happened today? Skipping logs the day so your history stays honest.

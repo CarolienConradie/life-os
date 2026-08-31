@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/IconButton';
@@ -16,6 +16,16 @@ interface SheetOrModalProps {
   footer?: React.ReactNode;
   /** Optional trailing element in the header, right of the close button. */
   headerRight?: React.ReactNode;
+  /**
+   * Scroll the body when it outgrows the sheet.
+   *
+   * Off by default because the composers bring their own `ScrollView` (often a
+   * `KeyboardAwareScrollView`), and nesting two would break both. Any sheet
+   * whose height depends on the user's data — a list of routines to swap to, a
+   * set of actions — should turn this on: the card is capped at 88/92% of the
+   * screen and clips, so without it the last rows are simply unreachable.
+   */
+  scroll?: boolean;
   children: React.ReactNode;
 }
 
@@ -33,10 +43,19 @@ export function SheetOrModal({
   title,
   footer,
   headerRight,
+  scroll = false,
   children,
 }: SheetOrModalProps) {
   const theme = useTheme();
   const { isWide } = useResponsive();
+
+  const body = scroll ? (
+    <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={styles.body}>{children}</View>
+  );
 
   const header = (
     <View style={styles.header}>
@@ -94,7 +113,7 @@ export function SheetOrModal({
             ]}
           >
             {header}
-            <View style={styles.body}>{children}</View>
+            {body}
             {footer && <View style={styles.footer}>{footer}</View>}
           </View>
         </View>
@@ -122,7 +141,7 @@ export function SheetOrModal({
         <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
           <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
           {header}
-          <View style={styles.body}>{children}</View>
+          {body}
           {footer && <View style={styles.footer}>{footer}</View>}
         </View>
       </SafeAreaView>

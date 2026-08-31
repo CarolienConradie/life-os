@@ -121,7 +121,7 @@ export function TimelineScreen() {
       // per-day log, which is what a date-addressable view needs — `skippedOn`
       // only describes today and resets at midnight.
       if (isRoutineSkippedOn(r, date)) continue;
-      const start = minutesOfDay(routineAgendaTime(r));
+      const start = minutesOfDay(routineAgendaTime(r, date));
       if (start === null) continue;
       bands.push({ routine: r, startMinutes: start, durationMinutes: routineDuration(r) });
     }
