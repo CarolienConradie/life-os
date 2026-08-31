@@ -168,10 +168,18 @@ function slotDrift(
     n: deltas.length,
     gate: 'pairedSlots',
     unit: 'days with both ends recorded',
-    statement: () =>
-      `${MEASURE_WORD[measure]} was higher in the evening on ${higher} of ${deltas.length} days with both ends recorded.`,
-    detail: () =>
-      `Lower on ${lower}, unchanged on ${level}. Median change ${signed(median(deltas.map((d) => d.delta)))}.`,
+    // Stated in whichever direction actually dominates. Always phrasing it as
+    // "higher in the evening" made a measure that reliably *falls* — stress,
+    // most evenings — read as "higher on 0 of 26 days", which is true, useless,
+    // and briefly baffling.
+    statement: () => {
+      const [word, count] = higher >= lower ? ['higher', higher] : ['lower', lower];
+      return `${MEASURE_WORD[measure]} was ${word} in the evening on ${count} of ${deltas.length} days with both ends recorded.`;
+    },
+    detail: () => {
+      const counter = higher >= lower ? `Lower on ${lower}` : `Higher on ${higher}`;
+      return `${counter}, unchanged on ${level}. Median change ${signed(median(deltas.map((d) => d.delta)))}.`;
+    },
   });
 }
 

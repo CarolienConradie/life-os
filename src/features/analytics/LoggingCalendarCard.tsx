@@ -7,6 +7,7 @@ import { Text } from '@/components/Text';
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { DailyStateCheckIn, ISODateString, MoodCheckIn } from '@/types';
+import { addDays, todayISO } from '@/utils';
 
 interface LoggingCalendarCardProps {
   state: DailyStateCheckIn[];
@@ -32,8 +33,15 @@ export function LoggingCalendarCard({ state, moods, weeks = 12 }: LoggingCalenda
   const theme = useTheme();
 
   const { intensity, logged, total } = useMemo(() => {
+    // The grid runs whole weeks back from the Monday of the oldest week, so the
+    // count underneath has to use the same span. Counting every stored entry
+    // gave "78 of the last 35 days", which is not a mistake a reader can
+    // explain away.
+    const total = weeks * 7;
+    const first = addDays(todayISO(), -(total - 1));
     const slots = new Map<ISODateString, Set<string>>();
     const mark = (date: ISODateString, slot: string) => {
+      if (date < first) return;
       const cur = slots.get(date);
       if (cur) cur.add(slot);
       else slots.set(date, new Set([slot]));
@@ -49,7 +57,7 @@ export function LoggingCalendarCard({ state, moods, weeks = 12 }: LoggingCalenda
     return {
       intensity: (date: ISODateString) => (slots.get(date)?.size ?? 0) / 3,
       logged: slots.size,
-      total: weeks * 7,
+      total,
     };
   }, [state, moods, weeks]);
 

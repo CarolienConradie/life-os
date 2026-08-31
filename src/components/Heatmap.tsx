@@ -83,9 +83,15 @@ export function Heatmap({ getIntensity, weeks = 12, color, legend = true }: Heat
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing['sm+'] },
-  grid: { flexDirection: 'row', gap: spacing.xs, justifyContent: 'space-between' },
-  column: { gap: spacing.xs, flex: 1 },
-  cell: { width: '100%', aspectRatio: 1, borderRadius: 3, minHeight: 9 },
+  // Centred, because the columns no longer stretch: a five-week grid pinned
+  // left leaves half the card empty and reads as a rendering fault.
+  grid: { flexDirection: 'row', gap: spacing.xs, justifyContent: 'center' },
+  column: { gap: spacing.xs, flex: 1, alignItems: 'flex-start', maxWidth: 26 },
+  // `maxWidth` matters as much as `minHeight`: the columns flex to fill the
+  // card, so a short window (five weeks rather than twelve) inflated the cells
+  // into tiles the size of buttons. A calendar reads as a calendar at roughly
+  // this size and stops looking like one well before 40pt.
+  cell: { width: '100%', maxWidth: 26, aspectRatio: 1, borderRadius: 3, minHeight: 9 },
   legend: {
     flexDirection: 'row',
     alignItems: 'center',

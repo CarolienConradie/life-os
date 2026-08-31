@@ -15,6 +15,7 @@ import {
   DayShapeCard,
   LoggingCalendarCard,
   MoodOverTimeCard,
+  FindingCard,
   WeekdayProfileCard,
   WindowCompareCard,
   WritingThemesCard,
@@ -48,9 +49,14 @@ const WINDOW_DAYS: Record<WindowKey, number> = { '14': 14, '30': 30, '90': 90 };
  *  the page has one subject at a time rather than one per card. */
 type Measure = 'mood' | 'energy' | 'stress';
 
-type ViewKey = 'day' | 'week' | 'trend' | 'doing' | 'words' | 'record';
+type ViewKey = 'findings' | 'day' | 'week' | 'trend' | 'doing' | 'words' | 'record';
+
+/** The views that are *about* a measure. The rest — what you did, what you
+ *  wrote, what was recorded — have no measure to be about. */
+const MEASURE_VIEWS = new Set<ViewKey>(['findings', 'day', 'week', 'trend']);
 
 const VIEWS: { key: ViewKey; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { key: 'findings', label: 'What stands out', icon: 'search-outline' },
   { key: 'day', label: 'Your day', icon: 'time-outline' },
   { key: 'week', label: 'Your week', icon: 'calendar-outline' },
   { key: 'trend', label: 'Over time', icon: 'trending-up-outline' },
@@ -70,11 +76,12 @@ const VIEWS: { key: ViewKey; label: string; icon: keyof typeof Ionicons.glyphMap
  *
  * So the page asks you to *choose*, twice, and then says one thing:
  *
- *   1. **A measure** — mood, energy or stress. It carries across the views, so
- *      "how is my energy" stays the subject while you look at it four ways,
- *      instead of each card quietly being about something else.
- *   2. **A view** — the day's shape, the week's shape, the trend, what you
- *      actually did, or the record behind all of it.
+ *   1. **A view** — the day's shape, the week's shape, the trend, what you
+ *      actually did, what you wrote, or the record behind all of it.
+ *   2. **A measure**, on the three views that are about one — mood, energy or
+ *      stress. It carries between them, so "how is my energy" stays the subject
+ *      while you look at it three ways, and it is absent from the views that
+ *      never read it rather than sitting there implying otherwise.
  *
  * Each view opens with **one sentence in plain language** and then the single
  * chart that sentence came from. The n, the gates and the caveats are still
@@ -100,7 +107,10 @@ export function AnalyticsScreen() {
 
   const [window, setWindow] = useState<WindowKey>('30');
   const [measure, setMeasure] = useState<Measure>('energy');
-  const [view, setView] = useState<ViewKey>('day');
+  // Findings lead. They are the answer to "what does all this add up to",
+  // which is the question that opens the screen; the other views are how you
+  // check one.
+  const [view, setView] = useState<ViewKey>('findings');
 
   const today = todayISO();
   const days = WINDOW_DAYS[window];
@@ -141,6 +151,11 @@ export function AnalyticsScreen() {
 
   const findingById = (id: string) => findings.find((f) => f.id === id) ?? null;
   const habitFindings = findings.filter((f) => f.id.startsWith('habit-adherence-'));
+  const statementFindings = findings.filter((f) => !f.id.startsWith('habit-adherence-'));
+  // Counted over what this view actually lists: the habit findings have their
+  // own list under "What you did", and including them made the headline claim
+  // eight findings on a page showing three.
+  const readyCount = statementFindings.filter((f) => f.ready).length;
 
   return (
     <Screen scroll>
@@ -158,18 +173,8 @@ export function AnalyticsScreen() {
         </View>
       </View>
 
-      {/* Both choices sit above the content, in one row each: the subject, then
-          the question being asked about it. */}
-      <SegmentedControl<Measure>
-        value={measure}
-        onChange={setMeasure}
-        segments={[
-          { value: 'mood', label: 'Mood' },
-          { value: 'energy', label: 'Energy' },
-          { value: 'stress', label: 'Stress' },
-        ]}
-      />
-
+      {/* The view comes first — it is the question. The measure follows it, and
+          only where it applies. */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -210,6 +215,26 @@ export function AnalyticsScreen() {
         })}
       </ScrollView>
 
+      {/* Mood, energy and stress are the subject of the day, week and trend
+          views and of nothing else. It used to sit at the top of the page,
+          above the view chips, which implied it governed all six — so "What you
+          did" and "The record" appeared to be filtered by a measure they never
+          read. A control that changes nothing is worse than a missing one:
+          it teaches you the page is lying. */}
+      {MEASURE_VIEWS.has(view) && (
+        <View style={styles.measureRow}>
+          <SegmentedControl<Measure>
+            value={measure}
+            onChange={setMeasure}
+            segments={[
+              { value: 'mood', label: 'Mood' },
+              { value: 'energy', label: 'Energy' },
+              { value: 'stress', label: 'Stress' },
+            ]}
+          />
+        </View>
+      )}
+
       <View style={styles.windowRow}>
         <SegmentedControl<WindowKey>
           value={window}
@@ -221,6 +246,26 @@ export function AnalyticsScreen() {
           ]}
         />
       </View>
+
+      {view === 'findings' && (
+        <View style={styles.stack}>
+          <Headline
+            sentence={
+              readyCount > 0
+                ? `${readyCount} of ${statementFindings.length} findings have enough behind them.`
+                : null
+            }
+            fallback="Each finding appears as its evidence arrives."
+            detail="Every claim carries the number of observations it was built from, and none is made below its threshold — the wait is shown instead, as a ring filling toward it. Per-habit adherence has its own list under What you did."
+          />
+          {/* The three findings about *you*. Per-habit adherence is a list of
+              its own under "What you did": five habit cards here was the wall
+              this screen was rebuilt to remove. */}
+          {statementFindings.map((f) => (
+            <FindingCard key={f.id} finding={f} />
+          ))}
+        </View>
+      )}
 
       {view === 'day' && (
         <View style={styles.stack}>
@@ -302,7 +347,10 @@ export function AnalyticsScreen() {
             sentence="Everything above is only as readable as the days behind it."
             detail="Darker days are days more fully captured. Below: coverage per ritual, then every measure's distribution."
           />
-          <LoggingCalendarCard state={stateEntries} moods={checkIns} />
+          {/* Follows the window control, in whole weeks — a calendar that
+              ignored it was the one card on the page showing a different
+              stretch of time from the rest. */}
+          <LoggingCalendarCard state={stateEntries} moods={checkIns} weeks={Math.ceil(days / 7)} />
           <BaselineDetail rows={rows} />
         </View>
       )}
@@ -424,6 +472,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  measureRow: { marginBottom: spacing.md },
   windowRow: { marginBottom: spacing.lg },
   stack: { gap: spacing.md, marginBottom: spacing['2xl'] },
   headline: { gap: spacing.xs, marginBottom: spacing.xs },

@@ -153,6 +153,21 @@ describe('buildFindings', () => {
     );
   });
 
+  it('states the drift in whichever direction actually dominates', () => {
+    // A measure that mostly falls by evening — stress, on most evenings. Always
+    // saying "higher" would report it as "higher on 0 of 14 days".
+    const entries: DailyStateCheckIn[] = [];
+    for (let i = 0; i < 14; i++) {
+      entries.push(state(day(i), 'morning', { mood: 7 }));
+      entries.push(state(day(i), 'evening', { mood: 4 }));
+    }
+    const f = byId({ ...EMPTY, state: entries }, 'slot-drift');
+    expect(f.statement).toBe(
+      'Mood was lower in the evening on 14 of 14 days with both ends recorded.',
+    );
+    expect(f.detail).toContain('Higher on 0');
+  });
+
   it('will not name a low-energy window until one window is dense enough', () => {
     // 24 readings, but spread one per day across different hours: plenty
     // overall, nothing to say about any particular part of the day.
