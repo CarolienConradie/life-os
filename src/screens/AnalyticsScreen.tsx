@@ -17,6 +17,7 @@ import {
   MoodOverTimeCard,
   WeekdayProfileCard,
   WindowCompareCard,
+  WritingThemesCard,
 } from '@/features';
 import { useResearchDataset } from '@/hooks/useResearchDataset';
 import { useTheme } from '@/hooks/useTheme';
@@ -24,6 +25,8 @@ import type { AppStackParamList } from '@/navigation/types';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
+import { useMorningStore } from '@/store/morningStore';
+import { useReflectionStore } from '@/store/reflectionStore';
 import { useTasksStore } from '@/store/tasksStore';
 import {
   addDays,
@@ -32,6 +35,7 @@ import {
   buildFindings,
   buildMoodSeries,
   buildWeekdayProfile,
+  buildWritingSummaries,
   type Finding,
   todayISO,
   waitingLabel,
@@ -44,13 +48,14 @@ const WINDOW_DAYS: Record<WindowKey, number> = { '14': 14, '30': 30, '90': 90 };
  *  the page has one subject at a time rather than one per card. */
 type Measure = 'mood' | 'energy' | 'stress';
 
-type ViewKey = 'day' | 'week' | 'trend' | 'doing' | 'record';
+type ViewKey = 'day' | 'week' | 'trend' | 'doing' | 'words' | 'record';
 
 const VIEWS: { key: ViewKey; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { key: 'day', label: 'Your day', icon: 'time-outline' },
   { key: 'week', label: 'Your week', icon: 'calendar-outline' },
   { key: 'trend', label: 'Over time', icon: 'trending-up-outline' },
   { key: 'doing', label: 'What you did', icon: 'checkmark-circle-outline' },
+  { key: 'words', label: 'In your words', icon: 'chatbubble-ellipses-outline' },
   { key: 'record', label: 'The record', icon: 'documents-outline' },
 ];
 
@@ -90,6 +95,8 @@ export function AnalyticsScreen() {
   const stateEntries = useDailyStateStore((s) => s.entries);
   const habits = useHabitsStore((s) => s.habits);
   const tasks = useTasksStore((s) => s.tasks);
+  const mornings = useMorningStore((s) => s.entries);
+  const reflections = useReflectionStore((s) => s.reflections);
 
   const [window, setWindow] = useState<WindowKey>('30');
   const [measure, setMeasure] = useState<Measure>('energy');
@@ -125,6 +132,11 @@ export function AnalyticsScreen() {
     () =>
       buildFindings({ state: stateEntries, moods: checkIns, habits, tasks }, days, today, measure),
     [stateEntries, checkIns, habits, tasks, days, today, measure],
+  );
+
+  const writing = useMemo(
+    () => buildWritingSummaries({ mornings, reflections }, days, today),
+    [mornings, reflections, days, today],
   );
 
   const findingById = (id: string) => findings.find((f) => f.id === id) ?? null;
@@ -271,6 +283,19 @@ export function AnalyticsScreen() {
         </View>
       )}
 
+      {view === 'words' && (
+        <View style={styles.stack}>
+          <Headline
+            sentence={writingHeadline(writing)}
+            fallback="What you have written, counted — not interpreted."
+            detail="Recurring words, counted in days rather than mentions: writing something three times in one entry is one day. Nothing here is read for meaning or turned into advice; a count cannot moralise, which is the point."
+          />
+          {writing.map((summary) => (
+            <WritingThemesCard key={summary.source} summary={summary} />
+          ))}
+        </View>
+      )}
+
       {view === 'record' && (
         <View style={styles.stack}>
           <Headline
@@ -348,6 +373,22 @@ function Aside({ finding }: { finding: Finding | null }) {
       ) : null}
     </View>
   );
+}
+
+/** "Rain, coffee and Sam come up most in your gratitude." — or null when no
+ *  source has cleared its threshold yet. */
+function writingHeadline(summaries: ReturnType<typeof buildWritingSummaries>): string | null {
+  const richest = summaries
+    .filter((s) => s.ready && s.themes.length > 0)
+    .sort((a, b) => b.themes[0]!.days - a.themes[0]!.days)[0];
+  if (!richest) return null;
+  const top = richest.themes.slice(0, 3).map((t) => t.term);
+  const list =
+    top.length > 1 ? `${top.slice(0, -1).join(', ')} and ${top[top.length - 1]}` : top[0];
+  // The terms are lowercased for counting, so the sentence has to put its own
+  // capital back — otherwise the headline opens mid-word.
+  const sentence = `${list} come up most in ${richest.label.toLowerCase()}.`;
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
 /** "Your energy is 0.3 higher than the previous 30 days." — or null below the gate. */

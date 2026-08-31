@@ -5,6 +5,7 @@ export { LoggingCalendarCard } from './analytics/LoggingCalendarCard';
 export { LifeAlignmentCard } from './analytics/LifeAlignmentCard';
 export { MoodOverTimeCard } from './analytics/MoodOverTimeCard';
 export { WeekdayProfileCard } from './analytics/WeekdayProfileCard';
+export { WritingThemesCard } from './analytics/WritingThemesCard';
 export { WindowCompareCard } from './analytics/WindowCompareCard';
 export { CycleCalendar } from './cycle/CycleCalendar';
 export { CycleCard } from './cycle/CycleCard';

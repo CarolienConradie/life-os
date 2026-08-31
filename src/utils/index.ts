@@ -4,6 +4,7 @@ export * from './analytics/findings';
 export * from './analytics/gate';
 export * from './analytics/moodSeries';
 export * from './analytics/weekday';
+export * from './analytics/writing';
 export * from './animation';
 export * from './intervals';
 export * from './completionFeedback';
