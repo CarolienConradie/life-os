@@ -42,7 +42,7 @@ export function BaselineDetail({ rows }: BaselineDetailProps) {
         <CoveragePanel rows={rows} />
       </View>
 
-      <SectionHeader title="Morning state" caption="Each on its own scale, 1–10" />
+      <SectionHeader title="Morning check-in" caption="Each on its own scale, 1–10" />
       <View style={styles.stack}>
         {MORNING_STATE_VARIABLES.map((v) => (
           <VariablePanel
@@ -57,7 +57,7 @@ export function BaselineDetail({ rows }: BaselineDetailProps) {
         ))}
       </View>
 
-      <SectionHeader title="Evening state" caption="Each on its own scale, 1–10" />
+      <SectionHeader title="Evening check-in" caption="Each on its own scale, 1–10" />
       <View style={styles.stack}>
         {EVENING_STATE_VARIABLES.map((v) => (
           <VariablePanel
@@ -100,7 +100,10 @@ export function BaselineDetail({ rows }: BaselineDetailProps) {
         />
       </View>
 
-      <SectionHeader title="Practices" caption="Done or not, per day" />
+      <SectionHeader
+        title="Practices"
+        caption="Optional, and never prompted — done or not, per day"
+      />
       <View style={styles.stack}>
         <VariablePanel
           label="Gratitude"

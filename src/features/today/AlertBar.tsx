@@ -5,9 +5,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
 import { selectTodayMoodCheckIns, useMoodCheckInStore } from '@/store/moodCheckInStore';
-import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
-import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
 import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectOverdue, useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay } from '@/store/todayStore';
@@ -16,7 +15,10 @@ import type { SkippableRitual } from '@/types';
 interface AlertBarProps {
   today: string;
   onViewTasks: () => void;
+  /** Opens the morning **check-in** — the 30-second one, not the mindset
+   *  practice. The practice is never prompted; see `StateCheckInScreen`. */
   onViewMorning: () => void;
+  /** Opens the evening check-in, likewise. */
   onViewReflection: () => void;
   /** Opens the mood check-in. */
   onViewCheckIn: () => void;
@@ -76,8 +78,11 @@ export function AlertBar({
   }, [today]);
 
   const overdueCount = useTasksStore(selectOverdue).length;
-  const morningDone = !!useMorningStore(selectTodayMorning);
-  const reflectionDone = !!useReflectionStore(selectTodayReflection);
+  // "Done" means the *check-in* is recorded, not that anything was written. The
+  // gratitude and the reflection are optional practices now: they are never
+  // prompted here, so they can never leave a day looking unfinished.
+  const morningDone = !!useDailyStateStore(selectStateFor(today, 'morning'));
+  const reflectionDone = !!useDailyStateStore(selectStateFor(today, 'evening'));
   const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
   const middaySkipped = useRitualSkipStore(selectRitualSkipped('midday', today));
   const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
@@ -149,9 +154,9 @@ export function AlertBar({
         id: 'morning',
         icon: 'partly-sunny-outline',
         tone: theme.colors.accentDeep,
-        title: 'Start your morning',
-        subtitle: 'Gratitude, affirmation, intention.',
-        viewLabel: 'Start',
+        title: 'How are you this morning?',
+        subtitle: 'Mood, energy, sleep — about thirty seconds.',
+        viewLabel: 'Check in',
         onView: onViewMorning,
         dismissLabel: 'Skip',
         onDismiss: () => onSkipRitual('morning', today),
@@ -211,9 +216,9 @@ export function AlertBar({
         id: 'evening',
         icon: 'moon-outline',
         tone: theme.colors.warning,
-        title: 'Close your day',
-        subtitle: 'Reflect on how today went.',
-        viewLabel: 'Start',
+        title: 'How was today?',
+        subtitle: 'Mood, energy and how the day landed — a minute.',
+        viewLabel: 'Check in',
         onView: onViewReflection,
         dismissLabel: 'Skip',
         onDismiss: () => onSkipRitual('evening', today),

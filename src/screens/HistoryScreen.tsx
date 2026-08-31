@@ -21,6 +21,7 @@ import type { AppStackParamList } from '@/navigation/types';
 import { exportHistoryCSV } from '@/services/historyExport';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
+import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useRitualSkipStore } from '@/store/ritualSkipStore';
@@ -96,6 +97,20 @@ export function HistoryScreen() {
   const unskipRitual = useRitualSkipStore((s) => s.unskip);
   const mornings = useMorningStore((s) => s.entries);
   const reflections = useReflectionStore((s) => s.reflections);
+  // The coverage strip counts **check-ins**, which is what the app asks for and
+  // what the research needs. Gratitude and the written reflection are optional
+  // practices now: a day with the numbers recorded and nothing written is a
+  // complete day, and the strip has to agree with that or it becomes the
+  // scoreboard this screen is explicitly not.
+  const stateEntries = useDailyStateStore((s) => s.entries);
+  const morningCheckIns = useMemo(
+    () => stateEntries.filter((e) => e.slot === 'morning').map((e) => ({ date: e.eventDate })),
+    [stateEntries],
+  );
+  const eveningCheckIns = useMemo(
+    () => stateEntries.filter((e) => e.slot === 'evening').map((e) => ({ date: e.eventDate })),
+    [stateEntries],
+  );
   const habits = useHabitsStore((s) => s.habits);
   const tasks = useTasksStore((s) => s.tasks);
   const routines = useRoutinesStore((s) => s.routines);
@@ -307,9 +322,9 @@ export function HistoryScreen() {
 
       <View style={styles.historyCard}>
         <RitualHistoryCard
-          mornings={mornings}
+          morningCheckIns={morningCheckIns}
           checkIns={checkIns}
-          reflections={reflections}
+          eveningCheckIns={eveningCheckIns}
           skips={ritualSkips}
           today={today}
           onOpen={(ritual, date) => {
@@ -319,8 +334,11 @@ export function HistoryScreen() {
             // The quick check-in is only ever openable for today, so it needs no
             // date — it records the moment it is answered in.
             if (ritual === 'midday') navigation.navigate('QuickMood');
-            else
-              navigation.navigate(ritual === 'morning' ? 'MorningMindset' : 'Reflection', { date });
+            // The strip tracks *check-ins*, so filling in a gap means the
+            // check-in for that day — not the gratitude or the reflection,
+            // which are optional practices and were never what this cell was
+            // counting.
+            else navigation.navigate('StateCheckIn', { slot: ritual, date });
           }}
         />
       </View>

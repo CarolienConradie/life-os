@@ -1,7 +1,13 @@
 /**
- * Pure helpers for the timeline's "fill my day" auto-scheduler and its day-load
- * summary. React-free and store-free, so the gap maths and greedy placement are
- * trivial to unit-test — the same discipline as `dayTimeline.ts`.
+ * Interval maths for the timeline's day-load summary: what is occupied, what is
+ * free, and how much of the day is left. React-free and store-free, so the gap
+ * arithmetic is trivial to unit-test — the same discipline as `dayTimeline.ts`.
+ *
+ * This file used to be `autoSchedule.ts` and also held a greedy first-fit
+ * placer behind the timeline's "Fill day" button. That button was removed, and
+ * a scheduler nothing calls is a scheduler nobody maintains, so it went with
+ * it. What is left is the half the free-time read-out still depends on — hence
+ * the rename: the file now says what it does.
  *
  * All times are minutes-from-midnight.
  */
@@ -42,40 +48,4 @@ export function freeGaps(occupied: Interval[], windowStart: number, windowEnd: n
 /** Total free minutes inside the window. */
 export function freeMinutes(occupied: Interval[], windowStart: number, windowEnd: number): number {
   return freeGaps(occupied, windowStart, windowEnd).reduce((s, g) => s + (g.end - g.start), 0);
-}
-
-export interface ScheduleItem {
-  id: string;
-  durationMinutes: number;
-}
-
-export interface Placement {
-  id: string;
-  startMinutes: number;
-}
-
-/**
- * Greedy first-fit: place each item, in the order given, into the earliest gap
- * that can hold it, then shrink that gap. Items that fit nowhere are omitted
- * (they stay unscheduled). Caller decides the priority order of `items`.
- */
-export function autoSchedule(
-  items: ScheduleItem[],
-  occupied: Interval[],
-  windowStart: number,
-  windowEnd: number,
-): Placement[] {
-  const gaps = freeGaps(occupied, windowStart, windowEnd);
-  const placements: Placement[] = [];
-  for (const item of items) {
-    const dur = Math.max(1, item.durationMinutes);
-    for (const gap of gaps) {
-      if (gap.end - gap.start >= dur) {
-        placements.push({ id: item.id, startMinutes: gap.start });
-        gap.start += dur;
-        break;
-      }
-    }
-  }
-  return placements;
 }

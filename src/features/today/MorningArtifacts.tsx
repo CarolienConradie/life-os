@@ -6,18 +6,53 @@ import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
 import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
+import { todayISO } from '@/utils';
+
+interface MorningArtifactsProps {
+  /** Opens the morning mindset. Without it the card has no empty state — it
+   *  simply renders nothing until something is written. */
+  onWrite?: () => void;
+}
 
 /**
- * Persistent reminder of the morning's intention, gratitudes, and affirmation.
- * Renders nothing until a morning entry exists for today. All three artifacts
- * are shown in full — the reflection is worth rereading, not hiding.
+ * The morning's intention, gratitudes and affirmation — and, before they exist,
+ * a quiet way back to writing them.
+ *
+ * The invitation appears **only once the morning check-in is recorded**, which
+ * is what keeps it from being a chore. At that point the day's data is already
+ * safe, so the card is not asking for something outstanding; it is offering the
+ * optional half to someone who has finished the necessary one. It carries no
+ * skip, no count and no colour, and it stays available all day — writing a
+ * gratitude at 3pm is exactly the case it exists for.
  */
-export function MorningArtifacts() {
+export function MorningArtifacts({ onWrite }: MorningArtifactsProps) {
   const theme = useTheme();
   const entry = useMorningStore(selectTodayMorning);
+  const checkedIn = !!useDailyStateStore(selectStateFor(todayISO(), 'morning'));
 
-  if (!entry) return null;
+  if (!entry) {
+    if (!checkedIn || !onWrite) return null;
+    return (
+      <Card onPress={onWrite} padding={16}>
+        <View style={styles.header}>
+          <View style={[styles.iconWrap, { backgroundColor: theme.colors.accentSoft }]}>
+            <Ionicons name="partly-sunny-outline" size={16} color={theme.colors.accentDeep} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="caption" color="textMuted" style={styles.kicker}>
+              THIS MORNING
+            </Text>
+            <Text variant="body" color="textSecondary">
+              Nothing written yet — gratitude and an intention, when you have a minute.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
+        </View>
+      </Card>
+    );
+  }
 
   const gratitudes = (entry.gratitudeList ?? []).filter(Boolean);
   const affirmations = entry.affirmationsUsed ?? [];

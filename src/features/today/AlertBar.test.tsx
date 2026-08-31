@@ -17,6 +17,7 @@ jest.mock('@/store/todayStore', () => ({
 import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 
+import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -46,6 +47,34 @@ function overdueTask(): Task {
   } as Task;
 }
 
+/** A recorded morning check-in for today — what the morning prompt reads. */
+function morningState() {
+  return {
+    id: 's1',
+    userId: 'u',
+    eventDate: TODAY,
+    slot: 'morning' as const,
+    recordedAt: new Date().toISOString(),
+    source: 'manual' as const,
+    mood: 7,
+    energy: 6,
+    stress: null,
+    anxiety: null,
+    connection: null,
+    motivation: null,
+    sleepQuality: null,
+    restedness: null,
+    loneliness: null,
+    lifeSatisfaction: null,
+    selfEfficacy: null,
+    selfTrust: null,
+    agency: null,
+    meaning: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 function renderBar() {
   return render(
     <AlertBar
@@ -67,12 +96,13 @@ beforeEach(() => {
   useReflectionStore.setState({ reflections: [], loaded: true });
   useRitualSkipStore.setState({ skips: {}, loaded: true });
   useMoodCheckInStore.setState({ checkIns: [], loaded: true });
+  useDailyStateStore.setState({ entries: [], loaded: true });
 });
 
 describe('AlertBar — the ritual slot is independent of the task slot', () => {
   it('shows the morning prompt when nothing is overdue', () => {
     renderBar();
-    expect(screen.getByText('Start your morning')).toBeTruthy();
+    expect(screen.getByText('How are you this morning?')).toBeTruthy();
   });
 
   it('shows BOTH an overdue alert and the morning prompt', () => {
@@ -84,7 +114,7 @@ describe('AlertBar — the ritual slot is independent of the task slot', () => {
     renderBar();
 
     expect(screen.getByText('1 task is overdue')).toBeTruthy();
-    expect(screen.getByText('Start your morning')).toBeTruthy();
+    expect(screen.getByText('How are you this morning?')).toBeTruthy();
   });
 
   it('retires the morning prompt once it is no longer morning', () => {
@@ -95,7 +125,7 @@ describe('AlertBar — the ritual slot is independent of the task slot', () => {
 
     renderBar();
 
-    expect(screen.queryByText('Start your morning')).toBeNull();
+    expect(screen.queryByText('How are you this morning?')).toBeNull();
   });
 
   it('offers the midday check-in even when the morning was never done', () => {
@@ -125,31 +155,19 @@ describe('AlertBar — a skip is recoverable', () => {
 
     renderBar();
 
-    expect(screen.queryByText('Start your morning')).toBeNull();
+    expect(screen.queryByText('How are you this morning?')).toBeNull();
     expect(screen.getByText('Morning skipped')).toBeTruthy();
     expect(screen.getByLabelText('Do it')).toBeTruthy();
   });
 
-  it('shows nothing for a ritual that is already done', () => {
-    useMorningStore.setState({
-      entries: [
-        {
-          id: 'm1',
-          userId: 'u',
-          date: TODAY,
-          gratitudeList: [],
-          affirmationsUsed: [],
-          customAffirmations: [],
-          dailyIntention: '',
-          createdAt: new Date().toISOString(),
-        },
-      ],
-      loaded: true,
-    });
+  it('shows nothing once the check-in is recorded', () => {
+    // Recorded state, not a written page: the prompt is the check-in now, and
+    // writing gratitude is neither what satisfies it nor what it asks for.
+    useDailyStateStore.setState({ entries: [morningState()], loaded: true });
 
     renderBar();
 
-    expect(screen.queryByText('Start your morning')).toBeNull();
+    expect(screen.queryByText('How are you this morning?')).toBeNull();
     expect(screen.queryByText('Morning skipped')).toBeNull();
   });
 });
@@ -174,21 +192,7 @@ describe('AlertBar — the midday check-in prompt', () => {
 
   it('does not prompt once the middle of the day has been sampled', () => {
     mockSlot = 'afternoon';
-    useMorningStore.setState({
-      entries: [
-        {
-          id: 'm',
-          userId: 'u',
-          date: TODAY,
-          gratitudeList: [],
-          affirmationsUsed: [],
-          customAffirmations: [],
-          dailyIntention: '',
-          createdAt: new Date().toISOString(),
-        },
-      ],
-      loaded: true,
-    });
+    useDailyStateStore.setState({ entries: [morningState()], loaded: true });
     useMoodCheckInStore.setState({ checkIns: [at(13)], loaded: true });
 
     renderBar();

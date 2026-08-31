@@ -2,19 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
-import { SectionHeader } from '@/components/SectionHeader';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
-import { spacing } from '@/constants/theme';
+import { radius, spacing } from '@/constants/theme';
 import {
+  AdherenceList,
   BaselineDetail,
   DayShapeCard,
-  FindingCard,
   LoggingCalendarCard,
   MoodOverTimeCard,
   WeekdayProfileCard,
@@ -34,47 +32,55 @@ import {
   buildFindings,
   buildMoodSeries,
   buildWeekdayProfile,
-  type DayShapeMeasure,
+  type Finding,
   todayISO,
-  type WeekdayMeasure,
+  waitingLabel,
 } from '@/utils';
 
 type WindowKey = '14' | '30' | '90';
-
-/** How many days back each window covers. */
 const WINDOW_DAYS: Record<WindowKey, number> = { '14': 14, '30': 30, '90': 90 };
 
+/** The measure every view is *about*. One choice, carried across the views, so
+ *  the page has one subject at a time rather than one per card. */
+type Measure = 'mood' | 'energy' | 'stress';
+
+type ViewKey = 'day' | 'week' | 'trend' | 'doing' | 'record';
+
+const VIEWS: { key: ViewKey; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { key: 'day', label: 'Your day', icon: 'time-outline' },
+  { key: 'week', label: 'Your week', icon: 'calendar-outline' },
+  { key: 'trend', label: 'Over time', icon: 'trending-up-outline' },
+  { key: 'doing', label: 'What you did', icon: 'checkmark-circle-outline' },
+  { key: 'record', label: 'The record', icon: 'documents-outline' },
+];
+
 /**
- * Analytics — what the log adds up to, and whether it can be trusted yet.
+ * Analytics — one question at a time.
  *
- * Two of the three surfaces in `docs/ANALYTICS-PLAN.md` §1 now live here. They
- * remain different jobs, in a deliberate order:
+ * The first version of this screen put everything it could compute on one
+ * page: an arc, eight finding cards, a weekday chart, a trend, a comparison, a
+ * heatmap and the whole baseline audit, top to bottom. Every part of it was
+ * true and the sum was unreadable — a wall you scroll past rather than a thing
+ * you read. Volume is not depth.
  *
- *   1. **The instrument.** The shape of a day, what stands out, the week, the
- *      trend, this window against the last.
- *   2. **The audit** (`BaselineDetail`, at the bottom, folded away). Coverage
- *      and per-variable descriptives — whether anything above is safe to read.
+ * So the page asks you to *choose*, twice, and then says one thing:
  *
- * They were two sibling destinations, which asked the reader to choose between
- * "Analytics" and "Baseline data" before knowing which question they had.
- * Nobody opens an app wanting to audit a dataset; they open it having noticed
- * something and then want to know whether to believe it. That is one page, read
- * top to bottom. History stays separate: it is the log, at one-day grain.
+ *   1. **A measure** — mood, energy or stress. It carries across the views, so
+ *      "how is my energy" stays the subject while you look at it four ways,
+ *      instead of each card quietly being about something else.
+ *   2. **A view** — the day's shape, the week's shape, the trend, what you
+ *      actually did, or the record behind all of it.
  *
- * The rules that constrain everything on this screen, from the plan:
+ * Each view opens with **one sentence in plain language** and then the single
+ * chart that sentence came from. The n, the gates and the caveats are still
+ * there, underneath, in small type — a claim built on six observations must
+ * still look thinner than one built on sixty. What changed is the order: the
+ * finding first, its arithmetic second, rather than a stack of arithmetic you
+ * are left to interpret.
  *
- * **No relationships between two variables, at any sample size.** Multiple
- * comparisons, autocorrelation between consecutive days, and the same-day
- * leakage in the evening items make them unreadable on a phone; they belong in
- * the exported dataset where the caveats travel with the number.
- *
- * **No recommendations, no targets, no score.** Still baseline. Everything here
- * is drawn to be read, not to be beaten — which is why nothing on the page
- * carries a good/bad colour, and why the only streak shown is the streak of
- * *recording*.
- *
- * **Nothing below its evidence gate.** A finding that cannot yet be made shows
- * the wait, and the wait is drawn as progress toward it.
+ * The rules from `docs/ANALYTICS-PLAN.md` are unchanged and non-negotiable: no
+ * relationships between two variables at any sample size, no recommendations,
+ * no targets, no score, and nothing stated below its evidence gate.
  */
 export function AnalyticsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
@@ -86,9 +92,8 @@ export function AnalyticsScreen() {
   const tasks = useTasksStore((s) => s.tasks);
 
   const [window, setWindow] = useState<WindowKey>('30');
-  const [shapeMeasure, setShapeMeasure] = useState<DayShapeMeasure>('energy');
-  const [weekdayMeasure, setWeekdayMeasure] = useState<WeekdayMeasure>('mood');
-  const [auditOpen, setAuditOpen] = useState(false);
+  const [measure, setMeasure] = useState<Measure>('energy');
+  const [view, setView] = useState<ViewKey>('day');
 
   const today = todayISO();
   const days = WINDOW_DAYS[window];
@@ -96,20 +101,14 @@ export function AnalyticsScreen() {
 
   const { rows } = useResearchDataset(days);
 
-  const series = useMemo(
-    () => buildMoodSeries({ checkIns, state: stateEntries }, { cutoff, today }),
-    [checkIns, stateEntries, cutoff, today],
-  );
-
   const dayShape = useMemo(
-    () => buildDayShape({ state: stateEntries, moods: checkIns }, shapeMeasure, days, today),
-    [stateEntries, checkIns, shapeMeasure, days, today],
+    () => buildDayShape({ state: stateEntries, moods: checkIns }, measure, days, today),
+    [stateEntries, checkIns, measure, days, today],
   );
 
   const weekday = useMemo(
-    () =>
-      buildWeekdayProfile({ state: stateEntries, moods: checkIns }, weekdayMeasure, days, today),
-    [stateEntries, checkIns, weekdayMeasure, days, today],
+    () => buildWeekdayProfile({ state: stateEntries, moods: checkIns }, measure, days, today),
+    [stateEntries, checkIns, measure, days, today],
   );
 
   const comparison = useMemo(
@@ -117,12 +116,19 @@ export function AnalyticsScreen() {
     [stateEntries, checkIns, days, today],
   );
 
-  const findings = useMemo(
-    () => buildFindings({ state: stateEntries, moods: checkIns, habits, tasks }, days, today),
-    [stateEntries, checkIns, habits, tasks, days, today],
+  const series = useMemo(
+    () => buildMoodSeries({ checkIns, state: stateEntries }, { cutoff, today }),
+    [checkIns, stateEntries, cutoff, today],
   );
 
-  const ready = findings.filter((f) => f.ready).length;
+  const findings = useMemo(
+    () =>
+      buildFindings({ state: stateEntries, moods: checkIns, habits, tasks }, days, today, measure),
+    [stateEntries, checkIns, habits, tasks, days, today, measure],
+  );
+
+  const findingById = (id: string) => findings.find((f) => f.id === id) ?? null;
+  const habitFindings = findings.filter((f) => f.id.startsWith('habit-adherence-'));
 
   return (
     <Screen scroll>
@@ -140,7 +146,59 @@ export function AnalyticsScreen() {
         </View>
       </View>
 
-      <View style={styles.control}>
+      {/* Both choices sit above the content, in one row each: the subject, then
+          the question being asked about it. */}
+      <SegmentedControl<Measure>
+        value={measure}
+        onChange={setMeasure}
+        segments={[
+          { value: 'mood', label: 'Mood' },
+          { value: 'energy', label: 'Energy' },
+          { value: 'stress', label: 'Stress' },
+        ]}
+      />
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.viewRow}
+      >
+        {VIEWS.map((v) => {
+          const active = v.key === view;
+          return (
+            <Pressable
+              key={v.key}
+              onPress={() => setView(v.key)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={v.label}
+              style={({ pressed }) => [
+                styles.viewChip,
+                {
+                  backgroundColor: active ? theme.colors.accentSoft : theme.colors.surface,
+                  borderColor: active ? theme.colors.accent : theme.colors.border,
+                },
+                pressed && { opacity: theme.interaction.pressedOpacity },
+              ]}
+            >
+              <Ionicons
+                name={v.icon}
+                size={14}
+                color={active ? theme.colors.accentDeep : theme.colors.textMuted}
+              />
+              <Text
+                variant="caption"
+                color={active ? 'accentDeep' : 'textMuted'}
+                style={{ fontWeight: '600' }}
+              >
+                {v.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <View style={styles.windowRow}>
         <SegmentedControl<WindowKey>
           value={window}
           onChange={setWindow}
@@ -152,94 +210,74 @@ export function AnalyticsScreen() {
         />
       </View>
 
-      {/* The day-arc leads. It is the most legible thing in the dataset — you
-          can see your own afternoon in it — and it used to be buried on the
-          audit page, which is exactly backwards. */}
-      <SectionHeader
-        title="The shape of your day"
-        caption="Morning, check-ins and evening, on one clock"
-      />
-      <View style={styles.stack}>
-        <DayShapeCard shape={dayShape} measure={shapeMeasure} onMeasureChange={setShapeMeasure} />
-      </View>
-
-      <SectionHeader
-        title="What stands out"
-        caption={
-          ready === 0
-            ? 'Each one appears as its evidence arrives'
-            : `${ready} of ${findings.length} have enough behind them`
-        }
-      />
-      <View style={styles.stack}>
-        {findings.length === 0 ? (
-          <Card padding={16} style={styles.placeholder}>
-            <Text variant="body" color="textSecondary">
-              Nothing here yet — by design.
-            </Text>
-            <Text variant="caption" color="textFaint" style={styles.lead}>
-              Findings about your day each need a minimum number of observations before they say
-              anything about you rather than about chance. As each one reaches its threshold it
-              appears here, with the count it was built from.
-            </Text>
-          </Card>
-        ) : (
-          findings.map((f) => <FindingCard key={f.id} finding={f} />)
-        )}
-      </View>
-
-      <SectionHeader title="Your week" caption="The same measure, sliced by weekday" />
-      <View style={styles.stack}>
-        <WeekdayProfileCard
-          profile={weekday}
-          measure={weekdayMeasure}
-          onMeasureChange={setWeekdayMeasure}
-        />
-      </View>
-
-      <SectionHeader title="Over time" caption="Day by day, and against the window before" />
-      <View style={styles.stack}>
-        <MoodOverTimeCard series={series} />
-        <WindowCompareCard rows={comparison} days={days} />
-      </View>
-
-      <SectionHeader title="The record itself" caption="What was captured, and what was missed" />
-      <View style={styles.stack}>
-        <LoggingCalendarCard state={stateEntries} moods={checkIns} />
-      </View>
-
-      {/* The audit. Folded away because it answers a question you only have
-          once something above has surprised you — but one tap from every number
-          it qualifies, rather than a separate page you had to know about. */}
-      <Pressable
-        onPress={() => setAuditOpen((v) => !v)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: auditOpen }}
-        accessibilityLabel="How complete is this picture?"
-        style={({ pressed }) => [
-          styles.auditToggle,
-          {
-            borderColor: theme.colors.border,
-            backgroundColor: theme.colors.surface,
-          },
-          pressed && { opacity: theme.interaction.pressedOpacity },
-        ]}
-      >
-        <View style={{ flex: 1 }}>
-          <Text variant="bodyStrong">How complete is this picture?</Text>
-          <Text variant="caption" color="textMuted">
-            Coverage and every measure&apos;s distribution — read it before believing anything above
-          </Text>
+      {view === 'day' && (
+        <View style={styles.stack}>
+          <Headline
+            finding={findingById('low-point')}
+            fallback={`Where your ${measure} sits through the day.`}
+          />
+          <DayShapeCard
+            shape={dayShape}
+            measure={measure}
+            onMeasureChange={setMeasure}
+            showMeasureControl={false}
+          />
+          <Aside finding={findingById('slot-drift')} />
         </View>
-        <Ionicons
-          name={auditOpen ? 'chevron-up' : 'chevron-down'}
-          size={18}
-          color={theme.colors.textMuted}
-        />
-      </Pressable>
+      )}
 
-      {auditOpen && (
-        <View style={styles.audit}>
+      {view === 'week' && (
+        <View style={styles.stack}>
+          <Headline
+            sentence={
+              weekday.nameable
+                ? `Your ${measure} is highest on ${weekday.highest?.label}s and lowest on ${weekday.lowest?.label}s.`
+                : null
+            }
+            fallback={`How your ${measure} sits across the week.`}
+            detail={
+              weekday.nameable
+                ? `Across ${weekday.n} days. A weekday is named only once each has six behind it.`
+                : `Needs six of every weekday before a highest or lowest day can be named — thinnest so far is ${weekday.weakest}.`
+            }
+          />
+          <WeekdayProfileCard
+            profile={weekday}
+            measure={measure}
+            onMeasureChange={setMeasure}
+            showMeasureControl={false}
+          />
+        </View>
+      )}
+
+      {view === 'trend' && (
+        <View style={styles.stack}>
+          <Headline
+            sentence={comparisonSentence(comparison, measure, days)}
+            fallback="Not enough of the window before this one to compare yet."
+          />
+          <WindowCompareCard rows={comparison} days={days} />
+          <MoodOverTimeCard series={series} />
+        </View>
+      )}
+
+      {view === 'doing' && (
+        <View style={styles.stack}>
+          <Headline
+            finding={findingById('task-latency')}
+            fallback="How habits and tasks actually landed."
+          />
+          <AdherenceList findings={habitFindings} />
+        </View>
+      )}
+
+      {view === 'record' && (
+        <View style={styles.stack}>
+          <Headline
+            sentence="Everything above is only as readable as the days behind it."
+            detail="Darker days are days more fully captured. Below: coverage per ritual, then every measure's distribution."
+          />
+          <LoggingCalendarCard state={stateEntries} moods={checkIns} />
           <BaselineDetail rows={rows} />
         </View>
       )}
@@ -253,6 +291,80 @@ export function AnalyticsScreen() {
   );
 }
 
+/**
+ * The one sentence a view opens with.
+ *
+ * Takes either a `Finding` (and uses its gated statement) or a sentence
+ * directly. When the finding is not ready, the fallback describes what the view
+ * *shows* rather than claiming anything, and the wait moves to the small line
+ * underneath — so the page never leads with a number it cannot support.
+ */
+function Headline({
+  finding,
+  sentence,
+  fallback,
+  detail,
+}: {
+  finding?: Finding | null;
+  sentence?: string | null;
+  fallback?: string;
+  detail?: string;
+}) {
+  const stated = sentence ?? finding?.statement ?? null;
+  const under =
+    detail ??
+    (finding
+      ? finding.ready
+        ? `${finding.detail ?? ''} Built on ${finding.n} ${finding.unit}.`.trim()
+        : `${waitingLabel(finding)} — ${finding.n} of ${finding.needed} so far.`
+      : undefined);
+
+  return (
+    <View style={styles.headline}>
+      <Text variant="subheading" style={styles.headlineText}>
+        {stated ?? fallback}
+      </Text>
+      {under ? (
+        <Text variant="caption" color="textFaint" style={styles.headlineDetail}>
+          {under}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** A second, quieter finding under a view's main chart. */
+function Aside({ finding }: { finding: Finding | null }) {
+  if (!finding) return null;
+  return (
+    <View style={styles.aside}>
+      <Text variant="body" color={finding.ready ? 'textSecondary' : 'textFaint'}>
+        {finding.ready ? finding.statement : `${finding.title}: ${waitingLabel(finding)}.`}
+      </Text>
+      {finding.ready && finding.detail ? (
+        <Text variant="caption" color="textFaint">
+          {finding.detail}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** "Your energy is 0.3 higher than the previous 30 days." — or null below the gate. */
+function comparisonSentence(
+  rows: ReturnType<typeof buildComparison>,
+  measure: Measure,
+  days: number,
+): string | null {
+  const row = rows.find((r) => r.measure === measure);
+  if (!row || row.delta == null) return null;
+  if (Math.abs(row.delta) < 0.05) {
+    return `Your ${measure} is level with the previous ${days} days.`;
+  }
+  const direction = row.delta > 0 ? 'higher' : 'lower';
+  return `Your ${measure} is ${Math.abs(row.delta).toFixed(1)} ${direction} than the previous ${days} days.`;
+}
+
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
@@ -261,18 +373,21 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     gap: spacing.sm,
   },
-  control: { marginBottom: spacing.md },
-  stack: { gap: spacing.md, marginTop: spacing.md, marginBottom: spacing['2xl'] },
-  placeholder: { gap: spacing.sm },
-  lead: { lineHeight: 18 },
-  auditToggle: {
+  viewRow: { gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing['2xs'] },
+  viewChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing['md+'],
+    gap: spacing.xs,
+    paddingHorizontal: spacing['md+'],
+    paddingVertical: spacing.sm,
+    borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
   },
-  audit: { marginTop: spacing.xl },
-  footnote: { marginTop: spacing.xl, marginBottom: spacing.xl, lineHeight: 18 },
+  windowRow: { marginBottom: spacing.lg },
+  stack: { gap: spacing.md, marginBottom: spacing['2xl'] },
+  headline: { gap: spacing.xs, marginBottom: spacing.xs },
+  headlineText: { lineHeight: 26 },
+  headlineDetail: { lineHeight: 18 },
+  aside: { gap: spacing['2xs'], paddingHorizontal: spacing.xs },
+  footnote: { marginBottom: spacing.xl, lineHeight: 18 },
 });

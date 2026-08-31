@@ -5,7 +5,7 @@ export * from './analytics/gate';
 export * from './analytics/moodSeries';
 export * from './analytics/weekday';
 export * from './animation';
-export * from './autoSchedule';
+export * from './intervals';
 export * from './completionFeedback';
 export * from './completionLog';
 export * from './confirm';

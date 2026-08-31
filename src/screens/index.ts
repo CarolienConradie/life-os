@@ -14,6 +14,7 @@ export { ProfileScreen } from './ProfileScreen';
 export { ReflectionScreen } from './ReflectionScreen';
 export { RoutinesScreen } from './RoutinesScreen';
 export { SettingsScreen } from './SettingsScreen';
+export { StateCheckInScreen } from './StateCheckInScreen';
 export { SplashScreen } from './SplashScreen';
 export { TaskHistoryScreen } from './TaskHistoryScreen';
 export { TasksScreen } from './TasksScreen';

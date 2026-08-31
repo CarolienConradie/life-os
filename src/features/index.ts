@@ -1,3 +1,4 @@
+export { AdherenceList } from './analytics/AdherenceList';
 export { BaselineDetail } from './analytics/BaselineDetail';
 export { FindingCard } from './analytics/FindingCard';
 export { LoggingCalendarCard } from './analytics/LoggingCalendarCard';
@@ -59,7 +60,11 @@ export { IntentionPill } from './today/IntentionPill';
 export { MorningArtifacts } from './today/MorningArtifacts';
 export { MorningRitualCard } from './today/MorningRitualCard';
 export { NudgeTray } from './today/NudgeTray';
-export { type QuickAction, QuickActionsCard } from './today/QuickActionsCard';
+export {
+  type QuickAction,
+  type QuickActionGroup,
+  QuickActionsCard,
+} from './today/QuickActionsCard';
 export { ReviewPromptCard } from './today/ReviewPromptCard';
 export { RoutineSwapSheet } from './today/RoutineSwapSheet';
 export { TodayAgenda } from './today/TodayAgenda';

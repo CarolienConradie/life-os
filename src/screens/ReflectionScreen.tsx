@@ -11,20 +11,12 @@ import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { StepTransition } from '@/components/StepTransition';
 import { Text } from '@/components/Text';
-import { EVENING_STATE_VARIABLES } from '@/constants/dailyState';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
 import { radius, spacing } from '@/constants/theme';
-import {
-  answeredIn,
-  DayContextPicker,
-  MorningReviewCard,
-  StateCheckInCard,
-  type StateValues,
-} from '@/features';
+import { DayContextPicker, MorningReviewCard } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
 import { selectContextFor, useDayContextStore } from '@/store/dayContextStore';
 import { selectMorningFor, useMorningStore } from '@/store/morningStore';
 import { selectReflectionFor, useReflectionStore } from '@/store/reflectionStore';
@@ -33,14 +25,16 @@ import { formatDate, formatLongDate, haptic, isCatchUpDate, todayISO } from '@/u
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
-type StepId = 'checkin' | 'review' | 'gratitude' | 'tomorrow';
+type StepId = 'review' | 'gratitude' | 'tomorrow';
 
+/**
+ * The evening practice, without the measurement.
+ *
+ * The state check-in used to be step one here; it is its own screen now
+ * (`StateCheckInScreen`). An evening you have no words for is still an evening
+ * worth measuring, and the two should not stand or fall together.
+ */
 const STEPS: { id: StepId; title: string; subtitle: string }[] = [
-  {
-    id: 'checkin',
-    title: 'How are you now?',
-    subtitle: 'Answer what you can. Leaving one blank is a real answer.',
-  },
   { id: 'review', title: "Today's review", subtitle: 'Look back on how the day unfolded.' },
   {
     id: 'gratitude',
@@ -70,18 +64,11 @@ export function ReflectionScreen() {
   const morningEntry = useMorningStore(selectMorningFor(targetDate));
   const hasIntention = !!morningEntry?.dailyIntention?.trim();
   const saveToday = useReflectionStore((s) => s.saveToday);
-  const existingState = useDailyStateStore(selectStateFor(targetDate, 'evening'));
-  const saveState = useDailyStateStore((s) => s.save);
   const dayContext = useDayContextStore(selectContextFor(targetDate));
   const addContext = useDayContextStore((s) => s.add);
   const removeContext = useDayContextStore((s) => s.remove);
 
   const [stepIndex, setStepIndex] = useState(0);
-  // No `?? 5` anywhere: an untouched scale stays null so "not answered" and
-  // "answered 5" can never collapse into the same value.
-  const [stateValues, setStateValues] = useState<StateValues>(() =>
-    Object.fromEntries(EVENING_STATE_VARIABLES.map((v) => [v.id, existingState?.[v.id] ?? null])),
-  );
   const [intentionLived, setIntentionLived] = useState<IntentionLived | null>(
     existing?.intentionLived ?? null,
   );
@@ -95,7 +82,6 @@ export function ReflectionScreen() {
   const [note, setNote] = useState(existing?.note ?? '');
   const [saving, setSaving] = useState(false);
 
-  const answeredState = answeredIn(EVENING_STATE_VARIABLES, stateValues);
   const contextKinds = dayContext.map((c) => c.kind);
 
   // Context is written immediately rather than on completion: it is a fact
@@ -116,13 +102,6 @@ export function ReflectionScreen() {
   async function complete() {
     setSaving(true);
     fireFeedback('eveningComplete');
-
-    // STATE goes to its own entity; the qualitative review stays on the
-    // reflection. `mood` / `energy` are deliberately not passed — the store
-    // carries any historical values forward rather than blanking them.
-    if (answeredState > 0) {
-      await saveState('evening', stateValues, targetDate);
-    }
 
     await saveToday(
       {
@@ -193,28 +172,6 @@ export function ReflectionScreen() {
           <Text variant="serif" color="textSecondary" style={styles.subtitle}>
             {step.subtitle}
           </Text>
-
-          {step.id === 'checkin' && (
-            <View style={styles.stepContent}>
-              <StateCheckInCard
-                heading="Right now"
-                variables={EVENING_STATE_VARIABLES.slice(0, 4)}
-                values={stateValues}
-                onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
-              />
-              <StateCheckInCard
-                heading="About today"
-                variables={EVENING_STATE_VARIABLES.slice(4)}
-                values={stateValues}
-                onChange={(id, value) => setStateValues((prev) => ({ ...prev, [id]: value }))}
-              />
-              <Text variant="caption" color="textFaint" style={styles.hint}>
-                {answeredState === 0
-                  ? 'Nothing answered yet — that’s allowed. Blank is recorded as blank.'
-                  : `${answeredState} of ${EVENING_STATE_VARIABLES.length} answered.`}
-              </Text>
-            </View>
-          )}
 
           {step.id === 'review' && (
             <View style={styles.stepContent}>

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
@@ -15,50 +15,75 @@ export interface QuickAction {
   onPress: () => void;
 }
 
-interface QuickActionsCardProps {
+export interface QuickActionGroup {
+  id: string;
+  /** Shown above the row. Keep it to a word. */
+  label: string;
   actions: QuickAction[];
 }
 
-/** A single horizontal row of tappable shortcuts for the most common quick logs. */
-export function QuickActionsCard({ actions }: QuickActionsCardProps) {
+interface QuickActionsCardProps {
+  groups: QuickActionGroup[];
+}
+
+/**
+ * Tappable shortcuts, grouped by what kind of act they are.
+ *
+ * This was one undifferentiated row of six, which mixed *capturing* something
+ * (a task, a habit) with *recording how you are* (a check-in, a reflection) —
+ * three kinds of thing you scan past looking for one. Two short labelled rows
+ * cost a line of type and let you look at only the half you came for.
+ */
+export function QuickActionsCard({ groups }: QuickActionsCardProps) {
   const theme = useTheme();
-  if (actions.length === 0) return null;
+  const present = groups.filter((g) => g.actions.length > 0);
+  if (present.length === 0) return null;
   return (
-    <Card padding={8}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-      >
-        {actions.map((action) => (
-          <Pressable
-            key={action.id}
-            onPress={action.onPress}
-            testID={`quick-action-${action.id}`}
-            accessibilityRole="button"
-            accessibilityLabel={action.label}
-            style={({ pressed }) => [
-              styles.cell,
-              { backgroundColor: theme.colors.backgroundDim },
-              pressed && { opacity: 0.7 },
-            ]}
+    <Card padding={12} style={styles.card}>
+      {present.map((group) => (
+        <View key={group.id} style={styles.group}>
+          <Text variant="caption" color="textFaint" style={styles.groupLabel}>
+            {group.label.toUpperCase()}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.row}
           >
-            <Ionicons name={action.icon} size={18} color={action.tone} />
-            <Text
-              variant="caption"
-              style={{ color: theme.colors.textSecondary, fontWeight: '600' }}
-              numberOfLines={1}
-            >
-              {action.label}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+            {group.actions.map((action) => (
+              <Pressable
+                key={action.id}
+                onPress={action.onPress}
+                testID={`quick-action-${action.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={action.label}
+                style={({ pressed }) => [
+                  styles.cell,
+                  { backgroundColor: theme.colors.backgroundDim },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Ionicons name={action.icon} size={18} color={action.tone} />
+                <Text
+                  variant="caption"
+                  style={{ color: theme.colors.textSecondary, fontWeight: '600' }}
+                  numberOfLines={1}
+                >
+                  {action.label}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ))}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  card: { gap: spacing['md+'] },
+  group: { gap: spacing.xs },
+  groupLabel: { letterSpacing: 0.6, paddingHorizontal: spacing.xs },
   row: {
     flexDirection: 'row',
     gap: spacing.sm,

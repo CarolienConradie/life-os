@@ -44,10 +44,19 @@ export interface RitualDay {
 type Dated = { date: ISODateString };
 
 export interface RitualHistoryInput {
-  mornings: Dated[];
-  /** Mood check-ins — several a day is normal, so any one marks the day done. */
+  /**
+   * Morning **check-ins** — the recorded state, not the written gratitude.
+   *
+   * This strip used to be built from morning entries and reflections, i.e. from
+   * the writing. Since the check-in and the practice were separated, the
+   * writing is optional and unprompted: counting it here would mark a day
+   * "missed" for skipping something the app no longer asks for, and would miss
+   * a day whose numbers were recorded without a word written.
+   */
+  morningCheckIns: Dated[];
+  /** Momentary check-ins — several a day is normal, so any one marks it done. */
   checkIns?: Dated[];
-  reflections: Dated[];
+  eveningCheckIns: Dated[];
   /** date → skipped rituals, from `ritualSkipStore`. */
   skips: Record<string, Ritual[]>;
   today?: ISODateString;
@@ -71,9 +80,9 @@ export interface RitualHistoryInput {
  */
 export function buildRitualHistory(input: RitualHistoryInput, days: number): RitualDay[] {
   const today = input.today ?? todayISO();
-  const morningDates = new Set(input.mornings.map((m) => m.date));
+  const morningDates = new Set(input.morningCheckIns.map((m) => m.date));
   const middayDates = new Set((input.checkIns ?? []).map((c) => c.date));
-  const reflectionDates = new Set(input.reflections.map((r) => r.date));
+  const eveningDates = new Set(input.eveningCheckIns.map((r) => r.date));
 
   const statusFor = (date: ISODateString, ritual: Ritual, done: boolean): RitualStatus => {
     if (done) return 'done';
@@ -92,7 +101,7 @@ export function buildRitualHistory(input: RitualHistoryInput, days: number): Rit
       date,
       morning: statusFor(date, 'morning', morningDates.has(date)),
       midday: statusFor(date, 'midday', middayDates.has(date)),
-      evening: statusFor(date, 'evening', reflectionDates.has(date)),
+      evening: statusFor(date, 'evening', eveningDates.has(date)),
     };
   });
 }

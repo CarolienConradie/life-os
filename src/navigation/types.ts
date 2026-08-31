@@ -62,6 +62,9 @@ export type AppStackParamList = {
   RoutinePlayer: { routineId: string };
   /** Optional ISO date so a missed ritual can be caught up within the
    *  catch-up window (see `CATCH_UP_DAYS`). Defaults to today. */
+  /** The 30-second state check-in, on its own — see `StateCheckInScreen` for
+   *  why it is not a step inside the rituals any more. */
+  StateCheckIn: { slot: 'morning' | 'evening'; date?: string };
   MorningMindset: { date?: string } | undefined;
   Reflection: { date?: string } | undefined;
   Settings: undefined;

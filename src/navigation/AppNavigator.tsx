@@ -15,6 +15,7 @@ import { ProfileScreen } from '@/screens/ProfileScreen';
 import { QuickMoodScreen } from '@/screens/QuickMoodScreen';
 import { ReflectionScreen } from '@/screens/ReflectionScreen';
 import { RoutineBuilderScreen } from '@/screens/RoutineBuilderScreen';
+import { StateCheckInScreen } from '@/screens/StateCheckInScreen';
 import { RoutinePlayerScreen } from '@/screens/RoutinePlayerScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { ShowcaseScreen } from '@/screens/ShowcaseScreen';
@@ -69,6 +70,7 @@ export function AppNavigator() {
       <Stack.Screen name="Analytics" component={AnalyticsScreen} />
       <Stack.Group screenOptions={{ presentation: 'modal' }}>
         <Stack.Screen name="RoutineBuilder" component={RoutineBuilderScreen} />
+        <Stack.Screen name="StateCheckIn" component={StateCheckInScreen} />
         <Stack.Screen name="MorningMindset" component={MorningMindsetScreen} />
         <Stack.Screen name="Reflection" component={ReflectionScreen} />
         <Stack.Screen name="QuickMood" component={QuickMoodScreen} />

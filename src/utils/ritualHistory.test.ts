@@ -26,9 +26,9 @@ function history(
 ) {
   return buildRitualHistory(
     {
-      mornings: (spec.mornings ?? []).map((date) => ({ date })),
+      morningCheckIns: (spec.mornings ?? []).map((date) => ({ date })),
       checkIns: (spec.checkIns ?? []).map((date) => ({ date })),
-      reflections: (spec.reflections ?? []).map((date) => ({ date })),
+      eveningCheckIns: (spec.reflections ?? []).map((date) => ({ date })),
       skips: spec.skips ?? {},
       today: TODAY,
     },

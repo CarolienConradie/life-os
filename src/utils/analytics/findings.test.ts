@@ -99,7 +99,10 @@ function task(dueDate: string, completedOn: string): Task {
 const EMPTY: FindingsInput = { state: [], moods: [], habits: [], tasks: [] };
 
 function byId(input: FindingsInput, id: string, days = 30) {
-  return buildFindings(input, days, TODAY).find((f) => f.id === id)!;
+  // The time-of-day findings follow the screen's selected measure; these
+  // fixtures are written in mood and energy, which is the default pairing.
+  const measure = id === 'slot-drift' ? 'mood' : 'energy';
+  return buildFindings(input, days, TODAY, measure).find((f) => f.id === id)!;
 }
 
 describe('buildFindings', () => {
@@ -119,7 +122,7 @@ describe('buildFindings', () => {
       entries.push(state(day(i), 'morning', { mood: 5 }));
       entries.push(state(day(i), 'evening', { mood: 7 }));
     }
-    const f = byId({ ...EMPTY, state: entries }, 'mood-drift');
+    const f = byId({ ...EMPTY, state: entries }, 'slot-drift');
     expect(f.n).toBe(11);
     expect(f.ready).toBe(false);
     expect(f.statement).toBeNull();
@@ -132,7 +135,7 @@ describe('buildFindings', () => {
       // Four days never got an evening answer; they are not "no change".
       if (i >= 4) entries.push(state(day(i), 'evening', { mood: 7 }));
     }
-    const f = byId({ ...EMPTY, state: entries }, 'mood-drift');
+    const f = byId({ ...EMPTY, state: entries }, 'slot-drift');
     expect(f.n).toBe(10);
     expect(f.ready).toBe(false);
   });
@@ -143,7 +146,7 @@ describe('buildFindings', () => {
       entries.push(state(day(i), 'morning', { mood: 5 }));
       entries.push(state(day(i), 'evening', { mood: i < 12 ? 7 : 4 }));
     }
-    const f = byId({ ...EMPTY, state: entries }, 'mood-drift');
+    const f = byId({ ...EMPTY, state: entries }, 'slot-drift');
     expect(f.ready).toBe(true);
     expect(f.statement).toBe(
       'Mood was higher in the evening on 12 of 14 days with both ends recorded.',
@@ -154,7 +157,7 @@ describe('buildFindings', () => {
     // 24 readings, but spread one per day across different hours: plenty
     // overall, nothing to say about any particular part of the day.
     const moods = Array.from({ length: 24 }, (_, i) => checkIn(day(i), 6 + (i % 12), 5));
-    const f = byId({ ...EMPTY, moods }, 'energy-low-point');
+    const f = byId({ ...EMPTY, moods }, 'low-point');
     expect(f.ready).toBe(false);
     expect(f.statement).toBeNull();
   });
@@ -165,7 +168,7 @@ describe('buildFindings', () => {
       moods.push(checkIn(day(i), 9, 8));
       moods.push(checkIn(day(i), 15, 3));
     }
-    const f = byId({ ...EMPTY, moods }, 'energy-low-point');
+    const f = byId({ ...EMPTY, moods }, 'low-point');
     expect(f.ready).toBe(true);
     expect(f.statement).toBe('Energy usually sits lowest between 14:00 and 16:00.');
     expect(f.n).toBe(24);

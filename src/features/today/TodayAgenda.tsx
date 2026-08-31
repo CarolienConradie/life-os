@@ -166,9 +166,12 @@ function AgendaRow({
           />
         </View>
         <View style={styles.body}>
-          <Text variant="bodyStrong">{morning ? 'Start your morning' : 'Close your day'}</Text>
+          {/* The check-in, not the writing. Gratitude and the evening
+              reflection are optional practices reached from the quick actions;
+              nothing on this timeline asks for them. */}
+          <Text variant="bodyStrong">{morning ? 'Morning check-in' : 'Evening check-in'}</Text>
           <Text variant="caption" color="textMuted">
-            {morning ? 'Gratitude, affirmation, intention' : 'Reflect on how today went'}
+            {morning ? 'Mood, energy, sleep — 30 seconds' : 'How today landed — a minute'}
           </Text>
         </View>
         {skipButton(

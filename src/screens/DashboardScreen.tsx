@@ -25,8 +25,9 @@ import {
   HabitComposer,
   HabitSkipSheet,
   HabitStepper,
+  EveningReflectionCard,
   MorningArtifacts,
-  type QuickAction,
+  type QuickActionGroup,
   QuickActionsCard,
   RoutineSwapSheet,
   TaskActionsSheet,
@@ -45,8 +46,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
-import { selectTodayReflection, useReflectionStore } from '@/store/reflectionStore';
+import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
 import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import {
   isStepHandled,
@@ -135,13 +135,16 @@ export function DashboardScreen() {
   const clearHabitSkip = useHabitsStore((s) => s.clearSkip);
   const routines = useRoutinesStore(selectActiveRoutines);
   const skipRoutineToday = useRoutinesStore((s) => s.skipToday);
-  const morningDone = useMorningStore(selectTodayMorning);
-  const reflectionDone = useReflectionStore(selectTodayReflection);
   const timeOfDay = useTimeOfDay();
   // Subscribe to the current calendar day so the whole dashboard re-renders when
   // it rolls over at midnight (timeOfDay stays 'night' across midnight, so the
   // time-of-day subscription alone would never fire the rollover).
   const today = useToday();
+  // The agenda's ritual rows are the *check-ins*, so "done" is a recorded state
+  // entry — not a page of gratitude. The writing practices never appear as
+  // something outstanding on the timeline.
+  const morningDone = useDailyStateStore(selectStateFor(today, 'morning'));
+  const reflectionDone = useDailyStateStore(selectStateFor(today, 'evening'));
   const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
   const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
   const skipRitual = useRitualSkipStore((s) => s.skip);
@@ -167,8 +170,29 @@ export function DashboardScreen() {
   }, []);
   const openHabitComposer = useCallback(() => setHabitComposerOpen(true), []);
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
+  // The prompts open the 30-second check-in; the writing practices are reachable
+  // from the quick actions and are never prompted. See `StateCheckInScreen`.
+  const onOpenMorningCheckIn = useCallback(
+    () => navigation.navigate('StateCheckIn', { slot: 'morning' }),
+    [navigation],
+  );
+  const onOpenEveningCheckIn = useCallback(
+    () => navigation.navigate('StateCheckIn', { slot: 'evening' }),
+    [navigation],
+  );
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
   const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
+  /**
+   * "Check in", resolved against the clock: the morning slot until 11:00, the
+   * momentary mood check-in through the middle of the day, the evening slot
+   * from 18:00. The same boundaries the prompts use, so the button and the
+   * prompt can never disagree about which check-in is current.
+   */
+  const onOpenSlotCheckIn = useCallback(() => {
+    if (timeOfDay === 'morning') onOpenMorningCheckIn();
+    else if (timeOfDay === 'evening' || timeOfDay === 'night') onOpenEveningCheckIn();
+    else onOpenQuickMood();
+  }, [timeOfDay, onOpenMorningCheckIn, onOpenEveningCheckIn, onOpenQuickMood]);
   const onOpenRoutineBuilder = useCallback(
     () => navigation.navigate('RoutineBuilder'),
     [navigation],
@@ -282,56 +306,73 @@ export function DashboardScreen() {
   );
 
   // ── Quick actions (shared by the desktop rail card and the mobile FAB) ───────
-  const quickActions: QuickAction[] = useMemo(
+  //
+  // Two groups, because these are two different kinds of act: putting something
+  // *into* the system, and recording how you are. One flat row of six made you
+  // read all six to find either.
+  const quickActionGroups: QuickActionGroup[] = useMemo(
     () => [
       {
-        id: 'task',
-        icon: 'add-circle-outline',
-        label: 'Add task',
-        tone: theme.colors.info,
-        onPress: () => openComposer(),
+        id: 'capture',
+        label: 'Capture',
+        actions: [
+          {
+            id: 'task',
+            icon: 'add-circle-outline',
+            label: 'Add task',
+            tone: theme.colors.info,
+            onPress: () => openComposer(),
+          },
+          {
+            id: 'habit',
+            icon: 'repeat-outline',
+            label: 'Add habit',
+            tone: theme.colors.accent,
+            onPress: openHabitComposer,
+          },
+          {
+            id: 'routine',
+            icon: 'time-outline',
+            label: 'Add routine',
+            tone: theme.colors.success,
+            onPress: onOpenRoutineBuilder,
+          },
+        ],
       },
       {
-        id: 'habit',
-        icon: 'repeat-outline',
-        label: 'Add habit',
-        tone: theme.colors.accent,
-        onPress: openHabitComposer,
-      },
-      {
-        id: 'routine',
-        icon: 'time-outline',
-        label: 'Add routine',
-        tone: theme.colors.success,
-        onPress: onOpenRoutineBuilder,
-      },
-      {
-        id: 'mood',
-        icon: 'happy-outline',
-        label: 'Log mood',
-        tone: theme.colors.accentDeep,
-        onPress: onOpenQuickMood,
-      },
-      // The morning ritual's prompt retires at 11:00 (see `AlertBar`), but the
-      // ritual itself does not — a gratitude and an intention written at 14:00
-      // are still worth writing. This is where it stays reachable once the
-      // prompt has gone.
-      {
-        id: 'morning',
-        icon: 'partly-sunny-outline',
-        label: 'Morning',
-        tone: theme.colors.warning,
-        onPress: onOpenMorning,
-      },
-      // The other bookend. Both rituals prompt inside their own window and are
-      // reachable here outside it — closing a day at 23:40, or writing the
-      // evening you skipped, should not require finding the right hour.
-      {
-        id: 'evening',
-        icon: 'moon-outline',
-        label: 'Close day',
-        tone: theme.colors.info,
-        onPress: onOpenReflection,
+        id: 'record',
+        label: 'Record',
+        actions: [
+          // One door, resolved against the clock — the morning check-in, the
+          // midday one, the evening one. There used to be two buttons here,
+          // "Check in" and "Log mood", which asked the same three questions on
+          // the same scales and differed only in which table they wrote to.
+          // That is an implementation detail, and it has no business being a
+          // choice the user has to make at 7am.
+          {
+            id: 'checkin',
+            icon: 'pulse-outline',
+            label: 'Check in',
+            tone: theme.colors.accentDeep,
+            onPress: onOpenSlotCheckIn,
+          },
+          // Named for the act, not the hour. "Morning" means nothing at 3pm —
+          // and writing a gratitude at 3pm is exactly the case these exist for.
+          {
+            id: 'gratitude',
+            icon: 'partly-sunny-outline',
+            label: 'Gratitude',
+            tone: theme.colors.warning,
+            onPress: onOpenMorning,
+          },
+          {
+            id: 'reflect',
+            icon: 'moon-outline',
+            label: 'Reflect',
+            tone: theme.colors.accent,
+            onPress: onOpenReflection,
+          },
+        ],
       },
     ],
     [
@@ -339,7 +380,7 @@ export function DashboardScreen() {
       openComposer,
       openHabitComposer,
       onOpenRoutineBuilder,
-      onOpenQuickMood,
+      onOpenSlotCheckIn,
       onOpenMorning,
       onOpenReflection,
     ],
@@ -417,14 +458,19 @@ export function DashboardScreen() {
 
     // The morning's intention, gratitudes and affirmation stay pinned all day
     // once they're written. Renders nothing before the ritual is done.
-    morning: <MorningArtifacts />,
+    morning: <MorningArtifacts onWrite={onOpenMorning} />,
+
+    // The evening's optional half. Renders only in the evening, and only until
+    // something is written — the check-in is what the day actually needs, and
+    // it is prompted elsewhere.
+    reflection: <EveningReflectionCard onOpen={onOpenReflection} />,
 
     // Quick actions live at the top of the main column on every layout, so the
     // single-column FAB is no longer needed.
     quickActions: (
       <View style={styles.section}>
         <SectionHeader title="Quick actions" />
-        <QuickActionsCard actions={quickActions} />
+        <QuickActionsCard groups={quickActionGroups} />
       </View>
     ),
 
@@ -461,10 +507,19 @@ export function DashboardScreen() {
   //    behind a header icon — off-screen and undiscovered. Quick actions stay
   //    high because capture has to be fast; there is no FAB on this
   //    layout. ───────────────────────────────────────────────────────────────────
-  const left = ['morning', 'stats', 'quickActions', 'tasks', 'habits', 'routines'];
+  const left = ['morning', 'reflection', 'stats', 'quickActions', 'tasks', 'habits', 'routines'];
   const center: string[] = [];
   const right = ['agenda'];
-  const mobileOrder = ['morning', 'agenda', 'quickActions', 'tasks', 'habits', 'routines', 'stats'];
+  const mobileOrder = [
+    'morning',
+    'reflection',
+    'agenda',
+    'quickActions',
+    'tasks',
+    'habits',
+    'routines',
+    'stats',
+  ];
 
   return (
     <View style={styles.root}>
@@ -496,8 +551,8 @@ export function DashboardScreen() {
         <AlertBar
           today={today}
           onViewTasks={onOpenTasksTab}
-          onViewMorning={onOpenMorning}
-          onViewReflection={onOpenReflection}
+          onViewMorning={onOpenMorningCheckIn}
+          onViewReflection={onOpenEveningCheckIn}
           onViewCheckIn={onOpenQuickMood}
           onSkipRitual={skipRitual}
           onUnskipRitual={unskipRitual}

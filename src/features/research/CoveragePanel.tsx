@@ -33,12 +33,12 @@ export function CoveragePanel({ rows }: CoveragePanelProps) {
   const theme = useTheme();
 
   const series: CoverageRow[] = [
-    { label: 'Morning state', values: rows.map((r) => r.morning_state_coverage || null) },
-    { label: 'Evening state', values: rows.map((r) => r.evening_state_coverage || null) },
+    { label: 'Morning check-in', values: rows.map((r) => r.morning_state_coverage || null) },
+    { label: 'Evening check-in', values: rows.map((r) => r.evening_state_coverage || null) },
     { label: 'Gratitude', values: rows.map((r) => (r.gratitude_completed ? 1 : null)) },
     { label: 'Intention', values: rows.map((r) => (r.intention_present ? 1 : null)) },
     { label: 'Reflection', values: rows.map((r) => (r.reflection_completed ? 1 : null)) },
-    { label: 'Mood check-ins', values: rows.map((r) => r.mood_checkin_count || null) },
+    { label: 'Midday check-ins', values: rows.map((r) => r.mood_checkin_count || null) },
     { label: 'Habits', values: rows.map((r) => r.habit_completion_rate) },
   ];
 

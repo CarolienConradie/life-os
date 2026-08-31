@@ -20,9 +20,11 @@ import {
 const DAYS = 14;
 
 interface RitualHistoryCardProps {
-  mornings: { date: ISODateString }[];
+  /** Morning check-ins (recorded state), not written gratitude — see
+   *  `RitualHistoryInput`. */
+  morningCheckIns: { date: ISODateString }[];
   checkIns?: { date: ISODateString }[];
-  reflections: { date: ISODateString }[];
+  eveningCheckIns: { date: ISODateString }[];
   skips: Record<string, Ritual[]>;
   today: ISODateString;
   /** Open a ritual for a specific date — only called for `open` days. */
@@ -39,15 +41,18 @@ interface RitualHistoryCardProps {
  * target to hit. The streak is stated the way any other observation is.
  */
 export function RitualHistoryCard({
-  mornings,
+  morningCheckIns,
   checkIns,
-  reflections,
+  eveningCheckIns,
   skips,
   today,
   onOpen,
 }: RitualHistoryCardProps) {
   const theme = useTheme();
-  const history = buildRitualHistory({ mornings, checkIns, reflections, skips, today }, DAYS);
+  const history = buildRitualHistory(
+    { morningCheckIns, checkIns, eveningCheckIns, skips, today },
+    DAYS,
+  );
 
   // Oldest → newest reads naturally left to right on a timeline.
   const days = [...history].reverse();

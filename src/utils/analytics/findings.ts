@@ -29,6 +29,22 @@ export interface FindingsInput {
   tasks: Task[];
 }
 
+/**
+ * The measure the time-of-day findings are about.
+ *
+ * The screen lets you pick one and keeps it across its views, so the findings
+ * have to follow it. They used to be hardcoded to energy and mood respectively,
+ * which meant a page you had switched to "Stress" still opened with a sentence
+ * about your energy — the subject silently changing under the reader.
+ */
+export type FindingMeasure = 'mood' | 'energy' | 'stress';
+
+const MEASURE_WORD: Record<FindingMeasure, string> = {
+  mood: 'Mood',
+  energy: 'Energy',
+  stress: 'Stress',
+};
+
 /** How many habit cards the list will carry, most-scheduled first. Every habit
  *  is a legitimate finding, but twenty of them turn a page you read into a page
  *  you scroll past, and the Habits tab is where the full picture lives. */
@@ -38,10 +54,11 @@ export function buildFindings(
   input: FindingsInput,
   days: number,
   today: ISODateString = todayISO(),
+  measure: FindingMeasure = 'energy',
 ): Finding[] {
   return [
-    energyLowPoint(input, days, today),
-    moodDrift(input, days, today),
+    lowPoint(input, measure, days, today),
+    slotDrift(input, measure, days, today),
     ...habitAdherence(input, days, today),
     taskLatency(input, days, today),
   ];
@@ -76,8 +93,13 @@ function window2h(midpointHour: number): string {
  * so the wait names the thing actually missing rather than a total that is
  * already large enough.
  */
-function energyLowPoint(input: FindingsInput, days: number, today: ISODateString): Finding {
-  const shape = buildDayShape({ state: input.state, moods: input.moods }, 'energy', days, today);
+function lowPoint(
+  input: FindingsInput,
+  measure: FindingMeasure,
+  days: number,
+  today: ISODateString,
+): Finding {
+  const shape = buildDayShape({ state: input.state, moods: input.moods }, measure, days, today);
   const track = shape.tracks[0];
   const total = track?.points.length ?? 0;
   const buckets = (track?.buckets ?? []).filter((b) => b.n >= EVIDENCE_GATES.timeOfDayBucket);
@@ -92,9 +114,9 @@ function energyLowPoint(input: FindingsInput, days: number, today: ISODateString
   );
 
   const spec = {
-    id: 'energy-low-point',
-    title: 'Where energy sits lowest in the day',
-    statement: () => `Energy usually sits lowest between ${window2h(low!.hour)}.`,
+    id: 'low-point',
+    title: `Where ${measure} sits lowest in the day`,
+    statement: () => `${MEASURE_WORD[measure]} usually sits lowest between ${window2h(low!.hour)}.`,
     detail: () =>
       `Mean ${low!.mean.toFixed(1)} there (n=${low!.n}), against ${high!.mean.toFixed(1)} between ${window2h(
         high!.hour,
@@ -123,26 +145,31 @@ function energyLowPoint(input: FindingsInput, days: number, today: ISODateString
 }
 
 /**
- * Morning → evening movement in mood.
+ * Morning → evening movement in the chosen measure.
  *
  * Counted in *days with both ends recorded*, which is the only honest
  * denominator: a day missing its evening has no delta, and treating it as "no
  * change" would invent one.
  */
-function moodDrift(input: FindingsInput, days: number, today: ISODateString): Finding {
-  const deltas = slotDeltas(input.state, 'mood', days, today);
+function slotDrift(
+  input: FindingsInput,
+  measure: FindingMeasure,
+  days: number,
+  today: ISODateString,
+): Finding {
+  const deltas = slotDeltas(input.state, measure, days, today);
   const higher = deltas.filter((d) => d.delta > 0).length;
   const lower = deltas.filter((d) => d.delta < 0).length;
   const level = deltas.length - higher - lower;
 
   return finding({
-    id: 'mood-drift',
-    title: 'How mood moves from morning to evening',
+    id: 'slot-drift',
+    title: `How ${measure} moves from morning to evening`,
     n: deltas.length,
     gate: 'pairedSlots',
     unit: 'days with both ends recorded',
     statement: () =>
-      `Mood was higher in the evening on ${higher} of ${deltas.length} days with both ends recorded.`,
+      `${MEASURE_WORD[measure]} was higher in the evening on ${higher} of ${deltas.length} days with both ends recorded.`,
     detail: () =>
       `Lower on ${lower}, unchanged on ${level}. Median change ${signed(median(deltas.map((d) => d.delta)))}.`,
   });

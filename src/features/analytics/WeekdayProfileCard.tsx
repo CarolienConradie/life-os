@@ -12,6 +12,8 @@ interface WeekdayProfileCardProps {
   profile: WeekdayProfile;
   measure: WeekdayMeasure;
   onMeasureChange: (m: WeekdayMeasure) => void;
+  /** Hide the card's own measure switch — see `DayShapeCard`. */
+  showMeasureControl?: boolean;
 }
 
 /** Bar height, in points, for the tallest possible value. */
@@ -34,7 +36,12 @@ const PLOT_HEIGHT = 96;
  * No verdict colours. One hue for every bar, with the named high and low picked
  * out by weight and a direct label, not by red and green.
  */
-export function WeekdayProfileCard({ profile, measure, onMeasureChange }: WeekdayProfileCardProps) {
+export function WeekdayProfileCard({
+  profile,
+  measure,
+  onMeasureChange,
+  showMeasureControl = true,
+}: WeekdayProfileCardProps) {
   const theme = useTheme();
 
   const values = profile.bars.map((b) => b.mean).filter((v): v is number => v != null);
@@ -53,15 +60,17 @@ export function WeekdayProfileCard({ profile, measure, onMeasureChange }: Weekda
         </View>
       </View>
 
-      <SegmentedControl<WeekdayMeasure>
-        value={measure}
-        onChange={onMeasureChange}
-        segments={[
-          { value: 'mood', label: 'Mood' },
-          { value: 'energy', label: 'Energy' },
-          { value: 'stress', label: 'Stress' },
-        ]}
-      />
+      {showMeasureControl && (
+        <SegmentedControl<WeekdayMeasure>
+          value={measure}
+          onChange={onMeasureChange}
+          segments={[
+            { value: 'mood', label: 'Mood' },
+            { value: 'energy', label: 'Energy' },
+            { value: 'stress', label: 'Stress' },
+          ]}
+        />
+      )}
 
       {profile.drawable ? (
         <>

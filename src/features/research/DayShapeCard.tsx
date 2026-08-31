@@ -16,6 +16,10 @@ interface DayShapeCardProps {
   shape: DayShape;
   measure: DayShapeMeasure;
   onMeasureChange: (m: DayShapeMeasure) => void;
+  /** Hide the card's own measure switch. The Analytics screen owns one measure
+   *  for the whole page, and two identical controls stacked on top of each
+   *  other read as two different settings. */
+  showMeasureControl?: boolean;
 }
 
 /**
@@ -35,7 +39,12 @@ interface DayShapeCardProps {
  * into the old wellness rows. Check-in energy and stress from before 0041 are
  * dropped entirely — they were never asked, and every row holds a hardcoded 5.
  */
-export function DayShapeCard({ shape, measure, onMeasureChange }: DayShapeCardProps) {
+export function DayShapeCard({
+  shape,
+  measure,
+  onMeasureChange,
+  showMeasureControl = true,
+}: DayShapeCardProps) {
   const theme = useTheme();
 
   const total = shape.tracks.reduce((n, t) => n + t.points.length, 0);
@@ -51,15 +60,17 @@ export function DayShapeCard({ shape, measure, onMeasureChange }: DayShapeCardPr
         </Text>
       </View>
 
-      <SegmentedControl<DayShapeMeasure>
-        value={measure}
-        onChange={onMeasureChange}
-        segments={[
-          { value: 'mood', label: 'Mood' },
-          { value: 'energy', label: 'Energy' },
-          { value: 'stress', label: 'Stress' },
-        ]}
-      />
+      {showMeasureControl && (
+        <SegmentedControl<DayShapeMeasure>
+          value={measure}
+          onChange={onMeasureChange}
+          segments={[
+            { value: 'mood', label: 'Mood' },
+            { value: 'energy', label: 'Energy' },
+            { value: 'stress', label: 'Stress' },
+          ]}
+        />
+      )}
 
       {!shape.sharedScale && (
         <View style={[styles.note, { backgroundColor: theme.colors.backgroundDim }]}>
