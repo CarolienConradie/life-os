@@ -69,11 +69,10 @@ export type AppStackParamList = {
   QuickMood: undefined;
   TaskDetail: { taskId: string };
   TaskHistory: undefined;
-  /** Read-only baseline dashboard. Deliberately outside the daily loop. */
-  Research: undefined;
   /** Retrospective stats. Opened deliberately, so not a tab — see above. */
   History: undefined;
-  /** Patterns over the log. Like Research, outside the daily loop on purpose. */
+  /** What the log adds up to, plus the baseline audit that qualifies it.
+   *  Deliberately outside the daily loop. */
   Analytics: undefined;
   /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */
   Showcase: undefined;

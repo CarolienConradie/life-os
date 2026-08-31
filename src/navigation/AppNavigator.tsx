@@ -14,7 +14,6 @@ import { NotificationSettingsScreen } from '@/screens/NotificationSettingsScreen
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { QuickMoodScreen } from '@/screens/QuickMoodScreen';
 import { ReflectionScreen } from '@/screens/ReflectionScreen';
-import { ResearchScreen } from '@/screens/ResearchScreen';
 import { RoutineBuilderScreen } from '@/screens/RoutineBuilderScreen';
 import { RoutinePlayerScreen } from '@/screens/RoutinePlayerScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
@@ -67,7 +66,6 @@ export function AppNavigator() {
       <Stack.Screen name="RoutinePlayer" component={RoutinePlayerScreen} />
       <Stack.Screen name="TaskHistory" component={TaskHistoryScreen} />
       <Stack.Screen name="History" component={HistoryScreen} />
-      <Stack.Screen name="Research" component={ResearchScreen} />
       <Stack.Screen name="Analytics" component={AnalyticsScreen} />
       <Stack.Group screenOptions={{ presentation: 'modal' }}>
         <Stack.Screen name="RoutineBuilder" component={RoutineBuilderScreen} />

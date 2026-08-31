@@ -16,7 +16,7 @@ import { Screen } from '@/components/Screen';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
-import { CATEGORY_BY_ID, PRIORITY_BY_ID } from '@/constants/tasks';
+import { CATEGORY_BY_ID } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { type RecurrenceScope, RecurrenceScopeSheet } from '@/features';
 import { routineAgendaTime } from '@/features/today/agenda';
@@ -29,7 +29,6 @@ import { useToday } from '@/store/todayStore';
 import type { Routine, Task, TaskOverride } from '@/types';
 import {
   addDays,
-  autoSchedule,
   buildDayTimeline,
   DEFAULT_BLOCK_MINUTES,
   formatDuration,
@@ -225,7 +224,7 @@ export function TimelineScreen() {
 
   const scheduledMinutes = blocks.reduce((s, b) => s + b.durationMinutes, 0);
 
-  // ── Day load & auto-fill ─────────────────────────────────────────────────────
+  // ── Day load ────────────────────────────────────────────────────────────────
   const occupied = useMemo<Interval[]>(() => {
     const list: Interval[] = blocks.map((b) => ({
       start: b.startMinutes,
@@ -237,26 +236,14 @@ export function TimelineScreen() {
     return list;
   }, [blocks, routineBands]);
 
-  // On today, only the time still ahead counts as fillable/free.
-  const fillStart = isToday ? clamp(snapTo(nowMinutes), workStart, workEnd) : workStart;
-  const freeMins = freeMinutes(occupied, fillStart, workEnd);
+  // On today, only the time still ahead counts as free.
+  const windowStart = isToday ? clamp(snapTo(nowMinutes), workStart, workEnd) : workStart;
+  const freeMins = freeMinutes(occupied, windowStart, workEnd);
   const unscheduledLoad = unscheduled.reduce(
     (s, t) => s + (t.estimateMinutes ?? DEFAULT_BLOCK_MINUTES),
     0,
   );
   const overbook = Math.max(0, unscheduledLoad - freeMins);
-
-  function autoFill() {
-    const items = [...unscheduled]
-      .sort((a, b) => PRIORITY_BY_ID[a.priority].weight - PRIORITY_BY_ID[b.priority].weight)
-      .map((t) => ({ id: t.id, durationMinutes: t.estimateMinutes ?? DEFAULT_BLOCK_MINUTES }));
-    const placements = autoSchedule(items, occupied, fillStart, workEnd);
-    if (placements.length === 0) return;
-    haptic.success();
-    for (const p of placements) {
-      void update(p.id, { dueDate: date, dueTime: timeOfMinutes(p.startMinutes) });
-    }
-  }
 
   return (
     <Screen>
@@ -333,24 +320,6 @@ export function TimelineScreen() {
               <Text variant="label" color="textMuted" style={styles.trayLabel}>
                 Unscheduled · {unscheduled.length} · drag or tap to place
               </Text>
-              <Pressable
-                onPress={autoFill}
-                accessibilityRole="button"
-                accessibilityLabel="Auto-schedule unscheduled tasks into free time"
-                style={({ pressed }) => [
-                  styles.fillBtn,
-                  { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
-                  pressed && { opacity: 0.8 },
-                ]}
-              >
-                <Ionicons name="sparkles-outline" size={13} color={theme.colors.accentDeep} />
-                <Text
-                  variant="caption"
-                  style={{ color: theme.colors.accentDeep, fontWeight: '600' }}
-                >
-                  Fill day
-                </Text>
-              </Pressable>
             </View>
             <ScrollView
               horizontal
@@ -759,15 +728,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingRight: spacing['2xs'],
-  },
-  fillBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing['sm+'],
-    paddingVertical: spacing.xs,
-    borderRadius: radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   trayLabel: { marginLeft: spacing['2xs'] },
   trayRow: { gap: spacing.sm, paddingRight: spacing.sm, paddingBottom: spacing.xs },

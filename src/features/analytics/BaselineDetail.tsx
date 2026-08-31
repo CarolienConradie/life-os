@@ -1,54 +1,35 @@
-import { useNavigation } from '@react-navigation/native';
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { IconButton } from '@/components/IconButton';
-import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
-import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { EVENING_STATE_VARIABLES, MORNING_STATE_VARIABLES } from '@/constants/dailyState';
 import { spacing } from '@/constants/theme';
-import { CoveragePanel, DayShapeCard, VariablePanel } from '@/features';
-import { useResearchDataset } from '@/hooks/useResearchDataset';
-import { buildDayShape, type DailyObservation, type DayShapeMeasure } from '@/utils';
+import type { DailyObservation } from '@/utils';
 
-type WindowKey = '14' | '30' | '90';
-const WINDOW_DAYS: Record<WindowKey, number> = { '14': 14, '30': 30, '90': 90 };
+import { CoveragePanel } from '../research/CoveragePanel';
+import { VariablePanel } from '../research/VariablePanel';
+
+interface BaselineDetailProps {
+  rows: DailyObservation[];
+}
 
 const asPercent = (n: number) => `${Math.round(n * 100)}%`;
 
 /**
- * The baseline dashboard.
+ * The audit, in full: coverage, then every measured variable's descriptives.
  *
- * Read-only, and deliberately not the Today dashboard: this is an instrument
- * panel, not part of the daily loop. What it shows and what it refuses to show
- * are both design decisions from the research brief.
+ * This was its own screen ("Baseline"), sitting beside Analytics in the nav and
+ * asking the reader to choose between two pages before knowing which question
+ * they had. The *jobs* are still distinct — Analytics states findings, this
+ * audits whether the dataset behind them is trustworthy — but that is a reading
+ * order, not two destinations, so it now lives at the bottom of Analytics as
+ * the section you drop into when a number surprises you.
  *
- * **No composite score.** There is no wellbeing index here and there should
- * never be one. A single number invites optimising the number, which changes
- * the behaviour being measured before it has even been described.
- *
- * **No correlations, no advice, no nudges.** During baseline the job is to
- * observe. Correlations on a fortnight of autocorrelated self-report produce
- * confident-looking numbers that mean very little, and a suggestion drawn from
- * them would contaminate the baseline it came from. Those belong in Python,
- * after the data exists.
- *
- * **Coverage first.** Nothing below the coverage panel is safe to read without
- * it.
+ * What it must never become is a place findings appear. It is deliberately
+ * dumb: distributions and counts, no claims, no comparisons, no score.
  */
-export function ResearchScreen() {
-  const navigation = useNavigation();
-  const [window, setWindow] = useState<WindowKey>('30');
-  const [shapeMeasure, setShapeMeasure] = useState<DayShapeMeasure>('energy');
-  const days = WINDOW_DAYS[window];
-  const { rows, input } = useResearchDataset(days);
-  const dayShape = useMemo(
-    () => buildDayShape({ state: input.state, moods: input.moods }, shapeMeasure, days),
-    [input.state, input.moods, shapeMeasure, days],
-  );
-
+export function BaselineDetail({ rows }: BaselineDetailProps) {
   const col = <K extends keyof DailyObservation>(key: K) =>
     rows.map((r) => r[key] as number | null);
 
@@ -56,45 +37,9 @@ export function ResearchScreen() {
     rows.map((r) => (r[key] ? 1 : 0) as number | null);
 
   return (
-    <Screen scroll>
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text variant="caption" color="accentDeep" style={styles.kicker}>
-            Baseline
-          </Text>
-          <Text variant="title">What normal looks like</Text>
-          <Text variant="body" color="textMuted" style={styles.sub}>
-            Observation only. No score, no suggestions — just the measurements.
-          </Text>
-        </View>
-        <IconButton
-          icon="close"
-          tone="soft"
-          size={18}
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Close"
-        />
-      </View>
-
-      <View style={styles.control}>
-        <SegmentedControl<WindowKey>
-          value={window}
-          onChange={setWindow}
-          segments={[
-            { value: '14', label: '14 days' },
-            { value: '30', label: '30 days' },
-            { value: '90', label: '90 days' },
-          ]}
-        />
-      </View>
-
+    <View>
       <View style={styles.coverage}>
         <CoveragePanel rows={rows} />
-      </View>
-
-      <SectionHeader title="Within a day" caption="Morning, check-ins and evening on one clock" />
-      <View style={styles.stack}>
-        <DayShapeCard shape={dayShape} measure={shapeMeasure} onMeasureChange={setShapeMeasure} />
       </View>
 
       <SectionHeader title="Morning state" caption="Each on its own scale, 1–10" />
@@ -204,7 +149,7 @@ export function ResearchScreen() {
         rolling line only starts once its window is full. Relationships between these variables
         belong in the exported dataset, not here.
       </Text>
-    </Screen>
+    </View>
   );
 }
 
@@ -214,16 +159,6 @@ function toColumn(measure: string): string {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingTop: spacing.sm,
-    marginBottom: spacing.lg,
-    gap: spacing.md,
-  },
-  kicker: { fontWeight: '600', marginBottom: spacing.xs },
-  sub: { marginTop: spacing['xs+'] },
-  control: { marginBottom: spacing.xl },
   coverage: { marginBottom: spacing['2xl'] },
   // A section is a header plus its panels. The gap above separates the header
   // from what it labels; the one below separates this section from the next,

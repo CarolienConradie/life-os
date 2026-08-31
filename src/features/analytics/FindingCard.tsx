@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { ProgressRing } from '@/components/ProgressRing';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -37,11 +38,27 @@ export function FindingCard({ finding }: FindingCardProps) {
         <Text variant="bodyStrong" style={styles.title}>
           {finding.title}
         </Text>
-        <View style={[styles.count, { backgroundColor: theme.colors.backgroundDim }]}>
-          <Text variant="caption" color="textFaint">
-            n={finding.n}
-          </Text>
-        </View>
+        {finding.ready ? (
+          <View style={[styles.count, { backgroundColor: theme.colors.backgroundDim }]}>
+            <Text variant="caption" color="textFaint">
+              n={finding.n}
+            </Text>
+          </View>
+        ) : (
+          // The wait, drawn. A ring filling toward the threshold turns "not
+          // yet" into visible progress — you can see the finding coming —
+          // without touching the number it is waiting for. The count stays on
+          // screen either way (rule 1 above); this only changes how the
+          // *unfinished* half of it reads.
+          <ProgressRing
+            progress={finding.n / finding.needed}
+            size={38}
+            strokeWidth={3}
+            color={theme.colors.textMuted}
+            label={`${finding.n}`}
+            labelSize={13}
+          />
+        )}
       </View>
 
       {finding.ready ? (
@@ -57,7 +74,7 @@ export function FindingCard({ finding }: FindingCardProps) {
         </>
       ) : (
         <Text variant="body" color="textFaint">
-          {waitingLabel(finding)}
+          {waitingLabel(finding)} — {finding.n} of {finding.needed} so far.
         </Text>
       )}
     </Card>

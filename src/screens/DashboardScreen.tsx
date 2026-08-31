@@ -323,8 +323,26 @@ export function DashboardScreen() {
         tone: theme.colors.warning,
         onPress: onOpenMorning,
       },
+      // The other bookend. Both rituals prompt inside their own window and are
+      // reachable here outside it — closing a day at 23:40, or writing the
+      // evening you skipped, should not require finding the right hour.
+      {
+        id: 'evening',
+        icon: 'moon-outline',
+        label: 'Close day',
+        tone: theme.colors.info,
+        onPress: onOpenReflection,
+      },
     ],
-    [theme, openComposer, openHabitComposer, onOpenRoutineBuilder, onOpenQuickMood, onOpenMorning],
+    [
+      theme,
+      openComposer,
+      openHabitComposer,
+      onOpenRoutineBuilder,
+      onOpenQuickMood,
+      onOpenMorning,
+      onOpenReflection,
+    ],
   );
 
   // ── Blocks: every card defined exactly once, keyed by a stable id ────────────

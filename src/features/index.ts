@@ -1,6 +1,10 @@
+export { BaselineDetail } from './analytics/BaselineDetail';
 export { FindingCard } from './analytics/FindingCard';
+export { LoggingCalendarCard } from './analytics/LoggingCalendarCard';
 export { LifeAlignmentCard } from './analytics/LifeAlignmentCard';
 export { MoodOverTimeCard } from './analytics/MoodOverTimeCard';
+export { WeekdayProfileCard } from './analytics/WeekdayProfileCard';
+export { WindowCompareCard } from './analytics/WindowCompareCard';
 export { CycleCalendar } from './cycle/CycleCalendar';
 export { CycleCard } from './cycle/CycleCard';
 export { GraceBanner } from './cycle/GraceBanner';

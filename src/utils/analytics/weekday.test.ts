@@ -1,0 +1,152 @@
+import type { DailyStateCheckIn, MoodCheckIn } from '@/types';
+import { addDays } from '@/utils';
+
+import { buildComparison } from './compare';
+import { buildWeekdayProfile } from './weekday';
+
+const TODAY = '2026-08-31'; // a Monday
+
+// String arithmetic, not `new Date(...).toISOString()`: parsing a bare date as
+// local midnight and then formatting it as UTC shifts the day backwards in any
+// timezone east of Greenwich, which silently moved every fixture by one day.
+const day = (offset: number) => addDays(TODAY, -offset);
+
+function state(date: string, mood: number, slot: 'morning' | 'evening' = 'morning') {
+  return {
+    id: `${date}-${slot}`,
+    userId: 'u',
+    eventDate: date,
+    slot,
+    recordedAt: `${date}T07:00:00.000Z`,
+    source: 'manual',
+    mood,
+    energy: mood,
+    stress: null,
+    anxiety: null,
+    connection: null,
+    motivation: null,
+    sleepQuality: null,
+    restedness: null,
+    loneliness: null,
+    lifeSatisfaction: null,
+    selfEfficacy: null,
+    selfTrust: null,
+    agency: null,
+    meaning: null,
+    createdAt: `${date}T07:00:00.000Z`,
+    updatedAt: `${date}T07:00:00.000Z`,
+  } as DailyStateCheckIn;
+}
+
+function checkIn(date: string, mood: number, scale: 5 | 10 = 10): MoodCheckIn {
+  return {
+    id: `${date}-c${mood}`,
+    userId: 'u',
+    timestamp: `${date}T13:00:00.000Z`,
+    date,
+    mood,
+    moodScale: scale,
+    emotions: [],
+    energy: null,
+    stress: null,
+  };
+}
+
+/** `weeks` weeks of daily entries, `value` every day except Mondays. */
+function weeks(count: number, value: number, mondayValue: number): DailyStateCheckIn[] {
+  const out: DailyStateCheckIn[] = [];
+  for (let i = 0; i < count * 7; i++) {
+    const date = day(i);
+    const isMonday = new Date(`${date}T00:00:00`).getDay() === 1;
+    out.push(state(date, isMonday ? mondayValue : value));
+  }
+  return out;
+}
+
+describe('buildWeekdayProfile', () => {
+  it('will not draw a profile from fewer than four observations per weekday', () => {
+    const profile = buildWeekdayProfile({ state: weeks(3, 7, 4), moods: [] }, 'mood', 30, TODAY);
+    expect(profile.drawable).toBe(false);
+    expect(profile.nameable).toBe(false);
+    expect(profile.highest).toBeNull();
+  });
+
+  it('draws at four per weekday but still names no winner', () => {
+    const profile = buildWeekdayProfile({ state: weeks(4, 7, 4), moods: [] }, 'mood', 30, TODAY);
+    expect(profile.drawable).toBe(true);
+    expect(profile.nameable).toBe(false);
+    expect(profile.lowest).toBeNull();
+  });
+
+  it('names the lowest weekday once every weekday has six', () => {
+    const profile = buildWeekdayProfile({ state: weeks(6, 7, 4), moods: [] }, 'mood', 60, TODAY);
+    expect(profile.nameable).toBe(true);
+    expect(profile.lowest?.label).toBe('Mon');
+    expect(profile.highest?.mean).toBeCloseTo(7);
+  });
+
+  it('gives a day one vote however many times it was recorded', () => {
+    // Two entries on one day, one on another. A day you happened to check in
+    // twice must not weigh double.
+    const date = day(0);
+    const profile = buildWeekdayProfile(
+      { state: [state(date, 8), state(date, 4, 'evening')], moods: [] },
+      'mood',
+      7,
+      TODAY,
+    );
+    const monday = profile.bars.find((b) => b.label === 'Mon')!;
+    expect(monday.n).toBe(1);
+    expect(monday.mean).toBe(6);
+  });
+
+  it('leaves legacy 1–5 check-ins out rather than rescaling them', () => {
+    const profile = buildWeekdayProfile(
+      { state: [], moods: [checkIn(day(0), 5, 5), checkIn(day(0), 8, 10)] },
+      'mood',
+      7,
+      TODAY,
+    );
+    expect(profile.bars.find((b) => b.label === 'Mon')!.mean).toBe(8);
+  });
+
+  it('renders a weekday with no data as a gap, not a zero', () => {
+    const profile = buildWeekdayProfile({ state: [state(day(0), 7)], moods: [] }, 'mood', 7, TODAY);
+    expect(profile.bars.find((b) => b.label === 'Tue')!.mean).toBeNull();
+  });
+});
+
+describe('buildComparison', () => {
+  it('compares nothing when the previous window is too thin', () => {
+    // A full current fortnight, three days of history behind it.
+    const entries = [
+      ...Array.from({ length: 14 }, (_, i) => state(day(i), 7)),
+      ...Array.from({ length: 3 }, (_, i) => state(day(14 + i), 5)),
+    ];
+    const [mood] = buildComparison({ state: entries, moods: [] }, 14, TODAY, ['mood']);
+    expect(mood!.ready).toBe(false);
+    expect(mood!.delta).toBeNull();
+    expect(mood!.shortfall).toBe(2);
+  });
+
+  it('reports the change once both windows carry enough days', () => {
+    const entries = [
+      ...Array.from({ length: 14 }, (_, i) => state(day(i), 7)),
+      ...Array.from({ length: 14 }, (_, i) => state(day(14 + i), 5)),
+    ];
+    const [mood] = buildComparison({ state: entries, moods: [] }, 14, TODAY, ['mood']);
+    expect(mood!.ready).toBe(true);
+    expect(mood!.current).toBeCloseTo(7);
+    expect(mood!.previous).toBeCloseTo(5);
+    expect(mood!.delta).toBeCloseTo(2);
+  });
+
+  it('does not let the two windows overlap', () => {
+    // Only the current window has data; the previous one must stay empty
+    // rather than borrowing the boundary day.
+    const entries = Array.from({ length: 14 }, (_, i) => state(day(i), 7));
+    const [mood] = buildComparison({ state: entries, moods: [] }, 14, TODAY, ['mood']);
+    expect(mood!.currentN).toBe(14);
+    expect(mood!.previousN).toBe(0);
+  });
+});

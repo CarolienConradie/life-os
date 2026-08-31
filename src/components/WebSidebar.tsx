@@ -81,12 +81,11 @@ const EXTRA_ITEMS: {
   // Desktop keeps History in the rail: the crowding that pushed it off the
   // mobile tab bar is a bottom-bar constraint, and there is room here.
   { key: 'history', label: 'History', icon: 'stats-chart-outline', screen: 'History' },
-  // History's two companions: what the log *shows* (Analytics) and whether the
-  // log is trustworthy yet (the baseline dashboard). Both were reachable only
-  // from Profile, which is a poor home for something you read alongside
-  // History — they sit next to it here, matching Profile's labels and icons.
+  // History's companion: what the log *shows*. The baseline audit used to sit
+  // beside it as a third row, which asked the reader to choose between two
+  // stats pages before knowing which question they had — it is now a section
+  // inside Analytics.
   { key: 'analytics', label: 'Analytics', icon: 'trending-up-outline', screen: 'Analytics' },
-  { key: 'research', label: 'Baseline data', icon: 'analytics-outline', screen: 'Research' },
 ];
 
 export function WebSidebar() {
