@@ -15,10 +15,10 @@ import { ProfileScreen } from '@/screens/ProfileScreen';
 import { QuickMoodScreen } from '@/screens/QuickMoodScreen';
 import { ReflectionScreen } from '@/screens/ReflectionScreen';
 import { RoutineBuilderScreen } from '@/screens/RoutineBuilderScreen';
-import { StateCheckInScreen } from '@/screens/StateCheckInScreen';
 import { RoutinePlayerScreen } from '@/screens/RoutinePlayerScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { ShowcaseScreen } from '@/screens/ShowcaseScreen';
+import { StateCheckInScreen } from '@/screens/StateCheckInScreen';
 import { TaskDetailScreen } from '@/screens/TaskDetailScreen';
 import { TaskHistoryScreen } from '@/screens/TaskHistoryScreen';
 

@@ -22,10 +22,10 @@ import {
   buildAgenda,
   DashboardColumns,
   DashboardHero,
+  EveningReflectionCard,
   HabitComposer,
   HabitSkipSheet,
   HabitStepper,
-  EveningReflectionCard,
   MorningArtifacts,
   type QuickActionGroup,
   QuickActionsCard,
@@ -45,8 +45,8 @@ import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
-import { useHabitsStore } from '@/store/habitsStore';
 import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
+import { useHabitsStore } from '@/store/habitsStore';
 import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import {
   isStepHandled,

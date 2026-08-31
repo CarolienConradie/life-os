@@ -3,7 +3,7 @@ import type { DailyStateCheckIn, Habit, ISODateString, MoodCheckIn, Task } from 
 import { addDays, todayISO } from '../date';
 import { buildDayShape, slotDeltas } from '../research/dayShape';
 import { isHabitDueOn, loggedOn } from '../streak';
-import { EVIDENCE_GATES, finding, type Finding } from './gate';
+import { EVIDENCE_GATES, type Finding, finding } from './gate';
 
 /**
  * The findings list — fixed in code, computed the same way every time.

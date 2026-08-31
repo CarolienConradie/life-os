@@ -137,7 +137,10 @@ describe('buildWritingSummaries', () => {
       reflection(i, { wentWell: 'deep work', challenged: 'interruptions' }),
     );
 
-    expect(summary({ reflections }, 'wentWell').themes.map((t) => t.term)).toEqual(['deep', 'work']);
+    expect(summary({ reflections }, 'wentWell').themes.map((t) => t.term)).toEqual([
+      'deep',
+      'work',
+    ]);
     expect(summary({ reflections }, 'challenged').themes.map((t) => t.term)).toEqual([
       'interruptions',
     ]);
