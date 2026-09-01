@@ -176,23 +176,30 @@ export function DashboardScreen() {
     () => navigation.navigate('StateCheckIn', { slot: 'morning' }),
     [navigation],
   );
+  const onOpenMiddayCheckIn = useCallback(
+    () => navigation.navigate('StateCheckIn', { slot: 'midday' }),
+    [navigation],
+  );
   const onOpenEveningCheckIn = useCallback(
     () => navigation.navigate('StateCheckIn', { slot: 'evening' }),
     [navigation],
   );
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
-  const onOpenQuickMood = useCallback(() => navigation.navigate('QuickMood'), [navigation]);
   /**
    * "Check in", resolved against the clock: the morning slot until 11:00, the
-   * momentary mood check-in through the middle of the day, the evening slot
-   * from 18:00. The same boundaries the prompts use, so the button and the
-   * prompt can never disagree about which check-in is current.
+   * midday slot through the middle of the day, the evening slot from 18:00.
+   * The same boundaries the prompts use, so the button and the prompt can never
+   * disagree about which check-in is current.
+   *
+   * All three go to the same screen. The middle of the day used to open the
+   * separate mood check-in instead — different questions, a different table,
+   * and a different-looking screen behind a button that said the same word.
    */
   const onOpenSlotCheckIn = useCallback(() => {
     if (timeOfDay === 'morning') onOpenMorningCheckIn();
     else if (timeOfDay === 'evening' || timeOfDay === 'night') onOpenEveningCheckIn();
-    else onOpenQuickMood();
-  }, [timeOfDay, onOpenMorningCheckIn, onOpenEveningCheckIn, onOpenQuickMood]);
+    else onOpenMiddayCheckIn();
+  }, [timeOfDay, onOpenMorningCheckIn, onOpenEveningCheckIn, onOpenMiddayCheckIn]);
   const onOpenRoutineBuilder = useCallback(
     () => navigation.navigate('RoutineBuilder'),
     [navigation],
@@ -553,7 +560,7 @@ export function DashboardScreen() {
           onViewTasks={onOpenTasksTab}
           onViewMorning={onOpenMorningCheckIn}
           onViewReflection={onOpenEveningCheckIn}
-          onViewCheckIn={onOpenQuickMood}
+          onViewCheckIn={onOpenMiddayCheckIn}
           onSkipRitual={skipRitual}
           onUnskipRitual={unskipRitual}
         />

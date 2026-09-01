@@ -3,7 +3,12 @@ jest.mock('@/services/supabase', () => ({
   supabase: {},
 }));
 
-import { EVENING_STATE_VARIABLES, MORNING_STATE_VARIABLES } from '@/constants/dailyState';
+import {
+  EVENING_STATE_VARIABLES,
+  MIDDAY_STATE_VARIABLES,
+  MOMENTARY_STATE_VARIABLES,
+  MORNING_STATE_VARIABLES,
+} from '@/constants/dailyState';
 import { dailyStateService } from '@/services/dailyStateService';
 import { cache, StorageKeys } from '@/services/storage';
 import { useSyncQueue } from '@/services/syncQueue';
@@ -256,5 +261,63 @@ describe('stateKey', () => {
     expect(stateKey({ eventDate: '2026-08-26', slot: 'morning' })).not.toBe(
       stateKey({ eventDate: '2026-08-26', slot: 'evening' }),
     );
+  });
+});
+
+/**
+ * The three prompts are one check-in.
+ *
+ * Morning, midday and evening are prompted at different hours and ask different
+ * numbers of questions, but they are the same act recorded in the same place.
+ * Midday used to be the odd one out — it opened a separate mood check-in with
+ * its own questions and its own table — so these hold the parts that must not
+ * drift apart again.
+ */
+describe('every slot is the same check-in', () => {
+  it('asks the momentary block, word for word, in all three', () => {
+    for (const variables of [
+      MORNING_STATE_VARIABLES,
+      MIDDAY_STATE_VARIABLES,
+      EVENING_STATE_VARIABLES,
+    ]) {
+      expect(variables.slice(0, MOMENTARY_STATE_VARIABLES.length)).toEqual(
+        MOMENTARY_STATE_VARIABLES,
+      );
+    }
+  });
+
+  it('asks midday the momentary block and nothing else', () => {
+    // No retrospective half: the day is not over, and it is too late to ask
+    // how you slept.
+    expect(MIDDAY_STATE_VARIABLES).toEqual(MOMENTARY_STATE_VARIABLES);
+  });
+
+  it('stores a midday reading alongside the bookends, one per slot per day', async () => {
+    const date = todayISO();
+    await useDailyStateStore.getState().save('midday', { mood: 6, energy: 4 }, date);
+    await useDailyStateStore.getState().save('midday', { mood: 7, energy: 5 }, date);
+
+    const entries = useDailyStateStore.getState().entries.filter((e) => e.slot === 'midday');
+    expect(entries).toHaveLength(1);
+    expect(entries[0]!.mood).toBe(7);
+    // Untouched measures stay null rather than defaulting — the rule holds for
+    // this slot exactly as it does for the other two.
+    expect(entries[0]!.sleepQuality).toBeNull();
+  });
+
+  it('orders a day newest-first across all three slots', async () => {
+    const date = todayISO();
+    await useDailyStateStore.getState().save('evening', { mood: 5 }, date);
+    await useDailyStateStore.getState().save('morning', { mood: 5 }, date);
+    await useDailyStateStore.getState().save('midday', { mood: 5 }, date);
+
+    const slots = useDailyStateStore
+      .getState()
+      .entries.filter((e) => e.eventDate === date)
+      .map((e) => e.slot);
+
+    // Compared as ranks, not as strings — alphabetically "midday" sorts before
+    // "morning", which would put the afternoon first.
+    expect(slots).toEqual(['evening', 'midday', 'morning']);
   });
 });

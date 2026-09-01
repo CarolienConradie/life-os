@@ -39,12 +39,16 @@ export function stateKey(entry: Pick<DailyStateCheckIn, 'eventDate' | 'slot'>): 
   return `${entry.eventDate}#${entry.slot}`;
 }
 
+/** Later in the day = larger. Ranked explicitly rather than compared as
+ *  strings, which would sort midday before morning. */
+const SLOT_ORDER: Record<StateSlot, number> = { morning: 0, midday: 1, evening: 2 };
+
 function sortEntries(entries: DailyStateCheckIn[]): DailyStateCheckIn[] {
   return [...entries].sort((a, b) => {
     if (a.eventDate !== b.eventDate) return a.eventDate < b.eventDate ? 1 : -1;
     // Reverse-chronological throughout, matching every other slice's "newest
-    // first": within a day the evening slot is the more recent one.
-    return a.slot === b.slot ? 0 : a.slot === 'evening' ? -1 : 1;
+    // first": within a day the later slot comes first.
+    return SLOT_ORDER[b.slot] - SLOT_ORDER[a.slot];
   });
 }
 

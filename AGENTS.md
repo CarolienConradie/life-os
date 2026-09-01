@@ -4,7 +4,7 @@
 
 | Branch                                   | Environment | Deploys to                                                                             |
 | ---------------------------------------- | ----------- | -------------------------------------------------------------------------------------- |
-| `main`                                   | Production  | `https://life-os.vercel.app` (or custom domain)                                        |
+| `main`                                   | Production  | `https://planner-app-lake-beta.vercel.app` — see the warning below                     |
 | `staging`                                | Staging     | Deploys to preview — assign a fixed domain like `staging.life-os.vercel.app` in Vercel |
 | `feature/*`, `fix/*`, etc. (PR branches) | Preview     | Unique Vercel Preview URL per PR                                                       |
 
@@ -63,6 +63,17 @@ You can use the same Supabase project for both, or set up separate ones for isol
 - Require `check` and `build` CI jobs to pass
 - Require linear history
 
+## Which URL actually serves LifeOS
+
+**`planner-app-lake-beta.vercel.app` is production.** It serves the Expo web
+build (verified: `_expo` markers, `<title>LifeOS`).
+
+**`life-os.vercel.app` does not.** That domain is attached to a different Vercel
+project and currently returns the Supabase Auth starter template ("Welcome to
+Supabase"). Do not link it from the portfolio, the showcase, or anywhere else
+until it is re-imported against this repo — a visitor lands on a stranger's
+starter app. The check below is how to confirm either way.
+
 ## Verifying a deployment is the real PWA
 
 The Expo web build is a static PWA served from `dist/` (bundle at `/_expo/static/js/web/…`).
@@ -73,13 +84,13 @@ tasks at all — it must not be mistaken for a deployment of this repo.
 ```sh
 # Should print Expo/PWA markers. If it prints `_next` / "Welcome to Supabase Auth",
 # the Vercel project is linked to the wrong repo or has a stale deployment.
-curl -s https://life-os.vercel.app | rg "_expo|manifest" || echo "WRONG APP SERVED"
+curl -s https://planner-app-lake-beta.vercel.app | rg "_expo|manifest" || echo "WRONG APP SERVED"
 ```
 
 Also confirm the Supabase project is baked into the served bundle:
 
 ```sh
-curl -s https://life-os.vercel.app/_expo/static/js/web/*.js | rg -o "htsbvzzplkbdrrimnkph" | head -1
+curl -s https://planner-app-lake-beta.vercel.app/_expo/static/js/web/*.js | rg -o "htsbvzzplkbdrrimnkph" | head -1
 ```
 
 ## Troubleshooting: devices not syncing
@@ -91,7 +102,9 @@ PWA is deployed.
 To fix a wrong/stale production deployment (all in the Vercel dashboard):
 
 1. Open the Vercel project that owns `life-os.vercel.app` and confirm it's linked to
-   the repo `CarolienConradie/life-os` (not a Supabase-template repo). Re-import if not.
+   the repo `CarolienConradie/life-os` (not a Supabase-template repo). As of
+   2026-09-01 it is **not** — it still serves the template. Re-import it, or keep
+   production on the `planner-app-*` URL and retire the domain.
 2. Set env vars for **Production**: `EXPO_PUBLIC_SUPABASE_URL` and
    `EXPO_PUBLIC_SUPABASE_ANON_KEY` (values in the local `.env`).
 3. Confirm Build Command `npm run build:web` and Output Directory `dist`.

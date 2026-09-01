@@ -1,4 +1,4 @@
-import type { DailyStateCheckIn, ISODateString, MoodCheckIn } from '@/types';
+import type { DailyStateCheckIn, ISODateString, MoodCheckIn, StateSlot } from '@/types';
 
 import { addDays, todayISO, toISODate } from '../date';
 
@@ -31,7 +31,7 @@ import { addDays, todayISO, toISODate } from '../date';
 
 export type DayShapeMeasure = 'mood' | 'energy' | 'stress';
 
-export type DayShapeSource = 'morning' | 'evening' | 'checkin';
+export type DayShapeSource = 'morning' | 'midday' | 'evening' | 'checkin';
 
 export interface DayShapePoint {
   /** Hours since local midnight, fractional (13.5 = 13:30). */
@@ -68,7 +68,7 @@ export interface DayShape {
 }
 
 /** Where a slot sits on the clock when its real time is unusable. */
-const NOMINAL_HOUR: Record<'morning' | 'evening', number> = { morning: 7.5, evening: 21 };
+const NOMINAL_HOUR: Record<StateSlot, number> = { morning: 7.5, midday: 13, evening: 21 };
 
 /** Width of an aggregation bucket, in hours. */
 const BUCKET_HOURS = 2;
@@ -187,8 +187,12 @@ export function buildDayShape(
  *
  * The other half of "what differs through the day": the hourly means show the
  * typical arc, this shows whether a given day rose or fell, and by how much.
- * Only days with *both* slots answered can contribute — a day missing one end
- * has no delta, and treating a missing evening as "no change" would invent one.
+ * Only days with *both* ends answered can contribute — a day missing one has no
+ * delta, and treating a missing evening as "no change" would invent one.
+ *
+ * Deliberately the two bookends only. A midday reading sits between them and
+ * belongs in the hourly arc above, not in a delta that is defined as the
+ * distance from the start of the day to the end of it.
  */
 export function slotDeltas(
   state: DailyStateCheckIn[],
@@ -201,6 +205,7 @@ export function slotDeltas(
 
   for (const entry of state) {
     if (entry.eventDate < from || entry.eventDate > today) continue;
+    if (entry.slot !== 'morning' && entry.slot !== 'evening') continue;
     const value = entry[measure];
     if (value == null) continue;
     const cur = byDate.get(entry.eventDate) ?? {};

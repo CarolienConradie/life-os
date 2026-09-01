@@ -1,5 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
+import type { StateSlot } from '@/types';
+
 /**
  * Navigation contract for the whole app. Three top-level zones — auth,
  * onboarding, and the main app — are swapped by `RootNavigator` based on auth
@@ -63,8 +65,9 @@ export type AppStackParamList = {
   /** Optional ISO date so a missed ritual can be caught up within the
    *  catch-up window (see `CATCH_UP_DAYS`). Defaults to today. */
   /** The 30-second state check-in, on its own — see `StateCheckInScreen` for
-   *  why it is not a step inside the rituals any more. */
-  StateCheckIn: { slot: 'morning' | 'evening'; date?: string };
+   *  why it is not a step inside the rituals any more. All three prompted
+   *  moments come here; `slot` is the only thing that differs. */
+  StateCheckIn: { slot: StateSlot; date?: string };
   MorningMindset: { date?: string } | undefined;
   Reflection: { date?: string } | undefined;
   Settings: undefined;

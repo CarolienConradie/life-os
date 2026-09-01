@@ -6,7 +6,6 @@ import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
-import { selectTodayMoodCheckIns, useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectOverdue, useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay } from '@/store/todayStore';
@@ -26,11 +25,6 @@ interface AlertBarProps {
   /** Undo a skip so the ritual becomes reachable again the same day. */
   onUnskipRitual: (kind: SkippableRitual, date: string) => void;
 }
-
-/** The window the midday check-in is prompted in — after the morning ritual's
- *  reach and before the evening's, so the three prompts never overlap. */
-const MIDDAY_FROM = 11;
-const MIDDAY_UNTIL = 18;
 
 interface Alert {
   id: string;
@@ -86,13 +80,12 @@ export function AlertBar({
   const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
   const middaySkipped = useRitualSkipStore(selectRitualSkipped('midday', today));
   const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
-  // Several check-ins a day are expected, so "done" is not a boolean: what
-  // matters is whether the *middle* of the day has been sampled at all.
-  const todayCheckIns = useMoodCheckInStore(selectTodayMoodCheckIns);
-  const checkedInMidday = todayCheckIns.some((c) => {
-    const hour = new Date(c.timestamp).getHours();
-    return hour >= MIDDAY_FROM && hour < MIDDAY_UNTIL;
-  });
+  // Read from the same slot the midday prompt writes to. This used to ask the
+  // mood store whether any check-in happened to fall between 11:00 and 18:00 —
+  // a different table from the one the button filled in, so answering the
+  // prompt did not always dismiss it, and a mood logged at lunch for another
+  // reason did.
+  const middayDone = !!useDailyStateStore(selectStateFor(today, 'midday'));
   // Closing the day is the *last* prompt of the day: hold it back until evening
   // (18:00) rather than nagging from the moment the morning ritual is done.
   // Subscribed, not read once, so the bar appears at the boundary without a
@@ -162,7 +155,7 @@ export function AlertBar({
         onDismiss: () => onSkipRitual('morning', today),
       });
     }
-  } else if (isMidday && !checkedInMidday) {
+  } else if (isMidday && !middayDone) {
     // The gap the two rituals cannot see. Prompted only in the middle of the
     // day, and only until the middle of the day has actually been sampled.
     if (middaySkipped) {

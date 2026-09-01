@@ -30,10 +30,21 @@ export const STATE_SCALE_MIN = 1;
 export const STATE_SCALE_MAX = 10;
 
 /**
- * Morning state — taken before most of the day has happened, so it reads as a
- * baseline for the day rather than a summary of it.
+ * The momentary block — the four measures every slot asks, word for word.
+ *
+ * Defined once and shared by all three slots on purpose. `slotDeltas` compares
+ * morning against evening as one series, which is only legitimate if the same
+ * question was asked at both ends; before this the two slots asked "How much
+ * energy do I currently have?" and "How much energy do I have right now?" and
+ * the analysis quietly treated them as identical. They mean the same thing, so
+ * the fix is one wording rather than two series — but note that this *is* a
+ * measurement change to the morning slot, and readings taken before it were
+ * answered to the older phrasing.
+ *
+ * Any future edit here changes what the variable means in all three slots at
+ * once. That is the point: they cannot drift apart again.
  */
-export const MORNING_STATE_VARIABLES: StateVariable[] = [
+export const MOMENTARY_STATE_VARIABLES: StateVariable[] = [
   {
     id: 'mood',
     label: 'Mood',
@@ -44,14 +55,14 @@ export const MORNING_STATE_VARIABLES: StateVariable[] = [
   {
     id: 'energy',
     label: 'Energy',
-    question: 'How much energy do I currently have?',
+    question: 'How much energy do I have right now?',
     lowLabel: 'Drained',
     highLabel: 'Full',
   },
   {
     id: 'stress',
     label: 'Stress',
-    question: 'How stressed do I currently feel?',
+    question: 'How stressed do I feel right now?',
     lowLabel: 'Not at all',
     highLabel: 'Extremely',
     inverse: true,
@@ -59,11 +70,28 @@ export const MORNING_STATE_VARIABLES: StateVariable[] = [
   {
     id: 'anxiety',
     label: 'Anxiety',
-    question: 'How anxious or on edge do I currently feel?',
+    question: 'How anxious or on edge do I feel right now?',
     lowLabel: 'Settled',
     highLabel: 'On edge',
     inverse: true,
   },
+];
+
+/**
+ * Midday state — the momentary block and nothing else.
+ *
+ * The middle of the day has no retrospective half to ask about: the day is not
+ * over, and it is too late to ask how you slept. Four questions is also the
+ * honest length for a prompt that interrupts an afternoon.
+ */
+export const MIDDAY_STATE_VARIABLES: StateVariable[] = [...MOMENTARY_STATE_VARIABLES];
+
+/**
+ * Morning state — taken before most of the day has happened, so it reads as a
+ * baseline for the day rather than a summary of it.
+ */
+export const MORNING_STATE_VARIABLES: StateVariable[] = [
+  ...MOMENTARY_STATE_VARIABLES,
   {
     id: 'motivation',
     label: 'Motivation',
@@ -102,36 +130,7 @@ export const MORNING_STATE_VARIABLES: StateVariable[] = [
  * same day's behaviour is close to tautological.
  */
 export const EVENING_STATE_VARIABLES: StateVariable[] = [
-  {
-    id: 'mood',
-    label: 'Mood',
-    question: 'How do I feel right now?',
-    lowLabel: 'Extremely low',
-    highLabel: 'Excellent',
-  },
-  {
-    id: 'energy',
-    label: 'Energy',
-    question: 'How much energy do I have right now?',
-    lowLabel: 'Drained',
-    highLabel: 'Full',
-  },
-  {
-    id: 'stress',
-    label: 'Stress',
-    question: 'How stressed do I feel?',
-    lowLabel: 'Not at all',
-    highLabel: 'Extremely',
-    inverse: true,
-  },
-  {
-    id: 'anxiety',
-    label: 'Anxiety',
-    question: 'How anxious or on edge do I feel?',
-    lowLabel: 'Settled',
-    highLabel: 'On edge',
-    inverse: true,
-  },
+  ...MOMENTARY_STATE_VARIABLES,
   {
     id: 'loneliness',
     label: 'Loneliness',

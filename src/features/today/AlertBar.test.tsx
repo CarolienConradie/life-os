@@ -173,8 +173,15 @@ describe('AlertBar — a skip is recoverable', () => {
 });
 
 describe('AlertBar — the midday check-in prompt', () => {
-  /** A check-in logged at a given local hour today. */
-  const at = (hour: number) => {
+  /** A recorded check-in for today in the given slot. */
+  const stateIn = (slot: 'morning' | 'midday' | 'evening') => ({
+    ...morningState(),
+    id: `s-${slot}`,
+    slot,
+  });
+
+  /** A mood check-in logged at a given local hour today. */
+  const mood = (hour: number) => {
     const d = new Date();
     d.setHours(hour, 0, 0, 0);
     return {
@@ -190,37 +197,52 @@ describe('AlertBar — the midday check-in prompt', () => {
     };
   };
 
-  it('does not prompt once the middle of the day has been sampled', () => {
+  it('prompts through the middle of the day when the slot is unrecorded', () => {
     mockSlot = 'afternoon';
-    useDailyStateStore.setState({ entries: [morningState()], loaded: true });
-    useMoodCheckInStore.setState({ checkIns: [at(13)], loaded: true });
+    useDailyStateStore.setState({ entries: [stateIn('morning')], loaded: true });
+
+    renderBar();
+
+    expect(screen.getByText('How are you right now?')).toBeTruthy();
+  });
+
+  it('stops once the midday slot itself is recorded', () => {
+    mockSlot = 'afternoon';
+    useDailyStateStore.setState({
+      entries: [stateIn('morning'), stateIn('midday')],
+      loaded: true,
+    });
 
     renderBar();
 
     expect(screen.queryByText('How are you right now?')).toBeNull();
   });
 
-  it('a check-in outside the midday window does not satisfy the prompt', () => {
-    // An 08:00 check-in says nothing about the afternoon — the window exists
-    // precisely because the two rituals already cover the ends of the day.
-    useMoodCheckInStore.setState({ checkIns: [at(8)], loaded: true });
+  it('is not satisfied by a mood logged at lunchtime', () => {
+    // Deliberate reversal. This prompt used to be answered by any mood
+    // check-in falling between 11:00 and 18:00 — a different table from the one
+    // its own button writes to. So answering the prompt did not reliably
+    // dismiss it, and a mood logged for an unrelated reason did.
+    mockSlot = 'afternoon';
+    useDailyStateStore.setState({ entries: [stateIn('morning')], loaded: true });
+    useMoodCheckInStore.setState({ checkIns: [mood(13)], loaded: true });
 
-    const early = useMoodCheckInStore.getState().checkIns.some((c) => {
-      const h = new Date(c.timestamp).getHours();
-      return h >= 11 && h < 18;
-    });
+    renderBar();
 
-    expect(early).toBe(false);
+    expect(screen.getByText('How are you right now?')).toBeTruthy();
   });
 
-  it('counts a check-in inside the window', () => {
-    useMoodCheckInStore.setState({ checkIns: [at(15)], loaded: true });
-
-    const sampled = useMoodCheckInStore.getState().checkIns.some((c) => {
-      const h = new Date(c.timestamp).getHours();
-      return h >= 11 && h < 18;
+  it('is not satisfied by the morning or evening slot', () => {
+    // The middle of the day is the part the two bookends cannot see; that is
+    // the whole reason this prompt exists.
+    mockSlot = 'afternoon';
+    useDailyStateStore.setState({
+      entries: [stateIn('morning'), stateIn('evening')],
+      loaded: true,
     });
 
-    expect(sampled).toBe(true);
+    renderBar();
+
+    expect(screen.getByText('How are you right now?')).toBeTruthy();
   });
 });

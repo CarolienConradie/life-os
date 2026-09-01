@@ -13,6 +13,9 @@ export type FeedbackEvent =
   | 'streakMilestone'
   | 'morningComplete'
   | 'eveningComplete'
+  /** Any of the three state check-ins — morning, midday, evening. One event so
+   *  the three prompts cannot end up feeling different from each other. */
+  | 'checkInComplete'
   | 'skipped';
 
 /**
@@ -67,6 +70,7 @@ export async function fireCompletionFeedback(event: FeedbackEvent): Promise<void
         break;
       case 'morningComplete':
       case 'eveningComplete':
+      case 'checkInComplete':
         playCue('tap');
         break;
       case 'skipped':

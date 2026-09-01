@@ -510,8 +510,16 @@ export interface PeriodEntry {
 // Daily state check-ins (the research instrument)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Which ritual a state measurement was taken in. */
-export type StateSlot = 'morning' | 'evening';
+/**
+ * Which prompted moment a state measurement was taken in.
+ *
+ * `midday` was added last. The middle of the day is the part neither bookend
+ * can see, and it used to be recorded — when it was recorded at all — through a
+ * separate mood check-in that asked its own questions and wrote to its own
+ * table. Three prompts that all say "check in" have to mean the same thing, so
+ * midday is a slot here like the other two.
+ */
+export type StateSlot = 'morning' | 'midday' | 'evening';
 
 /**
  * Where a value came from. Only `manual` is a live self-report; the rest mark

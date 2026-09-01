@@ -97,6 +97,9 @@ const MISSED_RITUAL_DAYS = new Set([4, 17, 18, 19, 31, 46, 47, 55, 68, 69, 70, 8
  *  — the distinction the missingness layer exists to record. */
 const SKIPPED_MORNINGS = [4, 31, 68];
 const SKIPPED_EVENINGS = [17, 46, 69];
+/** The midday slot is the newest prompt and the easiest to let slide, so it is
+ *  seeded thinner than the bookends — roughly two days in three. */
+const SKIPPED_MIDDAYS = [1, 5, 8, 11, 14, 20, 23, 27, 33, 38, 44, 51, 57, 62, 66, 74, 79, 86];
 
 // ── Profile ──────────────────────────────────────────────────────────────────
 
@@ -960,7 +963,12 @@ function stateEntry(
   values: Partial<Record<StateMeasure, number | null>>,
 ): DailyStateCheckIn {
   const date = daysAgo(dayIndex);
-  const recordedAt = slot === 'morning' ? atTime(dayIndex, 7, 20) : atTime(dayIndex, 21, 40);
+  const recordedAt =
+    slot === 'morning'
+      ? atTime(dayIndex, 7, 20)
+      : slot === 'midday'
+        ? atTime(dayIndex, 13, 10)
+        : atTime(dayIndex, 21, 40);
   const blank: Record<StateMeasure, number | null> = {
     mood: null,
     energy: null,
@@ -992,8 +1000,9 @@ function stateEntry(
   };
 }
 
-/** Ninety days of morning and evening check-ins — the research instrument's
- *  actual output, and the input every panel on the baseline dashboard reads. */
+/** Ninety days of morning, midday and evening check-ins — the research
+ *  instrument's actual output, and the input every panel on the baseline
+ *  dashboard reads. */
 export const demoDailyState: DailyStateCheckIn[] = (() => {
   const entries: DailyStateCheckIn[] = [];
   for (let i = HISTORY_DAYS - 1; i >= 0; i--) {
@@ -1015,6 +1024,22 @@ export const demoDailyState: DailyStateCheckIn[] = (() => {
           sleepQuality: clamp10(sleep),
           restedness: clamp10(sleep - 0.4 + noise(6, i) * 0.6),
           connection: answered(2, i) ? clamp10(6.2 + noise(7, i) * 1.5) : null,
+        }),
+      );
+    }
+
+    // The middle of the day: the momentary block only, which is all the midday
+    // slot asks. Sits between the two bookends in time and in value, so the
+    // day-shape card has a real point to draw there rather than interpolating
+    // across ten hours of nothing.
+    if (!SKIPPED_MIDDAYS.includes(i)) {
+      entries.push(
+        stateEntry(i, 'midday', {
+          mood: clamp10(mood + 0.1 + noise(17, i) * 0.6),
+          // The afternoon dip the low-point finding exists to notice.
+          energy: clamp10(mood * 0.35 + 2.4 + noise(18, i) * 0.9),
+          stress: clamp10(stress + 0.3 + noise(19, i) * 0.7),
+          anxiety: answered(8, i) ? clamp10(stress - 0.6 + noise(20, i)) : null,
         }),
       );
     }

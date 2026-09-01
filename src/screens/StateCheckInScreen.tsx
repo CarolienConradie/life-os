@@ -9,17 +9,53 @@ import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { EVENING_STATE_VARIABLES, MORNING_STATE_VARIABLES } from '@/constants/dailyState';
+import {
+  EVENING_STATE_VARIABLES,
+  MIDDAY_STATE_VARIABLES,
+  MOMENTARY_STATE_VARIABLES,
+  MORNING_STATE_VARIABLES,
+  type StateVariable,
+} from '@/constants/dailyState';
 import { radius, spacing } from '@/constants/theme';
 import { answeredIn, StateCheckInCard, type StateValues } from '@/features';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
+import type { StateSlot } from '@/types';
 import { formatDate, isCatchUpDate, todayISO } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 type CheckInRoute = RouteProp<AppStackParamList, 'StateCheckIn'>;
+
+/**
+ * What each slot asks, and what it calls itself.
+ *
+ * Kept as one table because the three prompts have to stay the same screen.
+ * They used to diverge: morning and evening opened this, while the midday
+ * reminder opened the separate mood check-in — a different set of questions
+ * writing to a different table, under a button that also said "Check in".
+ */
+const SLOT_VARIABLES: Record<StateSlot, StateVariable[]> = {
+  morning: MORNING_STATE_VARIABLES,
+  midday: MIDDAY_STATE_VARIABLES,
+  evening: EVENING_STATE_VARIABLES,
+};
+
+const SLOT_COPY: Record<StateSlot, { when: string; note: string }> = {
+  morning: {
+    when: 'This morning',
+    note: 'What\u2019s weighing on you? What do you need today?',
+  },
+  midday: {
+    when: 'Right now',
+    note: 'Anything worth noting about the day so far?',
+  },
+  evening: {
+    when: 'This evening',
+    note: 'Anything worth noting?',
+  },
+};
 
 /**
  * The daily state check-in, on its own.
@@ -54,7 +90,9 @@ export function StateCheckInScreen() {
   const targetDate = requested && isCatchUpDate(requested, today) ? requested : today;
   const isCatchUp = targetDate !== today;
 
-  const variables = slot === 'morning' ? MORNING_STATE_VARIABLES : EVENING_STATE_VARIABLES;
+  // One screen for all three prompts. The midday slot asks the momentary block
+  // and nothing else — see `constants/dailyState.ts` for why.
+  const variables = SLOT_VARIABLES[slot];
   const existing = useDailyStateStore(selectStateFor(targetDate, slot));
   const saveState = useDailyStateStore((s) => s.save);
 
@@ -70,14 +108,29 @@ export function StateCheckInScreen() {
 
   async function save(then?: 'mindset' | 'reflection') {
     setSaving(true);
-    fireFeedback(slot === 'morning' ? 'morningComplete' : 'eveningComplete');
+    // One event for all three slots: the same act should not feel different
+    // depending on the time of day it was prompted at.
+    fireFeedback('checkInComplete');
     await saveState(slot, { ...values, note: note.trim() || undefined }, targetDate);
     if (then === 'mindset') navigation.replace('MorningMindset', { date: targetDate });
     else if (then === 'reflection') navigation.replace('Reflection', { date: targetDate });
     else navigation.goBack();
   }
 
-  const morning = slot === 'morning';
+  const copy = SLOT_COPY[slot];
+  // The optional practice each slot opens onto. Midday has none — the middle of
+  // the day is the one prompt with nothing longer behind it, which is most of
+  // why it is worth asking at all.
+  const practice =
+    slot === 'morning'
+      ? ({
+          then: 'mindset',
+          icon: 'sunny-outline',
+          label: 'Also write today\u2019s mindset',
+        } as const)
+      : slot === 'evening'
+        ? ({ then: 'reflection', icon: 'moon-outline', label: 'Also reflect on today' } as const)
+        : null;
 
   return (
     <Screen scroll>
@@ -91,7 +144,7 @@ export function StateCheckInScreen() {
         />
         <View style={{ flex: 1 }}>
           <Text variant="caption" color="textMuted">
-            {isCatchUp ? formatDate(targetDate) : morning ? 'This morning' : 'This evening'}
+            {isCatchUp ? formatDate(targetDate) : copy.when}
           </Text>
           <Text variant="title">How are you?</Text>
         </View>
@@ -101,23 +154,25 @@ export function StateCheckInScreen() {
         Answer what you can. Skipping a question is a real answer — leave it blank.
       </Text>
 
-      {morning ? (
-        <StateCheckInCard variables={variables} values={values} onChange={onChange} />
-      ) : (
+      {/* Only the evening asks a retrospective half, so only the evening is
+          split into two cards. */}
+      {slot === 'evening' ? (
         <View style={styles.stack}>
           <StateCheckInCard
             heading="Right now"
-            variables={variables.slice(0, 4)}
+            variables={variables.slice(0, MOMENTARY_STATE_VARIABLES.length)}
             values={values}
             onChange={onChange}
           />
           <StateCheckInCard
             heading="About today"
-            variables={variables.slice(4)}
+            variables={variables.slice(MOMENTARY_STATE_VARIABLES.length)}
             values={values}
             onChange={onChange}
           />
         </View>
+      ) : (
+        <StateCheckInCard variables={variables} values={values} onChange={onChange} />
       )}
 
       <Text variant="caption" color="textFaint" style={styles.hint}>
@@ -128,9 +183,7 @@ export function StateCheckInScreen() {
 
       <Input
         icon="chatbubble-ellipses-outline"
-        placeholder={
-          morning ? 'What’s weighing on you? What do you need today?' : 'Anything worth noting?'
-        }
+        placeholder={copy.note}
         value={note}
         onChangeText={setNote}
         multiline
@@ -146,29 +199,27 @@ export function StateCheckInScreen() {
 
       {/* The door to the longer practice, for the days you want it — offered,
           never required, and never a thing left undone if you close here. */}
-      <Pressable
-        onPress={() => void save(morning ? 'mindset' : 'reflection')}
-        disabled={saving}
-        accessibilityRole="button"
-        accessibilityLabel={
-          morning ? 'Save and continue to morning mindset' : 'Save and continue to reflection'
-        }
-        style={({ pressed }) => [
-          styles.continue,
-          { borderColor: theme.colors.border },
-          pressed && { opacity: theme.interaction.pressedOpacity },
-        ]}
-      >
-        <Ionicons
-          name={morning ? 'sunny-outline' : 'moon-outline'}
-          size={16}
-          color={theme.colors.accentDeep}
-        />
-        <Text variant="body" color="accentDeep" style={{ fontWeight: '600' }}>
-          {morning ? 'Also write today’s mindset' : 'Also reflect on today'}
-        </Text>
-        <Ionicons name="arrow-forward" size={15} color={theme.colors.accentDeep} />
-      </Pressable>
+      {practice ? (
+        <Pressable
+          onPress={() => void save(practice.then)}
+          disabled={saving}
+          accessibilityRole="button"
+          accessibilityLabel={`Save and continue to ${
+            practice.then === 'mindset' ? 'morning mindset' : 'reflection'
+          }`}
+          style={({ pressed }) => [
+            styles.continue,
+            { borderColor: theme.colors.border },
+            pressed && { opacity: theme.interaction.pressedOpacity },
+          ]}
+        >
+          <Ionicons name={practice.icon} size={16} color={theme.colors.accentDeep} />
+          <Text variant="body" color="accentDeep" style={{ fontWeight: '600' }}>
+            {practice.label}
+          </Text>
+          <Ionicons name="arrow-forward" size={15} color={theme.colors.accentDeep} />
+        </Pressable>
+      ) : null}
     </Screen>
   );
 }
