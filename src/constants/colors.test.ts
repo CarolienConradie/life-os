@@ -1,4 +1,7 @@
-import { darkColors, lightColors, type ThemeColors } from './colors';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { darkColors, lightColors, palette, type ThemeColors } from './colors';
 
 /**
  * Contrast guard for the text ramp.
@@ -53,5 +56,103 @@ describe.each([
     const value = colors[token] as string;
     expect(contrast(value, colors.background)).toBeGreaterThanOrEqual(min);
     expect(contrast(value, colors.surface)).toBeGreaterThanOrEqual(min);
+  });
+});
+
+/**
+ * The showcase mirrors this palette by hand.
+ *
+ * `showcase/` is plain static HTML with no build step, so its tokens are copied
+ * rather than imported — and copies rot. Six of them had: the gallery was still
+ * publishing `textMuted: #8A857B` and `textFaint: #B4AFA4`, the pre-AA values
+ * the contrast block above exists to reject, presented as the design system's
+ * own reference. A page that documents the palette is the worst place to read a
+ * colour the palette has retired.
+ *
+ * This compares the two files directly. It fails on the change, not months
+ * later when someone copies a colour out of the gallery.
+ */
+describe('the showcase mirrors the palette', () => {
+  const css = readFileSync(join(__dirname, '../../showcase/styles.css'), 'utf8');
+
+  /** `--token: #hex;` pairs from one CSS block. */
+  function tokensIn(block: string): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [, name, hex] of block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6});/gi)) {
+      out[name!] = hex!.toLowerCase();
+    }
+    return out;
+  }
+
+  const [lightBlock, darkBlock] = css.split("[data-theme='dark']") as [string, string];
+
+  /** CSS custom property ↔ theme token. */
+  const MIRRORED: Array<[string, keyof ThemeColors]> = [
+    ['bg', 'background'],
+    ['bg-dim', 'backgroundDim'],
+    ['surface', 'surface'],
+    ['surface-muted', 'surfaceMuted'],
+    ['text', 'text'],
+    ['text-2', 'textSecondary'],
+    ['text-muted', 'textMuted'],
+    ['text-faint', 'textFaint'],
+    ['border', 'border'],
+    ['border-soft', 'borderSoft'],
+    ['primary', 'primary'],
+    ['on-primary', 'onPrimary'],
+    ['accent', 'accent'],
+    ['accent-deep', 'accentDeep'],
+    ['accent-soft', 'accentSoft'],
+    ['success', 'success'],
+    ['success-soft', 'successSoft'],
+    ['warning', 'warning'],
+    ['warning-soft', 'warningSoft'],
+    ['danger', 'danger'],
+    ['danger-soft', 'dangerSoft'],
+    ['info', 'info'],
+    ['info-soft', 'infoSoft'],
+  ];
+
+  describe.each([
+    ['light', lightBlock, lightColors],
+    ['dark', darkBlock, darkColors],
+  ])('%s theme', (_name, block, colors) => {
+    const declared = tokensIn(block);
+
+    it.each(MIRRORED)('--%s matches %s', (cssVar, token) => {
+      expect(declared[cssVar]).toBe((colors[token] as string).toLowerCase());
+    });
+  });
+
+  it('prints the same hex it paints, in every swatch label', () => {
+    // Each swatch renders `background: var(--token)` beside a hand-typed hex.
+    // The label is what a reader copies, so it has to be the painted colour.
+    const html = readFileSync(join(__dirname, '../../showcase/components.html'), 'utf8');
+    const byName = new Map(MIRRORED.map(([cssVar, token]) => [token as string, cssVar]));
+
+    const labels = [
+      ...html.matchAll(/<div class="name">(\w+)<\/div><div class="hex">(#[0-9A-F]{6})</g),
+    ];
+    expect(labels.length).toBeGreaterThan(0);
+
+    for (const [, name, hex] of labels) {
+      const cssVar = byName.get(name!);
+      if (!cssVar) continue; // a literal swatch — the mood gradient, checked below
+      expect([name, hex!.toLowerCase()]).toEqual([name, tokensIn(lightBlock)[cssVar]]);
+    }
+  });
+
+  it('paints the mood gradient in its actual stops', () => {
+    // Painted from literals rather than a CSS variable: the gradient is data on
+    // the record, not a theme role, so it does not adapt.
+    const html = readFileSync(join(__dirname, '../../showcase/components.html'), 'utf8');
+    const stops = [
+      ...html.matchAll(/<div class="name">mood\[(\d)\]<\/div><div class="hex">(#[0-9A-F]{6})</g),
+    ];
+
+    expect(stops.map(([, i]) => i)).toEqual(palette.mood.map((_, i) => String(i)));
+    for (const [, i, hex] of stops) {
+      expect(hex!.toLowerCase()).toBe(palette.mood[Number(i)]!.toLowerCase());
+    }
   });
 });

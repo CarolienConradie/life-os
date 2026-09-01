@@ -1,6 +1,14 @@
 /* ============================================================================
-   LifeOS showcase — design tokens lifted straight from the app
-   (src/constants/colors.ts + theme.ts) so this site and the app stay in sync.
+   LifeOS showcase — design tokens mirrored from the app
+   (src/constants/colors.ts).
+
+   These are hand-copied, not imported: this page is plain static HTML with no
+   build step. They drifted once — six tokens here were the pre-accessibility
+   values the app had already replaced, so the gallery was publishing the exact
+   colours `colors.test.ts` exists to reject. A test in that file now compares
+   this file against the app's palette and fails on any divergence, in both
+   themes. Change a token in the app, run the tests, and it will tell you to
+   change it here.
    ============================================================================ */
 :root {
   --bg: #f7f6f2;
@@ -9,18 +17,18 @@
   --surface-muted: #faf9f6;
   --text: #23211c;
   --text-2: #56524a;
-  --text-muted: #8a857b;
-  --text-faint: #b4afa4;
+  --text-muted: #747068;
+  --text-faint: #928e85;
   --border: #e7e4dd;
   --border-soft: #efede7;
   --primary: #2c2a26;
   --on-primary: #ffffff;
   --accent: #7e9b8a;
-  --accent-deep: #5e7a6a;
+  --accent-deep: #5c7768;
   --accent-soft: #e8efea;
-  --success: #6f9a7f;
+  --success: #6d977d;
   --success-soft: #e6f0e9;
-  --warning: #c29a3b;
+  --warning: #ae8935;
   --warning-soft: #f5edda;
   --danger: #c26b5a;
   --danger-soft: #f4e3df;
@@ -44,7 +52,7 @@
   --text: #f2f0ea;
   --text-2: #c7c3b9;
   --text-muted: #938e83;
-  --text-faint: #6a655c;
+  --text-faint: #726d63;
   --border: #34322b;
   --border-soft: #2c2a24;
   --primary: #f2f0ea;
