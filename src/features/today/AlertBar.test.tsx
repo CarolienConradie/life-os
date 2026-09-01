@@ -174,11 +174,18 @@ describe('AlertBar — a skip is recoverable', () => {
 
 describe('AlertBar — the midday check-in prompt', () => {
   /** A recorded check-in for today in the given slot. */
-  const stateIn = (slot: 'morning' | 'midday' | 'evening') => ({
-    ...morningState(),
-    id: `s-${slot}`,
-    slot,
-  });
+  const stateIn = (slot: 'morning' | 'midday' | 'evening') => {
+    // Pinned to 07:20 so the reading is old enough not to trip the "you just
+    // told me" grace, whatever hour the suite happens to run at.
+    const early = new Date();
+    early.setHours(7, 20, 0, 0);
+    return {
+      ...morningState(),
+      id: `s-${slot}`,
+      slot,
+      recordedAt: early.toISOString(),
+    };
+  };
 
   /** A mood check-in logged at a given local hour today. */
   const mood = (hour: number) => {
@@ -226,6 +233,37 @@ describe('AlertBar — the midday check-in prompt', () => {
     mockSlot = 'afternoon';
     useDailyStateStore.setState({ entries: [stateIn('morning')], loaded: true });
     useMoodCheckInStore.setState({ checkIns: [mood(13)], loaded: true });
+
+    renderBar();
+
+    expect(screen.getByText('How are you right now?')).toBeTruthy();
+  });
+
+  it('is answered by a check-in taken just before the window opened', () => {
+    // 10:55 is five minutes early, and midday asks nothing that reading did
+    // not already ask — so being prompted again at 11:05 is the app failing to
+    // notice you had just told it.
+    mockSlot = 'afternoon';
+    const early = new Date();
+    early.setHours(10, 55, 0, 0);
+    useDailyStateStore.setState({
+      entries: [{ ...stateIn('morning'), recordedAt: early.toISOString() }],
+      loaded: true,
+    });
+
+    renderBar();
+
+    expect(screen.queryByText('How are you right now?')).toBeNull();
+  });
+
+  it('still prompts when the last reading was hours ago', () => {
+    mockSlot = 'afternoon';
+    const early = new Date();
+    early.setHours(7, 20, 0, 0);
+    useDailyStateStore.setState({
+      entries: [{ ...stateIn('morning'), recordedAt: early.toISOString() }],
+      loaded: true,
+    });
 
     renderBar();
 

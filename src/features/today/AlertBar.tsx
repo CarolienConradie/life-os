@@ -26,6 +26,17 @@ interface AlertBarProps {
   onUnskipRitual: (kind: SkippableRitual, date: string) => void;
 }
 
+/** The hour the midday window opens, and how far before it a reading still
+ *  counts as having answered it. */
+const MIDDAY_FROM = 11;
+const MIDDAY_GRACE_HOURS = 0.5;
+
+/** Local hour-of-day, fractional, from an ISO timestamp. */
+function hourOf(iso: string): number {
+  const d = new Date(iso);
+  return d.getHours() + d.getMinutes() / 60;
+}
+
 interface Alert {
   id: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -85,7 +96,25 @@ export function AlertBar({
   // a different table from the one the button filled in, so answering the
   // prompt did not always dismiss it, and a mood logged at lunch for another
   // reason did.
-  const middayDone = !!useDailyStateStore(selectStateFor(today, 'midday'));
+  const middayEntry = !!useDailyStateStore(selectStateFor(today, 'midday'));
+  // ...and treat a reading taken shortly *before* the window as answering it.
+  //
+  // Midday asks the momentary block and nothing else, so a check-in at 10:55
+  // has already answered all four of its questions — but the window opens at
+  // 11:00, and without this the app asked again ten minutes later. "You just
+  // told me" is the one thing a prompt has to know.
+  //
+  // Deliberately not applied to the evening prompt: that one asks about the
+  // day as a whole — loneliness, meaning, agency — which no earlier reading
+  // covers, so a late-afternoon check-in must not silence it.
+  const entries = useDailyStateStore((s) => s.entries);
+  const answeredLate = entries.some(
+    (e) =>
+      e.eventDate === today &&
+      e.recordedAt !== null &&
+      hourOf(e.recordedAt) >= MIDDAY_FROM - MIDDAY_GRACE_HOURS,
+  );
+  const middayDone = middayEntry || answeredLate;
   // Closing the day is the *last* prompt of the day: hold it back until evening
   // (18:00) rather than nagging from the moment the morning ritual is done.
   // Subscribed, not read once, so the bar appears at the boundary without a
