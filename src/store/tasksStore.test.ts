@@ -115,7 +115,12 @@ describe('task selectors', () => {
     expect(selectDashboardTasks(useTasksStore.getState()).map((t) => t.id)).toEqual(['rec']);
   });
 
-  it('selectDashboardTasks excludes skipped or missed today occurrences', () => {
+  it('selectDashboardTasks keeps today\u2019s skipped occurrences, after the open ones', () => {
+    // This asserted the opposite until the two surfaces were reconciled: skipped
+    // occurrences were dropped from Today while the Tasks tab still listed them,
+    // so the same day read differently on two screens. They are kept now, and
+    // sorted after anything still open — visible as a decision that was made,
+    // not as work still waiting.
     useTasksStore.setState({
       tasks: [
         mk({
@@ -126,10 +131,31 @@ describe('task selectors', () => {
             { date: today, status: 'skipped', completedAt: `${today}T09:00:00.000Z` },
           ],
         }),
+        mk({ id: 'open', dueDate: today }),
       ],
       loaded: true,
     });
-    expect(selectDashboardTasks(useTasksStore.getState())).toEqual([]);
+    expect(selectDashboardTasks(useTasksStore.getState()).map((t) => t.id)).toEqual([
+      'open',
+      'skipped',
+    ]);
+  });
+
+  it('selectDashboardTasks still excludes a missed occurrence from the open work', () => {
+    // Missed sits in the same bucket as skipped — handled, not waiting.
+    useTasksStore.setState({
+      tasks: [
+        mk({
+          id: 'missed',
+          dueDate: today,
+          recurrence: 'daily',
+          completionLog: [{ date: today, status: 'missed', completedAt: `${today}T09:00:00.000Z` }],
+        }),
+      ],
+      loaded: true,
+    });
+    expect(selectDueOrOverdue(useTasksStore.getState())).toEqual([]);
+    expect(selectDashboardTasks(useTasksStore.getState()).map((t) => t.id)).toEqual(['missed']);
   });
 
   it('isCompletedToday matches completedAt today and today-completed log entries only', () => {

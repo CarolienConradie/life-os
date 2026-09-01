@@ -68,6 +68,8 @@ import {
   greeting,
   isHabitDueOn,
   isPeriodComplete,
+  isTaskHandledOn,
+  isTaskSkippedOn,
   periodCompletions,
   skipOn,
   todayISO,
@@ -646,28 +648,41 @@ function TasksBlock({
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
   const [expanded, setExpanded] = useState(false);
-  // Overdue first, then time order, done last — matching Up next.
-  const ordered = useMemo(() => {
-    const today = todayISO();
-    return (
+  const today = todayISO();
+  // Overdue first, then time order, handled last — matching Up next. "Handled"
+  // covers skipped as well as done: a task you have set aside for today is
+  // settled, and leaving it inline among the open ones keeps asking a question
+  // you have already answered.
+  const ordered = useMemo(
+    () =>
       tasks
         // Today's card shows today's version of a repeating task.
         .map((t) => resolveOccurrence(t, today))
-        .sort((a, b) => compareTasksForDay(a, b, isCompletedToday, today))
-    );
-  }, [tasks]);
+        .sort((a, b) => compareTasksForDay(a, b, (t) => isTaskHandledOn(t, today), today)),
+    [tasks, today],
+  );
   const shown = expanded ? ordered : ordered.slice(0, MAX_INLINE_TASKS);
   const overflow = ordered.length - Math.min(ordered.length, MAX_INLINE_TASKS);
   // Phrased as "N of M done" to match the habits and routines sections — the
   // three read as one row of progress, rather than one counting up and the
   // others counting down.
+  //
+  // Skipped tasks leave both halves of the count, the same rule habits follow:
+  // setting something aside is not falling behind, and counting it against you
+  // is what makes a skip feel like a failure rather than a decision.
   const doneCount = tasks.filter((t) => isCompletedToday(t)).length;
+  const skippedCount = tasks.filter((t) => isTaskSkippedOn(t, today)).length;
+  const countable = tasks.length - skippedCount;
 
   return (
     <View style={styles.section}>
       <SectionHeader
         title="Today's tasks"
-        caption={tasks.length > 0 ? `${doneCount} of ${tasks.length} done` : undefined}
+        caption={
+          tasks.length > 0
+            ? `${doneCount} of ${countable} done${skippedCount > 0 ? ` · ${skippedCount} skipped` : ''}`
+            : undefined
+        }
         onAdd={onAdd}
         addLabel="Add a task"
         actionLabel="All"
@@ -695,6 +710,12 @@ function TasksBlock({
                 {i > 0 && <Divider />}
                 <TaskRow
                   task={task}
+                  // Only a set-aside row is rendered as an occurrence: it makes
+                  // the row say "Skipped", and it swaps the due-date chip —
+                  // which by now reads "Tomorrow", the *next* one — for the day
+                  // the decision actually belongs to.
+                  occurrenceDate={isTaskSkippedOn(task, today) ? today : undefined}
+                  occurrenceLog={isTaskSkippedOn(task, today) ? logForDate(task, today) : undefined}
                   onToggle={() => complete(task.id, () => onToggle(task))}
                   pendingComplete={isCompleting(task.id)}
                   onPress={() => onOpen(task)}

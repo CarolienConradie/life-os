@@ -23,9 +23,12 @@ import type {
 } from '@/types';
 import {
   anchorDayFor,
+  bucketTasksForDay,
   createId,
   fireCompletionFeedback,
   isRecurring,
+  isTaskDoneOn,
+  isTaskOpenOn,
   logForDate,
   mergeByUpdatedAt,
   nextOccurrence,
@@ -559,59 +562,34 @@ export const useTasksStore = create<TasksState>((set, get) => ({
 // ── Selectors ────────────────────────────────────────────────────────────────
 
 /**
- * True when an occurrence was *actioned* today, whatever day it was for.
+ * True when the task was completed today.
  *
- * Completing an overdue recurring task logs it at its due date (so history
- * stays honest — yesterday's laundry counts for yesterday) and rolls the due
- * date forward, which for a daily task lands on today. Without this check the
- * next occurrence reappeared in the same row the instant you ticked the last
- * one, so the tap looked like it had done nothing. Having dealt with a task
- * today, you shouldn't be asked for it again the same day.
+ * Delegates to `isTaskDoneOn`, which is where every surface's idea of "done
+ * today" now lives — this used to be a second copy, and the Tasks tab had a
+ * third. Kept as a named export because it reads better at the call sites and
+ * a lot of them exist.
  */
-function actionedToday(task: Task): boolean {
-  const today = todayISO();
-  return !!task.completionLog?.some((e) => e.completedAt?.startsWith(today));
-}
-
-function notLoggedForToday(task: Task): boolean {
-  const today = todayISO();
-  // For recurring tasks, exclude if today's occurrence is already logged.
-  if (task.completionLog?.some((e) => e.date === today)) return false;
-  if (actionedToday(task)) return false;
-  return !task.completed;
-}
-
-/** True when the task was completed today — non-recurring tasks via
- *  `completedAt`, recurring ones via a logged occurrence. */
 export function isCompletedToday(task: Task): boolean {
-  const today = todayISO();
-  if (task.completionLog?.some((e) => e.date === today && e.status === 'completed')) return true;
-  // A late catch-up still reads as "done today" on today's surfaces, even though
-  // it is filed under the day it was due. See `actionedToday`.
-  if (task.completionLog?.some((e) => e.status === 'completed' && e.completedAt?.startsWith(today)))
-    return true;
-  return !!task.completed && !!task.completedAt && task.completedAt.startsWith(today);
+  return isTaskDoneOn(task, todayISO());
 }
 
 /** Open tasks due today OR earlier (overdue). Named for its usage in the
  *  Dashboard "Up next" queue where both belong. */
 export const selectDueOrOverdue = memoSelectorByDay(
   (s: TasksState) => s.tasks,
-  (s: TasksState) =>
-    s.tasks.filter((t) => notLoggedForToday(t) && t.dueDate && t.dueDate <= todayISO()),
+  (s: TasksState) => s.tasks.filter((t) => isTaskOpenOn(t, todayISO())),
 );
 
 /** Open tasks whose dueDate is strictly today. */
 export const selectDueToday = memoSelectorByDay(
   (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => notLoggedForToday(t) && t.dueDate === todayISO()),
+  (s: TasksState) => s.tasks.filter((t) => isTaskOpenOn(t) && t.dueDate === todayISO()),
 );
 
 /** Open tasks whose dueDate is strictly before today. */
 export const selectOverdue = memoSelectorByDay(
   (s: TasksState) => s.tasks,
-  (s: TasksState) =>
-    s.tasks.filter((t) => notLoggedForToday(t) && t.dueDate && t.dueDate < todayISO()),
+  (s: TasksState) => s.tasks.filter((t) => isTaskOpenOn(t) && t.dueDate && t.dueDate < todayISO()),
 );
 
 /**
@@ -620,20 +598,21 @@ export const selectOverdue = memoSelectorByDay(
  * completion, so they'd otherwise fall out). Completed ones demote to the bottom
  * so a finished day stays visible without burying what's still open.
  */
+/**
+ * Today's list for the dashboard: open, then set aside, then done.
+ *
+ * The skipped ones are new here. They were filtered out entirely, which meant a
+ * recurring task you had skipped vanished from Today while still sitting on the
+ * Tasks tab — two pages disagreeing about the same day. Showing them, marked as
+ * skipped, is also the honest record: deciding not to do something is a
+ * decision, and a list that hides it is a list that says the day was emptier
+ * than it was.
+ */
 export const selectDashboardTasks = memoSelectorByDay(
   (s: TasksState) => s.tasks,
   (s: TasksState) => {
-    const today = todayISO();
-    const open: Task[] = [];
-    const done: Task[] = [];
-    for (const t of s.tasks) {
-      if (isCompletedToday(t)) {
-        done.push(t);
-      } else if (t.dueDate && t.dueDate <= today && notLoggedForToday(t)) {
-        open.push(t);
-      }
-    }
-    return [...open, ...done];
+    const { open, skipped, done } = bucketTasksForDay(s.tasks, todayISO());
+    return [...open, ...skipped, ...done];
   },
 );
 

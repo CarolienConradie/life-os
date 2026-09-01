@@ -1,9 +1,10 @@
 import { PRIORITY_BY_ID, type TaskSortKey } from '@/constants/tasks';
 import type { Task, TaskCategory } from '@/types';
-import { dayHeading, timeSortKey, todayISO, toISODate } from '@/utils';
+import { dayHeading, isTaskOpenOn, timeSortKey, todayISO, toISODate } from '@/utils';
 import {
   futureOccurrences,
   isRecurring,
+  isTaskSkippedOn,
   logForDate,
   resolveOccurrence,
   type TaskOccurrence,
@@ -172,8 +173,25 @@ export function buildSections(
   }
 
   if (view === 'today') {
-    const dueToday: SectionItem[] = open.filter((t) => t.dueDate === today).sort(cmp);
+    // `isTaskOpenOn` rather than `!t.completed`: a recurring occurrence that has
+    // been skipped, missed or already ticked today is not still waiting, and
+    // this view used to list it as though it were — which is precisely where it
+    // disagreed with the Today card.
+    const dueToday: SectionItem[] = open
+      .filter((t) => t.dueDate === today && isTaskOpenOn(t, today))
+      .sort(cmp);
     const anytime: SectionItem[] = open.filter((t) => !t.dueDate).sort(cmp);
+
+    // Set aside for today, kept visible in their own section. A skipped day is
+    // a decision, and a list that hides it says the day was emptier than it was.
+    const skipped: SectionItem[] = scoped
+      .filter((t) => isTaskSkippedOn(t, today))
+      .map((t) => ({
+        task: resolveOccurrence(t, today),
+        date: today,
+        log: logForDate(t, today),
+        key: `${t.id}-${today}`,
+      }));
     // One-time tasks completed today, plus recurring occurrences logged as
     // completed today. Without the recurring half, completing a repeating task
     // from Today made it vanish (its due date rolls forward, and `completed`
@@ -202,6 +220,15 @@ export function buildSections(
       });
     }
     sections.push({ key: 'today', title: 'Today', subtitle: `${dueToday.length}`, data: dueToday });
+    if (skipped.length) {
+      sections.push({
+        key: 'skipped',
+        title: 'Set aside today',
+        subtitle: `${skipped.length}`,
+        accent: 'muted',
+        data: skipped,
+      });
+    }
     if (anytime.length) {
       sections.push({
         key: 'anytime',

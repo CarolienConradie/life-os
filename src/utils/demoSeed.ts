@@ -325,6 +325,23 @@ export const demoTasks: Task[] = [
     createdAt: now,
     updatedAt: now,
   },
+  {
+    id: createId('task'),
+    userId: DEMO_USER_ID,
+    title: 'Language practice',
+    category: 'learning',
+    priority: 'low',
+    recurrence: 'daily',
+    // Skipped for today, so its due date has already rolled to tomorrow. Kept in
+    // the seed because "set aside" is a state both task surfaces now show, and
+    // a demo without one never exercises it.
+    dueDate: daysFromNow(1),
+    completed: false,
+    completedAt: null,
+    completionLog: [{ date: today, status: 'skipped', completedAt: atTime(0, 8, 40) }],
+    createdAt: now,
+    updatedAt: now,
+  },
   ...demoTaskHistory,
 ];
 

@@ -35,6 +35,7 @@ export * from './routineStatus';
 export * from './streak';
 export * from './sync';
 export * from './tags';
+export * from './taskDay';
 export * from './taskHistory';
 export * from './validation';
 export * from './webAudio';

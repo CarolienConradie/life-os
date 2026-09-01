@@ -68,3 +68,60 @@ describe('buildSections — Today "Completed"', () => {
     expect(sections.find((s) => s.key === 'done')).toBeUndefined();
   });
 });
+
+/** A section's item ids, whether the row is a bare task or an occurrence. */
+function idOf(item: { id: string } | { task: { id: string } }): string {
+  return 'task' in item ? item.task.id : item.id;
+}
+
+describe('the Today view and the Today card agree', () => {
+  const today = todayISO();
+
+  /** A daily recurring task whose occurrence for today carries `status`. */
+  function recurring(id: string, status: 'completed' | 'skipped' | 'missed'): Task {
+    return mk({
+      id,
+      title: id,
+      dueDate: today,
+      recurrence: 'daily',
+      completionLog: [{ date: today, status, completedAt: `${today}T09:00:00.000Z` }],
+    });
+  }
+
+  it('does not list a skipped occurrence as still due', () => {
+    // The regression this whole split fixes: the Tasks tab filtered on
+    // `!completed` alone, so a task skipped for today sat in "Today" as though
+    // it were waiting — while the Today card had dropped it entirely.
+    const sections = buildSections([recurring('skipped-one', 'skipped')], 'today', 'all', 'due');
+    const due = sections.find((s) => s.key === 'today');
+
+    expect(due?.data.map(idOf)).not.toContain('skipped-one');
+  });
+
+  it('lists it under "Set aside today" instead', () => {
+    const sections = buildSections([recurring('skipped-one', 'skipped')], 'today', 'all', 'due');
+    const aside = sections.find((s) => s.key === 'skipped');
+
+    expect(aside?.data.map(idOf)).toEqual(['skipped-one']);
+  });
+
+  it('files a missed occurrence in the same place as a skipped one', () => {
+    const sections = buildSections([recurring('missed-one', 'missed')], 'today', 'all', 'due');
+
+    expect(sections.find((s) => s.key === 'today')?.data.map(idOf)).not.toContain('missed-one');
+    expect(sections.find((s) => s.key === 'skipped')?.data.map(idOf)).toEqual(['missed-one']);
+  });
+
+  it('leaves a completed occurrence in the done section, not set aside', () => {
+    const sections = buildSections([recurring('done-one', 'completed')], 'today', 'all', 'due');
+
+    expect(sections.find((s) => s.key === 'skipped')).toBeUndefined();
+    expect(sections.find((s) => s.key === 'done')?.data.map(idOf)).toEqual(['done-one']);
+  });
+
+  it('still lists an untouched task as due today', () => {
+    const sections = buildSections([mk({ id: 'plain', dueDate: today })], 'today', 'all', 'due');
+
+    expect(sections.find((s) => s.key === 'today')?.data.map(idOf)).toEqual(['plain']);
+  });
+});
