@@ -92,7 +92,15 @@ function TaskRowImpl({
   const effectiveCompleted = isOccurrence
     ? occurrenceLog?.status === 'completed'
     : task.completed || isCompletedToday(task);
+  // Settled for this day, whichever way it was settled: done, set aside, or
+  // owned as missed. Skipped rows used to render exactly like open ones — full
+  // contrast, no strike — so a decision you had already made kept reading as a
+  // line still waiting to be ticked. The checkbox stays empty (it was not done)
+  // and the label says which; the strike just stops it asking.
+  const settled =
+    effectiveCompleted || occurrenceLog?.status === 'skipped' || occurrenceLog?.status === 'missed';
   const effectiveDue = isOccurrence ? occurrenceDate : task.dueDate;
+  const completedToday = !!task.completedAt && isToday(task.completedAt.slice(0, 10));
   const overdue = !effectiveCompleted && isPast(effectiveDue);
   const dueToday = !effectiveCompleted && !overdue && isToday(effectiveDue);
   // Three states, three weights: overdue shouts, due-today leans in, the rest
@@ -225,7 +233,7 @@ function TaskRowImpl({
             variant="body"
             style={[
               styles.title,
-              effectiveCompleted && {
+              settled && {
                 textDecorationLine: 'line-through',
                 color: theme.colors.textFaint,
               },
@@ -274,7 +282,10 @@ function TaskRowImpl({
                 itself, so a task scheduled for 9am looked identical to one with
                 no time at all. `formatTimeLabel` renders a day part as
                 "Morning" and a clock value as "9:00 AM", matching the agenda. */}
-            {task.dueTime && !effectiveCompleted && (
+            {/* Gated on `settled`, not just completed: a time and a pending
+                reminder on a row you have already set aside still read as
+                something scheduled and waiting. */}
+            {task.dueTime && !settled && (
               <View style={styles.metaItem}>
                 <Ionicons name="time-outline" size={12} color={theme.colors.textMuted} />
                 <Text variant="caption" color="textMuted">
@@ -282,7 +293,7 @@ function TaskRowImpl({
                 </Text>
               </View>
             )}
-            {task.reminderEnabled && !effectiveCompleted && (
+            {task.reminderEnabled && !settled && (
               <View style={styles.metaItem}>
                 <Ionicons name="notifications-outline" size={11} color={theme.colors.textFaint} />
                 <Text variant="caption" color="textFaint">
@@ -306,7 +317,12 @@ function TaskRowImpl({
                 </Text>
               </View>
             )}
-            {effectiveCompleted && !isOccurrence && task.completedAt && (
+            {/* Only when it was finished on some *other* day. A struck-through
+                title under a filled checkbox already says "done", and "Done
+                Today" on today's list said it a second time in the row where it
+                carried the least — the date is worth printing exactly when it
+                is not the one you are looking at. */}
+            {effectiveCompleted && !isOccurrence && task.completedAt && !completedToday && (
               <View style={styles.metaItem}>
                 <Ionicons
                   name="checkmark-circle-outline"
