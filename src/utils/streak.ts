@@ -257,11 +257,6 @@ export function completeDaysInWeek(
   return n;
 }
 
-/** True when the habit's *current* period is complete. */
-export function isCompletedOn(habit: Habit, date: ISODateString): boolean {
-  return isPeriodComplete(habit, date);
-}
-
 /** Completion ratio over the last `periods` (days for daily, weeks for weekly). */
 export function completionRate(habit: Habit, periods = 7): number {
   const step = habit.cadence === 'weekly' ? 7 : 1;

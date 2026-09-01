@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LifeOS — How it works</title>
-  <meta name="description" content="LifeOS is a personal operating system for intentional living — values, goals, habits, reflection, and a cycle-aware sense of grace." />
+  <meta name="description" content="LifeOS is a personal operating system for intentional living — tasks, habits and routines, a thirty-second daily check-in, and analytics that never claim more than your own log supports." />
   <link rel="stylesheet" href="styles.css" />
   <script src="app.js"></script>
 </head>
@@ -25,11 +25,10 @@
       <div class="hero-copy">
         <span class="t-label eyebrow">A personal operating system</span>
         <h1>Your life, organised with intention.</h1>
-        <p>LifeOS connects what you value to what you do every day — calm, forgiving, and quietly in the background. Never a nag.</p>
+        <p>LifeOS holds the day&rsquo;s work and the day&rsquo;s record in one calm place — forgiving, quiet, and never a nag.</p>
         <div class="cta-row">
-          <!-- Deploy the web build (npx expo export --platform web) to Vercel/Netlify,
-               then set this href to your live URL (e.g. https://lifeos.app). -->
-          <a class="btn btn--lg btn--primary" href="#" id="demo-cta">Try the live demo</a>
+          <!-- The Expo web build, deployed from `main` (see AGENTS.md). -->
+          <a class="btn btn--lg btn--primary" href="https://life-os.vercel.app" id="demo-cta">Try the live demo</a>
           <a class="btn btn--lg btn--secondary" href="components.html">View components</a>
         </div>
         <p class="t-caption" style="margin-top:6px">Same codebase as the iOS app — it runs in any browser.</p>
@@ -63,21 +62,20 @@
 
             <div class="mini-card">
               <div class="mini-row">
-                <div class="mini-ic" style="background:#8a7ca822;color:#8a7ca8">☾</div>
+                <div class="mini-ic" style="background:#8a7ca822;color:#8a7ca8">☀</div>
                 <div style="flex:1">
-                  <div style="font-size:12.5px;font-weight:600">Cycle day 23 · Luteal</div>
-                  <div style="font-size:11px;color:var(--text-muted)">Be kind to yourself today.</div>
+                  <div style="font-size:12.5px;font-weight:600">How are you this morning?</div>
+                  <div style="font-size:11px;color:var(--text-muted)">Mood, energy, sleep — about thirty seconds.</div>
                 </div>
-                <span class="badge badge--grace" style="font-size:10px;padding:3px 7px">❤</span>
               </div>
             </div>
 
             <div class="mini-card">
               <div style="display:flex;justify-content:space-between;align-items:center">
-                <span style="font-size:12.5px;font-weight:600">Run a half marathon</span>
-                <span style="font-size:11px;color:var(--text-muted)">62%</span>
+                <span style="font-size:12.5px;font-weight:600">Today&rsquo;s tasks</span>
+                <span style="font-size:11px;color:var(--text-muted)">2 of 5 done · 1 skipped</span>
               </div>
-              <div class="bar" style="margin-top:8px"><span style="width:62%"></span></div>
+              <div class="bar" style="margin-top:8px"><span style="width:40%"></span></div>
             </div>
           </div>
         </div>
@@ -89,13 +87,13 @@
     <div class="wrap">
       <div class="section-head">
         <span class="t-label eyebrow">The daily loop</span>
-        <h2>Everything essential in under 90 seconds</h2>
-        <p class="lede muted">A single quick-log captures the day's emotional and intentional pulse, so the rich stuff is never a chore.</p>
+        <h2>The day&rsquo;s record in thirty seconds</h2>
+        <p class="lede muted">The check-in is one screen and takes half a minute. The writing is separate, and optional — so a day you don&rsquo;t feel like writing is still a day that got recorded.</p>
       </div>
       <div class="grid cols-3">
-        <div class="card"><div class="ic">☀</div><h3>Morning mindset</h3><p>Gratitude, an affirmation, and one clear intention to set the tone.</p></div>
-        <div class="card"><div class="ic">❤</div><h3>Wellness check-in</h3><p>Mood, energy, focus, stress and sleep — a quiet moment to notice how you really are.</p></div>
-        <div class="card"><div class="ic">☾</div><h3>Evening reflection</h3><p>Did you live your intention? What went well, what challenged you, what you learned.</p></div>
+        <div class="card"><div class="ic">☀</div><h3>The check-in</h3><p>Mood, energy, sleep and the rest, on a 1–10 scale, morning and evening. Answer what you can — a blank is recorded as blank, never as a middling number.</p></div>
+        <div class="card"><div class="ic">✎</div><h3>Gratitude &amp; intention</h3><p>Three things and one clear line for the day. Write it now, write it at lunch, or don&rsquo;t — the check-in has already done its job.</p></div>
+        <div class="card"><div class="ic">☾</div><h3>Evening reflection</h3><p>What went well, what challenged you, what you learned. If you never set an intention that morning, it doesn&rsquo;t ask whether you lived it.</p></div>
       </div>
     </div>
   </section>
@@ -103,20 +101,20 @@
   <section>
     <div class="wrap">
       <div class="section-head">
-        <span class="t-label eyebrow">The hierarchy</span>
-        <h2>A ladder from values to daily action</h2>
-        <p class="lede muted">Each layer rolls up into the one above, so your days actually serve what matters most.</p>
+        <span class="t-label eyebrow">The shape of a day</span>
+        <h2>One surface for what you do, one for what happened</h2>
+        <p class="lede muted">Today holds the work. History and Analytics hold the record. Nothing asks you a question you have already answered.</p>
       </div>
       <div class="flow" style="justify-content:flex-start">
-        <span class="step">Values</span><span class="arrow">→</span>
-        <span class="step">Goals</span><span class="arrow">→</span>
-        <span class="step">Sub-goals</span><span class="arrow">→</span>
-        <span class="step">Habits &amp; Tasks</span>
+        <span class="step">Capture</span><span class="arrow">→</span>
+        <span class="step">Today</span><span class="arrow">→</span>
+        <span class="step">Record</span><span class="arrow">→</span>
+        <span class="step">Read back</span>
       </div>
       <div class="grid cols-3" style="margin-top:24px">
-        <div class="card"><div class="ic">✦</div><h3>Values &amp; vision</h3><p>Name what you stand for. Everything else ladders up to it.</p></div>
-        <div class="card"><div class="ic">⚑</div><h3>Goals with horizons</h3><p>Vision → year → quarter → month → week. Goals roll up into higher-horizon parents, so progress summarises upward.</p></div>
-        <div class="card"><div class="ic">⤢</div><h3>The alignment map</h3><p>A top-down view of how it all connects — and, honestly, where the chain breaks.</p></div>
+        <div class="card"><div class="ic">✦</div><h3>Tasks, habits, routines</h3><p>Due, overdue, set aside and done — all on one card, in the order you would actually work through them.</p></div>
+        <div class="card"><div class="ic">⚑</div><h3>Routines you can run</h3><p>Step by step, with the time you started stamped on the day so the schedule reflects when it really happened.</p></div>
+        <div class="card"><div class="ic">⤢</div><h3>The record</h3><p>Every check-in, completion and skip, kept as it happened — and exportable as CSV or JSON whenever you want it elsewhere.</p></div>
       </div>
     </div>
   </section>
@@ -125,29 +123,24 @@
     <div class="wrap">
       <div class="grid cols-2" style="align-items:center">
         <div>
-          <span class="t-label eyebrow">Life Alignment Score</span>
-          <h2 style="font-size:28px;letter-spacing:-0.5px;margin:8px 0 12px">How aligned your actions are with your mindset</h2>
-          <p class="muted">Not "how productive were you" — a calmer composite of values alignment, habit consistency, task completion, mood stability, gratitude and intention. Missing data lowers confidence rather than punishing you.</p>
+          <span class="t-label eyebrow">Evidence gates</span>
+          <h2 style="font-size:28px;letter-spacing:-0.5px;margin:8px 0 12px">Nothing is claimed before it is earned</h2>
+          <p class="muted">Every finding carries the number of observations behind it and stays quiet until it has enough of them. &ldquo;Needs nine more days&rdquo; is a real answer, and a more useful one than a confident sentence built on four. No composite score, no correlations, no advice — only what your own log can hold up.</p>
           <div class="demo-row">
-            <span class="badge badge--done">Well aligned</span>
-            <span class="badge badge--grace">Finding your rhythm</span>
+            <span class="badge badge--done">Ready · n=24</span>
+            <span class="badge badge--grace">Needs 9 more days</span>
           </div>
         </div>
         <div class="card">
-          <div class="t-label">Life alignment</div>
-          <div style="display:flex;align-items:center;gap:18px;margin-top:10px">
-            <svg width="104" height="104" viewBox="0 0 104 104">
-              <circle cx="52" cy="52" r="46" fill="none" stroke="var(--border)" stroke-width="9" />
-              <circle cx="52" cy="52" r="46" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round"
-                stroke-dasharray="289" stroke-dashoffset="78" transform="rotate(-90 52 52)" />
-              <text x="52" y="50" text-anchor="middle" font-size="26" font-weight="700" fill="var(--text)">73</text>
-              <text x="52" y="66" text-anchor="middle" font-size="11" fill="var(--text-muted)">/ 100</text>
-            </svg>
-            <div style="flex:1">
-              <div class="t-caption">Values alignment</div><div class="bar" style="margin:5px 0 12px"><span style="width:68%"></span></div>
-              <div class="t-caption">Habit consistency</div><div class="bar" style="margin:5px 0 12px"><span style="width:82%"></span></div>
-              <div class="t-caption">Mood stability</div><div class="bar"><span style="width:64%"></span></div>
-            </div>
+          <div class="t-label">Findings</div>
+          <div style="margin-top:12px">
+            <div class="t-bodyStrong">Energy usually sits lowest between 14:00 and 16:00.</div>
+            <div class="t-caption" style="margin-top:4px">Mean 3.4 there (n=24), against 7.9 between 08:00 and 10:00.</div>
+            <div class="bar" style="margin:10px 0 18px"><span style="width:100%"></span></div>
+
+            <div class="t-bodyStrong" style="color:var(--text-muted)">How mood moves from morning to evening</div>
+            <div class="t-caption" style="margin-top:4px">11 of 20 days with both ends recorded — 9 more to go.</div>
+            <div class="bar" style="margin-top:10px"><span style="width:55%"></span></div>
           </div>
         </div>
       </div>
@@ -163,7 +156,7 @@
       </div>
       <div class="grid cols-2">
         <div class="card"><div class="ic">✿</div><h3>Forgiving streaks</h3><p>One missed day is forgiven. Consistency over perfection, always.</p></div>
-        <div class="card"><div class="ic">❤</div><h3>Grace when you need it</h3><p>During tougher stretches, the app softens — and your streaks survive resting.</p></div>
+        <div class="card"><div class="ic">❤</div><h3>Grace when you need it</h3><p>Turn on &ldquo;go easy on me&rdquo; for a stretch and the app softens — your streaks survive the rest.</p></div>
       </div>
     </div>
   </section>
@@ -175,16 +168,16 @@
           <div style="display:flex;align-items:center;gap:12px">
             <div class="ic" style="margin:0;background:#8a7ca833;color:#8a7ca8">☾</div>
             <div style="flex:1">
-              <div class="t-bodyStrong">Cycle day 23 · Luteal <span class="badge badge--grace" style="margin-left:6px">Grace</span></div>
-              <div class="t-caption">Energy may dip. Lower the bar and be kind to yourself.</div>
+              <div class="t-bodyStrong">Evening walk <span class="badge badge--grace" style="margin-left:6px">Set aside</span></div>
+              <div class="t-caption">An excused rest — sick, travel, a planned pause.</div>
             </div>
           </div>
-          <div class="t-caption" style="margin-top:14px">🗓 Next period in ~5 days · 🌸 Fertile window passed</div>
+          <div class="t-caption" style="margin-top:14px">Today&rsquo;s habits · 4 of 5 done · 1 skipped</div>
         </div>
         <div>
-          <span class="t-label eyebrow">Cycle-aware grace</span>
-          <h2 style="font-size:28px;letter-spacing:-0.5px;margin:8px 0 12px">Know your phase. Prepare ahead. Give yourself grace.</h2>
-          <p class="muted">Log your period and LifeOS learns your rhythm — surfacing your phase, predicting your next period and fertile window, easing streaks through your period, and connecting your phase to the mood and energy you already track. Estimates from your own cycles, never a medical tool.</p>
+          <span class="t-label eyebrow">A skip is an answer</span>
+          <h2 style="font-size:28px;letter-spacing:-0.5px;margin:8px 0 12px">Deciding not to is still a decision</h2>
+          <p class="muted">Skipping logs the day, so the history stays honest either way: an excused rest keeps the streak, owning a miss starts it again tomorrow. And a skip leaves both halves of the count — &ldquo;4 of 5 done&rdquo;, not 4 out of 5 with a mark against you — because setting something aside is not the same as falling behind.</p>
         </div>
       </div>
     </div>
@@ -194,8 +187,8 @@
     <div class="wrap">
       <div class="grid cols-3">
         <div class="card"><div class="ic">⛁</div><h3>Local-first &amp; private</h3><p>Works offline; syncs to your own account with row-level security. Your data is yours.</p></div>
-        <div class="card"><div class="ic">📊</div><h3>Insight, not pressure</h3><p>Patterns between mindset, behaviour and emotion — surfaced gently as they emerge.</p></div>
-        <div class="card"><div class="ic">◷</div><h3>Review cadence</h3><p>A weekly step-back and a quarterly values revisit, so you steer rather than drift.</p></div>
+        <div class="card"><div class="ic">📊</div><h3>Insight, not pressure</h3><p>The shape of your day, your week by weekday, and how this month compares with last — surfaced gently, and only once there is enough to say.</p></div>
+        <div class="card"><div class="ic">◷</div><h3>Yours to take away</h3><p>Export the whole log as CSV or JSON and analyse it wherever you like. It is your record, in a format you can read.</p></div>
       </div>
     </div>
   </section>

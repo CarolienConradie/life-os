@@ -7,7 +7,7 @@ import { valuesService } from '@/services/valuesService';
 import type { CoreValue } from '@/types';
 import { createId, mergeByUpdatedAt, splitPending } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 import { memoSelector } from './selectorCache';
 
 interface ValuesState {
@@ -16,10 +16,6 @@ interface ValuesState {
   load: () => Promise<void>;
   add: (name: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
-}
-
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
 }
 
 function persist(values: CoreValue[]) {
@@ -38,7 +34,7 @@ export const useValuesStore = create<ValuesState>((set, get) => ({
     const cached = await cache.get<CoreValue[]>(StorageKeys.values);
     if (cached) set({ values: cached, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -61,7 +57,7 @@ export const useValuesStore = create<ValuesState>((set, get) => ({
     // De-dupe (case-insensitive).
     if (get().values.some((v) => v.name.toLowerCase() === trimmed.toLowerCase())) return;
 
-    const uid = userId();
+    const uid = currentUserId();
     const now = new Date().toISOString();
     const order = get().values.reduce((max, v) => Math.max(max, v.order), -1) + 1;
     const value: CoreValue = {
@@ -97,7 +93,7 @@ export const useValuesStore = create<ValuesState>((set, get) => ({
     const next = get().values.filter((v) => v.id !== id);
     set({ values: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await valuesService.remove(id);

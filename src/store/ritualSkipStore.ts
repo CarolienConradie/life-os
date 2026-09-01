@@ -7,7 +7,7 @@ import { useSyncQueue } from '@/services/syncQueue';
 import type { RitualSkip } from '@/types';
 import { createId, fireCompletionFeedback, todayISO } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 
 /**
  * Per-day record of rituals the user chose to skip — the morning start and
@@ -37,10 +37,6 @@ interface RitualSkipState {
   isSkipped: (ritual: Ritual, date?: string) => boolean;
 }
 
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
-}
-
 /**
  * Send a skip change, falling back to the outbox.
  *
@@ -49,7 +45,7 @@ function userId(): string | null {
  * and a delete has to be expressible without one.
  */
 async function push(kind: 'upsert' | 'delete', ritual: Ritual, date: string): Promise<void> {
-  const uid = userId();
+  const uid = currentUserId();
   if (!uid || !isSupabaseConfigured) return;
 
   const record: RitualSkip = {
@@ -81,7 +77,7 @@ export const useRitualSkipStore = create<RitualSkipState>((set, get) => ({
     const cached = await cache.get<Record<string, Ritual[]>>(StorageKeys.ritualSkips);
     if (cached) set({ skips: cached, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;

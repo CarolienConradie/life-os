@@ -1,10 +1,10 @@
+import { appliesToday } from '@/features/today/agenda';
 import type { Routine, RoutineStep } from '@/types';
 import { todayISO } from '@/utils';
 
 import {
   hasEssentialSubset,
   nextStep,
-  routineAppliesToday,
   routineProgress,
   routineTotalMinutes,
   selectActiveRoutines,
@@ -323,15 +323,15 @@ describe('routine pure helpers', () => {
     ).toBe(false); // all essential
   });
 
-  it('routineAppliesToday: empty days = every day', () => {
-    expect(routineAppliesToday(mk({ days: [] }), new Date('2026-07-08T12:00:00'))).toBe(true);
+  it('appliesToday: empty days = every day', () => {
+    expect(appliesToday(mk({ days: [] }), new Date('2026-07-08T12:00:00'))).toBe(true);
   });
 
-  it('routineAppliesToday: matches the day-of-week list', () => {
+  it('appliesToday: matches the day-of-week list', () => {
     // 2026-07-08 is a Wednesday (getDay() === 3).
     const wed = new Date('2026-07-08T12:00:00');
-    expect(routineAppliesToday(mk({ days: [1, 3, 5] }), wed)).toBe(true);
-    expect(routineAppliesToday(mk({ days: [0, 6] }), wed)).toBe(false);
+    expect(appliesToday(mk({ days: [1, 3, 5] }), wed)).toBe(true);
+    expect(appliesToday(mk({ days: [0, 6] }), wed)).toBe(false);
   });
 });
 

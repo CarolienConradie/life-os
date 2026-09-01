@@ -37,7 +37,7 @@ import {
   todayISO,
 } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 import { memoSelector, memoSelectorByDay } from './selectorCache';
 
 export interface NewTaskInput {
@@ -103,10 +103,6 @@ interface TasksState {
   rescheduleMany: (ids: string[], dueDate?: string) => Promise<void>;
 }
 
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
-}
-
 function persist(tasks: Task[]) {
   void cache.set(StorageKeys.tasks, tasks);
 }
@@ -124,7 +120,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const cached = await cache.get<Task[]>(StorageKeys.tasks);
     if (cached) set({ tasks: cached, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -167,7 +163,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
   },
 
   async add(input) {
-    const uid = userId();
+    const uid = currentUserId();
     const now = new Date().toISOString();
     const task: Task = {
       id: createId('task'),
@@ -227,7 +223,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     );
     set({ tasks: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await tasksService.update(id, patch);
@@ -433,7 +429,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     set({ tasks: next });
     persist(next);
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!isSupabaseConfigured || !uid) return;
     for (const { id, idx } of changed) {
       try {
@@ -457,7 +453,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // Tombstone first: until the server stops returning this row, a load would
     // otherwise merge it straight back in.
     noteDeletedLocally('tasks', id);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await tasksService.remove(id);
@@ -479,7 +475,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     persist(next);
     // Undo of a delete — lift the tombstone or the next load would re-remove it.
     noteRestored('tasks', task.id);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await tasksService.create(task);
@@ -512,7 +508,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     set({ tasks: next });
     persist(next);
     for (const task of removed) noteDeletedLocally('tasks', task.id);
-    const uid = userId();
+    const uid = currentUserId();
     if (!isSupabaseConfigured || !uid) return;
     for (const task of removed) {
       try {
@@ -541,7 +537,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     if (!changed) return;
     set({ tasks: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (!isSupabaseConfigured || !uid) return;
     for (const id of ids) {
       try {
@@ -614,15 +610,6 @@ export const selectDashboardTasks = memoSelectorByDay(
     const { open, skipped, done } = bucketTasksForDay(s.tasks, todayISO());
     return [...open, ...skipped, ...done];
   },
-);
-
-export const selectOpenTasks = memoSelector(
-  (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => !t.completed),
-);
-export const selectCompletedTasks = memoSelector(
-  (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => t.completed),
 );
 
 /** Every distinct tag in use, sorted — powers tag suggestions and the filter. */

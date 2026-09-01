@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 
-import { activeRoutineType } from '@/constants/routines';
 import { routinesService } from '@/services/routinesService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
@@ -27,7 +26,7 @@ import {
   unlogStepEvent,
 } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 import { memoSelectorByDay } from './selectorCache';
 
 export interface DraftStep {
@@ -69,10 +68,6 @@ interface RoutinesState {
   remove: (id: string) => Promise<void>;
   /** Reinserts a previously-removed routine (used by the undo toast). */
   restore: (routine: Routine) => Promise<void>;
-}
-
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
 }
 
 function persist(routines: Routine[]) {
@@ -133,7 +128,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const cached = await cache.get<Routine[]>(StorageKeys.routines);
     if (cached) set({ routines: cached.map(withDailyReset), loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -174,7 +169,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   },
 
   async add(input) {
-    const uid = userId();
+    const uid = currentUserId();
     const now = new Date().toISOString();
     const routine: Routine = {
       id: createId('routine'),
@@ -218,7 +213,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     );
     set({ routines: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await routinesService.update(id, patch);
@@ -411,7 +406,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     // Tombstone first: until the server stops returning this row, a load would
     // otherwise merge it straight back in.
     noteDeletedLocally('routines', id);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await routinesService.remove(id);
@@ -433,7 +428,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     persist(next);
     // Undo of a delete — lift the tombstone or the next load would re-remove it.
     noteRestored('routines', routine.id);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await routinesService.create(routine);
@@ -462,60 +457,6 @@ export const selectActiveRoutines = memoSelectorByDay(
 
 export const selectRoutineById = (id: string) => (s: RoutinesState) =>
   s.routines.find((r) => r.id === id) ?? null;
-
-/** Returns true if the routine's day schedule includes today (empty = all days). */
-export function routineAppliesToday(routine: Routine, date: Date = new Date()): boolean {
-  return routine.days.length === 0 || routine.days.includes(date.getDay());
-}
-
-/**
- * The active routine matching the current context (morning/workday/…) and
- * today's day schedule.
- *
- * Applies `withDailyReset` at **read** time. `load()` also resets, but that only
- * runs at startup — so an app left open across midnight kept yesterday's ticked
- * steps and treated the routine as already finished for the new day. Resetting
- * here means the rollover is reflected the moment anything re-reads, and
- * `useTodayStore` re-renders consumers at the boundary so that happens promptly.
- *
- * Read-only: this derives a fresh object for display and never writes. The
- * stored record is normalised by the next `load()` or step toggle.
- */
-let activeRoutineCache: {
-  source: Routine[];
-  day: string;
-  type: string;
-  result: Routine | null;
-} | null = null;
-
-export const selectActiveRoutineNow = (s: RoutinesState): Routine | null => {
-  const type = activeRoutineType();
-  const day = todayISO();
-  // `withDailyReset` returns a *new* object whenever a reset applies, so this
-  // must be memoised: an unstable reference would re-render every consumer on
-  // every read and trip Zustand's "Maximum update depth exceeded".
-  if (
-    activeRoutineCache &&
-    activeRoutineCache.source === s.routines &&
-    activeRoutineCache.day === day &&
-    activeRoutineCache.type === type
-  ) {
-    return activeRoutineCache.result;
-  }
-
-  const today = new Date();
-  const matches = s.routines
-    .filter(
-      (r) => r.active && r.type === type && r.steps.length > 0 && routineAppliesToday(r, today),
-    )
-    .map(withDailyReset);
-  // Prefer one still in progress today (has an unhandled step), else the first.
-  const result =
-    matches.length === 0 ? null : (matches.find((r) => nextStep(r) !== null) ?? matches[0]!);
-
-  activeRoutineCache = { source: s.routines, day, type, result };
-  return result;
-};
 
 /** True when the routine's `startedAt` is set and falls on today. */
 export function startedToday(routine: Routine): boolean {

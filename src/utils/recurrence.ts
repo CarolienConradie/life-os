@@ -172,11 +172,6 @@ export function resolveOccurrence(task: Task, date: ISODateString): Task {
   return { ...task, ...patch };
 }
 
-/** Whether this specific occurrence diverges from the series. */
-export function hasOverride(task: Task, date: ISODateString): boolean {
-  return !!task.overrides?.[date];
-}
-
 /** Get the log entry for a specific date, if one exists. */
 export function logForDate(task: Task, date: ISODateString): TaskLogEntry | undefined {
   return task.completionLog?.find((e) => e.date === date);

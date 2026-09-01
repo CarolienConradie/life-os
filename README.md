@@ -1,7 +1,7 @@
 # LifeOS
 
 A personal operating system for intentional living — tasks, habits,
-routines, wellness check-ins, reflections and quiet life analytics, in
+routines, daily check-ins, reflections and quiet life analytics, in
 one calm, considered space.
 
 Built with **Expo + React Native + TypeScript**, **React Navigation**,
@@ -24,6 +24,10 @@ wired._
 - [Architecture Decision Records](./docs/decisions/) — Zustand,
   local-first, LWW, optional Sentry.
 - [Contributing](./CONTRIBUTING.md) — setup, workflow, conventions.
+- [`showcase/`](./showcase/) — a static "how it works" page and component
+  gallery, served on its own (`node showcase/serve.mjs`, port 8799). No
+  build step and no dependency on the app; it describes the shipped
+  feature set, so it needs editing when that changes.
 
 Built on **Expo SDK 54** (React 19, React Native 0.81) — compatible
 with the current Expo Go from the App Store / Play Store.
@@ -92,7 +96,7 @@ coverage grows.
 ### End-to-end
 
 Three golden flows in [`.maestro/`](./.maestro/) — demo mode, add a
-task, log a mood — run via [Maestro](https://maestro.mobile.dev/).
+task, record a check-in — run via [Maestro](https://maestro.mobile.dev/).
 
 ```bash
 npm run test:e2e
@@ -113,7 +117,7 @@ Setup and CI wiring: [`.maestro/README.md`](./.maestro/README.md).
 3. Apply the migrations in `supabase/migrations/` **in numeric
    order**. Each file is safe to run repeatedly — they use
    `if not exists` / `add column if not exists`. The latest is
-   `0040_ritual_skips_and_day_context.sql`.
+   `0043_completion_logs.sql`.
 4. Copy your project URL and anon key (**Settings → API**) into
    `.env`:
 
@@ -171,10 +175,10 @@ src/
 ├─ navigation/   Root + auth + app + tabs
 ├─ store/        Zustand stores (one per domain slice)
 ├─ services/     Supabase client, entity services, storage, sync engine, Sentry wrapper
-├─ hooks/        useTheme, useBootstrap, useUpNextItems, useDailyOverview, …
+├─ hooks/        useTheme, useBootstrap, useDailyOverview, useInsights, …
 ├─ utils/        Dates, ids, streak math, Zod schemas, LWW merge, RHF resolver, haptics
 ├─ types/        Domain models + database row shapes
-└─ constants/    Theme tokens (spacing, radius, motion, colours), options, prompts
+└─ constants/    Theme tokens (spacing, radius, motion, colours), options, presets
 ```
 
 ### Key ideas

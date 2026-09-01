@@ -7,10 +7,16 @@ Scope: `supabase/schema.sql` + 36 migrations; `src/types`, `src/store`, `src/ser
 
 Baseline health at audit time: `tsc --noEmit` clean.
 
-> **Status:** Phases 0–6 (§10) are implemented and migrations 0037–0040 are
-> applied to the live project. **The instrument is finished: collect, export,
-> view, analyse.** Only Phase 7 (deferred until the baseline shows it is needed)
-> remains. See the "landed" sections at the foot of §10.
+> **Status (2026-09-01):** Phases 0–6 (§10) are implemented and migrations
+> 0037–0043 are applied to the live project. **The instrument is finished:
+> collect, export, view, analyse.** Only Phase 7 (deferred until the baseline
+> shows it is needed) remains. See the "landed" sections at the foot of §10.
+>
+> Everything below the status block is the audit **as written on the audit
+> date** — a point-in-time record, deliberately not rewritten as the code
+> moves. Two things named in it have since changed: the standalone research
+> screen was folded into Analytics, and `QuickLog` (an orphaned wellness
+> writer) was deleted.
 
 Purpose: determine what LifeOS already measures, where wellbeing concepts are
 conflated, and the minimum change needed to make it a trustworthy longitudinal

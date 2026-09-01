@@ -12,14 +12,15 @@ appId: com.lifeos.app
 # Auth screen renders.
 - assertVisible: 'LifeOS'
 
-# Tap the demo affordance. testID lives on `AuthScreen`'s "Explore demo"
-# button; we seed a demo user + local data instead of hitting Supabase.
+# Tap the demo affordance. A fresh launch lands on `WelcomeScreen`, whose
+# "Explore demo" button seeds a demo user + local data instead of hitting
+# Supabase. (`AuthScreen` carries the same affordance as `auth-demo-button`.)
 - tapOn:
-    id: 'auth-demo-button'
+    id: 'welcome-demo-button'
 
 # Dashboard is the ultimate destination.
 - assertVisible: 'Up next'
 
 # Verify the redesigned Today surfaces are all wired.
 - assertVisible: '.*morning.*' # greeting phase or ritual card
-- assertVisible: 'How are you.*' # inline mood row (may show as chip if logged today)
+- assertVisible: 'How are you.*' # the check-in prompt for the current slot

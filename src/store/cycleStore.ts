@@ -7,7 +7,7 @@ import { useSyncQueue } from '@/services/syncQueue';
 import type { FlowIntensity, PainArea, PeriodEntry } from '@/types';
 import { createId, mergeByUpdatedAt, splitPending } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 import { memoSelector } from './selectorCache';
 
 export interface NewPeriodInput {
@@ -33,10 +33,6 @@ interface CycleState {
   remove: (id: string) => Promise<void>;
 }
 
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
-}
-
 function persist(periods: PeriodEntry[]) {
   void cache.set(StorageKeys.cycle, periods);
 }
@@ -49,7 +45,7 @@ export const useCycleStore = create<CycleState>((set, get) => ({
     const cached = await cache.get<PeriodEntry[]>(StorageKeys.cycle);
     if (cached) set({ periods: cached, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -67,7 +63,7 @@ export const useCycleStore = create<CycleState>((set, get) => ({
   },
 
   async add(input) {
-    const uid = userId();
+    const uid = currentUserId();
     const now = new Date().toISOString();
     const entry: PeriodEntry = {
       id: createId('period'),
@@ -113,7 +109,7 @@ export const useCycleStore = create<CycleState>((set, get) => ({
     );
     set({ periods: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await cycleService.update(id, patch);
@@ -133,7 +129,7 @@ export const useCycleStore = create<CycleState>((set, get) => ({
     const next = get().periods.filter((e) => e.id !== id);
     set({ periods: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await cycleService.remove(id);

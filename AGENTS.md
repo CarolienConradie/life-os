@@ -109,7 +109,7 @@ re-pull. If tasks still don't converge after that, check:
 
 ## Notes
 
-- The `netlify.toml` is unused — Vercel is the single deployment target
+- Vercel is the single deployment target (a stale `netlify.toml` was removed)
 - Local `.env` only needs Supabase values; all other config is in `app.json` and `vercel.json`
 - For Supabase migrations, preview deployments share the same backend unless you set up separate Supabase projects
 - `npm run build:web` is verified locally: it emits `dist/` with `index.html`, `sw.js`,

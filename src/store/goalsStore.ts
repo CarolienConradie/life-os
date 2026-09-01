@@ -7,7 +7,7 @@ import { useSyncQueue } from '@/services/syncQueue';
 import type { Goal, GoalHorizon, GoalStatus, GoalType } from '@/types';
 import { createId, mergeByUpdatedAt, splitPending } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 import { memoSelector } from './selectorCache';
 
 export interface NewGoalInput {
@@ -36,10 +36,6 @@ interface GoalsState {
   remove: (id: string) => Promise<void>;
 }
 
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
-}
-
 function persist(goals: Goal[]) {
   void cache.set(StorageKeys.goals, goals);
 }
@@ -57,7 +53,7 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
     const cached = await cache.get<Goal[]>(StorageKeys.goals);
     if (cached) set({ goals: cached, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -75,7 +71,7 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
   },
 
   async add(input) {
-    const uid = userId();
+    const uid = currentUserId();
     const now = new Date().toISOString();
     const goal: Goal = {
       id: createId('goal'),
@@ -123,7 +119,7 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
     );
     set({ goals: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await goalsService.update(id, patch);
@@ -206,7 +202,7 @@ export const useGoalsStore = create<GoalsState>((set, get) => ({
       .map((g) => (g.parentGoalId === id ? { ...g, parentGoalId: undefined } : g));
     set({ goals: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await goalsService.remove(id);

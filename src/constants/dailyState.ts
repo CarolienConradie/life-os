@@ -1,4 +1,4 @@
-import type { StateMeasure, StateSlot } from '@/types';
+import type { StateMeasure } from '@/types';
 
 /**
  * The daily state check-in questionnaire.
@@ -184,16 +184,6 @@ export const EVENING_STATE_VARIABLES: StateVariable[] = [
     highLabel: 'Closely connected',
   },
 ];
-
-export const STATE_VARIABLES: Record<StateSlot, StateVariable[]> = {
-  morning: MORNING_STATE_VARIABLES,
-  evening: EVENING_STATE_VARIABLES,
-};
-
-/** The measures a given slot asks about. */
-export function measuresForSlot(slot: StateSlot): StateMeasure[] {
-  return STATE_VARIABLES[slot].map((v) => v.id);
-}
 
 /** Every measure the entity can hold, across both slots — the column list. */
 export const ALL_STATE_MEASURES: StateMeasure[] = [

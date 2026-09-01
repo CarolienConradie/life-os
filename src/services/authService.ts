@@ -5,11 +5,6 @@ import type { UserProfile } from '@/types';
 import { mapProfile, profileToRow } from './mappers';
 import { isSupabaseConfigured, supabase } from './supabase';
 
-export interface AuthResult {
-  session: Session | null;
-  profile: UserProfile | null;
-}
-
 /**
  * Authentication + profile bootstrap.
  *

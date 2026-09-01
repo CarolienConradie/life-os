@@ -8,7 +8,7 @@ appId: com.lifeos.app
     clearState: true
 
 - tapOn:
-    id: 'auth-demo-button'
+    id: 'welcome-demo-button'
 
 - assertVisible: 'Up next'
 
@@ -27,9 +27,9 @@ appId: com.lifeos.app
 # The composer sheet closes and the task now lives in Up Next.
 - assertVisible: 'Reply to Marion'
 
-# Complete it. Testing that the check button dismisses the item is enough —
-# the store's toggle path is unit-tested separately.
-- tapOn:
-    id: '.*complete.*Reply to Marion.*'
+# Complete it, through the check button's accessibility label — the agenda
+# rows carry no testID of their own. Testing that the button dismisses the
+# item is enough; the store's toggle path is unit-tested separately.
+- tapOn: 'Complete Reply to Marion'
 
 - assertNotVisible: 'Reply to Marion'

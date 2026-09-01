@@ -7,7 +7,7 @@ import { useSyncQueue } from '@/services/syncQueue';
 import type { ISODateString, MorningEntry } from '@/types';
 import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 
 export interface MorningInput {
   /**
@@ -40,10 +40,6 @@ interface MorningState {
   saveToday: (input: MorningInput, date?: ISODateString) => Promise<void>;
 }
 
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
-}
-
 function persist(entries: MorningEntry[]) {
   void cache.set(StorageKeys.morning, entries);
 }
@@ -61,7 +57,7 @@ export const useMorningStore = create<MorningState>((set, get) => ({
     const cached = await cache.get<MorningEntry[]>(StorageKeys.morning);
     if (cached) set({ entries: cached, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -83,7 +79,7 @@ export const useMorningStore = create<MorningState>((set, get) => ({
   },
 
   async saveToday(input, date) {
-    const uid = userId();
+    const uid = currentUserId();
     const today = date ?? todayISO();
     const now = new Date().toISOString();
     const existing = get().entries.find((e) => e.date === today);

@@ -7,7 +7,7 @@ import { wellnessService } from '@/services/wellnessService';
 import type { WellnessCheckIn } from '@/types';
 import { createId, todayISO } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 
 export interface WellnessInput {
   mood: number;
@@ -25,10 +25,6 @@ interface WellnessState {
   saveToday: (input: WellnessInput) => Promise<void>;
 }
 
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
-}
-
 function persist(checkIns: WellnessCheckIn[]) {
   void cache.set(StorageKeys.wellness, checkIns);
 }
@@ -41,7 +37,7 @@ export const useWellnessStore = create<WellnessState>((set, get) => ({
     const cached = await cache.get<WellnessCheckIn[]>(StorageKeys.wellness);
     if (cached) set({ checkIns: cached, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -56,7 +52,7 @@ export const useWellnessStore = create<WellnessState>((set, get) => ({
   },
 
   async saveToday(input) {
-    const uid = userId();
+    const uid = currentUserId();
     const today = todayISO();
     const existing = get().checkIns.find((c) => c.date === today);
     const checkIn: WellnessCheckIn = {

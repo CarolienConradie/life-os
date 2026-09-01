@@ -34,15 +34,6 @@ export const MOOD_SCALE_MAX = 10;
  *  scale means this one — never the current one. */
 export const LEGACY_MOOD_SCALE = 5;
 
-/** label lookup keyed by the raw 1–5 face value. */
-export const MOOD_LABELS: Record<number, string> = FACES.reduce(
-  (acc, f) => {
-    acc[f.mood] = f.label;
-    return acc;
-  },
-  {} as Record<number, string>,
-);
-
 /**
  * How to describe a logged mood in one phrase.
  *
@@ -84,10 +75,4 @@ export function faceFor(mood: number, scale: number = 5): MoodFace {
   const fraction = scale <= 1 ? 1 : (mood - 1) / (scale - 1);
   const index = Math.min(faces - 1, Math.max(0, Math.round(fraction * (faces - 1))));
   return FACES[index]!;
-}
-
-/** A mood value as a 0–1 fraction of its own scale — the only safe way to put
- *  two scales side by side without inventing precision in either. */
-export function moodFraction(mood: number, scale: number): number {
-  return scale <= 1 ? 1 : (mood - 1) / (scale - 1);
 }

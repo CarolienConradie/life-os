@@ -7,7 +7,7 @@ import { useSyncQueue } from '@/services/syncQueue';
 import type { IntentionLived, ISODateString, Reflection } from '@/types';
 import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 
 export interface ReflectionInput {
   mood?: number;
@@ -29,10 +29,6 @@ interface ReflectionState {
   saveToday: (input: ReflectionInput, date?: ISODateString) => Promise<void>;
 }
 
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
-}
-
 function persist(reflections: Reflection[]) {
   void cache.set(StorageKeys.reflections, reflections);
 }
@@ -45,7 +41,7 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
     const cached = await cache.get<Reflection[]>(StorageKeys.reflections);
     if (cached) set({ reflections: cached, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -64,7 +60,7 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
   },
 
   async saveToday(input, date) {
-    const uid = userId();
+    const uid = currentUserId();
     const today = date ?? todayISO();
     const now = new Date().toISOString();
     const existing = get().reflections.find((r) => r.date === today);

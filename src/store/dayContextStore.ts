@@ -7,7 +7,7 @@ import { useSyncQueue } from '@/services/syncQueue';
 import type { DayContext, DayContextKind, ISODateString } from '@/types';
 import { createId, mergeByUpdatedAt, todayISO } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 
 interface DayContextState {
   items: DayContext[];
@@ -16,10 +16,6 @@ interface DayContextState {
   add: (date: ISODateString, kind: DayContextKind, note?: string) => Promise<void>;
   update: (id: string, patch: Partial<DayContext>) => Promise<void>;
   remove: (id: string) => Promise<void>;
-}
-
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
 }
 
 function persist(items: DayContext[]) {
@@ -42,7 +38,7 @@ async function importLegacyEvents(): Promise<DayContext[]> {
   if (!legacy || legacy.length === 0) return [];
   const imported: DayContext[] = legacy.map((e) => ({
     id: e.id,
-    userId: userId() ?? 'local',
+    userId: currentUserId() ?? 'local',
     date: e.date,
     kind: 'other',
     note: e.title,
@@ -73,7 +69,7 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
     const seeded = cached ?? (await importLegacyEvents());
     if (seeded.length > 0 || cached) set({ items: seeded, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -91,7 +87,7 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
   },
 
   async add(date, kind, note) {
-    const uid = userId();
+    const uid = currentUserId();
     const now = new Date().toISOString();
     const item: DayContext = {
       id: createId('ctx'),
@@ -129,7 +125,7 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
     set({ items: next });
     persist(next);
 
-    const uid = userId();
+    const uid = currentUserId();
     if (uid && isSupabaseConfigured) {
       try {
         await dayContextService.update(id, patch);
@@ -150,7 +146,7 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
     set({ items: next });
     persist(next);
 
-    const uid = userId();
+    const uid = currentUserId();
     if (uid && isSupabaseConfigured) {
       try {
         await dayContextService.remove(id);
@@ -186,14 +182,3 @@ export const selectContextFor = (date: ISODateString) => (s: DayContextState) =>
   _contextCache.set(date, { src: s.items, out });
   return out;
 };
-
-/** date → kinds, the shape the analytical dataset wants. */
-export function contextKindsByDate(items: DayContext[]): Map<ISODateString, DayContextKind[]> {
-  const out = new Map<ISODateString, DayContextKind[]>();
-  for (const i of items) {
-    const current = out.get(i.date) ?? [];
-    if (!current.includes(i.kind)) out.set(i.date, [...current, i.kind]);
-    else out.set(i.date, current);
-  }
-  return out;
-}

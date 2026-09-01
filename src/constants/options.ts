@@ -88,11 +88,3 @@ export const ROUTINE_TIMES: RoutineTimeOption[] = [
   { id: 'evening', label: 'Evening', range: '6–9pm', icon: 'moon-outline' },
   { id: 'night', label: 'Night', range: '9pm+', icon: 'bed-outline' },
 ];
-
-export const MOOD_SCALE = [
-  { value: 1, label: 'Low', emoji: '🌧' },
-  { value: 2, label: 'Off', emoji: '🌥' },
-  { value: 3, label: 'Okay', emoji: '⛅️' },
-  { value: 4, label: 'Good', emoji: '🌤' },
-  { value: 5, label: 'Bright', emoji: '☀️' },
-] as const;

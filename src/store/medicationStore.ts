@@ -10,7 +10,7 @@ import type {
 } from '@/types';
 import { createId, daysBetween, todayISO } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 
 export interface MedicationInput {
   name: string;
@@ -48,10 +48,6 @@ interface MedicationState {
   setQuantity: (medicationId: string, quantity: number | undefined) => void;
 }
 
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
-}
-
 function persistMeds(medications: Medication[]) {
   void cache.set(StorageKeys.medications, medications);
 }
@@ -80,7 +76,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
     const asNeeded = input.frequency === 'asNeeded';
     const med: Medication = {
       id: createId('med'),
-      userId: userId() ?? 'local',
+      userId: currentUserId() ?? 'local',
       name: input.name.trim(),
       dosage: input.dosage?.trim() ?? '',
       instructions: input.instructions?.trim() || undefined,
@@ -133,7 +129,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
     const log: MedicationLog = {
       id: createId('mlog'),
       medicationId,
-      userId: userId() ?? 'local',
+      userId: currentUserId() ?? 'local',
       scheduledTime,
       date: todayISO(),
       status,

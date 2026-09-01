@@ -1,3 +1,4 @@
+import { DEMO_USER_ID } from '@/constants/demo';
 import type { DayEvent } from '@/store/eventsStore';
 import type {
   CoreValue,
@@ -25,8 +26,6 @@ import type {
 } from '@/types';
 
 import { createId } from './id';
-
-const DEMO_USER_ID = 'demo-user-000';
 const now = new Date().toISOString();
 
 function daysAgo(n: number): string {

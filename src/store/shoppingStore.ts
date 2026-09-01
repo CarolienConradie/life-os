@@ -4,7 +4,7 @@ import { cache, StorageKeys } from '@/services/storage';
 import type { ShoppingCategory, ShoppingItem, ShoppingList } from '@/types';
 import { createId } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 
 export interface ShoppingItemInput {
   name: string;
@@ -33,10 +33,6 @@ interface ShoppingState {
   clearPurchased: (listId?: string) => void;
 }
 
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
-}
-
 function persistLists(lists: ShoppingList[]) {
   void cache.set(StorageKeys.shoppingLists, lists);
 }
@@ -51,7 +47,7 @@ function ensureDefaultList(lists: ShoppingList[]): ShoppingList[] {
   return [
     {
       id: createId('slist'),
-      userId: userId() ?? 'local',
+      userId: currentUserId() ?? 'local',
       name: 'Shopping list',
       archived: false,
       createdAt: now,
@@ -89,7 +85,7 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
     const now = new Date().toISOString();
     const list: ShoppingList = {
       id: createId('slist'),
-      userId: userId() ?? 'local',
+      userId: currentUserId() ?? 'local',
       name: name.trim(),
       archived: false,
       createdAt: now,
@@ -142,7 +138,7 @@ export const useShoppingStore = create<ShoppingState>((set, get) => ({
     const now = new Date().toISOString();
     const item: ShoppingItem = {
       id: createId('shop'),
-      userId: userId() ?? 'local',
+      userId: currentUserId() ?? 'local',
       listId,
       name: input.name.trim(),
       quantity: input.quantity?.trim() || undefined,

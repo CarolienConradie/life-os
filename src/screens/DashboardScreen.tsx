@@ -111,8 +111,6 @@ export function DashboardScreen() {
   const [actionTask, setActionTask] = useState<TaskType | null>(null);
   const [swapRoutine, setSwapRoutine] = useState<Routine | null>(null);
   const [habitComposerOpen, setHabitComposerOpen] = useState(false);
-  // Mobile-only: the "Up next" agenda lives in a side panel you open on demand
-  // instead of the first block in the phone stack.
   // Measured width of the content area, feeding the responsive column count.
   // Seeded from the window breakpoint so the first paint isn't visibly wrong.
   const [contentWidth, setContentWidth] = useState(isDesktop ? 960 : 375);
@@ -925,6 +923,10 @@ function HabitsBlock({
   const overflow = due.length - Math.min(due.length, MAX_INLINE_HABITS);
   const active = due.filter((h) => !skipOn(h, today));
   const done = active.filter((h) => isPeriodComplete(h, today)).length;
+  // Named alongside the count rather than folded into it — the same phrasing
+  // the tasks card uses. A skip leaves both halves of "N of M", so without
+  // saying so the total quietly shrinks and the day looks smaller than it was.
+  const skipped = due.length - active.length;
 
   // The row moves when the hold expires, not when it was tapped — so it is the
   // reorder that gets animated, rather than an already-settled list.
@@ -940,7 +942,11 @@ function HabitsBlock({
     <View style={styles.section}>
       <SectionHeader
         title="Today's habits"
-        caption={due.length > 0 ? `${done} of ${active.length} done` : undefined}
+        caption={
+          due.length > 0
+            ? `${done} of ${active.length} done${skipped > 0 ? ` · ${skipped} skipped` : ''}`
+            : undefined
+        }
         onAdd={onAdd}
         addLabel="Add a habit"
         actionLabel="All"

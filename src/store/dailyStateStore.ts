@@ -14,7 +14,7 @@ import type {
 } from '@/types';
 import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 
 /** What a ritual submits. An absent measure is normalised to an explicit
  *  `null` — "shown and not answered" — never to a default number. */
@@ -28,10 +28,6 @@ interface DailyStateState {
   load: () => Promise<void>;
   /** Record (or re-record) a slot. Defaults to today. */
   save: (slot: StateSlot, input: DailyStateInput, date?: ISODateString) => Promise<void>;
-}
-
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
 }
 
 function persist(entries: DailyStateCheckIn[]) {
@@ -68,7 +64,7 @@ export const useDailyStateStore = create<DailyStateState>((set, get) => ({
     const cached = await cache.get<DailyStateCheckIn[]>(StorageKeys.dailyState);
     if (cached) set({ entries: cached, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -87,7 +83,7 @@ export const useDailyStateStore = create<DailyStateState>((set, get) => ({
   },
 
   async save(slot, input, date) {
-    const uid = userId();
+    const uid = currentUserId();
     const eventDate = date ?? todayISO();
     const key = `${eventDate}#${slot}`;
     const existing = get().entries.find((e) => stateKey(e) === key);

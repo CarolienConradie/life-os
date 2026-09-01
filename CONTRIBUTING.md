@@ -36,7 +36,7 @@ layer each folder owns. Common cases:
 | -------------------------------------- | --------------------------------------------------------------------- |
 | Add a new domain (e.g. "reading list") | `src/store/`, `src/services/`, `src/types/`                           |
 | Add a screen                           | `src/screens/`, wire in `src/navigation/AppNavigator.tsx`             |
-| Add a reusable UI element              | `src/components/`, exported through `src/components/index.ts`         |
+| Add a reusable UI element              | `src/components/`, imported directly as `@/components/<Name>`         |
 | Add a domain-specific composite        | `src/features/<domain>/`                                              |
 | Change design tokens                   | `src/constants/theme.ts`                                              |
 | Wire a new sync entity                 | Extend `SyncEntity` in `syncQueue.ts` + `HANDLERS` in `syncEngine.ts` |
@@ -67,8 +67,8 @@ layer each folder owns. Common cases:
   `jest.mock('./thingService', ...)`. See
   `src/services/syncEngine.test.ts`.
 
-Target coverage lives in `jest.config.js`. Start with 30%; tighten as
-the app grows.
+Coverage thresholds live in `jest.config.js`. They are deliberately
+low; raise them as coverage grows.
 
 ## Loading the design system
 

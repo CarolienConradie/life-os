@@ -79,6 +79,7 @@ export function WelcomeScreen() {
             size="md"
             icon="eye-outline"
             onPress={activateDemo}
+            testID="welcome-demo-button"
           />
         </View>
       </View>

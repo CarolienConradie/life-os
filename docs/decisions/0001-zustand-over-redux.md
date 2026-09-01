@@ -42,7 +42,7 @@ responsible for what the UI reads.
 - **We own the sync layer.** No off-the-shelf retry / cache. That was a
   net win: our sync layer is 300 LOC total (`syncQueue` + `syncEngine` +
   `lww`) and behaves exactly the way our offline-first UX needs.
-- **Cross-store composition is manual** (e.g. `useUpNextItems` combines
+- **Cross-store composition is manual** (e.g. `useDailyOverview` combines
   five stores). That's more work than a global selector graph, but it
   makes dependencies explicit and testable.
 

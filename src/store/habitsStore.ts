@@ -26,7 +26,7 @@ import {
   unlogCompletion,
 } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 import { memoSelector, memoSelectorByDay } from './selectorCache';
 
 export interface NewHabitInput {
@@ -81,10 +81,6 @@ interface HabitsState {
   restore: (habit: Habit) => Promise<void>;
 }
 
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
-}
-
 function persist(habits: Habit[]) {
   void cache.set(StorageKeys.habits, habits);
 }
@@ -109,7 +105,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     const cached = await cache.get<Habit[]>(StorageKeys.habits);
     if (cached) set({ habits: cached, loaded: true });
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -143,7 +139,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   },
 
   async add(input) {
-    const uid = userId();
+    const uid = currentUserId();
     const now = new Date().toISOString();
     const habit: Habit = {
       id: createId('habit'),
@@ -199,7 +195,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     );
     set({ habits: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await habitsService.update(id, patch);
@@ -293,7 +289,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     // Tombstone first: until the server stops returning this row, a load would
     // otherwise merge it straight back in.
     noteDeletedLocally('habits', id);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await habitsService.remove(id);
@@ -315,7 +311,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     persist(next);
     // Undo of a delete — lift the tombstone or the next load would re-remove it.
     noteRestored('habits', habit.id);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await habitsService.create(habit);
@@ -349,7 +345,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     set({ habits: next });
     persist(next);
     void fireCompletionFeedback('skipped');
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       const patched = next.find((h) => h.id === id);
       if (patched) {
@@ -384,7 +380,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     });
     set({ habits: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       const patched = next.find((h) => h.id === id);
       if (patched) {

@@ -1,7 +1,7 @@
 # Maestro golden flows
 
 End-to-end smoke tests for the three flows that make or break a first
-impression: reach the Dashboard, add a task, log a mood.
+impression: reach the Dashboard, add a task, record a check-in.
 
 ## Why Maestro (not Detox)
 
@@ -39,23 +39,25 @@ the directory and runs every `.yaml` in it.
 
 | File                                  | What it covers                                 |
 | ------------------------------------- | ---------------------------------------------- |
-| `flows/01-demo-mode.yaml`             | Auth → demo → Dashboard renders                |
+| `flows/01-demo-mode.yaml`             | Welcome → demo → Dashboard renders             |
 | `flows/02-add-task-and-complete.yaml` | Composer → Up Next → complete → row disappears |
-| `flows/03-inline-mood-log.yaml`       | Inline mood face → row collapses to chip       |
+| `flows/03-daily-check-in.yaml`        | Quick action → check-in screen → save          |
 
 ## Selectors
 
 Flows target the app through stable `testID` props. The relevant ones
 live at:
 
-- `auth-demo-button` — AuthScreen "Explore demo" button
-- `quick-action-{id}` — Dashboard Quick Actions (`task`, `mood`, `wellness`, `med`, `period`, `note`)
+- `welcome-demo-button` — WelcomeScreen "Explore demo" button (a fresh
+  launch lands here)
+- `auth-demo-button` — the same affordance on AuthScreen
+- `quick-action-{id}` — Dashboard Quick Actions: `task`, `habit`, `routine`
+  (capture) and `checkin`, `gratitude`, `reflect` (record)
 - `task-composer-title` — Composer title input
 - `task-composer-submit` — Composer save button
-- `up-next-item-{id}` — Row wrapper on any Up Next item
-- `up-next-item-open-{id}` — The tappable title area
-- `up-next-item-complete-{id}` — The circular check button
-- `mood-face-{1..5}` — Inline mood picker
+
+The agenda rows carry no testIDs; reach them through their accessibility
+labels instead (`Complete {task title}`, `{habit name}`).
 
 Wherever a `testID` is missing, the flow falls back to a regex match on
 the visible label (`assertVisible: "…"`). Prefer testIDs — they don't

@@ -112,11 +112,6 @@ export function isWeekend(date: ISODateString): boolean {
   return day === 0 || day === 6;
 }
 
-/** A run of `count` consecutive ISO dates starting at `from` (default today). */
-export function dateRange(from: ISODateString = todayISO(), count = 7): ISODateString[] {
-  return Array.from({ length: count }, (_, i) => addDays(from, i));
-}
-
 /**
  * A human heading for a due date used in grouped agendas:
  * "Today", "Tomorrow", weekday name within a week, else a short date.

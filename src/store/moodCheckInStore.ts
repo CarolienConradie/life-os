@@ -8,7 +8,7 @@ import { useSyncQueue } from '@/services/syncQueue';
 import type { Emotion, MoodCheckIn } from '@/types';
 import { createId, todayISO, toISODate } from '@/utils';
 
-import { useAuthStore } from './authStore';
+import { currentUserId } from './currentUser';
 
 export interface MoodCheckInInput {
   /** 1–10, matching the morning and evening rituals. */
@@ -29,10 +29,6 @@ interface MoodCheckInState {
   load: () => Promise<void>;
   add: (input: MoodCheckInInput) => Promise<void>;
   remove: (id: string) => Promise<void>;
-}
-
-function userId(): string | null {
-  return useAuthStore.getState().session?.user.id ?? useAuthStore.getState().profile?.id ?? null;
 }
 
 function persist(checkIns: MoodCheckIn[]) {
@@ -76,7 +72,7 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
       if (repaired.some((c, i) => c !== cached[i])) persist(repaired);
     }
 
-    const uid = userId();
+    const uid = currentUserId();
     if (!uid || !isSupabaseConfigured) {
       set({ loaded: true });
       return;
@@ -92,7 +88,7 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
   },
 
   async add(input) {
-    const uid = userId();
+    const uid = currentUserId();
     const now = new Date();
     const entry: MoodCheckIn = {
       id: createId('mood'),
@@ -140,7 +136,7 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
     const next = get().checkIns.filter((c) => c.id !== id);
     set({ checkIns: next });
     persist(next);
-    const uid = userId();
+    const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
         await moodService.remove(id);
