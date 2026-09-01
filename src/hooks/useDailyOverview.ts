@@ -3,10 +3,10 @@ import { useMemo } from 'react';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { routineProgress, useRoutinesStore } from '@/store/routinesStore';
-import { isCompletedToday, useTasksStore } from '@/store/tasksStore';
+import { useTasksStore } from '@/store/tasksStore';
 import { useWellnessStore } from '@/store/wellnessStore';
 import type { DailyOverview } from '@/types';
-import { isPeriodComplete, skipOn, todayISO } from '@/utils';
+import { bucketTasksForDay, isHabitDueOn, isPeriodComplete, skipOn, todayISO } from '@/utils';
 
 /**
  * Single derived snapshot of "today" used by the dashboard. Recomputes from the
@@ -26,8 +26,23 @@ export function useDailyOverview(): DailyOverview {
     // Counting it in the denominator alone made skipping look like falling
     // behind: the ring dropped and "9/25" stayed 25, which is the opposite of
     // what the escape hatch is for.
-    const activeHabits = habits.filter((h) => !h.archived && !skipOn(h, today));
+    //
+    // Scoped to habits actually *scheduled* today, the way the habits card
+    // counts them. Counting every tracked habit put a weekly habit that isn't
+    // due until Saturday into today's denominator, so the glance read "4/7"
+    // over a card reading "4 of 6 done".
+    const activeHabits = habits.filter(
+      (h) => !h.archived && isHabitDueOn(h, today) && !skipOn(h, today),
+    );
     const habitsCompleted = activeHabits.filter((h) => isPeriodComplete(h, today)).length;
+    // Tasks come from the same buckets the Today card and the Tasks tab read,
+    // so the headline number and the list underneath it cannot disagree. This
+    // used to filter inline — `!completed && !isCompletedToday && dueDate <=
+    // today` — which was a fourth definition of "today's list" and counted
+    // rows the card had already settled: a task set aside for today still
+    // showed as due, so the hero read "1/8" above a card reading "1 of 5
+    // done · 2 skipped".
+    const { open, done } = bucketTasksForDay(tasks, today);
     const activeRoutines = routines.filter((r) => r.active);
     const routinesCompleted = activeRoutines.filter(
       (r) => r.steps.length > 0 && routineProgress(r) >= 1,
@@ -35,16 +50,11 @@ export function useDailyOverview(): DailyOverview {
 
     return {
       date: today,
-      // Both counts go through `isCompletedToday`, the one definition of "done
-      // today". The old `t.completed && t.dueDate === today` missed every
-      // recurring task: those never set `completed` (they log an occurrence and
-      // roll the due date forward), so finishing three tasks could still read
-      // "1 done". It also dropped a task completed today that had been due
-      // earlier.
-      tasksDue: tasks.filter(
-        (t) => !t.completed && !isCompletedToday(t) && t.dueDate && t.dueDate <= today,
-      ).length,
-      tasksCompleted: tasks.filter((t) => isCompletedToday(t)).length,
+      // Skipped tasks are in neither half, the same rule the habits count and
+      // the card's caption follow: a day you decided not to do something is
+      // handled, not outstanding.
+      tasksDue: open.length,
+      tasksCompleted: done.length,
       // The number of habits you actually track — not the onboarding goal, so
       // an empty habit list reads 0, never a phantom target.
       habitsTarget: activeHabits.length,
