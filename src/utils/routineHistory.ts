@@ -144,3 +144,45 @@ export function isStandingInOn(
 export function isRoutineStoodDownOn(routine: Routine, date: ISODateString): boolean {
   return isRoutineSkippedOn(routine, date) || wasReplacedOn(routine, date);
 }
+
+/**
+ * How one day's routine outcomes read in a log: what was finished, what was
+ * set aside, and what was swapped for what.
+ *
+ * Pure and outside the screen so the three-way split can be tested directly —
+ * the same separation `agenda.ts` and `taskViews.ts` already use. The label for
+ * a replacement is built here rather than at the render site because it is the
+ * one line that has to resolve a second routine by id, and a dangling id must
+ * read as a sentence rather than as a uuid.
+ */
+export interface RoutineDayLog {
+  completed: string[];
+  skipped: string[];
+  /** "Morning flow → Ten-minute reset", one per replacement. */
+  replaced: string[];
+}
+
+export function routineLogByDate(routines: Routine[]): Map<ISODateString, RoutineDayLog> {
+  const byDate = new Map<ISODateString, RoutineDayLog>();
+  const entry = (date: ISODateString): RoutineDayLog => {
+    const existing = byDate.get(date);
+    if (existing) return existing;
+    const fresh: RoutineDayLog = { completed: [], skipped: [], replaced: [] };
+    byDate.set(date, fresh);
+    return fresh;
+  };
+
+  for (const routine of routines) {
+    for (const date of routine.skippedDates ?? []) entry(date).skipped.push(routine.name);
+    for (const date of routine.completedDates ?? []) entry(date).completed.push(routine.name);
+    // A replacement is its own line, not a skip: the day used the slot, and the
+    // log should say what used it.
+    for (const swap of routine.swapLog ?? []) {
+      const instead = routines.find((r) => r.id === swap.withRoutineId)?.name;
+      entry(swap.date).replaced.push(
+        `${routine.name} \u2192 ${instead ?? 'a routine since deleted'}`,
+      );
+    }
+  }
+  return byDate;
+}

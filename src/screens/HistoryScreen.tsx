@@ -34,6 +34,7 @@ import {
   daysBetween,
   formatClock,
   formatDate,
+  routineLogByDate,
   shortWeekday,
   todayISO,
 } from '@/utils';
@@ -203,23 +204,13 @@ export function HistoryScreen() {
         s.taskEntries.push({ title: task.title, status: log.status });
       }
     }
-    // Routine skips and completions accumulate per routine across days
-    // (skippedDates / completedDates), so add each one to the day it happened.
-    for (const routine of routines) {
-      for (const date of routine.skippedDates ?? []) {
-        upsert(date).skippedRoutines.push(routine.name);
-      }
-      for (const date of routine.completedDates ?? []) {
-        upsert(date).completedRoutines.push(routine.name);
-      }
-      // A replacement is its own line, not a skip: the day used the slot, and
-      // the log should say what used it.
-      for (const swap of routine.swapLog ?? []) {
-        const instead = routines.find((r) => r.id === swap.withRoutineId)?.name;
-        upsert(swap.date).replacedRoutines.push(
-          `${routine.name} → ${instead ?? 'a routine since deleted'}`,
-        );
-      }
+    // Routine outcomes accumulate per routine across days (skippedDates /
+    // completedDates / swapLog), so each one is filed under the day it happened.
+    for (const [date, log] of routineLogByDate(routines)) {
+      const s = upsert(date);
+      s.completedRoutines.push(...log.completed);
+      s.skippedRoutines.push(...log.skipped);
+      s.replacedRoutines.push(...log.replaced);
     }
     // Newest day first.
     return [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : -1));

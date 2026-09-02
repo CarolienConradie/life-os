@@ -6,6 +6,7 @@ import {
   isStandingInOn,
   logStart,
   logSwap,
+  routineLogByDate,
   standsInFor,
   startOn,
   substituteFor,
@@ -90,5 +91,50 @@ describe('substitution', () => {
     const skippedOne = routine({ skippedDates: ['2026-09-02'] });
     expect(isRoutineStoodDownOn(skippedOne, '2026-09-02')).toBe(true);
     expect(isRoutineStoodDownOn(short, '2026-09-02')).toBe(false);
+  });
+});
+
+describe('the day log History renders', () => {
+  const morning = routine({ id: 'r1', name: 'Morning flow' });
+  const reset = routine({ id: 'r2', name: 'Ten-minute reset' });
+
+  it('keeps replaced, skipped and completed as three separate lines', () => {
+    const log = routineLogByDate([
+      {
+        ...morning,
+        completedDates: ['2026-09-01'],
+        skippedDates: ['2026-08-31'],
+        swapLog: logSwap(undefined, 'r2', '2026-09-02'),
+      },
+      reset,
+    ]);
+    expect(log.get('2026-09-01')).toEqual({
+      completed: ['Morning flow'],
+      skipped: [],
+      replaced: [],
+    });
+    expect(log.get('2026-08-31')?.skipped).toEqual(['Morning flow']);
+    // Named on both sides, so the log says what actually happened in the slot.
+    expect(log.get('2026-09-02')?.replaced).toEqual(['Morning flow → Ten-minute reset']);
+    expect(log.get('2026-09-02')?.skipped).toEqual([]);
+  });
+
+  it('reads as a sentence when the substitute has since been deleted', () => {
+    const log = routineLogByDate([
+      { ...morning, swapLog: logSwap(undefined, 'gone', '2026-09-02') },
+    ]);
+    expect(log.get('2026-09-02')?.replaced).toEqual(['Morning flow → a routine since deleted']);
+  });
+
+  it('files several routines under the same day without clobbering each other', () => {
+    const log = routineLogByDate([
+      { ...morning, completedDates: ['2026-09-02'] },
+      { ...reset, completedDates: ['2026-09-02'] },
+    ]);
+    expect(log.get('2026-09-02')?.completed).toEqual(['Morning flow', 'Ten-minute reset']);
+  });
+
+  it('has nothing to say about a day with no routine outcomes', () => {
+    expect(routineLogByDate([morning]).get('2026-09-02')).toBeUndefined();
   });
 });

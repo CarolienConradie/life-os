@@ -331,6 +331,25 @@ export const demoTasks: Task[] = [
   {
     id: createId('task'),
     userId: DEMO_USER_ID,
+    title: 'Water the plants',
+    category: 'personal',
+    priority: 'low',
+    recurrence: 'weekly',
+    // Overdue and unhandled — the state the "set aside" fix is about. Skipping
+    // an occurrence that is already past files the decision under *its* date,
+    // not today's, which used to drop the task out of every section at once:
+    // no longer overdue because the due date had rolled forward, and not set
+    // aside because today's log was empty. The demo had no overdue repeat at
+    // all, so nothing here ever reached that path.
+    dueDate: daysAgo(5),
+    completed: false,
+    completedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    id: createId('task'),
+    userId: DEMO_USER_ID,
     title: 'Language practice',
     category: 'learning',
     priority: 'low',

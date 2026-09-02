@@ -88,6 +88,11 @@ const EXTRA_ITEMS: {
   { key: 'analytics', label: 'Analytics', icon: 'trending-up-outline', screen: 'Analytics' },
 ];
 
+/** "1 routine" / "2 routines" — the count is announced, so it has to agree. */
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
 export function WebSidebar() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
@@ -165,6 +170,16 @@ export function WebSidebar() {
       {/* Today's progress */}
       <Pressable
         onPress={() => navigation.navigate('Tabs', { screen: 'Dashboard' } as never)}
+        accessibilityRole="button"
+        // The visible row is "2t · 4h · 1r", which is unreadable aloud; this is
+        // the same three numbers as words.
+        accessibilityLabel={`Today's progress: ${Math.round(dayProgress * 100)}%. ${plural(
+          overview.tasksCompleted,
+          'task',
+        )}, ${plural(overview.habitsCompleted, 'habit')}, ${plural(
+          overview.routinesCompleted,
+          'routine',
+        )} completed. Go to Today.`}
         style={({ pressed }) => [
           styles.progressCard,
           { backgroundColor: theme.colors.backgroundDim, borderColor: theme.colors.borderSoft },
@@ -226,6 +241,18 @@ export function WebSidebar() {
             <Pressable
               key={item.key}
               onPress={() => navigation.navigate('Tabs', { screen: item.tab } as never)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                item.tab === 'Tasks' && dueCount > 0 ? `${item.label}, ${dueCount} due` : item.label
+              }
+              // Both spellings, per the note in `Checkbox`: `accessibilityState`
+              // is what native reads, and react-native-web does not translate
+              // it. `aria-current` rather than `aria-selected` because these are
+              // navigation destinations, not options in a group — and
+              // `aria-selected` is not a valid attribute on a button, so it
+              // would be dropped or flagged rather than announced.
+              accessibilityState={{ selected: active }}
+              aria-current={active ? 'page' : undefined}
               style={({ pressed }) => [
                 styles.navItem,
                 {
@@ -274,6 +301,10 @@ export function WebSidebar() {
               <Pressable
                 key={item.key}
                 onPress={() => navigation.navigate(item.screen as never)}
+                accessibilityRole="button"
+                accessibilityLabel={item.label}
+                accessibilityState={{ selected: active }}
+                aria-current={active ? 'page' : undefined}
                 style={({ pressed }) => [
                   styles.navItem,
                   {
@@ -309,6 +340,8 @@ export function WebSidebar() {
       {/* Profile */}
       <Pressable
         onPress={() => navigation.navigate('Profile')}
+        accessibilityRole="button"
+        accessibilityLabel={`${profile?.displayName ?? 'You'} — profile and settings`}
         style={({ pressed }) => [
           styles.profileRow,
           { borderTopColor: theme.colors.borderSoft },
