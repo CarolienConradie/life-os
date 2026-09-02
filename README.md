@@ -111,13 +111,20 @@ Setup and CI wiring: [`.maestro/README.md`](./.maestro/README.md).
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open the **SQL editor** and run
    [`supabase/schema.sql`](supabase/schema.sql). This creates the base
-   tables (`profiles`, `tasks`, `habits`, `routines`,
-   `wellness_checkins`, `reflections`), an `updated_at` trigger, and
+   tables (`profiles`, `tasks`, `habits`, `routines`, `reflections`,
+   `morning_entries`, `mood_check_ins`), an `updated_at` trigger, and
    **row-level security** scoping every row to its owner.
+
+   `schema.sql` also creates tables for features the app no longer has
+   (`wellness_checkins`, `goals`, `core_values`, `period_entries`,
+   `shopping_*`, `medication*`). They are harmless — nothing reads or writes
+   them — and are left in place rather than dropped so existing projects keep
+   their history. See **Removed modules** below.
+
 3. Apply the migrations in `supabase/migrations/` **in numeric
    order**. Each file is safe to run repeatedly — they use
    `if not exists` / `add column if not exists`. The latest is
-   `0043_completion_logs.sql`.
+   `0045_routine_start_and_swap_log.sql`.
 4. Copy your project URL and anon key (**Settings → API**) into
    `.env`:
 
@@ -139,13 +146,33 @@ with the same account, every store hydrates from Supabase on load and
 writes optimistically back through the sync queue in the background.
 Details: [docs/sync.md](./docs/sync.md).
 
-### Client-only stores
+### Removed modules
 
-`shopping_lists`, `shopping_items`, `medications` and `medication_logs` are
-still client-only. Their tables ship in the
-migrations but the services layer doesn't sync them yet — add matching
-service methods (mirroring `tasksService`) and extend `SyncEntity` +
-`HANDLERS` (see [docs/sync.md](./docs/sync.md)) to enable sync.
+LifeOS used to carry six more features — Goals, Wellness check-ins, Cycle
+tracking, Shopping, Medication and a Life-Alignment "Insights" screen. They were
+built, then held back from the shipped scope and kept in the repo behind a
+`core: false` flag: unreachable at runtime, but still compiled, still tested,
+still imported by the core code in a dozen places.
+
+They have now been removed outright — screens, stores, services, types, demo
+data and their share of the research export. What that bought:
+
+- **The core code got smaller in the places that matter.** Grace mode and the
+  grace-aware streak each had a cycle-derived branch that could never fire,
+  because logging a period needed a screen that was never registered. The
+  affirmation pool threaded an always-empty "values" list through three call
+  sites. All of it is gone rather than dormant.
+- **`SyncEntity` shrank to what actually syncs.** The retired entities moved to
+  `RETIRED_ENTITIES`, so a device that was offline when they went drops its
+  queued ops instead of retrying them forever.
+- **Cached bytes are cleaned up.** `cache.pruneRetired()` runs on load and
+  deletes the orphaned `@lifeos/goals`, `@lifeos/cycle`, … entries that nothing
+  would ever read or evict again.
+
+**Nothing was dropped from the database.** The tables and their rows are
+untouched; the app simply no longer reads them. Reviving a feature means
+recovering it from git history (`git log -- src/screens/GoalsScreen.tsx`) rather
+than flipping a flag — which is the honest cost of having removed it.
 
 ### Optional: Sentry crash reporting
 

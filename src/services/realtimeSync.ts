@@ -10,7 +10,6 @@ import { useReflectionStore } from '@/store/reflectionStore';
 import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
-import { useValuesStore } from '@/store/valuesStore';
 
 /**
  * Realtime convergence for devices that are open at the same time.
@@ -49,10 +48,6 @@ const HANDLERS: Record<string, TableHandler> = {
   routines: {
     reload: () => void useRoutinesStore.getState().load(),
     remove: (id) => useRoutinesStore.getState().remove(id),
-  },
-  core_values: {
-    reload: () => void useValuesStore.getState().load(),
-    remove: (id) => useValuesStore.getState().remove(id),
   },
   mood_check_ins: {
     reload: () => void useMoodCheckInStore.getState().load(),

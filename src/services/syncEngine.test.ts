@@ -49,20 +49,8 @@ jest.mock('./habitsService', () => ({
 jest.mock('./routinesService', () => ({
   routinesService: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
 }));
-jest.mock('./goalsService', () => ({
-  goalsService: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
-}));
-jest.mock('./valuesService', () => ({
-  valuesService: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
-}));
-jest.mock('./cycleService', () => ({
-  cycleService: { list: jest.fn(), create: jest.fn(), update: jest.fn(), remove: jest.fn() },
-}));
 jest.mock('./reflectionService', () => ({
   reflectionService: { list: jest.fn(), upsert: jest.fn() },
-}));
-jest.mock('./wellnessService', () => ({
-  wellnessService: { list: jest.fn(), upsert: jest.fn() },
 }));
 jest.mock('./moodService', () => ({
   moodService: { list: jest.fn(), create: jest.fn(), remove: jest.fn() },

@@ -1,19 +1,15 @@
 import { DEMO_USER_ID } from '@/constants/demo';
 import type { DayEvent } from '@/store/eventsStore';
 import type {
-  CoreValue,
   DailyStateCheckIn,
   DayContext,
   DayContextKind,
   Emotion,
-  Goal,
   Habit,
   HabitSkip,
   ISODateString,
-  Milestone,
   MoodCheckIn,
   MorningEntry,
-  PeriodEntry,
   Reflection,
   Routine,
   RoutineStart,
@@ -23,7 +19,6 @@ import type {
   StateSlot,
   Task,
   UserProfile,
-  WellnessCheckIn,
 } from '@/types';
 
 import { createId } from './id';
@@ -125,49 +120,6 @@ export const demoProfile: UserProfile = {
 };
 
 // ── Values ───────────────────────────────────────────────────────────────────
-
-export const demoValues: CoreValue[] = [
-  {
-    id: createId('val'),
-    userId: DEMO_USER_ID,
-    name: 'Growth',
-    order: 0,
-    createdAt: now,
-    updatedAt: now,
-  },
-  {
-    id: createId('val'),
-    userId: DEMO_USER_ID,
-    name: 'Health',
-    order: 1,
-    createdAt: now,
-    updatedAt: now,
-  },
-  {
-    id: createId('val'),
-    userId: DEMO_USER_ID,
-    name: 'Creativity',
-    order: 2,
-    createdAt: now,
-    updatedAt: now,
-  },
-  {
-    id: createId('val'),
-    userId: DEMO_USER_ID,
-    name: 'Connection',
-    order: 3,
-    createdAt: now,
-    updatedAt: now,
-  },
-  {
-    id: createId('val'),
-    userId: DEMO_USER_ID,
-    name: 'Simplicity',
-    order: 4,
-    createdAt: now,
-    updatedAt: now,
-  },
-];
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
 
@@ -719,124 +671,7 @@ eveningRoutine.startLog = routineStarts(83, eveningRoutine.completedDates ?? [],
 
 // ── Goals ────────────────────────────────────────────────────────────────────
 
-function milestones(items: [string, boolean][]): Milestone[] {
-  return items.map(([title, done]) => ({
-    id: createId('ms'),
-    title,
-    completed: done,
-    completedAt: done ? now : null,
-  }));
-}
-
-export const demoGoals: Goal[] = [
-  {
-    id: createId('goal'),
-    userId: DEMO_USER_ID,
-    title: 'Run a half marathon',
-    description: 'Train for and complete a 21km race',
-    type: 'fitness',
-    horizon: 'year',
-    status: 'active',
-    targetDate: daysFromNow(120),
-    milestones: milestones([
-      ['Run 5km without stopping', true],
-      ['Complete 10km run', true],
-      ['Run 15km training run', false],
-      ['Sign up for race', false],
-      ['Complete half marathon', false],
-    ]),
-    linkedTaskIds: [],
-    linkedHabitIds: [],
-    createdAt: now,
-    updatedAt: now,
-  },
-  {
-    id: createId('goal'),
-    userId: DEMO_USER_ID,
-    title: 'Read 24 books this year',
-    description: 'Two books a month, diverse genres',
-    type: 'learning',
-    horizon: 'year',
-    status: 'active',
-    targetDate: daysFromNow(180),
-    milestones: milestones([
-      ['Finish 6 books (Q1)', true],
-      ['Finish 12 books (Q2)', true],
-      ['Finish 18 books (Q3)', false],
-      ['Finish 24 books (Q4)', false],
-    ]),
-    linkedTaskIds: [],
-    linkedHabitIds: [],
-    createdAt: now,
-    updatedAt: now,
-  },
-  {
-    id: createId('goal'),
-    userId: DEMO_USER_ID,
-    title: 'Launch side project',
-    description: 'Ship an MVP of the creative app idea',
-    type: 'career',
-    horizon: 'quarter',
-    status: 'active',
-    targetDate: daysFromNow(60),
-    milestones: milestones([
-      ['Define scope & features', true],
-      ['Build core prototype', true],
-      ['Design landing page', false],
-      ['Get 5 beta testers', false],
-      ['Launch publicly', false],
-    ]),
-    linkedTaskIds: [],
-    linkedHabitIds: [],
-    createdAt: now,
-    updatedAt: now,
-  },
-  {
-    id: createId('goal'),
-    userId: DEMO_USER_ID,
-    title: 'Establish morning routine',
-    description: 'Consistent 6am starts, every weekday',
-    type: 'mindset',
-    horizon: 'month',
-    status: 'active',
-    targetDate: daysFromNow(25),
-    milestones: milestones([
-      ['Wake before 6:30 for 5 days', true],
-      ['Complete full routine 10 times', true],
-      ['Make it feel automatic', false],
-    ]),
-    linkedTaskIds: [],
-    linkedHabitIds: [],
-    createdAt: now,
-    updatedAt: now,
-  },
-];
-
 // ── Wellness check-ins ───────────────────────────────────────────────────────
-
-export const demoWellness: WellnessCheckIn[] = Array.from({ length: 14 }, (_, i) => ({
-  id: createId('well'),
-  userId: DEMO_USER_ID,
-  date: daysAgo(i),
-  mood: Math.min(10, Math.max(4, 7 + Math.round((Math.random() - 0.4) * 4))),
-  energy: Math.min(10, Math.max(3, 6 + Math.round((Math.random() - 0.4) * 4))),
-  focus: Math.min(10, Math.max(3, 7 + Math.round((Math.random() - 0.5) * 4))),
-  stress: Math.min(10, Math.max(1, 4 + Math.round((Math.random() - 0.5) * 3))),
-  sleepQuality: Math.min(10, Math.max(3, 7 + Math.round((Math.random() - 0.4) * 3))),
-  note: i === 0 ? 'Feeling good today. Slept well and had a productive morning.' : undefined,
-  createdAt: new Date(Date.now() - i * 86400000).toISOString(),
-}));
-
-// ── Morning mindset ──────────────────────────────────────────────────────────
-
-const GRATITUDES = [
-  ['Coffee on the stoep', 'A quiet inbox', 'My sister called'],
-  ['Rain overnight', 'The dog', 'Finished the hard thing'],
-  ['Slept through', 'Sunlight at 6am', 'A kind message'],
-  ['Fresh bread', 'A walk with no phone', 'Old friends'],
-  ['Health', 'Work that interests me', 'Saturday'],
-  ['A tidy desk', 'Cold water', 'Someone made me laugh'],
-];
 
 const INTENTIONS = [
   'One thing at a time, properly.',
@@ -845,6 +680,15 @@ const INTENTIONS = [
   'Move the big rock before lunch.',
   'Slow is fine. Stopping is not.',
   'Say the true thing kindly.',
+];
+
+const GRATITUDES = [
+  ['Coffee on the stoep', 'A quiet inbox', 'My sister called'],
+  ['Rain overnight', 'The dog', 'Finished the hard thing'],
+  ['Slept through', 'Sunlight at 6am', 'A kind message'],
+  ['Fresh bread', 'A walk with no phone', 'Old friends'],
+  ['Health', 'Work that interests me', 'Saturday'],
+  ['A tidy desk', 'Cold water', 'Someone made me laugh'],
 ];
 
 const AFFIRMATIONS = [
@@ -969,39 +813,6 @@ export const demoReflections: Reflection[] = [
 ];
 
 // ── Cycle / period tracking ──────────────────────────────────────────────────
-
-export const demoPeriods: PeriodEntry[] = [
-  {
-    id: createId('per'),
-    userId: DEMO_USER_ID,
-    startDate: daysAgo(5),
-    endDate: daysAgo(1),
-    flow: 'medium',
-    symptoms: ['cramps', 'fatigue', 'bloating'],
-    createdAt: now,
-    updatedAt: now,
-  },
-  {
-    id: createId('per'),
-    userId: DEMO_USER_ID,
-    startDate: daysAgo(33),
-    endDate: daysAgo(28),
-    flow: 'medium',
-    symptoms: ['cramps', 'headache'],
-    createdAt: now,
-    updatedAt: now,
-  },
-  {
-    id: createId('per'),
-    userId: DEMO_USER_ID,
-    startDate: daysAgo(61),
-    endDate: daysAgo(57),
-    flow: 'light',
-    symptoms: ['fatigue'],
-    createdAt: now,
-    updatedAt: now,
-  },
-];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Baseline instrument data

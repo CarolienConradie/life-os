@@ -1070,3 +1070,33 @@ Verified: `tsc --noEmit` clean · `eslint .` clean · `prettier --check .` clean
 | Composite score           | `src/utils/insights.ts:476` (`lifeAlignmentScore`)                                                       |
 | Export plumbing           | `src/services/historyExport.ts`, `src/screens/SettingsScreen.tsx:70-110`                                 |
 | Context / missingness     | `src/store/eventsStore.ts`, `src/store/ritualSkipStore.ts`                                               |
+
+---
+
+## Addendum (2026-09-02) — the legacy wellness series left the export
+
+The Wellness module was removed from the app, and with it the five
+`legacy_wellness_*` columns that carried the retired `wellness_checkins` series
+into the research export.
+
+**The table and its rows are untouched.** Nothing was dropped in Supabase; the
+app simply no longer reads them, so the exporter can no longer carry them and
+the columns would have been null on every row.
+
+That is a smaller loss than it sounds, and §3.4 is why: a substantial share of
+those values are imputed defaults that cannot be told apart from reported ones
+at the row level, which is exactly why they were quarantined in their own
+provenance-flagged columns rather than mixed into the state series. A column
+that is always null is worse than absent — it invites a reader to conclude the
+measure was missing rather than un-exported.
+
+If those rows are ever wanted for analysis, they are still reachable directly:
+
+```sql
+select user_id, date, mood, energy, focus, stress, sleep_quality, note
+from wellness_checkins
+order by user_id, date;
+```
+
+Treat anything that comes back as provenance-unknown, per §3.4. The live state
+series (`daily_state_checkins`, `mood_check_ins`) is unaffected.

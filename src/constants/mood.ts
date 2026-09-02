@@ -12,6 +12,8 @@
  * for display loses nothing, whereas storing that mapping would.
  */
 
+import type { Emotion } from '@/types';
+
 export interface MoodFace {
   mood: number;
   glyph: string;
@@ -76,3 +78,51 @@ export function faceFor(mood: number, scale: number = 5): MoodFace {
   const index = Math.min(faces - 1, Math.max(0, Math.round(fraction * (faces - 1))));
   return FACES[index]!;
 }
+
+// ── The mood check-in's own vocabulary ───────────────────────────────────────
+//
+// These lived in `constants/wellness.ts` until the wellness module was removed.
+// They were never part of it: the daily wellness check-in was a 1-10 scale
+// across five dimensions, and these are the emotion palette and the five
+// one-tap cards the Quick Mood screen offers. Sharing a file with a retired
+// feature is what made them look retired too.
+
+/** The palette of emotions offered in the mood check-in, each pickable with a
+ *  1–5 intensity. Ordered pleasant → difficult. */
+export const EMOTIONS: { id: Emotion; label: string }[] = [
+  { id: 'happy', label: 'Happy' },
+  { id: 'calm', label: 'Calm' },
+  { id: 'grateful', label: 'Grateful' },
+  { id: 'hopeful', label: 'Hopeful' },
+  { id: 'energised', label: 'Energised' },
+  { id: 'focused', label: 'Focused' },
+  { id: 'anxious', label: 'Anxious' },
+  { id: 'frustrated', label: 'Frustrated' },
+  { id: 'sad', label: 'Sad' },
+  { id: 'tired', label: 'Tired' },
+  { id: 'overwhelmed', label: 'Overwhelmed' },
+  { id: 'restless', label: 'Restless' },
+];
+
+/**
+ * The five one-tap mood cards.
+ *
+ * `emotion` is the card's identity; `mood` is only its position on the 1-5
+ * scale and is deliberately NOT unique (Tired and Anxious are both a 2 — they
+ * are equally "low", they are not the same feeling). Selection and storage must
+ * key on `emotion`: keying on `mood` made tapping Tired light up Anxious too,
+ * and saving only the number meant History could only ever say "Feeling low".
+ */
+export const QUICK_MOODS = [
+  { mood: 5, emotion: 'happy', glyph: '😊', label: 'Happy', color: '#7E9B8A' },
+  { mood: 2, emotion: 'tired', glyph: '😴', label: 'Tired', color: '#8A857B' },
+  { mood: 1, emotion: 'frustrated', glyph: '😡', label: 'Frustrated', color: '#C26B5A' },
+  { mood: 2, emotion: 'anxious', glyph: '😰', label: 'Anxious', color: '#C29A3B' },
+  { mood: 4, emotion: 'calm', glyph: '😌', label: 'Calm', color: '#6B86A8' },
+] as const satisfies readonly {
+  mood: number;
+  emotion: Emotion;
+  glyph: string;
+  label: string;
+  color: string;
+}[];

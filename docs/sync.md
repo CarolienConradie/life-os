@@ -132,23 +132,17 @@ on its next tick.
 
 ## What's covered
 
-| Store       | Enqueues on failure | LWW merge on load |
-| ----------- | ------------------- | ----------------- |
-| tasks       | ✓                   | ✓                 |
-| habits      | ✓                   | ✓                 |
-| routines    | ✓                   | ✓                 |
-| goals       | ✓                   | ✓                 |
-| values      | ✓                   | ✓                 |
-| cycle       | ✓                   | ✓                 |
-| morning     | ✓ (upsert)          | list-fetch only   |
-| reflection  | ✓ (upsert)          | list-fetch only   |
-| wellness    | ✓ (upsert)          | list-fetch only   |
-| dailyState  | ✓ (upsert)          | ✓ (natural key)   |
-| ritualSkip  | ✓ (upsert/delete)   | union on load     |
-| dayContext  | ✓                   | ✓                 |
-| shopping    | client-only         | —                 |
-| medication  | client-only         | —                 |
-| moodCheckIn | client-only         | —                 |
+| Store      | Enqueues on failure | LWW merge on load |
+| ---------- | ------------------- | ----------------- |
+| tasks      | ✓                   | ✓                 |
+| habits     | ✓                   | ✓                 |
+| routines   | ✓                   | ✓                 |
+| morning    | ✓ (upsert)          | list-fetch only   |
+| reflection | ✓ (upsert)          | list-fetch only   |
+| mood       | ✓ (append-only)     | list-fetch only   |
+| dailyState | ✓ (upsert)          | ✓ (natural key)   |
+| ritualSkip | ✓ (upsert/delete)   | union on load     |
+| dayContext | ✓                   | ✓                 |
 
 `ritualSkip` deletes are keyed by `(user, date, ritual)` rather than by row id —
 the client may never have seen the server's id — so its queue op carries the key
@@ -156,8 +150,17 @@ in `recordId` and the handler reads it off the payload. That is why
 `EntityHandlers.remove` takes a payload argument; every id-keyed handler ignores
 it.
 
-The remaining client-only stores (shopping, medication) have DB tables in the
-schema but no service methods yet — see the note in the README.
+### Retired entities
+
+`goals`, `values`, `cycle` and `wellness` used to appear in the table above, and
+`shopping` / `medication` were client-only stores waiting for services. All six
+features have been removed (see the README).
+
+Their ids moved from `SyncEntity` into `RETIRED_ENTITIES` in `syncQueue.ts`
+rather than simply vanishing. That set exists for one specific failure: a device
+that was offline when a feature was removed still holds queued ops naming it,
+and an op whose entity has no handler would be retried until the end of time.
+Ops for a retired entity are dropped on hydrate instead.
 
 ## Testing
 

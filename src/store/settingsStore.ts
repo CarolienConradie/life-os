@@ -46,87 +46,52 @@ export const DEFAULT_FEEDBACK_PREFS: FeedbackPrefs = {
   celebrationIntensity: 'subtle',
 };
 
-export type AppModule =
-  | 'tasks'
-  | 'habits'
-  | 'routines'
-  | 'goals'
-  | 'morning'
-  | 'evening'
-  | 'wellness'
-  | 'cycle'
-  | 'shopping'
-  | 'medication'
-  | 'analytics';
+export type AppModule = 'tasks' | 'habits' | 'routines' | 'morning' | 'evening';
 
 /**
- * The full module registry.
+ * The module registry.
  *
- * `core: true` marks a module as part of the shipped product. LifeOS revolves
- * around six experiences — Habits, Routines, Tasks, Mood, Morning Review and
- * Evening Reflection — and Mood is unconditional (it has no flag), so the five
- * flagged core modules below are the whole surface area.
+ * LifeOS revolves around six experiences — Habits, Routines, Tasks, Mood,
+ * Morning Review and Evening Reflection — and Mood is unconditional (it has no
+ * flag), so the five modules below are the whole surface area.
  *
- * Non-core modules stay fully present in the repo: their screens, stores,
- * services and tests all still compile and run. They are simply unreachable —
- * `enabledModules` can never contain them (see `coreOnly`), which removes them
- * from navigation, the web sidebar, the dashboard and the bootstrap load.
- *
- * To revive a feature: flip its `core` to `true` and re-register its route in
- * `AppNavigator`. Nothing has to be un-commented or resurrected from git.
+ * This list used to carry six more (Goals, Wellness, Cycle, Shopping,
+ * Medication, Insights) marked `core: false`, along with their screens, stores
+ * and services. They were unreachable by construction and stayed in the repo as
+ * a revival path; they have now been removed outright. Reviving one means
+ * recovering it from git history rather than flipping a flag — which is the
+ * honest cost, and it stops the codebase carrying a second product's worth of
+ * code that nothing runs.
  */
 export const ALL_MODULES: {
   id: AppModule;
   label: string;
   icon: string;
   defaultOn: boolean;
-  core: boolean;
 }[] = [
-  { id: 'tasks', label: 'Tasks', icon: 'checkmark-circle-outline', defaultOn: true, core: true },
-  { id: 'habits', label: 'Habits', icon: 'repeat-outline', defaultOn: true, core: true },
-  { id: 'routines', label: 'Routines', icon: 'time-outline', defaultOn: true, core: true },
-  {
-    id: 'morning',
-    label: 'Morning mindset',
-    icon: 'partly-sunny-outline',
-    defaultOn: true,
-    core: true,
-  },
-  { id: 'evening', label: 'Evening reflection', icon: 'moon-outline', defaultOn: true, core: true },
-  { id: 'goals', label: 'Goals', icon: 'flag-outline', defaultOn: false, core: false },
-  {
-    id: 'wellness',
-    label: 'Wellness check-ins',
-    icon: 'heart-circle-outline',
-    defaultOn: false,
-    core: false,
-  },
-  { id: 'cycle', label: 'Cycle tracking', icon: 'leaf-outline', defaultOn: false, core: false },
-  { id: 'shopping', label: 'Shopping', icon: 'basket-outline', defaultOn: false, core: false },
-  { id: 'medication', label: 'Medication', icon: 'medical-outline', defaultOn: false, core: false },
-  {
-    id: 'analytics',
-    label: 'Insights',
-    icon: 'stats-chart-outline',
-    defaultOn: false,
-    core: false,
-  },
+  { id: 'tasks', label: 'Tasks', icon: 'checkmark-circle-outline', defaultOn: true },
+  { id: 'habits', label: 'Habits', icon: 'repeat-outline', defaultOn: true },
+  { id: 'routines', label: 'Routines', icon: 'time-outline', defaultOn: true },
+  { id: 'morning', label: 'Morning mindset', icon: 'partly-sunny-outline', defaultOn: true },
+  { id: 'evening', label: 'Evening reflection', icon: 'moon-outline', defaultOn: true },
 ];
 
-/** Ids of the modules that ship. The single source of truth for product scope. */
-export const CORE_MODULES: AppModule[] = ALL_MODULES.filter((m) => m.core).map((m) => m.id);
+/** Every module id that exists. `AppModule` is now exactly the shipped set, so
+ *  this is the whole registry rather than a filtered slice of it. */
+const KNOWN_MODULES = new Set<string>(ALL_MODULES.map((m) => m.id));
 
-export function isCoreModule(id: AppModule): boolean {
-  return CORE_MODULES.includes(id);
-}
+/** The modules a user may toggle in Settings. */
+export const SETTINGS_MODULES = ALL_MODULES;
 
-/** The modules a user may toggle in Settings. Non-core modules aren't offered. */
-export const SETTINGS_MODULES = ALL_MODULES.filter((m) => m.core);
-
-/** Drops any non-core module. Applied on hydrate and on every toggle so a
- *  stored preference from an older build can't resurrect a retired feature. */
-function coreOnly(modules: AppModule[]): AppModule[] {
-  return modules.filter(isCoreModule);
+/**
+ * Drops any id that is no longer a module. Applied on hydrate and on every
+ * toggle, so a preference stored by an older build — which could name Goals,
+ * Cycle, Wellness, Shopping, Medication or Insights — cannot resurrect a
+ * feature whose code is gone. Takes `string[]` because that is what a stale
+ * cache actually holds; the type says otherwise and the cache does not care.
+ */
+function coreOnly(modules: string[]): AppModule[] {
+  return modules.filter((m): m is AppModule => KNOWN_MODULES.has(m));
 }
 
 /** Remembered Tasks-screen controls, so a visit lands where the user left off
@@ -182,16 +147,7 @@ export const DEFAULT_DAY_START_MINUTES = 9 * 60;
 export const DEFAULT_DAY_END_MINUTES = 21 * 60;
 
 export type DashboardSectionId =
-  | 'suggestions'
-  | 'hero'
-  | 'morning'
-  | 'checkin'
-  | 'evening'
-  | 'routine'
-  | 'tasks'
-  | 'cycle'
-  | 'habits'
-  | 'goals';
+  'hero' | 'morning' | 'checkin' | 'evening' | 'routine' | 'tasks' | 'habits';
 
 export interface DashboardSectionPref {
   id: DashboardSectionId;
@@ -200,38 +156,36 @@ export interface DashboardSectionPref {
 }
 
 /**
- * Dashboard sections that are not part of the core product.
- *
- * `cycle` and `goals` render retired modules. `suggestions` (the NudgeTray) is
- * a prompt surface for weekly review and values — both retired — and it was
- * already `enabled: false` by default. The ids stay in `DashboardSectionId` so
- * a stored preference containing one still typechecks; they are filtered out of
- * the effective section list on hydrate.
+ * Sections that still exist. A preference stored by an older build can name
+ * `suggestions`, `cycle` or `goals` — all removed with their features — so the
+ * effective list is filtered against this rather than trusted. Takes a `string`
+ * for the same reason `coreOnly` does: a stale cache holds whatever it held.
  */
-const RETIRED_SECTIONS: DashboardSectionId[] = ['suggestions', 'cycle', 'goals'];
+const KNOWN_SECTIONS = new Set<string>([
+  'hero',
+  'morning',
+  'checkin',
+  'evening',
+  'routine',
+  'tasks',
+  'habits',
+]);
 
-export function isCoreSection(id: DashboardSectionId): boolean {
-  return !RETIRED_SECTIONS.includes(id);
+export function isCoreSection(id: string): boolean {
+  return KNOWN_SECTIONS.has(id);
 }
 
-// Section defaults for the redesigned Today (§7):
-//   - 'suggestions' (NudgeTray) is off — its review/getting-started content
-//     folds into Up Next as low-priority items.
-//   - 'hero' stays on but now renders the compact 3-pill stat row (formerly a
-//     92-point progress ring).
-// Existing users' stored preferences are preserved by hydrate(); this only
-// affects new sign-ups and users who tap "reset dashboard".
+// 'hero' renders the compact 3-pill stat row (formerly a 92-point progress
+// ring). Existing users' stored preferences are preserved by hydrate(); this
+// only affects new sign-ups and users who tap "reset dashboard".
 export const DEFAULT_DASHBOARD_SECTIONS: DashboardSectionPref[] = [
-  { id: 'suggestions', enabled: false, order: 0 },
   { id: 'hero', enabled: true, order: 1 },
   { id: 'morning', enabled: true, order: 2 },
   { id: 'checkin', enabled: true, order: 3 },
   { id: 'evening', enabled: true, order: 4 },
   { id: 'routine', enabled: true, order: 5 },
   { id: 'tasks', enabled: true, order: 6 },
-  { id: 'cycle', enabled: true, order: 7 },
   { id: 'habits', enabled: true, order: 8 },
-  { id: 'goals', enabled: true, order: 9 },
 ];
 
 interface Settings {
@@ -446,9 +400,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   toggleModule(id) {
-    // Non-core modules aren't part of the product surface; ignore attempts to
-    // enable one rather than letting a stale caller re-expose it.
-    if (!isCoreModule(id)) return;
+    // An id that is no longer a module cannot be enabled; ignore it rather than
+    // letting a stale caller put it back into the stored preference.
+    if (!KNOWN_MODULES.has(id)) return;
     const current = get().enabledModules;
     const next = current.includes(id) ? current.filter((m) => m !== id) : [...current, id];
     set({ enabledModules: next });
@@ -456,7 +410,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   isModuleEnabled(id) {
-    return isCoreModule(id) && get().enabledModules.includes(id);
+    return KNOWN_MODULES.has(id) && get().enabledModules.includes(id);
   },
 
   markWeeklyReviewed() {

@@ -67,16 +67,6 @@ export interface CustomCategories {
 // Values (the top of the life-design hierarchy)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface CoreValue {
-  id: ID;
-  userId: ID;
-  name: string;
-  /** Priority order — lower is more important. */
-  order: number;
-  createdAt: ISODateTimeString;
-  updatedAt: ISODateTimeString;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Tasks
 // ─────────────────────────────────────────────────────────────────────────────
@@ -407,19 +397,6 @@ export interface Routine {
 // Wellness check-ins
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface WellnessCheckIn {
-  id: ID;
-  userId: ID;
-  date: ISODateString;
-  mood: number; // 1–10
-  energy: number; // 1–10
-  focus: number; // 1–10
-  stress: number; // 1–10 (higher = more stressed)
-  sleepQuality: number; // 1–10
-  note?: string;
-  createdAt: ISODateTimeString;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Morning Mindset
 // ─────────────────────────────────────────────────────────────────────────────
@@ -484,73 +461,9 @@ export interface Reflection {
 // Goals (long-term)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type GoalType = 'fitness' | 'learning' | 'career' | 'growth' | 'mindset';
-
-export type GoalStatus = 'active' | 'completed' | 'archived';
-
-/** Time horizon — the nested cadence goals operate on. */
-export type GoalHorizon = 'vision' | 'year' | 'quarter' | 'month' | 'week';
-
-export interface Milestone {
-  id: ID;
-  title: string;
-  completed: boolean;
-  completedAt?: ISODateTimeString | null;
-  targetDate?: ISODateString;
-}
-
-export interface Goal {
-  id: ID;
-  userId: ID;
-  title: string;
-  description?: string;
-  type: GoalType;
-  horizon: GoalHorizon;
-  /** The core value this goal serves (ladders the goal up to a value). */
-  valueId?: ID;
-  /** Higher-horizon goal this one rolls up into (week → month → quarter → year → vision). */
-  parentGoalId?: ID;
-  targetDate?: ISODateString;
-  milestones: Milestone[];
-  /** Connected daily work. */
-  linkedTaskIds: ID[];
-  linkedHabitIds: ID[];
-  status: GoalStatus;
-  completedAt?: ISODateTimeString | null;
-  createdAt: ISODateTimeString;
-  updatedAt: ISODateTimeString;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Cycle / period tracking
 // ─────────────────────────────────────────────────────────────────────────────
-
-export type FlowIntensity = 'light' | 'medium' | 'heavy';
-export type CyclePhase = 'menstrual' | 'follicular' | 'ovulatory' | 'luteal';
-
-export type PainArea = 'abdomen' | 'lowerBack' | 'headache' | 'legs' | 'breasts' | 'pelvis';
-
-export interface PeriodEntry {
-  id: ID;
-  userId: ID;
-  /** First day of the period. */
-  startDate: ISODateString;
-  /** Last day; null/undefined while the period is still ongoing. */
-  endDate?: ISODateString | null;
-  flow?: FlowIntensity;
-  symptoms: string[];
-  /** 1–5, how strong cramps felt this cycle. */
-  crampIntensity?: number;
-  painAreas?: PainArea[];
-  /** 1–10 aggregate/typical values for this cycle. */
-  sleepQuality?: number;
-  energy?: number;
-  mood?: number;
-  medications?: string[];
-  notes?: string;
-  createdAt: ISODateTimeString;
-  updatedAt: ISODateTimeString;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Daily state check-ins (the research instrument)
@@ -751,91 +664,9 @@ export interface MoodCheckIn {
 // Shopping
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type ShoppingCategory =
-  'produce' | 'dairy' | 'meat' | 'pantry' | 'frozen' | 'household' | 'personal' | 'other';
-
-export interface ShoppingList {
-  id: ID;
-  userId: ID;
-  name: string;
-  archived: boolean;
-  createdAt: ISODateTimeString;
-  updatedAt: ISODateTimeString;
-}
-
-export interface ShoppingItem {
-  id: ID;
-  userId: ID;
-  listId: ID;
-  name: string;
-  quantity?: string;
-  category: ShoppingCategory;
-  /** Optional free-form sub-list / aisle name within the parent list (e.g. "This week", "Party", "Deep pantry"). */
-  section?: string;
-  notes?: string;
-  purchased: boolean;
-  purchasedAt?: ISODateTimeString;
-  createdAt: ISODateTimeString;
-  updatedAt: ISODateTimeString;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Medication
 // ─────────────────────────────────────────────────────────────────────────────
-
-/** How often a medication is scheduled. `asNeeded` = no schedule, log ad-hoc. */
-export type MedicationFrequency = 'daily' | 'weekdays' | 'interval' | 'asNeeded';
-
-export interface Medication {
-  id: ID;
-  userId: ID;
-  name: string;
-  dosage: string;
-  instructions?: string;
-  /** Scheduled times of day as HH:mm strings; ignored when `asNeeded`. */
-  times: string[];
-  /** Schedule mode. Falls back to 'daily' when unset (legacy). */
-  frequency?: MedicationFrequency;
-  /** When `frequency === 'weekdays'`: JS day numbers (0=Sun … 6=Sat). */
-  weekdays?: number[];
-  /** When `frequency === 'interval'`: repeat every N days. */
-  intervalDays?: number;
-  /** Anchor date for the interval calculation (defaults to `createdAt`'s date). */
-  intervalStartDate?: ISODateString;
-  /** @deprecated Kept for existing rows; new code should use `frequency === 'asNeeded'`. */
-  asNeeded: boolean;
-  active: boolean;
-  notes?: string;
-  /** Current pill/dose count remaining. Undefined = user isn't tracking inventory. */
-  quantityRemaining?: number;
-  /** Threshold below which we surface a "refill soon" nudge. */
-  refillThreshold?: number;
-  /** Log of refills (purchases) for history. */
-  refillHistory?: MedicationRefill[];
-  createdAt: ISODateTimeString;
-  updatedAt: ISODateTimeString;
-}
-
-export interface MedicationRefill {
-  id: ID;
-  quantity: number;
-  date: ISODateString;
-  notes?: string;
-}
-
-export type MedicationLogStatus = 'taken' | 'skipped';
-
-export interface MedicationLog {
-  id: ID;
-  medicationId: ID;
-  userId: ID;
-  /** The scheduled slot this log records. HH:mm or 'as-needed'. */
-  scheduledTime: string;
-  date: ISODateString;
-  status: MedicationLogStatus;
-  takenAt: ISODateTimeString;
-  notes?: string;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Derived / view models
@@ -849,6 +680,5 @@ export interface DailyOverview {
   habitsCompleted: number;
   routinesActive: number;
   routinesCompleted: number;
-  wellnessLoggedToday: boolean;
   reflectionLoggedToday: boolean;
 }

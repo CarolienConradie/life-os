@@ -14,7 +14,6 @@ import { HABIT_CATEGORIES, HABIT_UNITS, REMINDER_TIMES, WEEKDAYS } from '@/const
 import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import { selectActiveGoals, useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit, HabitCadence, HabitCategory } from '@/types';
@@ -58,8 +57,6 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   // belong to the morning without wanting a push at 8am sharp.
   const [reminderTime, setReminderTime] = useState<string | undefined>(undefined);
   const [reminderWeekday, setReminderWeekday] = useState<number>(1);
-  const [linkedGoalIds, setLinkedGoalIds] = useState<string[]>([]);
-  const goals = useGoalsStore(selectActiveGoals);
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     resolver: zodResolver(habitSchema.pick({ name: true, description: true })),
@@ -82,7 +79,6 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setReminderEnabled(habit?.reminderEnabled ?? false);
     setReminderTime(habit?.reminderTime);
     setReminderWeekday(habit?.reminderWeekday ?? 1);
-    setLinkedGoalIds(habit?.linkedGoalIds ?? []);
     reset({ name: habit?.name ?? '', description: habit?.description ?? '' });
   }, [visible, habit, reset]);
 
@@ -108,7 +104,6 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       reminderEnabled: reminderEnabled && !!reminderTime && !isDayPart(reminderTime),
       reminderTime,
       reminderWeekday: cadence === 'weekly' ? reminderWeekday : undefined,
-      linkedGoalIds: linkedGoalIds.length > 0 ? linkedGoalIds : undefined,
     };
     // Close immediately; stores apply optimistically so the UI updates now.
     onClose();
@@ -472,28 +467,6 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                 thumbColor={theme.colors.surface}
               />
             </View>
-
-            {goals.length > 0 && (
-              <Field label="Linked goals · optional">
-                <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.sm }}>
-                  Tag this habit to the goals it supports.
-                </Text>
-                <View style={styles.chips}>
-                  {goals.map((g) => (
-                    <Chip
-                      key={g.id}
-                      label={g.title}
-                      selected={linkedGoalIds.includes(g.id)}
-                      onPress={() =>
-                        setLinkedGoalIds((prev) =>
-                          prev.includes(g.id) ? prev.filter((x) => x !== g.id) : [...prev, g.id],
-                        )
-                      }
-                    />
-                  ))}
-                </View>
-              </Field>
-            )}
 
             {/* Which day the weekly cadence lands on — a property of the
                 schedule, not of the reminder, so it is always offered. */}

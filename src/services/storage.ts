@@ -26,27 +26,31 @@ export const StorageKeys = {
   tasks: 'tasks',
   habits: 'habits',
   routines: 'routines',
-  goals: 'goals',
-  wellness: 'wellness',
   morning: 'morning',
   reflections: 'reflections',
   profile: 'profile',
   settings: 'settings',
   onboarding: 'onboarding',
-  values: 'values',
-  cycle: 'cycle',
   moodCheckIns: 'moodCheckIns',
   dailyState: 'dailyState',
   dayContext: 'dayContext',
   ritualSkips: 'ritualSkips',
-  shopping: 'shopping',
-  shoppingLists: 'shoppingLists',
-  medications: 'medications',
-  medicationLogs: 'medicationLogs',
   events: 'events',
 } as const;
 
 export type StorageKey = (typeof StorageKeys)[keyof typeof StorageKeys];
+
+/** Keys written by features that have since been removed. See `pruneRetired`. */
+const RETIRED_KEYS = [
+  'goals',
+  'wellness',
+  'values',
+  'cycle',
+  'shopping',
+  'shoppingLists',
+  'medications',
+  'medicationLogs',
+] as const;
 
 interface Envelope<T> {
   v: number;
@@ -86,6 +90,25 @@ export const cache = {
   async remove(key: StorageKey): Promise<void> {
     try {
       await AsyncStorage.removeItem(PREFIX + key);
+    } catch {
+      // ignore
+    }
+  },
+
+  /**
+   * Delete cached entries for features that no longer exist.
+   *
+   * Dropping a key from `StorageKeys` stops the app *writing* it; the bytes an
+   * existing device already wrote stay on disk forever, because the version
+   * envelope is only checked on read and nothing ever reads these again. On a
+   * device that used the Goals, Values, Cycle, Wellness, Shopping or Medication
+   * screens that is a few hundred KB of orphaned JSON.
+   *
+   * Idempotent and best-effort: it removes what it finds and says nothing.
+   */
+  async pruneRetired(): Promise<void> {
+    try {
+      await AsyncStorage.multiRemove(RETIRED_KEYS.map((k) => PREFIX + k));
     } catch {
       // ignore
     }

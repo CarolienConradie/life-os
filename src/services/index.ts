@@ -1,5 +1,4 @@
 export * from './authService';
-export * from './goalsService';
 export * from './habitsService';
 export * from './morningService';
 export * from './notifications';
@@ -9,5 +8,3 @@ export * from './routinesService';
 export * from './storage';
 export * from './supabase';
 export * from './tasksService';
-export * from './valuesService';
-export * from './wellnessService';

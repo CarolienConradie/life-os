@@ -11,7 +11,6 @@ import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
-import { useWellnessStore } from '@/store/wellnessStore';
 import { buildResearchDataset, type ResearchDatasetInput } from '@/utils';
 
 /**
@@ -33,7 +32,6 @@ export function useResearchDataset(days: number) {
   const context = useDayContextStore((s) => s.items);
   const ritualSkips = useRitualSkipStore((s) => s.skips);
   // Retired slice: present in the cache for historical days, never written now.
-  const wellness = useWellnessStore((s) => s.checkIns);
   // Re-derive on day rollover, not just on data change.
   const today = useToday();
   // The study has two participants. Tagging every row with the account it came
@@ -53,7 +51,6 @@ export function useResearchDataset(days: number) {
       tasks,
       context,
       ritualSkips,
-      wellness,
       subjectId,
     };
     return { input, rows: buildResearchDataset(input, days, today) };
@@ -67,7 +64,6 @@ export function useResearchDataset(days: number) {
     tasks,
     context,
     ritualSkips,
-    wellness,
     subjectId,
     days,
     today,

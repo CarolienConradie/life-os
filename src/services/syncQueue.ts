@@ -20,12 +20,8 @@ export type SyncEntity =
   | 'tasks'
   | 'habits'
   | 'routines'
-  | 'goals'
-  | 'values'
-  | 'cycle'
   | 'morning'
   | 'reflection'
-  | 'wellness'
   | 'mood'
   | 'dailyState'
   | 'ritualSkip'
@@ -37,7 +33,15 @@ export type SyncEntity =
  * they'd hydrate into a queue with no handler and retry until the end of time.
  * Kept as loose strings because they're deliberately no longer `SyncEntity`.
  */
-const RETIRED_ENTITIES = new Set<string>(['journal']);
+const RETIRED_ENTITIES = new Set<string>([
+  'journal',
+  // Removed with the Goals, Values, Cycle and Wellness modules. A device that
+  // was offline when they went can still be holding ops for them.
+  'goals',
+  'values',
+  'cycle',
+  'wellness',
+]);
 
 /**
  * Op kinds. `upsert` covers the "one-per-day" entities (morning, reflection,

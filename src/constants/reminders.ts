@@ -16,12 +16,7 @@ export interface ReminderPrefs {
   checkinTime: string;
   reflection: boolean;
   reflectionTime: string;
-  cycle: boolean; // period heads-up a couple of days ahead
 }
-
-/** How many days before the predicted period to send the heads-up, and at what hour. */
-export const CYCLE_REMINDER_LEAD_DAYS = 2;
-export const CYCLE_REMINDER_HOUR = 9;
 
 export const DEFAULT_REMINDER_PREFS: ReminderPrefs = {
   enabled: false, // off until the user opts in (and grants permission)
@@ -34,7 +29,6 @@ export const DEFAULT_REMINDER_PREFS: ReminderPrefs = {
   checkinTime: '20:00',
   reflection: true,
   reflectionTime: '21:00',
-  cycle: true,
 };
 
 /** Fallback reminder time per routine context when no step has a time block. */

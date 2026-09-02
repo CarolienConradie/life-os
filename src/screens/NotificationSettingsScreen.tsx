@@ -13,9 +13,9 @@ import { REMINDER_TIME_PRESETS } from '@/constants/reminders';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { notifications, type PermissionStatus, reminderScheduler } from '@/services';
+import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import { useWellnessStore } from '@/store/wellnessStore';
 import { formatClock } from '@/utils';
 
 export function NotificationSettingsScreen() {
@@ -23,7 +23,7 @@ export function NotificationSettingsScreen() {
   const navigation = useNavigation();
   const prefs = useSettingsStore((s) => s.reminders);
   const setReminders = useSettingsStore((s) => s.setReminders);
-  const checkIns = useWellnessStore((s) => s.checkIns);
+  const checkIns = useMoodCheckInStore((s) => s.checkIns);
   const reflections = useReflectionStore((s) => s.reflections);
 
   const [perm, setPerm] = useState<PermissionStatus>('undetermined');
@@ -172,13 +172,6 @@ export function NotificationSettingsScreen() {
                 ? `Adapts to you · ~${formatClock(reflectionTime)}`
                 : undefined
             }
-          />
-          <ReminderCategory
-            icon="heart-outline"
-            title="Period heads-up"
-            subtitle="A reminder a couple of days before your period"
-            enabled={prefs.cycle}
-            onToggle={(v) => setReminders({ cycle: v })}
           />
         </>
       )}

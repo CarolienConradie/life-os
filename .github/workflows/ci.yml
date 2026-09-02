@@ -9,10 +9,18 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Nothing here writes to the repo, comments on a PR, or publishes anything.
+# The default token is read/write on most repos, so it is narrowed explicitly
+# rather than left at whatever the org default happens to be.
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Typecheck · Lint · Format · Test
     runs-on: ubuntu-latest
+    # A hung job otherwise occupies a runner for the full six-hour default.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -24,21 +32,29 @@ jobs:
       - name: Install
         run: npm ci
 
+      # Run all four even when an earlier one fails: one command per report
+      # means a red build tells you everything that is wrong, not just the
+      # first thing. Without `if: always()` a formatting slip hides the test
+      # results behind it and costs a second round trip.
       - name: Typecheck
         run: npm run typecheck
 
       - name: Lint
+        if: always()
         run: npm run lint
 
       - name: Format check
+        if: always()
         run: npm run format:check
 
       - name: Test
+        if: always()
         run: npm run test:ci
 
   build:
     name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -50,5 +66,33 @@ jobs:
       - name: Install
         run: npm ci
 
+      # No Supabase env vars on purpose: with both unset the app is in its
+      # local-only mode, which is a valid configuration and the one that proves
+      # the bundle compiles without secrets. A *partial* configuration is what
+      # `constants/config.ts` refuses, and CI has neither half.
       - name: Build web
         run: npm run build:web
+
+  data-science:
+    name: Data science
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+          cache-dependency-path: data-science/requirements.txt
+
+      - name: Install
+        working-directory: data-science
+        run: pip install -r requirements.txt
+
+      # The export loader is the contract between the app's CSV/JSON and the
+      # notebooks. It had 16 passing tests and nothing ran them, so a change to
+      # the exporter's column list could break the analysis silently.
+      - name: Test
+        working-directory: data-science
+        run: python -m pytest tests -q

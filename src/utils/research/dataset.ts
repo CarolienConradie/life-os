@@ -18,7 +18,6 @@ import type {
   Routine,
   StateMeasure,
   Task,
-  WellnessCheckIn,
 } from '@/types';
 
 import { addDays, isWeekend, todayISO, toISODate } from '../date';
@@ -178,18 +177,6 @@ export interface DailyObservation {
   /** Lag in days between the day an entry is about and the day it was written. */
   morning_entry_lag_days: number | null;
   evening_entry_lag_days: number | null;
-  /**
-   * The retired `wellness_checkins` series, carried through so pre-baseline days
-   * are usable — but never silently mixed with the new state columns. Some of
-   * these values are imputed defaults that cannot be told apart from reported
-   * ones at the row level (see §3.4 of the audit); treat the whole series as
-   * provenance-unknown.
-   */
-  legacy_wellness_mood: number | null;
-  legacy_wellness_energy: number | null;
-  legacy_wellness_focus: number | null;
-  legacy_wellness_stress: number | null;
-  legacy_wellness_sleep_quality: number | null;
 }
 
 export interface ResearchDatasetInput {
@@ -203,8 +190,6 @@ export interface ResearchDatasetInput {
   context: DayContext[];
   /** date → skipped rituals, from `ritualSkipStore`. */
   ritualSkips: Record<string, ('morning' | 'midday' | 'evening')[]>;
-  /** Retired daily wellness series — historical only. */
-  wellness?: WellnessCheckIn[];
   /** The account whose data this is. Becomes the `subject_id` column. */
   subjectId?: string | null;
 }
@@ -285,11 +270,6 @@ export const DATASET_COLUMNS: (keyof DailyObservation)[] = [
   'evening_state_source',
   'morning_entry_lag_days',
   'evening_entry_lag_days',
-  'legacy_wellness_mood',
-  'legacy_wellness_energy',
-  'legacy_wellness_focus',
-  'legacy_wellness_stress',
-  'legacy_wellness_sleep_quality',
 ];
 
 const MORNING_MEASURES = MORNING_STATE_VARIABLES.map((v) => v.id);
@@ -366,7 +346,6 @@ export function buildResearchDataset(
   const stateByKey = new Map(input.state.map((s) => [`${s.eventDate}#${s.slot}`, s]));
   const morningByDate = new Map(input.mornings.map((m) => [m.date, m]));
   const reflectionByDate = new Map(input.reflections.map((r) => [r.date, r]));
-  const wellnessByDate = new Map((input.wellness ?? []).map((w) => [w.date, w]));
 
   const moodsByDate = new Map<string, MoodCheckIn[]>();
   for (const m of input.moods) {
@@ -398,7 +377,6 @@ export function buildResearchDataset(
     const eveningState = stateByKey.get(`${date}#evening`);
     const morning = morningByDate.get(date);
     const reflection = reflectionByDate.get(date);
-    const wellness = wellnessByDate.get(date);
     const dayMoods = moodsByDate.get(date) ?? [];
     const skips = input.ritualSkips[date] ?? [];
 
@@ -538,12 +516,6 @@ export function buildResearchDataset(
       evening_state_source: eveningState?.source ?? null,
       morning_entry_lag_days: lagDays(date, morning?.recordedAt),
       evening_entry_lag_days: lagDays(date, reflection?.recordedAt),
-
-      legacy_wellness_mood: wellness?.mood ?? null,
-      legacy_wellness_energy: wellness?.energy ?? null,
-      legacy_wellness_focus: wellness?.focus ?? null,
-      legacy_wellness_stress: wellness?.stress ?? null,
-      legacy_wellness_sleep_quality: wellness?.sleepQuality ?? null,
     });
   }
   return out;

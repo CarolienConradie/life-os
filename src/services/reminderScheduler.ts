@@ -1,11 +1,6 @@
-import {
-  CYCLE_REMINDER_HOUR,
-  CYCLE_REMINDER_LEAD_DAYS,
-  type ReminderPrefs,
-  ROUTINE_DEFAULT_TIME,
-} from '@/constants/reminders';
-import type { Habit, PeriodEntry, Reflection, Routine, Task, WellnessCheckIn } from '@/types';
-import { addDays, cycleStatus, isDayPart } from '@/utils';
+import { type ReminderPrefs, ROUTINE_DEFAULT_TIME } from '@/constants/reminders';
+import type { Habit, MoodCheckIn, Reflection, Routine, Task } from '@/types';
+import { isDayPart } from '@/utils';
 
 import { notifications } from './notifications';
 
@@ -34,13 +29,18 @@ function parseTime(t: string): { hour: number; minute: number } {
  * The user's typical time-of-day for an activity, learned from the timestamps
  * of recent entries (median, robust to outliers). Falls back to `fallback`
  * until there's enough history.
+ *
+ * Takes the timestamps rather than the records: the two callers name their
+ * instant differently (`timestamp` on a mood check-in, `createdAt` on a
+ * reflection), and a shared field name was the only thing tying this to one
+ * record shape.
  */
-export function learnedTime(items: { createdAt: string }[], fallback: string): string {
-  if (items.length < 3) return fallback;
-  const mins = items
+export function learnedTime(timestamps: string[], fallback: string): string {
+  if (timestamps.length < 3) return fallback;
+  const mins = timestamps
     .slice(0, 21)
-    .map((i) => {
-      const d = new Date(i.createdAt);
+    .map((iso) => {
+      const d = new Date(iso);
       return d.getHours() * 60 + d.getMinutes();
     })
     .filter((m) => Number.isFinite(m))
@@ -66,18 +66,27 @@ export interface ReminderSnapshot {
   prefs: ReminderPrefs;
   habits: Habit[];
   routines: Routine[];
-  checkIns: WellnessCheckIn[];
+  checkIns: MoodCheckIn[];
   reflections: Reflection[];
-  periods: PeriodEntry[];
   tasks: Task[];
 }
 
 export const reminderScheduler = {
-  resolveCheckinTime(prefs: ReminderPrefs, checkIns: WellnessCheckIn[]): string {
-    return prefs.adaptive ? learnedTime(checkIns, prefs.checkinTime) : prefs.checkinTime;
+  resolveCheckinTime(prefs: ReminderPrefs, checkIns: MoodCheckIn[]): string {
+    return prefs.adaptive
+      ? learnedTime(
+          checkIns.map((c) => c.timestamp),
+          prefs.checkinTime,
+        )
+      : prefs.checkinTime;
   },
   resolveReflectionTime(prefs: ReminderPrefs, reflections: Reflection[]): string {
-    return prefs.adaptive ? learnedTime(reflections, prefs.reflectionTime) : prefs.reflectionTime;
+    return prefs.adaptive
+      ? learnedTime(
+          reflections.map((r) => r.createdAt),
+          prefs.reflectionTime,
+        )
+      : prefs.reflectionTime;
   },
 
   async cancelAll() {
@@ -172,20 +181,6 @@ export const reminderScheduler = {
         title: 'Daily reflection',
         body: 'Close the day with intention.',
       });
-    }
-
-    if (p.cycle) {
-      // One-shot heads-up a couple of days before the predicted period — only
-      // once the cycle is confident enough to predict (≥2 logged cycles).
-      const cs = cycleStatus(s.periods);
-      if (cs.confident && cs.nextStart) {
-        const remindOn = addDays(cs.nextStart, -CYCLE_REMINDER_LEAD_DAYS);
-        const when = new Date(`${remindOn}T${pad(CYCLE_REMINDER_HOUR)}:00:00`);
-        await notifications.scheduleAt('cycle-period', when, {
-          title: 'Period heads-up',
-          body: `Your period is likely in about ${CYCLE_REMINDER_LEAD_DAYS} days — a moment to prepare.`,
-        });
-      }
     }
   },
 };

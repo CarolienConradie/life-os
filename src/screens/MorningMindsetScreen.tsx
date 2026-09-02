@@ -20,13 +20,11 @@ import {
   INTENTION_SUGGESTIONS,
 } from '@/constants/mindset';
 import { radius, spacing } from '@/constants/theme';
-import { valueAffirmation } from '@/constants/values';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
 import { selectMorningFor, useMorningStore } from '@/store/morningStore';
-import { selectOrderedValues, useValuesStore } from '@/store/valuesStore';
 import { formatDate, greeting, haptic, isCatchUpDate, todayISO } from '@/utils';
 
 type StepId = 'gratitude' | 'affirmations' | 'intention';
@@ -68,11 +66,9 @@ export function MorningMindsetScreen() {
 
   const profile = useAuthStore((s) => s.profile);
   const updateProfile = useAuthStore((s) => s.updateProfile);
-  const orderedValues = useValuesStore(selectOrderedValues);
   const favorites = profile?.favoriteAffirmations ?? [];
   const customs = profile?.customAffirmations ?? [];
-  const valueAffs = orderedValues.map((v) => valueAffirmation(v.name));
-  const pool = affirmationPool(customs, favorites, valueAffs);
+  const pool = affirmationPool(customs, favorites);
 
   const [stepIndex, setStepIndex] = useState(0);
   // Seeded from the stored answers only. There is deliberately no `?? 5`

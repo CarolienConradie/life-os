@@ -1,24 +1,18 @@
 import { useTasksStore } from '@/store/tasksStore';
 import type {
-  CoreValue,
   DailyStateCheckIn,
   DayContext,
-  Goal,
   Habit,
   MoodCheckIn,
   MorningEntry,
-  PeriodEntry,
   Reflection,
   RitualSkip,
   Routine,
   Task,
-  WellnessCheckIn,
 } from '@/types';
 
-import { cycleService } from './cycleService';
 import { dailyStateService } from './dailyStateService';
 import { dayContextService } from './dayContextService';
-import { goalsService } from './goalsService';
 import { habitsService } from './habitsService';
 import { moodService } from './moodService';
 import { morningService } from './morningService';
@@ -32,8 +26,6 @@ import { isSupabaseConfigured } from './supabase';
 import type { SyncEntity, SyncOp } from './syncQueue';
 import { readyOps, useSyncQueue } from './syncQueue';
 import { tasksService } from './tasksService';
-import { valuesService } from './valuesService';
-import { wellnessService } from './wellnessService';
 
 /**
  * Flushes the offline sync queue.
@@ -66,7 +58,7 @@ type EntityHandlers = {
    *  rather than a row id (ritualSkip). Id-keyed handlers ignore it. */
   remove?: (id: string, payload: SyncPayload) => Promise<unknown>;
   restore?: (payload: SyncPayload) => Promise<unknown>;
-  /** For "one-per-day" upsert-only services (morning, reflection, wellness). */
+  /** For "one-per-day" upsert-only services (morning, reflection, daily state). */
   upsert?: (payload: SyncPayload) => Promise<unknown>;
 };
 
@@ -111,24 +103,6 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
     remove: (id) => routinesService.remove(id),
     restore: payloadOf<Routine>((p) => routinesService.create(p)),
   },
-  goals: {
-    create: payloadOf<Goal>((p) => goalsService.create(p)),
-    update: patchOf<Partial<Goal>>((id, p) => goalsService.update(id, p)),
-    remove: (id) => goalsService.remove(id),
-    restore: payloadOf<Goal>((p) => goalsService.create(p)),
-  },
-  values: {
-    create: payloadOf<CoreValue>((p) => valuesService.create(p)),
-    update: patchOf<Partial<CoreValue>>((id, p) => valuesService.update(id, p)),
-    remove: (id) => valuesService.remove(id),
-    restore: payloadOf<CoreValue>((p) => valuesService.create(p)),
-  },
-  cycle: {
-    create: payloadOf<PeriodEntry>((p) => cycleService.create(p)),
-    update: patchOf<Partial<PeriodEntry>>((id, p) => cycleService.update(id, p)),
-    remove: (id) => cycleService.remove(id),
-    restore: payloadOf<PeriodEntry>((p) => cycleService.create(p)),
-  },
   mood: {
     // Append-only: check-ins are created and (rarely) deleted, never patched.
     create: payloadOf<MoodCheckIn>((p) => moodService.create(p)),
@@ -140,9 +114,6 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   },
   reflection: {
     upsert: payloadOf<Reflection>((p) => reflectionService.upsert(p)),
-  },
-  wellness: {
-    upsert: payloadOf<WellnessCheckIn>((p) => wellnessService.upsert(p)),
   },
   // Upsert-only, keyed by (user, event_date, slot) rather than by id — see
   // dailyStateService.upsert().

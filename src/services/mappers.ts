@@ -1,27 +1,19 @@
 import type {
-  CoreValue,
   CustomCategories,
   CustomCategory,
   DailyStateCheckIn,
   DayContext,
   DayContextKind,
   Emotion,
-  FlowIntensity,
   FocusArea,
-  Goal,
-  GoalHorizon,
-  GoalStatus,
-  GoalType,
   Habit,
   HabitCadence,
   HabitCategory,
   HabitCompletion,
   HabitSkip,
   IntentionLived,
-  Milestone,
   MoodCheckIn,
   MorningEntry,
-  PeriodEntry,
   Reflection,
   RitualSkip,
   Routine,
@@ -38,24 +30,19 @@ import type {
   TaskRecurrence,
   TimeOfDay,
   UserProfile,
-  WellnessCheckIn,
   WellnessPriority,
 } from '@/types';
 import type {
   DailyStateCheckInRow,
   DayContextRow,
-  GoalRow,
   HabitRow,
   MoodCheckInRow,
   MorningEntryRow,
-  PeriodEntryRow,
   ProfileRow,
   ReflectionRow,
   RitualSkipRow,
   RoutineRow,
   TaskRow,
-  ValueRow,
-  WellnessRow,
 } from '@/types/database';
 
 /**
@@ -104,17 +91,6 @@ export function mapProfile(row: ProfileRow): UserProfile {
     visionStatement: row.vision_statement ?? undefined,
     customCategories: mapCustomCategories(row.custom_categories),
     onboardingComplete: row.onboarding_complete,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
-
-export function mapValue(row: ValueRow): CoreValue {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    name: row.name,
-    order: row.sort_order ?? 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -317,42 +293,6 @@ export function mapRoutine(row: RoutineRow): Routine {
   };
 }
 
-export function mapGoal(row: GoalRow): Goal {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    title: row.title,
-    description: row.description ?? undefined,
-    type: (row.type ?? 'growth') as GoalType,
-    horizon: (row.horizon ?? 'quarter') as GoalHorizon,
-    valueId: row.value_id ?? undefined,
-    parentGoalId: row.parent_goal_id ?? undefined,
-    targetDate: row.target_date ?? undefined,
-    milestones: (Array.isArray(row.milestones) ? row.milestones : []) as Milestone[],
-    linkedTaskIds: row.linked_task_ids ?? [],
-    linkedHabitIds: row.linked_habit_ids ?? [],
-    status: (row.status ?? 'active') as GoalStatus,
-    completedAt: row.completed_at,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
-
-export function mapWellness(row: WellnessRow): WellnessCheckIn {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    date: row.date,
-    mood: row.mood,
-    energy: row.energy,
-    focus: row.focus ?? 6,
-    stress: row.stress,
-    sleepQuality: row.sleep_quality ?? 6,
-    note: row.note ?? undefined,
-    createdAt: row.created_at,
-  };
-}
-
 export function mapMorning(row: MorningEntryRow): MorningEntry {
   return {
     id: row.id,
@@ -491,18 +431,4 @@ function parseEmotionLevels(raw: unknown): MoodCheckIn['emotionLevels'] | undefi
     if (typeof v === 'number') out[k] = v;
   }
   return Object.keys(out).length > 0 ? (out as MoodCheckIn['emotionLevels']) : undefined;
-}
-
-export function mapPeriodEntry(row: PeriodEntryRow): PeriodEntry {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    startDate: row.start_date,
-    endDate: row.end_date ?? undefined,
-    flow: (row.flow ?? undefined) as FlowIntensity | undefined,
-    symptoms: row.symptoms ?? [],
-    notes: row.notes ?? undefined,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
 }

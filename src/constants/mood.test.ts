@@ -1,5 +1,4 @@
-import { describeMood, faceFor } from './mood';
-import { QUICK_MOODS } from './wellness';
+import { describeMood, faceFor, QUICK_MOODS } from './mood';
 
 describe('QUICK_MOODS identity', () => {
   it('gives every card a unique emotion, so selecting one cannot select another', () => {

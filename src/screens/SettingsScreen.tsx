@@ -21,12 +21,9 @@ import type { AppStackParamList } from '@/navigation/types';
 import { exportResearchCSV, exportResearchJSON } from '@/services/researchExport';
 import { cache, StorageKeys } from '@/services/storage';
 import { useAuthStore } from '@/store/authStore';
-import { useCycleStore } from '@/store/cycleStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
-import { useGoalsStore } from '@/store/goalsStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { useMedicationStore } from '@/store/medicationStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -38,10 +35,7 @@ import {
   useSettingsStore,
   type WeekStartDay,
 } from '@/store/settingsStore';
-import { useShoppingStore } from '@/store/shoppingStore';
 import { useTasksStore } from '@/store/tasksStore';
-import { useValuesStore } from '@/store/valuesStore';
-import { useWellnessStore } from '@/store/wellnessStore';
 import { addDays, formatDate, minutesOfDay, timeOfMinutes, todayISO } from '@/utils';
 import { confirmDialog } from '@/utils/confirm';
 
@@ -90,20 +84,12 @@ export function SettingsScreen() {
       tasks: useTasksStore.getState().tasks,
       habits: useHabitsStore.getState().habits,
       routines: useRoutinesStore.getState().routines,
-      goals: useGoalsStore.getState().goals,
-      values: useValuesStore.getState().values,
       morningEntries: useMorningStore.getState().entries,
       reflections: useReflectionStore.getState().reflections,
-      wellnessCheckIns: useWellnessStore.getState().checkIns,
       moodCheckIns: useMoodCheckInStore.getState().checkIns,
       dailyState: useDailyStateStore.getState().entries,
       dayContext: useDayContextStore.getState().items,
       ritualSkips: useRitualSkipStore.getState().skips,
-      periods: useCycleStore.getState().periods,
-      shoppingLists: useShoppingStore.getState().lists,
-      shoppingItems: useShoppingStore.getState().items,
-      medications: useMedicationStore.getState().medications,
-      medicationLogs: useMedicationStore.getState().logs,
     };
     const json = JSON.stringify(bundle, null, 2);
     if (Platform.OS === 'web') {
@@ -136,20 +122,16 @@ export function SettingsScreen() {
     await write('tasks', bundle.tasks);
     await write('habits', bundle.habits);
     await write('routines', bundle.routines);
-    await write('goals', bundle.goals);
-    await write('values', bundle.values);
+    // A bundle exported before the Goals, Values, Cycle, Wellness, Shopping and
+    // Medication modules were removed still carries their keys. They are read
+    // past rather than rejected: the rest of the export is still importable, and
+    // refusing the whole file over data no screen can show would be worse.
     await write('morning', bundle.morningEntries);
     await write('reflections', bundle.reflections);
-    await write('wellness', bundle.wellnessCheckIns);
     await write('moodCheckIns', bundle.moodCheckIns);
     await write('dailyState', bundle.dailyState);
     await write('dayContext', bundle.dayContext);
     await write('ritualSkips', bundle.ritualSkips);
-    await write('cycle', bundle.periods);
-    await write('shoppingLists', bundle.shoppingLists);
-    await write('shopping', bundle.shoppingItems);
-    await write('medications', bundle.medications);
-    await write('medicationLogs', bundle.medicationLogs);
     if (bundle.settings && typeof bundle.settings === 'object') {
       await cache.set(StorageKeys.settings, bundle.settings);
     }

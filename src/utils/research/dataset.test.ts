@@ -418,31 +418,6 @@ describe('tasks', () => {
   });
 });
 
-describe('legacy wellness stays quarantined', () => {
-  it('carries the retired series in its own columns', () => {
-    const rows = build({
-      wellness: [
-        {
-          id: 'w',
-          userId: 'u',
-          date: TODAY,
-          mood: 6,
-          energy: 6,
-          focus: 6,
-          stress: 4,
-          sleepQuality: 6,
-          createdAt: TODAY,
-        },
-      ],
-    });
-    const today = rows[rows.length - 1]!;
-    expect(today.legacy_wellness_mood).toBe(6);
-    // Never mixed into the new state columns.
-    expect(today.morning_mood).toBeNull();
-    expect(today.evening_mood).toBeNull();
-  });
-});
-
 describe('toResearchCSV', () => {
   it('writes the header in the declared column order', () => {
     expect(toResearchCSV(build({})).split('\n')[0]).toBe(DATASET_COLUMNS.join(','));
