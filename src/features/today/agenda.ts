@@ -2,7 +2,9 @@ import type { Habit, ISODateString, Routine, Task, TimeOfDay } from '@/types';
 import {
   isHabitDueOn,
   isPeriodComplete,
-  isRoutineSkippedOn,
+  isRoutineStoodDownOn,
+  isStandingInOn,
+  routinePlannedTime,
   routineStartedTimeOn,
   skipOn,
   timeSortKey,
@@ -27,15 +29,6 @@ export type AgendaItem =
   | { key: string; kind: 'morning'; time: string }
   | { key: string; kind: 'evening'; time: string };
 
-/** Default time-of-day per built-in routine type, used to place a routine on the
- *  timeline when none of its steps carry an explicit time. */
-const TYPE_TIME: Record<string, string> = {
-  morning: '07:00',
-  workday: '09:00',
-  weekend: '10:00',
-  evening: '20:00',
-};
-
 /**
  * A routine's representative time, in order of what the day actually knows:
  *
@@ -51,9 +44,7 @@ const TYPE_TIME: Record<string, string> = {
 export function routineAgendaTime(routine: Routine, date?: ISODateString): string | undefined {
   const started = routineStartedTimeOn(routine, date ?? todayISO());
   if (started) return started;
-  const times = routine.steps.map((s) => s.timeBlock).filter((t): t is string => !!t);
-  if (times.length > 0) return [...times].sort()[0];
-  return TYPE_TIME[routine.type];
+  return routinePlannedTime(routine);
 }
 
 /** Whether a routine's day schedule includes today (empty = every day). */
@@ -119,11 +110,15 @@ export function buildAgenda({
   // Routines that apply today and still have an unhandled step.
   for (const r of routines) {
     if (!r.active || r.steps.length === 0) continue;
-    if (!appliesToday(r, now)) continue;
-    // Explicitly skipped for today: gone from the queue, whatever its steps say.
-    // `skipToday` also marks every step handled, but this doesn't depend on that.
-    // Shared with the planner so the two views can't disagree about a skip.
-    if (isRoutineSkippedOn(r, today)) continue;
+    // A stand-in earns its place in the day from the slot it took over, not
+    // from its own schedule — "run the Saturday reset instead" on a Tuesday is
+    // a Tuesday routine for exactly one Tuesday.
+    if (!appliesToday(r, now) && !isStandingInOn(routines, r, today)) continue;
+    // Settled without being run — skipped outright, or replaced by something
+    // else — so it is gone from the queue whatever its steps say. `skipToday`
+    // and `swapToday` both mark every step handled, but this doesn't depend on
+    // that. Shared with the planner so the two views can't disagree.
+    if (isRoutineStoodDownOn(r, today)) continue;
     if (!hasUnhandledStep(r)) continue;
     items.push({
       key: `routine-${r.id}`,

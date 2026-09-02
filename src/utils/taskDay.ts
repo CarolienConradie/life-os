@@ -1,10 +1,6 @@
 import type { ISODateString, Task } from '@/types';
 
 import { todayISO } from './date';
-// Set aside for today — skipped or missed. Both read as "handled, not done";
-// the difference between excusing yourself and owning a miss belongs in the
-// history, not in whether the row is still asking you for something.
-import { isTaskSkippedOn } from './recurrence';
 
 /**
  * One definition of "what is on today's list", shared by every surface.
@@ -53,6 +49,34 @@ export function isTaskDoneOn(task: Task, date: ISODateString = todayISO()): bool
 }
 
 /**
+ * The log entry that sets this task aside on `date`, if there is one.
+ *
+ * Symmetric to the catch-up clause in `isTaskDoneOn`, and there for the same
+ * reason. A skip is filed under the *occurrence's* date, so skipping an
+ * occurrence that was already overdue files the decision in the past. The row
+ * then answered to no bucket at all — its due date had rolled forward so it was
+ * no longer overdue, and today's log was empty so it was not set aside either —
+ * and a task you had just made a decision about disappeared from the day you
+ * made it. Deciding today counts for today, exactly as a catch-up completion
+ * does.
+ *
+ * The decision clause is limited to occurrences due on or before `date`: a
+ * future occurrence you skip in advance belongs to its own day, not to this one.
+ */
+export function setAsideEntryOn(task: Task, date: ISODateString = todayISO()) {
+  return task.completionLog?.find(
+    (e) =>
+      (e.status === 'skipped' || e.status === 'missed') &&
+      (e.date === date || (e.date <= date && !!e.completedAt?.startsWith(date))),
+  );
+}
+
+/** Set aside on `date` — deliberately skipped, or owned as missed. */
+export function isTaskSetAsideOn(task: Task, date: ISODateString = todayISO()): boolean {
+  return !!setAsideEntryOn(task, date);
+}
+
+/**
  * Still waiting on `date`: due then or earlier, not finished, not set aside.
  *
  * `actionedToday` is folded in here — completing a recurring task rolls its due
@@ -61,7 +85,7 @@ export function isTaskDoneOn(task: Task, date: ISODateString = todayISO()): bool
  */
 export function isTaskOpenOn(task: Task, date: ISODateString = todayISO()): boolean {
   if (task.completed) return false;
-  if (isTaskDoneOn(task, date) || isTaskSkippedOn(task, date)) return false;
+  if (isTaskDoneOn(task, date) || isTaskSetAsideOn(task, date)) return false;
   if (task.completionLog?.some((e) => e.completedAt?.startsWith(date))) return false;
   return !!task.dueDate && task.dueDate <= date;
 }
@@ -69,7 +93,7 @@ export function isTaskOpenOn(task: Task, date: ISODateString = todayISO()): bool
 /** Handled either way — done or set aside. What the day-order comparators sink
  *  to the bottom of a list. */
 export function isTaskHandledOn(task: Task, date: ISODateString = todayISO()): boolean {
-  return isTaskDoneOn(task, date) || isTaskSkippedOn(task, date);
+  return isTaskDoneOn(task, date) || isTaskSetAsideOn(task, date);
 }
 
 /** Every task that belongs on `date`'s list, in its bucket. */
@@ -77,7 +101,7 @@ export function bucketTasksForDay(tasks: Task[], date: ISODateString = todayISO(
   const buckets: TaskDayBuckets = { open: [], skipped: [], done: [] };
   for (const task of tasks) {
     if (isTaskDoneOn(task, date)) buckets.done.push(task);
-    else if (isTaskSkippedOn(task, date)) buckets.skipped.push(task);
+    else if (isTaskSetAsideOn(task, date)) buckets.skipped.push(task);
     else if (isTaskOpenOn(task, date)) buckets.open.push(task);
   }
   return buckets;

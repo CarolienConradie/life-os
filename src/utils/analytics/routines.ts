@@ -1,0 +1,428 @@
+import type { ID, ISODateString, Routine } from '@/types';
+
+import { addDays } from '../date';
+import { todayISO } from '../date';
+import { startOn, swapOn } from '../routineHistory';
+import { isRoutineSkippedOn, routinePlannedTime } from '../routineStatus';
+import { type Finding, finding } from './gate';
+
+/**
+ * What routines actually did, day by day.
+ *
+ * Everything here is **one variable about one routine** — a count, a rate, a
+ * median — per `docs/ANALYTICS-PLAN.md`. Nothing relates a routine to mood,
+ * sleep, the weather or anything else, at any sample size, and nothing
+ * recommends, scores or targets. "Began 18 minutes after the time it is planned
+ * for" is an observation; "you should start earlier" is not this app's to say.
+ *
+ * ── What the day-by-day roll-up will and will not claim ─────────────────────
+ *
+ * Two silences matter more than any of the numbers:
+ *
+ * 1. **Nothing before the routine existed is counted.** A routine created on
+ *    Friday has one scheduled day in a 30-day window, not thirty — otherwise
+ *    every new routine opens its life with four weeks of manufactured misses.
+ *
+ * 2. **A day with no start time is not a day with no start.** Start times only
+ *    exist from migration 0045, and a routine can be finished without the log
+ *    ever seeing a clock. Timing findings count *recorded starts* and say so;
+ *    they never place an unrecorded one at a plausible hour.
+ */
+
+// ── The day-by-day roll-up ───────────────────────────────────────────────────
+
+/**
+ * What became of one routine on one day.
+ *
+ * `replaced` is deliberately not `skipped`: the slot was used, by the routine
+ * named in `substituteId`. Folding the two together would make a person who
+ * always runs *something* look identical to one who runs nothing, which is the
+ * single most misleading thing this roll-up could do.
+ */
+export type RoutineOutcome =
+  | 'finished'
+  | 'started'
+  | 'skipped'
+  | 'replaced'
+  /** Scheduled, and nothing was recorded against it at all. */
+  | 'untouched';
+
+export interface RoutineDay {
+  date: ISODateString;
+  outcome: RoutineOutcome;
+  /** True when the routine's own schedule called for this day. */
+  scheduled: boolean;
+  /** True when it was on the day only because it stood in for another routine. */
+  standIn: boolean;
+  /** The clock time the plan called for, 'HH:mm' — as recorded at the time for
+   *  a logged start, else as the routine reads now. */
+  plannedTime?: string;
+  /** The clock time it actually began, 'HH:mm'. Absent when unrecorded. */
+  startedTime?: string;
+  /** Minutes between the plan and the start; negative is early. Only present
+   *  when *both* times are known. */
+  driftMinutes?: number;
+  /** What ran instead, on a replaced day. */
+  substituteId?: ID;
+  /** 1-based position of the first step left undecided, on a day that began and
+   *  did not finish. */
+  stoppedAtStep?: number;
+}
+
+export interface RoutineRun {
+  routine: Routine;
+  days: RoutineDay[];
+}
+
+/** 'HH:mm' → minutes past midnight. Undefined for anything unparseable, so a
+ *  malformed time drops out of the arithmetic instead of becoming 0 (midnight),
+ *  which would report every start as twelve hours late. */
+function minutesOf(hhmm: string | undefined): number | undefined {
+  if (!hhmm) return undefined;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+  if (!m) return undefined;
+  const hours = Number(m[1]);
+  const mins = Number(m[2]);
+  if (hours > 23 || mins > 59) return undefined;
+  return hours * 60 + mins;
+}
+
+function clockOf(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function weekdayOf(date: ISODateString): number {
+  return new Date(`${date}T00:00:00`).getDay();
+}
+
+/** Whether the routine's own schedule calls for `date` (empty days = daily). */
+function isScheduledOn(routine: Routine, date: ISODateString): boolean {
+  return routine.days.length === 0 || routine.days.includes(weekdayOf(date));
+}
+
+/** Every routine that `routine` stood in for on `date`. Kept local rather than
+ *  imported so the roll-up can precompute it once per window. */
+function standInDates(routines: Routine[], routine: Routine): Set<ISODateString> {
+  const dates = new Set<ISODateString>();
+  for (const other of routines) {
+    for (const swap of other.swapLog ?? []) {
+      if (swap.withRoutineId === routine.id) dates.add(swap.date);
+    }
+  }
+  return dates;
+}
+
+/**
+ * One row per day the routine was either scheduled or actually run, across the
+ * window.
+ *
+ * A stand-in day is included even though the routine's own schedule does not
+ * call for it — it ran, and a roll-up that omitted it would report a routine as
+ * never having been done on a Tuesday while the timeline showed it running on
+ * one.
+ */
+export function buildRoutineRuns(
+  routines: Routine[],
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): RoutineRun[] {
+  const from = addDays(today, -(windowDays - 1));
+
+  return routines
+    .filter((r) => r.active && r.steps.length > 0)
+    .map((routine) => {
+      const standIns = standInDates(routines, routine);
+      // A routine cannot have missed a day that predates it.
+      const born = routine.createdAt.slice(0, 10);
+      const start = from > born ? from : born;
+      const days: RoutineDay[] = [];
+
+      for (let date = start; date <= today; date = addDays(date, 1)) {
+        const scheduled = isScheduledOn(routine, date);
+        const standIn = standIns.has(date);
+        if (!scheduled && !standIn) continue;
+        days.push(dayFor(routine, date, scheduled, standIn));
+      }
+      return { routine, days };
+    });
+}
+
+function dayFor(
+  routine: Routine,
+  date: ISODateString,
+  scheduled: boolean,
+  standIn: boolean,
+): RoutineDay {
+  const swap = swapOn(routine, date);
+  const start = startOn(routine.startLog, date);
+  const finished = (routine.completedDates ?? []).includes(date);
+  // The plan as it was recorded at the time, falling back to the routine's
+  // current shape for a day that has no start entry to have captured it.
+  const plannedTime = start?.plannedTime ?? routinePlannedTime(routine);
+  const startedTime = start ? clockOf(start.at) : undefined;
+  const plannedMin = minutesOf(plannedTime);
+  const startedMin = minutesOf(startedTime);
+
+  const outcome: RoutineOutcome = swap
+    ? 'replaced'
+    : isRoutineSkippedOn(routine, date)
+      ? 'skipped'
+      : finished
+        ? 'finished'
+        : start
+          ? 'started'
+          : 'untouched';
+
+  // A day that was skipped or replaced did not begin, whatever a stale entry in
+  // the log says. `skipToday` and `swapToday` both clear the day's start, so an
+  // entry surviving alongside either is a contradiction — and reading it back
+  // would count a morning that never happened as a start, and let it set the
+  // median the punctuality finding reports.
+  const began = outcome === 'finished' || outcome === 'started';
+  const day: RoutineDay = {
+    date,
+    outcome,
+    scheduled,
+    standIn,
+    plannedTime,
+    startedTime: began ? startedTime : undefined,
+  };
+  if (began && plannedMin !== undefined && startedMin !== undefined) {
+    day.driftMinutes = startedMin - plannedMin;
+  }
+  if (swap) day.substituteId = swap.withRoutineId;
+  if (outcome === 'started') {
+    const decided = new Set(
+      (routine.stepLog ?? []).filter((e) => e.date === date).map((e) => e.stepId),
+    );
+    const idx = routine.steps.findIndex((s) => !decided.has(s.id));
+    if (idx > 0) day.stoppedAtStep = idx + 1;
+  }
+  return day;
+}
+
+// ── Findings ─────────────────────────────────────────────────────────────────
+
+/** How close to the plan still counts as "on time". A stated judgement call:
+ *  a quarter of an hour is roughly the resolution at which a person plans a
+ *  morning, and a tighter band would report ordinary life as lateness. */
+export const ON_TIME_MINUTES = 15;
+
+/** How many routines the list carries, most-scheduled first. Same ceiling as
+ *  the habit list, for the same reason — a page you read, not one you scroll. */
+const MAX_ROUTINE_FINDINGS = 6;
+
+export function buildRoutineFindings(
+  routines: Routine[],
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): Finding[] {
+  return rankedRuns(routines, windowDays, today).flatMap((run) => [
+    adherence(run),
+    startPunctuality(run),
+    finishRate(run),
+    stopPoint(run),
+    substitutions(run, routines),
+  ]);
+}
+
+/** The runs worth showing, busiest first. */
+export function rankedRuns(
+  routines: Routine[],
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): RoutineRun[] {
+  return buildRoutineRuns(routines, windowDays, today)
+    .filter((r) => r.days.length > 0)
+    .sort((a, b) => b.days.length - a.days.length)
+    .slice(0, MAX_ROUTINE_FINDINGS);
+}
+
+/**
+ * Ran, out of the days it was meant to.
+ *
+ * "Ran" is finished *or* begun-and-left: starting a routine and stopping at
+ * step three is not the same as never starting it, and the detail line keeps
+ * the two apart rather than the headline hiding one inside the other. Replaced
+ * days count as neither — they are reported separately, in `substitutions`,
+ * because the honest reading of "I did the short one instead" is a different
+ * event from both doing it and not.
+ */
+function adherence(run: RoutineRun): Finding {
+  const { routine, days } = run;
+  const finished = days.filter((d) => d.outcome === 'finished').length;
+  const started = days.filter((d) => d.outcome === 'started').length;
+  const skipped = days.filter((d) => d.outcome === 'skipped').length;
+  const replaced = days.filter((d) => d.outcome === 'replaced').length;
+  const untouched = days.filter((d) => d.outcome === 'untouched').length;
+  const ran = finished + started;
+
+  return finding({
+    id: `routine-adherence-${routine.id}`,
+    title: routine.name,
+    n: days.length,
+    gate: 'routineAdherence',
+    unit: 'scheduled days',
+    statement: () =>
+      `Run on ${ran} of ${days.length} scheduled days (${Math.round((ran / days.length) * 100)}%).`,
+    detail: () =>
+      `${finished} finished, ${started} begun and left, ${skipped} skipped, ${replaced} replaced, ${untouched} untouched.`,
+  });
+}
+
+/**
+ * When it actually begins, against when it is planned for.
+ *
+ * Median drift rather than mean: one 3am start on a bad night would drag an
+ * average into describing a morning that has never happened. Counted only in
+ * days where *both* the plan and the start are known — a routine with no
+ * planned time has nothing to be late for, and an unrecorded start is not an
+ * on-time one.
+ */
+function startPunctuality(run: RoutineRun): Finding {
+  const { routine, days } = run;
+  const timed = days.filter((d) => d.driftMinutes !== undefined);
+  const drifts = timed.map((d) => d.driftMinutes!);
+  const onTime = drifts.filter((d) => Math.abs(d) <= ON_TIME_MINUTES).length;
+  const early = drifts.filter((d) => d < -ON_TIME_MINUTES).length;
+  const planned = timed[timed.length - 1]?.plannedTime;
+
+  return finding({
+    id: `routine-punctuality-${routine.id}`,
+    title: `${routine.name} — starting on time`,
+    n: timed.length,
+    gate: 'routineStartTime',
+    unit: 'recorded starts',
+    statement: () => {
+      const m = median(drifts);
+      const planFor = planned ? ` it is planned for (${planned})` : ' it is planned for';
+      if (Math.abs(m) <= ON_TIME_MINUTES) {
+        return `Usually begins within ${ON_TIME_MINUTES} minutes of the time${planFor}.`;
+      }
+      return m > 0
+        ? `Usually begins ${minutesWord(m)} after the time${planFor}.`
+        : `Usually begins ${minutesWord(-m)} before the time${planFor}.`;
+    },
+    detail: () => {
+      const times = timed.map((d) => d.startedTime!).sort();
+      return `Within ${ON_TIME_MINUTES} minutes on ${onTime} of ${timed.length} recorded starts (${early} of them early). Earliest ${times[0]}, latest ${times[times.length - 1]}.`;
+    },
+  });
+}
+
+/**
+ * Finished, out of the days it began.
+ *
+ * The counterpart to adherence and the more interesting half: showing up and
+ * finishing are different problems, and a routine you always start and rarely
+ * complete is a routine that is too long, which a single "ran on 18 of 21 days"
+ * would never reveal.
+ */
+function finishRate(run: RoutineRun): Finding {
+  const { routine, days } = run;
+  const begun = days.filter((d) => d.outcome === 'finished' || d.outcome === 'started');
+  const finished = begun.filter((d) => d.outcome === 'finished').length;
+
+  return finding({
+    id: `routine-finish-${routine.id}`,
+    title: `${routine.name} — finishing what you start`,
+    n: begun.length,
+    gate: 'routineFinish',
+    unit: 'days it began',
+    statement: () =>
+      `Finished on ${finished} of ${begun.length} days it began (${Math.round(
+        (finished / begun.length) * 100,
+      )}%).`,
+    detail: () =>
+      `${begun.length - finished} day${begun.length - finished === 1 ? '' : 's'} started and left partway.`,
+  });
+}
+
+/**
+ * Where an unfinished run tends to stop — the finding migration 0043 was
+ * written to make possible.
+ *
+ * Counted only in days that began and did not finish; a day it never started
+ * has no stopping point, and counting it as "stopped at step 1" would put the
+ * blame on a step nobody reached.
+ */
+function stopPoint(run: RoutineRun): Finding {
+  const { routine, days } = run;
+  const stops = days.map((d) => d.stoppedAtStep).filter((s): s is number => s !== undefined);
+  const counts = new Map<number, number>();
+  for (const s of stops) counts.set(s, (counts.get(s) ?? 0) + 1);
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+
+  return finding({
+    id: `routine-stop-${routine.id}`,
+    title: `${routine.name} — where it stops`,
+    n: stops.length,
+    gate: 'routineStopPoint',
+    unit: 'unfinished runs',
+    statement: () => {
+      const [step, count] = top!;
+      const title = routine.steps[step - 1]?.title;
+      return `When it doesn't finish, it most often stops at step ${step}${
+        title ? ` — ${title}` : ''
+      } (${count} of ${stops.length} unfinished runs).`;
+    },
+    detail: () => `Median stopping point: step ${median(stops)} of ${routine.steps.length}.`,
+  });
+}
+
+/**
+ * What gets run in its place.
+ *
+ * Ungated on purpose, and the one finding here that is not a rate: a
+ * substitution is a discrete recorded decision, not an estimate of a
+ * proportion, so "replaced twice, both times by the ten-minute reset" is fully
+ * supported by two observations. It is stated as a count and never as a rate,
+ * which is what would have needed a gate.
+ */
+function substitutions(run: RoutineRun, all: Routine[]): Finding {
+  const { routine, days } = run;
+  const replaced = days.filter((d) => d.outcome === 'replaced');
+  const counts = new Map<ID, number>();
+  for (const d of replaced) {
+    if (d.substituteId) counts.set(d.substituteId, (counts.get(d.substituteId) ?? 0) + 1);
+  }
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+
+  return finding({
+    id: `routine-swaps-${routine.id}`,
+    title: `${routine.name} — what runs instead`,
+    n: replaced.length,
+    // One recorded substitution is one substitution. Nothing is being estimated.
+    gate: 1,
+    unit: 'substitutions',
+    statement: () => {
+      const [id, count] = ranked[0]!;
+      const name = all.find((r) => r.id === id)?.name ?? 'a routine since deleted';
+      return `Replaced ${countWord(replaced.length)} in this window, most often by ${name} (${count}).`;
+    },
+    detail: () =>
+      ranked.length > 1
+        ? ranked
+            .map(([id, c]) => `${all.find((r) => r.id === id)?.name ?? 'deleted'} ×${c}`)
+            .join(', ')
+        : 'Always the same stand-in.',
+  });
+}
+
+// ── Small shared arithmetic ──────────────────────────────────────────────────
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? Math.round((sorted[mid - 1]! + sorted[mid]!) / 2) : sorted[mid]!;
+}
+
+function minutesWord(n: number): string {
+  return n === 1 ? '1 minute' : `${n} minutes`;
+}
+
+function countWord(n: number): string {
+  return n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
+}

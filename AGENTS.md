@@ -127,3 +127,28 @@ re-pull. If tasks still don't converge after that, check:
 - For Supabase migrations, preview deployments share the same backend unless you set up separate Supabase projects
 - `npm run build:web` is verified locally: it emits `dist/` with `index.html`, `sw.js`,
   `manifest.json`, icons and the `htsbvzzplkbdrrimnkph.supabase.co` URL inlined
+
+## Plain-language summaries (optional)
+
+Analytics can send its **already-computed, already-gated sentences** to a Gemini
+model for a one-paragraph rewrite. Off by default; the toggle is in Settings →
+Analytics. See `docs/ANALYTICS-PLAN.md` §3a for what the model is and is not
+allowed to do, and why its output is verified rather than trusted.
+
+The key lives in Supabase function secrets, never in the bundle — this app ships
+as a static PWA, so anything the client holds is public.
+
+```sh
+supabase secrets set GEMINI_API_KEY=your-key
+supabase functions deploy phrase-findings
+```
+
+Optional: `supabase secrets set GEMINI_MODEL=gemini-2.5-flash` to pin a
+different model (that is the default).
+
+The free tier of the Gemini API is enough for this — one short request per
+Analytics view whose findings have changed, cached for the session.
+
+Without the function deployed the feature is simply unavailable: the client gets
+no paragraph, renders no card, and Analytics behaves exactly as it did before.
+Nothing else in the app makes a third-party request.

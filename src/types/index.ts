@@ -316,6 +316,47 @@ export interface RoutineStepEvent {
   at: ISODateTimeString;
 }
 
+/**
+ * One day a routine was started, and when — the history `startedAt` throws away
+ * at midnight.
+ *
+ * `plannedTime` is captured *at the time of the run*, not derived later: a
+ * routine's step times and type can be edited afterwards, and re-deriving the
+ * plan from today's shape would silently rewrite what last month's mornings
+ * were measured against.
+ *
+ * Recorded from migration 0045 onward. A day with no entry was not started, or
+ * predates the log — the two are told apart by the date, never guessed.
+ */
+export interface RoutineStart {
+  date: ISODateString;
+  /** When the run began. */
+  at: ISODateTimeString;
+  /** The clock time the day's plan called for, 'HH:mm'. Absent when the routine
+   *  had no planned time at all. */
+  plannedTime?: string;
+  /** Set when this run stood in for another routine — see `RoutineSwap`. */
+  insteadOfRoutineId?: ID;
+}
+
+/**
+ * One day this routine was stood down in favour of a different one.
+ *
+ * Distinct from a plain skip on purpose. "I did the 10-minute reset instead" is
+ * a substitution — the slot in the day was used, by something else — and
+ * filing it as a skip would make the day read as emptier than it was and lose
+ * the only record of what actually happened in that slot.
+ *
+ * Held on the routine that was *replaced*, so there is one writer per swap. The
+ * substitute's side is its own `startLog` entry, written at the same moment.
+ */
+export interface RoutineSwap {
+  date: ISODateString;
+  /** The routine that ran in this one's place. */
+  withRoutineId: ID;
+  at: ISODateTimeString;
+}
+
 export interface Routine {
   id: ID;
   userId: ID;
@@ -347,6 +388,11 @@ export interface Routine {
   /** ISO timestamp of when today's run was started; reset daily. Editable —
    *  "started at 6am" or corrected to 7 when life happens. */
   startedAt?: ISODateTimeString;
+  /** Per-day start times, kept across the daily reset. One entry per day;
+   *  correcting a start time replaces that day's entry rather than adding one. */
+  startLog?: RoutineStart[];
+  /** Days this routine was replaced by another. One entry per day. */
+  swapLog?: RoutineSwap[];
   /** Optional linked "Plan B" routine to run instead on a rough day. */
   backupRoutineId?: ID;
   /** Whole-routine duration in minutes (user-set). When undefined, callers fall

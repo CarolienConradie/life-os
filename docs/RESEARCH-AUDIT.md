@@ -493,7 +493,8 @@ reflection_completed, intention_lived (yes/partly/no)
 -- BEHAVIOUR (derived from habits / routines / tasks)
 habits_scheduled, habits_completed, habits_skipped_excused, habits_skipped_owned,
 habit_completion_rate
-routines_scheduled, routines_completed, routines_skipped, routine_completion_rate
+routines_scheduled, routines_completed, routines_skipped, routines_replaced,
+routines_started, routine_start_drift_median, routine_completion_rate
 tasks_due, tasks_completed, tasks_overdue, task_completion_rate,
 tasks_completed_by_category, first_task_completed_at, last_task_completed_at
 

@@ -53,6 +53,7 @@ import {
   routineProgress,
   routineTotalMinutes,
   selectActiveRoutines,
+  startedTimeToday,
   useRoutinesStore,
 } from '@/store/routinesStore';
 import { isCompletedToday, selectDashboardTasks, useTasksStore } from '@/store/tasksStore';
@@ -68,10 +69,15 @@ import {
   greeting,
   isHabitDueOn,
   isPeriodComplete,
+  isRoutineStoodDownOn,
+  isStandingInOn,
   isTaskHandledOn,
-  isTaskSkippedOn,
+  isTaskSetAsideOn,
   periodCompletions,
+  setAsideEntryOn,
   skipOn,
+  standsInFor,
+  substituteFor,
   todayISO,
 } from '@/utils';
 import {
@@ -135,6 +141,7 @@ export function DashboardScreen() {
   const clearHabitSkip = useHabitsStore((s) => s.clearSkip);
   const routines = useRoutinesStore(selectActiveRoutines);
   const skipRoutineToday = useRoutinesStore((s) => s.skipToday);
+  const swapRoutineToday = useRoutinesStore((s) => s.swapToday);
   const timeOfDay = useTimeOfDay();
   // Subscribe to the current calendar day so the whole dashboard re-renders when
   // it rolls over at midnight (timeOfDay stays 'night' across midnight, so the
@@ -274,14 +281,30 @@ export function DashboardScreen() {
     // Same filter Up Next applies, minus its "still has an unhandled step"
     // clause: an empty routine has nothing to run, so it belongs on neither
     // surface, but a *finished* one still belongs here.
-    return routines.filter((r) => r.steps.length > 0 && appliesToday(r, now));
+    // A routine standing in for another today joins the list for that day even
+    // though its own schedule says otherwise — it is part of this day's picture
+    // precisely because it took over a slot in it.
+    return routines.filter(
+      (r) => r.steps.length > 0 && (appliesToday(r, now) || isStandingInOn(routines, r, today)),
+    );
     // `today` re-runs this at midnight rollover.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routines, today]);
 
   const onSkipRoutineToday = useCallback(
     (routine: Routine) => void skipRoutineToday(routine.id),
     [skipRoutineToday],
+  );
+
+  /** Run `substitute` in `original`'s place: record the swap, then open the
+   *  substitute's player. Recording first means the day's plan already shows
+   *  the replacement by the time the player is on screen. */
+  const onSwapRoutine = useCallback(
+    (original: Routine, substitute: Routine) => {
+      void swapRoutineToday(original.id, substitute.id).then(() =>
+        onOpenRoutinePlayer(substitute.id),
+      );
+    },
+    [swapRoutineToday, onOpenRoutinePlayer],
   );
 
   const agenda = useMemo(
@@ -456,6 +479,7 @@ export function DashboardScreen() {
     routines: (
       <RoutinesBlock
         routines={todayRoutines}
+        allRoutines={routines}
         onAdd={onOpenRoutineBuilder}
         onOpen={onOpenRoutinePlayer}
         onSwap={setSwapRoutine}
@@ -602,7 +626,7 @@ export function DashboardScreen() {
         routine={swapRoutine}
         routines={routines}
         onClose={() => setSwapRoutine(null)}
-        onPick={(r) => onOpenRoutinePlayer(r.id)}
+        onPick={(r) => swapRoutine && onSwapRoutine(swapRoutine, r)}
         onSkipToday={onSkipRoutineToday}
       />
 
@@ -676,7 +700,7 @@ function TasksBlock({
   // setting something aside is not falling behind, and counting it against you
   // is what makes a skip feel like a failure rather than a decision.
   const doneCount = tasks.filter((t) => isCompletedToday(t)).length;
-  const skippedCount = tasks.filter((t) => isTaskSkippedOn(t, today)).length;
+  const skippedCount = tasks.filter((t) => isTaskSetAsideOn(t, today)).length;
   const countable = tasks.length - skippedCount;
 
   return (
@@ -719,8 +743,8 @@ function TasksBlock({
                   // the row say "Skipped", and it swaps the due-date chip —
                   // which by now reads "Tomorrow", the *next* one — for the day
                   // the decision actually belongs to.
-                  occurrenceDate={isTaskSkippedOn(task, today) ? today : undefined}
-                  occurrenceLog={isTaskSkippedOn(task, today) ? logForDate(task, today) : undefined}
+                  occurrenceDate={setAsideEntryOn(task, today)?.date}
+                  occurrenceLog={setAsideEntryOn(task, today)}
                   onToggle={() => complete(task.id, () => onToggle(task))}
                   pendingComplete={isCompleting(task.id)}
                   onPress={() => onOpen(task)}
@@ -759,12 +783,16 @@ function TasksBlock({
  *  task/habit cards: same header shape, same row rhythm, same "see more". */
 function RoutinesBlock({
   routines,
+  allRoutines,
   onAdd,
   onOpen,
   onSwap,
   onViewAll,
 }: {
   routines: Routine[];
+  /** Every routine, needed to resolve which one replaced (or stood in for)
+   *  which — a swap points at a routine that may not be on today's list. */
+  allRoutines: Routine[];
   onAdd: () => void;
   onOpen: (routineId: string) => void;
   /** Opens the "run something else / skip" sheet for this routine. */
@@ -776,7 +804,9 @@ function RoutinesBlock({
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? routines : routines.slice(0, MAX_INLINE_ROUTINES);
   const overflow = routines.length - Math.min(routines.length, MAX_INLINE_ROUTINES);
-  const done = routines.filter((r) => routineProgress(r) >= 1 || r.skippedOn === today).length;
+  const done = routines.filter(
+    (r) => routineProgress(r) >= 1 || isRoutineStoodDownOn(r, today),
+  ).length;
 
   if (routines.length === 0) return null;
 
@@ -793,15 +823,29 @@ function RoutinesBlock({
       <Card padding={spacing.xs} style={styles.listCard}>
         {shown.map((routine, i) => {
           const skipped = routine.skippedOn === today;
+          const replacedBy = substituteFor(allRoutines, routine, today);
+          const standsIn = standsInFor(allRoutines, routine, today)[0];
           const progress = routineProgress(routine);
-          const complete = progress >= 1;
+          const complete = !replacedBy && progress >= 1;
           const handled = routine.steps.filter((s) => isStepHandled(routine, s.id)).length;
           const minutes = routineTotalMinutes(routine);
-          const meta = skipped
-            ? 'Skipped today'
-            : complete
-              ? 'Done'
-              : `${handled}/${routine.steps.length} steps${minutes > 0 ? ` · ${minutes} min` : ''}`;
+          const startedTime = startedTimeToday(routine);
+          // A replaced routine says what took its place, and a stand-in says
+          // what it took over and when it began. Both stay on the list: the
+          // day's picture is the decision, not just the outcome.
+          const meta = replacedBy
+            ? `${replacedBy.name} instead`
+            : skipped
+              ? 'Skipped today'
+              : complete
+                ? `Done${startedTime ? ` · started ${startedTime}` : ''}`
+                : [
+                    standsIn ? `Instead of ${standsIn.name}` : null,
+                    startedTime ? `started ${startedTime}` : null,
+                    `${handled}/${routine.steps.length} steps${minutes > 0 ? ` · ${minutes} min` : ''}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
           return (
             <View key={routine.id}>
               {i > 0 && <Divider />}
@@ -814,15 +858,29 @@ function RoutinesBlock({
                     styles.routineIcon,
                     {
                       backgroundColor:
-                        complete || skipped ? theme.colors.backgroundDim : theme.colors.accentSoft,
+                        complete || skipped || replacedBy
+                          ? theme.colors.backgroundDim
+                          : theme.colors.accentSoft,
                     },
                     pressed && { opacity: theme.interaction.pressedOpacity },
                   ]}
                 >
                   <Ionicons
-                    name={complete ? 'checkmark' : skipped ? 'play-skip-forward-outline' : 'play'}
+                    name={
+                      complete
+                        ? 'checkmark'
+                        : replacedBy
+                          ? 'swap-horizontal'
+                          : skipped
+                            ? 'play-skip-forward-outline'
+                            : 'play'
+                    }
                     size={14}
-                    color={complete || skipped ? theme.colors.textMuted : theme.colors.accentDeep}
+                    color={
+                      complete || skipped || replacedBy
+                        ? theme.colors.textMuted
+                        : theme.colors.accentDeep
+                    }
                   />
                 </Pressable>
                 <Pressable
@@ -838,7 +896,7 @@ function RoutinesBlock({
                     {meta}
                   </Text>
                 </Pressable>
-                {!complete && !skipped && (
+                {!complete && !skipped && !replacedBy && (
                   <Pressable
                     onPress={() => onSwap(routine)}
                     hitSlop={8}

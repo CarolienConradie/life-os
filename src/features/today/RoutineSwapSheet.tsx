@@ -15,7 +15,7 @@ interface RoutineSwapSheetProps {
   /** Every active routine, used to offer the alternatives. */
   routines: Routine[];
   onClose: () => void;
-  /** Run this routine instead (opens the player for it). */
+  /** Run this routine instead: records the replacement and opens its player. */
   onPick: (routine: Routine) => void;
   /** Drop the original routine for today entirely. */
   onSkipToday: (routine: Routine) => void;
@@ -27,9 +27,15 @@ interface RoutineSwapSheetProps {
  * A routine you can only start or ignore is brittle: on a rough morning the
  * honest answer is usually "not this one, the short one" — so this offers the
  * configured Plan B first (surfaced by name, not hidden inside the player),
- * then every other routine scheduled today, then skipping outright. Picking an
- * alternative runs it; it doesn't rewrite the day's schedule, matching how the
- * player's existing Plan B swap behaves.
+ * then every other routine scheduled today, then skipping outright.
+ *
+ * Picking an alternative **replaces** the original for the day. It used to only
+ * open the other routine's player and leave the schedule untouched, which meant
+ * the day's plan still showed the original as waiting, the routine you actually
+ * ran never appeared in the day at all, and by the next morning nothing
+ * recorded that the swap had happened. Now the original stands down as replaced
+ * — not skipped, since the slot *was* used — and the substitute takes it over,
+ * carrying the planned time it inherited and the time it actually began.
  */
 export function RoutineSwapSheet({
   routine,
@@ -56,7 +62,8 @@ export function RoutineSwapSheet({
     <SheetOrModal visible={!!routine} onClose={onClose} title={`Instead of ${routine.name}`} scroll>
       <View style={styles.body}>
         <Text variant="caption" color="textMuted" style={styles.hint}>
-          Rough day? Run something else, or let it go.
+          Rough day? Run something else, or let it go. Whatever you pick takes this one’s place in
+          today’s plan.
         </Text>
 
         {backup && (
@@ -96,7 +103,7 @@ export function RoutineSwapSheet({
           icon="play-skip-forward-outline"
           iconColor={theme.colors.danger}
           title="Skip today"
-          subtitle={`Let ${routine.name} go, just for today`}
+          subtitle={`Let ${routine.name} go, and run nothing in its place`}
           onPress={() => {
             onClose();
             onSkipToday(routine);

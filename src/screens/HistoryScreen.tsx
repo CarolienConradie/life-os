@@ -75,6 +75,8 @@ interface DaySection {
   reflection: Reflection | null;
   /** Names of routines the user skipped on this day. */
   skippedRoutines: string[];
+  /** "Morning flow → Ten-minute reset" per replaced routine, one line each. */
+  replacedRoutines: string[];
   /** Names of routines fully handled on this day. */
   completedRoutines: string[];
   /** Names of habits completed on this day ("Habit ×3" for multi-count days). */
@@ -158,6 +160,7 @@ export function HistoryScreen() {
           morning: null,
           reflection: null,
           skippedRoutines: [],
+          replacedRoutines: [],
           completedRoutines: [],
           completedHabits: [],
           habitSkips: [],
@@ -209,6 +212,14 @@ export function HistoryScreen() {
       for (const date of routine.completedDates ?? []) {
         upsert(date).completedRoutines.push(routine.name);
       }
+      // A replacement is its own line, not a skip: the day used the slot, and
+      // the log should say what used it.
+      for (const swap of routine.swapLog ?? []) {
+        const instead = routines.find((r) => r.id === swap.withRoutineId)?.name;
+        upsert(swap.date).replacedRoutines.push(
+          `${routine.name} → ${instead ?? 'a routine since deleted'}`,
+        );
+      }
     }
     // Newest day first.
     return [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -232,7 +243,12 @@ export function HistoryScreen() {
       case 'tasks':
         return s.taskEntries.length > 0;
       case 'routine':
-        return s.completedRoutines.length > 0 || s.skippedRoutines.length > 0;
+        return (
+          s.completedRoutines.length > 0 ||
+          s.skippedRoutines.length > 0 ||
+          s.replacedRoutines.length > 0 ||
+          s.replacedRoutines.length > 0
+        );
       default:
         return (
           s.moods.length > 0 ||
@@ -393,6 +409,8 @@ export function HistoryScreen() {
             (filter === 'all' || filter === 'routine') && section.completedRoutines.length > 0;
           const showSkippedRoutines =
             (filter === 'all' || filter === 'routine') && section.skippedRoutines.length > 0;
+          const showReplacedRoutines =
+            (filter === 'all' || filter === 'routine') && section.replacedRoutines.length > 0;
 
           if (
             !showMorning &&
@@ -526,6 +544,17 @@ export function HistoryScreen() {
                     tone={theme.colors.success}
                     title="Routine completed"
                     detail={section.completedRoutines.join(', ')}
+                  />
+                </Card>
+              )}
+
+              {showReplacedRoutines && (
+                <Card padding={16} style={styles.card}>
+                  <CardRow
+                    icon="swap-horizontal-outline"
+                    tone={theme.colors.textMuted}
+                    title="Routine replaced"
+                    detail={section.replacedRoutines.join(', ')}
                   />
                 </Card>
               )}

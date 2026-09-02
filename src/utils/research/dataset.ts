@@ -22,6 +22,8 @@ import type {
 } from '@/types';
 
 import { addDays, isWeekend, todayISO, toISODate } from '../date';
+import { startOn, swapOn } from '../routineHistory';
+import { routinePlannedTime } from '../routineStatus';
 import { isHabitDueOn, isPeriodComplete, skipOn } from '../streak';
 
 /**
@@ -135,6 +137,17 @@ export interface DailyObservation {
   routines_scheduled: number;
   routines_completed: number;
   routines_skipped: number;
+  /** Routines stood down that day because a different one ran in their place.
+   *  Disjoint from `routines_skipped` — the slot was used, so pooling the two
+   *  would make a person who always runs *something* indistinguishable from one
+   *  who runs nothing. Fills forward only, from migration 0045. */
+  routines_replaced: number;
+  /** Routines started that day with a recorded start time, and the median
+   *  minutes between the planned time and the actual one (negative = early).
+   *  Null when no start on that day carried both. Only from 0045: an absent
+   *  start is unrecorded, never on time. */
+  routines_started: number;
+  routine_start_drift_median: number | null;
   routine_completion_rate: number | null;
 
   tasks_due: number;
@@ -247,6 +260,9 @@ export const DATASET_COLUMNS: (keyof DailyObservation)[] = [
   'routines_scheduled',
   'routines_completed',
   'routines_skipped',
+  'routines_replaced',
+  'routines_started',
+  'routine_start_drift_median',
   'routine_completion_rate',
   'tasks_due',
   'tasks_completed',
@@ -397,6 +413,19 @@ export function buildResearchDataset(
     const routinesDue = activeRoutines.filter((r) => r.days.length === 0 || r.days.includes(jsDay));
     const routinesDone = routinesDue.filter((r) => (r.completedDates ?? []).includes(date));
     const routinesSkipped = routinesDue.filter((r) => (r.skippedDates ?? []).includes(date));
+    const routinesReplaced = routinesDue.filter((r) => !!swapOn(r, date));
+    // Start times only exist from migration 0045, and only for a day the
+    // routine actually began — a day it was skipped or replaced contributes
+    // nothing here rather than a zero.
+    const routineDrifts = activeRoutines.flatMap((r) => {
+      if ((r.skippedDates ?? []).includes(date) || swapOn(r, date)) return [];
+      const start = startOn(r.startLog, date);
+      if (!start) return [];
+      const planned = minutesOfClock(start.plannedTime ?? routinePlannedTime(r));
+      const began = new Date(start.at);
+      if (planned === null) return [];
+      return [began.getHours() * 60 + began.getMinutes() - planned];
+    });
 
     // ── tasks ───────────────────────────────────────────────────────────────
     const due = input.tasks.filter((t) => t.dueDate === date);
@@ -480,6 +509,9 @@ export function buildResearchDataset(
       routines_scheduled: routinesDue.length,
       routines_completed: routinesDone.length,
       routines_skipped: routinesSkipped.length,
+      routines_replaced: routinesReplaced.length,
+      routines_started: routineDrifts.length,
+      routine_start_drift_median: medianOf(routineDrifts),
       routine_completion_rate: routinesDue.length ? routinesDone.length / routinesDue.length : null,
 
       tasks_due: due.length,
@@ -540,3 +572,25 @@ export function toResearchCSV(rows: DailyObservation[]): string {
 }
 
 export { RESEARCH_CONSTRUCTS };
+
+/** 'HH:mm' → minutes past midnight, or null for anything unparseable — so a
+ *  malformed time drops out of the drift rather than becoming midnight, which
+ *  would export every start as twelve hours late. */
+function minutesOfClock(hhmm: string | undefined): number | null {
+  if (!hhmm) return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+  if (!m) return null;
+  const hours = Number(m[1]);
+  const mins = Number(m[2]);
+  if (hours > 23 || mins > 59) return null;
+  return hours * 60 + mins;
+}
+
+/** Median, or null for an empty set — never 0, which would read as "started
+ *  exactly on time" on a day with no start at all. */
+function medianOf(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? Math.round((sorted[mid - 1]! + sorted[mid]!) / 2) : sorted[mid]!;
+}

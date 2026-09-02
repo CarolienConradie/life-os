@@ -59,6 +59,29 @@ export const EVIDENCE_GATES = {
   pairedSlots: 12,
   /** A habit's adherence rate, counted in scheduled occurrences. */
   habitAdherence: 10,
+  /** A routine's run rate, counted in scheduled days. Same shape and same
+   *  threshold as a habit's — both are "did the thing come round, and did you
+   *  do it". */
+  routineAdherence: 10,
+  /**
+   * How close to its planned time a routine starts, counted in days where both
+   * the plan and the actual start are known.
+   *
+   * Higher than `mean` because the claim is a median *and* a proportion, and
+   * lower than `spread` because the quantity is a clock time rather than a
+   * self-report: a start time is observed, not answered, so it carries none of
+   * the recall error that makes the survey measures need more days.
+   */
+  routineStartTime: 8,
+  /** Finishing rate, counted in the days a routine actually began. Lower than
+   *  the run rate because its denominator is a subset of one — gating it at 10
+   *  would mean a routine had to be *started* ten times before the app would
+   *  say anything about finishing it. */
+  routineFinish: 6,
+  /** Naming the step a routine tends to stop at, counted in unfinished runs.
+   *  A stopping point is a mode, and a mode out of fewer than six runs is
+   *  usually just the most recent one. */
+  routineStopPoint: 6,
   /** Typical days-past-due, counted in completed dated tasks. */
   taskLatency: 15,
   /** A cycle-phase mean, counted in days within the phase. */

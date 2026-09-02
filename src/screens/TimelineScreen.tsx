@@ -40,6 +40,8 @@ import {
   isRoutineSkippedOn,
   MIN_BLOCK_MINUTES,
   minutesOfDay,
+  standsInFor,
+  substituteFor,
   type TimelineBlock,
   timeOfMinutes,
 } from '@/utils';
@@ -69,6 +71,11 @@ interface RoutineBand {
   routine: Routine;
   startMinutes: number;
   durationMinutes: number;
+  /** The routine that took this one's slot — set only on a band the day
+   *  replaced. The band stays on the grid, dimmed, saying what happened to it. */
+  replacedBy?: Routine;
+  /** True when this band is only here because it stood in for another routine. */
+  standingInFor?: Routine;
 }
 
 function routineDuration(r: Routine): number {
@@ -114,15 +121,28 @@ export function TimelineScreen() {
     const weekday = new Date(`${date}T00:00:00`).getDay();
     const bands: RoutineBand[] = [];
     for (const r of routines) {
-      if (r.days.length > 0 && !r.days.includes(weekday)) continue;
       if (r.steps.length === 0) continue;
-      // Skipped for this day: gone from the plan. `skippedDates` is the durable
+      const standingInFor = standsInFor(routines, r, date)[0];
+      // Scheduled for this weekday, or standing in for something that was: a
+      // substitute inherits the day it was run on, for that day only.
+      if (r.days.length > 0 && !r.days.includes(weekday) && !standingInFor) continue;
+      // Skipped outright: gone from the plan. `skippedDates` is the durable
       // per-day log, which is what a date-addressable view needs — `skippedOn`
       // only describes today and resets at midnight.
       if (isRoutineSkippedOn(r, date)) continue;
+      // Replaced, by contrast, stays on the grid. The slot was used, and a plan
+      // that simply deleted the original would lose the whole shape of the
+      // decision — what was meant to happen, and what happened instead.
+      const replacedBy = substituteFor(routines, r, date);
       const start = minutesOfDay(routineAgendaTime(r, date));
       if (start === null) continue;
-      bands.push({ routine: r, startMinutes: start, durationMinutes: routineDuration(r) });
+      bands.push({
+        routine: r,
+        startMinutes: start,
+        durationMinutes: routineDuration(r),
+        replacedBy,
+        standingInFor,
+      });
     }
     return bands;
   }, [routines, date]);
@@ -231,6 +251,9 @@ export function TimelineScreen() {
       end: b.startMinutes + b.durationMinutes,
     }));
     for (const band of routineBands) {
+      // A replaced band is drawn but claims no time: its substitute holds the
+      // slot, and counting both would book the same hour twice.
+      if (band.replacedBy) continue;
       list.push({ start: band.startMinutes, end: band.startMinutes + band.durationMinutes });
     }
     return list;
@@ -374,20 +397,35 @@ export function TimelineScreen() {
                   {
                     top: topFor(band.startMinutes),
                     height: Math.max(MIN_RENDER_MIN, band.durationMinutes) * PX_PER_MIN,
-                    backgroundColor: theme.colors.accentSoft,
-                    borderColor: theme.colors.accent,
+                    // A replaced band reads as a trace of the plan rather than
+                    // part of it: no fill, a dashed edge, the name struck
+                    // through. It is still legible at a glance as "this was
+                    // going to happen and didn't".
+                    backgroundColor: band.replacedBy ? 'transparent' : theme.colors.accentSoft,
+                    borderColor: band.replacedBy ? theme.colors.border : theme.colors.accent,
+                    borderStyle: band.replacedBy ? 'dashed' : 'solid',
                   },
                 ]}
                 pointerEvents="none"
               >
                 <Text
                   variant="caption"
-                  color="accentDeep"
+                  color={band.replacedBy ? 'textFaint' : 'accentDeep'}
                   numberOfLines={1}
-                  style={{ fontWeight: '600' }}
+                  style={[
+                    { fontWeight: '600' },
+                    band.replacedBy && { textDecorationLine: 'line-through' },
+                  ]}
                 >
                   {band.routine.name}
                 </Text>
+                {(band.replacedBy || band.standingInFor) && (
+                  <Text variant="caption" color="textFaint" numberOfLines={1}>
+                    {band.replacedBy
+                      ? `${band.replacedBy.name} instead`
+                      : `instead of ${band.standingInFor?.name}`}
+                  </Text>
+                )}
               </View>
             ))}
 

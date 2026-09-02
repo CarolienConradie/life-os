@@ -9,5 +9,8 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "dist", ".expo"]
+  // `supabase/functions` is Deno, not React Native: it resolves `Deno.*` and npm
+  // specifiers this project's compiler knows nothing about. It is typechecked by
+  // the Supabase CLI on deploy, which is the toolchain that actually runs it.
+  "exclude": ["node_modules", "dist", ".expo", "supabase/functions"]
 }

@@ -13,17 +13,24 @@ import {
 import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import type { Routine, RoutineStep, RoutineType } from '@/types';
 import {
+  clearStartFor,
   clearStepLogFor,
+  clearSwapFor,
   createId,
   fireCompletionFeedback,
+  logStart,
   logStepEvent,
   logStepEvents,
+  logSwap,
   mergeByUpdatedAt,
   rekeyLegacyIds,
+  routinePlannedTime,
   routineStartedTimeOn,
   splitPending,
+  standsInFor,
   todayISO,
   unlogStepEvent,
+  wasReplacedOn,
 } from '@/utils';
 
 import { currentUserId } from './currentUser';
@@ -65,6 +72,9 @@ interface RoutinesState {
   toggleEssentialsOnly: (id: string) => Promise<void>;
   resetCompletion: (id: string) => Promise<void>;
   skipToday: (id: string) => Promise<void>;
+  /** Run `substituteId` in `id`'s place today: the original stands down as
+   *  replaced (not skipped), and the substitute takes over its slot in the plan. */
+  swapToday: (id: string, substituteId: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /** Reinserts a previously-removed routine (used by the undo toast). */
   restore: (routine: Routine) => Promise<void>;
@@ -99,13 +109,25 @@ function isRoutineHandled(routine: Routine): boolean {
  *  already matches — so callers only write when the log changes. A day the
  *  routine was explicitly skipped (`skippedOn`) is never logged as completed. */
 function nextCompletedDates(routine: Routine, today: string): string[] | undefined {
-  const handled = isRoutineHandled(routine) && routine.skippedOn !== today;
+  // A replaced day is excluded for the same reason a skipped one is. `swapToday`
+  // marks every step handled so the routine stops asking, and without this that
+  // bookkeeping would be read back as "the routine was completed" — logging a
+  // completion for a routine that demonstrably did not run.
+  const handled =
+    isRoutineHandled(routine) && routine.skippedOn !== today && !wasReplacedOn(routine, today);
   const next = new Set(routine.completedDates ?? []);
   if (handled) next.add(today);
   else next.delete(today);
   const current = routine.completedDates ?? [];
   if (next.size === current.length && current.every((d) => next.has(d))) return undefined;
   return [...next];
+}
+
+/** The routine this one is standing in for on `date`, if any. Carried onto every
+ *  start it records, so correcting a stand-in's start time doesn't quietly drop
+ *  the fact that it was a stand-in. */
+function standingInForId(routines: Routine[], routine: Routine, date: string): string | undefined {
+  return standsInFor(routines, routine, date)[0]?.id;
 }
 
 function toSteps(drafts: DraftStep[]): RoutineStep[] {
@@ -268,8 +290,19 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
         ? unlogStepEvent(routine.stepLog, stepId)
         : logStepEvent(routine.stepLog, { stepId, status: 'completed' }),
     };
-    // Auto-stamp the start time on the first action of the day, unless already set.
-    if (!has && !startedToday(routine)) patch.startedAt = new Date().toISOString();
+    // Auto-stamp the start time on the first action of the day, unless already
+    // set — and record it durably, since `startedAt` itself does not survive
+    // the night.
+    if (!has && !startedToday(routine)) {
+      const at = new Date().toISOString();
+      patch.startedAt = at;
+      patch.startLog = logStart(routine.startLog, {
+        date: todayISO(),
+        at,
+        plannedTime: routinePlannedTime(routine),
+        insteadOfRoutineId: standingInForId(get().routines, routine, todayISO()),
+      });
+    }
     const completedDates = nextCompletedDates({ ...routine, ...patch }, todayISO());
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(routineId, patch);
@@ -282,9 +315,25 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   },
 
   async setStartTime(id, startedAt) {
+    const routine = get().routines.find((r) => r.id === id);
+    const today = todayISO();
     // Stamp lastCompletedOn so withDailyReset keeps today's start through a
     // re-read even if no step is completed yet.
-    await get().update(id, { startedAt, lastCompletedOn: todayISO() });
+    const patch: Partial<Routine> = { startedAt, lastCompletedOn: today };
+    if (routine) {
+      // `startedAt` is wiped at midnight, so the durable log is written in the
+      // same breath or the day's start is gone by morning. Clearing the time
+      // clears the day's entry rather than recording a start with no time.
+      patch.startLog = startedAt
+        ? logStart(routine.startLog, {
+            date: today,
+            at: startedAt,
+            plannedTime: routinePlannedTime(routine),
+            insteadOfRoutineId: standingInForId(get().routines, routine, today),
+          })
+        : clearStartFor(routine.startLog, today);
+    }
+    await get().update(id, patch);
   },
 
   async toggleEssentialsOnly(id) {
@@ -364,6 +413,11 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       // Resetting the day withdraws today's step decisions too — the history
       // should say the day is blank, not that every step was undone.
       stepLog: clearStepLogFor(routine?.stepLog, today),
+      // Same for the start and any substitution: a blank day did not begin, and
+      // nothing stood in for it.
+      startLog: clearStartFor(routine?.startLog, today),
+      swapLog: clearSwapFor(routine?.swapLog, today),
+      startedAt: undefined,
     };
     if (routine) {
       const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
@@ -397,6 +451,60 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(id, patch);
     void fireCompletionFeedback('skipped');
+  },
+
+  /**
+   * Run one routine in another's place for today.
+   *
+   * Picking an alternative used to open the substitute's player and change
+   * nothing else: the original sat in the day's plan as though it were still
+   * waiting, the substitute never appeared in the plan at all, and by the next
+   * morning there was no record that either thing had happened. A swap is a
+   * decision about the day, so it is written down as one.
+   *
+   * Two writes, one event. The original stands down as *replaced* — not
+   * skipped: the slot was used, and filing it as a skip would lose the only
+   * record of what used it. The substitute takes over that slot: it is stamped
+   * as started now, and its start carries the original's planned time, so the
+   * day shows both what the plan asked for and where the morning actually
+   * landed.
+   */
+  async swapToday(id, substituteId) {
+    const routine = get().routines.find((r) => r.id === id);
+    const substitute = get().routines.find((r) => r.id === substituteId);
+    if (!routine || !substitute || routine.id === substitute.id) return;
+    const today = todayISO();
+    const now = new Date().toISOString();
+
+    const replaced: Partial<Routine> = {
+      // Every step marked handled so the routine stops asking for itself, the
+      // same bookkeeping `skipToday` does. `nextCompletedDates` knows a replaced
+      // day is not a completed one, so this cannot be read back as a finish.
+      completedStepIds: routine.steps.map((s) => s.id),
+      lastCompletedOn: today,
+      swapLog: logSwap(routine.swapLog, substitute.id, today, now),
+      // The original was not begun and its steps were not individually decided.
+      stepLog: clearStepLogFor(routine.stepLog, today),
+      startLog: clearStartFor(routine.startLog, today),
+      startedAt: undefined,
+    };
+    const completedDates = nextCompletedDates({ ...routine, ...replaced }, today);
+    if (completedDates !== undefined) replaced.completedDates = completedDates;
+    await get().update(routine.id, replaced);
+
+    await get().update(substitute.id, {
+      startedAt: now,
+      lastCompletedOn: today,
+      startLog: logStart(substitute.startLog, {
+        date: today,
+        at: now,
+        // The slot it inherited, not its own — a 10-minute reset run in place of
+        // the 07:00 morning is measured against 07:00, because that is the time
+        // the day actually asked for.
+        plannedTime: routinePlannedTime(routine) ?? routinePlannedTime(substitute),
+        insteadOfRoutineId: routine.id,
+      }),
+    });
   },
 
   async remove(id) {

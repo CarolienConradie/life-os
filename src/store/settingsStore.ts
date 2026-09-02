@@ -274,6 +274,17 @@ interface Settings {
   taskPrefs: TaskPrefs;
   savedTaskFilters: SavedTaskFilter[];
   routineDensity: RoutineDensity;
+  /**
+   * Whether Analytics may send its *already-computed, already-gated* sentences
+   * to the `phrase-findings` function for a plain-language summary.
+   *
+   * Off by default, and deliberately opt-in rather than opt-out: it is the only
+   * feature in the app that sends anything to a third party, and a default-on
+   * switch would make that decision on the user's behalf. The figures never
+   * leave regardless — only the finished sentences already on screen — but
+   * "some text goes to Google" is a choice to be asked about, not assumed.
+   */
+  plainLanguageSummaries: boolean;
 }
 
 interface SettingsState extends Settings {
@@ -337,6 +348,7 @@ const DEFAULTS: Settings = {
   customRoutineTypes: [],
   dashboardSections: DEFAULT_DASHBOARD_SECTIONS.filter((s) => isCoreSection(s.id)),
   taskPrefs: DEFAULT_TASK_PREFS,
+  plainLanguageSummaries: false,
   savedTaskFilters: [],
   routineDensity: DEFAULT_ROUTINE_DENSITY,
 };
@@ -572,6 +584,7 @@ function persist(s: SettingsState) {
     taskPrefs: s.taskPrefs,
     savedTaskFilters: s.savedTaskFilters,
     routineDensity: s.routineDensity,
+    plainLanguageSummaries: s.plainLanguageSummaries,
   });
 }
 

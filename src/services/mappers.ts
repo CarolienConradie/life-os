@@ -25,8 +25,10 @@ import type {
   Reflection,
   RitualSkip,
   Routine,
+  RoutineStart,
   RoutineStep,
   RoutineStepEvent,
+  RoutineSwap,
   RoutineType,
   SkippableRitual,
   Task,
@@ -261,6 +263,34 @@ function parseSkips(raw: unknown): HabitSkip[] | undefined {
   return valid.length > 0 ? valid : undefined;
 }
 
+/** Start entries need a date and a timestamp to mean anything; a row missing
+ *  either is dropped rather than defaulted, so an unreadable entry never becomes
+ *  a fabricated start time. */
+function parseStartLog(raw: unknown): RoutineStart[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw.filter(
+    (e): e is RoutineStart =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as RoutineStart).date === 'string' &&
+      typeof (e as RoutineStart).at === 'string',
+  );
+  return valid.length > 0 ? valid : undefined;
+}
+
+/** A swap without the routine it points at is not a swap. */
+function parseSwapLog(raw: unknown): RoutineSwap[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw.filter(
+    (e): e is RoutineSwap =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as RoutineSwap).date === 'string' &&
+      typeof (e as RoutineSwap).withRoutineId === 'string',
+  );
+  return valid.length > 0 ? valid : undefined;
+}
+
 export function mapRoutine(row: RoutineRow): Routine {
   return {
     id: row.id,
@@ -277,6 +307,8 @@ export function mapRoutine(row: RoutineRow): Routine {
     completedDates: Array.isArray(row.completed_dates) ? row.completed_dates : [],
     stepLog: parseStepLog(row.step_log),
     startedAt: row.started_at ?? undefined,
+    startLog: parseStartLog(row.start_log),
+    swapLog: parseSwapLog(row.swap_log),
     backupRoutineId: row.backup_routine_id ?? undefined,
     durationMinutes: row.duration_minutes ?? undefined,
     active: row.active,

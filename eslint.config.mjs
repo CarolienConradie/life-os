@@ -21,6 +21,8 @@ export default [
       'public/**',
       'showcase/**',
       'scripts/**',
+      // Deno runtime — see the note in tsconfig.json.
+      'supabase/functions/**',
     ],
   },
   js.configs.recommended,

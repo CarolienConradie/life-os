@@ -243,6 +243,33 @@ export function SettingsScreen() {
         />
       </Card>
 
+      {/* Analytics */}
+      <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+        Analytics
+      </Text>
+      <Card padding={4} style={styles.card}>
+        <ToggleRow
+          icon="chatbubble-ellipses-outline"
+          title="Plain-language summaries"
+          subtitle="Have a language model word your findings"
+          value={settings.plainLanguageSummaries}
+          onValueChange={(v) => settings.set({ plainLanguageSummaries: v })}
+        />
+      </Card>
+      <Card padding={16} style={[styles.card, { marginTop: spacing.sm }]}>
+        {/* Spelled out rather than reduced to "AI features". This is the only
+            thing in LifeOS that sends anything anywhere but your own account,
+            and what exactly leaves is the part worth being precise about. */}
+        <Text variant="caption" color="textMuted">
+          Off by default. When on, Analytics sends the sentences it has already computed — the ones
+          printed on the page — to a language model, and shows the paragraph it writes back above
+          them. Your check-ins, tasks, routines and dates never leave the app; there is nothing in
+          the request for a model to analyse, only wording to tidy. Anything it writes that
+          introduces a figure, gives advice or claims one thing explains another is thrown away
+          rather than shown, and the computed sentences stay on the page either way.
+        </Text>
+      </Card>
+
       {/* Feedback */}
       <Text variant="label" color="textMuted" style={styles.sectionLabel}>
         Feedback

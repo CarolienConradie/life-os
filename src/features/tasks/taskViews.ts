@@ -1,10 +1,16 @@
 import { PRIORITY_BY_ID, type TaskSortKey } from '@/constants/tasks';
 import type { Task, TaskCategory } from '@/types';
-import { dayHeading, isTaskOpenOn, timeSortKey, todayISO, toISODate } from '@/utils';
+import {
+  dayHeading,
+  isTaskOpenOn,
+  setAsideEntryOn,
+  timeSortKey,
+  todayISO,
+  toISODate,
+} from '@/utils';
 import {
   futureOccurrences,
   isRecurring,
-  isTaskSkippedOn,
   logForDate,
   resolveOccurrence,
   type TaskOccurrence,
@@ -184,14 +190,26 @@ export function buildSections(
 
     // Set aside for today, kept visible in their own section. A skipped day is
     // a decision, and a list that hides it says the day was emptier than it was.
-    const skipped: SectionItem[] = scoped
-      .filter((t) => isTaskSkippedOn(t, today))
-      .map((t) => ({
-        task: resolveOccurrence(t, today),
-        date: today,
-        log: logForDate(t, today),
-        key: `${t.id}-${today}`,
-      }));
+    //
+    // `setAsideEntryOn` rather than `isTaskSkippedOn`, and the row is addressed
+    // to the entry's own date rather than to today: skipping an occurrence that
+    // was already overdue files the skip under *its* date, so asking only about
+    // today's log missed it entirely and the task dropped out of every section
+    // at once. The row still belongs to today — that is when the decision was
+    // made — but it has to point at the occurrence it actually settled, or the
+    // skip sheet would open on a date with nothing logged against it.
+    const skipped: SectionItem[] = scoped.flatMap((t) => {
+      const entry = setAsideEntryOn(t, today);
+      if (!entry) return [];
+      return [
+        {
+          task: resolveOccurrence(t, entry.date),
+          date: entry.date,
+          log: entry,
+          key: `${t.id}-${entry.date}`,
+        },
+      ];
+    });
     // One-time tasks completed today, plus recurring occurrences logged as
     // completed today. Without the recurring half, completing a repeating task
     // from Today made it vanish (its due date rolls forward, and `completed`

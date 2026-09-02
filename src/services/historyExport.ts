@@ -186,6 +186,22 @@ export function buildHistoryCSV(data: HistoryExportData): string {
         }),
       );
     }
+    // A replacement is exported as its own status, with the substitute in the
+    // value column. Rolling it into 'skipped' would lose what actually ran, and
+    // that is the whole reason the swap is recorded.
+    for (const swap of routine.swapLog ?? []) {
+      rows.push(
+        toRow(swap.date, {
+          artifact: 'routine',
+          name: routine.name,
+          status: 'replaced',
+          value: data.routines.find((r) => r.id === swap.withRoutineId)?.name ?? '',
+          category: '',
+          note: '',
+          createdAt: '',
+        }),
+      );
+    }
   }
 
   rows.sort((a, b) =>

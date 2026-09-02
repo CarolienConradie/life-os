@@ -1,6 +1,6 @@
 import { appliesToday } from '@/features/today/agenda';
 import type { Routine, RoutineStep } from '@/types';
-import { todayISO } from '@/utils';
+import { routinePlannedTime, startOn, swapOn, todayISO } from '@/utils';
 
 import {
   hasEssentialSubset,
@@ -440,5 +440,55 @@ describe('step log — the history the daily reset used to destroy', () => {
     expect(useRoutinesStore.getState().routines.find((x) => x.id === r.id)!.skippedDates).toContain(
       today,
     );
+  });
+});
+
+describe('swapToday', () => {
+  it('stands the original down as replaced, not skipped, and starts the substitute', async () => {
+    const today = todayISO();
+    const original = mk({ id: 'r1', name: 'Long morning' });
+    const substitute = mk({ id: 'r2', name: 'Ten-minute reset', days: [6] });
+    useRoutinesStore.setState({ routines: [original, substitute], loaded: true });
+
+    await useRoutinesStore.getState().swapToday('r1', 'r2');
+    const [after, stand] = useRoutinesStore.getState().routines;
+
+    // Replaced — the slot was used, so it is not filed as a skip.
+    expect(swapOn(after!, today)?.withRoutineId).toBe('r2');
+    expect(after!.skippedOn).toBeUndefined();
+    expect(after!.skippedDates ?? []).not.toContain(today);
+    // …and never as a completion, despite every step being marked handled so it
+    // stops asking.
+    expect(after!.completedDates ?? []).not.toContain(today);
+    expect(routineProgress(after!)).toBe(1);
+
+    // The substitute took over the slot, with the time it actually began.
+    expect(startedTimeToday(stand!)).toBeTruthy();
+    const start = startOn(stand!.startLog, today);
+    expect(start?.insteadOfRoutineId).toBe('r1');
+    // Measured against the slot it inherited, not its own type default.
+    expect(start?.plannedTime).toBe(routinePlannedTime(original));
+  });
+
+  it('refuses to swap a routine with itself', async () => {
+    const only = mk({ id: 'r1' });
+    useRoutinesStore.setState({ routines: [only], loaded: true });
+    await useRoutinesStore.getState().swapToday('r1', 'r1');
+    expect(useRoutinesStore.getState().routines[0]!.swapLog).toBeUndefined();
+  });
+
+  it('resetCompletion withdraws the day entirely — start and substitution too', async () => {
+    const today = todayISO();
+    useRoutinesStore.setState({
+      routines: [mk({ id: 'r1' }), mk({ id: 'r2' })],
+      loaded: true,
+    });
+    await useRoutinesStore.getState().swapToday('r1', 'r2');
+    await useRoutinesStore.getState().resetCompletion('r1');
+    await useRoutinesStore.getState().resetCompletion('r2');
+    const [a, b] = useRoutinesStore.getState().routines;
+    expect(swapOn(a!, today)).toBeUndefined();
+    expect(startOn(b!.startLog, today)).toBeUndefined();
+    expect(b!.startedAt).toBeUndefined();
   });
 });

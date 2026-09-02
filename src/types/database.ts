@@ -110,6 +110,10 @@ export interface RoutineRow {
   skipped_step_ids: string[] | null;
   /** JSONB array of RoutineStepEvent: [{date, stepId, status, at}] — see 0043. */
   step_log: unknown; // jsonb
+  /** JSONB array of RoutineStart: [{date, at, plannedTime?, insteadOfRoutineId?}] — 0045. */
+  start_log: unknown; // jsonb
+  /** JSONB array of RoutineSwap: [{date, withRoutineId, at}] — see 0045. */
+  swap_log: unknown; // jsonb
   last_completed_on: string | null;
   skipped_on: string | null;
   skipped_dates: string[] | null;

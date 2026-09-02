@@ -54,6 +54,10 @@ computation:
 | "Your lowest weekday is X"           | n ≥ 6 per weekday (≈ 6 weeks)            |
 | Weekend vs weekday split             | n ≥ 10 per side                          |
 | Habit adherence rate                 | ≥ 10 scheduled occurrences               |
+| Routine run rate                     | ≥ 10 scheduled days                      |
+| Routine start time vs plan           | ≥ 8 days with both plan and start known  |
+| Routine finish rate                  | ≥ 6 days it began                        |
+| Routine stopping point               | ≥ 6 unfinished runs                      |
 | Task latency                         | ≥ 15 completed dated tasks               |
 | Cycle-phase means                    | ≥ 2 complete cycles, ≥ 3 days per phase  |
 | **Any two-variable relationship**    | **Not on the phone. Python only.**       |
@@ -100,6 +104,48 @@ Every finding must survive all four:
    prefer "on days with X, Y averaged 6.2; on days without, 5.4".
 
 And no composite score. Ever. Not here, not anywhere.
+
+### 3a. Where a language model is allowed to stand
+
+One place, under one condition: **wording, never findings.**
+
+The findings are computed and gated in `utils/analytics/`. A model may be handed
+the finished sentences — the same ones already printed on the page — and asked
+to join them into a paragraph. It is never handed a check-in, a task, a routine,
+a date or a raw number, so there is nothing for it to analyse and no comparison
+for it to go looking for.
+
+That boundary is the whole argument. §2 bars two-variable findings because a
+process that scans for whichever pattern currently looks strongest manufactures
+false ones; a model asked "what do you notice in this data" is precisely that
+process in a friendlier voice, with the added defect that its search is
+unauditable. Sending it data would not be a relaxation of the rule, it would be
+the rule's exact failure mode.
+
+**The output is verified, not trusted.** A fluent model summarising numbers will
+eventually round one, invent one, add an encouraging clause, or explain one
+finding by another — and none of those looks wrong on the page. So every
+paragraph is checked before it is shown (`utils/analytics/phrasing.ts`):
+
+1. no figure that was not in the source (omitting is fine, introducing is not);
+2. no recommendation, nudge, target or grade — rule 3 above;
+3. no causal or relational language — rule 4 above;
+4. no essay: a rewrite far longer than its source has stopped summarising.
+
+A paragraph failing any check is discarded whole, never repaired: a model that
+broke one rule is not a reliable source for the rest of the sentence. The
+computed statements stay on the page underneath either way, so the safe failure
+is simply to show those.
+
+**What the check cannot do**, stated plainly because it bounds the claim: it
+compares numbers and scans vocabulary. It cannot tell that a number-free
+sentence has attributed one routine's pattern to another, and it cannot catch a
+banned idea paraphrased around every banned word. That residual risk is why the
+paragraph is an addition to the page rather than a replacement for any part of
+it, why the card names the model that wrote it, and why the whole feature is
+**off by default and opt-in** — it is the only thing in the app that sends
+anything to a third party, and that is a decision to be asked about rather than
+assumed.
 
 ---
 
@@ -198,6 +244,14 @@ Two ideas worth having, that the current schema cannot answer:
 - **Routine step drop-off.** `completedStepIds` / `skippedStepIds` reset daily
   and are never logged historically, so "routines usually die at step 4" cannot
   be computed retrospectively. Needs a routine step log.
+- **Routine start time.** `started_at` holds today's and is cleared at midnight,
+  so "planned for 07:00, usually begins at 07:30" is not computable. Needs a
+  per-day start log — and one that captures the _planned_ time as it stood at
+  the time of the run, since editing a routine's steps would otherwise rewrite
+  what last month's mornings were measured against.
+- **Substitution.** Running one routine instead of another left no trace at all,
+  so a person who always runs _something_ was indistinguishable from one who
+  runs nothing. Needs a swap log.
 
 Both are worth doing _early_ precisely because they are only forward-filling —
 every week of delay is a week of data that will never exist.
@@ -272,3 +326,63 @@ into Analytics" therefore meant building the screen, not editing it.
   verdict styling.
 
 The Findings section is deliberately empty, and says so. Phase B fills it.
+
+### Phase C — Routines (partial)
+
+Migration `0045_routine_start_and_swap_log.sql` — `routines.start_log` and
+`routines.swap_log`, both forward-filling only, shipped for the same reason 0043
+was: every week without them is a week of data that will never exist.
+
+The swap log was a behaviour change before it was an analysis one. Picking "run
+the short one instead" used to open the other routine's player and change
+nothing else — the original stayed in the day's plan as though it were waiting,
+the routine actually run never appeared in the day, and by morning nothing
+recorded that either thing had happened. A substitution is now written down as
+one: the original stands down as **replaced**, the substitute takes over its
+slot (inheriting its planned time), and the plan shows both.
+
+`replaced` is kept distinct from `skipped` everywhere — in the store, the
+timeline, and every count. Folding them together would make someone who always
+runs something look identical to someone who runs nothing, which is the single
+most misleading thing this roll-up could do.
+
+`utils/analytics/routines.ts` is the computation: a day-by-day roll-up per
+routine, then five gated findings on top of it — run rate, start time against
+plan, finish rate given a start, stopping point, and what runs instead. Three
+refusals are pinned by tests and matter more than the numbers:
+
+- **No day before the routine existed is counted.** A routine created on Friday
+  has one scheduled day in a 30-day window, not thirty.
+- **A day with no recorded start is not a day with no start.** Start times exist
+  only from 0045, and a routine can be finished without the log seeing a clock.
+  Timing findings count _recorded starts_ and say so.
+- **A skipped or replaced day never contributes a start.** Both actions clear
+  the day's start; an entry surviving alongside either is contradictory data,
+  and reading it back would let a morning that never happened set the median.
+
+`what runs instead` is the one finding here with no evidence gate, deliberately:
+a substitution is a discrete recorded decision rather than an estimate of a
+proportion, so it is stated as a count ("replaced twice, both times by X") and
+never as a rate — which is the thing that would have needed one.
+
+Still open from Phase C: excused vs owned habit skips, ritual skip patterns, and
+coverage decay.
+
+### Phrasing (§3a)
+
+`supabase/functions/phrase-findings` — a Deno edge function holding the Gemini
+key in function secrets. The app is a static PWA, so a provider key in the
+bundle is a key on the internet; the Supabase anon key is safe there only
+because row-level security makes it so, and no such property exists for this
+one. The function requires a signed-in user, or it is an open proxy anyone who
+finds the URL can bill.
+
+`utils/analytics/phrasing.ts` holds the instruction and the verifier side by
+side, on purpose: the prompt is a request and the verifier is the guarantee, and
+keeping them in one file makes it hard to change one without looking at the
+other. The verifier also runs on the client as well as in the function — the
+function is a deploy target that can drift, and the last check before anything
+reaches a screen belongs on the device that owns the screen.
+
+Not deployed means not available: `phraseFindings` returns `unavailable`, the
+card renders nothing, and Analytics is exactly what it was before.

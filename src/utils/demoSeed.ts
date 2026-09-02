@@ -16,6 +16,7 @@ import type {
   PeriodEntry,
   Reflection,
   Routine,
+  RoutineStart,
   RoutineStep,
   SkippableRitual,
   StateMeasure,
@@ -568,6 +569,30 @@ function routineHistory(stream: number, adherence: number): ISODateString[] {
   return dates;
 }
 
+/**
+ * When each of those runs actually began — the `start_log` from migration 0045.
+ *
+ * A start is only recorded for a day the routine ran, and the drift is skewed
+ * late rather than centred: a demo where every morning begins exactly on the
+ * hour would make the punctuality finding report a person nobody is, and would
+ * hide the one thing the finding exists to show.
+ */
+function routineStarts(
+  stream: number,
+  dates: ISODateString[],
+  plannedTime: string,
+  spreadMinutes: number,
+): RoutineStart[] {
+  const [h, m] = plannedTime.split(':').map(Number);
+  return dates.map((date, i) => {
+    // [-1, 1] pushed late: about a quarter of runs land early.
+    const drift = Math.round((noise(stream, i) * 0.5 + 0.35) * spreadMinutes);
+    const at = new Date(`${date}T00:00:00`);
+    at.setHours(h!, m! + drift, 0, 0);
+    return { date, at: at.toISOString(), plannedTime };
+  });
+}
+
 export const demoRoutines: Routine[] = [
   {
     id: createId('rtn'),
@@ -587,7 +612,10 @@ export const demoRoutines: Routine[] = [
     completedDates: routineHistory(80, 0.78),
     skippedDates: [daysAgo(4), daysAgo(18), daysAgo(31)],
     active: true,
-    createdAt: now,
+    // Back-dated to the start of the history. The roll-up refuses to count a day
+    // before a routine existed, so a demo routine created "now" would report one
+    // scheduled day and every finding would sit below its gate.
+    createdAt: `${daysAgo(HISTORY_DAYS)}T06:00:00.000Z`,
     updatedAt: now,
   },
   {
@@ -607,15 +635,68 @@ export const demoRoutines: Routine[] = [
     completedDates: routineHistory(81, 0.62),
     skippedDates: [daysAgo(17), daysAgo(46), daysAgo(69)],
     active: true,
-    createdAt: now,
+    createdAt: `${daysAgo(HISTORY_DAYS)}T06:00:00.000Z`,
     updatedAt: now,
   },
 ];
 
 // Mark some morning steps as done today
 const morningRoutine = demoRoutines[0]!;
+const eveningRoutine = demoRoutines[1]!;
 morningRoutine.completedStepIds = morningRoutine.steps.slice(0, 3).map((s) => s.id);
 morningRoutine.lastCompletedOn = today;
+
+// A third routine that exists mainly to be run *instead of* the morning one —
+// the rough-day Plan B, and the only way the substitution finding has anything
+// to describe.
+const resetRoutine: Routine = {
+  id: createId('rtn'),
+  userId: DEMO_USER_ID,
+  name: 'Ten-minute reset',
+  type: 'morning',
+  // Scheduled for no day of its own: it appears when it stands in for something.
+  days: [0],
+  steps: steps([
+    ['Make the bed', 2],
+    ['Two minutes of breathing', 2],
+    ['Glass of water', 1],
+    ['One line in the journal', 5],
+  ]),
+  completedStepIds: [],
+  active: true,
+  createdAt: `${daysAgo(HISTORY_DAYS)}T06:00:00.000Z`,
+  updatedAt: now,
+};
+demoRoutines.push(resetRoutine);
+morningRoutine.backupRoutineId = resetRoutine.id;
+
+// Four rough mornings where the short routine took over. Recorded as
+// substitutions, not skips — the slot was used.
+const swapDays = [daysAgo(6), daysAgo(13), daysAgo(24), daysAgo(38)];
+morningRoutine.swapLog = swapDays.map((date) => ({
+  date,
+  withRoutineId: resetRoutine.id,
+  at: `${date}T07:20:00.000Z`,
+}));
+// A day that was replaced — or skipped — was not also completed, or the record
+// contradicts itself the moment anything reads both.
+const morningNotRun = new Set([...swapDays, ...(morningRoutine.skippedDates ?? [])]);
+morningRoutine.completedDates = (morningRoutine.completedDates ?? []).filter(
+  (d) => !morningNotRun.has(d),
+);
+eveningRoutine.completedDates = (eveningRoutine.completedDates ?? []).filter(
+  (d) => !(eveningRoutine.skippedDates ?? []).includes(d),
+);
+resetRoutine.completedDates = swapDays;
+resetRoutine.startLog = routineStarts(84, swapDays, '07:00', 40).map((e) => ({
+  ...e,
+  insteadOfRoutineId: morningRoutine.id,
+}));
+
+// Start times for the two main routines. The morning runs late and spread; the
+// wind-down is tighter, which is the kind of contrast the view exists to show.
+morningRoutine.startLog = routineStarts(82, morningRoutine.completedDates, '07:00', 55);
+eveningRoutine.startLog = routineStarts(83, eveningRoutine.completedDates ?? [], '21:00', 25);
 
 // ── Goals ────────────────────────────────────────────────────────────────────
 

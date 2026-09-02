@@ -4,6 +4,8 @@ export { FindingCard } from './analytics/FindingCard';
 export { LifeAlignmentCard } from './analytics/LifeAlignmentCard';
 export { LoggingCalendarCard } from './analytics/LoggingCalendarCard';
 export { MoodOverTimeCard } from './analytics/MoodOverTimeCard';
+export { PlainLanguageCard } from './analytics/PlainLanguageCard';
+export { RoutineRunCard } from './analytics/RoutineRunCard';
 export { WeekdayProfileCard } from './analytics/WeekdayProfileCard';
 export { WindowCompareCard } from './analytics/WindowCompareCard';
 export { WritingThemesCard } from './analytics/WritingThemesCard';

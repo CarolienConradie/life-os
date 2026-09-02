@@ -16,10 +16,13 @@ import {
   FindingCard,
   LoggingCalendarCard,
   MoodOverTimeCard,
+  PlainLanguageCard,
+  RoutineRunCard,
   WeekdayProfileCard,
   WindowCompareCard,
   WritingThemesCard,
 } from '@/features';
+import { usePhrasedSummary } from '@/hooks/usePhrasedSummary';
 import { useResearchDataset } from '@/hooks/useResearchDataset';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -28,6 +31,7 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
+import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import {
   addDays,
@@ -35,9 +39,11 @@ import {
   buildDayShape,
   buildFindings,
   buildMoodSeries,
+  buildRoutineFindings,
   buildWeekdayProfile,
   buildWritingSummaries,
   type Finding,
+  rankedRuns,
   todayISO,
   waitingLabel,
 } from '@/utils';
@@ -49,7 +55,7 @@ const WINDOW_DAYS: Record<WindowKey, number> = { '14': 14, '30': 30, '90': 90 };
  *  the page has one subject at a time rather than one per card. */
 type Measure = 'mood' | 'energy' | 'stress';
 
-type ViewKey = 'findings' | 'day' | 'week' | 'trend' | 'doing' | 'words' | 'record';
+type ViewKey = 'findings' | 'day' | 'week' | 'trend' | 'doing' | 'routines' | 'words' | 'record';
 
 /** The views that are *about* a measure. The rest — what you did, what you
  *  wrote, what was recorded — have no measure to be about. */
@@ -61,6 +67,7 @@ const VIEWS: { key: ViewKey; label: string; icon: keyof typeof Ionicons.glyphMap
   { key: 'week', label: 'Your week', icon: 'calendar-outline' },
   { key: 'trend', label: 'Over time', icon: 'trending-up-outline' },
   { key: 'doing', label: 'What you did', icon: 'checkmark-circle-outline' },
+  { key: 'routines', label: 'Your routines', icon: 'repeat-outline' },
   { key: 'words', label: 'In your words', icon: 'chatbubble-ellipses-outline' },
   { key: 'record', label: 'The record', icon: 'documents-outline' },
 ];
@@ -104,6 +111,7 @@ export function AnalyticsScreen() {
   const tasks = useTasksStore((s) => s.tasks);
   const mornings = useMorningStore((s) => s.entries);
   const reflections = useReflectionStore((s) => s.reflections);
+  const routines = useRoutinesStore(selectActiveRoutines);
 
   const [window, setWindow] = useState<WindowKey>('30');
   const [measure, setMeasure] = useState<Measure>('energy');
@@ -156,6 +164,24 @@ export function AnalyticsScreen() {
   // own list under "What you did", and including them made the headline claim
   // eight findings on a page showing three.
   const readyCount = statementFindings.filter((f) => f.ready).length;
+
+  // Routines are their own view rather than more cards in the findings list:
+  // six routines × five findings is thirty statements, which is the wall this
+  // screen was rebuilt to avoid. Grouped by routine, it reads as a page.
+  const routineRuns = useMemo(() => rankedRuns(routines, days), [routines, days]);
+  const routineFindings = useMemo(() => buildRoutineFindings(routines, days), [routines, days]);
+
+  // The paragraph is written over whichever findings the current view is
+  // *about*, not over everything the screen can compute. A summary of the whole
+  // page would be the wall of undifferentiated claims this screen was rebuilt
+  // to remove, restated in prose.
+  const phraseable = useMemo(() => {
+    if (view === 'routines') return routineFindings;
+    if (view === 'doing') return habitFindings;
+    if (view === 'findings') return statementFindings;
+    return [];
+  }, [view, routineFindings, habitFindings, statementFindings]);
+  const { summary: phrased, loading: phrasing } = usePhrasedSummary(phraseable);
 
   return (
     <Screen scroll>
@@ -258,6 +284,7 @@ export function AnalyticsScreen() {
             fallback="Each finding appears as its evidence arrives."
             detail="Every claim carries the number of observations it was built from, and none is made below its threshold — the wait is shown instead, as a ring filling toward it. Per-habit adherence has its own list under What you did."
           />
+          <PlainLanguageCard summary={phrased} loading={phrasing} />
           {/* The three findings about *you*. Per-habit adherence is a list of
               its own under "What you did": five habit cards here was the wall
               this screen was rebuilt to remove. */}
@@ -324,7 +351,33 @@ export function AnalyticsScreen() {
             finding={findingById('task-latency')}
             fallback="How habits and tasks actually landed."
           />
+          <PlainLanguageCard summary={phrased} loading={phrasing} />
           <AdherenceList findings={habitFindings} />
+        </View>
+      )}
+
+      {view === 'routines' && (
+        <View style={styles.stack}>
+          <Headline
+            sentence={routineHeadline(routineRuns, routineFindings)}
+            fallback="How your routines actually ran — and when they began."
+            detail="A run rate, a start time and a stopping point per routine, each gated on its own evidence. Starting and finishing are counted as separate questions: showing up and getting to the end are different problems. Replaced days are counted apart from skipped ones — the slot was used, by something else."
+          />
+          <PlainLanguageCard summary={phrased} loading={phrasing} />
+          {routineRuns.length === 0 ? (
+            <Text variant="body" color="textMuted" style={styles.footnote}>
+              No routines scheduled in this window.
+            </Text>
+          ) : (
+            routineRuns.map((run) => (
+              <RoutineRunCard
+                key={run.routine.id}
+                name={run.routine.name}
+                days={run.days}
+                findings={routineFindings.filter((f) => f.id.endsWith(run.routine.id))}
+              />
+            ))
+          )}
         </View>
       )}
 
@@ -481,3 +534,21 @@ const styles = StyleSheet.create({
   aside: { gap: spacing['2xs'], paddingHorizontal: spacing.xs },
   footnote: { marginBottom: spacing.xl, lineHeight: 18 },
 });
+
+/**
+ * The routines view's opening sentence.
+ *
+ * Leads with whichever routine has the most days behind it and a ready run
+ * rate — not with the best or the worst one, which would be a verdict dressed
+ * as a summary. Null when nothing has cleared its gate yet, so the view falls
+ * back to describing itself.
+ */
+function routineHeadline(runs: ReturnType<typeof rankedRuns>, findings: Finding[]): string | null {
+  for (const run of runs) {
+    const adherence = findings.find(
+      (f) => f.id === `routine-adherence-${run.routine.id}` && f.ready,
+    );
+    if (adherence) return `${run.routine.name}: ${adherence.statement}`;
+  }
+  return null;
+}

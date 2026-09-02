@@ -26,7 +26,7 @@ import {
   startedTimeToday,
   useRoutinesStore,
 } from '@/store/routinesStore';
-import { animateLayout, formatClock, haptic, todayISO } from '@/utils';
+import { animateLayout, formatClock, haptic, standsInFor, substituteFor, todayISO } from '@/utils';
 
 type PlayerRoute = RouteProp<AppStackParamList, 'RoutinePlayer'>;
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -43,6 +43,7 @@ export function RoutinePlayerScreen() {
   const toggleEssentialsOnly = useRoutinesStore((s) => s.toggleEssentialsOnly);
   const resetCompletion = useRoutinesStore((s) => s.resetCompletion);
   const skipToday = useRoutinesStore((s) => s.skipToday);
+  const swapToday = useRoutinesStore((s) => s.swapToday);
   const meta = useRoutineTypeMeta(routine?.type);
 
   if (!routine) {
@@ -69,6 +70,12 @@ export function RoutinePlayerScreen() {
   const current = nextStep(routine);
   const complete = !current;
   const skipped = routine.skippedOn === todayISO();
+  // Replaced is its own state, not a skip: the slot was used, by the routine
+  // named here. It is read *before* completion below, because `swapToday` marks
+  // every step handled to stop the routine asking — bookkeeping, not a finish,
+  // and "Routine complete" for something that never ran would be a lie.
+  const replacedBy = substituteFor(routines, routine, todayISO());
+  const standsIn = standsInFor(routines, routine, todayISO())[0];
   const totalMinutes = routineTotalMinutes(routine);
   const startedTime = startedTimeToday(routine);
   const backup = routine.backupRoutineId
@@ -151,6 +158,13 @@ export function RoutinePlayerScreen() {
           {meta.label}
           {totalMinutes > 0 ? ` · ~${totalMinutes} min` : ` · ${meta.window}`}
         </Text>
+        {standsIn && (
+          // Why this routine is on today's plan at all when its own schedule
+          // does not call for it.
+          <Text variant="caption" color="textFaint">
+            Running instead of {standsIn.name}
+          </Text>
+        )}
       </View>
 
       {/* Start time + rough-day actions */}
@@ -183,9 +197,17 @@ export function RoutinePlayerScreen() {
             </Text>
           </Pressable>
         )}
-        {backup && (
+        {backup && !skipped && (
           <Pressable
-            onPress={() => navigation.replace('RoutinePlayer', { routineId: backup.id })}
+            // Plan B is a substitution like any other: the routine you walked
+            // away from stands down as replaced and Plan B takes over its slot.
+            // Navigating alone left the day's plan claiming this one was still
+            // waiting while you ran something else.
+            onPress={() => {
+              void swapToday(routine.id, backup.id).then(() =>
+                navigation.replace('RoutinePlayer', { routineId: backup.id }),
+              );
+            }}
             accessibilityRole="button"
             accessibilityLabel={`Switch to ${backup.name}`}
             style={[styles.pill, { borderColor: theme.colors.border }]}
@@ -196,7 +218,7 @@ export function RoutinePlayerScreen() {
             </Text>
           </Pressable>
         )}
-        {!skipped && !complete && (
+        {!skipped && !complete && !replacedBy && (
           <Pressable
             onPress={() => {
               haptic.light();
@@ -220,12 +242,25 @@ export function RoutinePlayerScreen() {
           progress={progress}
           size={96}
           strokeWidth={9}
-          color={skipped ? theme.colors.textFaint : complete ? theme.colors.success : accent}
-          label={skipped ? '—' : `${completedCount}/${total}`}
-          caption={skipped ? 'skipped' : 'steps'}
+          color={
+            skipped || replacedBy
+              ? theme.colors.textFaint
+              : complete
+                ? theme.colors.success
+                : accent
+          }
+          label={skipped || replacedBy ? '—' : `${completedCount}/${total}`}
+          caption={replacedBy ? 'replaced' : skipped ? 'skipped' : 'steps'}
         />
         <View style={styles.progressText}>
-          {skipped ? (
+          {replacedBy ? (
+            <>
+              <Text variant="heading">{replacedBy.name} instead</Text>
+              <Text variant="body" color="textMuted">
+                It took this slot today. Undo to pick this one back up.
+              </Text>
+            </>
+          ) : skipped ? (
             <>
               <Text variant="heading">Skipped for today</Text>
               <Text variant="body" color="textMuted">
