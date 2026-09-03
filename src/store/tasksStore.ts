@@ -112,6 +112,55 @@ function persist(tasks: Task[]) {
  * then sync to Supabase in the background when configured. This keeps the UI
  * instant and fully usable offline.
  */
+/**
+ * Advance a recurring task to the first occurrence it still owes, marking every
+ * scheduled occurrence that passed unlogged as an owned miss.
+ *
+ * `log` is mutated in place; the new due date is returned.
+ *
+ * ── What "still owes" means, and why it is not "the next one" ───────────────
+ *
+ * A repeating task is a cadence, not a backlog. Missing Monday, Tuesday and
+ * Wednesday of a daily task does not mean three sessions are owed — it means
+ * three days went by. So actioning one occurrence rolls all the way to the
+ * present rather than one period at a time, and the days in between are
+ * recorded as misses rather than quietly deleted or left pending.
+ *
+ * Completing already did this ("one tap brings the task current no matter how
+ * far behind it is"); skipping had its own loop that only stepped past dates
+ * already in the log, so skipping a task that was three days behind left it two
+ * days behind and still overdue. Two paths, one rule, one implementation.
+ *
+ * An occurrence in the future is left alone: it starts past `today`, so the
+ * first step lands beyond the present and nothing is marked missed. Skipping
+ * next week is a statement about next week.
+ */
+function advanceToPending(
+  log: TaskLogEntry[],
+  from: ISODateString,
+  recurrence: TaskRecurrence,
+  recurrenceDays: number[] | undefined,
+  anchor: number | undefined,
+  today: ISODateString,
+  now: string,
+): ISODateString {
+  let cursor = from;
+  for (let guard = 0; guard < MAX_ROLL_GUARD; guard += 1) {
+    const next = nextOccurrence(cursor, recurrence, recurrenceDays, anchor);
+    if (next === cursor) break; // degenerate rule that can't advance
+    cursor = next;
+    // Already decided — keep going, whichever way it was decided.
+    if (log.some((e) => e.date === cursor)) continue;
+    // Scheduled, unlogged, and the day is gone: an owned miss.
+    if (cursor < today) {
+      log.push({ date: cursor, status: 'missed', completedAt: now });
+      continue;
+    }
+    break; // the first occurrence still genuinely pending
+  }
+  return cursor;
+}
+
 export const useTasksStore = create<TasksState>((set, get) => ({
   tasks: [],
   loaded: false,
@@ -294,14 +343,15 @@ export const useTasksStore = create<TasksState>((set, get) => ({
 
       putStatus(due, 'completed');
 
-      let cursor = due;
-      for (let guard = 0; guard < MAX_ROLL_GUARD; guard += 1) {
-        const next = nextOccurrence(cursor, task.recurrence, task.recurrenceDays, anchor);
-        if (next === cursor) break; // degenerate rule that can't advance
-        cursor = next;
-        if (cursor >= today) break; // reached the present — today stays pending
-        if (!log.some((e) => e.date === cursor)) putStatus(cursor, 'missed');
-      }
+      const cursor = advanceToPending(
+        log,
+        due,
+        task.recurrence,
+        task.recurrenceDays,
+        anchor,
+        today,
+        now,
+      );
 
       const patch: Partial<Task> = {
         completionLog: log,
@@ -346,16 +396,16 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // day, and it's persisted below so it can't drift further.
     const anchor = task.recurrenceAnchorDay ?? anchorDayFor(task.recurrence, task.dueDate ?? date);
 
-    // Determine the next pending date: roll forward from the logged date
-    // past any dates that are already in the log.
-    let cursor = date;
-    let guard = 0;
-    while (guard < MAX_ROLL_GUARD) {
-      const logged = nextLog.find((e) => e.date === cursor);
-      if (!logged) break;
-      cursor = nextOccurrence(cursor, task.recurrence, task.recurrenceDays, anchor);
-      guard++;
-    }
+    // Same reconcile-to-the-present roll completing uses — see `advanceToPending`.
+    const cursor = advanceToPending(
+      nextLog,
+      date,
+      task.recurrence,
+      task.recurrenceDays,
+      anchor,
+      todayISO(),
+      now,
+    );
 
     const patch: Partial<Task> = {
       completionLog: nextLog,

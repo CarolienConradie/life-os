@@ -251,31 +251,27 @@ describe('task mutations (local)', () => {
   });
 
   it('logOccurrence logs a specific date and rolls forward from it', async () => {
-    const t = mk({
-      id: 'r2',
-      dueDate: '2026-07-08',
-      recurrence: 'daily',
-    });
+    // Dated relative to today: an occurrence in the future rolls exactly one
+    // period, because there is no elapsed time to reconcile. (Hard-coded dates
+    // here used to encode a fixed 2026-07 window, which silently became a
+    // *past* window and started exercising the catch-up path instead.)
+    const at = addDays(todayISO(), 12);
+    const t = mk({ id: 'r2', dueDate: addDays(todayISO(), 1), recurrence: 'daily' });
     useTasksStore.setState({ tasks: [t], loaded: true });
-    await useTasksStore.getState().logOccurrence('r2', '2026-07-20', 'completed');
+    await useTasksStore.getState().logOccurrence('r2', at, 'completed');
     const after = useTasksStore.getState().tasks[0]!;
     expect(after.completionLog).toHaveLength(1);
-    expect(after.completionLog![0]!.date).toBe('2026-07-20');
-    // Roll forward from 2026-07-20 → next daily is 2026-07-21
-    expect(after.dueDate).toBe('2026-07-21');
+    expect(after.completionLog![0]!.date).toBe(at);
+    expect(after.dueDate).toBe(addDays(at, 1));
   });
 
   it('logOccurrence with skip marks the date and rolls forward', async () => {
-    const t = mk({
-      id: 'r3',
-      dueDate: '2026-07-08',
-      recurrence: 'daily',
-    });
+    const t = mk({ id: 'r3', dueDate: todayISO(), recurrence: 'daily' });
     useTasksStore.setState({ tasks: [t], loaded: true });
-    await useTasksStore.getState().logOccurrence('r3', '2026-07-08', 'skipped');
+    await useTasksStore.getState().logOccurrence('r3', todayISO(), 'skipped');
     const after = useTasksStore.getState().tasks[0]!;
     expect(after.completionLog![0]!.status).toBe('skipped');
-    expect(after.dueDate).toBe('2026-07-09');
+    expect(after.dueDate).toBe(addDays(todayISO(), 1));
   });
 
   it('remove deletes a task; restore reinserts it at the front', async () => {
@@ -421,7 +417,9 @@ describe('recurrence anchor', () => {
   });
 
   it('rolls a monthly task forward against the anchor, not the clamped due date', async () => {
-    // A Jan-31 task that has already clamped to Feb 28 must roll to Mar 31.
+    // A 31st-of-the-month task sitting on a clamped February date. Actioning it
+    // must land on a 31st (or that month's last day), never keep deriving from
+    // the clamped 28th — which is the drift this anchor exists to prevent.
     const t = mk({
       id: 'r-monthly',
       recurrence: 'monthly',
@@ -432,7 +430,13 @@ describe('recurrence anchor', () => {
 
     await useTasksStore.getState().logOccurrence('r-monthly', '2026-02-28', 'completed');
 
-    expect(useTasksStore.getState().tasks[0]!.dueDate).toBe('2026-03-31');
+    // Catches up to the present rather than stopping at March, and the day it
+    // lands on is the anchor's, not the clamped one's.
+    const due = useTasksStore.getState().tasks[0]!.dueDate!;
+    expect(due >= todayISO()).toBe(true);
+    const day = Number(due.slice(8, 10));
+    const lastOfMonth = new Date(Number(due.slice(0, 4)), Number(due.slice(5, 7)), 0).getDate();
+    expect(day).toBe(Math.min(31, lastOfMonth));
   });
 
   it('backfills a missing anchor on the first roll of a legacy task', async () => {
@@ -448,7 +452,8 @@ describe('recurrence anchor', () => {
 
     const after = useTasksStore.getState().tasks[0]!;
     expect(after.recurrenceAnchorDay).toBe(31);
-    expect(after.dueDate).toBe('2026-02-28');
+    // The anchor is what matters here; where the catch-up lands is covered above.
+    expect(after.dueDate! >= todayISO()).toBe(true);
   });
 });
 
@@ -513,5 +518,67 @@ describe('clearOccurrence', () => {
     useTasksStore.setState({ tasks: [t], loaded: true });
     await useTasksStore.getState().clearOccurrence('clr2', '2026-07-20');
     expect(useTasksStore.getState().tasks[0]!.dueDate).toBe('2026-07-05');
+  });
+});
+
+describe('skipping a repeating task that has fallen behind', () => {
+  /** A daily task whose due date is `daysBack` days in the past. */
+  function overdueDaily(daysBack: number): Task {
+    return mk({
+      id: 'daily-1',
+      title: 'Language practice',
+      recurrence: 'daily',
+      dueDate: addDays(todayISO(), -daysBack),
+    });
+  }
+
+  it('brings the task current instead of advancing one day at a time', async () => {
+    // Due three days ago; skipped now. The user's expectation — and what
+    // completing the same task already does — is "not this time, move on",
+    // not "move on by exactly one day and stay overdue".
+    const task = overdueDaily(3);
+    useTasksStore.setState({ tasks: [task], loaded: true });
+
+    await useTasksStore.getState().logOccurrence(task.id, task.dueDate!, 'skipped');
+
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.dueDate).toBe(todayISO());
+    expect(after.dueDate! < todayISO()).toBe(false);
+  });
+
+  it('records the days that passed unlogged as missed, not as nothing', async () => {
+    const task = overdueDaily(3);
+    useTasksStore.setState({ tasks: [task], loaded: true });
+
+    await useTasksStore.getState().logOccurrence(task.id, task.dueDate!, 'skipped');
+
+    const log = useTasksStore.getState().tasks[0]!.completionLog ?? [];
+    expect(log.find((e) => e.date === addDays(todayISO(), -3))?.status).toBe('skipped');
+    // The two days between the skipped occurrence and today went by without a
+    // decision. That is a miss, and the history should say so.
+    expect(log.find((e) => e.date === addDays(todayISO(), -2))?.status).toBe('missed');
+    expect(log.find((e) => e.date === addDays(todayISO(), -1))?.status).toBe('missed');
+    // Today is still pending — it has not happened yet.
+    expect(log.find((e) => e.date === todayISO())).toBeUndefined();
+  });
+
+  it('leaves a task skipped on its own due date alone', async () => {
+    const task = mk({ id: 'daily-2', recurrence: 'daily', dueDate: todayISO() });
+    useTasksStore.setState({ tasks: [task], loaded: true });
+
+    await useTasksStore.getState().logOccurrence(task.id, todayISO(), 'skipped');
+
+    expect(useTasksStore.getState().tasks[0]!.dueDate).toBe(addDays(todayISO(), 1));
+  });
+
+  it('does not drag a future occurrence backwards', async () => {
+    // Skipping next week's occurrence from Upcoming must not re-date the series
+    // to today; the skip is about that day, not about now.
+    const task = mk({ id: 'weekly-1', recurrence: 'weekly', dueDate: addDays(todayISO(), 7) });
+    useTasksStore.setState({ tasks: [task], loaded: true });
+
+    await useTasksStore.getState().logOccurrence(task.id, addDays(todayISO(), 7), 'skipped');
+
+    expect(useTasksStore.getState().tasks[0]!.dueDate).toBe(addDays(todayISO(), 14));
   });
 });
