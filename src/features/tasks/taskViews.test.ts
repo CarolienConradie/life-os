@@ -125,3 +125,38 @@ describe('the Today view and the Today card agree', () => {
     expect(sections.find((s) => s.key === 'today')?.data.map(idOf)).toEqual(['plain']);
   });
 });
+
+describe('buildSections — catching up on overdue work', () => {
+  it('keeps a one-off ticked late out of today’s Completed section', () => {
+    const today = todayISO();
+    const late = mk({
+      id: 'late',
+      dueDate: addDays(today, -1),
+      completed: true,
+      completedAt: `${today}T09:00:00.000Z`,
+    });
+    const sections = buildSections([late], 'today', 'all', 'due');
+    expect(sections.find((s) => s.key === 'done')).toBeUndefined();
+    // And it is not still owed either — it is finished, filed under yesterday.
+    expect(sections.find((s) => s.key === 'overdue')).toBeUndefined();
+  });
+
+  it('shows today’s occurrence after yesterday’s was set aside', () => {
+    const today = todayISO();
+    const daily = mk({
+      id: 'daily',
+      recurrence: 'daily',
+      dueDate: today, // rolled forward by the skip
+      completionLog: [
+        {
+          date: addDays(today, -1),
+          status: 'skipped',
+          completedAt: `${today}T08:00:00.000Z`,
+        },
+      ],
+    });
+    const sections = buildSections([daily], 'today', 'all', 'due');
+    expect(sections.find((s) => s.key === 'today')?.data).toHaveLength(1);
+    expect(sections.find((s) => s.key === 'skipped')).toBeUndefined();
+  });
+});

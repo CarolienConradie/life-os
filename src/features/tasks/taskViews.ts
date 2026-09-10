@@ -108,8 +108,13 @@ function matchesCategory(item: SectionItem, filter: CategoryFilter): boolean {
   return filter === 'all' || task.category === filter;
 }
 
+/** Completed *for* `date` — ticked that day, and not a catch-up on overdue work.
+ *  An overdue task ticked today counts for the day it was due (that is where the
+ *  Completed list files it), so it does not join today's done section. */
 function completedOnDate(task: Task, date: string): boolean {
-  return !!task.completed && !!task.completedAt && toISODate(new Date(task.completedAt)) === date;
+  if (!task.completed || !task.completedAt) return false;
+  if (toISODate(new Date(task.completedAt)) !== date) return false;
+  return !task.dueDate || task.dueDate >= date;
 }
 
 /** Completion timestamp for either kind of item, used to sort the done list. */

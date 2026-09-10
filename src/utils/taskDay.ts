@@ -1,6 +1,6 @@
 import type { ISODateString, Task } from '@/types';
 
-import { todayISO } from './date';
+import { todayISO, toISODate } from './date';
 
 /**
  * One definition of "what is on today's list", shared by every surface.
@@ -31,43 +31,73 @@ export interface TaskDayBuckets {
 }
 
 /**
- * Finished today — however today's finish is recorded.
+ * Finished on `date` — the day the work *belonged to*, not the day it was ticked.
  *
  * Broader than `isTaskCompletedOn`, which only reads the occurrence log: this
- * also counts a catch-up ticked today and a one-off task's `completedAt`.
+ * also counts a one-off task's `completedAt`, and an occurrence ticked ahead of
+ * time.
  *
- * Three shapes, all of which are "done today" to a reader: an occurrence logged
- * under today, an occurrence logged under an *earlier* day but ticked today (a
- * catch-up — yesterday's laundry counts for yesterday in the history and for
- * today on this screen), and a one-off task whose `completedAt` is today.
+ * What it deliberately does **not** count is a catch-up. Ticking off yesterday's
+ * overdue task is yesterday's work finished late, so it files under yesterday
+ * everywhere — history, the Completed list, and this bucket. Counting it here
+ * too padded today's done list with work today never held, and (worse) hid the
+ * occurrence that had just rolled onto today behind the row it had settled.
  */
 export function isTaskDoneOn(task: Task, date: ISODateString = todayISO()): boolean {
   if (task.completionLog?.some((e) => e.date === date && e.status === 'completed')) return true;
-  if (task.completionLog?.some((e) => e.status === 'completed' && e.completedAt?.startsWith(date)))
+  // Ticked on `date` for an occurrence scheduled later — done ahead of time, and
+  // it is `date` that holds the doing. An entry dated *earlier* is a catch-up
+  // and belongs to its own day.
+  if (
+    task.completionLog?.some(
+      (e) =>
+        e.status === 'completed' &&
+        e.date > date &&
+        !!e.completedAt &&
+        toISODate(new Date(e.completedAt)) === date,
+    )
+  )
     return true;
-  return !!task.completed && !!task.completedAt && task.completedAt.startsWith(date);
+  if (!task.completed || !task.completedAt) return false;
+  // A one-off has no occurrence log to file itself under, so apply the rule
+  // history applies (`buildLogByDate`): it counts for the day it was due when it
+  // was ticked late, and otherwise for the day it was ticked.
+  const tickedOn = toISODate(new Date(task.completedAt));
+  const due = task.dueDate;
+  return (due && due < tickedOn ? due : tickedOn) === date;
 }
 
 /**
  * The log entry that sets this task aside on `date`, if there is one.
  *
- * Symmetric to the catch-up clause in `isTaskDoneOn`, and there for the same
- * reason. A skip is filed under the *occurrence's* date, so skipping an
- * occurrence that was already overdue files the decision in the past. The row
- * then answered to no bucket at all — its due date had rolled forward so it was
- * no longer overdue, and today's log was empty so it was not set aside either —
- * and a task you had just made a decision about disappeared from the day you
- * made it. Deciding today counts for today, exactly as a catch-up completion
- * does.
+ * A skip is filed under the *occurrence's* date, so setting aside an occurrence
+ * that was already overdue files the decision in the past. The row then answered
+ * to no bucket at all — its due date had rolled forward so it was no longer
+ * overdue, and today's log was empty so it was not set aside either — and a task
+ * you had just made a decision about disappeared from the day you made it. So a
+ * decision made on `date` about an earlier occurrence still shows on `date`.
  *
- * The decision clause is limited to occurrences due on or before `date`: a
- * future occurrence you skip in advance belongs to its own day, not to this one.
+ * Unless the roll landed a fresh occurrence on `date` itself. Skipping
+ * yesterday's daily task rolls it to today, and today is a new occurrence that
+ * nobody has decided anything about: it belongs in the open list, not filed
+ * under yesterday's decision. Deciding one occurrence must never silently decide
+ * the next.
+ *
+ * The decision clause is likewise limited to occurrences due on or before
+ * `date`: a future occurrence you skip in advance belongs to its own day.
  */
 export function setAsideEntryOn(task: Task, date: ISODateString = todayISO()) {
+  const onTheDay = task.completionLog?.find(
+    (e) => (e.status === 'skipped' || e.status === 'missed') && e.date === date,
+  );
+  if (onTheDay) return onTheDay;
+  // A newly-owed occurrence on `date` outranks a decision made about an older one.
+  if (task.dueDate && task.dueDate <= date) return undefined;
   return task.completionLog?.find(
     (e) =>
       (e.status === 'skipped' || e.status === 'missed') &&
-      (e.date === date || (e.date <= date && !!e.completedAt?.startsWith(date))),
+      e.date < date &&
+      !!e.completedAt?.startsWith(date),
   );
 }
 
@@ -79,14 +109,20 @@ export function isTaskSetAsideOn(task: Task, date: ISODateString = todayISO()): 
 /**
  * Still waiting on `date`: due then or earlier, not finished, not set aside.
  *
- * `actionedToday` is folded in here — completing a recurring task rolls its due
- * date forward, which for a daily task lands on the same day, and without this
- * the next occurrence reappeared in the row you had just cleared.
+ * A same-day action closes the day off — completing today's occurrence of a
+ * daily task rolls its due date to tomorrow, and nothing about that should put
+ * it back in today's row. Settling an *earlier* occurrence does not: bringing an
+ * overdue repeat current can land its next occurrence on today, and that one is
+ * genuinely still owed.
  */
 export function isTaskOpenOn(task: Task, date: ISODateString = todayISO()): boolean {
   if (task.completed) return false;
   if (isTaskDoneOn(task, date) || isTaskSetAsideOn(task, date)) return false;
-  if (task.completionLog?.some((e) => e.completedAt?.startsWith(date))) return false;
+  // Only an entry for `date` or later closes the day off. An entry dated
+  // earlier that was written today is a catch-up or a late skip, and settling
+  // yesterday says nothing about the occurrence now standing on today.
+  if (task.completionLog?.some((e) => e.date >= date && e.completedAt?.startsWith(date)))
+    return false;
   return !!task.dueDate && task.dueDate <= date;
 }
 

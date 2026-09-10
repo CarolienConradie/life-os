@@ -1,6 +1,12 @@
 import type { Task } from '@/types';
 
-import { bucketTasksForDay, isTaskOpenOn, isTaskSetAsideOn, setAsideEntryOn } from './taskDay';
+import {
+  bucketTasksForDay,
+  isTaskDoneOn,
+  isTaskOpenOn,
+  isTaskSetAsideOn,
+  setAsideEntryOn,
+} from './taskDay';
 
 const base: Task = {
   id: 't1',
@@ -73,5 +79,94 @@ describe('set aside', () => {
     const task: Task = { ...base, dueDate: '2026-09-02' };
     expect(isTaskSetAsideOn(task, '2026-09-02')).toBe(false);
     expect(bucketTasksForDay([task], '2026-09-02').open).toHaveLength(1);
+  });
+});
+
+describe('a decision about an overdue occurrence', () => {
+  // The daily case: yesterday's occurrence is settled today, which rolls the
+  // series onto today. Today's occurrence has had no decision made about it.
+  const daily = { ...base, recurrence: 'daily' as const, dueDate: '2026-09-02' };
+
+  it('does not set today aside as well when the roll lands on today', () => {
+    const task: Task = {
+      ...daily,
+      completionLog: [
+        { date: '2026-09-01', status: 'skipped', completedAt: '2026-09-02T08:15:00.000Z' },
+      ],
+    };
+    expect(isTaskSetAsideOn(task, '2026-09-02')).toBe(false);
+    expect(isTaskOpenOn(task, '2026-09-02')).toBe(true);
+    expect(bucketTasksForDay([task], '2026-09-02').open).toHaveLength(1);
+  });
+
+  it('does not count catching one up as work done today', () => {
+    const task: Task = {
+      ...daily,
+      completionLog: [
+        { date: '2026-09-01', status: 'completed', completedAt: '2026-09-02T08:15:00.000Z' },
+      ],
+    };
+    // It counts for the day it was due...
+    expect(isTaskDoneOn(task, '2026-09-01')).toBe(true);
+    // ...and today's occurrence is still owed.
+    expect(isTaskDoneOn(task, '2026-09-02')).toBe(false);
+    expect(isTaskOpenOn(task, '2026-09-02')).toBe(true);
+  });
+
+  it('keeps a weekly skip visible on the day it was decided', () => {
+    // Nothing new lands today, so the decision is all today holds of this task.
+    const task: Task = {
+      ...base,
+      dueDate: '2026-09-08',
+      completionLog: [
+        { date: '2026-09-01', status: 'skipped', completedAt: '2026-09-02T08:15:00.000Z' },
+      ],
+    };
+    expect(isTaskSetAsideOn(task, '2026-09-02')).toBe(true);
+  });
+});
+
+describe('done on a day', () => {
+  it('files a one-off ticked late under the day it was due', () => {
+    const task: Task = {
+      ...base,
+      recurrence: 'none',
+      dueDate: '2026-09-01',
+      completed: true,
+      completedAt: '2026-09-02T20:00:00.000Z',
+    };
+    expect(isTaskDoneOn(task, '2026-09-01')).toBe(true);
+    expect(isTaskDoneOn(task, '2026-09-02')).toBe(false);
+    expect(bucketTasksForDay([task], '2026-09-02').done).toHaveLength(0);
+  });
+
+  it('counts a one-off due today, and an undated one, as done today', () => {
+    const dueToday: Task = {
+      ...base,
+      recurrence: 'none',
+      dueDate: '2026-09-02',
+      completed: true,
+      completedAt: '2026-09-02T20:00:00.000Z',
+    };
+    const undated: Task = {
+      ...base,
+      recurrence: 'none',
+      dueDate: undefined,
+      completed: true,
+      completedAt: '2026-09-02T20:00:00.000Z',
+    };
+    expect(isTaskDoneOn(dueToday, '2026-09-02')).toBe(true);
+    expect(isTaskDoneOn(undated, '2026-09-02')).toBe(true);
+  });
+
+  it('counts work done ahead of its day on the day it was actually done', () => {
+    const task: Task = {
+      ...base,
+      recurrence: 'none',
+      dueDate: '2026-09-05',
+      completed: true,
+      completedAt: '2026-09-02T20:00:00.000Z',
+    };
+    expect(isTaskDoneOn(task, '2026-09-02')).toBe(true);
   });
 });

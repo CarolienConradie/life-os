@@ -230,10 +230,11 @@ describe('task mutations (local)', () => {
     expect(after.dueDate).toBe(today);
   });
 
-  it('does not re-present an overdue recurring task that was caught up today', () => {
-    // The due date legitimately rolls to today, but having actioned the task
-    // today it must read as done for the rest of the day rather than popping
-    // straight back into the open list.
+  it('re-presents today’s occurrence after an overdue one was caught up', () => {
+    // Yesterday's occurrence was ticked this morning: that counts for yesterday
+    // (which is where history and the Completed list file it), and the roll
+    // lands the series on today. Today's occurrence is a separate day's work
+    // that nobody has decided anything about, so it is still owed.
     const today = todayISO();
     const due = addDays(today, -1);
     const t = mk({
@@ -243,10 +244,23 @@ describe('task mutations (local)', () => {
       completionLog: [{ date: due, status: 'completed', completedAt: new Date().toISOString() }],
     });
     useTasksStore.setState({ tasks: [t], loaded: true });
+    expect(isCompletedToday(t)).toBe(false);
+    expect(selectDueOrOverdue(useTasksStore.getState())).toHaveLength(1);
+  });
+
+  it('does not re-present a task whose own occurrence for today is done', () => {
+    // The guard that still matters: completing *today's* occurrence rolls the
+    // due date to tomorrow, and nothing about that puts it back in today's row.
+    const today = todayISO();
+    const t = mk({
+      id: 'r1d',
+      dueDate: addDays(today, 1),
+      recurrence: 'daily',
+      completionLog: [{ date: today, status: 'completed', completedAt: new Date().toISOString() }],
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
     expect(isCompletedToday(t)).toBe(true);
-    const dash = selectDashboardTasks(useTasksStore.getState());
-    expect(dash).toHaveLength(1);
-    // Present, but in the "done" bucket rather than as open work.
+    expect(selectDashboardTasks(useTasksStore.getState())).toHaveLength(1);
     expect(selectDueOrOverdue(useTasksStore.getState())).toHaveLength(0);
   });
 
