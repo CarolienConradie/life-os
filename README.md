@@ -1,7 +1,7 @@
 # LifeOS
 
 [![CI](https://github.com/CarolienConradie/life-os/actions/workflows/ci.yml/badge.svg)](https://github.com/CarolienConradie/life-os/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/License-All_rights_reserved-orange.svg)](#license)
+[![License](https://img.shields.io/badge/license-All_rights_reserved-orange.svg)](LICENSE)
 
 A personal operating system for intentional living — tasks, habits,
 routines, daily check-ins, reflections and quiet life analytics, in
