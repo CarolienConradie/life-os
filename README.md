@@ -1,5 +1,8 @@
 # LifeOS
 
+[![CI](https://github.com/CarolienConradie/life-os/actions/workflows/ci.yml/badge.svg)](https://github.com/CarolienConradie/life-os/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Proprietary-orange.svg)](#license)
+
 A personal operating system for intentional living — tasks, habits,
 routines, daily check-ins, reflections and quiet life analytics, in
 one calm, considered space.
@@ -241,3 +244,7 @@ Calm, premium, intentional. A warm paper background, near-black ink,
 soft shadows, generous spacing, and a single sage accent used only to
 signal meaning. Reflective moments use a serif face to feel editorial
 rather than utilitarian.
+
+## License
+
+All rights reserved (custom). See [`LICENSE`](./LICENSE).
