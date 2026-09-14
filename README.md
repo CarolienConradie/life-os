@@ -36,7 +36,7 @@ with the current Expo Go from the App Store / Play Store.
   physical device.
 
 ```bash
-node --version   # must be >= 20.19.4
+node --version   # v22.x
 ```
 
 ## Getting started
@@ -71,7 +71,8 @@ cross-device sync.
 
 ## CI
 
-Every push and PR runs typecheck + lint + format:check + tests via
+Every push and PR runs typecheck + lint + format:check + tests with coverage,
+a web export build, and the `data-science/` pytest suite via
 [GitHub Actions](./.github/workflows/ci.yml).
 
 ## Testing
@@ -86,8 +87,8 @@ the sync layer:
 - `src/store/tasksStore.test.ts`, `habitsStore.test.ts`,
   `routinesStore.test.ts` — every mutation path + selectors.
 
-Target thresholds live in `jest.config.js`. Start low, tighten as
-coverage grows.
+Coverage floors live in `jest.config.js` — currently low (about 20–25%)
+and meant to rise as coverage grows.
 
 ### End-to-end
 
@@ -198,7 +199,7 @@ src/
 ├─ navigation/   Root + auth + app + tabs
 ├─ store/        Zustand stores (one per domain slice)
 ├─ services/     Supabase client, entity services, storage, sync engine, Sentry wrapper
-├─ hooks/        useTheme, useBootstrap, useDailyOverview, useInsights, …
+├─ hooks/        useTheme, useBootstrap, useDailyOverview, useReminderSync, …
 ├─ utils/        Dates, ids, streak math, Zod schemas, LWW merge, RHF resolver, haptics
 ├─ types/        Domain models + database row shapes
 └─ constants/    Theme tokens (spacing, radius, motion, colours), options, presets
@@ -218,6 +219,13 @@ src/
   catalogue.
 - **Typed boundaries.** Snake_case DB rows are mapped to camelCase
   domain models in `services/mappers.ts`.
+
+### Research export & phrasing
+
+`data-science/` holds the offline analysis of the in-app research export
+(loader, descriptives notebook, tests — nothing there ships in the app). The
+`phrase-findings` Supabase edge function turns computed findings into one
+plain-language paragraph; the app calls it via `services/phrasingService.ts`.
 
 ### Habit reminders
 
