@@ -1,22 +1,15 @@
 # LifeOS
 
+Local-first planner for tasks, habits, routines, check-ins and reflections — with analytics that won't claim more than the data supports.
+
 [![CI](https://github.com/CarolienConradie/life-os/actions/workflows/ci.yml/badge.svg)](https://github.com/CarolienConradie/life-os/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-All_rights_reserved-orange.svg)](LICENSE)
-
-A personal operating system for intentional living — tasks, habits,
-routines, daily check-ins, reflections and quiet life analytics, in
-one calm, considered space.
 
 Built with **Expo + React Native + TypeScript**, **React Navigation**,
 **Zustand**, **Supabase**, **React Hook Form** and **Zod**, with a
 local-first offline-capable sync layer throughout.
 
 ---
-
-## Screenshots
-
-_Placeholder — mobile morning + evening captures live here once EAS is
-wired._
 
 ## Documentation
 
