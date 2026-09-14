@@ -4,7 +4,7 @@
   "license": "UNLICENSED",
   "main": "index.ts",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "start": "expo start",

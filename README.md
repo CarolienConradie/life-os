@@ -37,7 +37,7 @@ with the current Expo Go from the App Store / Play Store.
 
 ## Requirements
 
-- **Node 20.19.4+** (Node 20 LTS or newer). Older Node will not run
+- **Node 22** (pinned in `.nvmrc`). Older Node will not run
   Expo SDK 54 tooling.
 - iOS Simulator / Android Emulator, or the **Expo Go** app on a
   physical device.
