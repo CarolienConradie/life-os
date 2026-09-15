@@ -23,6 +23,7 @@ import { ritualSkipService } from './ritualSkipService';
 import { routinesService } from './routinesService';
 import { captureException } from './sentry';
 import { isSupabaseConfigured } from './supabase';
+import { wasConfirmedByServer } from './syncLedger';
 import type { SyncEntity, SyncOp } from './syncQueue';
 import { readyOps, useSyncQueue } from './syncQueue';
 import { tasksService } from './tasksService';
@@ -77,14 +78,16 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
     create: payloadOf<Task>((p) => tasksService.create(p)),
     // A queued patch for a row that never reached the server can never apply.
     // Fall back to creating it from the local copy, so a task stranded on one
-    // device heals itself the next time the queue drains.
+    // device heals itself the next time the queue drains — but only if the
+    // server never had it. A row the server once confirmed and no longer has
+    // was deleted on another device, and re-creating it would undo that delete.
     update: patchOf<Partial<Task>>(async (id, p) => {
       try {
         return await tasksService.update(id, p);
       } catch (err) {
         if (!isMissingRowError(err)) throw err;
         const local = useTasksStore.getState().tasks.find((t) => t.id === id);
-        if (!local) throw err;
+        if (!local || (await wasConfirmedByServer('tasks', id))) throw err;
         return await tasksService.create(local);
       }
     }),

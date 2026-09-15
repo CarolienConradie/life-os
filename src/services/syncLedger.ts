@@ -87,6 +87,16 @@ export function noteDeletedLocally(entity: SyncEntity, id: string): void {
   persist();
 }
 
+/**
+ * Whether the server has ever confirmed holding this id. An edit that finds no
+ * row for a confirmed id means the row was deleted elsewhere; for an id never
+ * confirmed, it means the create has not landed yet.
+ */
+export async function wasConfirmedByServer(entity: SyncEntity, id: string): Promise<boolean> {
+  await hydrateSyncLedger();
+  return bucket(entity).synced.includes(id);
+}
+
 /** The server has deleted this id (a realtime DELETE): nothing left to track. */
 export function noteDeletedRemotely(entity: SyncEntity, id: string): void {
   const b = bucket(entity);

@@ -10,6 +10,7 @@ import {
   noteRestored,
   noteSynced,
   reconcileDeletions,
+  wasConfirmedByServer,
 } from '@/services/syncLedger';
 import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import { tasksService } from '@/services/tasksService';
@@ -280,10 +281,16 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       try {
         await tasksService.update(id, patch);
       } catch (err) {
-        // The row isn't on the server — its create never landed. Patching it
-        // can never succeed, so push the whole local record instead. Without
-        // this a task created while writes were failing stayed on one device
-        // forever, retrying an update against a row that doesn't exist.
+        // No row matched. If the server once confirmed this task, another
+        // device deleted it: the edit is moot, and so is the local copy.
+        if (isMissingRowError(err) && (await wasConfirmedByServer('tasks', id))) {
+          get().forget(id);
+          return;
+        }
+        // Otherwise its create never landed. Patching it can never succeed, so
+        // push the whole local record instead. Without this a task created while
+        // writes were failing stayed on one device forever, retrying an update
+        // against a row that doesn't exist.
         if (isMissingRowError(err)) {
           const local = get().tasks.find((t) => t.id === id);
           if (local) {
