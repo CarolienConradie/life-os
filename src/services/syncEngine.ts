@@ -202,7 +202,10 @@ async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: st
     }
     return { ok: true };
   } catch (err) {
-    const message = (err as Error).message ?? 'unknown';
+    // Services throw Errors, but a rejection can be anything — including null,
+    // which used to throw here and abort every op still waiting in this flush.
+    const raw = (err as { message?: unknown } | null | undefined)?.message;
+    const message = typeof raw === 'string' ? raw : typeof err === 'string' ? err : 'unknown';
     if (isNoop(message)) return { ok: true };
     // A create whose row already exists has reached its goal. Ids are
     // client-generated, so replaying an insert that already landed is a no-op

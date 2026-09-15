@@ -122,6 +122,27 @@ describe('syncEngine.flush', () => {
     expect(op.nextAttemptAt).toBeGreaterThan(before);
   });
 
+  it('a rejection that is not an Error fails only its own op', async () => {
+    mockTasksCreate
+      .mockResolvedValueOnce({})
+      .mockImplementationOnce(() => Promise.reject(null))
+      .mockResolvedValueOnce({});
+    for (const id of ['t1', 't2', 't3']) {
+      useSyncQueue.getState().enqueue({
+        entity: 'tasks',
+        kind: 'create',
+        recordId: id,
+        userId: UID,
+        payload: { title: id },
+      });
+    }
+
+    await expect(flush(UID)).resolves.toBeUndefined();
+
+    const ops = useSyncQueue.getState().ops;
+    expect(ops.map((o) => [o.recordId, o.attempts, o.lastError])).toEqual([['t2', 1, 'unknown']]);
+  });
+
   it('delivers an edit made while the same record is already being sent', async () => {
     let release!: () => void;
     mockTasksUpdate
