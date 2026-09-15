@@ -324,9 +324,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     noteRestored('habits', habit.id);
     const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
-      try {
-        await habitsService.create(habit);
-      } catch {
+      const queueRestore = () =>
         useSyncQueue.getState().enqueue({
           entity: 'habits',
           kind: 'restore',
@@ -334,6 +332,16 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
           userId: uid,
           payload: habit as unknown as Record<string, unknown>,
         });
+      // A delete that is still queued would otherwise run after this and
+      // remove the habit again; one already on the wire must land first.
+      if (useSyncQueue.getState().withdrawDelete('habits', habit.id) === 'sending') {
+        queueRestore();
+        return;
+      }
+      try {
+        await habitsService.create(habit);
+      } catch {
+        queueRestore();
       }
     }
   },

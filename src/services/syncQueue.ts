@@ -111,6 +111,12 @@ interface SyncQueueState {
   hydrate: () => Promise<void>;
   /** Set by the engine around each send. */
   markInFlight: (opId: string | null) => void;
+  /**
+   * An undo is bringing this record back: drop any delete still queued for it.
+   * Returns `'sending'` when that delete is on the wire right now — the caller
+   * must then queue its restore behind it rather than race it.
+   */
+  withdrawDelete: (entity: SyncEntity, recordId: string) => 'withdrawn' | 'sending' | 'none';
   /** Enqueue a new op. `id`, `attempts`, `createdAt`, and `nextAttemptAt` are
    *  filled in by the queue. Deduplicates trivially: an update immediately
    *  superseded by another update on the same record collapses. */
@@ -169,6 +175,20 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
 
   markInFlight(opId) {
     set({ inFlightOpId: opId });
+  },
+
+  withdrawDelete(entity, recordId) {
+    const inFlight = get().inFlightOpId;
+    const isDelete = (o: SyncOp) =>
+      o.entity === entity && o.recordId === recordId && o.kind === 'delete';
+    const sending = get().ops.some((o) => isDelete(o) && o.id === inFlight);
+    const next = get().ops.filter((o) => !isDelete(o) || o.id === inFlight);
+    const withdrawn = next.length !== get().ops.length;
+    if (withdrawn) {
+      set({ ops: next });
+      persist(next);
+    }
+    return sending ? 'sending' : withdrawn ? 'withdrawn' : 'none';
   },
 
   async hydrate() {

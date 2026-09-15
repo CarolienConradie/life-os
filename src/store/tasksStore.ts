@@ -538,9 +538,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     noteRestored('tasks', task.id);
     const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
-      try {
-        await tasksService.create(task);
-      } catch {
+      const queueRestore = () =>
         useSyncQueue.getState().enqueue({
           entity: 'tasks',
           kind: 'restore',
@@ -548,6 +546,16 @@ export const useTasksStore = create<TasksState>((set, get) => ({
           userId: uid,
           payload: task as unknown as Record<string, unknown>,
         });
+      // A delete that is still queued would otherwise run after this and
+      // remove the task again; one already on the wire must land first.
+      if (useSyncQueue.getState().withdrawDelete('tasks', task.id) === 'sending') {
+        queueRestore();
+        return;
+      }
+      try {
+        await tasksService.create(task);
+      } catch {
+        queueRestore();
       }
     }
   },

@@ -549,9 +549,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     noteRestored('routines', routine.id);
     const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
-      try {
-        await routinesService.create(routine);
-      } catch {
+      const queueRestore = () =>
         useSyncQueue.getState().enqueue({
           entity: 'routines',
           kind: 'restore',
@@ -559,6 +557,16 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
           userId: uid,
           payload: routine as unknown as Record<string, unknown>,
         });
+      // A delete that is still queued would otherwise run after this and
+      // remove the routine again; one already on the wire must land first.
+      if (useSyncQueue.getState().withdrawDelete('routines', routine.id) === 'sending') {
+        queueRestore();
+        return;
+      }
+      try {
+        await routinesService.create(routine);
+      } catch {
+        queueRestore();
       }
     }
   },
