@@ -108,7 +108,8 @@ describe('buildHistoryCSV', () => {
           priority: 'high',
           recurrence: 'none',
           completed: true,
-          completedAt: '2026-08-05T09:00:00.000Z',
+          // Local 09:00 — the CSV files a completion under its local day.
+          completedAt: new Date('2026-08-05T09:00:00').toISOString(),
         },
       ],
       routines: [

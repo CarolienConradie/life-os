@@ -9,7 +9,7 @@ import { ritualSkipService } from '@/services/ritualSkipService';
 import { cache } from '@/services/storage';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { MorningEntry } from '@/types';
-import { addDays, todayISO } from '@/utils';
+import { addDays, localDayOf, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 import { useMorningStore } from './morningStore';
@@ -63,7 +63,7 @@ describe('ritual provenance', () => {
 
     const entry = useMorningStore.getState().entries[0]!;
     expect(entry.date).toBe(addDays(TODAY, -1));
-    expect(entry.recordedAt!.slice(0, 10)).toBe(TODAY);
+    expect(localDayOf(entry.recordedAt!)).toBe(TODAY);
     expect(entry.timezone).toBeTruthy();
   });
 
@@ -74,7 +74,7 @@ describe('ritual provenance', () => {
 
     const reflection = useReflectionStore.getState().reflections[0]!;
     expect(reflection.date).toBe(addDays(TODAY, -1));
-    expect(reflection.recordedAt!.slice(0, 10)).toBe(TODAY);
+    expect(localDayOf(reflection.recordedAt!)).toBe(TODAY);
   });
 
   it('stamps updatedAt so the row can take part in last-write-wins', async () => {

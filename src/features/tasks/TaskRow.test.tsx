@@ -60,7 +60,7 @@ function titleIsStruck(title = 'Run on Prom'): boolean {
  */
 describe('TaskRow — settled rows stop asking', () => {
   it('strikes through a completed task', () => {
-    renderRow({ completed: true, completedAt: `${TODAY}T09:00:00.000Z` });
+    renderRow({ completed: true, completedAt: new Date(`${TODAY}T09:00:00`).toISOString() });
     expect(titleIsStruck()).toBe(true);
   });
 
@@ -126,7 +126,7 @@ describe('TaskRow — settled rows stop asking', () => {
  */
 describe('TaskRow — the completion stamp', () => {
   it('says nothing extra for a task finished today', () => {
-    renderRow({ completed: true, completedAt: `${TODAY}T09:00:00.000Z` });
+    renderRow({ completed: true, completedAt: new Date(`${TODAY}T09:00:00`).toISOString() });
     expect(screen.queryByText(/^Done /)).toBeNull();
   });
 
@@ -134,7 +134,7 @@ describe('TaskRow — the completion stamp', () => {
     renderRow({
       completed: true,
       dueDate: addDays(TODAY, -2),
-      completedAt: `${addDays(TODAY, -2)}T09:00:00.000Z`,
+      completedAt: new Date(`${addDays(TODAY, -2)}T09:00:00`).toISOString(),
     });
     expect(screen.getByText('Done 2d ago')).toBeTruthy();
   });

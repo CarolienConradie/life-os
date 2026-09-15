@@ -8,6 +8,15 @@ import {
   setAsideEntryOn,
 } from './taskDay';
 
+/** An instant at a local wall-clock time. A literal like `…T20:00:00.000Z` is a
+ *  different local day east of UTC+4, so the fixture would change meaning with
+ *  the zone the suite happens to run in. */
+function local(date: string, hour: number, minute = 0): string {
+  const d = new Date(`${date}T00:00:00`);
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
+
 const base: Task = {
   id: 't1',
   userId: 'u1',
@@ -28,7 +37,7 @@ describe('set aside', () => {
       ...base,
       dueDate: '2026-09-08',
       completionLog: [
-        { date: '2026-09-01', status: 'skipped', completedAt: '2026-09-02T08:15:00.000Z' },
+        { date: '2026-09-01', status: 'skipped', completedAt: local('2026-09-02', 8, 15) },
       ],
     };
     expect(isTaskSetAsideOn(task, '2026-09-02')).toBe(true);
@@ -44,7 +53,7 @@ describe('set aside', () => {
       ...base,
       dueDate: '2026-09-09',
       completionLog: [
-        { date: '2026-09-02', status: 'skipped', completedAt: '2026-09-02T08:15:00.000Z' },
+        { date: '2026-09-02', status: 'skipped', completedAt: local('2026-09-02', 8, 15) },
       ],
     };
     expect(isTaskSetAsideOn(task, '2026-09-02')).toBe(true);
@@ -57,7 +66,7 @@ describe('set aside', () => {
       ...base,
       dueDate: '2026-09-16',
       completionLog: [
-        { date: '2026-09-09', status: 'skipped', completedAt: '2026-09-02T08:15:00.000Z' },
+        { date: '2026-09-09', status: 'skipped', completedAt: local('2026-09-02', 8, 15) },
       ],
     };
     expect(isTaskSetAsideOn(task, '2026-09-02')).toBe(false);
@@ -69,7 +78,7 @@ describe('set aside', () => {
       ...base,
       dueDate: '2026-09-08',
       completionLog: [
-        { date: '2026-09-01', status: 'missed', completedAt: '2026-09-02T08:15:00.000Z' },
+        { date: '2026-09-01', status: 'missed', completedAt: local('2026-09-02', 8, 15) },
       ],
     };
     expect(isTaskSetAsideOn(task, '2026-09-02')).toBe(true);
@@ -91,7 +100,7 @@ describe('a decision about an overdue occurrence', () => {
     const task: Task = {
       ...daily,
       completionLog: [
-        { date: '2026-09-01', status: 'skipped', completedAt: '2026-09-02T08:15:00.000Z' },
+        { date: '2026-09-01', status: 'skipped', completedAt: local('2026-09-02', 8, 15) },
       ],
     };
     expect(isTaskSetAsideOn(task, '2026-09-02')).toBe(false);
@@ -103,7 +112,7 @@ describe('a decision about an overdue occurrence', () => {
     const task: Task = {
       ...daily,
       completionLog: [
-        { date: '2026-09-01', status: 'completed', completedAt: '2026-09-02T08:15:00.000Z' },
+        { date: '2026-09-01', status: 'completed', completedAt: local('2026-09-02', 8, 15) },
       ],
     };
     // It counts for the day it was due...
@@ -119,7 +128,7 @@ describe('a decision about an overdue occurrence', () => {
       ...base,
       dueDate: '2026-09-08',
       completionLog: [
-        { date: '2026-09-01', status: 'skipped', completedAt: '2026-09-02T08:15:00.000Z' },
+        { date: '2026-09-01', status: 'skipped', completedAt: local('2026-09-02', 8, 15) },
       ],
     };
     expect(isTaskSetAsideOn(task, '2026-09-02')).toBe(true);
@@ -133,7 +142,7 @@ describe('done on a day', () => {
       recurrence: 'none',
       dueDate: '2026-09-01',
       completed: true,
-      completedAt: '2026-09-02T20:00:00.000Z',
+      completedAt: local('2026-09-02', 20),
     };
     expect(isTaskDoneOn(task, '2026-09-01')).toBe(true);
     expect(isTaskDoneOn(task, '2026-09-02')).toBe(false);
@@ -146,14 +155,14 @@ describe('done on a day', () => {
       recurrence: 'none',
       dueDate: '2026-09-02',
       completed: true,
-      completedAt: '2026-09-02T20:00:00.000Z',
+      completedAt: local('2026-09-02', 20),
     };
     const undated: Task = {
       ...base,
       recurrence: 'none',
       dueDate: undefined,
       completed: true,
-      completedAt: '2026-09-02T20:00:00.000Z',
+      completedAt: local('2026-09-02', 20),
     };
     expect(isTaskDoneOn(dueToday, '2026-09-02')).toBe(true);
     expect(isTaskDoneOn(undated, '2026-09-02')).toBe(true);
@@ -165,7 +174,7 @@ describe('done on a day', () => {
       recurrence: 'none',
       dueDate: '2026-09-05',
       completed: true,
-      completedAt: '2026-09-02T20:00:00.000Z',
+      completedAt: local('2026-09-02', 20),
     };
     expect(isTaskDoneOn(task, '2026-09-02')).toBe(true);
   });

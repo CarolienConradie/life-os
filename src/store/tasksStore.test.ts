@@ -89,7 +89,12 @@ describe('task selectors', () => {
   it('selectDashboardTasks demotes today-completed tasks to the bottom', () => {
     useTasksStore.setState({
       tasks: [
-        mk({ id: 'done', dueDate: today, completed: true, completedAt: `${today}T09:00:00.000Z` }),
+        mk({
+          id: 'done',
+          dueDate: today,
+          completed: true,
+          completedAt: new Date(`${today}T09:00:00`).toISOString(),
+        }),
         mk({ id: 'open', dueDate: today }),
       ],
       loaded: true,
@@ -106,7 +111,11 @@ describe('task selectors', () => {
           dueDate: '2099-01-01',
           recurrence: 'daily',
           completionLog: [
-            { date: today, status: 'completed', completedAt: `${today}T09:00:00.000Z` },
+            {
+              date: today,
+              status: 'completed',
+              completedAt: new Date(`${today}T09:00:00`).toISOString(),
+            },
           ],
         }),
       ],
@@ -128,7 +137,11 @@ describe('task selectors', () => {
           dueDate: '2099-01-01',
           recurrence: 'daily',
           completionLog: [
-            { date: today, status: 'skipped', completedAt: `${today}T09:00:00.000Z` },
+            {
+              date: today,
+              status: 'skipped',
+              completedAt: new Date(`${today}T09:00:00`).toISOString(),
+            },
           ],
         }),
         mk({ id: 'open', dueDate: today }),
@@ -149,7 +162,13 @@ describe('task selectors', () => {
           id: 'missed',
           dueDate: today,
           recurrence: 'daily',
-          completionLog: [{ date: today, status: 'missed', completedAt: `${today}T09:00:00.000Z` }],
+          completionLog: [
+            {
+              date: today,
+              status: 'missed',
+              completedAt: new Date(`${today}T09:00:00`).toISOString(),
+            },
+          ],
         }),
       ],
       loaded: true,
@@ -159,13 +178,28 @@ describe('task selectors', () => {
   });
 
   it('isCompletedToday matches completedAt today and today-completed log entries only', () => {
-    const doneStamp = mk({ completed: true, completedAt: `${today}T08:00:00.000Z` });
+    const doneStamp = mk({
+      completed: true,
+      completedAt: new Date(`${today}T08:00:00`).toISOString(),
+    });
     const doneLog = mk({
-      completionLog: [{ date: today, status: 'completed', completedAt: `${today}T08:00:00.000Z` }],
+      completionLog: [
+        {
+          date: today,
+          status: 'completed',
+          completedAt: new Date(`${today}T08:00:00`).toISOString(),
+        },
+      ],
     });
     const oldDone = mk({ completed: true, completedAt: '2020-01-01T08:00:00.000Z' });
     const skipped = mk({
-      completionLog: [{ date: today, status: 'skipped', completedAt: `${today}T08:00:00.000Z` }],
+      completionLog: [
+        {
+          date: today,
+          status: 'skipped',
+          completedAt: new Date(`${today}T08:00:00`).toISOString(),
+        },
+      ],
     });
     expect(isCompletedToday(doneStamp)).toBe(true);
     expect(isCompletedToday(doneLog)).toBe(true);

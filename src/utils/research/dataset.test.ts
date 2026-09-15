@@ -18,6 +18,9 @@ import {
 
 const TODAY = '2026-08-26';
 const d = (n: number) => addDays(TODAY, -n);
+/** An instant at a local wall-clock time, so a fixture means the same day in any zone. */
+const localAt = (date: string, hour: number) =>
+  new Date(`${date}T${String(hour).padStart(2, '0')}:00:00`).toISOString();
 
 function state(patch: Partial<DailyStateCheckIn> = {}): DailyStateCheckIn {
   return {
@@ -333,7 +336,7 @@ describe('missingness', () => {
       id: 'r',
       userId: 'u',
       date: d(2),
-      recordedAt: `${TODAY}T09:00:00.000Z`,
+      recordedAt: localAt(TODAY, 9),
       wentWell: 'x',
       challenged: '',
       learned: '',
@@ -348,7 +351,7 @@ describe('missingness', () => {
       id: 'r',
       userId: 'u',
       date: TODAY,
-      recordedAt: `${TODAY}T21:00:00.000Z`,
+      recordedAt: localAt(TODAY, 21),
       wentWell: 'x',
       challenged: '',
       learned: '',
@@ -408,7 +411,7 @@ describe('tasks', () => {
       recurrence: 'none',
       dueDate: d(2),
       completed: true,
-      completedAt: `${TODAY}T14:00:00.000Z`,
+      completedAt: localAt(TODAY, 14),
       createdAt: TODAY,
       updatedAt: TODAY,
     };

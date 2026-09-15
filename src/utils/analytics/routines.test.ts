@@ -44,7 +44,7 @@ function findingById(findings: ReturnType<typeof buildRoutineFindings>, id: stri
 
 describe('the day-by-day roll-up', () => {
   it('counts no day before the routine existed', () => {
-    const routine = mk({ createdAt: '2026-09-28T09:00:00.000Z' });
+    const routine = mk({ createdAt: at('2026-09-28', '09:00') });
     const [run] = buildRoutineRuns([routine], 30, TODAY);
     // 28th, 29th, 30th — not thirty days of manufactured misses.
     expect(run!.days.map((d) => d.date)).toEqual(['2026-09-28', '2026-09-29', '2026-09-30']);
@@ -52,7 +52,7 @@ describe('the day-by-day roll-up', () => {
 
   it('honours the routine’s weekday schedule', () => {
     // 2026-09-28 is a Monday.
-    const routine = mk({ days: [1], createdAt: '2026-09-20T00:00:00.000Z' });
+    const routine = mk({ days: [1], createdAt: at('2026-09-20', '00:00') });
     const [run] = buildRoutineRuns([routine], 14, TODAY);
     expect(run!.days.every((d) => new Date(`${d.date}T00:00:00`).getDay() === 1)).toBe(true);
   });
@@ -186,7 +186,7 @@ describe('routine findings', () => {
       startLog = logStart(startLog, { date, at: at(date, '07:00'), plannedTime: '07:00' });
       if (i < 5) completedDates.push(date);
     }
-    const routine = mk({ startLog, completedDates, createdAt: '2026-09-21T00:00:00.000Z' });
+    const routine = mk({ startLog, completedDates, createdAt: at('2026-09-21', '00:00') });
     const findings = buildRoutineFindings([routine], 30, TODAY);
     expect(findingById(findings, 'routine-adherence').statement).toContain('Run on 8 of 10');
     expect(findingById(findings, 'routine-finish').statement).toContain('Finished on 5 of 8');

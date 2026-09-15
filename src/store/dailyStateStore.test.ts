@@ -13,7 +13,7 @@ import { dailyStateService } from '@/services/dailyStateService';
 import { cache, StorageKeys } from '@/services/storage';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { DailyStateCheckIn } from '@/types';
-import { todayISO, yesterdayISO } from '@/utils';
+import { localDayOf, todayISO, yesterdayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
 import {
@@ -112,7 +112,7 @@ describe('save — time and provenance', () => {
 
     const entry = useDailyStateStore.getState().entries[0]!;
     expect(entry.eventDate).toBe(yesterdayISO());
-    expect(entry.recordedAt.slice(0, 10)).not.toBe(yesterdayISO());
+    expect(localDayOf(entry.recordedAt)).toBe(todayISO());
     expect(entry.source).toBe('manual');
   });
 

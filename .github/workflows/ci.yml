@@ -51,6 +51,22 @@ jobs:
         if: always()
         run: npm run test:ci
 
+      # Runners are on UTC, where a timestamp's UTC day and local day are the
+      # same — so a date bug that files 00:30 in Johannesburg under yesterday
+      # passes there. The two extremes (UTC+14, UTC−11) make every such slip,
+      # in app code or in a fixture, fail here instead.
+      - name: Test (far east of UTC)
+        if: always()
+        run: npx jest --ci
+        env:
+          TZ: Pacific/Kiritimati
+
+      - name: Test (far west of UTC)
+        if: always()
+        run: npx jest --ci
+        env:
+          TZ: Pacific/Pago_Pago
+
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4
