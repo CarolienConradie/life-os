@@ -177,6 +177,16 @@ describe('buildFindings', () => {
     expect(f.statement).toBeNull();
   });
 
+  it('will not call a window the lowest when it is the only one with enough readings', () => {
+    // 24 readings, all between 14:00 and 16:00: both gates pass, but "lowest"
+    // needs something to be lower than — the detail used to compare the window
+    // with itself ("Mean 3.0 there, against 3.0 between 14:00 and 16:00").
+    const moods = Array.from({ length: 24 }, (_, i) => checkIn(day(i), 15, 3));
+    const f = byId({ ...EMPTY, moods }, 'low-point');
+    expect(f).toMatchObject({ ready: false, statement: null, detail: null });
+    expect(f.unit).toBe('readings in a second two-hour window');
+  });
+
   it('names the lowest window once both thresholds clear', () => {
     const moods: MoodCheckIn[] = [];
     for (let i = 0; i < 12; i++) {

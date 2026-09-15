@@ -141,6 +141,18 @@ function lowPoint(
       unit: 'readings in a single two-hour window',
     });
   }
+  // One window dense enough is not a lowest window: "lowest" needs another
+  // window to be lower than, and the detail would compare the window with
+  // itself. The wait reported is the second window's.
+  if (low === high) {
+    const counts = (track?.buckets ?? []).map((b) => b.n).sort((a, b) => b - a);
+    return finding({
+      ...spec,
+      n: counts[1] ?? 0,
+      gate: 'timeOfDayBucket',
+      unit: 'readings in a second two-hour window',
+    });
+  }
   return finding({ ...spec, n: total, gate: 'timeOfDayClaim' });
 }
 
