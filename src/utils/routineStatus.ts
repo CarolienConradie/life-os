@@ -1,5 +1,7 @@
 import type { ISODateString, Routine } from '@/types';
 
+import { localDayOf } from './date';
+
 /**
  * Whether a routine was deliberately skipped for a given day.
  *
@@ -21,11 +23,11 @@ export function isRoutineSkippedOn(routine: Routine, date: ISODateString): boole
  * if it did not start that day.
  *
  * `startedAt` is stamped by the first step ticked (see `routinesStore.toggleStep`)
- * and is a full timestamp, so the date half is what decides whether it belongs
- * to the day being asked about.
+ * and is a full UTC timestamp, so its *local* day is what decides whether it
+ * belongs to the day being asked about.
  */
 export function routineStartedTimeOn(routine: Routine, date: ISODateString): string | undefined {
-  if (!routine.startedAt || routine.startedAt.slice(0, 10) !== date) return undefined;
+  if (!routine.startedAt || localDayOf(routine.startedAt) !== date) return undefined;
   const d = new Date(routine.startedAt);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }

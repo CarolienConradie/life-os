@@ -113,7 +113,7 @@ export function SettingsScreen() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `lifeos-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `lifeos-export-${todayISO()}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

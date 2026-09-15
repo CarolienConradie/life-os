@@ -1,6 +1,6 @@
 import { Habit, ISODateString } from '@/types';
 
-import { addDays, daysBetween, todayISO } from './date';
+import { addDays, daysBetween, localDayOf, todayISO } from './date';
 
 /**
  * Habit completion engine.
@@ -66,7 +66,7 @@ export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
     }
     case 'interval': {
       const interval = habit.intervalDays ?? 1;
-      const anchor = habit.intervalStartDate ?? habit.createdAt.slice(0, 10);
+      const anchor = habit.intervalStartDate ?? localDayOf(habit.createdAt);
       const diff = daysBetween(anchor, date);
       return diff >= 0 && diff % interval === 0;
     }

@@ -1,6 +1,6 @@
 import type { DailyStateCheckIn, Habit, ISODateString, MoodCheckIn, Task } from '@/types';
 
-import { addDays, todayISO } from '../date';
+import { addDays, localDayOf, todayISO } from '../date';
 import { buildDayShape, slotDeltas } from '../research/dayShape';
 import { isHabitDueOn, loggedOn } from '../streak';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
@@ -250,7 +250,7 @@ function taskLatency(input: FindingsInput, days: number, today: ISODateString): 
   const lags: number[] = [];
   for (const task of input.tasks) {
     if (!task.dueDate || !task.completedAt) continue;
-    const done = task.completedAt.slice(0, 10);
+    const done = localDayOf(task.completedAt);
     if (done < from || done > today) continue;
     lags.push(daysBetween(task.dueDate, done));
   }

@@ -19,6 +19,7 @@ import {
   clearSwapFor,
   createId,
   fireCompletionFeedback,
+  localDayOf,
   logStart,
   logStepEvent,
   logStepEvents,
@@ -587,7 +588,7 @@ export const selectRoutineById = (id: string) => (s: RoutinesState) =>
 
 /** True when the routine's `startedAt` is set and falls on today. */
 export function startedToday(routine: Routine): boolean {
-  return !!routine.startedAt && routine.startedAt.slice(0, 10) === todayISO();
+  return !!routine.startedAt && localDayOf(routine.startedAt) === todayISO();
 }
 
 /** Today's start time as 'HH:mm', or undefined if not started today. The same

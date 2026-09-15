@@ -1,7 +1,6 @@
 import type { ID, ISODateString, Routine } from '@/types';
 
-import { addDays } from '../date';
-import { todayISO } from '../date';
+import { addDays, localDayOf, todayISO } from '../date';
 import { startOn, swapOn } from '../routineHistory';
 import { isRoutineSkippedOn, routinePlannedTime } from '../routineStatus';
 import { type Finding, finding } from './gate';
@@ -134,7 +133,7 @@ export function buildRoutineRuns(
     .map((routine) => {
       const standIns = standInDates(routines, routine);
       // A routine cannot have missed a day that predates it.
-      const born = routine.createdAt.slice(0, 10);
+      const born = localDayOf(routine.createdAt);
       const start = from > born ? from : born;
       const days: RoutineDay[] = [];
 

@@ -21,19 +21,22 @@ import type {
   UserProfile,
 } from '@/types';
 
+import { toISODate } from './date';
 import { createId } from './id';
 const now = new Date().toISOString();
 
+// Local days, like every date the app itself writes — a UTC slice put the demo's
+// "today" on yesterday for anyone opening it just after local midnight.
 function daysAgo(n: number): string {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
+  return toISODate(d);
 }
 
 function daysFromNow(n: number): string {
   const d = new Date();
   d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
+  return toISODate(d);
 }
 
 const today = daysAgo(0);

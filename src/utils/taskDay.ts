@@ -1,6 +1,6 @@
 import type { ISODateString, Task } from '@/types';
 
-import { todayISO, toISODate } from './date';
+import { localDayOf, todayISO, toISODate } from './date';
 
 /**
  * One definition of "what is on today's list", shared by every surface.
@@ -97,7 +97,8 @@ export function setAsideEntryOn(task: Task, date: ISODateString = todayISO()) {
     (e) =>
       (e.status === 'skipped' || e.status === 'missed') &&
       e.date < date &&
-      !!e.completedAt?.startsWith(date),
+      !!e.completedAt &&
+      localDayOf(e.completedAt) === date,
   );
 }
 
@@ -121,7 +122,11 @@ export function isTaskOpenOn(task: Task, date: ISODateString = todayISO()): bool
   // Only an entry for `date` or later closes the day off. An entry dated
   // earlier that was written today is a catch-up or a late skip, and settling
   // yesterday says nothing about the occurrence now standing on today.
-  if (task.completionLog?.some((e) => e.date >= date && e.completedAt?.startsWith(date)))
+  if (
+    task.completionLog?.some(
+      (e) => e.date >= date && !!e.completedAt && localDayOf(e.completedAt) === date,
+    )
+  )
     return false;
   return !!task.dueDate && task.dueDate <= date;
 }

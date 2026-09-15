@@ -9,6 +9,19 @@ export function toISODate(date: Date = new Date()): ISODateString {
 }
 
 /**
+ * The local calendar day an ISO timestamp falls on.
+ *
+ * Timestamps are stored in UTC (`toISOString()`), so their first ten characters
+ * are the *UTC* day. Compared with a local date that files anything done after
+ * local midnight under yesterday east of UTC — 00:00–02:00 in South Africa —
+ * and anything done in the evening under tomorrow west of it. Use this, never
+ * `timestamp.slice(0, 10)` or `timestamp.startsWith(date)`.
+ */
+export function localDayOf(timestamp: string): ISODateString {
+  return toISODate(new Date(timestamp));
+}
+
+/**
  * Best-effort IANA zone for the device.
  *
  * Undefined rather than a guess when the platform can't report one: a

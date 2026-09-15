@@ -85,6 +85,30 @@ export default [
     },
   },
   {
+    // Timestamps are stored in UTC, so their first ten characters are the UTC
+    // day — the wrong day near local midnight. Tests may still build fixtures
+    // this way; app code must use `localDayOf` (src/utils/date.ts).
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name='slice'][arguments.length=2][arguments.0.value=0][arguments.1.value=10]",
+          message:
+            'slice(0, 10) on a timestamp gives the UTC day. Use localDayOf() or todayISO() from @/utils.',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='startsWith'][callee.object.property.name=/At$/]",
+          message:
+            'A timestamp never starts with a local date. Compare localDayOf(timestamp) instead.',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.{js,mjs,cjs}', 'jest.setup.js'],
     languageOptions: {
       globals: {

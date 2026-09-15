@@ -4,6 +4,7 @@ import {
   isPeriodComplete,
   isRoutineStoodDownOn,
   isStandingInOn,
+  localDayOf,
   routinePlannedTime,
   routineStartedTimeOn,
   skipOn,
@@ -134,7 +135,8 @@ export function buildAgenda({
     if (t.completionLog?.some((e) => e.date === today)) continue;
     // Caught up today (its occurrence was logged against an earlier date but
     // actioned now) — don't ask for it again this day.
-    if (t.completionLog?.some((e) => e.completedAt?.startsWith(today))) continue;
+    if (t.completionLog?.some((e) => !!e.completedAt && localDayOf(e.completedAt) === today))
+      continue;
     // Today's view of a recurring task may diverge from the series.
     const resolved = resolveOccurrence(t, today);
     items.push({ key: `task-${t.id}`, kind: 'task', time: resolved.dueTime, task: resolved });

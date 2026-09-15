@@ -16,6 +16,7 @@ import {
   formatTimeLabel,
   isPast,
   isToday,
+  localDayOf,
   pastDay,
   relativeDay,
   unresolvedCategoryLabel,
@@ -100,7 +101,7 @@ function TaskRowImpl({
   const settled =
     effectiveCompleted || occurrenceLog?.status === 'skipped' || occurrenceLog?.status === 'missed';
   const effectiveDue = isOccurrence ? occurrenceDate : task.dueDate;
-  const completedToday = !!task.completedAt && isToday(task.completedAt.slice(0, 10));
+  const completedToday = !!task.completedAt && isToday(localDayOf(task.completedAt));
   const overdue = !effectiveCompleted && isPast(effectiveDue);
   const dueToday = !effectiveCompleted && !overdue && isToday(effectiveDue);
   // Three states, three weights: overdue shouts, due-today leans in, the rest
@@ -330,7 +331,7 @@ function TaskRowImpl({
                   color={theme.colors.textFaint}
                 />
                 <Text variant="caption" color="textFaint">
-                  Done {pastDay(task.completedAt.slice(0, 10))}
+                  Done {pastDay(localDayOf(task.completedAt))}
                 </Text>
               </View>
             )}
