@@ -16,6 +16,8 @@ interface DayContextState {
   add: (date: ISODateString, kind: DayContextKind, note?: string) => Promise<void>;
   update: (id: string, patch: Partial<DayContext>) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Drop a context tag the server has already deleted (a realtime DELETE). Local only. */
+  forget: (id: string) => void;
 }
 
 function persist(items: DayContext[]) {
@@ -139,6 +141,13 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
         });
       }
     }
+  },
+
+  forget(id) {
+    if (!get().items.some((i) => i.id === id)) return;
+    const next = get().items.filter((i) => i.id !== id);
+    set({ items: next });
+    persist(next);
   },
 
   async remove(id) {

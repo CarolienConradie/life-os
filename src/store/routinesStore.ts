@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from '@/services/supabase';
 import {
   hydrateSyncLedger,
   noteDeletedLocally,
+  noteDeletedRemotely,
   noteRestored,
   noteSynced,
   reconcileDeletions,
@@ -76,6 +77,8 @@ interface RoutinesState {
    *  replaced (not skipped), and the substitute takes over its slot in the plan. */
   swapToday: (id: string, substituteId: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Drop a routine the server has already deleted (a realtime DELETE). Local only. */
+  forget: (id: string) => void;
   /** Reinserts a previously-removed routine (used by the undo toast). */
   restore: (routine: Routine) => Promise<void>;
 }
@@ -505,6 +508,14 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
         insteadOfRoutineId: routine.id,
       }),
     });
+  },
+
+  forget(id) {
+    noteDeletedRemotely('routines', id);
+    if (!get().routines.some((r) => r.id === id)) return;
+    const next = get().routines.filter((r) => r.id !== id);
+    set({ routines: next });
+    persist(next);
   },
 
   async remove(id) {

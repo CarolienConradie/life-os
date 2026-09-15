@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from '@/services/supabase';
 import {
   hydrateSyncLedger,
   noteDeletedLocally,
+  noteDeletedRemotely,
   noteRestored,
   noteSynced,
   reconcileDeletions,
@@ -92,6 +93,8 @@ interface TasksState {
    */
   reorder: (orderedIds: string[]) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Drop a task the server has already deleted (a realtime DELETE). Local only. */
+  forget: (id: string) => void;
   /** Reinserts a previously-removed task (used by the undo toast). */
   restore: (task: Task) => Promise<void>;
   // ── Batch operations (multi-select) ────────────────────────────────────────
@@ -517,6 +520,14 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         });
       }
     }
+  },
+
+  forget(id) {
+    noteDeletedRemotely('tasks', id);
+    if (!get().tasks.some((t) => t.id === id)) return;
+    const next = get().tasks.filter((t) => t.id !== id);
+    set({ tasks: next });
+    persist(next);
   },
 
   async restore(task) {

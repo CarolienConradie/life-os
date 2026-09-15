@@ -33,25 +33,28 @@ import { useTasksStore } from '@/store/tasksStore';
 
 interface TableHandler {
   reload: () => Promise<void> | void;
+  /** The row is already gone from the server: remove it here and nowhere else.
+   *  The stores' user-facing `remove` would send a second delete (and queue one
+   *  while offline) for a row that no longer exists. */
   remove: (id: string) => Promise<void> | void;
 }
 
 const HANDLERS: Record<string, TableHandler> = {
   tasks: {
     reload: () => void useTasksStore.getState().load(),
-    remove: (id) => useTasksStore.getState().remove(id),
+    remove: (id) => useTasksStore.getState().forget(id),
   },
   habits: {
     reload: () => void useHabitsStore.getState().load(),
-    remove: (id) => useHabitsStore.getState().remove(id),
+    remove: (id) => useHabitsStore.getState().forget(id),
   },
   routines: {
     reload: () => void useRoutinesStore.getState().load(),
-    remove: (id) => useRoutinesStore.getState().remove(id),
+    remove: (id) => useRoutinesStore.getState().forget(id),
   },
   mood_check_ins: {
     reload: () => void useMoodCheckInStore.getState().load(),
-    remove: (id) => useMoodCheckInStore.getState().remove(id),
+    remove: (id) => useMoodCheckInStore.getState().forget(id),
   },
   // One-row-per-day tables are upsert-only — a DELETE just re-pulls.
   morning_entries: {
@@ -74,7 +77,7 @@ const HANDLERS: Record<string, TableHandler> = {
   },
   day_context: {
     reload: () => void useDayContextStore.getState().load(),
-    remove: (id) => void useDayContextStore.getState().remove(id),
+    remove: (id) => useDayContextStore.getState().forget(id),
   },
 };
 

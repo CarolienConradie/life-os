@@ -29,6 +29,8 @@ interface MoodCheckInState {
   load: () => Promise<void>;
   add: (input: MoodCheckInInput) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Drop a check-in the server has already deleted (a realtime DELETE). Local only. */
+  forget: (id: string) => void;
 }
 
 function persist(checkIns: MoodCheckIn[]) {
@@ -130,6 +132,13 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
         });
       }
     }
+  },
+
+  forget(id) {
+    if (!get().checkIns.some((c) => c.id === id)) return;
+    const next = get().checkIns.filter((c) => c.id !== id);
+    set({ checkIns: next });
+    persist(next);
   },
 
   async remove(id) {

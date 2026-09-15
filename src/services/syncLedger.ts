@@ -87,6 +87,15 @@ export function noteDeletedLocally(entity: SyncEntity, id: string): void {
   persist();
 }
 
+/** The server has deleted this id (a realtime DELETE): nothing left to track. */
+export function noteDeletedRemotely(entity: SyncEntity, id: string): void {
+  const b = bucket(entity);
+  if (!b.synced.includes(id) && !b.deleted.includes(id)) return;
+  b.synced = b.synced.filter((s) => s !== id);
+  b.deleted = b.deleted.filter((d) => d !== id);
+  persist();
+}
+
 /** Undo a local delete (the undo toast), so the record can live again. */
 export function noteRestored(entity: SyncEntity, id: string): void {
   const b = bucket(entity);

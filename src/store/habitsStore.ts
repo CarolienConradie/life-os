@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from '@/services/supabase';
 import {
   hydrateSyncLedger,
   noteDeletedLocally,
+  noteDeletedRemotely,
   noteRestored,
   noteSynced,
   reconcileDeletions,
@@ -77,6 +78,8 @@ interface HabitsState {
   ) => Promise<void>;
   archive: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Drop a habit the server has already deleted (a realtime DELETE). Local only. */
+  forget: (id: string) => void;
   /** Reinserts a previously-removed habit (used by the undo toast). */
   restore: (habit: Habit) => Promise<void>;
 }
@@ -280,6 +283,14 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 
   async archive(id) {
     await get().update(id, { archived: true });
+  },
+
+  forget(id) {
+    noteDeletedRemotely('habits', id);
+    if (!get().habits.some((h) => h.id === id)) return;
+    const next = get().habits.filter((h) => h.id !== id);
+    set({ habits: next });
+    persist(next);
   },
 
   async remove(id) {
