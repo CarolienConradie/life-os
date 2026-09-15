@@ -48,6 +48,31 @@ describe('syncQueue.hydrate', () => {
     expect(stored.map((o: { recordId: string }) => o.recordId)).toEqual([H1, H2]);
   });
 
+  it('keeps a queued ritual skip, whose id is its date and ritual, across a relaunch', async () => {
+    const skip = {
+      ...persisted,
+      id: 'op_skip',
+      entity: 'ritualSkip',
+      kind: 'upsert',
+      recordId: '2026-09-15#evening',
+      payload: { userId: UID, date: '2026-09-15', ritual: 'evening' },
+    };
+    await AsyncStorage.setItem('@lifeos/sync-queue-v1', JSON.stringify([persisted, skip]));
+
+    await useSyncQueue.getState().hydrate();
+
+    expect(useSyncQueue.getState().ops.map((o) => o.id)).toEqual(['op_yesterday', 'op_skip']);
+  });
+
+  it('still drops a pre-UUID-migration id on load', async () => {
+    const legacy = { ...persisted, id: 'op_legacy', recordId: 'task_abc123' };
+    await AsyncStorage.setItem('@lifeos/sync-queue-v1', JSON.stringify([persisted, legacy]));
+
+    await useSyncQueue.getState().hydrate();
+
+    expect(useSyncQueue.getState().ops.map((o) => o.id)).toEqual(['op_yesterday']);
+  });
+
   it('loads the stored queue on its own when a write arrives first', async () => {
     useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId: H2 });
     await new Promise((r) => setImmediate(r));

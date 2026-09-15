@@ -43,6 +43,22 @@ const RETIRED_ENTITIES = new Set<string>([
   'wellness',
 ]);
 
+/** A ritual skip is keyed by its date and ritual, not a row id. */
+const RITUAL_SKIP_KEY = /^\d{4}-\d{2}-\d{2}#(morning|midday|evening)$/;
+
+/**
+ * Whether a stored op's record id is one the server can accept.
+ *
+ * The uuid check exists for ops written before the uuid migration, which
+ * Postgres would reject forever. Ritual skips never had a row id to check: their
+ * key is `date#ritual`, so applying the uuid rule to them silently deleted
+ * every skip recorded offline the next time the app launched.
+ */
+function hasValidRecordId(op: SyncOp): boolean {
+  if (op.entity === 'ritualSkip') return RITUAL_SKIP_KEY.test(op.recordId);
+  return isValidUUID(op.recordId);
+}
+
 /**
  * Op kinds. `upsert` covers the "one-per-day" entities (morning, reflection,
  * wellness) whose service exposes a single upsert endpoint instead of split
@@ -165,7 +181,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
         // Migration: drop ops with nanoid-style recordIds from before the UUID
         // migration (commit 3554444). PostgreSQL rejects non-UUID values in uuid
         // columns, so these ops would loop forever.
-        stored = stored.filter((o) => isValidUUID(o.recordId) && !RETIRED_ENTITIES.has(o.entity));
+        stored = stored.filter((o) => hasValidRecordId(o) && !RETIRED_ENTITIES.has(o.entity));
         const rawRetired = await AsyncStorage.getItem(RETIRED_KEY);
         const storedRetired: SyncOp[] = rawRetired ? (JSON.parse(rawRetired) as SyncOp[]) : [];
         // Anything queued this session, before the read finished, goes after
