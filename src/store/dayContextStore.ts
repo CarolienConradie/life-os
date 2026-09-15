@@ -3,9 +3,16 @@ import { create } from 'zustand';
 import { dayContextService } from '@/services/dayContextService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
-import { useSyncQueue } from '@/services/syncQueue';
+import {
+  hydrateSyncLedger,
+  noteDeletedLocally,
+  noteDeletedRemotely,
+  noteSynced,
+  reconcileDeletions,
+} from '@/services/syncLedger';
+import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import type { DayContext, DayContextKind, ISODateString } from '@/types';
-import { createId, mergeByUpdatedAt, todayISO } from '@/utils';
+import { createId, mergeByUpdatedAt, splitPending, todayISO } from '@/utils';
 
 import { currentUserId } from './currentUser';
 
@@ -76,13 +83,23 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
       set({ loaded: true });
       return;
     }
+    await hydrateSyncLedger();
     try {
-      const remote = await dayContextService.list(uid);
-      const merged = mergeByUpdatedAt(get().items, remote).sort((a, b) =>
-        a.date < b.date ? 1 : -1,
+      // Settle deletions in both directions before merging — see tasksStore.
+      const { remote, local } = reconcileDeletions(
+        'dayContext',
+        await dayContextService.list(uid),
+        get().items,
       );
+      const { pending } = splitPending(remote, local);
+      const merged = mergeByUpdatedAt(local, remote).sort((a, b) => (a.date < b.date ? 1 : -1));
       set({ items: merged, loaded: true });
       persist(merged);
+      noteSynced(
+        'dayContext',
+        remote.map((i) => i.id),
+      );
+      enqueueMissingCreates('dayContext', pending, uid);
     } catch {
       set({ loaded: true });
     }
@@ -144,6 +161,7 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
   },
 
   forget(id) {
+    noteDeletedRemotely('dayContext', id);
     if (!get().items.some((i) => i.id === id)) return;
     const next = get().items.filter((i) => i.id !== id);
     set({ items: next });
@@ -154,6 +172,9 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
     const next = get().items.filter((i) => i.id !== id);
     set({ items: next });
     persist(next);
+    // Tombstone first: until the server stops returning this row, a load would
+    // otherwise merge it straight back in.
+    noteDeletedLocally('dayContext', id);
 
     const uid = currentUserId();
     if (uid && isSupabaseConfigured) {

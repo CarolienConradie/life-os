@@ -4,9 +4,16 @@ import { MOOD_SCALE_MAX } from '@/constants/mood';
 import { moodService } from '@/services/moodService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
-import { useSyncQueue } from '@/services/syncQueue';
+import {
+  hydrateSyncLedger,
+  noteDeletedLocally,
+  noteDeletedRemotely,
+  noteSynced,
+  reconcileDeletions,
+} from '@/services/syncLedger';
+import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import type { Emotion, MoodCheckIn } from '@/types';
-import { createId, todayISO, toISODate } from '@/utils';
+import { createId, splitPending, todayISO, toISODate } from '@/utils';
 
 import { currentUserId } from './currentUser';
 
@@ -79,11 +86,27 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
       set({ loaded: true });
       return;
     }
+    await hydrateSyncLedger();
     try {
-      const remote = await moodService.list(uid);
-      const merged = mergeById(get().checkIns, remote);
+      // Same shape as tasks: settle deletions in both directions before
+      // merging, or a check-in deleted offline comes back on the next pull and
+      // one deleted on another device never leaves this one.
+      const { remote, local } = reconcileDeletions(
+        'mood',
+        await moodService.list(uid),
+        get().checkIns,
+      );
+      const { pending } = splitPending(remote, local);
+      const merged = mergeById(local, remote);
       set({ checkIns: merged, loaded: true });
       persist(merged);
+      noteSynced(
+        'mood',
+        remote.map((c) => c.id),
+      );
+      // A check-in whose queued create was lost (set aside, signed out, or
+      // written before sign-in) would otherwise exist on this device only.
+      enqueueMissingCreates('mood', pending, uid);
     } catch {
       set({ loaded: true });
     }
@@ -135,6 +158,7 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
   },
 
   forget(id) {
+    noteDeletedRemotely('mood', id);
     if (!get().checkIns.some((c) => c.id === id)) return;
     const next = get().checkIns.filter((c) => c.id !== id);
     set({ checkIns: next });
@@ -145,6 +169,9 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
     const next = get().checkIns.filter((c) => c.id !== id);
     set({ checkIns: next });
     persist(next);
+    // Tombstone first: until the server stops returning this row, a load would
+    // otherwise merge it straight back in.
+    noteDeletedLocally('mood', id);
     const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {

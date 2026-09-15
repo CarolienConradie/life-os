@@ -171,17 +171,22 @@ on its next tick.
 
 ## What's covered
 
-| Store      | Enqueues on failure | LWW merge on load |
-| ---------- | ------------------- | ----------------- |
-| tasks      | ✓                   | ✓                 |
-| habits     | ✓                   | ✓                 |
-| routines   | ✓                   | ✓                 |
-| morning    | ✓ (upsert)          | list-fetch only   |
-| reflection | ✓ (upsert)          | list-fetch only   |
-| mood       | ✓ (append-only)     | list-fetch only   |
-| dailyState | ✓ (upsert)          | ✓ (natural key)   |
-| ritualSkip | ✓ (upsert/delete)   | union on load     |
-| dayContext | ✓                   | ✓                 |
+| Store      | Enqueues on failure | Merge on load     | Deletion ledger + re-push |
+| ---------- | ------------------- | ----------------- | ------------------------- |
+| tasks      | ✓                   | LWW               | ✓                         |
+| habits     | ✓                   | LWW               | ✓                         |
+| routines   | ✓                   | LWW               | ✓                         |
+| mood       | ✓ (append-only)     | union by id       | ✓                         |
+| dayContext | ✓                   | LWW               | ✓                         |
+| morning    | ✓ (upsert)          | LWW (natural key) | — no deletes              |
+| reflection | ✓ (upsert)          | LWW (natural key) | — no deletes              |
+| dailyState | ✓ (upsert)          | LWW (natural key) | — no deletes              |
+| ritualSkip | ✓ (upsert/delete)   | union on load     | — keyed by date + ritual  |
+
+The ledger (`syncLedger.ts`) is what lets a load tell a record deleted on
+another device from one whose create has not landed; the re-push
+(`enqueueMissingCreates`) sends local records the server has never seen. Every
+id-keyed store that can delete records uses both.
 
 `ritualSkip` deletes are keyed by `(user, date, ritual)` rather than by row id —
 the client may never have seen the server's id — so its queue op carries the key
