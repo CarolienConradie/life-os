@@ -122,6 +122,102 @@ describe('syncEngine.flush', () => {
     expect(op.nextAttemptAt).toBeGreaterThan(before);
   });
 
+  it('delivers an edit made while the same record is already being sent', async () => {
+    let release!: () => void;
+    mockTasksUpdate
+      .mockImplementationOnce(() => new Promise<void>((r) => (release = r)))
+      .mockResolvedValue({});
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'first' },
+    });
+
+    const running = flush(UID); // "first" is now on the wire
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'second' },
+    });
+    release();
+    await running;
+    await flush(UID, true);
+
+    expect(mockTasksUpdate.mock.calls.map((c) => (c[1] as { title: string }).title)).toEqual([
+      'first',
+      'second',
+    ]);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('keeps a newer edit behind an older one that failed into backoff', async () => {
+    let fail!: (e: Error) => void;
+    mockTasksUpdate
+      .mockImplementationOnce(() => new Promise((_, rej) => (fail = rej)))
+      .mockResolvedValue({});
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'older' },
+    });
+
+    const running = flush(UID);
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'newer' },
+    });
+    fail(new TypeError('Network request failed')); // "older" goes into backoff
+    await running;
+    await flush(UID); // "newer" is due, "older" is not — "newer" must still wait
+    expect(mockTasksUpdate).toHaveBeenCalledTimes(1);
+
+    await flush(UID, true); // connection back: older first, then newer
+    await flush(UID, true);
+    expect(mockTasksUpdate.mock.calls.map((c) => (c[1] as { title: string }).title)).toEqual([
+      'older',
+      'older',
+      'newer',
+    ]);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('still deletes a record whose create was being sent when it was deleted', async () => {
+    let release!: () => void;
+    mockTasksCreate.mockImplementationOnce(() => new Promise<void>((r) => (release = r)));
+    mockTasksRemove.mockResolvedValue(undefined);
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'create',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'A' },
+    });
+
+    const running = flush(UID); // the create is now on the wire
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'delete',
+      recordId: 't1',
+      userId: UID,
+      payload: {},
+    });
+    release();
+    await running;
+    await flush(UID, true);
+
+    expect(mockTasksRemove).toHaveBeenCalledWith('t1');
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
   it('acks an update that matches no rows (PGRST116) instead of retrying', async () => {
     // `.single()` writes that return 0 rows raise this PostgREST error — e.g.
     // updating a row already deleted on another device. It's a no-op, not a

@@ -238,7 +238,13 @@ export function flush(userId: string, force = false): Promise<void> {
     const ops = readyOps(useSyncQueue.getState().ops, userId);
     if (ops.length === 0) return;
     for (const op of ops) {
-      const result = await runOne(op);
+      useSyncQueue.getState().markInFlight(op.id);
+      let result: Awaited<ReturnType<typeof runOne>>;
+      try {
+        result = await runOne(op);
+      } finally {
+        useSyncQueue.getState().markInFlight(null);
+      }
       if (result.ok) {
         useSyncQueue.getState().ack(op.id);
         continue;

@@ -87,8 +87,14 @@ interface SyncQueueState {
   /** Ops the server refused often enough to stop retrying. Kept, not deleted:
    *  the change is still on this device, and the sync chip offers to try again. */
   retired: SyncOp[];
+  /** The op the engine is sending right now, if any. `enqueue` must not merge
+   *  into it or cancel it: its payload is already on the wire, and the engine
+   *  removes it by id once the server answers. */
+  inFlightOpId: string | null;
   hydrated: boolean;
   hydrate: () => Promise<void>;
+  /** Set by the engine around each send. */
+  markInFlight: (opId: string | null) => void;
   /** Enqueue a new op. `id`, `attempts`, `createdAt`, and `nextAttemptAt` are
    *  filled in by the queue. Deduplicates trivially: an update immediately
    *  superseded by another update on the same record collapses. */
@@ -129,7 +135,12 @@ function newOpId(): string {
 export const useSyncQueue = create<SyncQueueState>((set, get) => ({
   ops: [],
   retired: [],
+  inFlightOpId: null,
   hydrated: false,
+
+  markInFlight(opId) {
+    set({ inFlightOpId: opId });
+  },
 
   async hydrate() {
     if (get().hydrated) return;
@@ -157,14 +168,21 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
     const existing = get().ops;
     let next = existing;
 
+    // An op already on the wire is out of reach: merging into it would be
+    // acknowledged away with the old payload, and cancelling it cannot recall
+    // a request the server may already have applied.
+    const inFlight = get().inFlightOpId;
+
     // Dedupe: consecutive updates against the same record collapse into one.
     // A delete after an update replaces the update. A create followed by an
     // update on a still-optimistic id also collapses (the create carries the
     // final payload once it lands).
     if (op.kind === 'update') {
-      const lastForRecord = [...existing]
+      const found = [...existing]
         .reverse()
         .find((o) => o.recordId === op.recordId && o.entity === op.entity);
+      // The record's latest op is being sent: queue this edit behind it.
+      const lastForRecord = found?.id === inFlight ? undefined : found;
       if (lastForRecord?.kind === 'update') {
         next = existing.map((o) =>
           o.id === lastForRecord.id ? { ...o, payload: { ...o.payload, ...op.payload } } : o,
@@ -183,12 +201,14 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
       }
     }
 
-    // A delete of an id whose create is still queued cancels both.
+    // A delete of an id whose create is still queued cancels both — unless that
+    // create is on the wire, in which case the row may already exist and the
+    // delete has to follow it.
     if (op.kind === 'delete') {
       const pendingCreate = existing.find(
         (o) => o.recordId === op.recordId && o.entity === op.entity && o.kind === 'create',
       );
-      if (pendingCreate) {
+      if (pendingCreate && pendingCreate.id !== inFlight) {
         next = existing.filter((o) => !(o.recordId === op.recordId && o.entity === op.entity));
         set({ ops: next });
         persist(next);
@@ -323,9 +343,27 @@ export const selectPendingCount = (userId: string | null) => (s: SyncQueueState)
   return s.ops.filter((o) => o.userId === userId).length;
 };
 
-/** Ops ready to attempt right now (nextAttemptAt <= now). */
+/**
+ * Ops ready to attempt right now: due (nextAttemptAt <= now) and first in line
+ * for their record.
+ *
+ * Two ops for one record can coexist — an edit queued while the earlier op was
+ * on the wire. The later one must wait for the earlier to land: if the earlier
+ * op failed into backoff and the later one ran first, the retry would then
+ * overwrite the newer edit with the older payload, or re-create a row the later
+ * op deleted.
+ */
 export function readyOps(ops: SyncOp[], userId: string, now = Date.now()): SyncOp[] {
-  return ops.filter((o) => o.userId === userId && o.nextAttemptAt <= now);
+  const seen = new Set<string>();
+  const ready: SyncOp[] = [];
+  for (const o of ops) {
+    if (o.userId !== userId) continue;
+    const key = `${o.entity}:${o.recordId}`;
+    const first = !seen.has(key);
+    seen.add(key);
+    if (first && o.nextAttemptAt <= now) ready.push(o);
+  }
+  return ready;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

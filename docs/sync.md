@@ -57,8 +57,15 @@ interface SyncOp {
   op is written; the create's payload absorbs the update.
 - **A delete cancels a still-queued create for the same record** — both ops
   are dropped, since the server never saw the create.
+- **Nothing merges into, or cancels, the op being sent.** Its payload is
+  already on the wire and the engine removes it by id when the server answers,
+  so a later edit is queued behind it, and a delete follows an in-flight create.
+- **One record, one op at a time.** When a record has two queued ops, only the
+  older is eligible (`readyOps`). The newer one waits even if the older is in
+  backoff — otherwise the retry would overwrite the newer edit.
 
-Rules live in `useSyncQueue.enqueue`; tests in `syncQueue.test.ts`.
+Rules live in `useSyncQueue.enqueue` and `readyOps`; tests in
+`syncQueue.test.ts` and `syncEngine.test.ts`.
 
 ## The engine
 
