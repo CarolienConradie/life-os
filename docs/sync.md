@@ -10,7 +10,9 @@ contract that makes that possible.
 1. **Every mutation is durable.** As soon as a store mutation returns, the
    change is in memory _and_ in AsyncStorage. It survives a crash.
 2. **No write is silently dropped.** If Supabase is unreachable at the moment
-   of a mutation, the intended operation is queued for retry.
+   of a mutation, the intended operation is queued for retry — for as long as
+   the connection stays down. A write the _server_ refuses eight times is set
+   aside rather than deleted, and the sync chip offers to try it again.
 3. **The user can see when writes are outstanding.** The `SyncIndicator` chip
    in the Dashboard header shows the pending count and taps to flush.
 4. **Fresher local edits win over stale server copies on reconcile.** Load
@@ -39,7 +41,8 @@ interface SyncOp {
   recordId: string; // the domain record id
   userId: string; // owner — cleared on sign-out
   payload: Record<string, unknown>;
-  attempts: number; // incremented on each failure
+  attempts: number; // incremented on each failure; drives the backoff
+  failures?: number; // failures the server returned; a lost connection doesn't count
   createdAt: string;
   nextAttemptAt: number; // ms since epoch; op is ineligible until now
   lastError?: string;
@@ -72,9 +75,25 @@ op; failure calls `fail(id, err, nextAttemptAt)` where the next attempt time
 is computed from an exponential backoff schedule:
 
 ```
-attempts:   0     1     2     3      4       5      6+
-delay:     1s    5s   15s   60s    5m     15m    30m (capped)
+failure:    1st   2nd   3rd    4th     5th    6th+
+next try:   5s    15s   60s    5m      15m    30m (capped)
 ```
+
+A tap on the sync chip retries everything immediately, whatever the backoff.
+
+### When an op stops being retried
+
+- **A lost connection never counts.** `isConnectivityError` (in `pgErrors.ts`)
+  recognises a failed `fetch` on every platform and a retryable auth error; those
+  failures keep the backoff but add nothing to `failures`. Offline for a day,
+  the write is still queued when the connection comes back.
+- **Eight refusals set the op aside.** When the server itself rejects an op
+  eight times (a schema mismatch, a deleted parent row, a malformed payload),
+  it moves from `ops` to `retired`, persisted under `@lifeos/sync-retired-v1`
+  (newest 50 kept). The change is still on the device; the sync chip counts it
+  as unsynced, and tapping the chip puts it back in the queue with a fresh count.
+- **An op nothing can run is dropped.** No handler for its entity and kind, or
+  an entity that has been removed from the app.
 
 Concurrent `flush(uid)` calls coalesce: the second caller receives the same
 in-flight promise rather than starting a second worker.

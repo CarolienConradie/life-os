@@ -36,9 +36,14 @@ const TOOLTIP_MS = 4000;
 export function SyncIndicator() {
   const theme = useTheme();
   const userId = useAuthStore((s) => s.session?.user.id ?? s.profile?.id ?? null);
-  const count = useSyncQueue(selectPendingCount(userId));
+  const queued = useSyncQueue(selectPendingCount(userId));
+  // Writes the server refused often enough to stop retrying. They are still on
+  // this device, so they count as unsynced and a tap puts them back in line.
+  const setAside = useSyncQueue((s) => s.retired.filter((o) => o.userId === userId).length);
+  const count = queued + setAside;
   const firstError = useSyncQueue(
-    (s) => s.ops.find((o) => o.userId === userId && o.lastError)?.lastError ?? null,
+    (s) =>
+      [...s.retired, ...s.ops].find((o) => o.userId === userId && o.lastError)?.lastError ?? null,
   );
   const [showError, setShowError] = useState(false);
   const failed = firstError != null;
@@ -76,6 +81,7 @@ export function SyncIndicator() {
     <View style={styles.wrapper}>
       <Pressable
         onPress={() => {
+          if (setAside > 0) useSyncQueue.getState().requeueRetired(userId);
           void syncEngine.flush(userId, true);
           if (failed) show();
         }}

@@ -64,6 +64,9 @@ export interface SyncOp {
    *  the patch, delete is empty. */
   payload: Record<string, unknown>;
   attempts: number;
+  /** Failures the server actually returned. Unlike `attempts`, a lost
+   *  connection does not add to this — only these count toward retirement. */
+  failures?: number;
   createdAt: string;
   /** Milliseconds since epoch. Set by the engine after a failure to hold the
    *  op out of the next flush until this time has passed. */
@@ -73,9 +76,17 @@ export interface SyncOp {
 }
 
 const STORAGE_KEY = '@lifeos/sync-queue-v1';
+const RETIRED_KEY = '@lifeos/sync-retired-v1';
+
+/** How many set-aside ops are kept. Past this the oldest go, so a structural
+ *  failure repeating for months cannot grow storage without bound. */
+const MAX_RETIRED = 50;
 
 interface SyncQueueState {
   ops: SyncOp[];
+  /** Ops the server refused often enough to stop retrying. Kept, not deleted:
+   *  the change is still on this device, and the sync chip offers to try again. */
+  retired: SyncOp[];
   hydrated: boolean;
   hydrate: () => Promise<void>;
   /** Enqueue a new op. `id`, `attempts`, `createdAt`, and `nextAttemptAt` are
@@ -84,8 +95,18 @@ interface SyncQueueState {
   enqueue: (op: Omit<SyncOp, 'id' | 'attempts' | 'createdAt' | 'nextAttemptAt'>) => void;
   /** Remove an op after it lands successfully. */
   ack: (opId: string) => void;
-  /** Mark an op as failed and schedule its next attempt. */
-  fail: (opId: string, error: string, nextAttemptAt: number) => void;
+  /** Mark an op as failed and schedule its next attempt. Pass
+   *  `countsTowardRetirement: false` for a lost connection. */
+  fail: (
+    opId: string,
+    error: string,
+    nextAttemptAt: number,
+    countsTowardRetirement?: boolean,
+  ) => void;
+  /** Move an op out of the queue into the set-aside list. */
+  retire: (opId: string, error: string) => void;
+  /** Put a user's set-aside ops back in the queue for another round. */
+  requeueRetired: (userId: string) => void;
   /** Wipe every op for a user (invoked on sign-out for that user). */
   clearForUser: (userId: string) => void;
   /** Reset `nextAttemptAt` to now for all ops of a user, bypassing backoff.
@@ -97,12 +118,17 @@ function persist(ops: SyncOp[]) {
   void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(ops)).catch(() => {});
 }
 
+function persistRetired(retired: SyncOp[]) {
+  void AsyncStorage.setItem(RETIRED_KEY, JSON.stringify(retired)).catch(() => {});
+}
+
 function newOpId(): string {
   return `op_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export const useSyncQueue = create<SyncQueueState>((set, get) => ({
   ops: [],
+  retired: [],
   hydrated: false,
 
   async hydrate() {
@@ -118,7 +144,9 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
       if (ops.length !== before) {
         await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(ops));
       }
-      set({ ops, hydrated: true });
+      const rawRetired = await AsyncStorage.getItem(RETIRED_KEY);
+      const retired: SyncOp[] = rawRetired ? (JSON.parse(rawRetired) as SyncOp[]) : [];
+      set({ ops, retired, hydrated: true });
     } catch {
       set({ hydrated: true });
     }
@@ -186,18 +214,51 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
     persist(next);
   },
 
-  fail(opId, error, nextAttemptAt) {
+  fail(opId, error, nextAttemptAt, countsTowardRetirement = true) {
     const next = get().ops.map((o) =>
-      o.id === opId ? { ...o, attempts: o.attempts + 1, nextAttemptAt, lastError: error } : o,
+      o.id === opId
+        ? {
+            ...o,
+            attempts: o.attempts + 1,
+            failures: (o.failures ?? 0) + (countsTowardRetirement ? 1 : 0),
+            nextAttemptAt,
+            lastError: error,
+          }
+        : o,
     );
     set({ ops: next });
     persist(next);
   },
 
+  retire(opId, error) {
+    const op = get().ops.find((o) => o.id === opId);
+    if (!op) return;
+    const ops = get().ops.filter((o) => o.id !== opId);
+    const retired = [...get().retired, { ...op, lastError: error }].slice(-MAX_RETIRED);
+    set({ ops, retired });
+    persist(ops);
+    persistRetired(retired);
+  },
+
+  requeueRetired(userId) {
+    const now = Date.now();
+    const back = get()
+      .retired.filter((o) => o.userId === userId)
+      .map((o) => ({ ...o, attempts: 0, failures: 0, nextAttemptAt: now }));
+    if (back.length === 0) return;
+    const retired = get().retired.filter((o) => o.userId !== userId);
+    const ops = [...get().ops, ...back];
+    set({ ops, retired });
+    persist(ops);
+    persistRetired(retired);
+  },
+
   clearForUser(userId) {
     const next = get().ops.filter((o) => o.userId !== userId);
-    set({ ops: next });
+    const retired = get().retired.filter((o) => o.userId !== userId);
+    set({ ops: next, retired });
     persist(next);
+    persistRetired(retired);
   },
 
   retryAll(userId) {

@@ -1,4 +1,4 @@
-import { isDuplicateKeyError, isMissingRowError } from './pgErrors';
+import { isConnectivityError, isDuplicateKeyError, isMissingRowError } from './pgErrors';
 
 describe('isMissingRowError', () => {
   it('recognises the PostgREST single-object coercion failure', () => {
@@ -35,5 +35,33 @@ describe('isDuplicateKeyError', () => {
     expect(isDuplicateKeyError(new Error('violates not-null constraint'))).toBe(false);
     expect(isDuplicateKeyError(new Error('violates check constraint'))).toBe(false);
     expect(isDuplicateKeyError(undefined)).toBe(false);
+  });
+});
+
+describe('isConnectivityError', () => {
+  it('recognises a lost connection on every platform the app runs on', () => {
+    expect(isConnectivityError(new TypeError('Network request failed'))).toBe(true); // React Native
+    expect(isConnectivityError(new Error('TypeError: Failed to fetch'))).toBe(true); // Chrome
+    expect(isConnectivityError(new Error('Load failed'))).toBe(true); // Safari
+    expect(isConnectivityError(new Error('NetworkError when attempting to fetch resource.'))).toBe(
+      true,
+    ); // Firefox
+    expect(isConnectivityError(new Error('fetch failed'))).toBe(true); // Node / undici
+    expect(isConnectivityError(new Error('The request timed out'))).toBe(true);
+    expect(isConnectivityError({ name: 'AuthRetryableFetchError', message: '' })).toBe(true);
+    expect(isConnectivityError('Network request failed')).toBe(true);
+  });
+
+  it('does not excuse a failure the server actually returned', () => {
+    // These are the ones retrying cannot fix, so they must still count.
+    expect(
+      isConnectivityError(new Error('null value in column "title" violates not-null constraint')),
+    ).toBe(false);
+    expect(isConnectivityError(new Error('new row violates row-level security policy'))).toBe(
+      false,
+    );
+    expect(isConnectivityError(new Error('JWT expired'))).toBe(false);
+    expect(isConnectivityError(undefined)).toBe(false);
+    expect(isConnectivityError(null)).toBe(false);
   });
 });

@@ -78,7 +78,7 @@ import { useSyncQueue } from './syncQueue';
 const UID = 'user_1';
 
 beforeEach(() => {
-  useSyncQueue.setState({ ops: [], hydrated: true });
+  useSyncQueue.setState({ ops: [], retired: [], hydrated: true });
   mockTasksCreate.mockReset();
   mockTasksUpdate.mockReset();
   mockTasksRemove.mockReset();
@@ -327,6 +327,63 @@ describe('syncEngine.flush', () => {
 });
 
 describe('syncEngine retirement', () => {
+  it('keeps a write through eight "retry now" taps with no connection', async () => {
+    mockTasksUpdate.mockRejectedValue(new TypeError('Network request failed'));
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'B' },
+    });
+
+    for (let i = 0; i < 8; i++) await flush(UID, true);
+
+    expect(useSyncQueue.getState().ops).toHaveLength(1);
+    expect(useSyncQueue.getState().retired).toHaveLength(0);
+  });
+
+  it('keeps a write through a day offline with the app open', async () => {
+    let now = Date.parse('2026-09-15T08:00:00Z');
+    const spy = jest.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      mockTasksUpdate.mockRejectedValue(new Error('TypeError: Failed to fetch'));
+      useSyncQueue.getState().enqueue({
+        entity: 'tasks',
+        kind: 'update',
+        recordId: 't1',
+        userId: UID,
+        payload: { title: 'B' },
+      });
+      // The engine ticks every 10 seconds; 24 hours of ticks.
+      for (let t = 0; t < 24 * 360; t++) {
+        now += 10_000;
+        await flush(UID);
+      }
+      expect(useSyncQueue.getState().ops).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('sets a write aside, rather than deleting it, once the server has refused it eight times', async () => {
+    mockTasksUpdate.mockRejectedValue(new Error('violates check constraint'));
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'B' },
+    });
+
+    for (let i = 0; i < 8; i++) await flush(UID, true);
+
+    const { ops, retired } = useSyncQueue.getState();
+    expect(ops).toHaveLength(0);
+    expect(retired).toHaveLength(1);
+    expect(retired[0]).toMatchObject({ recordId: 't1', lastError: 'violates check constraint' });
+  });
+
   it('retires an op after MAX_ATTEMPTS instead of retrying forever', async () => {
     mockTasksUpdate.mockRejectedValue(new Error('boom'));
     useSyncQueue.getState().enqueue({

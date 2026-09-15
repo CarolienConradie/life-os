@@ -200,11 +200,11 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       // Re-push anything the server doesn't have.
       //
       // This used to assume the sync engine still had a queued create for every
-      // local-only task. It doesn't: an op that fails 8 times is *retired* and
-      // dropped, so a spell of failing writes (a bad constraint, an outage)
-      // orphaned those tasks permanently — they stayed on the device that made
-      // them, with nothing left to push them, and no amount of retrying helped.
-      // Reconciling on load makes the orphan self-healing instead of terminal.
+      // local-only task. It doesn't always: an op the server refuses 8 times is
+      // set aside, and a signed-out or cleared queue holds nothing, so a spell of
+      // failing writes orphaned those tasks — they stayed on the device that
+      // made them, with nothing left to push them. Reconciling on load makes the
+      // orphan self-healing instead of terminal.
       enqueueMissingCreates('tasks', pending, uid);
     } catch {
       set({ loaded: true });

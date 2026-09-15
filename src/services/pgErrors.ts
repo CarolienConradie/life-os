@@ -39,6 +39,35 @@ export function isDuplicateKeyError(err: unknown): boolean {
 }
 
 /**
+ * Recognises a failure that never reached the server: no connection, a dropped
+ * connection, or a timeout.
+ *
+ * The outbox treats these differently from everything else. Being offline for a
+ * morning is the case a local-first app exists for, so a write that failed only
+ * because there was no network must never count toward retiring it. Each
+ * platform words a failed `fetch` differently, hence the list.
+ */
+export function isConnectivityError(err: unknown): boolean {
+  if (err == null) return false;
+  const name = (err as { name?: string }).name ?? '';
+  if (name === 'AuthRetryableFetchError') return true;
+  const msg = (typeof err === 'string' ? err : ((err as Error).message ?? '')).toLowerCase();
+  return (
+    msg.includes('network request failed') || // React Native
+    msg.includes('failed to fetch') || // Chromium
+    msg.includes('load failed') || // Safari
+    msg.includes('networkerror') || // Firefox
+    msg.includes('fetch failed') || // Node / undici
+    msg.includes('timed out') ||
+    msg.includes('timeout') ||
+    msg.includes('etimedout') ||
+    msg.includes('econnrefused') ||
+    msg.includes('enotfound') ||
+    msg.includes('offline')
+  );
+}
+
+/**
  * Turns a sync failure into something a person can act on.
  *
  * The sync indicator used to print the raw driver string — "Cannot coerce the

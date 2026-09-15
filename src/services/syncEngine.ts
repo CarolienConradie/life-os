@@ -16,7 +16,7 @@ import { dayContextService } from './dayContextService';
 import { habitsService } from './habitsService';
 import { moodService } from './moodService';
 import { morningService } from './morningService';
-import { isDuplicateKeyError, isMissingRowError } from './pgErrors';
+import { isConnectivityError, isDuplicateKeyError, isMissingRowError } from './pgErrors';
 import { startRealtime, stopRealtime } from './realtimeSync';
 import { reflectionService } from './reflectionService';
 import { ritualSkipService } from './ritualSkipService';
@@ -147,19 +147,21 @@ function scheduleFor(attempts: number): number {
 }
 
 /**
- * How many times an op may fail before it's dropped from the queue.
+ * How many times the server may refuse an op before it is set aside.
  *
- * With the backoff schedule above, 8 attempts spans roughly an hour and a half
- * of real retrying — comfortably past any transient outage. Beyond that the
- * failure is structural (schema mismatch, deleted parent row, malformed
- * payload) and retrying forever just pins the sync indicator to a permanent
- * error the user cannot clear.
+ * Only refusals count. A lost connection never does: being offline for a day is
+ * the case a local-first app exists for, and counting those failures used to
+ * discard every queued write after about 80 minutes offline — or after eight
+ * taps on "try again". Eight refusals from a server that *was* reachable means
+ * the failure is structural (schema mismatch, deleted parent row, malformed
+ * payload), so the op moves to the queue's set-aside list, where the sync chip
+ * can show it and offer another try, instead of pinning the chip to an error.
  */
-const MAX_ATTEMPTS = 8;
+const MAX_FAILURES = 8;
 
 /** A failure that will never succeed on retry, no matter how long we wait. */
 function isPermanent(error: string): boolean {
-  return /no handler for/i.test(error);
+  return /no handler for|retired entity/i.test(error);
 }
 
 /**
@@ -243,28 +245,40 @@ export function flush(userId: string, force = false): Promise<void> {
       }
 
       const attempts = op.attempts + 1;
-      const retire = isPermanent(result.error) || attempts >= MAX_ATTEMPTS;
 
-      if (retire) {
-        // Drop it. A poison op that can never land would otherwise re-run every
-        // 30 minutes for the life of the install and permanently pin the sync
-        // indicator to an error the user has no way to clear.
+      if (isPermanent(result.error)) {
+        // Nothing can ever run it — no handler, or a feature that no longer
+        // exists — so there is nothing to offer another try for. Drop it.
         useSyncQueue.getState().ack(op.id);
+        captureException(new Error(`sync ${op.entity} ${op.kind} dropped: ${result.error}`), {
+          opId: op.id,
+          entity: op.entity,
+          kind: op.kind,
+          recordId: op.recordId,
+        });
+        continue;
+      }
+
+      const counts = !isConnectivityError(result.error);
+      const failures = (op.failures ?? 0) + (counts ? 1 : 0);
+
+      if (failures >= MAX_FAILURES) {
+        useSyncQueue.getState().retire(op.id, result.error);
         captureException(
-          new Error(`sync ${op.entity} ${op.kind} retired after ${attempts}: ${result.error}`),
+          new Error(`sync ${op.entity} ${op.kind} set aside after ${failures}: ${result.error}`),
           {
             opId: op.id,
             entity: op.entity,
             kind: op.kind,
             recordId: op.recordId,
-            attempts,
+            failures,
             retired: true,
           },
         );
         continue;
       }
 
-      useSyncQueue.getState().fail(op.id, result.error, scheduleFor(attempts));
+      useSyncQueue.getState().fail(op.id, result.error, scheduleFor(attempts), counts);
       // Send only the *first* failure of a given op to Sentry so a persistent
       // failure doesn't spam the project once per tick.
       if (op.attempts === 0) {

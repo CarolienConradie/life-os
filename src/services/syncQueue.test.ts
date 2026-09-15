@@ -15,7 +15,7 @@ function base() {
 
 // Reset the store between tests so each starts from a clean state.
 beforeEach(() => {
-  useSyncQueue.setState({ ops: [], hydrated: true });
+  useSyncQueue.setState({ ops: [], retired: [], hydrated: true });
 });
 
 describe('syncQueue.enqueue', () => {
@@ -113,6 +113,41 @@ describe('syncQueue.ack / fail', () => {
     expect(op.attempts).toBe(1);
     expect(op.nextAttemptAt).toBe(later);
     expect(op.lastError).toBe('boom');
+  });
+});
+
+describe('syncQueue.retire / requeueRetired', () => {
+  it('sets a retired op aside with its error instead of deleting it', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId: 't1' });
+    const opId = useSyncQueue.getState().ops[0]!.id;
+    useSyncQueue.getState().retire(opId, 'violates check constraint');
+    const { ops, retired } = useSyncQueue.getState();
+    expect(ops).toHaveLength(0);
+    expect(retired).toHaveLength(1);
+    expect(retired[0]).toMatchObject({ recordId: 't1', lastError: 'violates check constraint' });
+  });
+
+  it('puts set-aside ops back in the queue with a fresh failure count', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId: 't1' });
+    const opId = useSyncQueue.getState().ops[0]!.id;
+    useSyncQueue.getState().fail(opId, 'boom', Date.now() + 60_000);
+    useSyncQueue.getState().retire(opId, 'boom');
+    useSyncQueue.getState().requeueRetired(UID);
+    const { ops, retired } = useSyncQueue.getState();
+    expect(retired).toHaveLength(0);
+    expect(ops).toHaveLength(1);
+    expect(ops[0]).toMatchObject({ recordId: 't1', attempts: 0, failures: 0 });
+    expect(ops[0]!.nextAttemptAt).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('only requeues the given user and clears set-aside ops on sign-out', () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId: 't1' });
+    useSyncQueue.getState().enqueue({ ...base(), userId: 'other', kind: 'update', recordId: 't2' });
+    for (const op of [...useSyncQueue.getState().ops]) useSyncQueue.getState().retire(op.id, 'x');
+    useSyncQueue.getState().requeueRetired(UID);
+    expect(useSyncQueue.getState().retired.map((o) => o.userId)).toEqual(['other']);
+    useSyncQueue.getState().clearForUser('other');
+    expect(useSyncQueue.getState().retired).toHaveLength(0);
   });
 });
 
