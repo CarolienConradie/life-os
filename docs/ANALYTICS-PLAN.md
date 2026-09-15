@@ -110,10 +110,12 @@ And no composite score. Ever. Not here, not anywhere.
 One place, under one condition: **wording, never findings.**
 
 The findings are computed and gated in `utils/analytics/`. A model may be handed
-the finished sentences — the same ones already printed on the page — and asked
-to join them into a paragraph. It is never handed a check-in, a task, a routine,
-a date or a raw number, so there is nothing for it to analyse and no comparison
-for it to go looking for.
+the finished sentences — the ones printed on the page, with anything the user
+wrote in them (a routine's name, a step's title) replaced by a neutral phrase —
+and asked to join them into a paragraph. It is never handed a check-in, a task,
+a routine or a date, and never the user's own writing, so there is nothing for
+it to analyse, no comparison for it to go looking for, and no user-written text
+that could try to instruct it.
 
 That boundary is the whole argument. §2 bars two-variable findings because a
 process that scans for whichever pattern currently looks strongest manufactures

@@ -366,6 +366,11 @@ function stopPoint(run: RoutineRun): Finding {
         title ? ` — ${title}` : ''
       } (${count} of ${stops.length} unfinished runs).`;
     },
+    // The step's title is the user's own writing; a model gets its number only.
+    modelStatement: () => {
+      const [step, count] = top!;
+      return `When it doesn't finish, it most often stops at step ${step} (${count} of ${stops.length} unfinished runs).`;
+    },
     detail: () => `Median stopping point: step ${median(stops)} of ${routine.steps.length}.`,
   });
 }
@@ -405,6 +410,15 @@ function substitutions(run: RoutineRun, all: Routine[]): Finding {
         ? ranked
             .map(([id, c]) => `${all.find((r) => r.id === id)?.name ?? 'deleted'} ×${c}`)
             .join(', ')
+        : 'Always the same stand-in.',
+    // Routine names are the user's own writing; a model gets the counts only.
+    modelStatement: () => {
+      const [, count] = ranked[0]!;
+      return `Replaced ${countWord(replaced.length)} in this window, most often by the same other routine (${count}).`;
+    },
+    modelDetail: () =>
+      ranked.length > 1
+        ? `${ranked.length} different routines ran in its place.`
         : 'Always the same stand-in.',
   });
 }

@@ -62,14 +62,22 @@ export interface PhrasingSource {
   detail?: string;
 }
 
-/** Findings that have cleared their gate, reduced to the text already on screen.
+/** Findings that have cleared their gate, reduced to their finished sentences.
  *  An ungated finding is deliberately excluded rather than sent with a caveat:
  *  a claim the app refuses to make is not one to hand to something that could
- *  make it sound supported. */
+ *  make it sound supported.
+ *
+ *  Where the on-screen sentence includes something the user wrote — a routine's
+ *  name, a step's title — the finding's model wording is sent instead: the
+ *  same figures without the user's words. Those words are private writing, and
+ *  text written by the user is also text that could try to instruct the model. */
 export function phrasingSources(findings: Finding[]): PhrasingSource[] {
   return findings
     .filter((f) => f.ready && f.statement)
-    .map((f) => ({ statement: f.statement!, detail: f.detail ?? undefined }));
+    .map((f) => ({
+      statement: f.modelStatement ?? f.statement!,
+      detail: (f.modelDetail ?? f.detail) || undefined,
+    }));
 }
 
 /**

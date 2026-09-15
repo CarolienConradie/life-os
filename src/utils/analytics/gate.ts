@@ -104,6 +104,13 @@ export interface FindingSpec {
   statement: () => string;
   /** Optional supporting figures, same gating. */
   detail?: () => string;
+  /**
+   * The claim as a language model may see it, when the on-screen wording
+   * includes something the user wrote (a routine's name, a step's title). The
+   * figures stay; the user's own words are replaced. Same gating.
+   */
+  modelStatement?: () => string;
+  modelDetail?: () => string;
   /** What `n` counts, for the waiting message: "days", "check-ins", … */
   unit?: string;
 }
@@ -120,6 +127,9 @@ export interface Finding {
   /** How many more observations before the claim can be made. 0 when ready. */
   shortfall: number;
   unit: string;
+  /** Set only when the on-screen wording carries user-written text. */
+  modelStatement?: string | null;
+  modelDetail?: string | null;
 }
 
 export function gateFor(gate: GateKey | number): number {
@@ -147,6 +157,8 @@ export function finding(spec: FindingSpec): Finding {
     detail: ready && spec.detail ? spec.detail() : null,
     shortfall: ready ? 0 : needed - spec.n,
     unit: spec.unit ?? 'observations',
+    ...(spec.modelStatement && { modelStatement: ready ? spec.modelStatement() : null }),
+    ...(spec.modelDetail && { modelDetail: ready ? spec.modelDetail() : null }),
   };
 }
 

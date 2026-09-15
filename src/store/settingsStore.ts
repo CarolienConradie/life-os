@@ -234,8 +234,9 @@ interface Settings {
    *
    * Off by default, and deliberately opt-in rather than opt-out: it is the only
    * feature in the app that sends anything to a third party, and a default-on
-   * switch would make that decision on the user's behalf. The figures never
-   * leave regardless — only the finished sentences already on screen — but
+   * switch would make that decision on the user's behalf. What leaves is the
+   * finished sentences, figures included, with anything the user wrote (routine
+   * names, step titles) left out — no records, no dates, no raw data. Even so,
    * "some text goes to Google" is a choice to be asked about, not assumed.
    */
   plainLanguageSummaries: boolean;
