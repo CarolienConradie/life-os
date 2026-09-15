@@ -150,8 +150,17 @@ on its next tick.
 ## Auth lifecycle
 
 - On `hydrateFromSession(session)` the auth store calls
-  `syncEngine.start(session.user.id)` — flushes queued ops immediately and
-  begins the periodic tick.
+  `syncEngine.start(session.user.id)` — before fetching the profile, so an
+  offline start still loads the queue, starts the tick and listens for other
+  devices.
+- **Opening with no network.** Past the access token's hour, supabase-js cannot
+  return a session offline (it retries the refresh for ~25 s, then reports a
+  retryable error and keeps the stored session). If a real account's profile is
+  cached, the app opens signed in and local-only after at most 3 s; the refreshed
+  session takes over when supabase-js reports it. A session that is genuinely
+  gone still leads to sign-in, and the demo is never reopened this way.
+- **Writes before the queue loads** are merged behind the stored ops, never
+  written over them; the first such write starts the load itself.
 - On `signOut()` the auth store calls `syncEngine.stop()` and
   `useSyncQueue.getState().clearForUser(uid)` — the queue is _dropped_
   because we clear the local cache anyway.

@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
+import { DEMO_USER_ID } from '@/constants/demo';
 import { authService } from '@/services/authService';
 import { notifications } from '@/services/notifications';
 import { setUser as setSentryUser } from '@/services/sentry';
@@ -34,6 +35,16 @@ interface AuthState {
 }
 
 /**
+ * How long a cold start waits for a session before opening from the cached
+ * profile. With no network, supabase-js retries an expired token's refresh for
+ * about 25 seconds before giving up — too long to hold the splash screen over
+ * data that is already on the device.
+ */
+const SESSION_WAIT_MS = 3_000;
+
+let unsubscribeAuth: (() => void) | null = null;
+
+/**
  * Auth is the spine of the app: it owns the session + profile and drives which
  * navigator the user sees. Profile is cached locally so the dashboard can paint
  * instantly on cold start while the network catches up.
@@ -58,38 +69,59 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return;
     }
 
-    try {
-      const session = await authService.getSession();
-      if (!session) {
-        set({ status: 'unauthenticated', session: null });
-      } else {
-        await get().hydrateFromSession(session);
-      }
-    } catch {
-      set({ status: 'unauthenticated' });
-    }
-
-    // Keep the store in sync with Supabase auth events (refresh, sign-out).
-    authService.onAuthStateChange((session) => {
-      if (!session) {
+    // Subscribe before asking for the session. Opened offline, the app learns
+    // that the connection is back when supabase-js finally refreshes the token
+    // and reports it here — that event is what hands over to the real session.
+    unsubscribeAuth?.();
+    unsubscribeAuth = authService.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
         set({ status: 'unauthenticated', session: null, profile: null });
         void cache.remove(StorageKeys.profile);
-      } else if (session.user.id !== get().session?.user.id) {
+        return;
+      }
+      // No session without a sign-out is what supabase-js reports while it
+      // cannot refresh offline. Treating it as a sign-out locked people out of
+      // their own device's data, and deleted the profile that let them back in.
+      if (!session) return;
+      if (session.user.id !== get().session?.user.id) {
         void get().hydrateFromSession(session);
       } else {
         set({ session });
       }
     });
+
+    // A signed-in account (the demo is never one) whose session is out of reach.
+    const account = cached && cached.id !== DEMO_USER_ID ? cached : null;
+    const openOffline = () => {
+      if (!account || get().status !== 'initializing') return;
+      syncEngine.start(account.id);
+      set({ status: 'authenticated', session: null, profile: account });
+    };
+    const waiting = account ? setTimeout(openOffline, SESSION_WAIT_MS) : null;
+
+    try {
+      const { session, offline } = await authService.getSession();
+      if (session) await get().hydrateFromSession(session);
+      else if (offline && account) openOffline();
+      else set({ status: 'unauthenticated', session: null });
+    } catch {
+      if (account) openOffline();
+      else set({ status: 'unauthenticated' });
+    } finally {
+      if (waiting) clearTimeout(waiting);
+    }
   },
 
   async hydrateFromSession(session: Session) {
     const email = session.user.email ?? '';
     const displayName = (session.user.user_metadata?.display_name as string) ?? '';
+    // Before the profile fetch, not after it: offline that fetch fails, and the
+    // engine is what loads the queue, drains it and listens for other devices.
+    setSentryUser({ id: session.user.id, email });
+    syncEngine.start(session.user.id);
     try {
       const profile = await authService.ensureProfile(session.user.id, email, displayName);
       await cache.set(StorageKeys.profile, profile);
-      setSentryUser({ id: session.user.id, email });
-      syncEngine.start(session.user.id);
       set({ status: 'authenticated', session, profile });
       // Categories live on the account: fold in anything created on another
       // device before any screen resolves a category id to a label.

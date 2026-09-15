@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { enqueueMissingCreates, readyOps, selectPendingCount, useSyncQueue } from './syncQueue';
 
 const UID = 'user_1';
@@ -16,6 +18,44 @@ function base() {
 // Reset the store between tests so each starts from a clean state.
 beforeEach(() => {
   useSyncQueue.setState({ ops: [], retired: [], hydrated: true });
+});
+
+describe('syncQueue.hydrate', () => {
+  const persisted = {
+    id: 'op_yesterday',
+    entity: 'tasks',
+    kind: 'update',
+    recordId: H1,
+    userId: UID,
+    payload: { title: 'from yesterday' },
+    attempts: 0,
+    createdAt: '2026-09-14T20:00:00.000Z',
+    nextAttemptAt: 0,
+  };
+
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    await AsyncStorage.setItem('@lifeos/sync-queue-v1', JSON.stringify([persisted]));
+    useSyncQueue.setState({ ops: [], retired: [], hydrated: false });
+  });
+
+  it('keeps last session’s ops when a write is queued before the queue has loaded', async () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId: H2 });
+    await useSyncQueue.getState().hydrate();
+
+    expect(useSyncQueue.getState().ops.map((o) => o.recordId)).toEqual([H1, H2]);
+    const stored = JSON.parse((await AsyncStorage.getItem('@lifeos/sync-queue-v1')) ?? '[]');
+    expect(stored.map((o: { recordId: string }) => o.recordId)).toEqual([H1, H2]);
+  });
+
+  it('loads the stored queue on its own when a write arrives first', async () => {
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId: H2 });
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+
+    expect(useSyncQueue.getState().hydrated).toBe(true);
+    expect(useSyncQueue.getState().ops.map((o) => o.recordId)).toEqual([H1, H2]);
+  });
 });
 
 describe('syncQueue.enqueue', () => {

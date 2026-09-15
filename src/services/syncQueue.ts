@@ -120,12 +120,25 @@ interface SyncQueueState {
   retryAll: (userId: string) => void;
 }
 
+// Until the stored queue has loaded, a write would replace it with only what
+// this session has queued so far — silently losing every op from last session.
+// `hydrate` merges the two and writes once it lands.
 function persist(ops: SyncOp[]) {
+  if (!useSyncQueue.getState().hydrated) return;
   void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(ops)).catch(() => {});
 }
 
 function persistRetired(retired: SyncOp[]) {
+  if (!useSyncQueue.getState().hydrated) return;
   void AsyncStorage.setItem(RETIRED_KEY, JSON.stringify(retired)).catch(() => {});
+}
+
+/** Keeps overlapping `hydrate` calls to a single read. */
+let hydrating: Promise<void> | null = null;
+
+function mergeById(stored: SyncOp[], current: SyncOp[]): SyncOp[] {
+  const storedIds = new Set(stored.map((o) => o.id));
+  return [...stored, ...current.filter((o) => !storedIds.has(o.id))];
 }
 
 function newOpId(): string {
@@ -144,26 +157,37 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
 
   async hydrate() {
     if (get().hydrated) return;
-    try {
-      const raw = await AsyncStorage.getItem(STORAGE_KEY);
-      let ops: SyncOp[] = raw ? (JSON.parse(raw) as SyncOp[]) : [];
-      // Migration: drop ops with nanoid-style recordIds from before the UUID
-      // migration (commit 3554444). PostgreSQL rejects non-UUID values in uuid
-      // columns, so these ops would loop forever.
-      const before = ops.length;
-      ops = ops.filter((o) => isValidUUID(o.recordId) && !RETIRED_ENTITIES.has(o.entity));
-      if (ops.length !== before) {
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(ops));
+    if (hydrating) return hydrating;
+    hydrating = (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        let stored: SyncOp[] = raw ? (JSON.parse(raw) as SyncOp[]) : [];
+        // Migration: drop ops with nanoid-style recordIds from before the UUID
+        // migration (commit 3554444). PostgreSQL rejects non-UUID values in uuid
+        // columns, so these ops would loop forever.
+        stored = stored.filter((o) => isValidUUID(o.recordId) && !RETIRED_ENTITIES.has(o.entity));
+        const rawRetired = await AsyncStorage.getItem(RETIRED_KEY);
+        const storedRetired: SyncOp[] = rawRetired ? (JSON.parse(rawRetired) as SyncOp[]) : [];
+        // Anything queued this session, before the read finished, goes after
+        // the stored ops rather than in place of them.
+        const ops = mergeById(stored, get().ops);
+        const retired = mergeById(storedRetired, get().retired).slice(-MAX_RETIRED);
+        set({ ops, retired, hydrated: true });
+        persist(ops);
+        persistRetired(retired);
+      } catch {
+        set({ hydrated: true });
+      } finally {
+        hydrating = null;
       }
-      const rawRetired = await AsyncStorage.getItem(RETIRED_KEY);
-      const retired: SyncOp[] = rawRetired ? (JSON.parse(rawRetired) as SyncOp[]) : [];
-      set({ ops, retired, hydrated: true });
-    } catch {
-      set({ hydrated: true });
-    }
+    })();
+    return hydrating;
   },
 
   enqueue(op) {
+    // Normally the engine loads the queue at sign-in. A write can arrive first —
+    // a cold start with no network — and must not wait for, or overwrite, it.
+    if (!get().hydrated) void get().hydrate();
     const now = Date.now();
     const existing = get().ops;
     let next = existing;

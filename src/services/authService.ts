@@ -1,8 +1,9 @@
-import type { Session } from '@supabase/supabase-js';
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 
 import type { UserProfile } from '@/types';
 
 import { mapProfile, profileToRow } from './mappers';
+import { isConnectivityError } from './pgErrors';
 import { isSupabaseConfigured, supabase } from './supabase';
 
 /**
@@ -17,9 +18,17 @@ export const authService = {
     return isSupabaseConfigured;
   },
 
-  async getSession(): Promise<Session | null> {
-    const { data } = await supabase.auth.getSession();
-    return data.session;
+  /**
+   * The stored session, and whether its absence is only a lost connection.
+   *
+   * An access token lasts an hour. Past that, supabase-js has to refresh it
+   * before `getSession` returns one — and with no network the refresh fails
+   * with a retryable error, returns no session, and leaves the stored session
+   * in place. `offline: true` is that case: still signed in, just unreachable.
+   */
+  async getSession(): Promise<{ session: Session | null; offline: boolean }> {
+    const { data, error } = await supabase.auth.getSession();
+    return { session: data.session, offline: !data.session && isConnectivityError(error) };
   },
 
   async signIn(email: string, password: string): Promise<Session> {
@@ -109,9 +118,9 @@ export const authService = {
     return mapProfile(data);
   },
 
-  onAuthStateChange(callback: (session: Session | null) => void) {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      callback(session);
+  onAuthStateChange(callback: (event: AuthChangeEvent, session: Session | null) => void) {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      callback(event, session);
     });
     return () => data.subscription.unsubscribe();
   },
