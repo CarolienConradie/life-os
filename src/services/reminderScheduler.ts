@@ -93,94 +93,133 @@ export const reminderScheduler = {
     await notifications.cancelAll();
   },
 
-  async sync(s: ReminderSnapshot) {
-    notifications.configure();
-    const status = await notifications.getPermissionStatus();
-
-    // Reconcile from a clean slate.
-    await notifications.cancelAll();
-    if (!s.prefs.enabled || status !== 'granted') return;
-    await notifications.ensureAndroidChannel();
-
-    const p = s.prefs;
-
-    if (p.habits) {
-      for (const h of s.habits) {
-        if (h.archived || !h.reminderEnabled || !h.reminderTime) continue;
-        // A day part ("Morning") schedules the habit loosely with no exact time
-        // to fire a notification at.
-        if (isDayPart(h.reminderTime)) continue;
-        const { hour, minute } = parseTime(h.reminderTime);
-        const content = {
-          title: h.name,
-          body:
-            h.cadence === 'weekly'
-              ? `Your weekly habit — ${h.targetPerPeriod}× this week.`
-              : 'A gentle nudge to keep your streak alive.',
-        };
-        if (h.cadence === 'weekly') {
-          await notifications.scheduleWeekly(
-            `habit-${h.id}`,
-            h.reminderWeekday ?? 1,
-            hour,
-            minute,
-            content,
-          );
-        } else {
-          await notifications.scheduleDaily(`habit-${h.id}`, hour, minute, content);
-        }
-      }
-    }
-
-    if (p.routines) {
-      for (const r of s.routines) {
-        if (!r.active || r.steps.length === 0) continue;
-        const { hour, minute } = parseTime(routineTime(r));
-        await notifications.scheduleDaily(`routine-${r.id}`, hour, minute, {
-          title: r.name,
-          body: 'Time for your routine — one step at a time.',
-        });
-      }
-    }
-
-    if (p.tasks) {
-      const { hour, minute } = parseTime(p.taskTime);
-      await notifications.scheduleDaily('tasks', hour, minute, {
-        title: 'Today’s tasks',
-        body: 'A quiet moment to plan what matters today.',
-      });
-
-      // Per-task one-off reminders: fire once at the exact due date+time when
-      // the user has opted in. Skip completed tasks and anything without a
-      // concrete time (a date alone isn't specific enough to nudge).
-      const now = new Date();
-      for (const t of s.tasks) {
-        if (t.completed || !t.reminderEnabled || !t.dueDate || !t.dueTime) continue;
-        if (isDayPart(t.dueTime)) continue;
-        const { hour: h, minute: m } = parseTime(t.dueTime);
-        const when = new Date(`${t.dueDate}T${pad(h)}:${pad(m)}:00`);
-        if (Number.isNaN(when.getTime()) || when <= now) continue;
-        await notifications.scheduleAt(`task-${t.id}`, when, {
-          title: t.title,
-          body: t.description || 'Task reminder',
-        });
-      }
-    }
-
-    if (p.checkin) {
-      const { hour, minute } = parseTime(this.resolveCheckinTime(p, s.checkIns));
-      await notifications.scheduleDaily('checkin', hour, minute, {
-        title: 'Wellness check-in',
-        body: 'How are you, really? Take a breath and notice.',
-      });
-    }
-
-    if (p.reflection) {
-      const { hour, minute } = parseTime(this.resolveReflectionTime(p, s.reflections));
-      await notifications.scheduleDaily('reflection', hour, minute, {
-        title: 'Daily reflection',
-        body: 'Close the day with intention.',
-      });
-    }
+  /**
+   * Reconcile scheduled reminders with a snapshot.
+   *
+   * Runs one at a time. Each run cancels everything and then schedules its set
+   * one native call at a time, so two overlapping runs used to interleave: the
+   * newer run's cancel landed mid-way through the older one, which then kept
+   * scheduling from its stale snapshot — a reminder switched off could stay on.
+   * Now a run waits for the previous one, and a run that a newer snapshot has
+   * superseded stops at its next step; the newer run starts from a clean slate.
+   */
+  sync(s: ReminderSnapshot): Promise<void> {
+    const mine = ++latestSync;
+    const superseded = () => mine !== latestSync;
+    const run = syncing.then(() => (superseded() ? undefined : reconcile(s, superseded)));
+    syncing = run.catch(() => {});
+    return run;
   },
 };
+
+let latestSync = 0;
+let syncing: Promise<void> = Promise.resolve();
+
+async function reconcile(s: ReminderSnapshot, superseded: () => boolean): Promise<void> {
+  // Nothing to schedule with — and nothing to cancel — on the web app.
+  if (!notifications.isSupported()) return;
+  notifications.configure();
+  const status = await notifications.getPermissionStatus();
+
+  // Reconcile from a clean slate.
+  await notifications.cancelAll();
+  if (!s.prefs.enabled || status !== 'granted' || superseded()) return;
+  await notifications.ensureAndroidChannel();
+
+  const p = s.prefs;
+  const jobs: (() => Promise<void>)[] = [];
+
+  if (p.habits) {
+    for (const h of s.habits) {
+      if (h.archived || !h.reminderEnabled || !h.reminderTime) continue;
+      // A day part ("Morning") schedules the habit loosely with no exact time
+      // to fire a notification at.
+      if (isDayPart(h.reminderTime)) continue;
+      const { hour, minute } = parseTime(h.reminderTime);
+      const content = {
+        title: h.name,
+        body:
+          h.cadence === 'weekly'
+            ? `Your weekly habit — ${h.targetPerPeriod}× this week.`
+            : 'A gentle nudge to keep your streak alive.',
+      };
+      jobs.push(() =>
+        h.cadence === 'weekly'
+          ? notifications.scheduleWeekly(
+              `habit-${h.id}`,
+              h.reminderWeekday ?? 1,
+              hour,
+              minute,
+              content,
+            )
+          : notifications.scheduleDaily(`habit-${h.id}`, hour, minute, content),
+      );
+    }
+  }
+
+  if (p.routines) {
+    for (const r of s.routines) {
+      if (!r.active || r.steps.length === 0) continue;
+      const { hour, minute } = parseTime(routineTime(r));
+      jobs.push(() =>
+        notifications.scheduleDaily(`routine-${r.id}`, hour, minute, {
+          title: r.name,
+          body: 'Time for your routine — one step at a time.',
+        }),
+      );
+    }
+  }
+
+  if (p.tasks) {
+    const { hour, minute } = parseTime(p.taskTime);
+    jobs.push(() =>
+      notifications.scheduleDaily('tasks', hour, minute, {
+        title: 'Today’s tasks',
+        body: 'A quiet moment to plan what matters today.',
+      }),
+    );
+
+    // Per-task one-off reminders: fire once at the exact due date+time when
+    // the user has opted in. Skip completed tasks and anything without a
+    // concrete time (a date alone isn't specific enough to nudge).
+    const now = new Date();
+    for (const t of s.tasks) {
+      if (t.completed || !t.reminderEnabled || !t.dueDate || !t.dueTime) continue;
+      if (isDayPart(t.dueTime)) continue;
+      const { hour: h, minute: m } = parseTime(t.dueTime);
+      const when = new Date(`${t.dueDate}T${pad(h)}:${pad(m)}:00`);
+      if (Number.isNaN(when.getTime()) || when <= now) continue;
+      jobs.push(() =>
+        notifications.scheduleAt(`task-${t.id}`, when, {
+          title: t.title,
+          body: t.description || 'Task reminder',
+        }),
+      );
+    }
+  }
+
+  if (p.checkin) {
+    const { hour, minute } = parseTime(reminderScheduler.resolveCheckinTime(p, s.checkIns));
+    jobs.push(() =>
+      notifications.scheduleDaily('checkin', hour, minute, {
+        title: 'Wellness check-in',
+        body: 'How are you, really? Take a breath and notice.',
+      }),
+    );
+  }
+
+  if (p.reflection) {
+    const { hour, minute } = parseTime(reminderScheduler.resolveReflectionTime(p, s.reflections));
+    jobs.push(() =>
+      notifications.scheduleDaily('reflection', hour, minute, {
+        title: 'Daily reflection',
+        body: 'Close the day with intention.',
+      }),
+    );
+  }
+
+  for (const job of jobs) {
+    if (superseded()) return;
+    await job();
+  }
+}

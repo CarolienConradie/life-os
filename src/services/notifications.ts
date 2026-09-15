@@ -23,6 +23,15 @@ export interface ReminderContent {
 }
 
 export const notifications = {
+  /**
+   * Whether this platform can schedule local notifications at all. expo-notifications
+   * has no scheduling on web, so on the PWA every call below would fail — silently,
+   * by design — while the settings screen offered reminders that could never fire.
+   */
+  isSupported(): boolean {
+    return Platform.OS !== 'web';
+  },
+
   /** Install the foreground handler once. Safe to call repeatedly. */
   configure() {
     if (handlerConfigured) return;
