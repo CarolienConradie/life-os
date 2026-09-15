@@ -44,19 +44,40 @@ export function NotificationSettingsScreen() {
   const reflectionTime = reminderScheduler.resolveReflectionTime(prefs, reflections);
   const showPermissionWarning = prefs.enabled && perm !== 'granted';
 
+  const header = (
+    <View style={styles.header}>
+      <IconButton
+        icon="chevron-back"
+        onPress={() => navigation.goBack()}
+        accessibilityLabel="Go back"
+      />
+      <Text variant="title" style={{ flex: 1 }}>
+        Reminders
+      </Text>
+      <View style={{ width: 40 }} />
+    </View>
+  );
+
+  // The web app cannot schedule local notifications. Offering the switches
+  // anyway looked like reminders were set up when none would ever fire.
+  if (!notifications.isSupported()) {
+    return (
+      <Screen scroll>
+        {header}
+        <Card padding={16} style={styles.card}>
+          <Text variant="bodyStrong">Reminders need the LifeOS app on your phone</Text>
+          <Text variant="caption" color="textMuted">
+            Browsers can’t schedule notifications for LifeOS, so reminders can’t be set up here.
+            Open LifeOS on your phone to turn them on.
+          </Text>
+        </Card>
+      </Screen>
+    );
+  }
+
   return (
     <Screen scroll>
-      <View style={styles.header}>
-        <IconButton
-          icon="chevron-back"
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Go back"
-        />
-        <Text variant="title" style={{ flex: 1 }}>
-          Reminders
-        </Text>
-        <View style={{ width: 40 }} />
-      </View>
+      {header}
 
       <Text variant="body" color="textMuted" style={styles.intro}>
         Gentle nudges, on your terms. Turn on what helps and ignore the rest.
