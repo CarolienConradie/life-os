@@ -161,9 +161,13 @@ on its next tick.
   gone still leads to sign-in, and the demo is never reopened this way.
 - **Writes before the queue loads** are merged behind the stored ops, never
   written over them; the first such write starts the load itself.
-- On `signOut()` the auth store calls `syncEngine.stop()` and
-  `useSyncQueue.getState().clearForUser(uid)` — the queue is _dropped_
-  because we clear the local cache anyway.
+- **Signing out.** Settings first gives queued changes up to 3 s to sync, then
+  confirms with the count still unsynced (queued plus set aside) — "Sign out
+  and discard" when that count is not zero, because sign-out clears this
+  device: `syncEngine.stop()`, `clearForUser(uid)`, the ledger and the cache.
+  With no connection, supabase-js keeps the stored session when its sign-out
+  request fails, so `authService.signOut` removes it locally; otherwise the
+  next launch would sign the same account back in.
 
 ## What's covered
 

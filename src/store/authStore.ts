@@ -177,6 +177,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ busy: true });
     try {
       await authService.signOut();
+    } catch (err) {
+      // The local sign-out below still happens; the screen that called this
+      // has nothing useful to do with a rejection.
+      set({ error: (err as Error).message });
     } finally {
       void notifications.cancelAll();
       const uid = get().session?.user.id ?? get().profile?.id ?? null;

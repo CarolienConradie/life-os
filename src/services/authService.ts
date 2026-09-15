@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 
 import type { UserProfile } from '@/types';
@@ -67,9 +68,23 @@ export const authService = {
     return data.session;
   },
 
+  /**
+   * End the session — on this device, whether or not the server hears about it.
+   *
+   * supabase-js asks the server to revoke the session first and, if that
+   * request cannot be sent, returns an error *without* removing the stored
+   * session. Offline that meant "Sign out" cleared the app's data while the next
+   * launch signed the same account straight back in. With no connection the
+   * stored session is removed here instead; the server-side session then simply
+   * expires. A refusal the server actually returned is still reported.
+   */
   async signOut(): Promise<void> {
     const { error } = await supabase.auth.signOut();
-    if (error) throw new Error(error.message);
+    if (!error) return;
+    if (!isConnectivityError(error)) throw new Error(error.message);
+    // The keys supabase-js itself removes on sign-out.
+    const key = (supabase.auth as unknown as { storageKey: string }).storageKey;
+    await AsyncStorage.multiRemove([key, `${key}-code-verifier`, `${key}-user`]);
   },
 
   async fetchProfile(userId: string): Promise<UserProfile | null> {

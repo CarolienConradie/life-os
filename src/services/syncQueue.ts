@@ -361,11 +361,18 @@ export function enqueueMissingCreates<T extends { id: string; userId?: string }>
 
 // ── Selectors ────────────────────────────────────────────────────────────────
 
-/** Total unsynced count for the current user. */
+/** Ops still queued for the current user. */
 export const selectPendingCount = (userId: string | null) => (s: SyncQueueState) => {
   if (!userId) return 0;
   return s.ops.filter((o) => o.userId === userId).length;
 };
+
+/** Every change not yet on the server for a user: queued plus set aside. */
+export function unsyncedCount(userId: string | null): number {
+  if (!userId) return 0;
+  const { ops, retired } = useSyncQueue.getState();
+  return [...ops, ...retired].filter((o) => o.userId === userId).length;
+}
 
 /**
  * Ops ready to attempt right now: due (nextAttemptAt <= now) and first in line

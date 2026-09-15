@@ -31,9 +31,10 @@ jest.mock('@/services/authService', () => ({
       mockAuthListener = cb;
       return () => {};
     },
-    signOut: jest.fn(),
+    signOut: (...a: unknown[]) => mockSignOutRequest(...a),
   },
 }));
+const mockSignOutRequest = jest.fn();
 
 // Imported after the mocks: the store binds its collaborators at module load.
 import { useAuthStore } from './authStore';
@@ -127,6 +128,15 @@ describe('cold start without a connection', () => {
 
     expect(useAuthStore.getState().status).toBe('authenticated');
     expect(await cache.get(StorageKeys.profile)).toMatchObject({ id: UID });
+  });
+
+  it('sign-out never rejects into the screen that called it', async () => {
+    mockSignOutRequest.mockRejectedValue(new Error('boom'));
+    useAuthStore.setState({ status: 'authenticated', session, profile });
+
+    await expect(useAuthStore.getState().signOut()).resolves.toBeUndefined();
+
+    expect(useAuthStore.getState()).toMatchObject({ status: 'unauthenticated', busy: false });
   });
 
   it('signs out on a real sign-out event', async () => {

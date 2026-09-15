@@ -20,7 +20,10 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { exportResearchCSV, exportResearchJSON } from '@/services/researchExport';
 import { cache, StorageKeys } from '@/services/storage';
+import { syncEngine } from '@/services/syncEngine';
+import { unsyncedCount } from '@/services/syncQueue';
 import { useAuthStore } from '@/store/authStore';
+import { currentUserId } from '@/store/currentUser';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -38,12 +41,16 @@ import {
 import { useTasksStore } from '@/store/tasksStore';
 import { addDays, formatDate, minutesOfDay, timeOfMinutes, todayISO } from '@/utils';
 import { confirmDialog } from '@/utils/confirm';
+import { signOutConfirmation } from '@/utils/signOutConfirmation';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
 /** Length of a "go easy on me" window — a week, so it covers a bad patch
  *  without becoming a setting the user forgets is on. */
 const GRACE_DAYS = 7;
+
+/** How long sign-out waits for queued changes to sync before asking. */
+const SIGN_OUT_FLUSH_MS = 3_000;
 
 export function SettingsScreen() {
   const theme = useTheme();
@@ -55,10 +62,18 @@ export function SettingsScreen() {
   const signOut = useAuthStore((s) => s.signOut);
 
   async function confirmSignOut() {
+    const uid = currentUserId();
+    // Give queued changes one chance to land first, but don't hold the dialog
+    // hostage to a slow or absent network.
+    if (uid) {
+      await Promise.race([
+        syncEngine.flush(uid, true).catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, SIGN_OUT_FLUSH_MS)),
+      ]);
+    }
     const ok = await confirmDialog({
       title: 'Sign out',
-      message: 'You can sign back in anytime.',
-      confirmLabel: 'Sign out',
+      ...signOutConfirmation(unsyncedCount(uid)),
       destructive: true,
     });
     if (ok) void signOut();
