@@ -72,6 +72,10 @@ export function ScaleSelector({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.xs },
-  segmentHit: { flex: 1 },
+  // The bar stays 12px; the thing you press is 24. Ten segments sit shoulder to
+  // shoulder, so the "small targets are fine if they're far apart" allowance
+  // does not apply here — each one has to be big enough on its own. `hitSlop`
+  // is no help: react-native-web ignores it.
+  segmentHit: { flex: 1, minHeight: 24, justifyContent: 'center' },
   segment: { height: 12, borderRadius: radius.full, width: '100%' },
 });

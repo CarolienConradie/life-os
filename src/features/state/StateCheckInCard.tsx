@@ -90,6 +90,7 @@ export function StateCheckInCard({ variables, values, onChange, heading }: State
                     onChange(v.id, null);
                   }}
                   hitSlop={8}
+                  style={styles.clear}
                   accessibilityRole="button"
                   accessibilityLabel={`Clear ${v.label}`}
                 >
@@ -121,4 +122,6 @@ const styles = StyleSheet.create({
   row: { gap: spacing.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   foot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  // Big enough to press without hitting the scale above it.
+  clear: { minHeight: 24, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
 });

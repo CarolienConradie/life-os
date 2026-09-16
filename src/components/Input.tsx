@@ -112,6 +112,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing['md+'],
     paddingVertical: spacing.md,
   },
-  input: { flex: 1, fontSize: 15, padding: 0 },
+  // `alignSelf: stretch` makes the field itself as tall as the box drawn around
+  // it. Without it the input is only as tall as one line of text — 18px on the
+  // web, under the 24px minimum target size, and a click on the padding around
+  // it did nothing because the padding belongs to the parent view.
+  input: { flex: 1, alignSelf: 'stretch', fontSize: 15, padding: 0 },
   hint: { marginLeft: spacing['2xs'] },
 });

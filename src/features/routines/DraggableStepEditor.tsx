@@ -274,7 +274,10 @@ const styles = StyleSheet.create({
   },
   rowBody: { flex: 1, justifyContent: 'center', paddingRight: spacing['sm+'], gap: spacing['xs+'] },
   rowTop: { flexDirection: 'row', alignItems: 'center' },
-  input: { flex: 1, fontSize: 15, paddingVertical: 0 },
+  // `minHeight` rather than a bare line of text: on the web the input element
+  // is the target, and one line of 15px text is 18px tall — under the minimum,
+  // and a click beside the text landed on the row instead of the field.
+  input: { flex: 1, minHeight: 24, fontSize: 15, paddingVertical: 0 },
   rowMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   metaChip: {
     minWidth: 34,

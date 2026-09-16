@@ -70,12 +70,27 @@ export function UndoToast() {
         <Text variant="body" numberOfLines={1} style={{ flex: 1, color: theme.colors.background }}>
           {entry.message}
         </Text>
-        <Pressable onPress={undo} hitSlop={8} accessibilityRole="button" accessibilityLabel="Undo">
+        <Pressable
+          onPress={undo}
+          hitSlop={8}
+          style={styles.action}
+          accessibilityRole="button"
+          accessibilityLabel="Undo"
+        >
           <Text variant="body" style={{ color: theme.colors.accent, fontWeight: '700' }}>
             Undo
           </Text>
         </Pressable>
-        <Pressable onPress={dismiss} hitSlop={8} accessibilityLabel="Dismiss">
+        {/* `hitSlop` is a no-op on react-native-web, so the close icon was a
+            16×18 target there — under the 24px minimum, on a control that
+            disappears after a few seconds. A minimum size works on both. */}
+        <Pressable
+          onPress={dismiss}
+          hitSlop={8}
+          style={styles.action}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss"
+        >
           <Ionicons name="close" size={16} color={theme.colors.background} />
         </Pressable>
       </View>
@@ -84,6 +99,7 @@ export function UndoToast() {
 }
 
 const styles = StyleSheet.create({
+  action: { minWidth: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center' },
   wrap: {
     position: 'absolute',
     left: 0,

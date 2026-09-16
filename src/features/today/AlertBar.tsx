@@ -300,7 +300,7 @@ function AlertRow({ alert }: { alert: Alert }) {
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={alert.dismissLabel}
-          style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [styles.dismiss, pressed && { opacity: 0.6 }]}
         >
           <Ionicons name="close-outline" size={16} color={theme.colors.textMuted} />
         </Pressable>
@@ -334,4 +334,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing['xs+'],
     borderRadius: radius.full,
   },
+  // A 16px icon is a 16px target on the web, where hitSlop does nothing.
+  dismiss: { minWidth: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center' },
 });
