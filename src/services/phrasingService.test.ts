@@ -47,16 +47,18 @@ describe('what leaves the device', () => {
 
     const [name, options] = mockInvoke.mock.calls[0]!;
     expect(name).toBe('phrase-findings');
-    const body = (options as { body: { sources: unknown[]; instruction: string } }).body;
-    expect(body.sources).toEqual([
-      {
-        statement: 'Run on 12 of 30 scheduled days (40%).',
-        detail: '12 finished, 2 skipped, 4 replaced.',
-      },
-    ]);
+    const body = (options as { body: Record<string, unknown> }).body;
+    // Sources only: the function uses its own instruction and ignores any sent.
+    expect(body).toEqual({
+      sources: [
+        {
+          statement: 'Run on 12 of 30 scheduled days (40%).',
+          detail: '12 finished, 2 skipped, 4 replaced.',
+        },
+      ],
+    });
     // The ungated finding's claim was never constructed, so it cannot be sent.
-    expect(JSON.stringify(body.sources)).not.toContain('never built');
-    expect(body.instruction).toContain('Use ONLY the figures given');
+    expect(JSON.stringify(body)).not.toContain('never built');
   });
 
   it('asks for nothing when nothing has cleared its gate', async () => {

@@ -3,14 +3,18 @@
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
+    // Deno requires file extensions on relative imports, and the shared modules
+    // under supabase/functions/_shared are imported by the app's tests as well.
+    "allowImportingTsExtensions": true,
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  // `supabase/functions` is Deno, not React Native: it resolves `Deno.*` and npm
-  // specifiers this project's compiler knows nothing about. It is typechecked by
-  // the Supabase CLI on deploy, which is the toolchain that actually runs it.
+  // `supabase/functions` is Deno, not React Native: the entry points resolve
+  // `Deno.*` and npm specifiers this project's compiler knows nothing about, and
+  // are typechecked by the Supabase CLI on deploy. The dependency-free modules in
+  // `_shared/` are imported by app code and tests, so they are checked here too.
   "exclude": ["node_modules", "dist", ".expo", "supabase/functions"]
 }

@@ -140,14 +140,29 @@ as a static PWA, so anything the client holds is public.
 
 ```sh
 supabase secrets set GEMINI_API_KEY=your-key
+supabase db push                          # 0046: the per-user daily allowance
 supabase functions deploy phrase-findings
 ```
 
-Optional: `supabase secrets set GEMINI_MODEL=gemini-2.5-flash` to pin a
-different model (that is the default).
+Optional secrets:
+
+- `GEMINI_MODEL` — defaults to `gemini-2.5-flash`.
+- `PHRASING_DAILY_LIMIT` — paragraphs per user per day, default 30.
+- `PHRASING_ALLOWED_ORIGINS` — comma-separated browser origins allowed to call
+  the function; defaults to the production URL and local Expo dev servers.
+  Update it if the production domain changes.
+
+What the function enforces, tested in `src/services/phraseFindingsHandler.test.ts`:
+a signed-in user (checked against Supabase Auth); a body under 16 KB of plain
+sentences; its own instruction (anything in the request is ignored); the daily
+allowance, counted in `phrasing_usage` by a function only `service_role` can
+run, failing closed if it cannot be checked; and the same verifier the app runs
+before any paragraph leaves the server.
 
 The free tier of the Gemini API is enough for this — one short request per
-Analytics view whose findings have changed, cached for the session.
+Analytics view whose findings have changed, cached for the session. Note that on
+the free tier Google may use prompts to improve its products; the app sends only
+computed sentences, never anything the user wrote.
 
 Without the function deployed the feature is simply unavailable: the client gets
 no paragraph, renders no card, and Analytics behaves exactly as it did before.

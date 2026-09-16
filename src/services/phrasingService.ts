@@ -1,5 +1,5 @@
 import type { Finding } from '@/utils';
-import { PHRASING_INSTRUCTION, phrasingSources, verifyPhrasing } from '@/utils';
+import { phrasingSources, verifyPhrasing } from '@/utils';
 
 import { isSupabaseConfigured, supabase } from './supabase';
 
@@ -10,11 +10,14 @@ import { isSupabaseConfigured, supabase } from './supabase';
  * ── The client does not trust the server's answer ───────────────────────────
  *
  * `verifyPhrasing` runs here as well as in the function. That is not belt and
- * braces for its own sake: the function is a deploy target that can drift ahead
- * of or behind the app, and the rules the paragraph has to satisfy are the
- * app's rules, written down in the app's source, next to the findings they
- * apply to. The last check before anything reaches a screen belongs on the
- * device that owns the screen.
+ * braces for its own sake: the function is a deploy target that can lag behind
+ * the app, and the last check before anything reaches a screen belongs on the
+ * device that owns the screen. Both import the same rules
+ * (`supabase/functions/_shared/phrasingRules.ts`), and only the sentences are
+ * sent — the function uses its own instruction, so none travels with them.
+ *
+ * The function also enforces a per-user daily allowance; past it the call
+ * fails and, like every other failure, simply produces no paragraph.
  *
  * Every failure — not configured, offline, rejected, malformed — returns null
  * and the view shows the computed sentences instead. There is no error state to
@@ -53,7 +56,7 @@ export async function phraseFindings(findings: Finding[]): Promise<PhrasingOutco
   let raw: unknown;
   try {
     const { data, error } = await supabase.functions.invoke('phrase-findings', {
-      body: { instruction: PHRASING_INSTRUCTION, sources },
+      body: { sources },
     });
     if (error) return { status: 'unavailable' };
     raw = data;
