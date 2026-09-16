@@ -47,6 +47,13 @@ jobs:
         if: always()
         run: npm run format:check
 
+      # Files, exports and dependencies nothing reaches. Cheap to run, and it
+      # is the only check that notices a feature was deleted but its helpers,
+      # types and settings were left behind.
+      - name: Unused code
+        if: always()
+        run: npm run knip
+
       - name: Test
         if: always()
         run: npm run test:ci

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "App.tsx",
+    "metro.config.js",
+    "eslint-rules/*.mjs",
+    "scripts/*.{js,mjs}",
+    "showcase/*.{js,mjs}",
+    "public/sw.js",
+    "supabase/functions/*/index.ts",
+    "src/**/*.test.{ts,tsx}",
+    "scripts/*.test.mjs",
+    "src/utils/nativeAudio.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "supabase/functions/**/*.ts"],
+  "ignoreDependencies": [
+    "react-dom",
+    "react-native-web",
+    "jest-environment-jsdom",
+    "@sentry/react-native",
+    "jsdom",
+    "expo-updates",
+    "expo-system-ui"
+  ],
+  "ignoreBinaries": ["maestro", "scripts/db-test.sh"],
+  "ignoreExportsUsedInFile": true
+}

@@ -33,8 +33,8 @@ import { useReflectionStore } from '@/store/reflectionStore';
 import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import {
+  ALL_MODULES,
   type CelebrationIntensity,
-  SETTINGS_MODULES,
   useSettingsStore,
   type WeekStartDay,
 } from '@/store/settingsStore';
@@ -88,7 +88,6 @@ export function SettingsScreen() {
         hapticsEnabled: settings.hapticsEnabled,
         enabledModules: settings.enabledModules,
         dateTimePrefs: settings.dateTimePrefs,
-        weeklyReviewDay: settings.weeklyReviewDay,
         reminders: settings.reminders,
         feedback: settings.feedback,
         customTaskCategories: settings.customTaskCategories,
@@ -323,7 +322,7 @@ export function SettingsScreen() {
         Modules
       </Text>
       <Card padding={4} style={styles.card}>
-        {SETTINGS_MODULES.map((mod, i) => (
+        {ALL_MODULES.map((mod, i) => (
           <React.Fragment key={mod.id}>
             {i > 0 && <Divider />}
             <ModuleRow
@@ -407,25 +406,6 @@ export function SettingsScreen() {
             }}
           />
         </View>
-      </Card>
-
-      <Card padding={16} style={[styles.card, { marginTop: spacing.sm }]}>
-        <Text variant="bodyStrong" style={styles.cardTitle}>
-          Weekly review day
-        </Text>
-        <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.md }}>
-          Nudged on this day. You can still review any day and it logs for that week.
-        </Text>
-        <SegmentedControl
-          value={String(settings.weeklyReviewDay)}
-          onChange={(v) => settings.set({ weeklyReviewDay: Number(v) })}
-          segments={[
-            { value: '0', label: 'Sun' },
-            { value: '1', label: 'Mon' },
-            { value: '5', label: 'Fri' },
-            { value: '6', label: 'Sat' },
-          ]}
-        />
       </Card>
 
       {/* Notifications */}

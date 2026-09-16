@@ -200,15 +200,3 @@ export function occursOn(task: Task, date: ISODateString): boolean {
   }
   return cursor === date;
 }
-
-/** True if the task has a completed log entry for the given date. */
-export function isTaskCompletedOn(task: Task, date: ISODateString): boolean {
-  const log = logForDate(task, date);
-  return log?.status === 'completed';
-}
-
-/** True if the task has a skipped or missed log entry for the given date. */
-export function isTaskSkippedOn(task: Task, date: ISODateString): boolean {
-  const log = logForDate(task, date);
-  return log?.status === 'skipped' || log?.status === 'missed';
-}

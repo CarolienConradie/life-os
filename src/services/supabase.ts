@@ -13,8 +13,10 @@ import { config, isSupabaseConfigured } from '@/constants/config';
  *
  * Intentionally untyped at the query layer: our domain types + `mappers.ts`
  * provide the type safety, and the explicit row shapes in `types/database.ts`
- * document the wire format. (A generated `Database` generic can be slotted into
- * `createClient<Database>` later for end-to-end query typing.)
+ * document the wire format. Typing the client itself would mean a `Database`
+ * generic in the shape supabase-js expects — Views, Functions, Enums and a
+ * Relationships list per table — and payloads built to satisfy it; worth doing,
+ * but it is a change to every service, not a type alias.
  *
  * If credentials are absent the app still boots in a degraded "local only"
  * mode — every service guards on `isSupabaseConfigured` so the UI can be

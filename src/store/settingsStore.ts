@@ -81,7 +81,6 @@ export const ALL_MODULES: {
 const KNOWN_MODULES = new Set<string>(ALL_MODULES.map((m) => m.id));
 
 /** The modules a user may toggle in Settings. */
-export const SETTINGS_MODULES = ALL_MODULES;
 
 /**
  * Drops any id that is no longer a module. Applied on hydrate and on every
@@ -219,8 +218,6 @@ interface Settings {
    *  newly-introduced ones to existing users without overriding their opt-outs. */
   moduleSchemaVersion: number;
   dateTimePrefs: DateTimePrefs;
-  /** JS weekday number for the weekly reflection review (0=Sun … 6=Sat). Default Sunday (0). */
-  weeklyReviewDay: number;
   customTaskCategories: CustomCategory[];
   customHabitCategories: CustomCategory[];
   customRoutineTypes: CustomCategory[];
@@ -297,7 +294,6 @@ const DEFAULTS: Settings = {
     dayStartMinutes: DEFAULT_DAY_START_MINUTES,
     dayEndMinutes: DEFAULT_DAY_END_MINUTES,
   },
-  weeklyReviewDay: 0,
   customTaskCategories: [],
   customHabitCategories: [],
   customRoutineTypes: [],

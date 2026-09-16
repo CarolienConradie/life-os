@@ -72,12 +72,6 @@ export function captureException(error: unknown, context?: Record<string, unknow
   s.captureException(error, context ? { extra: context } : undefined);
 }
 
-export function captureMessage(message: string, context?: Record<string, unknown>) {
-  const s = tryLoad();
-  if (!s) return;
-  s.captureMessage(message, context ? { extra: context } : undefined);
-}
-
 export function setUser(user: { id: string; email?: string } | null) {
   const s = tryLoad();
   if (!s) return;
