@@ -1,0 +1,47 @@
+name: Database
+
+# Builds the schema from schema.sql and every migration (twice — they must be
+# re-runnable), then runs the pgTAP access-control suite: table privileges,
+# realtime publication, and row-level security on every public table.
+#
+# Only when the database changes: starting Postgres costs about a minute, which
+# every app-only push would pay for nothing.
+on:
+  push:
+    branches: [main, staging]
+    paths:
+      - 'supabase/schema.sql'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'scripts/db-test.sh'
+      - '.github/workflows/db.yml'
+  pull_request:
+    paths:
+      - 'supabase/schema.sql'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'scripts/db-test.sh'
+      - '.github/workflows/db.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: db-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pgtap:
+    name: Schema · migrations · pgTAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.111.0
+
+      - name: Test
+        run: scripts/db-test.sh

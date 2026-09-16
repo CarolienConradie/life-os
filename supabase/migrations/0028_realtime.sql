@@ -16,8 +16,12 @@
 -- creates the `supabase_realtime` publication). Safe to run on a fresh
 -- database; every statement is idempotent.
 --
--- Wellbeing/cycle/goals are intentionally omitted: those modules are retired
--- and their stores are not loaded, so no events are needed.
+-- The list below is this migration's own history, not the current one. It says
+-- the retired modules are omitted, but publishes three of their tables
+-- (`core_values`, `journal_entries`, `wellness_checkins`) and misses the tables
+-- added later. `0047_explicit_grants_and_realtime.sql` corrects both ends;
+-- `supabase/tests/rls.test.sql` holds the publication to exactly the tables the
+-- app subscribes to.
 -- ============================================================================
 
 do $$

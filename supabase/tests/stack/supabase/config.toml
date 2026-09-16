@@ -1,0 +1,43 @@
+# Local Supabase stack for the database tests ONLY (scripts/db-test.sh).
+#
+# Deliberately not at supabase/config.toml: a config there is what
+# `supabase config push` would send to the linked production project, and
+# nothing in this file describes production. Everything not set here takes the
+# CLI's defaults.
+
+project_id = "lifeos-db-test"
+
+# Off the CLI's default ports, so this can run beside a dev stack.
+[api]
+port = 54421
+
+[db]
+port = 54422
+shadow_port = 54420
+major_version = 17
+
+[db.migrations]
+# schema.sql has to run before the numbered migrations (0002 alters its tables),
+# which the CLI's migration runner cannot express. The script applies both.
+enabled = false
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = false
+
+[realtime]
+enabled = false
+
+[storage]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
+
+[local_smtp]
+enabled = false

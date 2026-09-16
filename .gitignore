@@ -32,8 +32,12 @@ yarn-error.*
 .env.local
 .env.*.local
 
-# Supabase CLI local state (linked project, versions)
+# Supabase CLI local state (linked project, versions, generated keys). The
+# second pair is the throwaway stack the database tests start.
 supabase/.temp/
+supabase/.branches/
+supabase/tests/stack/supabase/.temp/
+supabase/tests/stack/supabase/.branches/
 
 # IDE
 .idea/

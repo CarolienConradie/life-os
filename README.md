@@ -68,6 +68,7 @@ cross-device sync.
 | `npm test`             | Jest                              |
 | `npm run test:watch`   | Jest in watch mode                |
 | `npm run test:ci`      | Jest with coverage (used in CI)   |
+| `npm run test:db`      | pgTAP access-control suite        |
 
 ## CI
 
@@ -101,6 +102,31 @@ npm run test:e2e
 
 Setup and CI wiring: [`.maestro/README.md`](./.maestro/README.md).
 
+### Database
+
+[`supabase/tests/rls.test.sql`](./supabase/tests/rls.test.sql) is a pgTAP
+suite over access control: which roles may reach each table, what realtime
+publishes, and — with table privileges widened to the worst case — that
+row-level security alone keeps every row to its owner.
+
+```bash
+npm run test:db
+```
+
+It builds the schema the way this README says to (`schema.sql`, then every
+migration in order), runs every migration a second time to hold them to the
+"safe to run repeatedly" promise, and then runs the suite. With no arguments
+it starts a throwaway local Postgres in Docker on its own ports; set
+`LIFEOS_DB_URL` to use a database you already run. It never touches the linked
+project. CI runs it when anything under `supabase/` changes
+([`.github/workflows/db.yml`](./.github/workflows/db.yml)).
+
+Regenerate the suite after adding or removing a public table:
+
+```bash
+python3 supabase/tests/generate_rls_tests.py
+```
+
 ---
 
 ## Supabase setup
@@ -113,15 +139,18 @@ Setup and CI wiring: [`.maestro/README.md`](./.maestro/README.md).
    **row-level security** scoping every row to its owner.
 
    `schema.sql` also creates tables for features the app no longer has
-   (`wellness_checkins`, `goals`, `core_values`, `period_entries`,
-   `shopping_*`, `medication*`). They are harmless — nothing reads or writes
-   them — and are left in place rather than dropped so existing projects keep
+   (`wellness_checkins`, `goals`, `core_values`, `period_entries`; a migration
+   adds `journal_entries`). Nothing reads or writes them, and the migrations
+   close them to writes rather than dropping them, so existing projects keep
    their history. See **Removed modules** below.
 
 3. Apply the migrations in `supabase/migrations/` **in numeric
    order**. Each file is safe to run repeatedly — they use
    `if not exists` / `add column if not exists`. The latest is
-   `0045_routine_start_and_swap_log.sql`.
+   `0047_explicit_grants_and_realtime.sql`, which is also what grants the
+   signed-in role access to the app's tables: without it a new project denies
+   every query, because current Supabase images no longer grant new tables to
+   `anon` and `authenticated` by default.
 4. Copy your project URL and anon key (**Settings → API**) into
    `.env`:
 
@@ -130,8 +159,9 @@ Setup and CI wiring: [`.maestro/README.md`](./.maestro/README.md).
    EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
    ```
 
-The anon key is safe to ship in the client — all access is gated by
-RLS.
+The anon key is safe to ship in the client. It reaches no table on its own:
+every table grants access to the signed-in role only, and row-level security
+then scopes each row to its owner. `supabase/tests/rls.test.sql` checks both.
 
 The client refuses partial or placeholder configuration at boot
 (dev throws, prod logs) — you can't accidentally point at a fake host.
