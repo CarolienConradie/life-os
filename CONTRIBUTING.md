@@ -6,7 +6,7 @@ kept tight enough that a second engineer could sit down and work.
 ## Setup
 
 ```bash
-node --version   # must be >= 20.19.4
+nvm use          # Node 22, from .nvmrc — the only version this is built on
 npm install
 cp .env.example .env     # add Supabase creds if you want backend sync
 npm start

@@ -28,15 +28,23 @@ local-first offline-capable sync layer throughout.
 Built on **Expo SDK 54** (React 19, React Native 0.81) — compatible
 with the current Expo Go from the App Store / Play Store.
 
+The SDK is pinned there on purpose. Expo Go ships one SDK version, and a newer
+SDK can only be run on a device through a custom development build, which needs
+a paid Apple Developer account to install on an iPhone. Staying on 54 is what
+keeps "scan the QR code and it runs on your phone" true and free. The cost is
+visible in `npm audit`: most of what it reports sits in the Expo CLI and Metro,
+is fixed only by SDK 57, and none of it ships in the app bundle — it is build
+tooling. Everything fixable without that jump is fixed in the lockfile.
+
 ## Requirements
 
-- **Node 22** (pinned in `.nvmrc`). Older Node will not run
-  Expo SDK 54 tooling.
+- **Node 22** (pinned in `.nvmrc` and in `engines`, which is also what Vercel
+  reads). Older Node will not run Expo SDK 54 tooling.
 - iOS Simulator / Android Emulator, or the **Expo Go** app on a
   physical device.
 
 ```bash
-node --version   # v22.x
+nvm use          # v22.x
 ```
 
 ## Getting started
