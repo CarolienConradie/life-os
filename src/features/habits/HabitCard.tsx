@@ -106,14 +106,6 @@ function HabitCardImpl({
                 </Text>
               </>
             )}
-            {(habit.linkedGoalIds?.length ?? 0) > 0 && (
-              <>
-                <Ionicons name="flag-outline" size={12} color={theme.colors.textFaint} />
-                <Text variant="caption" color="textFaint">
-                  {habit.linkedGoalIds!.length} goal{habit.linkedGoalIds!.length === 1 ? '' : 's'} ·
-                </Text>
-              </>
-            )}
             {habit.cadence === 'weekly' ? (
               <>
                 <Ionicons name="flame-outline" size={13} color={theme.colors.textMuted} />

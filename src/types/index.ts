@@ -39,7 +39,6 @@ export interface UserProfile {
   customAffirmations: string[];
   favoriteAffirmations: string[];
   /** One-line statement of the life the user is building toward. */
-  visionStatement?: string;
   /** User-defined categories/types. Account-scoped so a category created on one
    *  device resolves on every other one (see migration 0035). */
   customCategories: CustomCategories;
@@ -62,10 +61,6 @@ export interface CustomCategories {
   habit: CustomCategory[];
   routine: CustomCategory[];
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Values (the top of the life-design hierarchy)
-// ─────────────────────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tasks
@@ -264,9 +259,6 @@ export interface Habit {
   reminderEnabled: boolean;
   reminderTime?: string; // 'HH:mm', 24h
   reminderWeekday?: number; // JS day 0=Sun..6=Sat, for weekly cadence
-  /** IDs of Goals this habit contributes to. Users use this to see which
-   *  habits support which long-term goals. */
-  linkedGoalIds?: ID[];
   archived: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
@@ -394,10 +386,6 @@ export interface Routine {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Wellness check-ins
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Morning Mindset
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -456,14 +444,6 @@ export interface Reflection {
   /** Server-stamped on every write (0038). */
   updatedAt?: ISODateTimeString;
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Goals (long-term)
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Cycle / period tracking
-// ─────────────────────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Daily state check-ins (the research instrument)
@@ -659,14 +639,6 @@ export interface MoodCheckIn {
   /** @deprecated The "what will you do" step was removed; kept for old rows. */
   action?: string;
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Shopping
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Medication
-// ─────────────────────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Derived / view models

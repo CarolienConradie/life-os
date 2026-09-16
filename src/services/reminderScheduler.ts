@@ -202,7 +202,7 @@ async function reconcile(s: ReminderSnapshot, superseded: () => boolean): Promis
     const { hour, minute } = parseTime(reminderScheduler.resolveCheckinTime(p, s.checkIns));
     jobs.push(() =>
       notifications.scheduleDaily('checkin', hour, minute, {
-        title: 'Wellness check-in',
+        title: 'Daily check-in',
         body: 'How are you, really? Take a breath and notice.',
       }),
     );

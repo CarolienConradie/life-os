@@ -48,7 +48,6 @@ export interface NewHabitInput {
   reminderEnabled?: boolean;
   reminderTime?: string;
   reminderWeekday?: number;
-  linkedGoalIds?: string[];
 }
 
 interface HabitsState {
@@ -166,7 +165,6 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       reminderEnabled: input.reminderEnabled ?? false,
       reminderTime: input.reminderTime,
       reminderWeekday: input.reminderWeekday,
-      linkedGoalIds: input.linkedGoalIds,
       archived: false,
       createdAt: now,
       updatedAt: now,

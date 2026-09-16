@@ -1,9 +1,14 @@
 /**
- * Supabase row shapes (snake_case), mirroring `supabase/schema.sql`.
+ * Supabase row shapes (snake_case) for the tables this app reads and writes.
  *
  * The service layer maps these to / from the camelCase domain models in
  * `index.ts`. Keeping the boundary explicit means a schema change only ripples
  * through the mappers, never the UI.
+ *
+ * The database also holds tables from features that were removed — goals,
+ * values, wellness, cycle, journal. They keep their rows and their owners can
+ * still read them, but nothing here queries them, so nothing here types them.
+ * See **Removed modules** in the README.
  */
 
 export interface ProfileRow {
@@ -16,19 +21,9 @@ export interface ProfileRow {
   wellness_priorities: string[];
   custom_affirmations: string[];
   favorite_affirmations: string[];
-  vision_statement: string | null;
   /** `{ task: CustomCategory[]; habit: CustomCategory[]; routine: CustomCategory[] }` */
   custom_categories: Record<string, unknown> | null;
   onboarding_complete: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ValueRow {
-  id: string;
-  user_id: string;
-  name: string;
-  sort_order: number;
   created_at: string;
   updated_at: string;
 }
@@ -90,7 +85,6 @@ export interface HabitRow {
   month_day: number | null;
   nth_week: number | null;
   nth_weekday: number | null;
-  linked_goal_ids: string[] | null;
   reminder_enabled: boolean;
   reminder_time: string | null;
   reminder_weekday: number | null;
@@ -122,39 +116,6 @@ export interface RoutineRow {
   backup_routine_id: string | null;
   duration_minutes: number | null;
   active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface WellnessRow {
-  id: string;
-  user_id: string;
-  date: string;
-  mood: number;
-  energy: number;
-  focus: number;
-  stress: number;
-  sleep_quality: number;
-  note: string | null;
-  created_at: string;
-  updated_at?: string | null;
-}
-
-export interface GoalRow {
-  id: string;
-  user_id: string;
-  title: string;
-  description: string | null;
-  type: string;
-  horizon: string;
-  value_id: string | null;
-  parent_goal_id: string | null;
-  target_date: string | null;
-  milestones: unknown; // jsonb
-  linked_task_ids: string[];
-  linked_habit_ids: string[];
-  status: string;
-  completed_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -262,32 +223,13 @@ export interface DailyStateCheckInRow {
   updated_at: string;
 }
 
-export interface PeriodEntryRow {
-  id: string;
-  user_id: string;
-  start_date: string;
-  end_date: string | null;
-  flow: string | null;
-  symptoms: string[];
-  notes: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface Database {
   public: {
     Tables: {
       profiles: { Row: ProfileRow; Insert: Partial<ProfileRow>; Update: Partial<ProfileRow> };
-      core_values: { Row: ValueRow; Insert: Partial<ValueRow>; Update: Partial<ValueRow> };
       tasks: { Row: TaskRow; Insert: Partial<TaskRow>; Update: Partial<TaskRow> };
       habits: { Row: HabitRow; Insert: Partial<HabitRow>; Update: Partial<HabitRow> };
       routines: { Row: RoutineRow; Insert: Partial<RoutineRow>; Update: Partial<RoutineRow> };
-      goals: { Row: GoalRow; Insert: Partial<GoalRow>; Update: Partial<GoalRow> };
-      wellness_checkins: {
-        Row: WellnessRow;
-        Insert: Partial<WellnessRow>;
-        Update: Partial<WellnessRow>;
-      };
       morning_entries: {
         Row: MorningEntryRow;
         Insert: Partial<MorningEntryRow>;
@@ -317,11 +259,6 @@ export interface Database {
         Row: DailyStateCheckInRow;
         Insert: Partial<DailyStateCheckInRow>;
         Update: Partial<DailyStateCheckInRow>;
-      };
-      period_entries: {
-        Row: PeriodEntryRow;
-        Insert: Partial<PeriodEntryRow>;
-        Update: Partial<PeriodEntryRow>;
       };
     };
   };

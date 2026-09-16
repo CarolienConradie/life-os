@@ -1,7 +1,7 @@
 {
   "name": "LifeOS",
   "short_name": "LifeOS",
-  "description": "A personal operating system for intentional living — values, goals, habits, reflection, and a cycle-aware sense of grace.",
+  "description": "A personal operating system for intentional living — tasks, habits, routines, and daily reflection.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

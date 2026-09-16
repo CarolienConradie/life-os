@@ -115,14 +115,11 @@ export const demoProfile: UserProfile = {
     'Progress matters more than perfection.',
   ],
   favoriteAffirmations: [],
-  visionStatement: 'Living with intention, creativity, and deep connection.',
   customCategories: { task: [], habit: [], routine: [] },
   onboardingComplete: true,
   createdAt: new Date(Date.now() - 30 * 86400000).toISOString(),
   updatedAt: now,
 };
-
-// ── Values ───────────────────────────────────────────────────────────────────
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
 
@@ -672,9 +669,7 @@ resetRoutine.startLog = routineStarts(84, swapDays, '07:00', 40).map((e) => ({
 morningRoutine.startLog = routineStarts(82, morningRoutine.completedDates, '07:00', 55);
 eveningRoutine.startLog = routineStarts(83, eveningRoutine.completedDates ?? [], '21:00', 25);
 
-// ── Goals ────────────────────────────────────────────────────────────────────
-
-// ── Wellness check-ins ───────────────────────────────────────────────────────
+// ── Morning mindset ──────────────────────────────────────────────────────────
 
 const INTENTIONS = [
   'One thing at a time, properly.',

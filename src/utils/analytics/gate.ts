@@ -84,8 +84,6 @@ export const EVIDENCE_GATES = {
   routineStopPoint: 6,
   /** Typical days-past-due, counted in completed dated tasks. */
   taskLatency: 15,
-  /** A cycle-phase mean, counted in days within the phase. */
-  cyclePhase: 3,
 } as const;
 
 export type GateKey = keyof typeof EVIDENCE_GATES;

@@ -88,7 +88,6 @@ export function mapProfile(row: ProfileRow): UserProfile {
     wellnessPriorities: (row.wellness_priorities ?? []) as WellnessPriority[],
     customAffirmations: row.custom_affirmations ?? [],
     favoriteAffirmations: row.favorite_affirmations ?? [],
-    visionStatement: row.vision_statement ?? undefined,
     customCategories: mapCustomCategories(row.custom_categories),
     onboardingComplete: row.onboarding_complete,
     createdAt: row.created_at,
@@ -111,7 +110,6 @@ export function profileToRow(profile: Partial<UserProfile>): Partial<ProfileRow>
     row.custom_affirmations = profile.customAffirmations;
   if (profile.favoriteAffirmations !== undefined)
     row.favorite_affirmations = profile.favoriteAffirmations;
-  if (profile.visionStatement !== undefined) row.vision_statement = profile.visionStatement || null;
   if (profile.customCategories !== undefined)
     row.custom_categories = profile.customCategories as unknown as Record<string, unknown>;
   if (profile.onboardingComplete !== undefined)
@@ -188,7 +186,6 @@ export function mapHabit(row: HabitRow): Habit {
     monthDay: row.month_day ?? undefined,
     nthWeek: row.nth_week ?? undefined,
     nthWeekday: row.nth_weekday ?? undefined,
-    linkedGoalIds: row.linked_goal_ids ?? undefined,
     reminderEnabled: row.reminder_enabled ?? false,
     reminderTime: row.reminder_time ?? undefined,
     reminderWeekday: row.reminder_weekday ?? undefined,

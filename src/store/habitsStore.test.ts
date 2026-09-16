@@ -30,7 +30,6 @@ function mk(patch: Partial<Habit> = {}): Habit {
     reminderEnabled: false,
     reminderTime: undefined,
     reminderWeekday: undefined,
-    linkedGoalIds: undefined,
     skips: undefined,
     archived: false,
     createdAt: now,

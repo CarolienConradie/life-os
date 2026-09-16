@@ -56,8 +56,3 @@ export const habitSchema = z.object({
   icon: z.string().min(1),
   color: z.string().min(1),
 });
-
-export const goalSchema = z.object({
-  title: z.string().trim().min(1, 'Name your goal').max(120),
-  description: z.string().trim().max(500).optional().or(z.literal('')),
-});

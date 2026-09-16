@@ -168,7 +168,7 @@ export function NotificationSettingsScreen() {
           />
           <ReminderCategory
             icon="pulse-outline"
-            title="Wellness check-in"
+            title="Daily check-in"
             subtitle="How are you, really?"
             enabled={prefs.checkin}
             onToggle={(v) => setReminders({ checkin: v })}
