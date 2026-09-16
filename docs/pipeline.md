@@ -49,6 +49,37 @@ You can use the same Supabase project for both, or set up separate ones for isol
    - Deploy `main` → Production
    - Deploy `staging` → Preview (assign a fixed domain like `staging-life-os.vercel.app` via Vercel → Domains → Assign to `staging` branch)
 
+## Response headers
+
+`vercel.json` sets them for every path. JSON takes no comments, so the reasoning
+lives here.
+
+**Content-Security-Policy.** `default-src 'self'` with these exceptions:
+
+| Directive                                                        | Why                                                                                                                                                                                                                             |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `script-src 'self'`                                              | No inline script at all — that is why `scripts/pwaHtml.mjs` writes the service-worker registration to `sw-register.js` instead of a `<script>` block.                                                                           |
+| `style-src 'self' 'unsafe-inline'`                               | Unavoidable: react-native-web styles elements with inline `style` attributes, and Expo's own template ships a `<style>` block.                                                                                                  |
+| `connect-src` Supabase + Sentry                                  | The REST and realtime endpoints (`https:` and `wss:`), and the Sentry ingest hosts if a DSN is configured. `*.supabase.co` rather than the project's own host because the URL is a build-time variable and this file is static. |
+| `img-src`/`media-src` `data:` and `blob:`                        | Icons and the rendered sounds are inlined by the bundler.                                                                                                                                                                       |
+| `font-src 'self' data:`                                          | The Ionicons face, served from `/assets`.                                                                                                                                                                                       |
+| `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'` | Nothing embeds the app, rewrites its base URL, or needs plugins.                                                                                                                                                                |
+
+Checked against a real `npm run build:web`, served locally with exactly these
+headers: the welcome screen and demo mode both render with no CSP violation in
+the console and no blocked request. (One service-worker registration error
+appears, identically with and without the headers — it is the harness, not the
+policy.)
+
+**The rest.** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Referrer-Policy: no-referrer`, a `Permissions-Policy` that turns off every
+sensor and payment API, `Cross-Origin-Opener-Policy`/`-Resource-Policy:
+same-origin`, and HSTS for two years.
+
+**If you add a service the app talks to**, add its origin to `connect-src` —
+the browser fails the request silently otherwise, which reads as "sync is
+broken" rather than as a configuration error.
+
 ## Branch Protection (recommended)
 
 ### `main` branch
