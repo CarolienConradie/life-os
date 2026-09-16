@@ -18,6 +18,13 @@ interface InputProps extends TextInputProps {
 /**
  * Themed text field with label, optional leading icon, and inline error. Plays
  * directly with React Hook Form's `Controller` (`onChangeText`/`value`).
+ *
+ * A screen reader gets the visible label — or the placeholder where a field has
+ * no label, which is most of them — as the field's name, and the error or hint
+ * as its description. Without that the field announces as an unnamed text box:
+ * the placeholder is only a fallback name, and it stops being read the moment
+ * there is any text in the field. A caller can still pass its own
+ * `accessibilityLabel` and it wins.
  */
 export const Input = forwardRef<TextInput, InputProps>(function Input(
   { label, error, icon, hint, containerStyle, multiline, style, onFocus, onBlur, ...rest },
@@ -61,6 +68,8 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         )}
         <TextInput
           ref={ref}
+          accessibilityLabel={label ?? rest.placeholder}
+          accessibilityHint={error ?? hint}
           placeholderTextColor={theme.colors.textFaint}
           multiline={multiline}
           style={[

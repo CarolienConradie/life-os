@@ -402,6 +402,15 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                 </Text>
               </View>
               <Switch
+                // The row's two lines of text are separate nodes, so a screen
+                // reader reaches the switch itself with nothing but "switch,
+                // off" — including no explanation of why it can't be turned on.
+                accessibilityLabel="Reminder"
+                accessibilityHint={
+                  hasConcreteTime
+                    ? 'Nudge me at the time above'
+                    : 'Pick a specific time to enable this'
+                }
                 // A reminder needs a concrete time to fire; without one the
                 // scheduler silently no-ops. Disable the toggle until an exact
                 // time is set (a day part like "Morning" is not a time).
