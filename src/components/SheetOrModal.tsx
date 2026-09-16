@@ -1,5 +1,5 @@
-import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/IconButton';
@@ -7,6 +7,7 @@ import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
+import { createFocusReturn, focusDocument } from '@/utils/focusReturn';
 
 interface SheetOrModalProps {
   visible: boolean;
@@ -48,6 +49,25 @@ export function SheetOrModal({
 }: SheetOrModalProps) {
   const theme = useTheme();
   const { isWide } = useResponsive();
+
+  // Web keyboard users: closing the sheet unmounts whatever had focus inside
+  // it, dropping focus to <body>, so the next Tab starts from the top of the
+  // page. Note the control that opened the sheet, and give focus back to it.
+  //
+  // The capture happens during the opening *render*, deliberately: no DOM
+  // change has been committed yet, so the focused element is still the control
+  // the user activated. By the time any effect here runs, the sheet's first
+  // field has already taken focus in a layout effect. See utils/focusReturn.
+  const focusReturn = useRef(createFocusReturn()).current;
+  const wasOpen = useRef(false);
+  if (Platform.OS === 'web' && visible && !wasOpen.current) {
+    focusReturn.capture(focusDocument());
+  }
+  wasOpen.current = visible;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !visible) return;
+    return () => focusReturn.restore();
+  }, [visible, focusReturn]);
 
   const body = scroll ? (
     <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
