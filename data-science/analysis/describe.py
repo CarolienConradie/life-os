@@ -83,7 +83,11 @@ def describe(frame: pd.DataFrame, columns: list[str] | None = None) -> pd.DataFr
                 "median": s.median() if len(s) else float("nan"),
                 "min": s.min() if len(s) else float("nan"),
                 "max": s.max() if len(s) else float("nan"),
-                "iqr": round(s.quantile(0.75) - s.quantile(0.25), 2) if len(s) >= 4 else float("nan"),
+                "iqr": (
+                    round(s.quantile(0.75) - s.quantile(0.25), 2)
+                    if len(s) >= 4
+                    else float("nan")
+                ),
                 "inverse": col in INVERSE_VARIABLES,
                 "thin": len(s) < MIN_USEFUL_N,
             }
@@ -176,8 +180,9 @@ def baseline_report(export: Export) -> None:
             print(f"\n{subject}: no dated rows")
             continue
         span = (dated["date"].max() - dated["date"].min()).days + 1
-        morning_n = int(sub["morning_state_coverage"].gt(0).sum()) if "morning_state_coverage" in sub else 0
-        evening_n = int(sub["evening_state_coverage"].gt(0).sum()) if "evening_state_coverage" in sub else 0
+        morning_col, evening_col = "morning_state_coverage", "evening_state_coverage"
+        morning_n = int(sub[morning_col].gt(0).sum()) if morning_col in sub else 0
+        evening_n = int(sub[evening_col].gt(0).sum()) if evening_col in sub else 0
         print(f"\n{subject}")
         print(f"  {dated['date'].min().date()} -> {dated['date'].max().date()}  ({span} days)")
         print(f"  morning state check-ins: {morning_n}")

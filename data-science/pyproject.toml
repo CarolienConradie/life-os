@@ -1,0 +1,14 @@
+# Ruff for the analysis code. There is no package to build here — the notebooks
+# and tests import `analysis/` from the repo — so this file exists only to say
+# which checks run, and to keep that answer in the repo rather than in whatever
+# flags someone happened to type.
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+# pycodestyle + pyflakes (the defaults), plus: import order, modern syntax,
+# likely-bug checks, and ruff's own set. E402 in particular is worth having:
+# the tests deliberately import after a sys.path insert, and a `noqa` there
+# should mean something.
+select = ["E", "F", "W", "I", "UP", "B", "RUF"]

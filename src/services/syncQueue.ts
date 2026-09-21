@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { z } from 'zod';
 import { create } from 'zustand';
 
 /**
@@ -89,6 +90,54 @@ export interface SyncOp {
   nextAttemptAt: number;
   /** The last error's message, kept for surface-in-UI + diagnostics. */
   lastError?: string;
+}
+
+/**
+ * What a stored op has to look like to be worth replaying.
+ *
+ * Everything here arrives from AsyncStorage, which is only ever as trustworthy
+ * as the last write to it: a build killed mid-write, a downgrade, an older
+ * schema. `JSON.parse(...) as SyncOp[]` believed all of it, so one malformed
+ * entry either threw inside `hydrate` — losing the whole queue, every unsent
+ * change on the device, silently — or reached the engine missing fields it
+ * dereferences. Parsing per op means a bad entry costs that one op.
+ */
+const storedOpSchema = z.object({
+  id: z.string().min(1),
+  entity: z.string().min(1),
+  kind: z.enum(['create', 'update', 'delete', 'restore', 'upsert']),
+  recordId: z.string().min(1),
+  userId: z.string().min(1),
+  payload: z.record(z.unknown()),
+  attempts: z.number().int().min(0),
+  failures: z.number().int().min(0).optional(),
+  createdAt: z.string().min(1),
+  nextAttemptAt: z.number(),
+  lastError: z.string().optional(),
+});
+
+/** Ops from storage, minus anything malformed, retired, or unreplayable. */
+function readStoredOps(raw: string | null): SyncOp[] {
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  const ops: SyncOp[] = [];
+  for (const entry of parsed) {
+    const result = storedOpSchema.safeParse(entry);
+    if (!result.success) continue;
+    const op = result.data as SyncOp;
+    // Migration: drop ops with nanoid-style recordIds from before the UUID
+    // migration (commit 3554444). PostgreSQL rejects non-UUID values in uuid
+    // columns, so these ops would loop forever.
+    if (!hasValidRecordId(op) || RETIRED_ENTITIES.has(op.entity)) continue;
+    ops.push(op);
+  }
+  return ops;
 }
 
 const STORAGE_KEY = '@lifeos/sync-queue-v1';
@@ -196,14 +245,8 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
     if (hydrating) return hydrating;
     hydrating = (async () => {
       try {
-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
-        let stored: SyncOp[] = raw ? (JSON.parse(raw) as SyncOp[]) : [];
-        // Migration: drop ops with nanoid-style recordIds from before the UUID
-        // migration (commit 3554444). PostgreSQL rejects non-UUID values in uuid
-        // columns, so these ops would loop forever.
-        stored = stored.filter((o) => hasValidRecordId(o) && !RETIRED_ENTITIES.has(o.entity));
-        const rawRetired = await AsyncStorage.getItem(RETIRED_KEY);
-        const storedRetired: SyncOp[] = rawRetired ? (JSON.parse(rawRetired) as SyncOp[]) : [];
+        const stored = readStoredOps(await AsyncStorage.getItem(STORAGE_KEY));
+        const storedRetired = readStoredOps(await AsyncStorage.getItem(RETIRED_KEY));
         // Anything queued this session, before the read finished, goes after
         // the stored ops rather than in place of them.
         const ops = mergeById(stored, get().ops);

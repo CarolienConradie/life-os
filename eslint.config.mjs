@@ -61,7 +61,12 @@ export default [
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
       'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
+      // An error, not a warning: a missing dependency is a stale value on
+      // screen, which is a bug, and REM-02 was exactly that — the reminder
+      // effect never re-ran after a timezone change. `npm run lint` also passes
+      // --max-warnings 0, so a warning stops CI anyway; this says which of
+      // these are defects rather than tidiness.
+      'react-hooks/exhaustive-deps': 'error',
 
       // Imports
       'simple-import-sort/imports': 'warn',

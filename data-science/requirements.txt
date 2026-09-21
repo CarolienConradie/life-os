@@ -13,3 +13,6 @@ jupyterlab>=4.0
 # Optional — only needed to run the test suite with pytest. The tests also run
 # standalone: python tests/test_loader.py
 pytest>=8.0
+
+# Lint, configured in pyproject.toml. Checks the notebooks too.
+ruff>=0.16

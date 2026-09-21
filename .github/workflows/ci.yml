@@ -127,3 +127,13 @@ jobs:
       - name: Test
         working-directory: data-science
         run: python -m pytest tests -q
+
+      # The TypeScript side has had lint from the start; the Python side had
+      # none, so the rules it is held to now live in data-science/pyproject.toml
+      # rather than in whatever flags someone typed. Notebooks are checked too:
+      # the analysis is the product here, and a silent `zip()` mismatch in a
+      # chart is a wrong chart, not a style slip.
+      - name: Lint
+        if: always()
+        working-directory: data-science
+        run: python -m ruff check .

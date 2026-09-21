@@ -81,6 +81,47 @@ describe('syncQueue.hydrate', () => {
     expect(useSyncQueue.getState().hydrated).toBe(true);
     expect(useSyncQueue.getState().ops.map((o) => o.recordId)).toEqual([H1, H2]);
   });
+
+  // Storage is only as good as the last write to it: a build killed mid-write, a
+  // downgrade, an older schema. One bad entry used to cost every unsent change
+  // on the device — the parse threw and the catch quietly marked the queue
+  // loaded and empty.
+  it('keeps the good ops when one stored entry is malformed', async () => {
+    const malformed = { id: 'op_bad', entity: 'tasks', kind: 'update' }; // truncated
+    await AsyncStorage.setItem('@lifeos/sync-queue-v1', JSON.stringify([persisted, malformed]));
+
+    await useSyncQueue.getState().hydrate();
+
+    expect(useSyncQueue.getState().ops.map((o) => o.id)).toEqual(['op_yesterday']);
+  });
+
+  it('drops an op whose kind is not one the engine can dispatch', async () => {
+    const alien = { ...persisted, id: 'op_alien', kind: 'merge' };
+    await AsyncStorage.setItem('@lifeos/sync-queue-v1', JSON.stringify([persisted, alien]));
+
+    await useSyncQueue.getState().hydrate();
+
+    expect(useSyncQueue.getState().ops.map((o) => o.id)).toEqual(['op_yesterday']);
+  });
+
+  it('survives storage holding something that is not a queue at all', async () => {
+    await AsyncStorage.setItem('@lifeos/sync-queue-v1', '{"not":"an array"}');
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId: H2 });
+
+    await useSyncQueue.getState().hydrate();
+
+    expect(useSyncQueue.getState().hydrated).toBe(true);
+    expect(useSyncQueue.getState().ops.map((o) => o.recordId)).toEqual([H2]);
+  });
+
+  it('survives storage holding text that is not JSON', async () => {
+    await AsyncStorage.setItem('@lifeos/sync-queue-v1', 'not json at all{');
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId: H2 });
+
+    await useSyncQueue.getState().hydrate();
+
+    expect(useSyncQueue.getState().ops.map((o) => o.recordId)).toEqual([H2]);
+  });
 });
 
 describe('syncQueue.enqueue', () => {

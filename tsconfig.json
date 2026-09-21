@@ -3,6 +3,10 @@
   "compilerOptions": {
     "strict": true,
     "noUncheckedIndexedAccess": true,
+    // A switch that falls through and a branch that forgets to return are both
+    // silent under `strict`, and both have been real bugs in day/slot handling.
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
     // Deno requires file extensions on relative imports, and the shared modules
     // under supabase/functions/_shared are imported by the app's tests as well.
     "allowImportingTsExtensions": true,

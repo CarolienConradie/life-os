@@ -17,8 +17,8 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from analysis import by_subject, coverage, describe, lagged_pairs, load_csv, load_json  # noqa: E402
-from analysis.describe import day_of_week_profile  # noqa: E402
+from analysis import by_subject, coverage, describe, lagged_pairs, load_csv, load_json
+from analysis.describe import day_of_week_profile
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CSV = FIXTURES / "sample-export.csv"
@@ -144,10 +144,16 @@ def test_lagged_pairs_refuses_to_bridge_a_gap():
     # gap with the day after it, inventing a "next day" that was three days later.
     frame = load_csv(CSV).frame
     pairs = lagged_pairs(frame, "morning_mood", "morning_mood", lag=1)
-    dates = pd.to_datetime(pairs["date"])
-    # No pair may straddle the two missing days.
     assert len(pairs) > 0
     assert len(pairs) < len(frame.dropna(subset=["morning_mood"]))
+
+    # The claim in the name: every pair's follow-up day is the very next day.
+    # Without this the test only showed that *some* rows were dropped, which a
+    # shift-by-position would satisfy too.
+    dates = pd.to_datetime(pairs["date"])
+    answered = set(pd.to_datetime(frame.dropna(subset=["morning_mood"])["date"]))
+    for day in dates:
+        assert day + pd.Timedelta(days=1) in answered
 
 
 def test_day_of_week_profile_labels_days():
