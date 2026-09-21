@@ -3,10 +3,10 @@ import { create } from 'zustand';
 import { reflectionService } from '@/services/reflectionService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
-import { useSyncQueue } from '@/services/syncQueue';
 import type { IntentionLived, ISODateString, Reflection } from '@/types';
 import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
 
+import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
 
 export interface ReflectionInput {
@@ -88,26 +88,22 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
     set({ reflections: next });
     persist(next);
 
-    if (uid && isSupabaseConfigured) {
-      try {
-        const saved = await reflectionService.upsert(reflection);
-        // Overlay, don't replace — see morningStore.saveToday(). `reflections`
-        // has no columns for the evening state check-in (mood / energy) or for
-        // gratitude / tomorrowNotes, so the mapped server row comes back
-        // without them.
-        const reconciled = mergeRemoteRow(reflection, saved);
+    await commitWrite({
+      entity: 'reflection',
+      kind: 'upsert',
+      recordId: reflection.id,
+      payload: reflection as unknown as Record<string, unknown>,
+      send: () => reflectionService.upsert(reflection),
+      // Overlay, don't replace — see morningStore.saveToday(). `reflections`
+      // has no columns for the evening state check-in (mood / energy) or for
+      // gratitude / tomorrowNotes, so the mapped server row comes back
+      // without them.
+      onSent: (saved) => {
+        const reconciled = mergeRemoteRow(reflection, saved as Reflection);
         set({ reflections: [reconciled, ...get().reflections.filter((r) => r.date !== today)] });
         persist(get().reflections);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'reflection',
-          kind: 'upsert',
-          recordId: reflection.id,
-          userId: uid,
-          payload: reflection as unknown as Record<string, unknown>,
-        });
-      }
-    }
+      },
+    });
   },
 }));
 

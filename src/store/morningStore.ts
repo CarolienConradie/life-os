@@ -3,10 +3,10 @@ import { create } from 'zustand';
 import { morningService } from '@/services/morningService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
-import { useSyncQueue } from '@/services/syncQueue';
 import type { ISODateString, MorningEntry } from '@/types';
 import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
 
+import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
 
 export interface MorningInput {
@@ -111,27 +111,23 @@ export const useMorningStore = create<MorningState>((set, get) => ({
     set({ entries: next });
     persist(next);
 
-    if (uid && isSupabaseConfigured) {
-      try {
-        const saved = await morningService.upsert(entry);
-        // Overlay, don't replace. `morning_entries` has no columns for the
-        // morning state check-in (mood / energy / sleepQuality / excitement /
-        // morningNote / todayFocus), so the mapped server row comes back
-        // without them — assigning it straight into state erased them from
-        // memory, and the persist() below wrote that loss to disk.
-        const reconciled = mergeRemoteRow(entry, saved);
+    await commitWrite({
+      entity: 'morning',
+      kind: 'upsert',
+      recordId: entry.id,
+      payload: entry as unknown as Record<string, unknown>,
+      send: () => morningService.upsert(entry),
+      // Overlay, don't replace. `morning_entries` has no columns for the
+      // morning state check-in (mood / energy / sleepQuality / excitement /
+      // morningNote / todayFocus), so the mapped server row comes back
+      // without them — assigning it straight into state erased them from
+      // memory, and the persist() below wrote that loss to disk.
+      onSent: (saved) => {
+        const reconciled = mergeRemoteRow(entry, saved as MorningEntry);
         set({ entries: [reconciled, ...get().entries.filter((e) => e.date !== today)] });
         persist(get().entries);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'morning',
-          kind: 'upsert',
-          recordId: entry.id,
-          userId: uid,
-          payload: entry as unknown as Record<string, unknown>,
-        });
-      }
-    }
+      },
+    });
   },
 }));
 

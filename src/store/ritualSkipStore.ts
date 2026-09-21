@@ -3,10 +3,10 @@ import { create } from 'zustand';
 import { ritualSkipService } from '@/services/ritualSkipService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
-import { useSyncQueue } from '@/services/syncQueue';
 import type { RitualSkip } from '@/types';
 import { createId, fireCompletionFeedback, todayISO } from '@/utils';
 
+import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
 
 /**
@@ -55,18 +55,16 @@ async function push(kind: 'upsert' | 'delete', ritual: Ritual, date: string): Pr
     ritual,
     createdAt: new Date().toISOString(),
   };
-  try {
-    if (kind === 'upsert') await ritualSkipService.upsert(record);
-    else await ritualSkipService.remove(uid, date, ritual);
-  } catch {
-    useSyncQueue.getState().enqueue({
-      entity: 'ritualSkip',
-      kind,
-      recordId: `${date}#${ritual}`,
-      userId: uid,
-      payload: record as unknown as Record<string, unknown>,
-    });
-  }
+  await commitWrite({
+    entity: 'ritualSkip',
+    kind,
+    recordId: `${date}#${ritual}`,
+    payload: record as unknown as Record<string, unknown>,
+    send: () =>
+      kind === 'upsert'
+        ? ritualSkipService.upsert(record)
+        : ritualSkipService.remove(uid, date, ritual),
+  });
 }
 
 export const useRitualSkipStore = create<RitualSkipState>((set, get) => ({

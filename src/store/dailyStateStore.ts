@@ -4,7 +4,6 @@ import { ALL_STATE_MEASURES } from '@/constants/dailyState';
 import { dailyStateService } from '@/services/dailyStateService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
-import { useSyncQueue } from '@/services/syncQueue';
 import type {
   DailyStateCheckIn,
   ISODateString,
@@ -14,6 +13,7 @@ import type {
 } from '@/types';
 import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
 
+import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
 
 /** What a ritual submits. An absent measure is normalised to an explicit
@@ -120,24 +120,20 @@ export const useDailyStateStore = create<DailyStateState>((set, get) => ({
     set({ entries: next });
     persist(next);
 
-    if (uid && isSupabaseConfigured) {
-      try {
-        const saved = await dailyStateService.upsert(entry);
-        const reconciled = mergeRemoteRow(entry, saved);
+    await commitWrite({
+      entity: 'dailyState',
+      kind: 'upsert',
+      recordId: entry.id,
+      payload: entry as unknown as Record<string, unknown>,
+      send: () => dailyStateService.upsert(entry),
+      onSent: (saved) => {
+        const reconciled = mergeRemoteRow(entry, saved as DailyStateCheckIn);
         set({
           entries: sortEntries([reconciled, ...get().entries.filter((e) => stateKey(e) !== key)]),
         });
         persist(get().entries);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'dailyState',
-          kind: 'upsert',
-          recordId: entry.id,
-          userId: uid,
-          payload: entry as unknown as Record<string, unknown>,
-        });
-      }
-    }
+      },
+    });
   },
 }));
 

@@ -10,10 +10,11 @@ import {
   noteSynced,
   reconcileDeletions,
 } from '@/services/syncLedger';
-import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
+import { enqueueMissingCreates } from '@/services/syncQueue';
 import type { DayContext, DayContextKind, ISODateString } from '@/types';
 import { createId, mergeByUpdatedAt, splitPending, todayISO } from '@/utils';
 
+import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
 
 interface DayContextState {
@@ -121,21 +122,17 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
     set({ items: next });
     persist(next);
 
-    if (uid && isSupabaseConfigured) {
-      try {
-        const saved = await dayContextService.create(item);
-        set({ items: get().items.map((i) => (i.id === item.id ? saved : i)) });
+    await commitWrite({
+      entity: 'dayContext',
+      kind: 'create',
+      recordId: item.id,
+      payload: item as unknown as Record<string, unknown>,
+      send: () => dayContextService.create(item),
+      onSent: (saved) => {
+        set({ items: get().items.map((i) => (i.id === item.id ? (saved as DayContext) : i)) });
         persist(get().items);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'dayContext',
-          kind: 'create',
-          recordId: item.id,
-          userId: uid,
-          payload: item as unknown as Record<string, unknown>,
-        });
-      }
-    }
+      },
+    });
   },
 
   async update(id, patch) {
@@ -144,20 +141,13 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
     set({ items: next });
     persist(next);
 
-    const uid = currentUserId();
-    if (uid && isSupabaseConfigured) {
-      try {
-        await dayContextService.update(id, patch);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'dayContext',
-          kind: 'update',
-          recordId: id,
-          userId: uid,
-          payload: patch as unknown as Record<string, unknown>,
-        });
-      }
-    }
+    await commitWrite({
+      entity: 'dayContext',
+      kind: 'update',
+      recordId: id,
+      payload: patch as unknown as Record<string, unknown>,
+      send: () => dayContextService.update(id, patch),
+    });
   },
 
   forget(id) {
@@ -176,20 +166,12 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
     // otherwise merge it straight back in.
     noteDeletedLocally('dayContext', id);
 
-    const uid = currentUserId();
-    if (uid && isSupabaseConfigured) {
-      try {
-        await dayContextService.remove(id);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'dayContext',
-          kind: 'delete',
-          recordId: id,
-          userId: uid,
-          payload: {},
-        });
-      }
-    }
+    await commitWrite({
+      entity: 'dayContext',
+      kind: 'delete',
+      recordId: id,
+      send: () => dayContextService.remove(id),
+    });
   },
 }));
 

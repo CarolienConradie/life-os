@@ -35,6 +35,7 @@ import {
   wasReplacedOn,
 } from '@/utils';
 
+import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
 import { memoSelectorByDay } from './selectorCache';
 
@@ -528,20 +529,12 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     // Tombstone first: until the server stops returning this row, a load would
     // otherwise merge it straight back in.
     noteDeletedLocally('routines', id);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      try {
-        await routinesService.remove(id);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'routines',
-          kind: 'delete',
-          recordId: id,
-          userId: uid,
-          payload: {},
-        });
-      }
-    }
+    await commitWrite({
+      entity: 'routines',
+      kind: 'delete',
+      recordId: id,
+      send: () => routinesService.remove(id),
+    });
   },
 
   async restore(routine) {

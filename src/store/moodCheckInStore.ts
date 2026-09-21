@@ -11,10 +11,11 @@ import {
   noteSynced,
   reconcileDeletions,
 } from '@/services/syncLedger';
-import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
+import { enqueueMissingCreates } from '@/services/syncQueue';
 import type { Emotion, MoodCheckIn } from '@/types';
 import { createId, splitPending, todayISO, toISODate } from '@/utils';
 
+import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
 
 export interface MoodCheckInInput {
@@ -140,21 +141,19 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
     set({ checkIns: next });
     persist(next);
 
-    if (uid && isSupabaseConfigured) {
-      try {
-        const saved = await moodService.create(entry);
-        set({ checkIns: get().checkIns.map((c) => (c.id === entry.id ? saved : c)) });
-        persist(get().checkIns);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'mood',
-          kind: 'create',
-          recordId: entry.id,
-          userId: uid,
-          payload: entry as unknown as Record<string, unknown>,
+    await commitWrite({
+      entity: 'mood',
+      kind: 'create',
+      recordId: entry.id,
+      payload: entry as unknown as Record<string, unknown>,
+      send: () => moodService.create(entry),
+      onSent: (saved) => {
+        set({
+          checkIns: get().checkIns.map((c) => (c.id === entry.id ? (saved as MoodCheckIn) : c)),
         });
-      }
-    }
+        persist(get().checkIns);
+      },
+    });
   },
 
   forget(id) {
@@ -172,20 +171,12 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
     // Tombstone first: until the server stops returning this row, a load would
     // otherwise merge it straight back in.
     noteDeletedLocally('mood', id);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      try {
-        await moodService.remove(id);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'mood',
-          kind: 'delete',
-          recordId: id,
-          userId: uid,
-          payload: {},
-        });
-      }
-    }
+    await commitWrite({
+      entity: 'mood',
+      kind: 'delete',
+      recordId: id,
+      send: () => moodService.remove(id),
+    });
   },
 }));
 
