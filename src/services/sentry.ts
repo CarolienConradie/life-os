@@ -16,6 +16,12 @@
  *
  * With DSN present, `init()` boots the SDK and `captureException` forwards to
  * it. Without, all calls short-circuit — nothing is imported, nothing crashes.
+ *
+ * The one thing that is *not* silent is a caught error in development, where
+ * the console is the point. In a shipped app it is not a destination: nobody
+ * reads it, and `context` carries whatever the failing call was working on —
+ * a task's title, a reflection — so printing it there publishes the user's own
+ * writing to anyone with DevTools open and buys nothing.
  */
 import Constants from 'expo-constants';
 
@@ -66,7 +72,7 @@ export function initSentry() {
 export function captureException(error: unknown, context?: Record<string, unknown>) {
   const s = tryLoad();
   if (!s) {
-    console.error('[LifeOS]', error, context ?? '');
+    if (__DEV__) console.error('[LifeOS]', error, context ?? '');
     return;
   }
   s.captureException(error, context ? { extra: context } : undefined);
