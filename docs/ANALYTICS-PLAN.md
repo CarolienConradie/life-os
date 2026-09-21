@@ -6,6 +6,21 @@ do", without becoming the thing the research brief was written to prevent.
 Companion to [RESEARCH-AUDIT.md](./RESEARCH-AUDIT.md). That document covers the
 dataset; this one covers what the app is allowed to say about it.
 
+> **Status (2026-09-21).** Three things this plan refers to no longer exist,
+> and it is left as written rather than quietly edited:
+>
+> - `src/utils/insights.ts` and `WeeklyReviewScreen` (§4) are gone. The engine
+>   described there was removed, not reformed; what ships is the gated findings
+>   in `src/utils/analytics/`.
+> - **Cycle phase** (§3's gate table, Phase D) cannot be computed. Cycle
+>   tracking was removed with the other retired modules, nothing writes
+>   `period_entries`, and the `cyclePhase` evidence gate has been deleted.
+> - **Medication adherence** (Phase D) likewise: the feature was removed before
+>   it ever shipped a table.
+>
+> `wellness_checkins` (§4) is also retired. Mood, energy and stress now come
+> from `daily_state_checkins` and `mood_check_ins`.
+
 ---
 
 ## 1. Three surfaces, three jobs

@@ -192,8 +192,11 @@ The anon key is safe to ship in the client. It reaches no table on its own:
 every table grants access to the signed-in role only, and row-level security
 then scopes each row to its owner. `supabase/tests/rls.test.sql` checks both.
 
-The client refuses partial or placeholder configuration at boot
-(dev throws, prod logs) — you can't accidentally point at a fake host.
+The placeholders in `.env.example` count as unset, so copying that file and
+not editing it gives local-only mode rather than an app quietly writing to a
+host that does not exist. A _partial_ configuration — one of the two filled in,
+or a real key beside an untouched URL — is someone who meant to connect and
+missed a line, and is refused at boot (dev throws, prod logs).
 
 ### Cross-device sync
 
@@ -240,8 +243,10 @@ npx expo install @sentry/react-native
 # npx expo prebuild && npx expo run:ios   (Expo Go can't host native crash reporting)
 ```
 
-Then set `EXPO_PUBLIC_SENTRY_DSN` in `.env`. Without it the wrapper is
-a silent no-op — see [ADR 0004](./docs/decisions/0004-optional-sentry.md).
+Then set `EXPO_PUBLIC_SENTRY_DSN` in `.env`. Without it the SDK is never
+imported and every call is a no-op — except a caught error in development,
+which still prints to the console, because that is the one place anyone reads
+it. See [ADR 0004](./docs/decisions/0004-optional-sentry.md).
 
 ---
 

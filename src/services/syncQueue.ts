@@ -11,10 +11,16 @@ import { create } from 'zustand';
  * schedule. This replaces the previous silent `catch {}` that dropped writes
  * on the floor.
  *
- * Persisted separately from feature caches so the queue survives a
- * `cache.clearAll()` sign-out only if the user signs back in as the same
- * account (we filter on load). No PII lives here beyond what the domain
- * payload itself contains — same trust boundary as AsyncStorage generally.
+ * Persisted under its own key, not with the feature caches, so signing out
+ * (which calls `cache.clearAll()`) does not throw away writes that never
+ * reached the server. They are kept, not replayed blindly: every op carries the
+ * `userId` that queued it, and a flush only sends the current user's. Signing
+ * in as someone else therefore leaves the previous account's unsent work alone
+ * rather than posting it to the new one.
+ *
+ * No PII lives here beyond what the domain payload itself contains — the same
+ * trust boundary as AsyncStorage generally. `signOutConfirmation` is what tells
+ * the user how many writes are outstanding before they sign out.
  */
 
 export type SyncEntity =

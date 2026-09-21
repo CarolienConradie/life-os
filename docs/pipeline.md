@@ -18,18 +18,29 @@
 
 ## CI Workflow (`.github/workflows/ci.yml`)
 
-Triggers on:
+Triggers on a push to `main` or `staging`, and on any open or updated PR —
+except when the change touches nothing but Markdown, `docs/`, `showcase/`,
+`.maestro/` or the licence, which cannot break a typecheck, a test or a bundle.
 
-- Push to `main`
-- Push to `staging`
-- Any open/synced PR
+Jobs:
 
-Two parallel jobs:
+- `check` — typecheck, lint (warnings fail), format check, tests with coverage,
+  and `knip` for files, exports and dependencies nothing reaches
+- `build` — `npm run build:web`, which is what proves the Metro bundle compiles
+  with no Supabase configuration at all
+- `changes` → `data-science` — pytest and ruff, and only when `data-science/`
+  changed; setting up Python costs about a minute a React component cannot
+  benefit from
 
-- `check` — typecheck, lint, format check, tests
-- `build` — `npm run build:web` (verifies Metro bundle compiles)
+Two more workflows, both path- or schedule-gated:
 
-Both must pass before merging.
+- `db.yml` — schema, every migration twice, then the pgTAP suite, when
+  `supabase/` changes
+- `e2e.yml` — the Maestro flows on an Android emulator, weekly and on demand
+
+Nothing _enforces_ that these pass before a merge — see branch protection
+below. The pre-push hook (`npm run verify`) is what catches a red build in
+practice.
 
 ## Vercel Setup (one-time)
 
@@ -80,7 +91,13 @@ same-origin`, and HSTS for two years.
 the browser fails the request silently otherwise, which reads as "sync is
 broken" rather than as a configuration error.
 
-## Branch Protection (recommended)
+## Branch Protection (not available on this plan)
+
+GitHub restricts branch protection on private repositories to paid plans; the
+API returns 403 here. So none of the rules below are in force, and CI cannot
+block a merge — which is also why `paths-ignore` in ci.yml is safe: a skipped
+run has nothing to block. They are what to turn on if this repo goes public or
+moves to a paid plan.
 
 ### `main` branch
 

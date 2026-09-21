@@ -14,9 +14,13 @@ Baseline health at audit time: `tsc --noEmit` clean.
 >
 > Everything below the status block is the audit **as written on the audit
 > date** — a point-in-time record, deliberately not rewritten as the code
-> moves. Two things named in it have since changed: the standalone research
-> screen was folded into Analytics, and `QuickLog` (an orphaned wellness
-> writer) was deleted.
+> moves. Three things named in it have since changed: the standalone research
+> screen was folded into Analytics, `QuickLog` (an orphaned wellness writer)
+> was deleted, and the modules this document calls "retired (unreachable at
+> runtime)" — Wellness, Goals, Values, Cycle, Shopping, Medication — have since
+> been **removed outright**: screens, stores, services, types and their types
+> in `database.ts`. Their tables keep their rows and their owners can still
+> read them, but nothing in the app queries them.
 
 Purpose: determine what LifeOS already measures, where wellbeing concepts are
 conflated, and the minimum change needed to make it a trustworthy longitudinal
