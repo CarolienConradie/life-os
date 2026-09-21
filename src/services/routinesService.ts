@@ -1,5 +1,7 @@
 import type { Routine } from '@/types';
+import type { RoutineRow } from '@/types/database';
 
+import { updateIfNotStale } from './conditionalUpdate';
 import { mapRoutine } from './mappers';
 import { supabase } from './supabase';
 
@@ -51,7 +53,11 @@ export const routinesService = {
   },
 
   async update(id: string, patch: Partial<Routine>): Promise<Routine> {
-    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    // The moment the edit was made, not the moment it is sent. A write
+    // queued offline on Monday and flushed on Friday must not claim Friday:
+    // see services/conditionalUpdate.ts.
+    const editedAt = patch.updatedAt ?? new Date().toISOString();
+    const payload: Record<string, unknown> = { updated_at: editedAt };
     if ('name' in patch) payload.name = patch.name;
     if ('type' in patch) payload.type = patch.type;
     if ('days' in patch) payload.days = patch.days ?? [];
@@ -70,14 +76,8 @@ export const routinesService = {
     if ('durationMinutes' in patch) payload.duration_minutes = patch.durationMinutes ?? null;
     if ('active' in patch) payload.active = patch.active;
 
-    const { data, error } = await supabase
-      .from(TABLE)
-      .update(payload)
-      .eq('id', id)
-      .select('*')
-      .single();
-    if (error) throw new Error(error.message);
-    return mapRoutine(data);
+    const { row } = await updateIfNotStale<RoutineRow>(TABLE, id, payload, editedAt);
+    return mapRoutine(row);
   },
 
   async remove(id: string): Promise<void> {

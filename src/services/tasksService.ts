@@ -1,5 +1,7 @@
 import type { Task } from '@/types';
+import type { TaskRow } from '@/types/database';
 
+import { updateIfNotStale } from './conditionalUpdate';
 import { mapTask } from './mappers';
 import { supabase } from './supabase';
 
@@ -55,7 +57,11 @@ export const tasksService = {
   },
 
   async update(id: string, patch: Partial<Task>): Promise<Task> {
-    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    // The moment the edit was made, not the moment it is sent. A write
+    // queued offline on Monday and flushed on Friday must not claim Friday:
+    // see services/conditionalUpdate.ts.
+    const editedAt = patch.updatedAt ?? new Date().toISOString();
+    const payload: Record<string, unknown> = { updated_at: editedAt };
     if ('title' in patch) payload.title = patch.title;
     if ('description' in patch) payload.description = patch.description ?? null;
     if ('category' in patch) payload.category = patch.category;
@@ -79,14 +85,8 @@ export const tasksService = {
     if ('sortIndex' in patch) payload.sort_index = patch.sortIndex ?? null;
     if ('overrides' in patch) payload.overrides = patch.overrides ?? {};
 
-    const { data, error } = await supabase
-      .from(TABLE)
-      .update(payload)
-      .eq('id', id)
-      .select('*')
-      .single();
-    if (error) throw new Error(error.message);
-    return mapTask(data);
+    const { row } = await updateIfNotStale<TaskRow>(TABLE, id, payload, editedAt);
+    return mapTask(row);
   },
 
   async remove(id: string): Promise<void> {

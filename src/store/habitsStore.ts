@@ -191,22 +191,24 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   },
 
   async update(id, patch) {
-    const next = get().habits.map((h) =>
-      h.id === id ? { ...h, ...patch, updatedAt: new Date().toISOString() } : h,
-    );
+    // One timestamp for the edit, used locally, sent to the server and
+    // queued with the op — so a write that waits days in the outbox still
+    // claims the moment it was made. See services/conditionalUpdate.ts.
+    const edit = { ...patch, updatedAt: new Date().toISOString() };
+    const next = get().habits.map((h) => (h.id === id ? { ...h, ...edit } : h));
     set({ habits: next });
     persist(next);
     const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
-        await habitsService.update(id, patch);
+        await habitsService.update(id, edit);
       } catch {
         useSyncQueue.getState().enqueue({
           entity: 'habits',
           kind: 'update',
           recordId: id,
           userId: uid,
-          payload: patch as unknown as Record<string, unknown>,
+          payload: edit as unknown as Record<string, unknown>,
         });
       }
     }
@@ -369,6 +371,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
         const patch = {
           completedDates: patched.completedDates,
           skips: patched.skips,
+          updatedAt: now,
         } as Partial<Habit>;
         try {
           await habitsService.update(id, patch);
@@ -401,7 +404,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     if (isSupabaseConfigured && uid) {
       const patched = next.find((h) => h.id === id);
       if (patched) {
-        const patch = { skips: patched.skips } as Partial<Habit>;
+        const patch = { skips: patched.skips, updatedAt: now } as Partial<Habit>;
         try {
           await habitsService.update(id, patch);
         } catch {

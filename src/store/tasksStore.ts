@@ -271,15 +271,17 @@ export const useTasksStore = create<TasksState>((set, get) => ({
   },
 
   async update(id, patch) {
-    const next = get().tasks.map((t) =>
-      t.id === id ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t,
-    );
+    // One timestamp for the edit, used locally, sent to the server and
+    // queued with the op — so a write that waits days in the outbox still
+    // claims the moment it was made. See services/conditionalUpdate.ts.
+    const edit = { ...patch, updatedAt: new Date().toISOString() };
+    const next = get().tasks.map((t) => (t.id === id ? { ...t, ...edit } : t));
     set({ tasks: next });
     persist(next);
     const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
-        await tasksService.update(id, patch);
+        await tasksService.update(id, edit);
       } catch (err) {
         // No row matched. If the server once confirmed this task, another
         // device deleted it: the edit is moot, and so is the local copy.
@@ -315,7 +317,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
           kind: 'update',
           recordId: id,
           userId: uid,
-          payload: patch as unknown as Record<string, unknown>,
+          payload: edit as unknown as Record<string, unknown>,
           lastError: (err as Error)?.message,
         });
       }
@@ -493,14 +495,14 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     if (!isSupabaseConfigured || !uid) return;
     for (const { id, idx } of changed) {
       try {
-        await tasksService.update(id, { sortIndex: idx });
+        await tasksService.update(id, { sortIndex: idx, updatedAt: now });
       } catch {
         useSyncQueue.getState().enqueue({
           entity: 'tasks',
           kind: 'update',
           recordId: id,
           userId: uid,
-          payload: { sortIndex: idx },
+          payload: { sortIndex: idx, updatedAt: now },
         });
       }
     }
@@ -617,14 +619,14 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     if (!isSupabaseConfigured || !uid) return;
     for (const id of ids) {
       try {
-        await tasksService.update(id, { dueDate });
+        await tasksService.update(id, { dueDate, updatedAt: now });
       } catch {
         useSyncQueue.getState().enqueue({
           entity: 'tasks',
           kind: 'update',
           recordId: id,
           userId: uid,
-          payload: { dueDate },
+          payload: { dueDate, updatedAt: now },
         });
       }
     }

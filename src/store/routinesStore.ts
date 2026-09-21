@@ -234,22 +234,24 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   },
 
   async update(id, patch) {
-    const next = get().routines.map((r) =>
-      r.id === id ? { ...r, ...patch, updatedAt: new Date().toISOString() } : r,
-    );
+    // One timestamp for the edit, used locally, sent to the server and
+    // queued with the op — so a write that waits days in the outbox still
+    // claims the moment it was made. See services/conditionalUpdate.ts.
+    const edit = { ...patch, updatedAt: new Date().toISOString() };
+    const next = get().routines.map((r) => (r.id === id ? { ...r, ...edit } : r));
     set({ routines: next });
     persist(next);
     const uid = currentUserId();
     if (isSupabaseConfigured && uid) {
       try {
-        await routinesService.update(id, patch);
+        await routinesService.update(id, edit);
       } catch {
         useSyncQueue.getState().enqueue({
           entity: 'routines',
           kind: 'update',
           recordId: id,
           userId: uid,
-          payload: patch as unknown as Record<string, unknown>,
+          payload: edit as unknown as Record<string, unknown>,
         });
       }
     }

@@ -15,8 +15,21 @@ contract that makes that possible.
    aside rather than deleted, and the sync chip offers to try it again.
 3. **The user can see when writes are outstanding.** The `SyncIndicator` chip
    in the Dashboard header shows the pending count and taps to flush.
-4. **Fresher local edits win over stale server copies on reconcile.** Load
-   uses last-write-wins by `updated_at`.
+4. **The later edit wins, whichever device it came from and whenever it
+   arrives.** Both halves of the system agree on this now: load merges by
+   `updated_at`, and a write carries the timestamp of the _edit_ and is refused
+   if the server already holds something newer.
+
+   They used to disagree. An update stamped `updated_at` with the clock at the
+   moment it was _sent_, and applied unconditionally — so an edit made offline
+   on Monday and flushed on Friday arrived claiming Friday and overwrote a real
+   Thursday edit from another device. The older change won by syncing later,
+   which is the opposite of this guarantee. See
+   `services/conditionalUpdate.ts`.
+
+   When a write loses that comparison it is not retried and not an error: the
+   server's row is the winner, and the next load adopts it for the same reason
+   it was preferred.
 
 ## What we don't guarantee
 

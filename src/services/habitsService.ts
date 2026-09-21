@@ -1,5 +1,7 @@
 import type { Habit } from '@/types';
+import type { HabitRow } from '@/types/database';
 
+import { updateIfNotStale } from './conditionalUpdate';
 import { mapHabit } from './mappers';
 import { supabase } from './supabase';
 
@@ -55,7 +57,11 @@ export const habitsService = {
   },
 
   async update(id: string, patch: Partial<Habit>): Promise<Habit> {
-    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    // The moment the edit was made, not the moment it is sent. A write
+    // queued offline on Monday and flushed on Friday must not claim Friday:
+    // see services/conditionalUpdate.ts.
+    const editedAt = patch.updatedAt ?? new Date().toISOString();
+    const payload: Record<string, unknown> = { updated_at: editedAt };
     if ('name' in patch) payload.name = patch.name;
     if ('description' in patch) payload.description = patch.description ?? null;
     if ('icon' in patch) payload.icon = patch.icon;
@@ -78,14 +84,8 @@ export const habitsService = {
     if ('reminderWeekday' in patch) payload.reminder_weekday = patch.reminderWeekday ?? null;
     if ('archived' in patch) payload.archived = patch.archived;
 
-    const { data, error } = await supabase
-      .from(TABLE)
-      .update(payload)
-      .eq('id', id)
-      .select('*')
-      .single();
-    if (error) throw new Error(error.message);
-    return mapHabit(data);
+    const { row } = await updateIfNotStale<HabitRow>(TABLE, id, payload, editedAt);
+    return mapHabit(row);
   },
 
   async remove(id: string): Promise<void> {
