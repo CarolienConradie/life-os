@@ -1,7 +1,16 @@
-import 'react-native-url-polyfill/auto';
-
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
+import { Platform } from 'react-native';
+
+// Hermes has no URL/URLSearchParams, which supabase-js needs to build every
+// request. A browser has had both for a decade, so on web this is ~200KB of
+// source shipped to replace what is already there — and Metro emits one
+// bundle, so an unconditional top-level import is in it whatever the platform.
+// A `require` behind the check is not.
+if (Platform.OS !== 'web') {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('react-native-url-polyfill/auto');
+}
 
 import { config, isSupabaseConfigured } from '@/constants/config';
 
