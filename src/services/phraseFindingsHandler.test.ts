@@ -11,7 +11,7 @@ import {
 } from '../../supabase/functions/_shared/phraseFindingsHandler';
 import { PHRASING_INSTRUCTION } from '../../supabase/functions/_shared/phrasingRules';
 
-const ORIGIN = 'https://planner-app-lake-beta.vercel.app';
+const ORIGIN = 'https://carolien-lifeos.vercel.app';
 const USER = '11111111-1111-4111-8111-111111111111';
 const SOURCES = [{ statement: 'Run on 12 of 30 scheduled days (40%).' }];
 

@@ -33,7 +33,12 @@
 
 import { handlePhraseFindings } from '../_shared/phraseFindingsHandler.ts';
 
+// Both production addresses. `carolien-lifeos.vercel.app` is the canonical one
+// from 2026-09-21; the old one keeps working side by side until every device
+// has synced from it (browser storage is per address, so a redirect before then
+// would strand unsynced changes). Drop it when the redirect goes in.
 const DEFAULT_ORIGINS = [
+  'https://carolien-lifeos.vercel.app',
   'https://planner-app-lake-beta.vercel.app',
   'http://localhost:8081',
   'http://localhost:19006',

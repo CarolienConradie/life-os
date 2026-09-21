@@ -2,10 +2,10 @@
 
 ## Branch Strategy
 
-| Branch                                   | Environment | Deploys to                                 |
-| ---------------------------------------- | ----------- | ------------------------------------------ |
-| `main`                                   | Production  | `https://planner-app-lake-beta.vercel.app` |
-| `feature/*`, `fix/*`, etc. (PR branches) | Preview     | Unique Vercel Preview URL per PR           |
+| Branch                                   | Environment | Deploys to                           |
+| ---------------------------------------- | ----------- | ------------------------------------ |
+| `main`                                   | Production  | `https://carolien-lifeos.vercel.app` |
+| `feature/*`, `fix/*`, etc. (PR branches) | Preview     | Unique Vercel Preview URL per PR     |
 
 There is no `staging` branch. There was one, and this document described a
 `PR → staging → main` flow built on it — but it had been 188 commits behind
@@ -111,8 +111,27 @@ moves to a paid plan.
 
 ## Which URL actually serves LifeOS
 
-**`planner-app-lake-beta.vercel.app` is production.** It serves the Expo web
-build (verified: `_expo` markers, `<title>LifeOS`).
+**`carolien-lifeos.vercel.app` is production** — the address to link from the
+portfolio, the showcase and anywhere else. It serves the Expo web build
+(verified: `_expo` markers, `<title>LifeOS`).
+
+**`planner-app-lake-beta.vercel.app` is the old address, and still works.** It
+serves the same deployment, side by side, on purpose. A browser keeps each
+site's storage separately per address — the app's cache, the sign-in session
+and the sync outbox — so redirecting it straight away would strand any change
+a device had not yet synced. The plan:
+
+1. On each device, open the old address and wait for the sync chip to show
+   nothing pending.
+2. Then add a host redirect to `vercel.json` (old → new, 308), and drop the old
+   origin from `DEFAULT_ORIGINS` in `supabase/functions/phrase-findings`.
+
+Until step 2 both addresses are production; nothing else needs to change.
+
+**`lifeos-app.vercel.app`, `uselifeos.vercel.app` and
+`lifeos-planner.vercel.app` are not this app** — they are other people's
+projects. "LifeOS" is a crowded name on Vercel, which is why the address
+carries a name.
 
 **`life-os.vercel.app` does not.** That domain is attached to a different Vercel
 project and currently returns the Supabase Auth starter template ("Welcome to
@@ -130,13 +149,13 @@ tasks at all — it must not be mistaken for a deployment of this repo.
 ```sh
 # Should print Expo/PWA markers. If it prints `_next` / "Welcome to Supabase Auth",
 # the Vercel project is linked to the wrong repo or has a stale deployment.
-curl -s https://planner-app-lake-beta.vercel.app | rg "_expo|manifest" || echo "WRONG APP SERVED"
+curl -s https://carolien-lifeos.vercel.app | rg "_expo|manifest" || echo "WRONG APP SERVED"
 ```
 
 Also confirm the Supabase project is baked into the served bundle:
 
 ```sh
-curl -s https://planner-app-lake-beta.vercel.app/_expo/static/js/web/*.js | rg -o "htsbvzzplkbdrrimnkph" | head -1
+curl -s https://carolien-lifeos.vercel.app/_expo/static/js/web/*.js | rg -o "htsbvzzplkbdrrimnkph" | head -1
 ```
 
 ## Troubleshooting: devices not syncing
