@@ -1,0 +1,19 @@
+# Every action in .github/workflows is pinned to a commit SHA rather than a
+# moving tag: a tag can be repointed, so `@v4` is "whatever that account
+# publishes next", which is how a compromised action reaches a build. A SHA
+# cannot move — which is exactly why it needs something to move it. That is
+# this file's whole job; without it the pins quietly rot.
+#
+# Free on any plan, and it opens pull requests rather than pushing.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # One PR for all of them, not five.
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: 'ci:'

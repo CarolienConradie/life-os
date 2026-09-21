@@ -22,7 +22,9 @@
     "test:ci": "jest --ci --coverage",
     "test:e2e": "maestro test .maestro/flows",
     "test:db": "scripts/db-test.sh",
-    "knip": "knip"
+    "knip": "knip",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm test -- --ci",
+    "prepare": "simple-git-hooks || true"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",
@@ -73,8 +75,12 @@
     "knip": "5.88.1",
     "prettier": "^3.4.2",
     "react-test-renderer": "19.1.0",
+    "simple-git-hooks": "2.14.0",
     "typescript": "~5.9.2",
     "typescript-eslint": "^8.20.0"
+  },
+  "simple-git-hooks": {
+    "pre-push": "npm run verify"
   },
   "private": true
 }

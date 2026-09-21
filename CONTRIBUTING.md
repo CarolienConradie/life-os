@@ -19,13 +19,29 @@ Details on running against Supabase live in the [README](./README.md).
 Every PR must pass the same checks CI runs:
 
 ```bash
+npm run verify           # all four, in the order CI runs them
+```
+
+Or one at a time:
+
+```bash
 npm run typecheck        # tsc --noEmit
-npm run lint             # eslint (ships with autofix on save via your editor)
+npm run lint             # eslint, and it fails on warnings
 npm run format:check     # prettier
 npm test                 # jest
+npm run knip             # files, exports and dependencies nothing reaches
+npm run test:db          # pgTAP access control (needs Docker)
 ```
 
 `npm run lint:fix` and `npm run format` fix most warnings automatically.
+
+`npm install` also installs a **pre-push hook** that runs `npm run verify`, so
+a red build is caught on your machine in seconds rather than in CI minutes
+later. To push past it once — a work-in-progress branch, say:
+
+```bash
+SKIP_SIMPLE_GIT_HOOKS=1 git push
+```
 
 ## Where to add things
 
