@@ -6,7 +6,7 @@ name: CI
 # tested by default rather than silently exempt.
 on:
   push:
-    branches: [main, staging]
+    branches: [main]
     paths-ignore: &docs
       - '**/*.md'
       - 'docs/**'

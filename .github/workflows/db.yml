@@ -8,7 +8,7 @@ name: Database
 # every app-only push would pay for nothing.
 on:
   push:
-    branches: [main, staging]
+    branches: [main]
     paths:
       - 'supabase/schema.sql'
       - 'supabase/migrations/**'

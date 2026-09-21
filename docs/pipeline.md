@@ -2,23 +2,27 @@
 
 ## Branch Strategy
 
-| Branch                                   | Environment | Deploys to                                                                             |
-| ---------------------------------------- | ----------- | -------------------------------------------------------------------------------------- |
-| `main`                                   | Production  | `https://planner-app-lake-beta.vercel.app` — see the warning below                     |
-| `staging`                                | Staging     | Deploys to preview — assign a fixed domain like `staging.life-os.vercel.app` in Vercel |
-| `feature/*`, `fix/*`, etc. (PR branches) | Preview     | Unique Vercel Preview URL per PR                                                       |
+| Branch                                   | Environment | Deploys to                                 |
+| ---------------------------------------- | ----------- | ------------------------------------------ |
+| `main`                                   | Production  | `https://planner-app-lake-beta.vercel.app` |
+| `feature/*`, `fix/*`, etc. (PR branches) | Preview     | Unique Vercel Preview URL per PR           |
+
+There is no `staging` branch. There was one, and this document described a
+`PR → staging → main` flow built on it — but it had been 188 commits behind
+`main` and held nothing that `main` did not, for months. A branch nobody merges
+to is not an environment; it is a thing to forget to delete. It was deleted on
+2026-09-21 (tip `ae37d50`, restorable with
+`git push origin ae37d50:refs/heads/staging` if this turns out to be wrong).
 
 ## How It Works
 
 1. **Create a PR** → GitHub Actions runs CI (typecheck, lint, format check, tests, build)
 2. **Vercel automatically deploys** a preview version with a unique URL, commented on the PR
-3. **Merge PR to `staging`** → Vercel deploys to the staging URL
-4. **Open a PR from `staging` → `main`** → final CI + Vercel preview run
-5. **Merge to `main`** → Vercel deploys to production
+3. **Merge to `main`** → Vercel deploys to production
 
 ## CI Workflow (`.github/workflows/ci.yml`)
 
-Triggers on a push to `main` or `staging`, and on any open or updated PR —
+Triggers on a push to `main`, and on any open or updated PR —
 except when the change touches nothing but Markdown, `docs/`, `showcase/`,
 `.maestro/` or the licence, which cannot break a typecheck, a test or a bundle.
 
@@ -58,7 +62,6 @@ You can use the same Supabase project for both, or set up separate ones for isol
 4. Vercel's GitHub app will automatically:
    - Deploy every PR → Preview URL (with comment on the PR)
    - Deploy `main` → Production
-   - Deploy `staging` → Preview (assign a fixed domain like `staging-life-os.vercel.app` via Vercel → Domains → Assign to `staging` branch)
 
 ## Response headers
 
@@ -105,11 +108,6 @@ moves to a paid plan.
 - Require status check from Vercel
 - Require linear history
 - Require PR approval before merging
-
-### `staging` branch
-
-- Require `check` and `build` CI jobs to pass
-- Require linear history
 
 ## Which URL actually serves LifeOS
 
