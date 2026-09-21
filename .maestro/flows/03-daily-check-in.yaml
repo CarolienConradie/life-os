@@ -12,9 +12,12 @@ appId: com.lifeos.app
 - tapOn:
     id: 'welcome-demo-button'
 
-# The prompt on Today. Its wording follows the time of day, so match the
-# opening the morning, midday and evening versions share.
-- assertVisible: 'How are you.*'
+# The check-in prompt's wording follows the time of day, and the three versions
+# share no opening: "How are you this morning?", "How are you right now?" and —
+# after 18:00 — "How was today?". Asserting on 'How are you.*' therefore failed
+# every evening. A skipped ritual replaces the prompt with "Check-in skipped"
+# as well, so the prompt card is not a stable thing to assert on at all.
+- assertVisible: 'Quick actions'
 
 # The quick action, not the prompt card: the card retires once its slot has
 # passed, so it is not on screen at every hour a test might run.

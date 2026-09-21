@@ -22,5 +22,11 @@ appId: com.lifeos.app
 - assertVisible: 'Up next'
 
 # Verify the redesigned Today surfaces are all wired.
-- assertVisible: '.*morning.*' # greeting phase or ritual card
-- assertVisible: 'How are you.*' # the check-in prompt for the current slot
+#
+# Nothing here may depend on the hour the suite happens to run at. `.*morning.*`
+# used to sit here and only matched before 11:00; the greeting says "Good
+# afternoon" after that, and the morning ritual card is gone by then too. The
+# greeting is asserted across all three of its wordings instead, next to a
+# heading that is on the Today screen whatever the hour.
+- assertVisible: 'Good (morning|afternoon|evening).*'
+- assertVisible: 'Quick actions'

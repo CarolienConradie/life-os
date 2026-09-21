@@ -65,14 +65,30 @@ break when copy changes.
 
 ## CI
 
-Maestro Cloud runs are not wired in `.github/workflows/ci.yml` because
-they require an API key + billing. When ready, add:
+[`.github/workflows/e2e.yml`](../.github/workflows/e2e.yml) runs these flows on
+a real Android emulator **weekly**, and on demand from the Actions tab. Not on
+every push: each run does an `expo prebuild` and a Gradle build for three smoke
+tests, which is minutes of runner time. Weekly catches "the app no longer
+starts" long before a release, which is what these flows are for.
 
-```yaml
-- uses: mobile-dev-inc/action-maestro-cloud@v1
-  with:
-    api-key: ${{ secrets.MAESTRO_CLOUD_API_KEY }}
-    app-file: build/lifeos.app # or .apk
-```
+On `ubuntu-latest`, never macOS. GitHub bills macOS minutes at 10×, so an iOS
+simulator run would spend a free allowance in a handful of builds. The flows
+are platform-agnostic YAML and Android walks the same paths — the cost is that
+an iOS-only regression is not caught here.
 
-Local runs work today; cloud is opt-in.
+Maestro Cloud would run both platforms hosted, but needs an API key and a paid
+plan, so it stays out.
+
+## Assertions and the clock
+
+Nothing in a flow may depend on the hour it runs at. Two did, and both failed
+outside the morning:
+
+- `.*morning.*` matched the greeting only before 11:00 — after that it reads
+  "Good afternoon", and the morning ritual card is gone.
+- `How are you.*` matched two of the three check-in prompts. The evening one is
+  "How was today?", so the suite failed every evening.
+
+Assert on something that is on the screen at every hour: a heading like
+"Quick actions", a `testID`, or a regex covering every wording a string takes
+(`Good (morning|afternoon|evening).*`).

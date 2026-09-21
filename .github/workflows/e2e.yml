@@ -1,0 +1,86 @@
+name: E2E
+
+# The Maestro golden flows on a real Android emulator, once a week and on
+# demand — not on every push. They need a debug APK, which means a Gradle build
+# from a prebuild, and that is minutes of runner time on a suite of three
+# smoke tests. Weekly catches "the app no longer starts" long before a release,
+# which is what these flows are for.
+#
+# ubuntu-latest, never macos: GitHub bills macOS runners at 10× the minutes, so
+# an iOS simulator run would spend the free allowance in a handful of builds.
+# The flows are platform-agnostic YAML, so Android exercises the same paths.
+on:
+  schedule:
+    - cron: '0 4 * * 1' # Mondays, 04:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Maestro · Android emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install
+        run: npm ci
+
+      # `expo prebuild` writes the native android/ project, which this repo does
+      # not track; the APK comes from it.
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build a debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Install Maestro
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      # KVM is what makes an emulator on a Linux runner fast enough to be worth
+      # doing at all; without it this is software rendering and times out.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the golden flows
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            maestro test .maestro/flows
+
+      - name: Keep the recordings of a failed run
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maestro-output
+          path: ~/.maestro/tests
+          retention-days: 7
