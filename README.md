@@ -77,12 +77,20 @@ cross-device sync.
 | `npm run test:watch`   | Jest in watch mode                |
 | `npm run test:ci`      | Jest with coverage (used in CI)   |
 | `npm run test:db`      | pgTAP access-control suite        |
+| `npm run knip`         | Unused files, exports, deps       |
+| `npm run verify`       | All four checks, in CI's order    |
 
 ## CI
 
-Every push and PR runs typecheck + lint + format:check + tests with coverage,
-a web export build, and the `data-science/` pytest suite via
-[GitHub Actions](./.github/workflows/ci.yml).
+Every push and PR runs typecheck, lint, format:check, tests with coverage,
+unused-code detection and a web export build via
+[GitHub Actions](./.github/workflows/ci.yml); the `data-science/` pytest and
+ruff run when that folder changes, and the pgTAP suite when `supabase/` does
+([db.yml](./.github/workflows/db.yml)). A change to only docs, the showcase or
+the Maestro flows skips it.
+
+`npm install` installs a pre-push hook that runs `npm run verify` first, so a
+red build is caught before the push.
 
 ## Testing
 
@@ -96,8 +104,21 @@ the sync layer:
 - `src/store/tasksStore.test.ts`, `habitsStore.test.ts`,
   `routinesStore.test.ts` — every mutation path + selectors.
 
-Coverage floors live in `jest.config.js` — currently low (about 20–25%)
-and meant to rise as coverage grows.
+Coverage is measured over all of `src`, and the floors in `jest.config.js` are
+per folder — one blended number lets a well-covered utility absorb a whole
+untested service, which is how the gap below opened in the first place.
+
+| Folder                                    | Statements | Floor |
+| ----------------------------------------- | ---------: | ----: |
+| `utils/`                                  |      80.8% |    78 |
+| `store/`                                  |      68.2% |    65 |
+| `constants/`                              |      58.1% |    55 |
+| `services/`                               |      49.7% |    47 |
+| screens, components, features, hooks, nav |       7.4% |     7 |
+| **all of `src`**                          |  **39.1%** |     — |
+
+The UI layer is the thin one and its floor says so. It is not nothing: it stops
+the untested surface growing faster than the tests for it.
 
 ### End-to-end
 
