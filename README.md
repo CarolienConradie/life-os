@@ -78,7 +78,7 @@ cross-device sync.
 | `npm run test:ci`      | Jest with coverage (used in CI)   |
 | `npm run test:db`      | pgTAP access-control suite        |
 | `npm run knip`         | Unused files, exports, deps       |
-| `npm run verify`       | All four checks, in CI's order    |
+| `npm run verify`       | Every check CI runs, in its order |
 
 ## CI
 

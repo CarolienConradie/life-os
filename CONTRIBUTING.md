@@ -19,7 +19,7 @@ Details on running against Supabase live in the [README](./README.md).
 Every PR must pass the same checks CI runs:
 
 ```bash
-npm run verify           # all four, in the order CI runs them
+npm run verify           # typecheck, lint, format, knip, tests — what CI runs
 ```
 
 Or one at a time:

@@ -23,7 +23,7 @@
     "test:e2e": "maestro test .maestro/flows",
     "test:db": "scripts/db-test.sh",
     "knip": "knip",
-    "verify": "npm run typecheck && npm run lint && npm run format:check && npm test -- --ci",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run knip && npm test -- --ci",
     "prepare": "simple-git-hooks || true"
   },
   "dependencies": {

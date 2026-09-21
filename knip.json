@@ -22,6 +22,6 @@
     "expo-updates",
     "expo-system-ui"
   ],
-  "ignoreBinaries": ["maestro", "scripts/db-test.sh"],
+  "ignoreBinaries": ["maestro", "scripts/db-test.sh", "nvm"],
   "ignoreExportsUsedInFile": true
 }
