@@ -37,7 +37,8 @@ npm run test:db          # pgTAP access control (needs Docker)
 
 `npm install` also installs a **pre-push hook** that runs `npm run verify`, so
 a red build is caught on your machine in seconds rather than in CI minutes
-later. To push past it once — a work-in-progress branch, say:
+later. It switches to the Node in `.nvmrc` first when nvm is installed, so it
+does not depend on which Node your shell happens to default to. To push past it once — a work-in-progress branch, say:
 
 ```bash
 SKIP_SIMPLE_GIT_HOOKS=1 git push

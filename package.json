@@ -80,7 +80,7 @@
     "typescript-eslint": "^8.20.0"
   },
   "simple-git-hooks": {
-    "pre-push": "npm run verify"
+    "pre-push": "NVM=\"${NVM_DIR:-$HOME/.nvm}/nvm.sh\"; [ -s \"$NVM\" ] && . \"$NVM\" && nvm use --silent >/dev/null; npm run verify"
   },
   "private": true
 }
