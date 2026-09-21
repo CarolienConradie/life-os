@@ -8,7 +8,13 @@ import { readFile, writeFile, readdir, copyFile, access } from 'node:fs/promises
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { injectPwa, SW_REGISTER_JS, SW_REGISTER_PATH } from './pwaHtml.mjs';
+import {
+  buildIdFrom,
+  injectPwa,
+  stampServiceWorker,
+  SW_REGISTER_JS,
+  SW_REGISTER_PATH,
+} from './pwaHtml.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dist = path.join(root, 'dist');
@@ -39,6 +45,17 @@ if (await exists(publicDir)) {
 // 2. The service worker registration, as a file the CSP can allow by origin.
 await writeFile(path.join(dist, SW_REGISTER_PATH), SW_REGISTER_JS);
 
-// 3. Head tags, global CSS and the registration script tag.
-await writeFile(indexPath, injectPwa(await readFile(indexPath, 'utf8')));
+const html = await readFile(indexPath, 'utf8');
+
+// 3. Name the service worker's cache after this build, so a deploy starts a
+//    fresh one and `activate` deletes what came before.
+const swPath = path.join(dist, 'sw.js');
+if (await exists(swPath)) {
+  const buildId = buildIdFrom(html);
+  await writeFile(swPath, stampServiceWorker(await readFile(swPath, 'utf8'), buildId));
+  if (!buildId) console.warn('! no hashed bundle found — the service worker cache is unversioned');
+}
+
+// 4. Head tags, global CSS and the registration script tag.
+await writeFile(indexPath, injectPwa(html));
 console.log('✓ PWA injected — manifest, icons, theme-color, and service worker registered.');

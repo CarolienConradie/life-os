@@ -1,4 +1,13 @@
-import { injectPwa, SW_REGISTER_JS, SW_REGISTER_PATH } from './pwaHtml.mjs';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+import {
+  buildIdFrom,
+  injectPwa,
+  stampServiceWorker,
+  SW_REGISTER_JS,
+  SW_REGISTER_PATH,
+} from './pwaHtml.mjs';
 
 // What `expo export --platform web` writes, trimmed to the parts the injector
 // touches.
@@ -51,5 +60,39 @@ describe('the exported page', () => {
 
   it('can be run again over its own output', () => {
     expect(injectPwa(html)).toBe(html);
+  });
+});
+
+describe('the service worker', () => {
+  const html = injectPwa(EXPORTED).replace(
+    '/_expo/static/js/web/index-abc.js',
+    '/_expo/static/js/web/index-0123456789abcdef.js',
+  );
+  // Jest runs from the repo root; `import.meta` is not available under the
+  // Expo babel preset.
+  const source = readFileSync(path.join(process.cwd(), 'public', 'sw.js'), 'utf8');
+
+  it('takes its cache name from the bundle hash, so each build gets its own', () => {
+    const stamped = stampServiceWorker(source, buildIdFrom(html));
+    expect(stamped).toContain("const BUILD_ID = '0123456789abcdef'");
+    expect(stamped).not.toContain('__BUILD_ID__');
+  });
+
+  it('leaves the placeholder alone when there is no hashed bundle to name it after', () => {
+    // Better an unversioned cache than one named after nothing.
+    expect(buildIdFrom('<html></html>')).toBeNull();
+    expect(stampServiceWorker(source, null)).toBe(source);
+  });
+
+  it('deletes the caches of every earlier build, including the old fixed name', () => {
+    // 'lifeos-v1' never changed, so each deploy piled a new bundle into the
+    // same cache and removed nothing — every version the device had ever seen
+    // stayed on it until someone cleared site data.
+    expect(source).toContain("n.startsWith('lifeos-')");
+    expect(source).toContain('caches.delete(n)');
+  });
+
+  it('serves hashed assets from the cache without asking the network', () => {
+    expect(source).toMatch(/IMMUTABLE\s*=\s*\/\^\\\/\(_expo\\\/static\|assets\)/);
   });
 });

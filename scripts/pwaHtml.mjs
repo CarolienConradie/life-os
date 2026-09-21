@@ -59,3 +59,25 @@ export function injectPwa(html) {
   }
   return out;
 }
+
+/**
+ * The build's identity: the content hash Metro puts in the bundle filename.
+ *
+ * Returns null when the page has no hashed bundle to read (a hand-written
+ * fixture, a future exporter), which leaves the service worker's placeholder
+ * alone rather than stamping something meaningless.
+ */
+export function buildIdFrom(html) {
+  const match = /\/_expo\/static\/js\/web\/index-([0-9a-f]{8,})\.js/.exec(html);
+  return match ? match[1] : null;
+}
+
+/**
+ * Names the service worker's cache after this build, so a deploy starts a new
+ * one and `activate` can delete the old. With a fixed name, every build's
+ * output piled into the same cache and nothing ever removed it.
+ */
+export function stampServiceWorker(sw, buildId) {
+  if (!buildId) return sw;
+  return sw.replaceAll('__BUILD_ID__', buildId);
+}
