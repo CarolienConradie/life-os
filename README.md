@@ -9,6 +9,17 @@ Built with **Expo + React Native + TypeScript**, **React Navigation**,
 **Zustand**, **Supabase**, **React Hook Form** and **Zod**, with a
 local-first offline-capable sync layer throughout.
 
+> **Status: work in progress — and a personal passion project.** This is a solo
+> side project I build and use in my own time, outside of client work. I use it
+> every day, so it is genuinely alive rather than a demo, but it is not a
+> finished commercial product: there is no public release, no store listing, and
+> the roadmap is whatever I decide at the weekend. Expect rough edges and
+> breaking changes.
+>
+> It is one of several projects I work on. The rest stay private while they are
+> in flight — I am happy to walk through any of them, or share read-only access,
+> on request.
+
 ---
 
 ## Documentation
