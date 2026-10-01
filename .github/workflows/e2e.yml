@@ -47,9 +47,18 @@ jobs:
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
 
-      - name: Build a debug APK
+      # Release, not debug. A debug APK contains no JS bundle — it fetches one
+      # from Metro at runtime — and nothing runs Metro here, so every flow this
+      # job ever ran died on React Native's red "Unable to load script" screen
+      # before reaching the first assertion. `assembleRelease` embeds
+      # index.android.bundle, which is what makes the APK self-contained.
+      #
+      # No keystore to set up: Expo's prebuild template signs release with
+      # `signingConfigs.debug` (android/app/build.gradle), which is fine for an
+      # APK that only ever gets installed on a throwaway emulator.
+      - name: Build a release APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleRelease --no-daemon
 
       # The run on 2026-09-28 died here, and the error it reported was a red
       # herring: `adb ... could not connect to TCP port 5554` is the *cleanup*
@@ -73,7 +82,7 @@ jobs:
           df -h /
           # The APK is the only build output anything downstream needs.
           mkdir -p artifacts
-          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/
+          cp android/app/build/outputs/apk/release/app-release.apk artifacts/
           rm -rf android/app/build android/build ~/.gradle/caches
           # Toolchains the runner preinstalls for other languages. The Android
           # SDK itself is deliberately left alone — the emulator runs from it —
@@ -112,7 +121,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            adb install -r artifacts/app-debug.apk
+            adb install -r artifacts/app-release.apk
             maestro test .maestro/flows
 
       - name: Keep the recordings of a failed run
