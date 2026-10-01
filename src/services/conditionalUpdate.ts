@@ -1,4 +1,8 @@
+import { currentUserId } from '@/store/currentUser';
+
+import { useConflictLog } from './conflictLog';
 import { supabase } from './supabase';
+import type { SyncEntity } from './syncQueue';
 
 /**
  * Apply an edit only if the server's copy is not newer than the edit itself.
@@ -33,12 +37,19 @@ export interface ConditionalUpdate<Row> {
  *
  * Throws the usual missing-row error when there is no such row at all, so the
  * callers' heal-by-create path still recognises it.
+ *
+ * `entity` is what the lost edit is filed under in `conflictLog`. It is required
+ * rather than optional on purpose: this function is the only place in the app
+ * that learns an edit was discarded, and an optional argument here would mean a
+ * new caller silently goes back to losing writes without a record — which is
+ * exactly the state this replaced.
  */
 export async function updateIfNotStale<Row>(
   table: string,
   id: string,
   payload: Record<string, unknown>,
   editedAt: string,
+  entity: SyncEntity,
 ): Promise<ConditionalUpdate<Row>> {
   const { data, error } = await supabase
     .from(table)
@@ -63,5 +74,30 @@ export async function updateIfNotStale<Row>(
     // received is still healed by re-creating it.
     throw new Error(`PGRST116: no row in ${table} with id ${id}`);
   }
+
+  // The edit lost. Keep it: the user typed it, and until now the only trace of
+  // it was the local copy that the next `load()` would overwrite. See
+  // conflictLog.ts for the sequence this covers.
+  //
+  // Recording must never fail the write. The server's answer is already correct
+  // and the caller's job is to adopt it; a broken log is a lost audit trail, not
+  // a lost edit, so it stays a warning in the console rather than a throw.
+  try {
+    const userId = currentUserId();
+    if (userId) {
+      useConflictLog.getState().note({
+        entity,
+        recordId: id,
+        userId,
+        losingPatch: payload,
+        losingEditedAt: editedAt,
+        winningRow: current as Record<string, unknown>,
+        winningUpdatedAt: String((current as Record<string, unknown>).updated_at ?? ''),
+      });
+    }
+  } catch (err) {
+    if (__DEV__) console.warn('[conflictLog] could not record a lost edit', err);
+  }
+
   return { row: current as Row, applied: false };
 }

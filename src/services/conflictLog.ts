@@ -1,0 +1,241 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { z } from 'zod';
+import { create } from 'zustand';
+
+import { createId } from '@/utils/id';
+
+import type { SyncEntity } from './syncQueue';
+
+/**
+ * What last-write-wins threw away, kept so the user can get it back.
+ *
+ * ── The gap this closes ─────────────────────────────────────────────────────
+ *
+ * `conditionalUpdate.updateIfNotStale` already knows when an edit loses a race:
+ * it returns `applied: false` and the row the server kept. Nothing read it.
+ * Every caller destructured `const { row } = ...` and dropped the flag, and the
+ * stores dropped the return value entirely — so the sequence below lost a real
+ * edit at three layers without a word:
+ *
+ *   1. phone, offline on Monday: edit a task's title
+ *   2. laptop, online on Thursday: edit the same task's title
+ *   3. phone reconnects on Friday and flushes
+ *
+ * Step 3 is refused, correctly — Thursday is newer than Monday, and that is the
+ * guarantee docs/sync.md makes. But the phone kept showing Monday's title until
+ * the next `load()`, when `mergeByUpdatedAt` preferred the server's row and
+ * replaced it. The user's edit then vanished at an unrelated moment — a
+ * refresh, a foreground, a relaunch — with no explanation and no record.
+ *
+ * docs/sync.md's "What we don't guarantee" has always admitted this ("the
+ * winner's fields fully replace the loser's"). The app never said it out loud.
+ * This log is where it does.
+ *
+ * ── What this is not ───────────────────────────────────────────────────────
+ *
+ * Not a merge, and not a CRDT. LWW still decides; this records the decision and
+ * the discarded side so a human can overrule it. Restoring is itself an
+ * ordinary write with a fresh timestamp — see `restorePatch` — which means a
+ * restore can lose its own race if the other device is still editing. That is
+ * the honest behaviour for this policy rather than a gap in it.
+ *
+ * Local to the device that lost, like `syncLedger`: no migration, no table, and
+ * nothing extra reaching the server. The trade-off is that the laptop never
+ * learns the phone's edit existed, which is fine — the phone is where the
+ * recovery has to happen, because the phone is where the text was typed.
+ */
+
+export interface SyncConflict {
+  id: string;
+  entity: SyncEntity;
+  /** The record both sides were editing. */
+  recordId: string;
+  /** The account that lost the race. Cleared with the rest on sign-out. */
+  userId: string;
+  /**
+   * The edit that lost — the column/value pairs actually sent, so the list can
+   * show what would have changed rather than a whole row the user never saw.
+   */
+  losingPatch: Record<string, unknown>;
+  /** When the losing edit was *made*. Not when it was sent. */
+  losingEditedAt: string;
+  /** The row the server kept, as it stood when the race was lost. */
+  winningRow: Record<string, unknown>;
+  /** The winner's `updated_at` — what the comparison turned on. */
+  winningUpdatedAt: string;
+  detectedAt: string;
+  /** Set once the user has put the losing version back. Kept, not deleted, so
+   *  the history stays readable: "you restored this" is also information. */
+  restoredAt?: string;
+}
+
+const STORAGE_KEY = '@lifeos/sync-conflicts-v1';
+
+/**
+ * Oldest conflicts are dropped past this. Same reasoning and same number as
+ * `syncQueue`'s retired list: a conflict nobody restored in fifty edits is not
+ * one they are coming back for, and an unbounded list in AsyncStorage is a slow
+ * leak on a device that syncs for years.
+ */
+const MAX_CONFLICTS = 50;
+
+/**
+ * What a stored conflict has to look like to be worth showing.
+ *
+ * Same reasoning as `syncQueue`'s `storedOpSchema`: this arrives from
+ * AsyncStorage, which is only as trustworthy as the last write to it. Parsing
+ * per entry means one bad record costs that record, not the whole history.
+ */
+const storedConflictSchema = z.object({
+  id: z.string().min(1),
+  entity: z.string().min(1),
+  recordId: z.string().min(1),
+  userId: z.string().min(1),
+  losingPatch: z.record(z.unknown()),
+  losingEditedAt: z.string().min(1),
+  winningRow: z.record(z.unknown()),
+  winningUpdatedAt: z.string().min(1),
+  detectedAt: z.string().min(1),
+  restoredAt: z.string().min(1).optional(),
+});
+
+function parseStored(raw: string | null): SyncConflict[] {
+  if (!raw) return [];
+  let list: unknown;
+  try {
+    list = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(list)) return [];
+  const out: SyncConflict[] = [];
+  for (const entry of list) {
+    const parsed = storedConflictSchema.safeParse(entry);
+    if (parsed.success) out.push(parsed.data as SyncConflict);
+  }
+  return out;
+}
+
+interface ConflictLogState {
+  conflicts: SyncConflict[];
+  hydrated: boolean;
+  hydrate: () => Promise<void>;
+  /** Record a lost race. Returns the stored conflict, for tests and telemetry. */
+  note: (conflict: Omit<SyncConflict, 'id' | 'detectedAt' | 'restoredAt'>) => SyncConflict | null;
+  markRestored: (id: string) => void;
+  dismiss: (id: string) => void;
+  clearForUser: (userId: string) => void;
+}
+
+/**
+ * Until the stored history has loaded, writing would replace it with only what
+ * this session has recorded — silently dropping every conflict from before the
+ * launch. `hydrate` merges the two and writes once it lands. Same guard, and the
+ * same reason, as `syncQueue.persist`.
+ */
+function persist(conflicts: SyncConflict[]) {
+  if (!useConflictLog.getState().hydrated) return;
+  void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(conflicts)).catch(() => {});
+}
+
+/** Keeps overlapping `hydrate` calls to a single read, as `syncQueue` does. */
+let hydrating: Promise<void> | null = null;
+
+export const useConflictLog = create<ConflictLogState>((set, get) => ({
+  conflicts: [],
+  hydrated: false,
+
+  hydrate() {
+    if (get().hydrated) return Promise.resolve();
+    // Two reads racing each other both merge against the state they started
+    // with, so the loser's merge drops whatever the winner added. One read.
+    if (hydrating) return hydrating;
+    hydrating = (async () => {
+      const raw = await AsyncStorage.getItem(STORAGE_KEY).catch(() => null);
+      const stored = parseStored(raw);
+      // Anything noted before the load wins over the stored copy for the same
+      // id, and otherwise both are kept: a conflict detected during startup
+      // must not be erased by the read that was already in flight.
+      const byId = new Map(stored.map((c) => [c.id, c]));
+      for (const c of get().conflicts) byId.set(c.id, c);
+      const conflicts = [...byId.values()].slice(-MAX_CONFLICTS);
+      set({ conflicts, hydrated: true });
+      persist(conflicts);
+    })().finally(() => {
+      hydrating = null;
+    });
+    return hydrating;
+  },
+
+  note(conflict) {
+    // A write the server refused because its own copy was newer, where *the
+    // same* edit is already recorded, is the retry of one race rather than a
+    // second one. Dedupe on (record, edit time) so a queued op retried through
+    // its backoff does not fill the list with copies of itself.
+    const duplicate = get().conflicts.find(
+      (c) =>
+        c.recordId === conflict.recordId &&
+        c.entity === conflict.entity &&
+        c.losingEditedAt === conflict.losingEditedAt,
+    );
+    if (duplicate) return duplicate;
+
+    const stored: SyncConflict = {
+      ...conflict,
+      id: createId(),
+      detectedAt: new Date().toISOString(),
+    };
+    const conflicts = [...get().conflicts, stored].slice(-MAX_CONFLICTS);
+    set({ conflicts });
+    // `persist` is a no-op before the stored history has loaded, so start that
+    // load here rather than leaving this conflict in memory until something else
+    // happens to trigger one. Same shape as the sync queue, where the first
+    // write before hydration is what kicks the read off.
+    if (!get().hydrated) void get().hydrate();
+    else persist(conflicts);
+    return stored;
+  },
+
+  markRestored(id) {
+    const now = new Date().toISOString();
+    const conflicts = get().conflicts.map((c) => (c.id === id ? { ...c, restoredAt: now } : c));
+    set({ conflicts });
+    persist(conflicts);
+  },
+
+  dismiss(id) {
+    const conflicts = get().conflicts.filter((c) => c.id !== id);
+    set({ conflicts });
+    persist(conflicts);
+  },
+
+  clearForUser(userId) {
+    const conflicts = get().conflicts.filter((c) => c.userId !== userId);
+    set({ conflicts });
+    persist(conflicts);
+  },
+}));
+
+/** Conflicts for this user that have not been restored, newest first. */
+export function openConflicts(userId: string | null): SyncConflict[] {
+  if (!userId) return [];
+  return useConflictLog
+    .getState()
+    .conflicts.filter((c) => c.userId === userId && !c.restoredAt)
+    .reverse();
+}
+
+/**
+ * The patch that puts the losing version back.
+ *
+ * Stamped **now**, not with the original edit time: the whole reason the edit
+ * lost is that its timestamp was older than the server's, so replaying it
+ * unchanged would lose the same comparison again and the restore would appear
+ * to do nothing. Re-stamping is what makes the user's "I meant this one" the
+ * latest write — which is the same rule the rest of the system runs on, applied
+ * to a decision a human just made.
+ */
+export function restorePatch(conflict: SyncConflict): Record<string, unknown> {
+  const { updated_at: _ignored, ...fields } = conflict.losingPatch;
+  return { ...fields, updatedAt: new Date().toISOString() };
+}

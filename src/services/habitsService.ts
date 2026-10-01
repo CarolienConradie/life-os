@@ -84,7 +84,7 @@ export const habitsService = {
     if ('reminderWeekday' in patch) payload.reminder_weekday = patch.reminderWeekday ?? null;
     if ('archived' in patch) payload.archived = patch.archived;
 
-    const { row } = await updateIfNotStale<HabitRow>(TABLE, id, payload, editedAt);
+    const { row } = await updateIfNotStale<HabitRow>(TABLE, id, payload, editedAt, 'habits');
     return mapHabit(row);
   },
 

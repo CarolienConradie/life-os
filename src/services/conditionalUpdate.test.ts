@@ -67,7 +67,11 @@ jest.mock('./supabase', () => ({
   isSupabaseConfigured: true,
 }));
 
+const UID = 'user-1';
+jest.mock('@/store/currentUser', () => ({ currentUserId: () => UID }));
+
 import { updateIfNotStale } from './conditionalUpdate';
+import { useConflictLog } from './conflictLog';
 
 const MONDAY = '2026-09-14T09:00:00.000Z';
 const THURSDAY = '2026-09-17T09:00:00.000Z';
@@ -78,7 +82,13 @@ beforeEach(() => {
 
 describe('updateIfNotStale', () => {
   it('has a harness that actually writes, so the assertions below mean something', async () => {
-    await updateIfNotStale<Row>('tasks', 't1', { title: 'later' }, '2026-09-30T00:00:00.000Z');
+    await updateIfNotStale<Row>(
+      'tasks',
+      't1',
+      { title: 'later' },
+      '2026-09-30T00:00:00.000Z',
+      'tasks',
+    );
     expect(mockServerRows[0]?.title).toBe('later');
   });
 
@@ -88,6 +98,7 @@ describe('updateIfNotStale', () => {
       't1',
       { title: 'from Monday', updated_at: MONDAY },
       MONDAY,
+      'tasks',
     );
 
     expect(applied).toBe(false);
@@ -102,6 +113,7 @@ describe('updateIfNotStale', () => {
       't1',
       { title: 'from Friday', updated_at: friday },
       friday,
+      'tasks',
     );
 
     expect(applied).toBe(true);
@@ -115,14 +127,123 @@ describe('updateIfNotStale', () => {
       't1',
       { title: 'same second', updated_at: THURSDAY },
       THURSDAY,
+      'tasks',
     );
     expect(applied).toBe(true);
   });
 
   it('still reports a missing row the way the heal-by-create path expects', async () => {
     mockServerRows = [];
-    await expect(updateIfNotStale<Row>('tasks', 'gone', { title: 'x' }, THURSDAY)).rejects.toThrow(
-      /PGRST116/,
+    await expect(
+      updateIfNotStale<Row>('tasks', 'gone', { title: 'x' }, THURSDAY, 'tasks'),
+    ).rejects.toThrow(/PGRST116/);
+  });
+});
+
+/**
+ * The half that used to be missing. Losing the race was always correct; the
+ * defect was that nothing kept what was lost, so the user's edit disappeared on
+ * the next load with no record of having existed.
+ */
+describe('updateIfNotStale — recording the lost edit', () => {
+  beforeEach(() => {
+    useConflictLog.setState({ conflicts: [], hydrated: true });
+  });
+
+  it('keeps the losing edit and the row that beat it', async () => {
+    await updateIfNotStale<Row>(
+      'tasks',
+      't1',
+      { title: 'from Monday', updated_at: MONDAY },
+      MONDAY,
+      'tasks',
     );
+
+    const [conflict] = useConflictLog.getState().conflicts;
+    expect(conflict).toBeDefined();
+    expect(conflict!.entity).toBe('tasks');
+    expect(conflict!.recordId).toBe('t1');
+    expect(conflict!.userId).toBe(UID);
+    expect(conflict!.losingPatch).toMatchObject({ title: 'from Monday' });
+    expect(conflict!.losingEditedAt).toBe(MONDAY);
+    expect(conflict!.winningRow).toMatchObject({ title: 'from Thursday' });
+    expect(conflict!.winningUpdatedAt).toBe(THURSDAY);
+    expect(conflict!.restoredAt).toBeUndefined();
+  });
+
+  it('records nothing when the edit wins — the normal path stays silent', async () => {
+    const friday = '2026-09-18T09:00:00.000Z';
+    await updateIfNotStale<Row>(
+      'tasks',
+      't1',
+      { title: 'from Friday', updated_at: friday },
+      friday,
+      'tasks',
+    );
+    expect(useConflictLog.getState().conflicts).toHaveLength(0);
+  });
+
+  it('records nothing when the row is simply gone', async () => {
+    // A deleted row is not a conflict: there is no competing version to offer.
+    mockServerRows = [];
+    await expect(
+      updateIfNotStale<Row>('tasks', 'gone', { title: 'x' }, MONDAY, 'tasks'),
+    ).rejects.toThrow(/PGRST116/);
+    expect(useConflictLog.getState().conflicts).toHaveLength(0);
+  });
+
+  it('logs one conflict however many times the queue retries the same edit', async () => {
+    // The op stays queued and is retried on the backoff schedule. Each retry
+    // loses the same race, and without the dedupe the list fills with copies of
+    // one event and the count on the chip becomes meaningless.
+    for (let i = 0; i < 4; i++) {
+      await updateIfNotStale<Row>(
+        'tasks',
+        't1',
+        { title: 'from Monday', updated_at: MONDAY },
+        MONDAY,
+        'tasks',
+      );
+    }
+    expect(useConflictLog.getState().conflicts).toHaveLength(1);
+  });
+
+  it('treats a second, later edit to the same record as its own conflict', async () => {
+    const tuesday = '2026-09-15T09:00:00.000Z';
+    for (const at of [MONDAY, tuesday]) {
+      await updateIfNotStale<Row>(
+        'tasks',
+        't1',
+        { title: `edit ${at}`, updated_at: at },
+        at,
+        'tasks',
+      );
+    }
+    expect(useConflictLog.getState().conflicts).toHaveLength(2);
+  });
+
+  it('returns the server row even when recording throws', async () => {
+    // A broken log must cost the audit trail, never the caller's correctness:
+    // the server's answer is already right and the store has to adopt it.
+    const noted = jest.spyOn(useConflictLog.getState(), 'note').mockImplementation(() => {
+      throw new Error('storage is full');
+    });
+    // The warning is the intended behaviour here, so it is swallowed rather than
+    // left to look like a failing test in the CI log.
+    const warned = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const { row, applied } = await updateIfNotStale<Row>(
+      'tasks',
+      't1',
+      { title: 'from Monday', updated_at: MONDAY },
+      MONDAY,
+      'tasks',
+    );
+
+    expect(applied).toBe(false);
+    expect(row.title).toBe('from Thursday');
+    expect(warned).toHaveBeenCalled();
+    noted.mockRestore();
+    warned.mockRestore();
   });
 });
