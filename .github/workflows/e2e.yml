@@ -120,7 +120,20 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          # The action defaults to 2 cores, and a React Native cold start on a
+          # software-rendered emulator is slow enough at that size to trip
+          # Android's "System UI isn't responding" dialog — which then sits on
+          # top of the app and hides every element the flows look for. The
+          # runner has 4 cores and 16 GB and nothing else to spend them on.
+          cores: 4
+          ram-size: 4096M
           script: |
+            # Belt to the cores' braces: `hide_error_dialogs` stops an ANR or a
+            # crash dialog being drawn at all. Without it a single slow frame
+            # during startup fails the whole suite with "element not found",
+            # which points at the flows rather than at the emulator and sent
+            # this investigation the wrong way once already.
+            adb shell settings put global hide_error_dialogs 1
             adb install -r artifacts/app-release.apk
             maestro test .maestro/flows
 
