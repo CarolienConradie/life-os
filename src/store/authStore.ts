@@ -3,6 +3,7 @@ import { create } from 'zustand';
 
 import { DEMO_USER_ID } from '@/constants/demo';
 import { authService } from '@/services/authService';
+import { useConflictLog } from '@/services/conflictLog';
 import { notifications } from '@/services/notifications';
 import { setUser as setSentryUser } from '@/services/sentry';
 import { cache, StorageKeys } from '@/services/storage';
@@ -185,7 +186,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       void notifications.cancelAll();
       const uid = get().session?.user.id ?? get().profile?.id ?? null;
       syncEngine.stop();
-      if (uid) useSyncQueue.getState().clearForUser(uid);
+      if (uid) {
+        useSyncQueue.getState().clearForUser(uid);
+        // Sign-out clears this device. A conflict holds a copy of what the
+        // user wrote, so it goes with the rest of their data rather than
+        // waiting on the next account to see it.
+        useConflictLog.getState().clearForUser(uid);
+      }
       clearSyncLedger();
       await cache.clearAll();
       setSentryUser(null);

@@ -82,13 +82,10 @@ beforeEach(() => {
 
 describe('updateIfNotStale', () => {
   it('has a harness that actually writes, so the assertions below mean something', async () => {
-    await updateIfNotStale<Row>(
-      'tasks',
-      't1',
-      { title: 'later' },
-      '2026-09-30T00:00:00.000Z',
-      'tasks',
-    );
+    await updateIfNotStale<Row>('tasks', 't1', { title: 'later' }, '2026-09-30T00:00:00.000Z', {
+      entity: 'tasks',
+      edit: { title: 'from Monday' },
+    });
     expect(mockServerRows[0]?.title).toBe('later');
   });
 
@@ -98,7 +95,7 @@ describe('updateIfNotStale', () => {
       't1',
       { title: 'from Monday', updated_at: MONDAY },
       MONDAY,
-      'tasks',
+      { entity: 'tasks', edit: { title: 'from Monday' } },
     );
 
     expect(applied).toBe(false);
@@ -113,7 +110,7 @@ describe('updateIfNotStale', () => {
       't1',
       { title: 'from Friday', updated_at: friday },
       friday,
-      'tasks',
+      { entity: 'tasks', edit: { title: 'from Monday' } },
     );
 
     expect(applied).toBe(true);
@@ -127,7 +124,7 @@ describe('updateIfNotStale', () => {
       't1',
       { title: 'same second', updated_at: THURSDAY },
       THURSDAY,
-      'tasks',
+      { entity: 'tasks', edit: { title: 'from Monday' } },
     );
     expect(applied).toBe(true);
   });
@@ -135,7 +132,10 @@ describe('updateIfNotStale', () => {
   it('still reports a missing row the way the heal-by-create path expects', async () => {
     mockServerRows = [];
     await expect(
-      updateIfNotStale<Row>('tasks', 'gone', { title: 'x' }, THURSDAY, 'tasks'),
+      updateIfNotStale<Row>('tasks', 'gone', { title: 'x' }, THURSDAY, {
+        entity: 'tasks',
+        edit: { title: 'x' },
+      }),
     ).rejects.toThrow(/PGRST116/);
   });
 });
@@ -156,7 +156,7 @@ describe('updateIfNotStale — recording the lost edit', () => {
       't1',
       { title: 'from Monday', updated_at: MONDAY },
       MONDAY,
-      'tasks',
+      { entity: 'tasks', edit: { title: 'from Monday' } },
     );
 
     const [conflict] = useConflictLog.getState().conflicts;
@@ -178,7 +178,7 @@ describe('updateIfNotStale — recording the lost edit', () => {
       't1',
       { title: 'from Friday', updated_at: friday },
       friday,
-      'tasks',
+      { entity: 'tasks', edit: { title: 'from Monday' } },
     );
     expect(useConflictLog.getState().conflicts).toHaveLength(0);
   });
@@ -187,7 +187,10 @@ describe('updateIfNotStale — recording the lost edit', () => {
     // A deleted row is not a conflict: there is no competing version to offer.
     mockServerRows = [];
     await expect(
-      updateIfNotStale<Row>('tasks', 'gone', { title: 'x' }, MONDAY, 'tasks'),
+      updateIfNotStale<Row>('tasks', 'gone', { title: 'x' }, MONDAY, {
+        entity: 'tasks',
+        edit: { title: 'x' },
+      }),
     ).rejects.toThrow(/PGRST116/);
     expect(useConflictLog.getState().conflicts).toHaveLength(0);
   });
@@ -202,7 +205,7 @@ describe('updateIfNotStale — recording the lost edit', () => {
         't1',
         { title: 'from Monday', updated_at: MONDAY },
         MONDAY,
-        'tasks',
+        { entity: 'tasks', edit: { title: 'from Monday' } },
       );
     }
     expect(useConflictLog.getState().conflicts).toHaveLength(1);
@@ -211,13 +214,10 @@ describe('updateIfNotStale — recording the lost edit', () => {
   it('treats a second, later edit to the same record as its own conflict', async () => {
     const tuesday = '2026-09-15T09:00:00.000Z';
     for (const at of [MONDAY, tuesday]) {
-      await updateIfNotStale<Row>(
-        'tasks',
-        't1',
-        { title: `edit ${at}`, updated_at: at },
-        at,
-        'tasks',
-      );
+      await updateIfNotStale<Row>('tasks', 't1', { title: `edit ${at}`, updated_at: at }, at, {
+        entity: 'tasks',
+        edit: { title: 'from Monday' },
+      });
     }
     expect(useConflictLog.getState().conflicts).toHaveLength(2);
   });
@@ -237,7 +237,7 @@ describe('updateIfNotStale — recording the lost edit', () => {
       't1',
       { title: 'from Monday', updated_at: MONDAY },
       MONDAY,
-      'tasks',
+      { entity: 'tasks', edit: { title: 'from Monday' } },
     );
 
     expect(applied).toBe(false);

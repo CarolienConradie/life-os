@@ -38,18 +38,32 @@ export interface ConditionalUpdate<Row> {
  * Throws the usual missing-row error when there is no such row at all, so the
  * callers' heal-by-create path still recognises it.
  *
- * `entity` is what the lost edit is filed under in `conflictLog`. It is required
- * rather than optional on purpose: this function is the only place in the app
- * that learns an edit was discarded, and an optional argument here would mean a
- * new caller silently goes back to losing writes without a record — which is
- * exactly the state this replaced.
+ * `conflict` is what a lost edit is filed under. It is required rather than
+ * optional on purpose: this function is the only place in the app that learns an
+ * edit was discarded, and an optional argument here would mean a new caller
+ * silently goes back to losing writes without a record — which is exactly the
+ * state this replaced.
  */
+export interface ConflictContext {
+  entity: SyncEntity;
+  /**
+   * The edit in **domain** shape, not the snake_case payload on the wire.
+   *
+   * This is what a restore replays, and it goes back through the same
+   * `store.update(id, patch)` any other edit does — so it has to be the shape
+   * that takes. Keeping the DB payload here instead would mean the restore path
+   * needed its own snake-to-camel conversion that nothing else in the app uses,
+   * which is a second mapping to keep correct for no gain.
+   */
+  edit: Record<string, unknown>;
+}
+
 export async function updateIfNotStale<Row>(
   table: string,
   id: string,
   payload: Record<string, unknown>,
   editedAt: string,
-  entity: SyncEntity,
+  conflict: ConflictContext,
 ): Promise<ConditionalUpdate<Row>> {
   const { data, error } = await supabase
     .from(table)
@@ -86,10 +100,10 @@ export async function updateIfNotStale<Row>(
     const userId = currentUserId();
     if (userId) {
       useConflictLog.getState().note({
-        entity,
+        entity: conflict.entity,
         recordId: id,
         userId,
-        losingPatch: payload,
+        losingPatch: conflict.edit,
         losingEditedAt: editedAt,
         winningRow: current as Record<string, unknown>,
         winningUpdatedAt: String((current as Record<string, unknown>).updated_at ?? ''),

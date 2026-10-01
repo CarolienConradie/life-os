@@ -11,6 +11,7 @@ import type {
   Task,
 } from '@/types';
 
+import { useConflictLog } from './conflictLog';
 import { dailyStateService } from './dailyStateService';
 import { dayContextService } from './dayContextService';
 import { habitsService } from './habitsService';
@@ -336,6 +337,9 @@ let tickHandle: ReturnType<typeof setInterval> | null = null;
  */
 export function start(userId: string) {
   stop();
+  // Before the first flush, because a flush is what discovers a lost race and
+  // `conflictLog.persist` is a no-op until the stored history has loaded.
+  void useConflictLog.getState().hydrate();
   void useSyncQueue
     .getState()
     .hydrate()

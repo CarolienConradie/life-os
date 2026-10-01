@@ -85,7 +85,10 @@ export const tasksService = {
     if ('sortIndex' in patch) payload.sort_index = patch.sortIndex ?? null;
     if ('overrides' in patch) payload.overrides = patch.overrides ?? {};
 
-    const { row } = await updateIfNotStale<TaskRow>(TABLE, id, payload, editedAt, 'tasks');
+    const { row } = await updateIfNotStale<TaskRow>(TABLE, id, payload, editedAt, {
+      entity: 'tasks',
+      edit: patch as Record<string, unknown>,
+    });
     return mapTask(row);
   },
 

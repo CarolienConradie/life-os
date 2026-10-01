@@ -76,7 +76,10 @@ export const routinesService = {
     if ('durationMinutes' in patch) payload.duration_minutes = patch.durationMinutes ?? null;
     if ('active' in patch) payload.active = patch.active;
 
-    const { row } = await updateIfNotStale<RoutineRow>(TABLE, id, payload, editedAt, 'routines');
+    const { row } = await updateIfNotStale<RoutineRow>(TABLE, id, payload, editedAt, {
+      entity: 'routines',
+      edit: patch as Record<string, unknown>,
+    });
     return mapRoutine(row);
   },
 
