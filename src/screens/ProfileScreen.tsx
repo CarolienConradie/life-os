@@ -16,7 +16,9 @@ import { FOCUS_AREAS, WELLNESS_PRIORITIES } from '@/constants/options';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { useConflictLog } from '@/services/conflictLog';
 import { useAuthStore } from '@/store/authStore';
+import { currentUserId } from '@/store/currentUser';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -34,6 +36,15 @@ export function ProfileScreen() {
   const habits = useHabitsStore((s) => s.habits);
   const reflections = useReflectionStore((s) => s.reflections);
   const checkIns = useMoodCheckInStore((s) => s.checkIns);
+
+  // Shown with its count when there is one, and without when there is not —
+  // rather than hidden on zero, which would make the feature undiscoverable
+  // until the day it already mattered.
+  const conflicts = useConflictLog((s) => s.conflicts);
+  const openConflictCount = useMemo(() => {
+    const uid = currentUserId();
+    return conflicts.filter((c) => c.userId === uid && !c.restoredAt).length;
+  }, [conflicts]);
 
   // ── Life analytics ─────────────────────────────────────────────────────────
   const analytics = useMemo(() => {
@@ -188,6 +199,16 @@ export function ProfileScreen() {
         variant="secondary"
         icon="trending-up-outline"
         onPress={() => navigation.navigate('Analytics')}
+        style={styles.settingsBtn}
+      />
+
+      <Button
+        label={
+          openConflictCount > 0 ? `Overwritten edits (${openConflictCount})` : 'Overwritten edits'
+        }
+        variant="secondary"
+        icon="git-compare-outline"
+        onPress={() => navigation.navigate('Conflicts')}
         style={styles.settingsBtn}
       />
 

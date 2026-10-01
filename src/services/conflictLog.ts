@@ -236,6 +236,58 @@ export function openConflicts(userId: string | null): SyncConflict[] {
  * to a decision a human just made.
  */
 export function restorePatch(conflict: SyncConflict): Record<string, unknown> {
-  const { updated_at: _ignored, ...fields } = conflict.losingPatch;
+  const { updatedAt: _ignored, ...fields } = conflict.losingPatch;
   return { ...fields, updatedAt: new Date().toISOString() };
+}
+
+/** One field the two versions disagree about. */
+export interface ConflictField {
+  /** The domain field name, e.g. `dueDate`. */
+  field: string;
+  /** What this device tried to write. */
+  mine: unknown;
+  /** What the server kept. */
+  theirs: unknown;
+}
+
+function snakeOf(camel: string): string {
+  return camel.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  // Arrays and plain objects (tags, recurrenceDays, overrides) are compared by
+  // value: two equal tag lists are not a disagreement to show the user.
+  if (typeof a === 'object' && typeof b === 'object' && a !== null && b !== null) {
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+  // `null` from the server and `undefined` in a patch both mean "not set".
+  return a == null && b == null;
+}
+
+/**
+ * What actually differed between the edit that lost and the row that won.
+ *
+ * The patch is in domain shape and the row is a database row, so the join is
+ * camel-to-snake. That conversion is confined to this function, which is for
+ * *display* only — nothing writes through it. A restore replays
+ * `conflict.losingPatch` as it stands, which is already the shape
+ * `store.update` takes.
+ *
+ * Fields whose values match are dropped. A patch carries every column the
+ * service decided to send, not only the ones the user touched, so without this
+ * a one-word title change would list a dozen identical rows and bury the
+ * difference that matters.
+ */
+export function conflictFields(conflict: SyncConflict): ConflictField[] {
+  const out: ConflictField[] = [];
+  for (const [field, mine] of Object.entries(conflict.losingPatch)) {
+    // Not a disagreement anyone can act on: `updatedAt` is the thing being
+    // compared, and `id` is what makes them the same record.
+    if (field === 'updatedAt' || field === 'id') continue;
+    const theirs = conflict.winningRow[snakeOf(field)];
+    if (sameValue(mine, theirs)) continue;
+    out.push({ field, mine, theirs });
+  }
+  return out;
 }

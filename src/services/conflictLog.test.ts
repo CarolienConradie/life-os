@@ -1,6 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { openConflicts, restorePatch, type SyncConflict, useConflictLog } from './conflictLog';
+import {
+  conflictFields,
+  openConflicts,
+  restorePatch,
+  type SyncConflict,
+  useConflictLog,
+} from './conflictLog';
 
 const UID = 'user-1';
 const OTHER = 'user-2';
@@ -14,7 +20,7 @@ function aLostEdit(over: Partial<Omit<SyncConflict, 'id' | 'detectedAt'>> = {}) 
     entity: 'tasks' as const,
     recordId: 't1',
     userId: UID,
-    losingPatch: { title: 'from Monday', updated_at: MONDAY },
+    losingPatch: { title: 'from Monday', updatedAt: MONDAY },
     losingEditedAt: MONDAY,
     winningRow: { id: 't1', title: 'from Thursday', updated_at: THURSDAY },
     winningUpdatedAt: THURSDAY,
@@ -182,6 +188,53 @@ describe('conflictLog', () => {
   });
 });
 
+describe('conflictFields', () => {
+  function withPatch(losingPatch: Record<string, unknown>, winningRow: Record<string, unknown>) {
+    return { ...aLostEdit(), losingPatch, winningRow, id: 'c1', detectedAt: THURSDAY };
+  }
+
+  it('lists only what the two versions actually disagree about', () => {
+    // The service sends every column it decided to send, not just the ones the
+    // user touched. Listing all of them buries the one that matters.
+    const fields = conflictFields(
+      withPatch(
+        { title: 'Call the vet', priority: 'high', category: 'home' },
+        { title: 'Call the vet back', priority: 'high', category: 'home' },
+      ),
+    );
+
+    expect(fields).toEqual([{ field: 'title', mine: 'Call the vet', theirs: 'Call the vet back' }]);
+  });
+
+  it('joins a camelCase patch to its snake_case column', () => {
+    const fields = conflictFields(withPatch({ dueDate: '2026-10-02' }, { due_date: '2026-10-09' }));
+    expect(fields).toEqual([{ field: 'dueDate', mine: '2026-10-02', theirs: '2026-10-09' }]);
+  });
+
+  it('does not report a difference between an unset field and a null column', () => {
+    // A patch that clears a field and a server row that never had one are the
+    // same state, and showing it as a disagreement makes the list untrustworthy.
+    expect(conflictFields(withPatch({ description: undefined }, { description: null }))).toEqual(
+      [],
+    );
+  });
+
+  it('compares lists by value, not by identity', () => {
+    expect(conflictFields(withPatch({ tags: ['a', 'b'] }, { tags: ['a', 'b'] }))).toEqual([]);
+    expect(conflictFields(withPatch({ tags: ['a'] }, { tags: ['a', 'b'] }))).toHaveLength(1);
+  });
+
+  it('never lists the timestamp or the id', () => {
+    const fields = conflictFields(
+      withPatch(
+        { id: 't1', updatedAt: MONDAY, title: 'mine' },
+        { id: 't1', updated_at: THURSDAY, title: 'theirs' },
+      ),
+    );
+    expect(fields.map((f) => f.field)).toEqual(['title']);
+  });
+});
+
 describe('restorePatch', () => {
   it('re-stamps the edit to now, or the restore would lose the same race again', () => {
     const conflict: SyncConflict = {
@@ -196,7 +249,7 @@ describe('restorePatch', () => {
     // The old timestamp is what lost. Carrying it over would mean the restore is
     // refused by `updateIfNotStale` for exactly the original reason, and the
     // button would appear to do nothing.
-    expect(patch.updated_at).toBeUndefined();
+    expect(patch.updatedAt).not.toBe(MONDAY);
     expect(String(patch.updatedAt) > THURSDAY).toBe(true);
   });
 });

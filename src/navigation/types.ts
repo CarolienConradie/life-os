@@ -80,6 +80,10 @@ export type AppStackParamList = {
   /** What the log adds up to, plus the baseline audit that qualifies it.
    *  Deliberately outside the daily loop. */
   Analytics: undefined;
+  /** Edits that last-write-wins discarded, and the chance to restore them.
+   *  Off the daily loop: a conflict is already resolved by the time it is
+   *  recorded, so it is something to review, not something to be interrupted by. */
+  Conflicts: undefined;
   /** Dev-only design-system gallery. Registered only when `__DEV__` is true. */
   Showcase: undefined;
 };

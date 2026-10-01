@@ -38,6 +38,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # The Gradle wrapper downloads its own distribution on a cold runner,
+          # and one run has already failed on a 10s read timeout fetching it
+          # from services.gradle.org — a flake that costs the whole job and says
+          # nothing about the app. Caching it also takes minutes off a weekly
+          # run that is the biggest single draw on the free allowance.
+          cache: gradle
 
       - name: Install
         run: npm ci
@@ -83,6 +89,11 @@ jobs:
           # The APK is the only build output anything downstream needs.
           mkdir -p artifacts
           cp android/app/build/outputs/apk/release/app-release.apk artifacts/
+          # `~/.gradle/caches` is the dependency cache — gigabytes, and the APK
+          # is already built. `~/.gradle/wrapper` is deliberately left: it holds
+          # the Gradle distribution itself, which is the small thing worth
+          # carrying to the next run and the one whose download has already
+          # flaked a job.
           rm -rf android/app/build android/build ~/.gradle/caches
           # Toolchains the runner preinstalls for other languages. The Android
           # SDK itself is deliberately left alone — the emulator runs from it —
