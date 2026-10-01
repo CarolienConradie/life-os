@@ -77,7 +77,7 @@ store.mutation()
        └─ Enqueue a SyncOp in syncQueue
           │
           └─ syncEngine flushes on a 10s tick with
-             exponential backoff (1s → 30m cap)
+             exponential backoff (5s → 30m cap)
 ```
 
 Reconciliation on `load()` uses last-write-wins by `updated_at` timestamp
@@ -116,8 +116,10 @@ Load-bearing choices with the "why" behind them live in
 
 - Unit tests cover pure utils, selectors, and store mutations.
 - Sync layer tests mock every entity service at the module boundary.
-- No integration or E2E harness yet — the roadmap adds Maestro for the
-  golden flows.
+- Three Maestro golden flows in [`.maestro/`](../.maestro/) — demo mode, add a
+  task, record a check-in. They run on an Android emulator weekly rather than
+  per push ([`e2e.yml`](../.github/workflows/e2e.yml)); a Gradle build per commit
+  is not worth the free runner minutes for three smoke tests.
 
 Run with `npm test`. Coverage focus in `jest.config.js` is on `utils/`,
 `store/`, and `services/sync*`.

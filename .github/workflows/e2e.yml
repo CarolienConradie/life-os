@@ -51,6 +51,44 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
+      # The run on 2026-09-28 died here, and the error it reported was a red
+      # herring: `adb ... could not connect to TCP port 5554` is the *cleanup*
+      # step, long after the real failure a few lines above it —
+      #
+      #   An error occurred while preparing SDK package
+      #   Google APIs Intel x86_64 Atom System Image: No space left on device.
+      #
+      # A ubuntu runner starts with ~14 GB free on /. node_modules, the Expo
+      # prebuild, the Gradle caches and the build outputs together get close
+      # enough to that ceiling that the ~2 GB system image the emulator needs no
+      # longer fits — and the emulator step is the one that pays for it.
+      #
+      # So: keep the APK, throw away everything that produced it, and drop the
+      # preinstalled toolchains this job will never touch. `df -h` is printed on
+      # both sides because the next time this breaks, the number is the whole
+      # diagnosis and it was not in the log.
+      - name: Reclaim disk space for the system image
+        run: |
+          echo '── before ──'
+          df -h /
+          # The APK is the only build output anything downstream needs.
+          mkdir -p artifacts
+          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/
+          rm -rf android/app/build android/build ~/.gradle/caches
+          # Toolchains the runner preinstalls for other languages. The Android
+          # SDK itself is deliberately left alone — the emulator runs from it —
+          # but the NDK inside it is only needed by the Gradle build that has
+          # already finished.
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/share/swift \
+            /usr/local/share/boost \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/lib/android/sdk/ndk
+          echo '── after ──'
+          df -h /
+
       - name: Install Maestro
         run: |
           curl -Ls https://get.maestro.mobile.dev | bash
@@ -74,7 +112,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r artifacts/app-debug.apk
             maestro test .maestro/flows
 
       - name: Keep the recordings of a failed run

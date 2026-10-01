@@ -122,6 +122,58 @@ describe('syncEngine.flush', () => {
     expect(op.nextAttemptAt).toBeGreaterThan(before);
   });
 
+  /**
+   * The schedule docs/sync.md publishes, asserted one failure at a time.
+   *
+   * It was previously covered only by "nextAttemptAt is in the future", which is
+   * true of every possible schedule — so when docs/architecture.md claimed the
+   * first retry was 1s and the code waited 5s, nothing failed. The numbers below
+   * are the documented ones; changing the schedule should break this test and
+   * send whoever changed it to the two docs that state it.
+   */
+  it('waits the documented interval after each failure', async () => {
+    const DOCUMENTED_MS = [5_000, 15_000, 60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000];
+
+    mockTasksUpdate.mockRejectedValue(new Error('boom'));
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId: 't1',
+      userId: UID,
+      payload: { title: 'B' },
+    });
+
+    for (const [i, expected] of DOCUMENTED_MS.entries()) {
+      // Make the op due again without advancing the clock, so the delay measured
+      // below is the one the engine just chose rather than one plus real elapsed
+      // time.
+      useSyncQueue.setState({
+        ops: useSyncQueue.getState().ops.map((o) => ({ ...o, nextAttemptAt: 0 })),
+      });
+      const before = Date.now();
+
+      await flush(UID);
+
+      const op = useSyncQueue.getState().ops[0]!;
+      expect(op.attempts).toBe(i + 1);
+      // `Date.now()` moves during the flush, so allow the elapsed milliseconds
+      // rather than asserting an exact sum.
+      expect(op.nextAttemptAt - before).toBeGreaterThanOrEqual(expected);
+      expect(op.nextAttemptAt - before).toBeLessThan(expected + 1_000);
+    }
+
+    // The last interval is the cap: a seventh failure waits the same 30 minutes.
+    useSyncQueue.setState({
+      ops: useSyncQueue.getState().ops.map((o) => ({ ...o, nextAttemptAt: 0 })),
+    });
+    const before = Date.now();
+    await flush(UID);
+    const capped = useSyncQueue.getState().ops[0]!;
+    expect(capped.attempts).toBe(DOCUMENTED_MS.length + 1);
+    expect(capped.nextAttemptAt - before).toBeGreaterThanOrEqual(30 * 60_000);
+    expect(capped.nextAttemptAt - before).toBeLessThan(30 * 60_000 + 1_000);
+  });
+
   it('a rejection that is not an Error fails only its own op', async () => {
     mockTasksCreate
       .mockResolvedValueOnce({})

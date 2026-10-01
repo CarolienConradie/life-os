@@ -140,9 +140,26 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   },
 };
 
-// Backoff schedule (ms). Index = op.attempts. Capped at 30 minutes for very
-// stale ops — anything longer wastes battery for no realistic recovery gain.
-const BACKOFF_MS = [1_000, 5_000, 15_000, 60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000];
+// Backoff schedule (ms), capped at 30 minutes for very stale ops — anything
+// longer wastes battery for no realistic recovery gain.
+//
+// Indexed by the *attempt number*, which `flush` derives as `op.attempts + 1`
+// and is therefore 1-based: the first failure reads index 1 and waits 5s. Slot 0
+// is unreachable. It is kept rather than removed because dropping it would shift
+// every real step down one and silently turn that first retry into 15s; it used
+// to hold `1_000`, which read like a live first step and made
+// docs/architecture.md claim a 1s retry that never happened. The schedule is
+// pinned by a test in syncEngine.test.ts so the docs cannot drift from it again.
+const UNREACHABLE_SLOT_0 = 0;
+const BACKOFF_MS = [
+  UNREACHABLE_SLOT_0,
+  5_000,
+  15_000,
+  60_000,
+  5 * 60_000,
+  15 * 60_000,
+  30 * 60_000,
+];
 
 function scheduleFor(attempts: number): number {
   const step = BACKOFF_MS[Math.min(attempts, BACKOFF_MS.length - 1)]!;
