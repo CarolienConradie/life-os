@@ -115,6 +115,13 @@ jobs:
       - name: Build web
         run: npm run build:web
 
+      # On the build job rather than a job of its own: it needs a `dist/`, and
+      # this is where one exists. A separate job would re-install and re-build
+      # to measure what this one already produced, for several minutes of the
+      # free allowance and no extra signal.
+      - name: Bundle budget
+        run: npm run perf:budget
+
   # Python only. Gated on the files it covers rather than run on every app
   # change: setting up Python and installing pandas costs about a minute, which
   # a change to a React component pays for nothing.

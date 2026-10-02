@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "What the web build is allowed to weigh. Checked by `npm run perf:budget`",
+    "against dist/, and in CI on the build job that already proves the bundle",
+    "compiles.",
+    "",
+    "Measured 2026-10-02 from a clean `npm run build:web`:",
+    "  JavaScript          3 files   raw 2,337,331 B  gzip 615,274 B  brotli 483,165 B",
+    "  Everything served  22 files   raw 2,788,614 B  gzip 870,039 B  brotli 712,275 B",
+    "",
+    "The ceilings are 5% above those, the same way jest.config.js sets its",
+    "coverage floors a little under what is actually covered: ordinary churn",
+    "should not trip them, and a real regression should.",
+    "",
+    "Budgets are on gzip, not brotli. Brotli is what most people actually",
+    "download from Vercel and is reported alongside, but its ratio moves with the",
+    "compressor's version, which would make the threshold drift for reasons that",
+    "have nothing to do with this app. Gzip is the floor every browser gets.",
+    "",
+    "Raising a number here is allowed and sometimes right. Do it in the commit",
+    "that needs the bytes, with the reason in the message — not in a later",
+    "tidy-up, which is how a budget quietly stops meaning anything.",
+    "",
+    "Worth knowing when reading these: the app ships as one JS chunk. There is no",
+    "route-level code splitting, so every byte above is on the critical path for",
+    "the first screen. Splitting it is separate work; this file exists so that",
+    "work has a before and an after."
+  ],
+  "budgets": [
+    {
+      "name": "JavaScript",
+      "pattern": "**/*.js",
+      "maxGzipBytes": 647000
+    },
+    {
+      "name": "Everything served",
+      "pattern": "**/*",
+      "maxGzipBytes": 914000
+    }
+  ]
+}
