@@ -36,9 +36,46 @@ contract that makes that possible.
 - **Multi-user collaboration.** LWW is fine for one human on multiple
   devices; it will silently overwrite conflicting edits from a second author.
 - **Field-level merging.** If both sides edit the same record, the winner's
-  fields fully replace the loser's. A CRDT would be needed otherwise.
+  fields fully replace the loser's. A CRDT would be needed otherwise. The
+  loser is **kept** rather than discarded — see "The conflict log" below.
 - **Ordering across entities.** A task and a habit that were edited in the
   same second may sync in either order.
+
+## The conflict log
+
+The rule above used to be the whole story, and the losing side of it was
+invisible. `updateIfNotStale` returned `applied: false` and the row that won;
+all three callers destructured `const { row } = …` and dropped the flag, and the
+stores dropped the return value. So:
+
+1. phone, offline on Monday — edit a task's title
+2. laptop, online on Thursday — edit the same title
+3. phone reconnects on Friday and flushes
+
+Step 3 is refused, which is guarantee 4 working as intended. But the phone went
+on showing Monday's title until the next `load()`, where `mergeByUpdatedAt`
+preferred the server's row and replaced it — so the edit vanished on an
+unrelated refresh, with nothing recorded and nothing said.
+
+`src/services/conflictLog.ts` keeps what was discarded: the losing patch, the row
+that beat it, and both timestamps, under `@lifeos/sync-conflicts-v1` (newest 50).
+`Profile → Overwritten edits` lists them field by field and offers to put one
+back. Three things worth knowing about it:
+
+- **Recording happens in `updateIfNotStale`**, not in each service — it is the
+  one place that learns an edit was discarded. Its `conflict` argument is
+  required for that reason: an optional one would let a new caller quietly go
+  back to losing writes.
+- **A restore is an ordinary write with a fresh timestamp.** Replaying the edit
+  with its original timestamp would lose the same comparison all over again and
+  the button would appear to do nothing. This does mean a restore can lose its
+  own race against a device that is still editing.
+- **It is local to the device that lost.** Like the deletion ledger: no
+  migration, no table, nothing extra sent. The other device never learns the
+  edit existed, which is fine — the recovery belongs where the text was typed.
+
+A conflict is only possible with Supabase configured and a real account signed
+in. There are none in demo mode, because there is no server to race.
 
 ## The queue
 

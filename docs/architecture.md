@@ -40,9 +40,17 @@
 ```
 
 Data flows down, events flow up. Screens read from stores via hooks; stores
-mutate through services; services own the network + storage boundary. No
-screen imports a service directly, and no service imports a store — the store
-layer is where offline-first policy lives, and it stays testable in isolation.
+mutate through services; services own the network + storage boundary. No screen
+imports a service directly.
+
+Services mostly do not import stores either, and the ones that do are the
+orchestrators rather than the I/O: `dataLoad` and `realtimeSync` exist to drive
+every store at once, and `syncEngine` reaches into `tasksStore` on one recovery
+path. That is the real shape, stated rather than tidied — this paragraph used to
+claim no service imported a store at all, which three files have contradicted for
+some time. The rule that still holds, and the one worth holding, is the other
+direction: an entity service (`tasksService`, `habitsService`, …) knows about
+Supabase and nothing about state.
 
 ## Auth-driven navigation
 
