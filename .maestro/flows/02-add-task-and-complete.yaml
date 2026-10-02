@@ -7,6 +7,16 @@ appId: com.lifeos.app
 - launchApp:
     clearState: true
 
+# A cold start on a software-rendered emulator can take longer than the default
+# assertion window, and the first screen is where that shows. `extendedWaitUntil`
+# waits for the thing this flow is about to tap rather than racing the first
+# paint — an `assertVisible` here passed one run and failed the next on nothing
+# but timing.
+- extendedWaitUntil:
+    visible:
+      id: 'welcome-demo-button'
+    timeout: 30000
+
 - tapOn:
     id: 'welcome-demo-button'
 
@@ -26,6 +36,15 @@ appId: com.lifeos.app
 - tapOn:
     id: 'task-composer-title'
 - inputText: 'Reply to Marion'
+
+# The soft keyboard covers the bottom half of the composer sheet, and the submit
+# button is under it. Dismiss it, then scroll — the sheet is taller than the
+# screen even without the keyboard.
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'task-composer-submit'
+    direction: DOWN
 
 - tapOn:
     id: 'task-composer-submit'

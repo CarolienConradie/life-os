@@ -9,6 +9,16 @@ appId: com.lifeos.app
 - launchApp:
     clearState: true
 
+# A cold start on a software-rendered emulator can take longer than the default
+# assertion window, and the first screen is where that shows. `extendedWaitUntil`
+# waits for the thing this flow is about to tap rather than racing the first
+# paint — an `assertVisible` here passed one run and failed the next on nothing
+# but timing.
+- extendedWaitUntil:
+    visible:
+      id: 'welcome-demo-button'
+    timeout: 30000
+
 - tapOn:
     id: 'welcome-demo-button'
 
@@ -32,7 +42,11 @@ appId: com.lifeos.app
 - assertVisible: 'Answer what you can.*'
 
 # Saving with nothing answered is deliberate and allowed — blank is recorded
-# as blank. The store's write path is unit-tested separately.
+# as blank. The store's write path is unit-tested separately. The button is
+# below five question cards, so it has to be scrolled to.
+- scrollUntilVisible:
+    element: 'Save check-in'
+    direction: DOWN
 - tapOn: 'Save check-in'
 
 # Back on Today.

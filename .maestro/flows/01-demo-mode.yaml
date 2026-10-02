@@ -9,8 +9,22 @@ appId: com.lifeos.app
 - launchApp:
     clearState: true
 
-# Auth screen renders.
-- assertVisible: 'LifeOS'
+# A cold start on a software-rendered emulator can take longer than the default
+# assertion window, and the first screen is where that shows. `extendedWaitUntil`
+# waits for the thing this flow is about to tap rather than racing the first
+# paint — an `assertVisible` here passed one run and failed the next on nothing
+# but timing.
+- extendedWaitUntil:
+    visible:
+      id: 'welcome-demo-button'
+    timeout: 30000
+
+# Maestro matches an element's *whole* text, so a bare 'LifeOS' matches nothing
+# here: the only place the word appears on this screen is inside "LifeOS brings
+# your tasks, habits, routines and reflections into one quiet, considered
+# space." The `.*` wrapping is the same reason the greeting assertion below has
+# one.
+- assertVisible: '.*LifeOS.*'
 
 # Tap the demo affordance. A fresh launch lands on `WelcomeScreen`, whose
 # "Explore demo" button seeds a demo user + local data instead of hitting
