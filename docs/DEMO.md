@@ -1,0 +1,135 @@
+# The 60-second demo
+
+What to show someone who has one minute, and what to say while it runs. Every
+claim here is one the repo can back on the spot — the point of the script is
+that nothing in it has to be taken on trust.
+
+## Before you start
+
+```bash
+nvm use                       # Node 22
+npm install
+```
+
+Two things worth knowing, because they will otherwise bite mid-demo:
+
+- **The repo lives on an iCloud-synced path.** `npm test` and `expo start` can
+  hang there. Mirror it first and run from the copy:
+  ```bash
+  rsync -a --delete --exclude .git --exclude node_modules \
+    ~/Documents/vibe-projects/life-os/ /private/tmp/lifeos-demo/
+  cd /private/tmp/lifeos-demo && npm ci
+  ```
+- **Demo mode has no conflicts, by design.** `currentUserId()` returns `null`
+  for the demo account, so there is no server to race and nothing to overwrite.
+  The conflict demo below needs a real Supabase account signed in on two
+  browsers; the other three beats work from demo mode.
+
+---
+
+## The script
+
+### 0:00 — "It refuses to tell you things it cannot support" (15s)
+
+Open the app, `Profile → Analytics`.
+
+> Every finding declares the sample it needs. Below that line it shows the wait
+> instead of the claim — "needs 4 more completed dated tasks, 11 of 15 so far".
+> The claim is passed in as a thunk and only invoked once the gate passes, so
+> the unsupported sentence is never constructed, not merely not rendered.
+
+Point at `src/utils/analytics/gate.ts` if asked. The thresholds are one table,
+pre-registered in `docs/ANALYTICS-PLAN.md`, and no finding relates two variables
+at any sample size.
+
+### 0:15 — "Last-write-wins keeps what it overwrote" (20s)
+
+The one people remember. `Profile → Overwritten edits`.
+
+> Local-first apps resolve conflicts and move on. This one shows you the edit
+> that lost, next to the version that beat it, and offers it back.
+
+Then the honest half, which is the part that lands:
+
+> Restoring is an ordinary write with a fresh timestamp. So a restore can lose
+> its own race against a device that is still editing — the app says that on the
+> screen rather than leaving it in the docs.
+
+**Setting it up** (do this before they arrive): sign in on two browsers with the
+same account, go offline in browser A, edit a task's title, edit the same task
+in browser B, bring A back online. A's edit is refused, and the conflict appears
+in A.
+
+If you cannot set that up, show the test instead — it is faster and proves more:
+
+```bash
+npx jest src/screens/ConflictsScreen.test.tsx
+```
+
+### 0:35 — "And the policy underneath it is proven, not just tested" (15s)
+
+```bash
+npx jest src/services/syncConvergence.test.ts
+```
+
+> `docs/sync.md` promises the later edit wins, whichever device it came from and
+> whenever it arrives. That sentence is checked against 500 generated histories
+> of two devices editing and flushing in arbitrary order — the real conditional
+> write and the real merge, not a model of them.
+
+If there is time for one more thing, this is the one to spend it on. Open
+`src/services/conditionalUpdate.ts`, delete `.lte('updated_at', editedAt)`, and
+re-run:
+
+```
+edit device 0 at minute 2
+edit device 0 at minute 1
+flush device 0
+Expected: "edit-0"   Received: "edit-1"
+```
+
+> That is a real bug this repo fixed by hand in commit 5deebc0 — an edit made on
+> Monday overwriting one made on Thursday because it synced later. The property
+> finds it on its own and shrinks it to the three steps that show it.
+
+### 0:50 — "And the build will not let it get slower quietly" (10s)
+
+```bash
+npm run build:web && npm run perf:budget
+```
+
+```
+  ✓ JavaScript — gzip 600.9 KiB of 631.8 KiB (5.4% under)
+      3 files · raw 2.23 MiB · brotli 471.8 KiB
+```
+
+> One JS chunk, no route-level splitting, so all of that is on the critical path
+> for the first screen. The ceiling is committed, CI runs it on the build job,
+> and raising it has to happen in the commit that needs the bytes.
+
+---
+
+## If they ask the obvious follow-ups
+
+**"What is the coverage?"** 40.1% of statements over all of `src`, with floors
+per folder rather than one blended number — `jest.config.js` says why, and the
+UI layer's floor is 7% because that is the truth. 1,013 tests, 92 suites.
+
+**"Is any of this actually running in CI?"** Three workflows. `ci.yml` on every
+push and PR: typecheck, lint at zero warnings, format, knip, Jest with coverage,
+then the same suite again under `Pacific/Kiritimati` and `Pacific/Pago_Pago` so a
+date bug that only appears either side of UTC fails here. `db.yml` runs the
+pgTAP suite when `supabase/` changes. `e2e.yml` runs the Maestro flows weekly.
+
+**"What does it get wrong?"** Say these before they find them:
+
+- The sync layer is last-write-wins, not a CRDT. Two authors editing the same
+  record still lose a field; the conflict log makes that visible and recoverable
+  on the device that lost, and does nothing for the other one.
+- The UI layer is thinly tested. The floor is 7% and it is enforced, which stops
+  it getting worse, but it is not a claim that the screens are covered.
+- Six modules were removed and their tables are still in `schema.sql`. The
+  migrations close them to writes rather than dropping them, so existing
+  projects keep their history.
+- The Gemini phrasing function is optional and off by default. Undeployed, the
+  feature simply does not appear.

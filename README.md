@@ -22,6 +22,51 @@ local-first offline-capable sync layer throughout.
 
 ---
 
+## Highlights
+
+Four things here are worth a reviewer's time. Every number below comes from a
+command in this repo rather than from memory.
+
+**Last-write-wins keeps what it overwrote.** When an edit from another device
+lands on top of yours, the version that lost is recorded alongside the row that
+beat it, and `Profile → Overwritten edits` offers it back. The race was always
+resolved correctly; the gap was that `updateIfNotStale` returned
+`applied: false` and all three callers dropped it, so an edit the user typed
+disappeared at the next load with nothing said. Restoring is an ordinary write
+with a fresh timestamp — which means it can lose its own race, and the app says
+so rather than leaving that in the docs.
+→ [docs/sync.md](./docs/sync.md)
+
+**The convergence guarantee is a property, not an example.** `docs/sync.md`
+promises that the later edit wins, whichever device it came from and whenever it
+arrives. That sentence is now checked against 500 generated histories of two
+devices editing and flushing in arbitrary order, exercising the real
+`updateIfNotStale` and the real `mergeByUpdatedAt`. Removing
+`.lte('updated_at', editedAt)` — the behaviour from before commit 5deebc0 —
+fails the property and shrinks the counterexample to three steps.
+→ `src/services/syncConvergence.test.ts`
+
+**The bundle has a ceiling the build enforces.** Measured, not claimed:
+
+| Group             | Files |       Raw |    gzip |  brotli |
+| ----------------- | ----: | --------: | ------: | ------: |
+| JavaScript        |     3 | 2,337,331 | 615,274 | 483,165 |
+| Everything served |    22 | 2,788,614 | 870,039 | 712,275 |
+
+Ceilings sit 5% above those in [`perf-budget.json`](./perf-budget.json), and
+`npm run perf:budget` fails the build on the commit that exceeds them. The app
+ships as one JS chunk with no route-level splitting, so every byte above is on
+the critical path for the first screen — the budget is what gives that work a
+before and an after.
+
+**1,013 tests across 92 suites**, 40.1% statement coverage over all of `src`,
+with per-folder floors rather than one blended number. Alongside them: a
+193-assertion pgTAP suite over row-level security, a WCAG contrast guard, a
+custom ESLint rule that rejects raw spacing and radius literals, and three
+Maestro flows on an Android emulator.
+
+---
+
 ## Documentation
 
 - [Architecture](./docs/architecture.md) — layers, data flow, folder
@@ -31,6 +76,8 @@ local-first offline-capable sync layer throughout.
 - [Architecture Decision Records](./docs/decisions/) — Zustand,
   local-first, LWW, optional Sentry.
 - [Contributing](./CONTRIBUTING.md) — setup, workflow, conventions.
+- [Demo script](./docs/DEMO.md) — the 60-second walkthrough, and the
+  limitations to say out loud before anyone finds them.
 - [`showcase/`](./showcase/) — a static "how it works" page and component
   gallery, served on its own (`node showcase/serve.mjs`, port 8799). No
   build step and no dependency on the app; it describes the shipped
@@ -74,27 +121,28 @@ cross-device sync.
 
 ### Scripts
 
-| Script                 | What it does                      |
-| ---------------------- | --------------------------------- |
-| `npm start`            | Start the Expo dev server         |
-| `npm run ios`          | Open in the iOS Simulator         |
-| `npm run android`      | Open in the Android Emulator      |
-| `npm run typecheck`    | `tsc --noEmit` across the project |
-| `npm run lint`         | ESLint                            |
-| `npm run lint:fix`     | ESLint with autofix               |
-| `npm run format`       | Prettier                          |
-| `npm run format:check` | Prettier check (used in CI)       |
-| `npm test`             | Jest                              |
-| `npm run test:watch`   | Jest in watch mode                |
-| `npm run test:ci`      | Jest with coverage (used in CI)   |
-| `npm run test:db`      | pgTAP access-control suite        |
-| `npm run knip`         | Unused files, exports, deps       |
-| `npm run verify`       | Every check CI runs, in its order |
+| Script                 | What it does                       |
+| ---------------------- | ---------------------------------- |
+| `npm start`            | Start the Expo dev server          |
+| `npm run ios`          | Open in the iOS Simulator          |
+| `npm run android`      | Open in the Android Emulator       |
+| `npm run typecheck`    | `tsc --noEmit` across the project  |
+| `npm run lint`         | ESLint                             |
+| `npm run lint:fix`     | ESLint with autofix                |
+| `npm run format`       | Prettier                           |
+| `npm run format:check` | Prettier check (used in CI)        |
+| `npm test`             | Jest                               |
+| `npm run test:watch`   | Jest in watch mode                 |
+| `npm run test:ci`      | Jest with coverage (used in CI)    |
+| `npm run test:db`      | pgTAP access-control suite         |
+| `npm run knip`         | Unused files, exports, deps        |
+| `npm run perf:budget`  | Hold `dist/` to `perf-budget.json` |
+| `npm run verify`       | Every check CI runs, in its order  |
 
 ## CI
 
 Every push and PR runs typecheck, lint, format:check, tests with coverage,
-unused-code detection and a web export build via
+unused-code detection, a web export build and its bundle budget via
 [GitHub Actions](./.github/workflows/ci.yml); the `data-science/` pytest and
 ruff run when that folder changes, and the pgTAP suite when `supabase/` does
 ([db.yml](./.github/workflows/db.yml)). A change to only docs, the showcase or
@@ -122,11 +170,11 @@ untested service, which is how the gap below opened in the first place.
 | Folder                                    | Statements | Floor |
 | ----------------------------------------- | ---------: | ----: |
 | `utils/`                                  |      80.8% |    78 |
-| `store/`                                  |      68.2% |    65 |
+| `store/`                                  |      68.6% |    65 |
 | `constants/`                              |      58.1% |    55 |
-| `services/`                               |      49.7% |    47 |
-| screens, components, features, hooks, nav |       7.4% |     7 |
-| **all of `src`**                          |  **39.1%** |     — |
+| `services/`                               |      53.5% |    47 |
+| screens, components, features, hooks, nav |       8.6% |     7 |
+| **all of `src`**                          |  **40.1%** |     — |
 
 The UI layer is the thin one and its floor says so. It is not nothing: it stops
 the untested surface growing faster than the tests for it.
