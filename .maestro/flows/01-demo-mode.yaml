@@ -29,4 +29,11 @@ appId: com.lifeos.app
 # greeting is asserted across all three of its wordings instead, next to a
 # heading that is on the Today screen whatever the hour.
 - assertVisible: 'Good (morning|afternoon|evening).*'
-- assertVisible: 'Quick actions'
+# `scrollUntilVisible`, not `assertVisible`: Quick actions sits below the fold
+# on a phone, under the morning card and the Up next list, and Maestro only
+# matches what is actually on screen. The flows asserted it directly and had
+# never once run — the job they run in could not start — so nobody saw the
+# Today screen grow past the first viewport.
+- scrollUntilVisible:
+    element: 'Quick actions'
+    direction: DOWN

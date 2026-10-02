@@ -17,7 +17,12 @@ appId: com.lifeos.app
 # after 18:00 — "How was today?". Asserting on 'How are you.*' therefore failed
 # every evening. A skipped ritual replaces the prompt with "Check-in skipped"
 # as well, so the prompt card is not a stable thing to assert on at all.
-- assertVisible: 'Quick actions'
+# Scrolled to, not asserted: Quick actions sits below the fold on a phone,
+# under the morning card and the Up next list, and Maestro only matches what is
+# actually on screen.
+- scrollUntilVisible:
+    element: 'Quick actions'
+    direction: DOWN
 
 # The quick action, not the prompt card: the card retires once its slot has
 # passed, so it is not on screen at every hour a test might run.
@@ -31,4 +36,6 @@ appId: com.lifeos.app
 - tapOn: 'Save check-in'
 
 # Back on Today.
-- assertVisible: 'Quick actions'
+- scrollUntilVisible:
+    element: 'Quick actions'
+    direction: DOWN

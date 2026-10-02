@@ -12,7 +12,13 @@ appId: com.lifeos.app
 
 - assertVisible: 'Up next'
 
-# Open the composer via the "Add task" quick action.
+# Open the composer via the "Add task" quick action. Scrolled to first: the
+# quick actions sit below the fold on a phone, under the morning card and the
+# Up next list.
+- scrollUntilVisible:
+    element:
+      id: 'quick-action-task'
+    direction: DOWN
 - tapOn:
     id: 'quick-action-task'
 
