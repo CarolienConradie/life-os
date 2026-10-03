@@ -34,10 +34,19 @@ appId: com.lifeos.app
 #
 # The quick action, not the prompt card: the card retires once its slot has
 # passed, so it is not on screen at every hour a test might run.
+# `centerElement` and a 50% threshold, not the defaults. The screenshot from the
+# run that failed here shows "Check in" plainly on screen — Maestro wanted it
+# 100% visible and tests that before each scroll, so an element that only
+# becomes visible on the final scroll is reported missing. Centring makes it
+# keep going until the element is well inside the viewport rather than just
+# past the edge.
 - scrollUntilVisible:
     element:
       id: 'quick-action-checkin'
     direction: DOWN
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 20000
 - tapOn:
     id: 'quick-action-checkin'
 
