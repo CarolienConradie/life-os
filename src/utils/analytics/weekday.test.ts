@@ -2,7 +2,7 @@ import type { DailyStateCheckIn, MoodCheckIn } from '@/types';
 import { addDays } from '@/utils';
 
 import { buildComparison } from './compare';
-import { buildWeekdayProfile } from './weekday';
+import { buildWeekdayProfile, thinnestWeekdayLabel } from './weekday';
 
 const TODAY = '2026-08-31'; // a Monday
 
@@ -148,5 +148,34 @@ describe('buildComparison', () => {
     const [mood] = buildComparison({ state: entries, moods: [] }, 14, TODAY, ['mood']);
     expect(mood!.currentN).toBe(14);
     expect(mood!.previousN).toBe(0);
+  });
+});
+
+describe('thinnestWeekdayLabel', () => {
+  const profile = (thinnest: { labels: string[]; n: number; shortfall: number }) =>
+    ({ thinnest }) as unknown as Parameters<typeof thinnestWeekdayLabel>[0];
+
+  it('names the one thinnest weekday', () => {
+    expect(thinnestWeekdayLabel(profile({ labels: ['Tue'], n: 2, shortfall: 4 }))).toBe('Tue, 2');
+  });
+
+  it('names every weekday tied at the minimum, not just the first', () => {
+    // "Tue" when Tuesday and Sunday are both on two is a true sentence that
+    // leaves out half the reason the claim is still waiting.
+    expect(thinnestWeekdayLabel(profile({ labels: ['Tue', 'Sun'], n: 2, shortfall: 4 }))).toBe(
+      'Tue and Sun, 2 each',
+    );
+    expect(
+      thinnestWeekdayLabel(profile({ labels: ['Mon', 'Tue', 'Sun'], n: 1, shortfall: 5 })),
+    ).toBe('Mon, Tue and Sun, 1 each');
+  });
+
+  it('says so plainly when every weekday is equally thin', () => {
+    // Listing all seven is a wall of text that says less than the sentence.
+    expect(
+      thinnestWeekdayLabel(
+        profile({ labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], n: 0, shortfall: 6 }),
+      ),
+    ).toBe('0 on every weekday');
   });
 });

@@ -1,7 +1,7 @@
 import type { DailyStateCheckIn, Habit, ISODateString, MoodCheckIn, Task } from '@/types';
 
 import { addDays, localDayOf, todayISO } from '../date';
-import { buildDayShape, slotDeltas } from '../research/dayShape';
+import { buildDayShape, slotCoverage, slotDeltas } from '../research/dayShape';
 import { isHabitDueOn, loggedOn } from '../streak';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
 
@@ -180,6 +180,18 @@ function slotDrift(
     n: deltas.length,
     gate: 'pairedSlots',
     unit: 'days with both ends recorded',
+    // A day with one end recorded contributes nothing, and that is usually
+    // what the wait is made of rather than days with nothing at all.
+    gap: () => {
+      const counts = slotCoverage(input.state, measure, days, today);
+      if (counts.morningOnly === 0 && counts.eveningOnly === 0) {
+        return 'A day counts only when both the morning and the evening were recorded.';
+      }
+      const parts: string[] = [];
+      if (counts.morningOnly > 0) parts.push(`${counts.morningOnly} had a morning but no evening`);
+      if (counts.eveningOnly > 0) parts.push(`${counts.eveningOnly} had an evening but no morning`);
+      return `${parts.join(', ')} — a day contributes nothing unless both ends are there.`;
+    },
     // Stated in whichever direction actually dominates. Always phrasing it as
     // "higher in the evening" made a measure that reliably *falls* — stress,
     // most evenings — read as "higher on 0 of 26 days", which is true, useless,
@@ -274,6 +286,16 @@ function taskLatency(input: FindingsInput, days: number, today: ISODateString): 
     n: lags.length,
     gate: 'taskLatency',
     unit: 'completed dated tasks',
+    // Why this one waits is almost never "not enough tasks" — it is tasks
+    // finished without a due date, which cannot be late and so cannot count.
+    // Saying only "needs 4 more" invites the reasonable but wrong conclusion
+    // that the app is not seeing the work.
+    gap: () => {
+      const undated = input.tasks.filter((t) => !t.dueDate && t.completedAt).length;
+      return undated > 0
+        ? `${undated} completed ${undated === 1 ? 'task' : 'tasks'} in this window had no due date, so ${undated === 1 ? 'it is' : 'they are'} not counted here — a task with no due date cannot be late.`
+        : 'Only tasks with both a due date and a completion count.';
+    },
     statement: () => {
       const m = median(lags);
       return m <= 0

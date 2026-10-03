@@ -6,7 +6,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import type { WeekdayMeasure, WeekdayProfile } from '@/utils';
+import { thinnestWeekdayLabel, type WeekdayMeasure, type WeekdayProfile } from '@/utils';
 
 interface WeekdayProfileCardProps {
   profile: WeekdayProfile;
@@ -117,9 +117,11 @@ export function WeekdayProfileCard({
               ? `Highest on ${profile.highest?.label}, lowest on ${profile.lowest?.label}. Scale starts at ${min.toFixed(
                   1,
                 )}, not zero.`
-              : `Scale starts at ${min.toFixed(1)}, not zero. ${
-                  6 - profile.weakest
-                } more of the thinnest weekday before a highest or lowest day is named.`}
+              : `Scale starts at ${min.toFixed(1)}, not zero. Thinnest so far: ${thinnestWeekdayLabel(
+                  profile,
+                )} — ${profile.thinnest.shortfall} more of ${
+                  profile.thinnest.labels.length === 1 ? 'it' : 'each'
+                } before a highest or lowest day is named.`}
           </Text>
         </>
       ) : (
@@ -128,7 +130,7 @@ export function WeekdayProfileCard({
             Needs four of each weekday before the shape means anything.
           </Text>
           <Text variant="caption" color="textFaint">
-            Thinnest weekday so far: {profile.weakest}.
+            Thinnest so far: {thinnestWeekdayLabel(profile)}.
           </Text>
         </View>
       )}

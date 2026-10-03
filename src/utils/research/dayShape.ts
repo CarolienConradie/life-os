@@ -194,6 +194,47 @@ export function buildDayShape(
  * belongs in the hourly arc above, not in a delta that is defined as the
  * distance from the start of the day to the end of it.
  */
+/**
+ * The days `slotDeltas` had to throw away, and which end they were missing.
+ *
+ * Same scan, counting what the filter drops. A paired-slot finding that is not
+ * ready is usually waiting on half-recorded days rather than on empty ones, and
+ * "12 had a morning but no evening" is a fact about the dataset's coverage —
+ * the audit side of docs/ANALYTICS-PLAN.md §1 — where "record an evening" would
+ * be a nudge, which §3 rule 3 bans.
+ */
+export function slotCoverage(
+  state: DailyStateCheckIn[],
+  measure: DayShapeMeasure,
+  days: number,
+  today: ISODateString = todayISO(),
+): { both: number; morningOnly: number; eveningOnly: number } {
+  const from = addDays(today, -(days - 1));
+  const byDate = new Map<string, { morning?: number; evening?: number }>();
+
+  for (const entry of state) {
+    if (entry.eventDate < from || entry.eventDate > today) continue;
+    if (entry.slot !== 'morning' && entry.slot !== 'evening') continue;
+    const value = entry[measure];
+    if (value == null) continue;
+    const cur = byDate.get(entry.eventDate) ?? {};
+    cur[entry.slot] = value;
+    byDate.set(entry.eventDate, cur);
+  }
+
+  let both = 0;
+  let morningOnly = 0;
+  let eveningOnly = 0;
+  for (const v of byDate.values()) {
+    const m = v.morning != null;
+    const e = v.evening != null;
+    if (m && e) both++;
+    else if (m) morningOnly++;
+    else if (e) eveningOnly++;
+  }
+  return { both, morningOnly, eveningOnly };
+}
+
 export function slotDeltas(
   state: DailyStateCheckIn[],
   measure: DayShapeMeasure,

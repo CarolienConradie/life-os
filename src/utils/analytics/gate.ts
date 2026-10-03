@@ -111,6 +111,22 @@ export interface FindingSpec {
   modelDetail?: () => string;
   /** What `n` counts, for the waiting message: "days", "check-ins", … */
   unit?: string;
+  /**
+   * What the missing observations would have to be — the shape of the hole,
+   * not what to do about it.
+   *
+   * The exact mirror of `statement`: that one is invoked only once the gate
+   * passes, this one only while it has not. A finding can therefore never
+   * describe a gap it does not have, and never carry advice about a claim it is
+   * already making.
+   *
+   * Phrased as an observation about the dataset, because that is all it is
+   * allowed to be. "The thinnest weekdays are Tuesday and Sunday, 2 each" is
+   * coverage, which `docs/ANALYTICS-PLAN.md` §1 puts on the audit side. "Log a
+   * check-in on Tuesday" is a nudge, which §3 rule 3 bans outright — and the
+   * difference between those two sentences is the whole of this feature.
+   */
+  gap?: () => string;
 }
 
 export interface Finding {
@@ -124,6 +140,8 @@ export interface Finding {
   detail: string | null;
   /** How many more observations before the claim can be made. 0 when ready. */
   shortfall: number;
+  /** Where the missing observations would come from. Null once ready. */
+  gap: string | null;
   unit: string;
   /** Set only when the on-screen wording carries user-written text. */
   modelStatement?: string | null;
@@ -154,6 +172,7 @@ export function finding(spec: FindingSpec): Finding {
     statement: ready ? spec.statement() : null,
     detail: ready && spec.detail ? spec.detail() : null,
     shortfall: ready ? 0 : needed - spec.n,
+    gap: !ready && spec.gap ? spec.gap() : null,
     unit: spec.unit ?? 'observations',
     ...(spec.modelStatement && { modelStatement: ready ? spec.modelStatement() : null }),
     ...(spec.modelDetail && { modelDetail: ready ? spec.modelDetail() : null }),

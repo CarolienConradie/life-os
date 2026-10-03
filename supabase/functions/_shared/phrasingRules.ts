@@ -27,7 +27,13 @@ export interface PhrasingSource {
  * "starts at 07:00" is the very thing being reported. Each entry is matched
  * whole-word, case-insensitively.
  */
-const BANNED: Record<'recommendation' | 'verdict' | 'causal', string[]> = {
+/**
+ * Exported so the app's own hand-written copy can be held to it too — the gap
+ * sentences under an unmet evidence gate are written by a person rather than a
+ * model, which is exactly the case where nobody is checking. See
+ * `utils/analytics/gapWording.test.ts`.
+ */
+export const BANNED: Record<'recommendation' | 'verdict' | 'causal', string[]> = {
   /** Rule 3 — recommendation, nudge or target. */
   recommendation: [
     'you should',

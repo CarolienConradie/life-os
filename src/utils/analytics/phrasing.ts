@@ -62,6 +62,11 @@ import type { Finding } from './gate';
  */
 
 export {
+  // Re-exported under a clearer name so app code and its tests reach the banned
+  // vocabulary the edge function uses, rather than keeping a second copy that
+  // drifts. `utils/analytics/gapWording.test.ts` holds the hand-written gap
+  // sentences to it.
+  BANNED as BANNED_PHRASING_RULES,
   PHRASING_INSTRUCTION,
   type PhrasingRejection,
   type PhrasingSource,

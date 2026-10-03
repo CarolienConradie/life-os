@@ -44,6 +44,15 @@ export interface WeekdayProfile {
   lowest: WeekdayBar | null;
   /** The thinnest weekday's count — what the wait is actually blocked on. */
   weakest: number;
+  /**
+   * Which weekdays those are, Monday-first, and how far each still has to go.
+   *
+   * `weakest` alone says how long the wait is; this says where it is. A
+   * description of the dataset's own coverage, which is the audit side of
+   * `docs/ANALYTICS-PLAN.md` §1 — not an instruction to go and fill it in,
+   * which §3 rule 3 bans.
+   */
+  thinnest: { labels: string[]; n: number; shortfall: number };
 }
 
 const LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -124,5 +133,31 @@ export function buildWeekdayProfile(
     highest: nameable ? (ranked[ranked.length - 1] ?? null) : null,
     lowest: nameable ? (ranked[0] ?? null) : null,
     weakest: weakest === Infinity ? 0 : weakest,
+    thinnest: {
+      // Every weekday tied at the minimum, not just the first one found: "Tue"
+      // when Tuesday and Sunday are both on two is a true sentence that leaves
+      // out half the reason the claim is still waiting.
+      labels: bars.filter((b) => b.n === weakest).map((b) => b.label),
+      n: weakest === Infinity ? 0 : weakest,
+      shortfall: Math.max(0, EVIDENCE_GATES.weekdayClaim - (weakest === Infinity ? 0 : weakest)),
+    },
   };
+}
+
+/**
+ * "Tue and Sun, 2 each" — the thinnest weekdays named, not just counted.
+ *
+ * An observation about coverage. It deliberately stops short of saying what to
+ * do with it: naming the days is the audit (`docs/ANALYTICS-PLAN.md` §1), and
+ * "record a check-in on Tuesday" would be the nudge §3 rule 3 bans.
+ */
+export function thinnestWeekdayLabel(profile: WeekdayProfile): string {
+  const { labels, n } = profile.thinnest;
+  if (labels.length === 0) return `${n}`;
+  if (labels.length === 7) return `${n} on every weekday`;
+  const named =
+    labels.length === 1
+      ? labels[0]!
+      : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
+  return `${named}, ${n} ${labels.length === 1 ? '' : 'each'}`.trim();
 }

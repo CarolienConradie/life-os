@@ -44,6 +44,7 @@ import {
   buildWritingSummaries,
   type Finding,
   rankedRuns,
+  thinnestWeekdayLabel,
   todayISO,
   waitingLabel,
 } from '@/utils';
@@ -322,7 +323,7 @@ export function AnalyticsScreen() {
             detail={
               weekday.nameable
                 ? `Across ${weekday.n} days. A weekday is named only once each has six behind it.`
-                : `Needs six of every weekday before a highest or lowest day can be named — thinnest so far is ${weekday.weakest}.`
+                : `Needs six of every weekday before a highest or lowest day can be named — thinnest so far: ${thinnestWeekdayLabel(weekday)}.`
             }
           />
           <WeekdayProfileCard

@@ -385,6 +385,48 @@ never as a rate — which is the thing that would have needed one.
 Still open from Phase C: excused vs owned habit skips, ritual skip patterns, and
 coverage decay.
 
+### Pointing at the gap (§2, §3)
+
+A gate that says only "needs 4 more" is honest and blunt: it states the size of
+the wait and nothing about where it is. A finding may now also describe **the
+shape of the hole** — `gap` on a `FindingSpec`, rendered under the wait.
+
+`gap` is the exact mirror of `statement`: that one is invoked only once the gate
+passes, this one only while it has not. A finding can therefore never describe a
+gap it does not have, and never carry a caveat about a claim it is already
+making. Both halves are unreachable rather than merely unshown.
+
+**No threshold moved.** This is not §8's "gates get loosened" — nothing appears
+sooner than it did, and the same sentences are gated on the same numbers. What
+changed is the wording of the wait.
+
+The line this walks, and why it is recorded here: "the thinnest weekdays are Tue
+and Sun, 2 each" is a statement about the dataset's own coverage, which §1 puts
+on the audit side alongside Baseline. "Log a check-in on Tuesday" is a nudge,
+which §3 rule 3 bans outright. The two sentences carry the same information and
+only one of them is allowed, so the difference is the whole feature.
+
+That boundary is held by a test rather than by care:
+`utils/analytics/gapWording.test.ts` runs every gap sentence the app can produce
+through the same banned vocabulary the Gemini phrasing is held to
+(`supabase/functions/_shared/phrasingRules.ts`). The verifier was written for a
+model's output; the gap strings are written by hand, which is precisely the case
+where nobody is checking.
+
+Three gaps ship with it:
+
+- **Weekday claims** name which weekdays are thinnest, not just how thin. All of
+  them when several are tied — naming one of two is a true sentence that leaves
+  out half the reason the claim is waiting.
+- **Task latency** says how many completed tasks had no due date. That is almost
+  always what the wait is made of, and "needs 4 more" otherwise invites the
+  reasonable but wrong conclusion that the app is not seeing the work.
+- **Morning → evening drift** says how many days have one end recorded and not
+  the other, because a half-recorded day contributes nothing.
+
+Findings whose gap is just "fewer observations than the gate" say nothing extra.
+An empty gap is better than a sentence restating the shortfall in longer words.
+
 ### Phrasing (§3a)
 
 `supabase/functions/phrase-findings` — a Deno edge function holding the Gemini

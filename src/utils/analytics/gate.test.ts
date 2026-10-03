@@ -75,3 +75,42 @@ describe('the evidence gate', () => {
     expect(EVIDENCE_GATES.weekdayProfile).toBeLessThan(EVIDENCE_GATES.weekdayClaim);
   });
 });
+
+describe('the gap is the mirror of the claim', () => {
+  const spec = {
+    id: 'g',
+    title: 'Something',
+    gate: 5 as const,
+    statement: () => 'the claim',
+    gap: () => 'where the missing ones would come from',
+  };
+
+  it('describes the gap only while the gate is unmet', () => {
+    const waiting = finding({ ...spec, n: 2 });
+    expect(waiting.ready).toBe(false);
+    expect(waiting.statement).toBeNull();
+    expect(waiting.gap).toBe('where the missing ones would come from');
+  });
+
+  it('drops the gap the moment the claim can be made', () => {
+    // Both halves at once would be a finding explaining what it is short of
+    // while stating the thing it is no longer short of.
+    const ready = finding({ ...spec, n: 5 });
+    expect(ready.ready).toBe(true);
+    expect(ready.statement).toBe('the claim');
+    expect(ready.gap).toBeNull();
+  });
+
+  it('never builds the gap for a ready finding', () => {
+    // Same guarantee `statement` has in the other direction: unreachable, not
+    // merely unshown, so it cannot throw or compute on data that is not there.
+    const gap = jest.fn(() => 'never');
+    finding({ ...spec, n: 9, gap });
+    expect(gap).not.toHaveBeenCalled();
+  });
+
+  it('is simply absent when a finding does not describe its gap', () => {
+    const { gap: _unused, ...withoutGap } = spec;
+    expect(finding({ ...withoutGap, n: 1 }).gap).toBeNull();
+  });
+});

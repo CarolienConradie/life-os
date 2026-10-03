@@ -73,9 +73,18 @@ export function FindingCard({ finding }: FindingCardProps) {
           )}
         </>
       ) : (
-        <Text variant="body" color="textFaint">
-          {waitingLabel(finding)} — {finding.n} of {finding.needed} so far.
-        </Text>
+        <>
+          <Text variant="body" color="textFaint">
+            {waitingLabel(finding)} — {finding.n} of {finding.needed} so far.
+          </Text>
+          {/* Where the wait is, under how long it is. Same weight as `detail`
+              carries for a ready finding: supporting, never the headline. */}
+          {finding.gap && (
+            <Text variant="caption" color="textFaint">
+              {finding.gap}
+            </Text>
+          )}
+        </>
       )}
     </Card>
   );
