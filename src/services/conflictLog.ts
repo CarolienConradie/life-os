@@ -254,15 +254,31 @@ function snakeOf(camel: string): string {
   return camel.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 }
 
+/**
+ * "Not set", in every spelling the two sides use for it.
+ *
+ * A patch omits a field it did not touch (`undefined`); Postgres returns an
+ * empty array for a `not null default '{}'` column and `null` for a nullable
+ * one. All three mean the same thing to a reader, and all three render as "—".
+ */
+function isBlank(v: unknown): boolean {
+  if (v === null || v === undefined || v === '') return true;
+  return Array.isArray(v) && v.length === 0;
+}
+
 function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
+  // Both empty, differently spelled. Without this the first run of the real
+  // two-device demo listed "Recurrence days — Yours: — · Kept: —" as a
+  // disagreement, because the patch omitted the field and the server returned
+  // `[]`. A row where both sides read "—" makes the whole list less believable.
+  if (isBlank(a) && isBlank(b)) return true;
   // Arrays and plain objects (tags, recurrenceDays, overrides) are compared by
   // value: two equal tag lists are not a disagreement to show the user.
   if (typeof a === 'object' && typeof b === 'object' && a !== null && b !== null) {
     return JSON.stringify(a) === JSON.stringify(b);
   }
-  // `null` from the server and `undefined` in a patch both mean "not set".
-  return a == null && b == null;
+  return false;
 }
 
 /**

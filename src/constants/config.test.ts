@@ -33,6 +33,41 @@ describe('Supabase configuration', () => {
     expect(loadConfig(REAL).isSupabaseConfigured).toBe(true);
   });
 
+  describe('http is allowed only for a loopback host', () => {
+    // `supabase start` serves the whole local stack over http on 127.0.0.1.
+    // Requiring https outright meant the app could not be pointed at a local
+    // stack at all, so every path needing a real backend — two devices racing
+    // an edit, the conflict log, RLS in a browser — could only be exercised
+    // against a hosted project with real data in it.
+    it.each([
+      ['http://127.0.0.1:54321', true],
+      ['http://localhost:54321', true],
+      ['http://[::1]:54321', true],
+    ])('accepts %s', (url, expected) => {
+      expect(loadConfig({ ...REAL, EXPO_PUBLIC_SUPABASE_URL: url }).isSupabaseConfigured).toBe(
+        expected,
+      );
+    });
+
+    // The part that must not have moved: plain http to anywhere else is still
+    // refused, so a downgraded or mistyped hosted URL fails exactly as before.
+    it.each([
+      'http://abcdefghijklm.supabase.co',
+      'http://example.com',
+      'http://127.0.0.1.evil.com',
+      'http://localhost.evil.com',
+    ])('still refuses %s, loudly', (url) => {
+      // A URL that fails the check alongside a present key is a
+      // misconfiguration, not local-only mode, so it throws in dev rather than
+      // quietly booting. That is the behaviour worth pinning.
+      expect(() => loadConfig({ ...REAL, EXPO_PUBLIC_SUPABASE_URL: url })).toThrow(/misconfigured/);
+    });
+
+    it('still accepts https for a hosted project', () => {
+      expect(loadConfig(REAL).isSupabaseConfigured).toBe(true);
+    });
+  });
+
   it('is unconfigured when both are unset', () => {
     expect(
       loadConfig({

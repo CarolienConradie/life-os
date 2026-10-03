@@ -211,6 +211,27 @@ describe('conflictFields', () => {
     expect(fields).toEqual([{ field: 'dueDate', mine: '2026-10-02', theirs: '2026-10-09' }]);
   });
 
+  it.each([
+    ['an omitted field and an empty array', undefined, []],
+    ['an omitted field and a null column', undefined, null],
+    ['an empty array and a null column', [], null],
+    ['an empty array on both sides', [], []],
+    ['an empty string and null', '', null],
+  ])('treats %s as the same "not set"', (_name, mine, theirs) => {
+    // Found by running the two-device demo for real: the patch omitted
+    // `recurrenceDays` and Postgres returned `[]`, so the card listed a
+    // difference whose two sides both rendered as "—".
+    expect(
+      conflictFields(withPatch({ recurrenceDays: mine }, { recurrence_days: theirs })),
+    ).toEqual([]);
+  });
+
+  it('still reports a list that gained an item', () => {
+    expect(conflictFields(withPatch({ tags: ['vet'] }, { tags: [] }))).toEqual([
+      { field: 'tags', mine: ['vet'], theirs: [] },
+    ]);
+  });
+
   it('does not report a difference between an unset field and a null column', () => {
     // A patch that clears a field and a server row that never had one are the
     // same state, and showing it as a disagreement makes the list untrustworthy.

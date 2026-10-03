@@ -46,11 +46,33 @@ const rawKey = unlessPlaceholder(
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? extra.supabaseAnonKey ?? '',
 );
 
+/** localhost / 127.0.0.1 / ::1 — the only hosts allowed to speak plain http. */
+function isLoopback(hostname: string): boolean {
+  const h = hostname.replace(/^\[|\]$/g, '');
+  return h === 'localhost' || h === '127.0.0.1' || h === '::1';
+}
+
+/**
+ * https everywhere, except a loopback host.
+ *
+ * The exception exists for one specific, documented workflow: `supabase start`
+ * runs the whole stack in Docker and serves it over **http** on 127.0.0.1.
+ * Requiring https outright meant the app could not be pointed at a local stack
+ * at all, so anything needing a real backend — two devices racing an edit, the
+ * conflict log, row-level security in a browser — could only be exercised
+ * against a hosted project with real data in it. That is a bad place to have to
+ * test, and it is why those paths went unexercised.
+ *
+ * It cannot weaken production: a hosted Supabase URL is never loopback, so a
+ * typo or a downgraded link still fails this check exactly as before.
+ */
 function isValidSupabaseUrl(u: string): boolean {
   if (!u) return false;
   try {
     const parsed = new URL(u);
-    return parsed.protocol === 'https:' && parsed.hostname.length > 0;
+    if (!parsed.hostname) return false;
+    if (parsed.protocol === 'https:') return true;
+    return parsed.protocol === 'http:' && isLoopback(parsed.hostname);
   } catch {
     return false;
   }
@@ -68,7 +90,8 @@ const bothPresent = urlValid && keyPresent;
 if (!bothUnset && !bothPresent) {
   const message =
     '[LifeOS] Supabase is misconfigured. Set BOTH EXPO_PUBLIC_SUPABASE_URL ' +
-    '(https://…supabase.co) and EXPO_PUBLIC_SUPABASE_ANON_KEY, or leave both ' +
+    '(https://…supabase.co, or http://127.0.0.1:… for a local `supabase start` ' +
+    'stack) and EXPO_PUBLIC_SUPABASE_ANON_KEY, or leave both ' +
     'unset for local-only mode. Refusing to boot with a partial or placeholder ' +
     'configuration to avoid silent data loss against a fake host.';
   if (__DEV__) {

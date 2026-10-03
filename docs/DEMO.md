@@ -22,8 +22,68 @@ Two things worth knowing, because they will otherwise bite mid-demo:
   ```
 - **Demo mode has no conflicts, by design.** `currentUserId()` returns `null`
   for the demo account, so there is no server to race and nothing to overwrite.
-  The conflict demo below needs a real Supabase account signed in on two
-  browsers; the other three beats work from demo mode.
+  The conflict beat below needs a signed-in account; the other three work from
+  demo mode.
+
+### Setting up the conflict demo
+
+Do this before anyone is watching. It takes about five minutes and it does not
+touch your hosted project — the whole backend is a throwaway Docker stack.
+
+```bash
+mkdir -p /tmp/lifeos-demo/supabase && cd /tmp/lifeos-demo
+# config.toml: project_id, api port 54521, db port 54522, auth enabled,
+# [auth.email] enable_confirmations = false, [inbucket] enabled = false
+supabase start
+```
+
+Apply the schema the way the README says, then point a build at it:
+
+```bash
+cd /private/tmp/lifeos-demo        # the mirror, not the iCloud path
+psql postgresql://postgres:postgres@127.0.0.1:54522/postgres -f supabase/schema.sql
+for f in supabase/migrations/*.sql; do
+  psql postgresql://postgres:postgres@127.0.0.1:54522/postgres -f "$f"
+done
+printf 'EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54521\nEXPO_PUBLIC_SUPABASE_ANON_KEY=<anon key from `supabase status`>\n' > .env
+npm run build:web
+npx serve dist --single --listen 8083 &   # device A
+npx serve dist --single --listen 8084 &   # device B
+```
+
+Two ports, not two tabs: browser storage is per origin, so the same page on two
+ports is two devices as far as the app is concerned.
+
+Then, in the browser: create an account on 8083, sign in to the same account on
+8084, and add a task on A. Confirm it reached the server —
+
+```bash
+psql postgresql://postgres:postgres@127.0.0.1:54522/postgres -c 'select title, updated_at from tasks;'
+```
+
+To take A offline, reject its calls to the stack from the console. This is what
+a lost connection looks like to the app, and it leaves everything else working:
+
+```js
+window.__origFetch ??= window.fetch;
+window.fetch = (i, init) => {
+  const u = typeof i === 'string' ? i : (i?.url ?? '');
+  return u.includes('54521')
+    ? Promise.reject(new TypeError('Network request failed'))
+    : window.__origFetch(i, init);
+};
+```
+
+Edit the task's title on A (it saves locally and the chip says "Couldn't sync"),
+edit the same title on B, then restore `window.fetch = window.__origFetch` on A
+and tap the sync chip. A's edit is refused, and the conflict appears under
+`Profile → Overwritten edits`.
+
+> **This stack is why `http://127.0.0.1` is allowed at all.** `supabase start`
+> serves over http, and `constants/config.ts` used to require https outright —
+> so the app could not be pointed at a local stack, and anything needing a real
+> backend could only be exercised against a hosted project with real data in it.
+> Loopback hosts are the one exception; everything else still has to be https.
 
 ---
 
@@ -55,12 +115,11 @@ Then the honest half, which is the part that lands:
 > its own race against a device that is still editing — the app says that on the
 > screen rather than leaving it in the docs.
 
-**Setting it up** (do this before they arrive): sign in on two browsers with the
-same account, go offline in browser A, edit a task's title, edit the same task
-in browser B, bring A back online. A's edit is refused, and the conflict appears
-in A.
+The setup is above, under "Setting up the conflict demo". With the two ports
+already open and the account signed in on both, the live beat is: edit on A
+(offline), edit on B, bring A back, tap the chip, open the screen.
 
-If you cannot set that up, show the test instead — it is faster and proves more:
+If you have not set it up, show the test instead — it is faster and proves more:
 
 ```bash
 npx jest src/screens/ConflictsScreen.test.tsx
