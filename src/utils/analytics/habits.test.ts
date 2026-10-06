@@ -1,0 +1,195 @@
+import type { Habit } from '@/types';
+
+import { addDays } from '../date';
+import { waitingLabel } from './gate';
+import { buildHabitFindings, buildHabitRollUp } from './habits';
+
+/**
+ * The refusals matter more than the rate.
+ *
+ * Once an occurrence that came round unlogged counts as a miss — which is the
+ * whole point of this roll-up — the denominator decides everything, and three
+ * ways of getting it wrong all make a habit look worse than it is: counting days
+ * before it existed, counting a day that has not finished, and counting seven
+ * days a week for a habit planned three times a week.
+ */
+
+const TODAY = '2026-08-31'; // a Monday
+const day = (offset: number) => addDays(TODAY, -offset);
+
+function habit(over: Partial<Habit> = {}): Habit {
+  return {
+    id: 'h1',
+    userId: 'u',
+    name: 'Read',
+    icon: 'book-outline',
+    color: '#000',
+    category: 'learning',
+    cadence: 'daily',
+    targetPerPeriod: 1,
+    completedDates: [],
+    archived: false,
+    createdAt: `${day(90)}T08:00:00.000Z`,
+    updatedAt: `${TODAY}T08:00:00.000Z`,
+    ...over,
+  } as Habit;
+}
+
+function only(h: Habit, days = 30) {
+  return buildHabitFindings([h], days, TODAY)[0]!;
+}
+
+describe('an occurrence that came round unlogged is a miss', () => {
+  it('counts every scheduled day in the denominator, logged or not', () => {
+    const f = only(habit({ completedDates: [day(1), day(2), day(3)] }));
+    expect(f.statement).toBe('Logged on 3 of 29 scheduled days (10%).');
+  });
+
+  it('names the silent misses, not only the recorded ones', () => {
+    const f = only(
+      habit({
+        completedDates: Array.from({ length: 20 }, (_, i) => day(i + 1)),
+        skips: [
+          { date: day(22), keepStreak: true, createdAt: `${day(22)}T20:00:00.000Z` },
+          { date: day(23), keepStreak: false, createdAt: `${day(23)}T20:00:00.000Z` },
+        ],
+      }),
+    );
+    // 29 decided days, 20 logged: nine missed, and seven of them silently.
+    expect(f.detail).toBe(
+      '9 missed: 7 with nothing recorded, 1 set aside as excused, 1 owned as missed.',
+    );
+  });
+
+  it('says so plainly when nothing came round unlogged', () => {
+    const f = only(habit({ completedDates: Array.from({ length: 29 }, (_, i) => day(i + 1)) }));
+    expect(f.detail).toBe('Nothing came round unlogged in this window.');
+  });
+});
+
+describe('a day still in progress is not a miss', () => {
+  it('leaves an undecided today out of both halves of the rate', () => {
+    const f = only(habit({ completedDates: [day(1)] }));
+    expect(f.n).toBe(29);
+  });
+
+  it('counts today once it is logged', () => {
+    const f = only(habit({ completedDates: [day(0)] }));
+    expect(f.n).toBe(30);
+    expect(f.statement).toBe('Logged on 1 of 30 scheduled days (3%).');
+  });
+
+  it('counts today once a skip is recorded against it', () => {
+    const f = only(
+      habit({ skips: [{ date: day(0), keepStreak: false, createdAt: `${day(0)}T09:00:00.000Z` }] }),
+    );
+    expect(f.n).toBe(30);
+    expect(f.detail).toContain('1 owned as missed');
+  });
+
+  it('counts a part-logged multi-count day only once the day is over', () => {
+    const multi = habit({ targetPerPeriod: 3, completedDates: [day(0)] });
+    // One of three logged today — the day can still reach three.
+    expect(buildHabitRollUp(multi, 30, TODAY).periods.some((p) => p.start === TODAY)).toBe(false);
+  });
+});
+
+describe('a habit cannot have missed a day before it existed', () => {
+  it('opens the window on its creation, not on the window start', () => {
+    const young = habit({ createdAt: `${day(6)}T08:00:00.000Z`, completedDates: [day(5), day(4)] });
+    const f = only(young);
+    expect(f.n).toBe(6); // day(6) through day(1); today is undecided
+    expect(f.ready).toBe(false);
+  });
+
+  it('says how much of the window predates it rather than only how long the wait is', () => {
+    const young = habit({ createdAt: `${day(6)}T08:00:00.000Z` });
+    expect(only(young).gap).toBe(
+      'The habit is 6 days old, so this window holds 6 scheduled days rather than a full 30 days.',
+    );
+  });
+
+  it('carries no gap once the window is older than the habit', () => {
+    expect(only(habit()).gap).toBeNull();
+  });
+});
+
+describe('a period is the habit own grain, not the calendar day', () => {
+  it('counts a 3×-weekly habit in planned sessions, not in days of the week', () => {
+    // Four whole weeks inside the window, three sessions logged in each.
+    const dates: string[] = [];
+    for (let week = 1; week <= 4; week += 1) {
+      for (let i = 0; i < 3; i += 1) dates.push(addDays(TODAY, -(week * 7) + i));
+    }
+    const weekly = habit({ cadence: 'weekly', targetPerPeriod: 3, completedDates: dates });
+    const f = only(weekly);
+    // Twelve planned, twelve logged. Counted per day this read as 12 of 30 — a
+    // habit that did everything it planned, reported at 40%.
+    expect(f.statement).toBe('Logged 12 of 12 planned times (100%).');
+  });
+
+  it('counts a once-weekly habit in weeks', () => {
+    const weekly = habit({
+      cadence: 'weekly',
+      targetPerPeriod: 1,
+      completedDates: Array.from({ length: 9 }, (_, i) => day((i + 1) * 7)),
+    });
+    const f = only(weekly, 90);
+    expect(f.unit).toBe('scheduled weeks');
+    expect(f.statement).toBe('Logged in 9 of 12 scheduled weeks (75%).');
+  });
+
+  it('states nothing about a weekly habit inside a month, and waits in weeks', () => {
+    // The gate is ten occurrences wherever the grain falls, and a month holds
+    // four of them. Reported per day this was a 30-observation rate that looked
+    // ten times better evidenced than it was; the honest version is a wait.
+    const f = only(habit({ cadence: 'weekly', targetPerPeriod: 1 }), 30);
+    expect(f.ready).toBe(false);
+    expect(f.n).toBe(4);
+    expect(waitingLabel(f)).toBe('needs 6 more scheduled weeks');
+  });
+
+  it('drops a week only part-way inside the window', () => {
+    const weekly = habit({ cadence: 'weekly', targetPerPeriod: 1 });
+    const periods = buildHabitRollUp(weekly, 30, TODAY).periods;
+    // 30 days back from a Monday reaches mid-week; that half week is not a week.
+    expect(periods).toHaveLength(4);
+    for (const p of periods) expect(new Date(`${p.start}T00:00:00`).getDay()).toBe(1);
+  });
+
+  it('credits a multi-count day up to its target and no further', () => {
+    const multi = habit({
+      targetPerPeriod: 3,
+      // Three on one day, one on the next: four logged, five planned over two.
+      completedDates: [day(2), day(2), day(2), day(2), day(1)],
+    });
+    const row = buildHabitRollUp(multi, 3, TODAY);
+    expect(row.planned).toBe(6);
+    expect(row.credited).toBe(4);
+    expect(row.unrecorded).toBe(2);
+  });
+});
+
+describe('which habits are shown', () => {
+  it('leaves archived habits out', () => {
+    expect(buildHabitFindings([habit({ archived: true })], 30, TODAY)).toEqual([]);
+  });
+
+  it('shows the five busiest and stops', () => {
+    const habits = Array.from({ length: 8 }, (_, i) => habit({ id: `h${i}` }));
+    expect(buildHabitFindings(habits, 30, TODAY)).toHaveLength(5);
+  });
+
+  it('leaves out a habit with nothing scheduled in the window', () => {
+    const mondays = habit({ cadence: 'specificDays', scheduleDays: [1] });
+    expect(buildHabitFindings([mondays], 3, TODAY)).toEqual([]);
+  });
+
+  it('counts a Monday habit in Mondays, not in days elapsed', () => {
+    const mondays = habit({ cadence: 'specificDays', scheduleDays: [1] });
+    const f = only(mondays);
+    // Four decided Mondays in thirty days — today is the fifth and undecided.
+    expect(f.n).toBe(4);
+    expect(f.ready).toBe(false);
+  });
+});

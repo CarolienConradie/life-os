@@ -69,6 +69,23 @@ function habit(patch: Partial<Habit> = {}): Habit {
   };
 }
 
+function mkRoutine(patch: Partial<Routine> = {}): Routine {
+  return {
+    id: 'r',
+    userId: 'u',
+    name: 'Morning',
+    type: 'morning',
+    days: [],
+    steps: [{ id: 's1', title: 'One' }],
+    completedStepIds: [],
+    completedDates: [],
+    active: true,
+    createdAt: TODAY,
+    updatedAt: TODAY,
+    ...patch,
+  };
+}
+
 function empty(): ResearchDatasetInput {
   return {
     state: [],
@@ -130,6 +147,19 @@ describe('nothing is imputed', () => {
     const row = build({})[0]!;
     expect(row.habits_scheduled).toBe(0);
     expect(row.habit_completion_rate).toBeNull();
+  });
+
+  it('counts no habit or routine on a day before it existed', () => {
+    // A habit created today contributed a scheduled miss to every earlier row,
+    // which is a manufactured miss in the file the notebook reads. The app's
+    // roll-up has always refused this; the export did not.
+    const rows = build({
+      habits: [habit({ createdAt: localAt(TODAY, 7) })],
+      routines: [mkRoutine({ createdAt: localAt(TODAY, 7) })],
+    });
+    expect(rows.map((r) => r.habits_scheduled)).toEqual([0, 0, 1]);
+    expect(rows.map((r) => r.routines_scheduled)).toEqual([0, 0, 1]);
+    expect(rows[0]!.habit_completion_rate).toBeNull();
   });
 
   it('reports a null task rate when nothing was due', () => {

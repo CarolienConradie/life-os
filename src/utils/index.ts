@@ -1,6 +1,7 @@
 export * from './analytics/compare';
 export * from './analytics/findings';
 export * from './analytics/gate';
+export * from './analytics/habits';
 export * from './analytics/moodSeries';
 export * from './analytics/phrasing';
 export * from './analytics/routines';

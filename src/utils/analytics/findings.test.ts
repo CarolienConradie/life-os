@@ -1,5 +1,6 @@
 import type { DailyStateCheckIn, Habit, MoodCheckIn, Task } from '@/types';
 
+import { addDays } from '../date';
 import { buildFindings, type FindingsInput } from './findings';
 
 const TODAY = '2026-08-31';
@@ -10,10 +11,12 @@ function iso(date: string, hour: number, minute = 0): string {
   ).toISOString();
 }
 
+/** `offset` days before TODAY. Formatted from the local date parts rather than
+ *  through `toISOString()`, which in any timezone east of UTC returned the day
+ *  before the one asked for — so `day(0)` was yesterday and every fixture sat
+ *  one day off its intention, locally but not in CI. */
 function day(offset: number): string {
-  const d = new Date(`${TODAY}T00:00:00`);
-  d.setDate(d.getDate() - offset);
-  return d.toISOString().slice(0, 10);
+  return addDays(TODAY, -offset);
 }
 
 function state(
@@ -199,39 +202,13 @@ describe('buildFindings', () => {
     expect(f.n).toBe(24);
   });
 
-  it('counts habit adherence in scheduled occurrences, not days elapsed', () => {
-    const mondays = habit({
-      cadence: 'specificDays',
-      scheduleDays: [1],
-      completedDates: [],
-    });
-    const f = byId({ ...EMPTY, habits: [mondays] }, `habit-adherence-${mondays.id}`);
-    // Four or five Mondays in a 30-day window — far short of the gate, even
-    // though thirty days have passed.
-    expect(f.n).toBeLessThanOrEqual(5);
-    expect(f.ready).toBe(false);
-  });
-
-  it('reports the habit rate over its scheduled days', () => {
-    const daily = habit({
-      completedDates: Array.from({ length: 9 }, (_, i) => day(i)),
-    });
-    const f = byId({ ...EMPTY, habits: [daily] }, `habit-adherence-${daily.id}`);
-    expect(f.ready).toBe(true);
-    expect(f.n).toBe(30);
-    expect(f.statement).toBe('Logged on 9 of 30 scheduled days (30%).');
-  });
-
-  it('reads excused and owned skips back separately', () => {
-    const daily = habit({
-      completedDates: Array.from({ length: 20 }, (_, i) => day(i)),
-      skips: [
-        { date: day(21), keepStreak: true, createdAt: iso(day(21), 20) },
-        { date: day(22), keepStreak: false, createdAt: iso(day(22), 20) },
-      ],
-    });
-    const f = byId({ ...EMPTY, habits: [daily] }, `habit-adherence-${daily.id}`);
-    expect(f.detail).toBe('1 day set aside as excused, 1 owned as missed.');
+  // The habit roll-up and its refusals are tested in `habits.test.ts`; here only
+  // that the findings list carries one per habit, since the screen splits them
+  // out of this list by id.
+  it('carries one habit finding per habit, keyed for the adherence list', () => {
+    const h = habit({ completedDates: [day(1), day(2)] });
+    const ids = buildFindings({ ...EMPTY, habits: [h] }, 30, TODAY).map((f) => f.id);
+    expect(ids).toContain(`habit-adherence-${h.id}`);
   });
 
   it('will not state a task latency below 15 completed dated tasks', () => {

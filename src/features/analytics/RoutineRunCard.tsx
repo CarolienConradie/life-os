@@ -48,6 +48,10 @@ export function RoutineRunCard({ name, days, findings }: RoutineRunCardProps) {
         };
       case 'skipped':
         return { backgroundColor: theme.colors.textFaint, opacity: 0.45 };
+      case 'pending':
+        // Today, undecided. Lighter than untouched because it is not a miss —
+        // the day has simply not finished having an outcome.
+        return { backgroundColor: theme.colors.backgroundDim, opacity: 0.4 };
       default:
         return { backgroundColor: theme.colors.backgroundDim };
     }
@@ -82,6 +86,10 @@ export function RoutineRunCard({ name, days, findings }: RoutineRunCardProps) {
             ['replaced', 'replaced'],
             ['skipped', 'skipped'],
             ['untouched', 'untouched'],
+            // Only while there is one, which is only ever today.
+            ...(days.some((d) => d.outcome === 'pending')
+              ? ([['pending', 'today, not yet']] as [RoutineOutcome, string][])
+              : []),
           ] as [RoutineOutcome, string][]
         ).map(([outcome, label]) => (
           <View key={outcome} style={styles.legendItem}>

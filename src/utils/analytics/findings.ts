@@ -2,8 +2,8 @@ import type { DailyStateCheckIn, Habit, ISODateString, MoodCheckIn, Task } from 
 
 import { addDays, localDayOf, todayISO } from '../date';
 import { buildDayShape, slotCoverage, slotDeltas } from '../research/dayShape';
-import { isHabitDueOn, loggedOn } from '../streak';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
+import { buildHabitFindings } from './habits';
 
 /**
  * The findings list — fixed in code, computed the same way every time.
@@ -45,11 +45,6 @@ const MEASURE_WORD: Record<FindingMeasure, string> = {
   stress: 'Stress',
 };
 
-/** How many habit cards the list will carry, most-scheduled first. Every habit
- *  is a legitimate finding, but twenty of them turn a page you read into a page
- *  you scroll past, and the Habits tab is where the full picture lives. */
-const MAX_HABIT_FINDINGS = 5;
-
 export function buildFindings(
   input: FindingsInput,
   days: number,
@@ -59,7 +54,7 @@ export function buildFindings(
   return [
     lowPoint(input, measure, days, today),
     slotDrift(input, measure, days, today),
-    ...habitAdherence(input, days, today),
+    ...buildHabitFindings(input.habits, days, today),
     taskLatency(input, days, today),
   ];
 }
@@ -209,58 +204,10 @@ function slotDrift(
 
 // ── Behaviour ────────────────────────────────────────────────────────────────
 
-/**
- * Per-habit adherence: logged days over scheduled days.
- *
- * Counted in *scheduled occurrences*, not days elapsed — a Monday/Wednesday
- * habit that has come round eleven times has eleven observations, however long
- * the window is. Skips are reported alongside rather than folded in: an excused
- * skip and a silent miss are different events, and the app records the
- * difference specifically so it can be read back.
- */
-function habitAdherence(input: FindingsInput, days: number, today: ISODateString): Finding[] {
-  const from = addDays(today, -(days - 1));
-  const rows = input.habits
-    .filter((h) => !h.archived)
-    .map((habit) => {
-      let scheduled = 0;
-      let logged = 0;
-      for (let d = from; d <= today; d = addDays(d, 1)) {
-        if (!isHabitDueOn(habit, d)) continue;
-        scheduled += 1;
-        if (loggedOn(habit, d)) logged += 1;
-      }
-      const skips = (habit.skips ?? []).filter((s) => s.date >= from && s.date <= today);
-      return {
-        habit,
-        scheduled,
-        logged,
-        excused: skips.filter((s) => s.keepStreak).length,
-        owned: skips.filter((s) => !s.keepStreak).length,
-      };
-    })
-    .filter((r) => r.scheduled > 0)
-    .sort((a, b) => b.scheduled - a.scheduled)
-    .slice(0, MAX_HABIT_FINDINGS);
-
-  return rows.map((r) =>
-    finding({
-      id: `habit-adherence-${r.habit.id}`,
-      title: r.habit.name,
-      n: r.scheduled,
-      gate: 'habitAdherence',
-      unit: 'scheduled days',
-      statement: () =>
-        `Logged on ${r.logged} of ${r.scheduled} scheduled days (${Math.round(
-          (r.logged / r.scheduled) * 100,
-        )}%).`,
-      detail: () =>
-        r.excused + r.owned === 0
-          ? 'No days were set aside in this window.'
-          : `${r.excused} day${r.excused === 1 ? '' : 's'} set aside as excused, ${r.owned} owned as missed.`,
-    }),
-  );
-}
+// Habit adherence lives in `./habits.ts`. It moved out when a period stopped
+// being "a day in the window" — a habit's own cadence, its creation date and
+// the day still in progress all decide the denominator, and that is a roll-up
+// rather than a loop.
 
 /**
  * How long a completed task waits past its due date.

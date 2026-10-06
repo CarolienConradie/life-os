@@ -77,7 +77,33 @@ describe('the day-by-day roll-up', () => {
     const byDate = Object.fromEntries(run!.days.map((d) => [d.date, d.outcome]));
     expect(byDate['2026-09-29']).toBe('replaced');
     expect(byDate['2026-09-28']).toBe('skipped');
-    expect(byDate['2026-09-30']).toBe('untouched');
+    // The 30th is today: nothing recorded against it yet, which is not the same
+    // as nothing recorded against it.
+    expect(byDate['2026-09-30']).toBe('pending');
+  });
+
+  it('counts an untouched past day as a miss, and today as neither', () => {
+    // Four scheduled days, nothing recorded on any of them. Three are over.
+    const routine = mk({ createdAt: at('2026-09-27', '00:00') });
+    const [run] = buildRoutineRuns([routine], 30, TODAY);
+    expect(run!.days.map((d) => d.outcome)).toEqual([
+      'untouched',
+      'untouched',
+      'untouched',
+      'pending',
+    ]);
+    const f = findingById(buildRoutineFindings([routine], 30, TODAY), 'routine-adherence');
+    // The wait is counted in decided days: today is not one of them.
+    expect(f.n).toBe(3);
+  });
+
+  it('counts today once something is recorded against it', () => {
+    const routine = mk({
+      completedDates: ['2026-09-30'],
+      createdAt: at('2026-09-27', '00:00'),
+    });
+    const [run] = buildRoutineRuns([routine], 30, TODAY);
+    expect(run!.days.find((d) => d.date === TODAY)!.outcome).toBe('finished');
   });
 
   it('reports drift only when both the plan and the start are known', () => {

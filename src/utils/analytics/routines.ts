@@ -26,6 +26,17 @@ import { type Finding, finding } from './gate';
  *    exist from migration 0045, and a routine can be finished without the log
  *    ever seeing a clock. Timing findings count *recorded starts* and say so;
  *    they never place an unrecorded one at a plausible hour.
+ *
+ * 3. **A day still in progress has not been missed.** A routine planned for
+ *    this evening, looked at over lunch, is `pending` rather than `untouched`:
+ *    it keeps its cell in the strip and stays out of both halves of the rate
+ *    until the day has said something. Counting it as a miss made the run rate
+ *    drop every midnight and climb back as the day was lived, which is movement
+ *    in the instrument rather than in the routine.
+ *
+ * Everything else that came round unrecorded *is* counted as a miss. An
+ * untouched day is not a hole in the dataset to be stepped around — the routine
+ * was scheduled, nothing happened, and the denominator says so.
  */
 
 // ── The day-by-day roll-up ───────────────────────────────────────────────────
@@ -43,8 +54,10 @@ export type RoutineOutcome =
   | 'started'
   | 'skipped'
   | 'replaced'
-  /** Scheduled, and nothing was recorded against it at all. */
-  | 'untouched';
+  /** Scheduled, and nothing was recorded against it at all. A miss. */
+  | 'untouched'
+  /** Today, scheduled, nothing recorded *yet* — not a miss, not an outcome. */
+  | 'pending';
 
 export interface RoutineDay {
   date: ISODateString;
@@ -141,7 +154,11 @@ export function buildRoutineRuns(
         const scheduled = isScheduledOn(routine, date);
         const standIn = standIns.has(date);
         if (!scheduled && !standIn) continue;
-        days.push(dayFor(routine, date, scheduled, standIn));
+        const day = dayFor(routine, date, scheduled, standIn);
+        // The day is not over. Nothing recorded against it is not yet a miss.
+        days.push(
+          date === today && day.outcome === 'untouched' ? { ...day, outcome: 'pending' } : day,
+        );
       }
       return { routine, days };
     });
@@ -250,23 +267,27 @@ export function rankedRuns(
  */
 function adherence(run: RoutineRun): Finding {
   const { routine, days } = run;
-  const finished = days.filter((d) => d.outcome === 'finished').length;
-  const started = days.filter((d) => d.outcome === 'started').length;
-  const skipped = days.filter((d) => d.outcome === 'skipped').length;
-  const replaced = days.filter((d) => d.outcome === 'replaced').length;
-  const untouched = days.filter((d) => d.outcome === 'untouched').length;
+  // Today, still undecided, is neither a run nor a miss — see refusal 3.
+  const decided = days.filter((d) => d.outcome !== 'pending');
+  const count = (outcome: RoutineOutcome) => decided.filter((d) => d.outcome === outcome).length;
+  const finished = count('finished');
+  const started = count('started');
   const ran = finished + started;
 
   return finding({
     id: `routine-adherence-${routine.id}`,
     title: routine.name,
-    n: days.length,
+    n: decided.length,
     gate: 'routineAdherence',
     unit: 'scheduled days',
     statement: () =>
-      `Run on ${ran} of ${days.length} scheduled days (${Math.round((ran / days.length) * 100)}%).`,
+      `Run on ${ran} of ${decided.length} scheduled days (${Math.round((ran / decided.length) * 100)}%).`,
+    // `untouched` is named rather than folded into `skipped`: both are misses
+    // and the rate treats them alike, but one was a decision and the other was
+    // silence, and a month of silence is a different thing to read than a month
+    // of recorded skips.
     detail: () =>
-      `${finished} finished, ${started} begun and left, ${skipped} skipped, ${replaced} replaced, ${untouched} untouched.`,
+      `${finished} finished, ${started} begun and left, ${count('skipped')} skipped, ${count('replaced')} replaced, ${count('untouched')} untouched.`,
   });
 }
 

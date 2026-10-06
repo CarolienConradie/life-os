@@ -445,3 +445,159 @@ reaches a screen belongs on the device that owns the screen.
 
 Not deployed means not available: `phraseFindings` returns `unavailable`, the
 card renders nothing, and Analytics is exactly what it was before.
+
+### Silence counts (§2, Phase C)
+
+**An occurrence that came round and was not logged is a miss.** Not a hole in
+the dataset to be stepped around: the thing was due, nothing was recorded, and
+the denominator says so. The app already read that way for routines — `ran / all
+scheduled days` — and the roll-up now states the rule where it can be seen, and
+holds it in the three places it was not held.
+
+`utils/analytics/habits.ts` is new, and the habit roll-up moved into it for the
+same reason the routine one has its own file: a period stopped being "a day in
+the window". Three refusals come with it, and all three exist because once
+silence counts against you, the edges of the window decide the number:
+
+- **No day before the habit existed is counted.** A habit created on Friday had
+  thirty scheduled days in a thirty-day window and twenty-nine manufactured
+  misses — a week-old habit read as 3%. The routine roll-up refused this from
+  the start; the habit one never did, and neither did the research export, which
+  is the worse of the two because a notebook cannot see the misses were invented
+  (`utils/research/dataset.ts`, pinned by a test).
+- **A period still in progress is not a miss.** A habit due today, at ten in the
+  morning, has not been missed; it has not happened yet. Today joins the count
+  once it is _decided_ — the target met, or a skip recorded — and routines get a
+  sixth outcome, `pending`, so today keeps its cell in the strip without being
+  counted in either half of the rate. Before this, every rate fell at midnight
+  and climbed back as the day was lived, which is movement in the instrument
+  rather than in the behaviour.
+- **A period is the habit's own, not the calendar's.** `isHabitDueOn` answers
+  "may this be logged today", which is true every day for a weekly habit — so a
+  3×-per-week habit that did everything it planned reported **12 of 30, 40%**.
+  Its period is the week, the window holds whole weeks only, and completions are
+  credited up to the target: twelve of twelve. The same change stops a
+  multi-count habit taking credit for a whole day on one of three.
+
+**No gate moved**, per §8. What changed is the grain `n` counts in, which is
+also what it was always documented as counting ("≥ 10 scheduled occurrences").
+A once-weekly habit now waits ten weeks for its rate rather than stating one
+from thirty days — a wait in weeks is the honest reading, and the old number
+looked ten times better evidenced than it was.
+
+**The detail line is the other half of the feature.** A rate says how much was
+missed; the split says what the misses were made of:
+
+> 9 missed: 7 with nothing recorded, 1 set aside as excused, 1 owned as missed.
+
+Silent first, because it is almost always the largest category and it was the
+one the old wording left out — a habit nobody has thought about for a fortnight
+was indistinguishable from one deliberately set aside twice. `untouched` stays
+distinct from `skipped` in the routine detail for the same reason: both are
+misses and the rate treats them alike, but one was a decision and the other was
+silence, and a month of each reads differently.
+
+A young habit's wait now also names its shape, per _Pointing at the gap_: "the
+habit is 6 days old, so this window holds 6 scheduled days rather than a full
+30". `gapWording.test.ts` covers it, which meant adding a habit to the fixture
+every gap is drawn from — the suite claims to reach every gap the build can
+produce and it was reaching none of the habit ones.
+
+One fixture bug surfaced on the way and is worth recording, because it had been
+silently shifting dates for as long as the file existed: `findings.test.ts` built
+its dates with `toISOString().slice(0, 10)` from a local midnight, which in any
+zone east of UTC returns the day _before_ the one asked for. Every fixture sat
+one day off its intention — locally, never in CI.
+
+---
+
+## 10. Ideas not yet committed
+
+A brainstorm, kept here rather than in a scratch file so that the ones not taken
+up are a record of a decision. Nothing in this section is scheduled, and some of
+it should not be built.
+
+### 10a. Readable from what is already stored
+
+1. **Do the misses come in runs or scattered?** "The nine missed days were one
+   run of six and three singles" against "nine singles" — same rate, different
+   month. A count of maximal runs, one variable, gated on the misses themselves.
+2. **Coverage decay** (still open from Phase C). Logging rate per week across
+   the window, and the same sentence on Baseline. If it is falling, nothing else
+   on the page is readable, which makes this the one finding that should be
+   allowed to appear _above_ the others.
+3. **Same-day or back-dated?** `completion_log` (0043) carries the time a
+   completion was tapped, so comparing its day to the date it was logged _for_
+   is free: "logged the same day on 14 of 20, back-dated on 6". A data-quality
+   measure, and the honest caveat on every timing claim.
+4. **Habit time of day.** §6 listed this as blocked; 0043 unblocked it and
+   nothing reads it yet. The same two-threshold shape as `lowPoint`.
+5. **Which weekday a habit lapses on**, gated at `weekdayClaim` like the state
+   measures already are.
+6. **Per-step completion rate** inside a routine, not just the modal stopping
+   point: `step_log` already holds the decisions, so "step 4 is decided on 9 of
+   20 runs" is computable and more useful than one named step.
+7. **Ritual skips** (open from Phase C): which ritual, and whether skips come
+   singly or in runs. `ritualSkipService` writes them and nothing reads them.
+8. **Multi-count shape.** Now that a day is credited up to its target: "reached
+   3 of 3 on eight days, stopped at one on five" — the difference between not
+   doing a habit and not finishing it.
+9. **Decided days on the window label.** The window control says "30 days"; the
+   roll-up counts rather fewer. Printing both would stop the reader doing the
+   subtraction wrong.
+10. **Occurrence coverage on Baseline.** The audit page counts check-in
+    coverage; it says nothing about how many scheduled occurrences carry a
+    record either way, which is the same question for behaviour.
+
+### 10b. Worth collecting, cheaply, forward-only
+
+Each of these only fills forward, so every week of delay is a week of data that
+will never exist — the argument §6 made for 0043 and 0045.
+
+11. **Close the day.** One tap that records "this day is over and nothing else
+    happened". It converts silence into a recorded decision, which is the single
+    biggest gap in the dataset: today the app cannot tell "I did not do it" from
+    "I did not open the app". Offered the next morning for yesterday, never as a
+    prompt during the day.
+12. **An app-open log, local only.** The denominator for everything above: "on
+    six of the nine missed days the app was not opened". It distinguishes a
+    missed habit from a missed _log_, which is the difference between a
+    behavioural finding and a measurement artefact. Local-only, no third party,
+    and it is the one new column that makes the existing ones interpretable.
+13. **A skip reason, as a small fixed list** rather than the free-text note:
+    ill, travelling, no time, chose not to, forgot. Countable without being a
+    judgement, and "forgot" against "chose not to" is the most informative
+    distinction in the whole skip record.
+14. **Per-step durations** in a routine run, from the step log's timestamps:
+    "step 3 takes eleven minutes of a twenty-minute routine". Explains a
+    stopping point that a position alone does not.
+15. **Check-in duration** — how long a check-in took to fill in. The standard
+    straight-lining measure, and the only way to notice a month of answers given
+    without reading the question.
+16. **Travel or timezone marker** on a day. Explains clusters of misses that
+    otherwise look like a collapse in adherence.
+
+### 10c. On the audit side, not the findings side
+
+17. **Suspiciously constant answers.** The baseline inspection found the retired
+    `wellness_checkins` roughly two-thirds default-valued. The same check should
+    run continuously: "energy was 5 on 31 of 44 check-ins" is coverage, not a
+    verdict, and it belongs next to the distributions.
+18. **An instrument-change ledger.** The mood scale change is handled by hand in
+    `buildMoodSeries`; the general case is not. A dated record of every change to
+    a measure's scale, schedule or wording, and a window crossing one says so.
+19. **A per-occurrence export.** The research export is day-grain and carries
+    counts; the missingness dataset wants one row per _scheduled occurrence_ —
+    habit, date, outcome ∈ {logged, excused, owned, silent} — which is the grain
+    the brief's "skipped days are disproportionately the hard ones" is a claim
+    about. The derived columns cannot answer it.
+
+### 10d. Ideas to refuse, recorded so they stay refused
+
+20. **"You usually log after a missed day"** and anything else of the
+    lag-one-of-the-same-variable shape. It looks like one variable and it is a
+    relationship, with autocorrelation doing most of the work. Notebook only.
+21. **A streak-health or consistency score.** A composite by another name. §3.
+22. **A nudge from a gap.** Every gap sentence is one edit away from "log a
+    check-in on Tuesday", which is why that edit is held out by a test rather
+    than by care.

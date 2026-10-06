@@ -1,4 +1,4 @@
-import { todayISO } from '../date';
+import { addDays, todayISO } from '../date';
 import { buildFindings } from './findings';
 import { BANNED_PHRASING_RULES } from './phrasing';
 import { buildWeekdayProfile, thinnestWeekdayLabel } from './weekday';
@@ -51,7 +51,20 @@ function sparseInput() {
       },
     ],
     moods: [],
-    habits: [],
+    // Young enough that its gap describes how much of the window predates it.
+    habits: [
+      {
+        id: 'h1',
+        userId: 'u',
+        name: 'Read',
+        cadence: 'daily',
+        targetPerPeriod: 1,
+        completedDates: [],
+        archived: false,
+        createdAt: `${addDays(TODAY, -3)}T07:00:00.000Z`,
+        updatedAt: `${TODAY}T07:00:00.000Z`,
+      },
+    ],
     tasks: [
       {
         id: 't1',

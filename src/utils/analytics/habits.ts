@@ -1,0 +1,292 @@
+import type { Habit, HabitSkip, ISODateString } from '@/types';
+
+import { addDays, localDayOf, todayISO } from '../date';
+import { completionsInWeek, completionsOn, isHabitDueOn, weekStartISO } from '../streak';
+import { type Finding, finding } from './gate';
+
+/**
+ * What habits actually did, period by period.
+ *
+ * One variable per habit — a rate — per `docs/ANALYTICS-PLAN.md`. Nothing here
+ * relates a habit to mood, sleep or anything else, and nothing recommends,
+ * scores or targets.
+ *
+ * ── The rule this module exists to state ────────────────────────────────────
+ *
+ * **An occurrence that came round and was not logged is a miss.** Not a hole in
+ * the dataset to be stepped around: the habit was due, nothing was recorded,
+ * and the honest denominator includes it. That is why adherence is counted in
+ * occurrences the habit's own cadence called for rather than in days that
+ * happen to carry a row.
+ *
+ * Which makes three refusals matter more than the rate itself, because once
+ * silence counts against you, the edges of the window decide the number:
+ *
+ * 1. **Nothing before the habit existed is counted.** A habit created on Friday
+ *    has one scheduled day in a 30-day window, not thirty — otherwise every new
+ *    habit opens its life with four weeks of manufactured misses. (The routine
+ *    roll-up has always done this; the habit one did not, and a week-old habit
+ *    read as 3%.)
+ *
+ * 2. **A period still in progress is not a miss.** A habit due today, at ten in
+ *    the morning, has not been missed; it has not happened yet. Today counts
+ *    once it is *decided* — the target met, or a skip recorded — and until then
+ *    it is out of both halves of the rate. Without this the number falls every
+ *    midnight and climbs back as the day is lived, which is movement in the
+ *    instrument rather than in the habit.
+ *
+ * 3. **A period is the habit's own, not the calendar's.** A 3×-per-week habit
+ *    is not due seven days a week, and counting it that way reported a week
+ *    where every planned session happened as 43%. Its period is the week, and
+ *    the window holds whole weeks only — a leading half-week would charge it
+ *    for sessions its window never contained.
+ */
+
+/** Why a planned occurrence did not happen. */
+export type HabitMiss =
+  /** A skip the user recorded and excused — the streak flows through. */
+  | 'excused'
+  /** A skip the user recorded and owned. */
+  | 'owned'
+  /** Due, nothing recorded either way. The common case, and a miss. */
+  | 'unrecorded';
+
+/**
+ * One period of one habit: a day for most cadences, a Mon–Sun week for a weekly
+ * one.
+ */
+export interface HabitPeriod {
+  /** The day, or the Monday of the week. */
+  start: ISODateString;
+  /** Completions the habit's cadence called for here. */
+  planned: number;
+  /** Completions logged, credited no further than `planned`. */
+  credited: number;
+  /** Set only when `credited < planned`. */
+  miss?: HabitMiss;
+}
+
+export interface HabitRollUp {
+  habit: Habit;
+  /** Decided periods only, oldest first. */
+  periods: HabitPeriod[];
+  /** Occurrences the cadence called for across them. */
+  planned: number;
+  credited: number;
+  /** Occurrences lost, split by what was recorded against the period. */
+  excused: number;
+  owned: number;
+  unrecorded: number;
+  /** True when the window opens on the habit's creation rather than its start. */
+  bornInsideWindow: boolean;
+}
+
+/** The grain a habit is counted in. */
+function isWeekly(habit: Habit): boolean {
+  return habit.cadence === 'weekly';
+}
+
+function plannedPer(habit: Habit): number {
+  return Math.max(1, habit.targetPerPeriod);
+}
+
+/** The last skip recorded inside a date range, if any. For a weekly habit a
+ *  skip marks the week it falls in: there is no finer record of which of that
+ *  week's sessions it stood for. */
+function skipIn(habit: Habit, from: ISODateString, to: ISODateString): HabitSkip | undefined {
+  let latest: HabitSkip | undefined;
+  for (const skip of habit.skips ?? []) {
+    if (skip.date < from || skip.date > to) continue;
+    if (!latest || skip.date > latest.date) latest = skip;
+  }
+  return latest;
+}
+
+function missFor(skip: HabitSkip | undefined): HabitMiss {
+  if (!skip) return 'unrecorded';
+  return skip.keepStreak ? 'excused' : 'owned';
+}
+
+/**
+ * Every decided period of one habit inside the window.
+ *
+ * A period is dropped in exactly two cases, and both are refusals rather than
+ * omissions: it predates the habit, or it is still in progress (see the module
+ * note). Everything else is counted, logged or not.
+ */
+export function buildHabitPeriods(
+  habit: Habit,
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): HabitPeriod[] {
+  const from = addDays(today, -(windowDays - 1));
+  const born = localDayOf(habit.createdAt);
+  const start = from > born ? from : born;
+  if (start > today) return [];
+  return isWeekly(habit) ? weeklyPeriods(habit, start, today) : dailyPeriods(habit, start, today);
+}
+
+function dailyPeriods(habit: Habit, start: ISODateString, today: ISODateString): HabitPeriod[] {
+  const planned = plannedPer(habit);
+  const periods: HabitPeriod[] = [];
+  for (let date = start; date <= today; date = addDays(date, 1)) {
+    if (!isHabitDueOn(habit, date)) continue;
+    const credited = Math.min(completionsOn(habit, date), planned);
+    const skip = skipIn(habit, date, date);
+    // Today is only a miss once the day has said so.
+    if (date === today && credited < planned && !skip) continue;
+    periods.push({
+      start: date,
+      planned,
+      credited,
+      ...(credited < planned && { miss: missFor(skip) }),
+    });
+  }
+  return periods;
+}
+
+/**
+ * Whole Mon–Sun weeks only.
+ *
+ * A week part-way inside the window is dropped at the front and, unless it is
+ * already decided, at the back: charging a habit for three sessions in a window
+ * that only contains two of its days is the same manufactured miss that
+ * counting days before its creation was.
+ */
+function weeklyPeriods(habit: Habit, start: ISODateString, today: ISODateString): HabitPeriod[] {
+  const planned = plannedPer(habit);
+  const periods: HabitPeriod[] = [];
+  for (let monday = weekStartISO(start); monday <= today; monday = addDays(monday, 7)) {
+    if (monday < start) continue;
+    const sunday = addDays(monday, 6);
+    const credited = Math.min(completionsInWeek(habit, monday), planned);
+    const skip = skipIn(habit, monday, sunday);
+    if (sunday > today && credited < planned && !skip) continue;
+    periods.push({
+      start: monday,
+      planned,
+      credited,
+      ...(credited < planned && { miss: missFor(skip) }),
+    });
+  }
+  return periods;
+}
+
+export function buildHabitRollUp(
+  habit: Habit,
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): HabitRollUp {
+  const periods = buildHabitPeriods(habit, windowDays, today);
+  const lost = (miss: HabitMiss) =>
+    periods.reduce((sum, p) => (p.miss === miss ? sum + (p.planned - p.credited) : sum), 0);
+
+  return {
+    habit,
+    periods,
+    planned: periods.reduce((sum, p) => sum + p.planned, 0),
+    credited: periods.reduce((sum, p) => sum + p.credited, 0),
+    excused: lost('excused'),
+    owned: lost('owned'),
+    unrecorded: lost('unrecorded'),
+    bornInsideWindow: localDayOf(habit.createdAt) > addDays(today, -(windowDays - 1)),
+  };
+}
+
+/** How many habit rows the list carries, most-scheduled first. Every habit is a
+ *  legitimate finding, but twenty of them turn a page you read into a page you
+ *  scroll past, and the Habits tab is where the full picture lives. */
+const MAX_HABIT_FINDINGS = 5;
+
+/** The roll-ups worth showing, busiest first. */
+export function rankedHabits(
+  habits: Habit[],
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): HabitRollUp[] {
+  return habits
+    .filter((h) => !h.archived)
+    .map((habit) => buildHabitRollUp(habit, windowDays, today))
+    .filter((r) => r.planned > 0)
+    .sort((a, b) => b.planned - a.planned)
+    .slice(0, MAX_HABIT_FINDINGS);
+}
+
+/**
+ * Per-habit adherence: logged, out of what the cadence called for.
+ *
+ * The detail line is the point of this finding as much as the rate is. A rate
+ * says how much was missed; the split says what the misses were *made of*, and
+ * the largest category is almost always the silent one — due, and nothing
+ * recorded either way. Folding that into the excused and owned skips, or
+ * leaving it out as the old wording did, made a habit nobody has thought about
+ * for a fortnight indistinguishable from one deliberately set aside twice.
+ */
+export function buildHabitFindings(
+  habits: Habit[],
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): Finding[] {
+  return rankedHabits(habits, windowDays, today).map((row) => {
+    const unit = unitWord(row.habit);
+    const pct = Math.round((row.credited / row.planned) * 100);
+    const missed = row.planned - row.credited;
+
+    return finding({
+      id: `habit-adherence-${row.habit.id}`,
+      title: row.habit.name,
+      n: row.planned,
+      gate: 'habitAdherence',
+      unit,
+      statement: () =>
+        `${loggedWord(row.habit)} ${row.credited} of ${row.planned} ${unit} (${pct}%).`,
+      detail: () => missSplit(row, missed),
+      // What the window is made of, when it is shorter than it looks. Almost
+      // always what a young habit's wait is actually made of, and "needs 4
+      // more" otherwise invites the wrong conclusion that the app is not
+      // seeing the logging.
+      ...(row.bornInsideWindow && {
+        gap: () =>
+          `The habit is ${dayWord(ageInDays(row.habit, today))} old, so this window holds ${row.planned} ${unit} rather than a full ${windowDays} days.`,
+      }),
+    });
+  });
+}
+
+/** What `n` counts, in words — the habit's own grain, not the calendar's. */
+function unitWord(habit: Habit): string {
+  if (plannedPer(habit) > 1) return 'planned times';
+  return isWeekly(habit) ? 'scheduled weeks' : 'scheduled days';
+}
+
+/** The verb that fits the grain: logged *on* a day, *in* a week, and neither
+ *  when what is being counted is the sessions themselves. */
+function loggedWord(habit: Habit): string {
+  if (plannedPer(habit) > 1) return 'Logged';
+  return isWeekly(habit) ? 'Logged in' : 'Logged on';
+}
+
+/**
+ * The misses, split by what was recorded against them.
+ *
+ * Silent first, deliberately: it is both the largest category and the one the
+ * old wording left out.
+ */
+function missSplit(row: HabitRollUp, missed: number): string {
+  if (missed === 0) return 'Nothing came round unlogged in this window.';
+  const parts: string[] = [];
+  if (row.unrecorded > 0) parts.push(`${row.unrecorded} with nothing recorded`);
+  if (row.excused > 0) parts.push(`${row.excused} set aside as excused`);
+  if (row.owned > 0) parts.push(`${row.owned} owned as missed`);
+  return `${missed} missed: ${parts.join(', ')}.`;
+}
+
+function ageInDays(habit: Habit, today: ISODateString): number {
+  const born = new Date(`${localDayOf(habit.createdAt)}T00:00:00`).getTime();
+  const now = new Date(`${today}T00:00:00`).getTime();
+  return Math.max(0, Math.round((now - born) / 86400000));
+}
+
+function dayWord(n: number): string {
+  return n === 1 ? '1 day' : `${n} days`;
+}

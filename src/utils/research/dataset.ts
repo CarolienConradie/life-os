@@ -20,7 +20,7 @@ import type {
   Task,
 } from '@/types';
 
-import { addDays, isWeekend, todayISO, toISODate } from '../date';
+import { addDays, isWeekend, localDayOf, todayISO, toISODate } from '../date';
 import { startOn, swapOn } from '../routineHistory';
 import { routinePlannedTime } from '../routineStatus';
 import { isHabitDueOn, isPeriodComplete, skipOn } from '../streak';
@@ -381,14 +381,22 @@ export function buildResearchDataset(
     const skips = input.ritualSkips[date] ?? [];
 
     // ── habits ──────────────────────────────────────────────────────────────
-    const scheduled = activeHabits.filter((h) => isHabitDueOn(h, date));
+    // A habit cannot have been due before it existed. Without this a habit
+    // created on the last day of the window contributed a scheduled miss to
+    // every earlier row — the same manufactured miss the analytics roll-up
+    // refuses (`utils/analytics/habits.ts`), in the file the notebook reads.
+    const scheduled = activeHabits.filter(
+      (h) => localDayOf(h.createdAt) <= date && isHabitDueOn(h, date),
+    );
     const completed = scheduled.filter((h) => isPeriodComplete(h, date));
     const excused = scheduled.filter((h) => skipOn(h, date) === 'excused');
     const owned = scheduled.filter((h) => skipOn(h, date) === 'miss');
 
     // ── routines ────────────────────────────────────────────────────────────
     const jsDay = new Date(`${date}T00:00:00`).getDay();
-    const routinesDue = activeRoutines.filter((r) => r.days.length === 0 || r.days.includes(jsDay));
+    const routinesDue = activeRoutines.filter(
+      (r) => localDayOf(r.createdAt) <= date && (r.days.length === 0 || r.days.includes(jsDay)),
+    );
     const routinesDone = routinesDue.filter((r) => (r.completedDates ?? []).includes(date));
     const routinesSkipped = routinesDue.filter((r) => (r.skippedDates ?? []).includes(date));
     const routinesReplaced = routinesDue.filter((r) => !!swapOn(r, date));
