@@ -84,6 +84,17 @@ export const EVIDENCE_GATES = {
   routineStopPoint: 6,
   /** Typical days-past-due, counted in completed dated tasks. */
   taskLatency: 15,
+  /**
+   * Coverage against the window before it, counted in days on the *thinner*
+   * side.
+   *
+   * Ten rather than `mean`'s five because the quantity is a share of days and
+   * both sides have to carry one: a month of logging against four days of
+   * history is not a comparison, it is the moment the app was installed. Ten is
+   * also deliberately below the smallest window (14), so the finding is
+   * reachable at every window length rather than only the long ones.
+   */
+  coverageCompare: 10,
 } as const;
 
 export type GateKey = keyof typeof EVIDENCE_GATES;

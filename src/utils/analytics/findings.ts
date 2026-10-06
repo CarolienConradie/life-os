@@ -2,6 +2,7 @@ import type { DailyStateCheckIn, Habit, ISODateString, MoodCheckIn, Task } from 
 
 import { addDays, localDayOf, todayISO } from '../date';
 import { buildDayShape, slotCoverage, slotDeltas } from '../research/dayShape';
+import { buildCoverage, coverageFinding } from './coverage';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
 import { buildHabitFindings } from './habits';
 
@@ -52,6 +53,10 @@ export function buildFindings(
   measure: FindingMeasure = 'energy',
 ): Finding[] {
   return [
+    // Coverage leads, because it is the finding that says whether the rest can
+    // be read at all. Everything below it describes a stretch of calendar; this
+    // one describes how much of that stretch the instrument saw.
+    coverageFinding(buildCoverage(input, days, today), days),
     lowPoint(input, measure, days, today),
     slotDrift(input, measure, days, today),
     ...buildHabitFindings(input.habits, days, today),

@@ -31,6 +31,7 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
+import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import {
@@ -39,6 +40,7 @@ import {
   buildDayShape,
   buildFindings,
   buildMoodSeries,
+  buildRitualFindings,
   buildRoutineFindings,
   buildWeekdayProfile,
   buildWritingSummaries,
@@ -113,6 +115,7 @@ export function AnalyticsScreen() {
   const mornings = useMorningStore((s) => s.entries);
   const reflections = useReflectionStore((s) => s.reflections);
   const routines = useRoutinesStore(selectActiveRoutines);
+  const ritualSkips = useRitualSkipStore((s) => s.skips);
 
   const [window, setWindow] = useState<WindowKey>('30');
   const [measure, setMeasure] = useState<Measure>('energy');
@@ -156,6 +159,14 @@ export function AnalyticsScreen() {
   const writing = useMemo(
     () => buildWritingSummaries({ mornings, reflections }, days, today),
     [mornings, reflections, days, today],
+  );
+
+  // The missingness log, read back on the audit view where it belongs: these
+  // are recorded decisions, not gaps, and they are the only thing that
+  // distinguishes "not today" from "never opened the app".
+  const ritualFindings = useMemo(
+    () => buildRitualFindings(ritualSkips, days, today),
+    [ritualSkips, days, today],
   );
 
   const findingById = (id: string) => findings.find((f) => f.id === id) ?? null;
@@ -397,14 +408,24 @@ export function AnalyticsScreen() {
 
       {view === 'record' && (
         <View style={styles.stack}>
+          {/* Coverage *is* the headline here. "Everything above is only as
+              readable as the days behind it" was a true sentence that carried
+              no number; the finding carries the number and keeps the sentence
+              underneath for the window that cannot support one yet. */}
           <Headline
-            sentence="Everything above is only as readable as the days behind it."
-            detail="Darker days are days more fully captured. Below: coverage per ritual, then every measure's distribution."
+            finding={findingById('coverage')}
+            fallback="Everything above is only as readable as the days behind it."
           />
           {/* Follows the window control, in whole weeks — a calendar that
               ignored it was the one card on the page showing a different
               stretch of time from the rest. */}
           <LoggingCalendarCard state={stateEntries} moods={checkIns} weeks={Math.ceil(days / 7)} />
+          {/* A day stood down is not a day missed, and this is the only place
+              the app says which was which. No card when nothing was stood
+              down — the absence of a decision is not a finding. */}
+          {ritualFindings.map((f) => (
+            <Aside key={f.id} finding={f} />
+          ))}
           <BaselineDetail rows={rows} />
         </View>
       )}

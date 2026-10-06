@@ -97,6 +97,23 @@ describe('a gap describes the dataset, never what to do about it', () => {
     }
   });
 
+  it('keeps the wording clean on an empty dataset too', () => {
+    // Some gaps only exist before anything is recorded at all — the coverage
+    // one says there is no coverage to describe — so the sparse fixture, which
+    // has a day in it, never reaches them.
+    const empty = { state: [], moods: [], habits: [], tasks: [] } as unknown as Parameters<
+      typeof buildFindings
+    >[0];
+    const gaps = buildFindings(empty, 30, TODAY).filter((f) => f.gap);
+    expect(gaps.length).toBeGreaterThan(0);
+    for (const f of gaps) {
+      expect({ id: f.id, offending: offendingPhrase(f.gap!) }).toEqual({
+        id: f.id,
+        offending: null,
+      });
+    }
+  });
+
   it('keeps the weekday wording clean too', () => {
     const profile = buildWeekdayProfile({ state: [], moods: [] }, 'mood', 30, TODAY);
     expect(offendingPhrase(thinnestWeekdayLabel(profile))).toBeNull();

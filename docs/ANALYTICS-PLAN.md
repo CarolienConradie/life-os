@@ -74,6 +74,7 @@ computation:
 | Routine finish rate                  | ≥ 6 days it began                        |
 | Routine stopping point               | ≥ 6 unfinished runs                      |
 | Task latency                         | ≥ 15 completed dated tasks               |
+| Coverage, this window vs the last    | ≥ 10 days on the thinner side            |
 | Cycle-phase means                    | ≥ 2 complete cycles, ≥ 3 days per phase  |
 | **Any two-variable relationship**    | **Not on the phone. Python only.**       |
 
@@ -382,8 +383,9 @@ a substitution is a discrete recorded decision rather than an estimate of a
 proportion, so it is stated as a count ("replaced twice, both times by X") and
 never as a rate — which is the thing that would have needed one.
 
-Still open from Phase C: excused vs owned habit skips, ritual skip patterns, and
-coverage decay.
+Still open from Phase C at the time of writing: excused vs owned habit skips,
+ritual skip patterns, and coverage decay. All three have since landed — see
+_Silence counts_ and _Coverage, and the log read back_ below.
 
 ### Pointing at the gap (§2, §3)
 
@@ -509,6 +511,79 @@ its dates with `toISOString().slice(0, 10)` from a local midnight, which in any
 zone east of UTC returns the day _before_ the one asked for. Every fixture sat
 one day off its intention — locally, never in CI.
 
+### Coverage, and the log read back (Phase C, closing it)
+
+The last two open items from Phase C, and they turn out to be one subject: how
+much the instrument saw, and what it was told about the days it did not.
+
+**Coverage decay** (`utils/analytics/coverage.ts`) is the one finding on the page
+that is _about the page_. Everything else describes a stretch of a life; this
+describes how much of that stretch was recorded, and if it is falling then every
+other claim is being made about a thinner and thinner slice while its own `n`
+goes on looking healthy. So it leads the findings list, and it is the headline of
+the record view — which until now opened with "everything above is only as
+readable as the days behind it", a true sentence carrying no number. The sentence
+is still there, as the fallback for a window that cannot support one yet.
+
+Shape borrowed from `compare.ts`: one variable, two stretches of calendar, stated
+with a direction and no colour. A share that fell is not a failure and a share
+that rose is not an achievement.
+
+Two refusals, both at the edges, and both the same refusal the habit roll-up
+needed:
+
+- **A day before the record begins is not a day with nothing recorded.** It is a
+  day before the instrument existed. Without this, a new account's first window
+  compares a month of logging against a month of pre-history and reports a
+  transformation — the most flattering and least real number this file could
+  produce. At the limit, an empty dataset: thirty silent days would be stated as
+  0% coverage against 0%, which is a claim about a study that has not started.
+  Both windows are empty instead, and the gate says so.
+- **Today is not a silent day until it is over.** A day you might still log
+  tonight is not a day you did not log.
+
+Coverage counts the retired 1–5 check-ins, deliberately, where the mood series
+excludes them: the series is a measurement and they are a different instrument,
+but coverage asks whether the person showed up, and they did.
+
+**Ritual skips** (`utils/analytics/rituals.ts`) read back the missingness log —
+`ritual_skips` has recorded every "not today" since migration 0040 and nothing
+has ever looked at it. The finding is a **count and never a rate**, which is the
+whole design:
+
+> Stood down 4 times in this window — one run of 3 days and 1 single day.
+
+A rate looks obvious here, since the rituals come round daily. It would be
+wrong. A skip is only recorded when the person was in the app to press it, so a
+denominator would pool "I was here and chose not to" with "I was not here at
+all" — the exact distinction the log exists to preserve. The count is stated,
+its shape is described, and the denominator is left to the coverage finding,
+which is the thing that actually knows how many days the app saw.
+
+Note the inversion against _Silence counts_, because it looks like an
+inconsistency and is not: an unlogged habit occurrence **is** a miss, because the
+occurrence either happened or did not. An unrecorded ritual decision is **not** a
+skip, because there the record of the decision is the measurement. Counting
+silence depends on whether silence is evidence about the behaviour or evidence
+about the logging.
+
+Ungated, for the reason `substitutions` is: a recorded decision is not an
+estimate of a proportion, so one skip fully supports "stood down once". And a
+ritual nobody stood down produces no card at all — the absence of a decision is
+not a finding, and three cards saying zero is three lines of page saying nothing
+happened.
+
+`utils/analytics/runs.ts` is the arithmetic the two share: six missed days in one
+stretch is a week that went wrong and six scattered across a month is ordinary
+life, and both report as six. `runsPhrase` returns _null_ when every day stands
+alone, because "3 single days" after a sentence that already said "3 times" is
+the same fact twice.
+
+The gap-wording guard gained an empty-dataset pass. Some gaps only exist before
+anything has been recorded — the coverage one says there is no coverage to
+describe — so the sparse fixture, which has a day in it, was reaching none of
+them.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -537,8 +612,8 @@ it should not be built.
 6. **Per-step completion rate** inside a routine, not just the modal stopping
    point: `step_log` already holds the decisions, so "step 4 is decided on 9 of
    20 runs" is computable and more useful than one named step.
-7. **Ritual skips** (open from Phase C): which ritual, and whether skips come
-   singly or in runs. `ritualSkipService` writes them and nothing reads them.
+7. ~~**Ritual skips**~~ — **landed**, as a count with its run shape and
+   deliberately no rate. See _Coverage, and the log read back_.
 8. **Multi-count shape.** Now that a day is credited up to its target: "reached
    3 of 3 on eight days, stopped at one on five" — the difference between not
    doing a habit and not finishing it.
