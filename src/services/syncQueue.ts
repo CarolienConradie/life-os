@@ -32,7 +32,11 @@ export type SyncEntity =
   | 'mood'
   | 'dailyState'
   | 'ritualSkip'
-  | 'dayContext';
+  | 'dayContext'
+  /** Not a domain slice: the record of an edit last-write-wins discarded,
+   *  published so another device can offer it back. Queued like any other
+   *  write, so a conflict detected just as the connection drops is not lost. */
+  | 'conflict';
 
 /**
  * Entities the app used to sync and no longer does. A device that was offline

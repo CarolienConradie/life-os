@@ -25,6 +25,13 @@ SYNCED = {
     'daily_state_checkins': ('event_date, slot', "'2026-09-15', 'morning'"),
     'ritual_skips': ('date, ritual', "'2026-09-15', 'morning'"),
     'day_context': ('date', "'2026-09-15'"),
+    # Not a domain slice: the record of an edit last-write-wins discarded, so
+    # another device can offer it back. Same owner rules as everything else —
+    # it holds what the user typed.
+    'sync_conflicts': (
+        'id, entity, record_id, losing_patch, losing_edited_at, winning_updated_at',
+        "gen_random_uuid(), 'tasks', 'r1', '{}'::jsonb, '2026-09-15', '2026-09-16'",
+    ),
 }
 # Tables the app used to write. Kept (with their rows) but closed to writes.
 RETIRED = {

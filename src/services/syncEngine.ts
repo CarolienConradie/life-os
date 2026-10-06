@@ -11,7 +11,8 @@ import type {
   Task,
 } from '@/types';
 
-import { useConflictLog } from './conflictLog';
+import { setConflictPublisher, type SyncConflict, useConflictLog } from './conflictLog';
+import { conflictsService } from './conflictsService';
 import { dailyStateService } from './dailyStateService';
 import { dayContextService } from './dayContextService';
 import { habitsService } from './habitsService';
@@ -138,6 +139,12 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
     update: patchOf<Partial<DayContext>>((id, p) => dayContextService.update(id, p)),
     remove: (id) => dayContextService.remove(id),
     restore: payloadOf<DayContext>((p) => dayContextService.create(p)),
+  },
+  // Create only. A conflict is a thing that happened; it is never edited, and
+  // settling one is an `update` to `resolved_at` that the screen sends directly
+  // because the user is online and looking at it when they do.
+  conflict: {
+    create: payloadOf<SyncConflict>((p) => conflictsService.publish(p)),
   },
 };
 
@@ -337,9 +344,24 @@ let tickHandle: ReturnType<typeof setInterval> | null = null;
  */
 export function start(userId: string) {
   stop();
+  // How a recorded conflict reaches the other devices. Set here because this is
+  // the module that owns the outbox; `conflictLog` deliberately does not import
+  // it, since `conditionalUpdate` already imports `conflictLog`.
+  setConflictPublisher((conflict) => {
+    useSyncQueue.getState().enqueue({
+      entity: 'conflict',
+      kind: 'create',
+      recordId: conflict.id,
+      userId: conflict.userId,
+      payload: conflict as unknown as Record<string, unknown>,
+    });
+  });
   // Before the first flush, because a flush is what discovers a lost race and
   // `conflictLog.persist` is a no-op until the stored history has loaded.
   void useConflictLog.getState().hydrate();
+  // And what other devices have published, so a race this one won still shows
+  // the version it never saw.
+  void useConflictLog.getState().loadShared(userId);
   void useSyncQueue
     .getState()
     .hydrate()

@@ -70,9 +70,26 @@ back. Three things worth knowing about it:
   with its original timestamp would lose the same comparison all over again and
   the button would appear to do nothing. This does mean a restore can lose its
   own race against a device that is still editing.
-- **It is local to the device that lost.** Like the deletion ledger: no
-  migration, no table, nothing extra sent. The other device never learns the
-  edit existed, which is fine — the recovery belongs where the text was typed.
+- **The device that lost keeps a snapshot; every device gets the record.** The
+  local log holds the winning row as it stood, because that device saw it in the
+  refusal and needs it offline. Migration 0048 adds `sync_conflicts`, which the
+  losing device publishes to and the others read: same owner-scoped RLS, closed
+  to `anon`, realtime, and swept of resolved rows after 90 days.
+
+  What the shared row deliberately does **not** carry is the winning snapshot.
+  The winner is the live record, which any device can already read; a copy here
+  would duplicate it and go stale the moment anything edits it again. So a
+  reader renders a shared conflict as "the live record, against `losing_patch`",
+  and `conflictFields` takes the live record for exactly that case.
+
+  Publishing goes through the outbox like any other write — a conflict is
+  detected the instant a flush gets an answer, which is when the connection is
+  least reliable. If it never lands, the local record is still there; the shared
+  copy is the broadcast, not the guarantee.
+
+  A refused write is retried on the backoff schedule and loses again each time,
+  so the row's natural key is `(user, entity, record, losing_edited_at)` — the
+  key of the _event_ — and the publish is an upsert that ignores duplicates.
 
 A conflict is only possible with Supabase configured and a real account signed
 in. There are none in demo mode, because there is no server to race.

@@ -5,8 +5,12 @@ jest.mock('@/store/currentUser', () => ({ currentUserId: () => UID }));
 
 const mockTaskUpdate = jest.fn(async () => {});
 jest.mock('@/store/tasksStore', () => ({
-  useTasksStore: { getState: () => ({ update: mockTaskUpdate }) },
+  useTasksStore: { getState: () => ({ update: mockTaskUpdate, tasks: mockTasks }) },
 }));
+// Declared with `var` so the jest.mock factory, which is hoisted above the
+// const declarations, can still see it.
+// eslint-disable-next-line no-var
+var mockTasks: { id: string; title: string }[] = [];
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
@@ -109,5 +113,40 @@ describe('ConflictsScreen', () => {
     seed({ userId: 'someone-else' });
     render(<ConflictsScreen />);
     expect(screen.getByText('Nothing was overwritten')).toBeTruthy();
+  });
+});
+
+describe('a conflict another device lost reads differently', () => {
+  // On the device that lost, "Yours" is right. On the device that *won*, the
+  // losing edit came from somewhere else, and calling it "Yours" is a small lie
+  // in the one place the screen exists to be truthful. Found by running it.
+  function seedShared() {
+    useConflictLog.setState({ hydrated: true, conflicts: [] });
+    useConflictLog.getState().note({
+      entity: 'tasks',
+      recordId: 't1',
+      userId: UID,
+      losingPatch: { title: 'from the other device', updatedAt: MONDAY },
+      losingEditedAt: MONDAY,
+      winningUpdatedAt: THURSDAY,
+      shared: true,
+    });
+  }
+
+  it('does not claim the lost edit was made here', () => {
+    seedShared();
+    render(<ConflictsScreen />);
+
+    expect(screen.getByText('Lost')).toBeTruthy();
+    expect(screen.queryByText('Yours')).toBeNull();
+    expect(screen.getByText(/from another device/)).toBeTruthy();
+    expect(screen.getByText(/The lost edit/)).toBeTruthy();
+  });
+
+  it('still says "Yours" for a race this device lost itself', () => {
+    seed();
+    render(<ConflictsScreen />);
+    expect(screen.getByText('Yours')).toBeTruthy();
+    expect(screen.queryByText('Lost')).toBeNull();
   });
 });

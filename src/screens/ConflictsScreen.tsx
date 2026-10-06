@@ -86,11 +86,43 @@ function when(iso: string): string {
   });
 }
 
-/** The name the record goes by, for the card's heading. */
-function recordName(conflict: SyncConflict): string {
-  const row = conflict.winningRow;
+/**
+ * The name the record goes by, for the card's heading.
+ *
+ * Prefers the winner, in whichever form this device has it: the snapshot when
+ * the race was lost here, the live record when another device published it.
+ * Falls back to the losing edit, which at least names the right thing.
+ */
+function recordName(conflict: SyncConflict, live?: Record<string, unknown>): string {
+  const row = conflict.winningRow ?? live ?? {};
   const title = row.title ?? row.name ?? conflict.losingPatch.title ?? conflict.losingPatch.name;
   return typeof title === 'string' && title.trim() ? title : 'Untitled';
+}
+
+/**
+ * The record as it stands now, for a conflict that carries no snapshot.
+ *
+ * Every conflict another device published is one of these: the winner is the
+ * live record, which this device can read for itself. Undefined when the record
+ * has since been deleted, which the card handles by showing the losing version
+ * alone — there is nothing left to compare it against.
+ */
+function liveRecord(conflict: SyncConflict): Record<string, unknown> | undefined {
+  if (conflict.winningRow) return undefined;
+  // Tolerates a slice that has not loaded yet: a conflict can arrive from
+  // another device before this one has pulled the records it refers to, and
+  // "no live record" is already a case the card handles.
+  const find = <T extends { id: string }>(xs: T[] | undefined) =>
+    xs?.find((x) => x.id === conflict.recordId);
+  const found =
+    conflict.entity === 'tasks'
+      ? find(useTasksStore.getState().tasks)
+      : conflict.entity === 'habits'
+        ? find(useHabitsStore.getState().habits)
+        : conflict.entity === 'routines'
+          ? find(useRoutinesStore.getState().routines)
+          : undefined;
+  return found as Record<string, unknown> | undefined;
 }
 
 export function ConflictsScreen() {
@@ -152,15 +184,19 @@ export function ConflictsScreen() {
       </Text>
 
       {open.map((conflict) => {
-        const fields = conflictFields(conflict);
+        const live = liveRecord(conflict);
+        const fields = conflictFields(conflict, live);
+        const name = recordName(conflict, live);
         return (
           <Card key={conflict.id} style={styles.card}>
             <Text variant="label" color="textMuted">
               {ENTITY_LABEL[conflict.entity] ?? conflict.entity}
+              {conflict.shared ? ' · from another device' : ''}
             </Text>
-            <Text variant="heading">{recordName(conflict)}</Text>
+            <Text variant="heading">{name}</Text>
             <Text variant="caption" color="textMuted" style={styles.times}>
-              Your edit: {when(conflict.losingEditedAt)} · Kept: {when(conflict.winningUpdatedAt)}
+              {conflict.shared ? 'The lost edit' : 'Your edit'}: {when(conflict.losingEditedAt)} ·
+              Kept: {when(conflict.winningUpdatedAt)}
             </Text>
 
             <Divider />
@@ -176,7 +212,7 @@ export function ConflictsScreen() {
                   <View style={styles.sides}>
                     <View style={[styles.side, { backgroundColor: theme.colors.backgroundDim }]}>
                       <Text variant="caption" color="textMuted">
-                        Yours
+                        {conflict.shared ? 'Lost' : 'Yours'}
                       </Text>
                       <Text variant="body">{show(f.mine)}</Text>
                     </View>
@@ -193,19 +229,25 @@ export function ConflictsScreen() {
 
             <View style={styles.actions}>
               <Button
-                label={busyId === conflict.id ? 'Restoring…' : 'Restore mine'}
+                label={
+                  busyId === conflict.id
+                    ? 'Restoring…'
+                    : conflict.shared
+                      ? 'Restore the lost version'
+                      : 'Restore mine'
+                }
                 variant="secondary"
                 icon="arrow-undo-outline"
                 disabled={busyId !== null}
                 onPress={() => void restore(conflict)}
-                accessibilityLabel={`Restore your version of ${recordName(conflict)}`}
+                accessibilityLabel={`Restore ${conflict.shared ? 'the lost' : 'your'} version of ${name}`}
               />
               <Button
                 label="Keep what synced"
                 variant="ghost"
                 disabled={busyId !== null}
                 onPress={() => useConflictLog.getState().dismiss(conflict.id)}
-                accessibilityLabel={`Discard your version of ${recordName(conflict)}`}
+                accessibilityLabel={`Discard ${conflict.shared ? 'the lost' : 'your'} version of ${name}`}
               />
             </View>
           </Card>

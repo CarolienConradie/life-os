@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import { createId } from '@/utils/id';
 
+import { conflictsService, type SharedConflict } from './conflictsService';
 import type { SyncEntity } from './syncQueue';
 
 /**
@@ -59,8 +60,18 @@ export interface SyncConflict {
   losingPatch: Record<string, unknown>;
   /** When the losing edit was *made*. Not when it was sent. */
   losingEditedAt: string;
-  /** The row the server kept, as it stood when the race was lost. */
-  winningRow: Record<string, unknown>;
+  /**
+   * The row the server kept, as it stood when the race was lost.
+   *
+   * Only on a conflict *this* device recorded — it saw the winning row in the
+   * refusal. A conflict published by another device deliberately carries none:
+   * the winner is the live record, which this device can read for itself, and a
+   * snapshot would go stale the moment anything edits it again. See
+   * conflictsService.
+   */
+  winningRow?: Record<string, unknown>;
+  /** True when this arrived from another device rather than being seen here. */
+  shared?: boolean;
   /** The winner's `updated_at` — what the comparison turned on. */
   winningUpdatedAt: string;
   detectedAt: string;
@@ -122,6 +133,15 @@ interface ConflictLogState {
   hydrate: () => Promise<void>;
   /** Record a lost race. Returns the stored conflict, for tests and telemetry. */
   note: (conflict: Omit<SyncConflict, 'id' | 'detectedAt' | 'restoredAt'>) => SyncConflict | null;
+  /**
+   * Pull the conflicts other devices published, and merge them in.
+   *
+   * Local wins on id: this device's own record of a race it lost carries the
+   * winning row it actually saw, and the shared row deliberately does not — see
+   * conflictsService. A remote row for a race *another* device lost is new
+   * information and is added.
+   */
+  loadShared: (userId: string) => Promise<void>;
   markRestored: (id: string) => void;
   dismiss: (id: string) => void;
   clearForUser: (userId: string) => void;
@@ -140,6 +160,28 @@ function persist(conflicts: SyncConflict[]) {
 
 /** Keeps overlapping `hydrate` calls to a single read, as `syncQueue` does. */
 let hydrating: Promise<void> | null = null;
+
+/**
+ * How a recorded conflict reaches the other device.
+ *
+ * Injected rather than imported so this module keeps no dependency on the sync
+ * queue — `conditionalUpdate` already reaches in here, and a cycle between the
+ * two would be a real one. `setConflictPublisher` is called once at startup.
+ */
+let publish: (conflict: SyncConflict) => void = () => {};
+
+export function setConflictPublisher(fn: (conflict: SyncConflict) => void) {
+  publish = fn;
+}
+
+function publishConflict(conflict: SyncConflict) {
+  try {
+    publish(conflict);
+  } catch (err) {
+    // Publishing is the nicety; the local record is the guarantee.
+    if (__DEV__) console.warn('[conflictLog] could not publish a conflict', err);
+  }
+}
 
 export const useConflictLog = create<ConflictLogState>((set, get) => ({
   conflicts: [],
@@ -193,7 +235,49 @@ export const useConflictLog = create<ConflictLogState>((set, get) => ({
     // write before hydration is what kicks the read off.
     if (!get().hydrated) void get().hydrate();
     else persist(conflicts);
+
+    // Publish it, so the device that *won* can offer this version back too.
+    // Through the outbox rather than a direct call: a conflict is detected the
+    // moment a flush gets an answer, which is exactly when the connection is
+    // least reliable, and the local copy above is already safe either way.
+    // See conflictsService and migration 0048.
+    publishConflict(stored);
     return stored;
+  },
+
+  async loadShared(userId) {
+    await get().hydrate();
+    let remote: SharedConflict[];
+    try {
+      remote = await conflictsService.list(userId);
+    } catch {
+      // Offline, or the table is not there yet on an older project. The local
+      // half is the one that matters; this is the broadcast.
+      return;
+    }
+    const byId = new Map<string, SyncConflict>();
+    for (const r of remote) byId.set(r.id, r as unknown as SyncConflict);
+    for (const local of get().conflicts) {
+      const shared = byId.get(local.id);
+      // Local wins on the body: a conflict this device recorded knows the row
+      // that beat it, and the shared copy of the same event does not.
+      //
+      // Resolution is the exception, and it has to be, or settling one on the
+      // other device leaves this one still offering a version that is already
+      // back in place. A decision made anywhere settles it everywhere, and the
+      // earlier of the two timestamps is the one that actually happened.
+      const restoredAt =
+        local.restoredAt && shared?.restoredAt
+          ? local.restoredAt < shared.restoredAt
+            ? local.restoredAt
+            : shared.restoredAt
+          : (local.restoredAt ?? shared?.restoredAt);
+      byId.set(local.id, { ...local, ...(restoredAt ? { restoredAt } : {}) });
+    }
+    const conflicts = [...byId.values()].slice(-MAX_CONFLICTS);
+    set({ conflicts });
+    persist(conflicts);
+    void conflictsService.prune().catch(() => {});
   },
 
   markRestored(id) {
@@ -201,12 +285,18 @@ export const useConflictLog = create<ConflictLogState>((set, get) => ({
     const conflicts = get().conflicts.map((c) => (c.id === id ? { ...c, restoredAt: now } : c));
     set({ conflicts });
     persist(conflicts);
+    // So the other device stops offering a version this one has just put back.
+    // Best-effort: the local list is already right, and a missed update leaves
+    // a settled conflict showing elsewhere rather than losing anything.
+    void conflictsService.resolve(id).catch(() => {});
   },
 
   dismiss(id) {
     const conflicts = get().conflicts.filter((c) => c.id !== id);
     set({ conflicts });
     persist(conflicts);
+    // Dismissing is a decision too — the other device should not keep asking.
+    void conflictsService.resolve(id).catch(() => {});
   },
 
   clearForUser(userId) {
@@ -295,13 +385,25 @@ function sameValue(a: unknown, b: unknown): boolean {
  * a one-word title change would list a dozen identical rows and bury the
  * difference that matters.
  */
-export function conflictFields(conflict: SyncConflict): ConflictField[] {
+export function conflictFields(
+  conflict: SyncConflict,
+  /**
+   * The record as it stands now, in domain shape — used when the conflict has
+   * no `winningRow` of its own, which is every conflict another device
+   * published. The winner is simply the live record, and reading it here is
+   * why the shared row does not carry a snapshot that would go stale.
+   */
+  liveRecord?: Record<string, unknown>,
+): ConflictField[] {
   const out: ConflictField[] = [];
+  const winner = conflict.winningRow;
   for (const [field, mine] of Object.entries(conflict.losingPatch)) {
     // Not a disagreement anyone can act on: `updatedAt` is the thing being
     // compared, and `id` is what makes them the same record.
     if (field === 'updatedAt' || field === 'id') continue;
-    const theirs = conflict.winningRow[snakeOf(field)];
+    // The snapshot is snake_case (a database row); the live record is already
+    // in domain shape, so it needs no conversion.
+    const theirs = winner ? winner[snakeOf(field)] : liveRecord?.[field];
     if (sameValue(mine, theirs)) continue;
     out.push({ field, mine, theirs });
   }
