@@ -573,6 +573,18 @@ function HowToRead() {
         The lowest of seven weekdays is the smallest of seven noisy numbers, so it is only named
         when it stands clear of the one next to it.
       </Text>
+      {/* The one bias nothing on this page corrects, stated rather than
+          adjusted for. Any adjustment would need a model of *why* a day goes
+          unrecorded, and a model of that built from the same data it is meant
+          to repair is a guess presented as a correction. */}
+      <Text variant="caption" color="textFaint" style={styles.howToLine}>
+        <Text variant="caption" color="textMuted">
+          Averages describe the days that were recorded.
+        </Text>{' '}
+        Days with nothing in them are not a random sample — they tend to be the harder ones — so a
+        mood or energy average leans towards the days you had room to answer. The record view shows
+        how many days that leaves out.
+      </Text>
     </View>
   );
 }

@@ -78,6 +78,15 @@ computation:
 | Cycle-phase means                    | ≥ 2 complete cycles, ≥ 3 days per phase  |
 | **Any two-variable relationship**    | **Not on the phone. Python only.**       |
 
+### Gates decide whether to speak; intervals decide how loudly
+
+Since _Precision, not just thresholds_ (§9), every stated finding also carries an
+interval. The two are complements. A gate is a cliff on purpose: a pre-declared
+minimum is a rule rather than a judgement made per card, and that is what makes
+the list pre-registered. An interval is the continuous thing underneath it — a
+rate from 29 days and one from 290 clear the same gate and should not look the
+same. No threshold in the table above moved when intervals arrived.
+
 ### Why relationships are barred from the app
 
 Not squeamishness — three specific defects, all of which the current
@@ -656,6 +665,100 @@ The demo seeds it too: four days the app was never opened (the trip, the worst o
 the flu) and three unrecorded days closed the morning after. A demo in which
 coverage can only count blank days would not show the half of this that matters.
 
+### Precision, not just thresholds (a methodology pass)
+
+Every claim the app had ever made was a point estimate. "Logged on 9 of 29
+scheduled days (31%)" is true about the 29 days and silent on the only question
+a reader has — whether 31% is what the habit _is_ or what a thin month looked
+like. For 9 of 29 the honest answer is 17% to 49%.
+
+`utils/analytics/estimate.ts` is the layer every number is now expressed in,
+tested against published figures rather than against itself, because statistics
+code is the easiest kind to get confidently wrong — every function returns a
+plausible number for every input.
+
+| Quantity                | Method                                                       | Why this one                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A proportion            | Wilson score interval                                        | The normal interval is wrong exactly where this app lives: "0 of 8" gets a width of zero. Wilson behaves at small n and at 0% and 100%.                      |
+| A median                | Order statistics (exact binomial ranks)                      | Days past due and minutes late are skewed and bounded; this assumes no distribution at all. Null below six observations, where no pair of ranks reaches 95%. |
+| A mean                  | t-interval on the _effective_ n                              | See below.                                                                                                                                                   |
+| "The lowest of several" | Non-overlap with the runner-up                               | See below.                                                                                                                                                   |
+| A longest run           | Against the Erdős–Rényi expectation for the habit's own rate | See below.                                                                                                                                                   |
+
+**Effective sample size** is the correction that matters most, and the one this
+plan argued for in §2 and then never applied: "every n in a daily self-report
+study is smaller than it looks." Consecutive days are not independent, so a
+month of them carries less information than thirty separate observations. The
+standard AR(1) correction, n·(1−ρ)/(1+ρ), with ρ estimated from genuinely
+adjacent calendar days — a gap breaks adjacency, and pairing by position in the
+array would read a sparse month as a smooth one. Negative ρ is floored at zero
+rather than allowed to inflate n.
+
+It changes what the cards say, visibly. Two habits logged on 14 of 29 days:
+
+| Shape           | Rate | Interval   |
+| --------------- | ---- | ---------- |
+| Two long runs   | 48%  | 17% to 90% |
+| Every other day | 48%  | 31% to 66% |
+
+Same rate; one of them is nearly no evidence at all.
+
+**Picking a winner.** The lowest of seven weekdays and the lowest of eight
+two-hour windows are the smallest of several noisy numbers — the
+multiple-comparisons problem §2 bars between variables, arriving inside one.
+Each extreme is now tested against the candidate next to it, by non-overlap of
+the two intervals, which is stricter than a test of their difference at the same
+level and is the conservative direction for a claim chosen by being smallest.
+The two weekday ends are judged separately: a clearly lowest Monday is still
+lowest on a week whose other six days are tied at the top, and the first version
+of this suppressed it.
+
+That needed a third card state. Besides _stated_ and _waiting_ there is
+**blocked** (`blockedBy` on a `FindingSpec`): enough observations, and the claim
+still withheld. A progress ring filling toward a threshold already passed would
+be a lie about what is missing, and more days may never fix it.
+
+**Whole-week windows.** 14/30/90 became 14/28/91. A 30-day window holds four of
+some weekdays and five of others, so comparing two of them compared two
+different mixes of weekend and weekday and called the difference a change.
+Whole weeks remove the confound instead of adjusting for it.
+
+**The longest run.** A maximum is the worst-behaved number on the page: the
+longest streak grows with the window at an unchanged rate, because there were
+more chances for one. So it is never printed alone. It is stated against what
+the habit's own rate would produce by chance in a window that size, and remarked
+on only when it clears that by two days. On the demo, two habits at 86% with
+identical intervals: one's best run of 6 is what 86% throws up; the other ran 15
+against an expected 12. There is deliberately no leaderboard of streaks across
+habits — `LoggingCalendarCard` already states why a streak of _doing_ invites
+gaming the thing measured, and a ranked list is a score to defend.
+
+**How every interval is worded.** "Consistent with a rate anywhere from x to y"
+— which is what a confidence interval means. Not "a 95% chance the value is in
+here", which is the reading people reach for and is wrong.
+
+**What this does not fix, stated rather than hidden:**
+
+- _Stationarity._ The effective-n correction assumes a roughly stable rate with
+  carry-over on top. A habit done daily for ten days and then abandoned is two
+  rates, not one noisy one; its interval goes wide, which is the right answer
+  for the wrong reason.
+- _Adjacent windows are not independent._ Coverage's this-window-against-the-last
+  interval treats them as independent samples, so it is a floor on the
+  uncertainty, and the card says so.
+- _Missingness is not at random._ Every mean is over recorded days, and the
+  brief's own finding is that unrecorded days skew hard. Nothing corrects for
+  it — a correction would need a model of _why_ a day goes unrecorded, built
+  from the data it is meant to repair. It is stated on the page instead, in the
+  reading guide, next to the coverage that measures it.
+
+**The screen**, rebuilt on top: five views instead of eight (the day, week and
+trend were three tabs for one question; habits and routines two for another),
+one claim anatomy on every card — the claim, how far it could move, what it was
+made of — and a short _How to read this_ on the page, because a reader who does
+not know that days in a row count for less than days apart will read "17% to
+90%" as the app being evasive.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -666,9 +769,9 @@ it should not be built.
 
 ### 10a. Readable from what is already stored
 
-1. **Do the misses come in runs or scattered?** "The nine missed days were one
-   run of six and three singles" against "nine singles" — same rate, different
-   month. A count of maximal runs, one variable, gated on the misses themselves.
+1. ~~**Do the misses come in runs or scattered?**~~ — **partly landed**: each
+   habit states its longest run kept and longest gap, against what its own rate
+   would produce by chance. A full count of maximal runs is still open.
 2. **Coverage decay** (still open from Phase C). Logging rate per week across
    the window, and the same sentence on Baseline. If it is falling, nothing else
    on the page is readable, which makes this the one finding that should be
