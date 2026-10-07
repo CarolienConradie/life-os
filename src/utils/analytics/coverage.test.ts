@@ -140,3 +140,59 @@ describe('what counts as a recorded day', () => {
     expect(f.gap).toBe('Nothing recorded yet, so there is no coverage to describe.');
   });
 });
+
+describe('a silent day is now up to three different days', () => {
+  /** 60 days of record so the finding is ready, with four silent days in the
+   *  current window. */
+  function sixtyDays(silentDays: string[]) {
+    const older = Array.from({ length: 30 }, (_, i) => day(i + 31));
+    const recent = Array.from({ length: 29 }, (_, i) => day(i + 1)).filter(
+      (d) => !silentDays.includes(d),
+    );
+    return [...recent, ...older];
+  }
+
+  const SILENT = [day(5), day(6), day(7), day(8)];
+
+  it('names the days that were closed as having nothing to log', () => {
+    const appDays = {
+      [day(30)]: { date: day(30), firstOpenAt: `${day(30)}T08:00:00.000Z` },
+      [day(5)]: { date: day(5), closedAt: `${day(4)}T08:00:00.000Z` },
+      [day(6)]: { date: day(6), closedAt: `${day(5)}T08:00:00.000Z` },
+    };
+    const trend = buildCoverage({ ...input(sixtyDays(SILENT)), appDays }, 30, TODAY);
+    const f = coverageFinding(trend, 30);
+    expect(trend.current.closed).toBe(2);
+    expect(f.detail).toContain('2 were closed as having nothing to log');
+  });
+
+  it('counts a day the app was not opened, from the day the open log begins', () => {
+    const appDays = {
+      // The open log starts at day 7, so days 8 and earlier are unknown rather
+      // than unopened — the table did not exist to say otherwise.
+      [day(7)]: { date: day(7), firstOpenAt: `${day(7)}T08:00:00.000Z` },
+      [day(6)]: { date: day(6), firstOpenAt: `${day(6)}T08:00:00.000Z` },
+    };
+    const trend = buildCoverage({ ...input(sixtyDays(SILENT)), appDays }, 30, TODAY);
+    // Four silent days; day 8 predates the log, 7 and 6 were opened, 5 was not.
+    expect(trend.current.notOpened).toBe(1);
+    expect(coverageFinding(trend, 30).detail).toContain('The app was not opened on 1 day of them');
+  });
+
+  it('says neither thing when the open log does not exist yet', () => {
+    const f = coverageFinding(buildCoverage(input(sixtyDays(SILENT)), 30, TODAY), 30);
+    expect(f.detail).toBe('Longest stretch with nothing recorded: 4 days.');
+  });
+
+  it('counts a day that was both unopened and closed in both, not as a partition', () => {
+    // Closed the morning after, for a day the app was never opened: one day,
+    // and both facts are true of it.
+    const appDays = {
+      [day(8)]: { date: day(8), firstOpenAt: `${day(8)}T08:00:00.000Z` },
+      [day(5)]: { date: day(5), closedAt: `${day(4)}T08:00:00.000Z` },
+    };
+    const { current } = buildCoverage({ ...input(sixtyDays(SILENT)), appDays }, 30, TODAY);
+    expect(current.closed).toBe(1);
+    expect(current.notOpened).toBe(3); // days 7, 6 and 5 — day 8 was opened
+  });
+});

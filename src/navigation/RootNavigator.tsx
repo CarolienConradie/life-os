@@ -3,12 +3,13 @@ import React, { useEffect, useRef } from 'react';
 
 import { useBootstrapData } from '@/hooks/useBootstrap';
 import { useForegroundSync } from '@/hooks/useForegroundSync';
+import { useRecordAppOpen } from '@/hooks/useRecordAppOpen';
 import { useReminderSync } from '@/hooks/useReminderSync';
 import { useTheme } from '@/hooks/useTheme';
 import { OnboardingScreen } from '@/screens/OnboardingScreen';
 import { SplashScreen } from '@/screens/SplashScreen';
 import { useAuthStore } from '@/store/authStore';
-import { startTodayTracking } from '@/store/todayStore';
+import { startTodayTracking, useTodayStore } from '@/store/todayStore';
 
 import { AppNavigator } from './AppNavigator';
 import { AuthNavigator } from './AuthNavigator';
@@ -33,6 +34,9 @@ export function RootNavigator() {
   useBootstrapData();
   useForegroundSync();
   useReminderSync();
+  // Records that the app was here today — the column that exists for days
+  // nothing else does. See useRecordAppOpen.
+  useRecordAppOpen(useTodayStore((s) => s.date));
 
   // Track local day / time-of-day boundaries app-wide so "today" can never go
   // stale while the app stays open (see todayStore).

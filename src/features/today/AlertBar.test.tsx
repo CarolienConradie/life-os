@@ -14,9 +14,10 @@ jest.mock('@/store/todayStore', () => ({
   useTimeOfDay: () => mockSlot,
 }));
 
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 
+import { useAppDayStore } from '@/store/appDayStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
@@ -29,6 +30,7 @@ import { addDays, todayISO } from '@/utils';
 import { AlertBar } from './AlertBar';
 
 const TODAY = todayISO();
+const YESTERDAY = addDays(TODAY, -1);
 
 function overdueTask(): Task {
   const now = new Date().toISOString();
@@ -75,7 +77,7 @@ function morningState() {
   };
 }
 
-function renderBar() {
+function renderBar(props: Partial<React.ComponentProps<typeof AlertBar>> = {}) {
   return render(
     <AlertBar
       today={TODAY}
@@ -85,6 +87,9 @@ function renderBar() {
       onViewCheckIn={jest.fn()}
       onSkipRitual={jest.fn()}
       onUnskipRitual={jest.fn()}
+      onViewDay={jest.fn()}
+      onCloseDay={jest.fn()}
+      {...props}
     />,
   );
 }
@@ -97,6 +102,12 @@ beforeEach(() => {
   useRitualSkipStore.setState({ skips: {}, loaded: true });
   useMoodCheckInStore.setState({ checkIns: [], loaded: true });
   useDailyStateStore.setState({ entries: [], loaded: true });
+  // Yesterday accounted for by default, so the row under test is the only one
+  // on screen. The suite that cares about it says otherwise explicitly.
+  useAppDayStore.setState({
+    days: { [YESTERDAY]: { date: YESTERDAY, closedAt: new Date().toISOString() } },
+    loaded: true,
+  });
 });
 
 describe('AlertBar — the ritual slot is independent of the task slot', () => {
@@ -282,5 +293,83 @@ describe('AlertBar — the midday check-in prompt', () => {
     renderBar();
 
     expect(screen.getByText('How are you right now?')).toBeTruthy();
+  });
+});
+
+describe('AlertBar — yesterday, unaccounted for', () => {
+  /** Yesterday with nothing recorded and no closing: the ambiguous day. */
+  function blankYesterday() {
+    useAppDayStore.setState({ days: {}, loaded: true });
+  }
+
+  it('offers to fill the day in or record that there was nothing', () => {
+    blankYesterday();
+    renderBar();
+    expect(screen.getByText('Yesterday has nothing in it')).toBeTruthy();
+    expect(screen.getByLabelText('Fill in')).toBeTruthy();
+    expect(screen.getByLabelText('Nothing to log')).toBeTruthy();
+  });
+
+  it('records the day as closed rather than only dismissing the row', () => {
+    blankYesterday();
+    const onCloseDay = jest.fn();
+    renderBar({ onCloseDay });
+    fireEvent.press(screen.getByLabelText('Nothing to log'));
+    expect(onCloseDay).toHaveBeenCalledWith(YESTERDAY);
+  });
+
+  it('opens the day it is actually about, not today', () => {
+    blankYesterday();
+    const onViewDay = jest.fn();
+    renderBar({ onViewDay });
+    fireEvent.press(screen.getByLabelText('Fill in'));
+    expect(onViewDay).toHaveBeenCalledWith(YESTERDAY);
+  });
+
+  it('says nothing once the day has been closed', () => {
+    renderBar(); // the default fixture closes yesterday
+    expect(screen.queryByText('Yesterday has nothing in it')).toBeNull();
+  });
+
+  it('says nothing when the day already carries a check-in', () => {
+    blankYesterday();
+    useDailyStateStore.setState({
+      entries: [{ ...morningState(), id: 's-y', eventDate: YESTERDAY }],
+      loaded: true,
+    });
+    renderBar();
+    expect(screen.queryByText('Yesterday has nothing in it')).toBeNull();
+  });
+
+  it('says nothing when the day carries only a mood check-in', () => {
+    blankYesterday();
+    useMoodCheckInStore.setState({
+      checkIns: [
+        {
+          id: 'm-y',
+          userId: 'u',
+          date: YESTERDAY,
+          timestamp: new Date().toISOString(),
+          mood: 7,
+          moodScale: 10,
+          emotions: [],
+          energy: null,
+          stress: null,
+        },
+      ],
+      loaded: true,
+    } as unknown as Parameters<typeof useMoodCheckInStore.setState>[0]);
+    renderBar();
+    expect(screen.queryByText('Yesterday has nothing in it')).toBeNull();
+  });
+
+  it('survives a dismissed ritual row, which is a different slot', () => {
+    // Both rows are quiet, and dismissing the ritual recovery row used to hide
+    // every quiet row on the bar.
+    blankYesterday();
+    useRitualSkipStore.setState({ skips: { [TODAY]: ['morning'] }, loaded: true });
+    renderBar();
+    fireEvent.press(screen.getByLabelText('Leave it'));
+    expect(screen.getByText('Yesterday has nothing in it')).toBeTruthy();
   });
 });

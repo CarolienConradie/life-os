@@ -1,6 +1,7 @@
 import { DEMO_USER_ID } from '@/constants/demo';
 import type { DayEvent } from '@/store/eventsStore';
 import type {
+  AppDay,
   DailyStateCheckIn,
   DayContext,
   DayContextKind,
@@ -91,6 +92,20 @@ function atTime(dayIndex: number, hour: number, minute: number): string {
  * markers below: the flu, the trip, the deadline crunch.
  */
 const MISSED_RITUAL_DAYS = new Set([4, 17, 18, 19, 31, 46, 47, 55, 68, 69, 70, 83]);
+
+/**
+ * Days the app was never opened at all.
+ *
+ * The trip and the worst of the flu. This is the distinction `app_days`
+ * (migration 0049) exists to record: a day with nothing in it that the person
+ * was not there for is not evidence about their habits, and without this column
+ * it is indistinguishable from a day they were here and did nothing.
+ */
+const UNOPENED_DAYS = new Set([18, 19, 69, 70]);
+
+/** Missed days the person later recorded as having had nothing to log —
+ *  silence converted into an answer. */
+const CLOSED_DAYS = [17, 46, 55];
 
 /** Days where the ritual was explicitly set aside rather than silently dropped
  *  — the distinction the missingness layer exists to record. */
@@ -1071,6 +1086,32 @@ export const demoRitualSkips: Record<string, SkippableRitual[]> = (() => {
     skips[daysAgo(i)] = [...(skips[daysAgo(i)] ?? []), 'evening'];
   }
   return skips;
+})();
+
+/**
+ * What the app knew about each day, apart from its content.
+ *
+ * Opened on all but four days, and three of the unrecorded days closed the
+ * morning after. Without this the demo's coverage finding can only say how many
+ * days were blank; with it, it can say which of them were answered and which the
+ * app was not there for.
+ */
+export const demoAppDays: Record<string, AppDay> = (() => {
+  const days: Record<string, AppDay> = {};
+  for (let i = HISTORY_DAYS - 1; i >= 0; i--) {
+    const date = daysAgo(i);
+    const opened = !UNOPENED_DAYS.has(i);
+    days[date] = {
+      date,
+      ...(opened && {
+        firstOpenAt: atTime(i, 7, 15),
+        lastOpenAt: atTime(i, 21, 55),
+      }),
+      // Closed the next morning, which is when the app offers it.
+      ...(CLOSED_DAYS.includes(i) && { closedAt: atTime(i - 1, 8, 5) }),
+    };
+  }
+  return days;
 })();
 
 // ── Events on the plan ───────────────────────────────────────────────────────

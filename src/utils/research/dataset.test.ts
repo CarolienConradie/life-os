@@ -162,6 +162,27 @@ describe('nothing is imputed', () => {
     expect(rows[0]!.habit_completion_rate).toBeNull();
   });
 
+  it('leaves the app-open column null before the open log begins', () => {
+    // No row for a day means nothing was watching it, which is not the same as
+    // the app having been closed all of it. A `false` here would announce an
+    // absence the dataset cannot observe.
+    const rows = build({ appDays: { [TODAY]: { date: TODAY, firstOpenAt: localAt(TODAY, 7) } } });
+    expect(rows.map((r) => r.app_opened)).toEqual([null, null, true]);
+    expect(rows[0]!.first_open_at).toBeNull();
+  });
+
+  it('separates a day the app was shut from a day it was open and silent', () => {
+    const rows = build({
+      appDays: {
+        [d(2)]: { date: d(2), firstOpenAt: localAt(d(2), 7) },
+        [d(1)]: { date: d(1) },
+        [TODAY]: { date: TODAY, firstOpenAt: localAt(TODAY, 8), closedAt: localAt(TODAY, 9) },
+      },
+    });
+    expect(rows.map((r) => r.app_opened)).toEqual([true, false, true]);
+    expect(rows.map((r) => r.day_closed)).toEqual([false, false, true]);
+  });
+
   it('reports a null task rate when nothing was due', () => {
     expect(build({})[0]!.task_completion_rate).toBeNull();
   });

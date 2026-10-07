@@ -1,6 +1,7 @@
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { useAppDayStore } from '@/store/appDayStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -78,6 +79,12 @@ const HANDLERS: Record<string, TableHandler> = {
   day_context: {
     reload: () => void useDayContextStore.getState().load(),
     remove: (id) => useDayContextStore.getState().forget(id),
+  },
+  app_days: {
+    reload: () => void useAppDayStore.getState().load(),
+    // Rows here are never deleted — reopening a day nulls a column. A DELETE can
+    // only be an account wipe, and a re-pull is the right answer to it.
+    remove: () => void useAppDayStore.getState().load(),
   },
 };
 

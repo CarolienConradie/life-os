@@ -6,11 +6,12 @@
 -- scripts/db-test.sh (CI: .github/workflows/db.yml).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(206);
+select plan(219);
 
 -- Two users, and one row per table owned by the first.
 insert into auth.users (id, email, aud, role, instance_id) values ('11111111-1111-4111-8111-111111111111', 'a@rls.test', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'), ('22222222-2222-4222-8222-222222222222', 'b@rls.test', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
 insert into public.profiles (id, email) values ('11111111-1111-4111-8111-111111111111', 'a@rls.test'), ('22222222-2222-4222-8222-222222222222', 'b@rls.test');
+insert into public.app_days (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15');
 insert into public.core_values (user_id, name) values ('11111111-1111-4111-8111-111111111111', 'v');
 insert into public.daily_state_checkins (user_id, event_date, slot) values ('11111111-1111-4111-8111-111111111111', '2026-09-15', 'morning');
 insert into public.day_context (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15');
@@ -28,7 +29,7 @@ insert into public.tasks (user_id, title) values ('11111111-1111-4111-8111-11111
 insert into public.wellness_checkins (user_id, date, mood, energy, stress) values ('11111111-1111-4111-8111-111111111111', '2026-09-15', 5, 5, 5);
 
 -- Privileges exactly as the migrations leave them.
-select set_eq($$select tablename::text from pg_tables where schemaname = 'public'$$, ARRAY['core_values', 'daily_state_checkins', 'day_context', 'goals', 'habits', 'journal_entries', 'mood_check_ins', 'morning_entries', 'period_entries', 'phrasing_usage', 'profiles', 'reflections', 'ritual_skips', 'routines', 'sync_conflicts', 'tasks', 'wellness_checkins'], 'every public table is covered by this suite — regenerate it after adding one');
+select set_eq($$select tablename::text from pg_tables where schemaname = 'public'$$, ARRAY['app_days', 'core_values', 'daily_state_checkins', 'day_context', 'goals', 'habits', 'journal_entries', 'mood_check_ins', 'morning_entries', 'period_entries', 'phrasing_usage', 'profiles', 'reflections', 'ritual_skips', 'routines', 'sync_conflicts', 'tasks', 'wellness_checkins'], 'every public table is covered by this suite — regenerate it after adding one');
 select is_empty($$select tablename from pg_tables where schemaname = 'public' and not rowsecurity$$, 'row-level security is enabled on every public table');
 select ok(has_table_privilege('authenticated', 'public.tasks', 'SELECT, INSERT, UPDATE, DELETE'), 'tasks: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.habits', 'SELECT, INSERT, UPDATE, DELETE'), 'habits: signed-in users have the privileges the app needs');
@@ -39,8 +40,10 @@ select ok(has_table_privilege('authenticated', 'public.mood_check_ins', 'SELECT,
 select ok(has_table_privilege('authenticated', 'public.daily_state_checkins', 'SELECT, INSERT, UPDATE, DELETE'), 'daily_state_checkins: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.ritual_skips', 'SELECT, INSERT, UPDATE, DELETE'), 'ritual_skips: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.day_context', 'SELECT, INSERT, UPDATE, DELETE'), 'day_context: signed-in users have the privileges the app needs');
+select ok(has_table_privilege('authenticated', 'public.app_days', 'SELECT, INSERT, UPDATE, DELETE'), 'app_days: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.sync_conflicts', 'SELECT, INSERT, UPDATE, DELETE'), 'sync_conflicts: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.profiles', 'SELECT, INSERT, UPDATE, DELETE'), 'profiles: signed-in users have the privileges the app needs');
+select ok(not has_table_privilege('anon', 'public.app_days', 'SELECT') and not has_table_privilege('anon', 'public.app_days', 'INSERT'), 'app_days: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.core_values', 'SELECT') and not has_table_privilege('anon', 'public.core_values', 'INSERT'), 'core_values: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.daily_state_checkins', 'SELECT') and not has_table_privilege('anon', 'public.daily_state_checkins', 'INSERT'), 'daily_state_checkins: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.day_context', 'SELECT') and not has_table_privilege('anon', 'public.day_context', 'INSERT'), 'day_context: the anon key has no table access at all');
@@ -65,7 +68,7 @@ select ok(not has_table_privilege('authenticated', 'public.period_entries', 'INS
 select ok(not has_table_privilege('authenticated', 'public.journal_entries', 'INSERT') and not has_table_privilege('authenticated', 'public.journal_entries', 'UPDATE'), 'journal_entries: retired, so closed to writes');
 select ok(not has_table_privilege('authenticated', 'public.phrasing_usage', 'SELECT'), 'phrasing_usage: not readable by users');
 select ok(not has_function_privilege('authenticated', 'public.claim_phrasing_request(uuid, int)', 'EXECUTE') and not has_function_privilege('anon', 'public.claim_phrasing_request(uuid, int)', 'EXECUTE'), 'claim_phrasing_request: only the server may count a request');
-select set_eq($$select tablename::text from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'$$, ARRAY['tasks', 'habits', 'routines', 'morning_entries', 'reflections', 'mood_check_ins', 'daily_state_checkins', 'ritual_skips', 'day_context', 'sync_conflicts'], 'realtime streams exactly the tables the app subscribes to');
+select set_eq($$select tablename::text from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'$$, ARRAY['tasks', 'habits', 'routines', 'morning_entries', 'reflections', 'mood_check_ins', 'daily_state_checkins', 'ritual_skips', 'day_context', 'app_days', 'sync_conflicts'], 'realtime streams exactly the tables the app subscribes to');
 select is((select relreplident::text from pg_class where oid = 'public.tasks'::regclass), 'f', 'tasks: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.habits'::regclass), 'f', 'habits: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.routines'::regclass), 'f', 'routines: replica identity full, so a DELETE carries its owner');
@@ -75,12 +78,31 @@ select is((select relreplident::text from pg_class where oid = 'public.mood_chec
 select is((select relreplident::text from pg_class where oid = 'public.daily_state_checkins'::regclass), 'f', 'daily_state_checkins: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.ritual_skips'::regclass), 'f', 'ritual_skips: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.day_context'::regclass), 'f', 'day_context: replica identity full, so a DELETE carries its owner');
+select is((select relreplident::text from pg_class where oid = 'public.app_days'::regclass), 'f', 'app_days: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.sync_conflicts'::regclass), 'f', 'sync_conflicts: replica identity full, so a DELETE carries its owner');
 
 -- Worst case from here on: full table privileges for anon and authenticated.
 grant select, insert, update, delete on all tables in schema public to anon, authenticated;
 select is_empty($$select t.tablename from pg_tables t where t.schemaname = 'public' and t.tablename <> 'phrasing_usage' and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t.tablename)$$, 'every user-facing table has a policy');
 select is_empty($$select tablename || '.' || policyname from pg_policies where schemaname = 'public' and (qual ilike '%true%' or with_check ilike '%true%')$$, 'no policy is unconditionally true');
+
+-- app_days
+set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select isnt_empty($$select 1 from public.app_days where user_id = '11111111-1111-4111-8111-111111111111'$$, 'app_days: the owner can read their row');
+select results_eq($$with u as (update public.app_days set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (1)$$, 'app_days: the owner can update their row');
+reset role;
+set local role authenticated; set local request.jwt.claims to '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
+select is_empty($$select 1 from public.app_days where user_id = '11111111-1111-4111-8111-111111111111'$$, 'app_days: another user cannot read it');
+select results_eq($$with u as (update public.app_days set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (0)$$, 'app_days: another user cannot update it');
+select results_eq($$with d as (delete from public.app_days where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from d$$, $$values (0)$$, 'app_days: another user cannot delete it');
+select throws_ok($$insert into public.app_days (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-16')$$, '42501', null, 'app_days: another user cannot insert a row in the owner''s name');
+select lives_ok($$insert into public.app_days (user_id, date) values ('22222222-2222-4222-8222-222222222222', '2026-09-16')$$, 'app_days: that user can insert their own row');
+select throws_ok($$update public.app_days set user_id = '11111111-1111-4111-8111-111111111111' where user_id = '22222222-2222-4222-8222-222222222222'$$, '42501', null, 'app_days: a user cannot hand a row to someone else');
+reset role;
+set local role anon; set local request.jwt.claims to '{"role":"anon"}';
+select is_empty($$select 1 from public.app_days$$, 'app_days: anon reads nothing');
+select throws_ok($$insert into public.app_days (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15')$$, '42501', null, 'app_days: anon cannot insert');
+reset role;
 
 -- core_values
 set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';

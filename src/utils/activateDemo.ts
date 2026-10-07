@@ -1,3 +1,4 @@
+import { useAppDayStore } from '@/store/appDayStore';
 import { useAuthStore } from '@/store/authStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
@@ -11,6 +12,7 @@ import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 
 import {
+  demoAppDays,
   demoDailyState,
   demoDayContext,
   demoEvents,
@@ -47,5 +49,9 @@ export function activateDemo() {
   useMoodCheckInStore.setState({ checkIns: demoMoodCheckIns, loaded: true });
   useDayContextStore.setState({ items: demoDayContext, loaded: true });
   useRitualSkipStore.setState({ skips: demoRitualSkips, loaded: true });
+  // What the app knew about each day apart from its content: four days it was
+  // never opened, three closed as having nothing to log. Without it the coverage
+  // finding can count blank days but not say what they were.
+  useAppDayStore.setState({ days: demoAppDays, loaded: true });
   useEventsStore.setState({ events: demoEvents, loaded: true });
 }

@@ -561,6 +561,25 @@ export interface RitualSkip {
   updatedAt?: ISODateTimeString;
 }
 
+/**
+ * What the app knows about one date apart from its content (migration 0049).
+ *
+ * Every adherence rate in the app rests on the assumption that a day with
+ * nothing recorded is a day the thing did not happen. This is the row that
+ * makes the assumption checkable: `firstOpenAt` says the app was there, and
+ * `closedAt` says the person looked at the day and recorded that there was
+ * nothing more to log. Absent, present and silent, and present and accounted
+ * for are three different readings of what used to be one blank.
+ */
+export interface AppDay {
+  date: ISODateString;
+  /** Earliest foreground that day, across devices. Absent = never opened. */
+  firstOpenAt?: ISODateTimeString;
+  lastOpenAt?: ISODateTimeString;
+  /** When the person recorded "nothing more to log for this day". */
+  closedAt?: ISODateTimeString;
+}
+
 /** The small closed set of contextual markers. `other` carries the long tail. */
 export type DayContextKind =
   'illness' | 'travel' | 'deadline' | 'social' | 'conflict' | 'holiday' | 'good_event' | 'other';

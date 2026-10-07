@@ -5,6 +5,7 @@ import {
   type ResearchConstruct,
 } from '@/constants/researchTags';
 import type {
+  AppDay,
   DailyStateCheckIn,
   DayContext,
   DayContextKind,
@@ -177,6 +178,21 @@ export interface DailyObservation {
   /** Lag in days between the day an entry is about and the day it was written. */
   morning_entry_lag_days: number | null;
   evening_entry_lag_days: number | null;
+  /**
+   * Whether the app was open at all on this day (migration 0049).
+   *
+   * The column every other missingness column needed: a day with nothing in it
+   * is only evidence about behaviour if the person was there to record
+   * something. `null`, not `false`, for any day before the open log began —
+   * absence of a row is not absence of the person.
+   */
+  app_opened: boolean | null;
+  /** Earliest foreground on this day, across devices. */
+  first_open_at: ISODateTimeString | null;
+  /** Whether the person recorded that the day had nothing more to log. A
+   *  decision, and the counterpart to `app_opened`: together they separate
+   *  "nothing happened" from "nobody was looking". */
+  day_closed: boolean;
 }
 
 export interface ResearchDatasetInput {
@@ -190,6 +206,8 @@ export interface ResearchDatasetInput {
   context: DayContext[];
   /** date → skipped rituals, from `ritualSkipStore`. */
   ritualSkips: Record<string, ('morning' | 'midday' | 'evening')[]>;
+  /** date → what the app knows about the day itself, from `appDayStore`. */
+  appDays?: Record<string, AppDay>;
   /** The account whose data this is. Becomes the `subject_id` column. */
   subjectId?: string | null;
 }
@@ -270,6 +288,9 @@ export const DATASET_COLUMNS: (keyof DailyObservation)[] = [
   'evening_state_source',
   'morning_entry_lag_days',
   'evening_entry_lag_days',
+  'app_opened',
+  'first_open_at',
+  'day_closed',
 ];
 
 const MORNING_MEASURES = MORNING_STATE_VARIABLES.map((v) => v.id);
@@ -343,6 +364,10 @@ export function buildResearchDataset(
   days: number,
   today: ISODateString = todayISO(),
 ): DailyObservation[] {
+  const appDays = input.appDays ?? {};
+  // The open log only fills forward (migration 0049). Before its first row the
+  // app's presence is unknown rather than false.
+  const openLogBegins = Object.keys(appDays).sort()[0] ?? null;
   const stateByKey = new Map(input.state.map((s) => [`${s.eventDate}#${s.slot}`, s]));
   const morningByDate = new Map(input.mornings.map((m) => [m.date, m]));
   const reflectionByDate = new Map(input.reflections.map((r) => [r.date, r]));
@@ -379,6 +404,7 @@ export function buildResearchDataset(
     const reflection = reflectionByDate.get(date);
     const dayMoods = moodsByDate.get(date) ?? [];
     const skips = input.ritualSkips[date] ?? [];
+    const appDay = appDays[date];
 
     // ── habits ──────────────────────────────────────────────────────────────
     // A habit cannot have been due before it existed. Without this a habit
@@ -524,6 +550,11 @@ export function buildResearchDataset(
       evening_state_source: eveningState?.source ?? null,
       morning_entry_lag_days: lagDays(date, morning?.recordedAt),
       evening_entry_lag_days: lagDays(date, reflection?.recordedAt),
+      // `null` before the open log begins: no row means nothing was watching
+      // that day, which is not the same as the app being closed all of it.
+      app_opened: openLogBegins !== null && date >= openLogBegins ? !!appDay?.firstOpenAt : null,
+      first_open_at: appDay?.firstOpenAt ?? null,
+      day_closed: !!appDay?.closedAt,
     });
   }
   return out;

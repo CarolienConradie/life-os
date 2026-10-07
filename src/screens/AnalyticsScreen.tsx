@@ -26,6 +26,7 @@ import { usePhrasedSummary } from '@/hooks/usePhrasedSummary';
 import { useResearchDataset } from '@/hooks/useResearchDataset';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { useAppDayStore } from '@/store/appDayStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
@@ -116,6 +117,7 @@ export function AnalyticsScreen() {
   const reflections = useReflectionStore((s) => s.reflections);
   const routines = useRoutinesStore(selectActiveRoutines);
   const ritualSkips = useRitualSkipStore((s) => s.skips);
+  const appDays = useAppDayStore((s) => s.days);
 
   const [window, setWindow] = useState<WindowKey>('30');
   const [measure, setMeasure] = useState<Measure>('energy');
@@ -152,8 +154,13 @@ export function AnalyticsScreen() {
 
   const findings = useMemo(
     () =>
-      buildFindings({ state: stateEntries, moods: checkIns, habits, tasks }, days, today, measure),
-    [stateEntries, checkIns, habits, tasks, days, today, measure],
+      buildFindings(
+        { state: stateEntries, moods: checkIns, habits, tasks, appDays },
+        days,
+        today,
+        measure,
+      ),
+    [stateEntries, checkIns, habits, tasks, appDays, days, today, measure],
   );
 
   const writing = useMemo(

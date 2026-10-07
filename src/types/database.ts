@@ -183,6 +183,19 @@ export interface RitualSkipRow {
   updated_at: string;
 }
 
+/** See migration 0049. `first_open_at` null means the app was never open on
+ *  that day, which is the observation rather than a missing value. */
+export interface AppDayRow {
+  id: string;
+  user_id: string;
+  date: string;
+  first_open_at: string | null;
+  last_open_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface DayContextRow {
   id: string;
   user_id: string;

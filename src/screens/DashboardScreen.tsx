@@ -44,6 +44,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { useAppDayStore } from '@/store/appDayStore';
 import { useAuthStore } from '@/store/authStore';
 import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -154,6 +155,7 @@ export function DashboardScreen() {
   const reflectionDone = useDailyStateStore(selectStateFor(today, 'evening'));
   const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
   const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
+  const closeDay = useAppDayStore((s) => s.closeDay);
   const skipRitual = useRitualSkipStore((s) => s.skip);
   const unskipRitual = useRitualSkipStore((s) => s.unskip);
   const { linger: lingeringHabits, hold: holdHabit } = useLinger();
@@ -587,6 +589,10 @@ export function DashboardScreen() {
           onViewCheckIn={onOpenMiddayCheckIn}
           onSkipRitual={skipRitual}
           onUnskipRitual={unskipRitual}
+          // A day filled in after the fact goes to the evening slot: it is the
+          // one that asks about the day as a whole rather than the moment.
+          onViewDay={(date) => navigation.navigate('StateCheckIn', { slot: 'evening', date })}
+          onCloseDay={closeDay}
         />
 
         <View onLayout={onMeasure}>

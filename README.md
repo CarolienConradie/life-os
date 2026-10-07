@@ -62,9 +62,9 @@ ships as one JS chunk with no route-level splitting, so every byte above is on
 the critical path for the first screen — the budget is what gives that work a
 before and an after.
 
-**1,049 tests across 94 suites**, 40.1% statement coverage over all of `src`,
+**1,132 tests across 100 suites**, 41.7% statement coverage over all of `src`,
 with per-folder floors rather than one blended number. Alongside them: a
-193-assertion pgTAP suite over row-level security, a WCAG contrast guard, a
+219-assertion pgTAP suite over row-level security, a WCAG contrast guard, a
 custom ESLint rule that rejects raw spacing and radius literals, and three
 Maestro flows on an Android emulator.
 

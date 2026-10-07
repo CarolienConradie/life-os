@@ -5,11 +5,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { selectDayClosed, useAppDayStore } from '@/store/appDayStore';
 import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
+import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectOverdue, useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay } from '@/store/todayStore';
 import type { SkippableRitual } from '@/types';
+import { addDays } from '@/utils';
 
 interface AlertBarProps {
   today: string;
@@ -24,6 +27,11 @@ interface AlertBarProps {
   onSkipRitual: (kind: SkippableRitual, date: string) => void;
   /** Undo a skip so the ritual becomes reachable again the same day. */
   onUnskipRitual: (kind: SkippableRitual, date: string) => void;
+  /** Open the evening check-in for a past day — the one that asks about the day
+   *  as a whole, which is what a day being filled in after the fact needs. */
+  onViewDay: (date: string) => void;
+  /** Record that a past day had nothing more to log. */
+  onCloseDay: (date: string) => void;
 }
 
 /** The hour the midday window opens, and how far before it a reading still
@@ -73,13 +81,20 @@ export function AlertBar({
   onViewCheckIn,
   onSkipRitual,
   onUnskipRitual,
+  onViewDay,
+  onCloseDay,
 }: AlertBarProps) {
   const theme = useTheme();
   const [tasksDismissedFor, setTasksDismissedFor] = useState<string | null>(null);
   const [ritualDismissedFor, setRitualDismissedFor] = useState<string | null>(null);
+  // Its own dismissal rather than the ritual one. Sharing it would let a
+  // mistapped Skip on this morning's check-in also hide yesterday's row, and
+  // this file's whole shape exists because one slot must not mask another.
+  const [yesterdayDismissedFor, setYesterdayDismissedFor] = useState<string | null>(null);
   useEffect(() => {
     setTasksDismissedFor(null);
     setRitualDismissedFor(null);
+    setYesterdayDismissedFor(null);
   }, [today]);
 
   const overdueCount = useTasksStore(selectOverdue).length;
@@ -128,6 +143,23 @@ export function AlertBar({
   // ritual itself stays open all day: it moves to the Morning quick action,
   // which is reachable whatever the hour.
   const isMorning = timeSlot === 'morning';
+
+  // ── yesterday, unaccounted for ─────────────────────────────────────────────
+  // The day before, with nothing recorded against it at all. Until this row
+  // existed the app could not tell that apart from a day the person was simply
+  // not here — and every adherence rate in the app reads a blank day as a day
+  // the thing did not happen, which is only true if they were here to not do it.
+  //
+  // Two answers, and both of them record something: fill the day in, or say
+  // there was nothing to log. Dismissing records nothing, which is also an
+  // answer — the open log already knows the app was here.
+  const yesterday = addDays(today, -1);
+  const yesterdayClosed = useAppDayStore(selectDayClosed(yesterday));
+  const yesterdayStates = useDailyStateStore((s) =>
+    s.entries.some((e) => e.eventDate === yesterday),
+  );
+  const yesterdayMoods = useMoodCheckInStore((s) => s.checkIns.some((c) => c.date === yesterday));
+  const yesterdayBlank = !yesterdayStates && !yesterdayMoods && !yesterdayClosed;
 
   const alerts: Alert[] = [];
 
@@ -248,7 +280,26 @@ export function AlertBar({
     }
   }
 
-  const visible = alerts.filter((a) => !(a.muted && ritualDismissedFor === today));
+  if (yesterdayBlank && yesterdayDismissedFor !== today) {
+    alerts.push({
+      id: 'yesterday-blank',
+      icon: 'calendar-clear-outline',
+      tone: theme.colors.textMuted,
+      title: 'Yesterday has nothing in it',
+      subtitle: 'Fill it in, or record that there was nothing to log.',
+      viewLabel: 'Fill in',
+      onView: () => onViewDay(yesterday),
+      dismissLabel: 'Nothing to log',
+      onDismiss: () => onCloseDay(yesterday),
+      // Quiet, like the recovery rows: this is a gap in the record, not
+      // something going wrong with the day being lived.
+      muted: true,
+    });
+  }
+
+  const visible = alerts.filter(
+    (a) => !(a.muted && a.id !== 'yesterday-blank' && ritualDismissedFor === today),
+  );
 
   if (visible.length === 0) return null;
 

@@ -1,4 +1,4 @@
-import type { DailyStateCheckIn, Habit, ISODateString, MoodCheckIn, Task } from '@/types';
+import type { AppDay, DailyStateCheckIn, Habit, ISODateString, MoodCheckIn, Task } from '@/types';
 
 import { addDays, localDayOf, todayISO } from '../date';
 import { buildDayShape, slotCoverage, slotDeltas } from '../research/dayShape';
@@ -28,6 +28,10 @@ export interface FindingsInput {
   moods: MoodCheckIn[];
   habits: Habit[];
   tasks: Task[];
+  /** date → what the app knows about the day itself, for the coverage finding.
+   *  Absent is fine: it only fills forward from migration 0049, and coverage
+   *  states less rather than guessing. */
+  appDays?: Record<ISODateString, AppDay>;
 }
 
 /**

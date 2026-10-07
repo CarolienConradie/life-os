@@ -11,6 +11,7 @@ import type {
   Task,
 } from '@/types';
 
+import { appDayService } from './appDayService';
 import { setConflictPublisher, type SyncConflict, useConflictLog } from './conflictLog';
 import { conflictsService } from './conflictsService';
 import { dailyStateService } from './dailyStateService';
@@ -132,6 +133,24 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
     remove: async (_id: string, payload: SyncPayload) => {
       const p = payload as unknown as RitualSkip;
       return ritualSkipService.remove(p.userId, p.date, p.ritual);
+    },
+  },
+  // Keyed by (user, date), and every write is a database function so the
+  // merge rule (earliest open, latest open, earliest closing) is the server's
+  // rather than a client's — see appDayService. Replaying any of the three is a
+  // no-op when it has already landed, which is what makes them safe in a queue.
+  appDay: {
+    upsert: async (payload: SyncPayload) => {
+      const p = payload as { date: string; at: string };
+      return appDayService.recordOpen(p.date, p.at);
+    },
+    update: async (_id: string, payload: SyncPayload) => {
+      const p = payload as { date: string; at: string };
+      return appDayService.close(p.date, p.at);
+    },
+    remove: async (_id: string, payload: SyncPayload) => {
+      const p = payload as { date: string };
+      return appDayService.reopen(p.date);
     },
   },
   dayContext: {

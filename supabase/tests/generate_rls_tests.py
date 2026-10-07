@@ -25,6 +25,9 @@ SYNCED = {
     'daily_state_checkins': ('event_date, slot', "'2026-09-15', 'morning'"),
     'ritual_skips': ('date, ritual', "'2026-09-15', 'morning'"),
     'day_context': ('date', "'2026-09-15'"),
+    # What the app knows about a date apart from its content: whether it was
+    # opened that day, and whether the person said there was nothing to log.
+    'app_days': ('date', "'2026-09-15'"),
     # Not a domain slice: the record of an edit last-write-wins discarded, so
     # another device can offer it back. Same owner rules as everything else —
     # it holds what the user typed.

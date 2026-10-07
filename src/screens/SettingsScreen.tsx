@@ -22,6 +22,7 @@ import { exportResearchCSV, exportResearchJSON } from '@/services/researchExport
 import { cache, StorageKeys } from '@/services/storage';
 import { syncEngine } from '@/services/syncEngine';
 import { unsyncedCount } from '@/services/syncQueue';
+import { useAppDayStore } from '@/store/appDayStore';
 import { useAuthStore } from '@/store/authStore';
 import { currentUserId } from '@/store/currentUser';
 import { useDailyStateStore } from '@/store/dailyStateStore';
@@ -104,6 +105,7 @@ export function SettingsScreen() {
       dailyState: useDailyStateStore.getState().entries,
       dayContext: useDayContextStore.getState().items,
       ritualSkips: useRitualSkipStore.getState().skips,
+      appDays: useAppDayStore.getState().days,
     };
     const json = JSON.stringify(bundle, null, 2);
     if (Platform.OS === 'web') {
@@ -146,6 +148,7 @@ export function SettingsScreen() {
     await write('dailyState', bundle.dailyState);
     await write('dayContext', bundle.dayContext);
     await write('ritualSkips', bundle.ritualSkips);
+    await write('appDays', bundle.appDays);
     if (bundle.settings && typeof bundle.settings === 'object') {
       await cache.set(StorageKeys.settings, bundle.settings);
     }

@@ -1,4 +1,4 @@
-import type { DailyStateCheckIn, ISODateString, MoodCheckIn } from '@/types';
+import type { AppDay, DailyStateCheckIn, ISODateString, MoodCheckIn } from '@/types';
 
 import { addDays, todayISO } from '../date';
 import { type Finding, finding } from './gate';
@@ -29,11 +29,34 @@ import { longestRun } from './runs';
  * 2. **Today is not a silent day until it is over.** The same rule the habit
  *    roll-up holds (`./habits.ts`): a day you might still log tonight is not a
  *    day you did not log. Today counts once something is recorded in it.
+ *
+ * ── What a silent day was, and now is ───────────────────────────────────────
+ *
+ * A day with nothing in it used to be one thing. With `app_days` (migration
+ * 0049) it is up to three, and the detail line says which:
+ *
+ *   • **closed** — the person looked at the day and recorded that there was
+ *     nothing more to log. An answer, not a gap.
+ *   • **not opened** — the app was never in the foreground. The rate below is
+ *     still true and it is not about that day's behaviour.
+ *   • neither — here, and said nothing.
+ *
+ * The two counts overlap (a day is closed the morning after, so a day can be
+ * both) and are stated as separate facts rather than as a partition, which is
+ * what they are.
+ *
+ * And the third refusal, which is the first one again: **a day before the open
+ * log began is not a day the app was not opened.** `app_days` only fills
+ * forward, so every day before it shipped has no row, and reading that as an
+ * absence would announce that the app went unopened for the whole of the
+ * dataset's history.
  */
 
 export interface CoverageInput {
   state: DailyStateCheckIn[];
   moods: MoodCheckIn[];
+  /** date → what the app knows about the day itself (migration 0049). */
+  appDays?: Record<ISODateString, AppDay>;
 }
 
 export interface CoverageWindow {
@@ -45,6 +68,11 @@ export interface CoverageWindow {
   logged: number;
   /** Longest consecutive stretch with nothing recorded. */
   longestSilence: number;
+  /** Of the unrecorded days, those closed as having nothing to log. */
+  closed: number;
+  /** Of the unrecorded days, those the app was never opened on — counted only
+   *  from the day the open log itself begins. */
+  notOpened: number;
 }
 
 export interface CoverageTrend {
@@ -72,13 +100,15 @@ function windowFor(
   to: ISODateString,
   recordBegins: ISODateString | null,
   today: ISODateString,
+  appDays: Record<ISODateString, AppDay>,
+  openLogBegins: ISODateString | null,
 ): CoverageWindow {
   // Nothing recorded, ever. Not thirty silent days — thirty days before the
   // instrument existed, which is refusal 1 at its limit. Reading them as 0%
   // coverage would be the one case where this finding states a number about a
   // dataset that has not started.
   if (recordBegins === null) {
-    return { from, to, days: 0, logged: 0, longestSilence: 0 };
+    return { from, to, days: 0, logged: 0, longestSilence: 0, closed: 0, notOpened: 0 };
   }
   const start = recordBegins > from ? recordBegins : from;
   // A day still in progress is not a silent day.
@@ -86,13 +116,31 @@ function windowFor(
 
   let days = 0;
   let count = 0;
+  let closed = 0;
+  let notOpened = 0;
   const silent: ISODateString[] = [];
   for (let date = start; date <= end; date = addDays(date, 1)) {
     days += 1;
-    if (logged.has(date)) count += 1;
-    else silent.push(date);
+    if (logged.has(date)) {
+      count += 1;
+      continue;
+    }
+    silent.push(date);
+    const known = appDays[date];
+    if (known?.closedAt) closed += 1;
+    // A day before the open log began has no row, and no row is not an
+    // absence — it is a day nothing was watching.
+    if (openLogBegins !== null && date >= openLogBegins && !known?.firstOpenAt) notOpened += 1;
   }
-  return { from: start, to: end, days, logged: count, longestSilence: longestRun(silent) };
+  return {
+    from: start,
+    to: end,
+    days,
+    logged: count,
+    longestSilence: longestRun(silent),
+    closed,
+    notOpened,
+  };
 }
 
 export function buildCoverage(
@@ -102,17 +150,26 @@ export function buildCoverage(
 ): CoverageTrend {
   const logged = loggedDays(input);
   const recordBegins = [...logged].sort()[0] ?? null;
+  const appDays = input.appDays ?? {};
+  const openLogBegins = Object.keys(appDays).sort()[0] ?? null;
 
   const currentFrom = addDays(today, -(windowDays - 1));
   const previousTo = addDays(currentFrom, -1);
   const previousFrom = addDays(previousTo, -(windowDays - 1));
 
-  const previous = windowFor(logged, previousFrom, previousTo, recordBegins, today);
+  const window = (from: ISODateString, to: ISODateString) =>
+    windowFor(logged, from, to, recordBegins, today, appDays, openLogBegins);
+
+  const previous = window(previousFrom, previousTo);
   return {
-    current: windowFor(logged, currentFrom, today, recordBegins, today),
+    current: window(currentFrom, today),
     previous: previous.days > 0 ? previous : null,
     recordBegins,
   };
+}
+
+function dayWord(n: number): string {
+  return n === 1 ? '1 day' : `${n} days`;
 }
 
 function rate(w: CoverageWindow): number {
@@ -149,9 +206,21 @@ export function coverageFinding(trend: CoverageTrend, windowDays: number): Findi
     // share that rose is not an achievement; they are both counts of days.
     statement: () =>
       `Something was recorded on ${current.logged} of ${current.days} days (${rate(current)}%), against ${previous!.logged} of ${previous!.days} (${rate(previous!)}%) in the ${windowDays} days before.`,
-    detail: () =>
-      current.longestSilence > 0
-        ? `Longest stretch with nothing recorded: ${current.longestSilence} day${current.longestSilence === 1 ? '' : 's'}.`
-        : 'No day in this window went unrecorded.',
+    detail: () => {
+      if (current.longestSilence === 0) return 'No day in this window went unrecorded.';
+      const silent = current.days - current.logged;
+      const parts = [`Longest stretch with nothing recorded: ${dayWord(current.longestSilence)}.`];
+      // Only what is actually known. Before migration 0049 neither count
+      // exists, and a zero would read as a finding rather than as silence.
+      if (current.closed > 0) {
+        parts.push(
+          `Of the ${dayWord(silent)} with nothing recorded, ${current.closed} ${current.closed === 1 ? 'was' : 'were'} closed as having nothing to log.`,
+        );
+      }
+      if (current.notOpened > 0) {
+        parts.push(`The app was not opened on ${dayWord(current.notOpened)} of them.`);
+      }
+      return parts.join(' ');
+    },
   });
 }

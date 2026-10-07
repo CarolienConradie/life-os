@@ -33,6 +33,7 @@ export type SyncEntity =
   | 'dailyState'
   | 'ritualSkip'
   | 'dayContext'
+  | 'appDay'
   /** Not a domain slice: the record of an edit last-write-wins discarded,
    *  published so another device can offer it back. Queued like any other
    *  write, so a conflict detected just as the connection drops is not lost. */
@@ -57,6 +58,9 @@ const RETIRED_ENTITIES = new Set<string>([
 /** A ritual skip is keyed by its date and ritual, not a row id. */
 const RITUAL_SKIP_KEY = /^\d{4}-\d{2}-\d{2}#(morning|midday|evening)$/;
 
+/** An app-day row is keyed by its date alone. */
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
  * Whether a stored op's record id is one the server can accept.
  *
@@ -67,6 +71,7 @@ const RITUAL_SKIP_KEY = /^\d{4}-\d{2}-\d{2}#(morning|midday|evening)$/;
  */
 function hasValidRecordId(op: SyncOp): boolean {
   if (op.entity === 'ritualSkip') return RITUAL_SKIP_KEY.test(op.recordId);
+  if (op.entity === 'appDay') return DATE_KEY.test(op.recordId);
   return isValidUUID(op.recordId);
 }
 

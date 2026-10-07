@@ -1,4 +1,5 @@
 import type {
+  AppDay,
   CustomCategories,
   CustomCategory,
   DailyStateCheckIn,
@@ -33,6 +34,7 @@ import type {
   WellnessPriority,
 } from '@/types';
 import type {
+  AppDayRow,
   DailyStateCheckInRow,
   DayContextRow,
   HabitRow,
@@ -336,6 +338,17 @@ const CONTEXT_KINDS: DayContextKind[] = [
   'good_event',
   'other',
 ];
+
+/** The app's own record of a date. Null columns stay absent rather than
+ *  becoming an empty string or an epoch — "never opened" is an observation. */
+export function mapAppDay(row: AppDayRow): AppDay {
+  return {
+    date: row.date,
+    ...(row.first_open_at && { firstOpenAt: row.first_open_at }),
+    ...(row.last_open_at && { lastOpenAt: row.last_open_at }),
+    ...(row.closed_at && { closedAt: row.closed_at }),
+  };
+}
 
 export function mapRitualSkip(row: RitualSkipRow): RitualSkip {
   return {

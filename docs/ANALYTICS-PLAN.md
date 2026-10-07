@@ -584,6 +584,78 @@ anything has been recorded — the coverage one says there is no coverage to
 describe — so the sparse fixture, which has a day in it, was reaching none of
 them.
 
+### Absent, present and silent (§10b, 11 and 12)
+
+Migration 0049, `app_days`: what the app knows about a date _apart from its
+content_. One row per day, and it answers the question every adherence rate in
+this app has silently assumed an answer to.
+
+The assumption is in _Silence counts_, two entries above: an occurrence that came
+round and was not logged is a miss. That is right — and it is only right if the
+person was there to not do it. Until now nothing in the schema could tell
+
+    "I did not do it"        — an observation about behaviour
+    "I was not here at all"  — an artefact of the measurement
+
+apart, and the two are not the same kind of fact. `ritual_skips` (0040) closed
+the gap for the two rituals, and only for days the person was in the app to press
+Skip.
+
+Two columns, from the two ends:
+
+- **first_open_at / last_open_at** — the app came to the foreground. Recorded
+  automatically, which is the point: it exists for days nothing else does.
+  `useRecordAppOpen` fires on cold start, on every background → foreground, and
+  on a day boundary crossed while the app stays open.
+- **closed_at** — the person recorded that there was nothing more to log for that
+  day. A decision, the same kind of fact as a ritual skip, offered the morning
+  after on a quiet dashboard row whose two answers both record something: fill
+  the day in, or say there was nothing in it. Dismissing records nothing, which
+  is also an answer, because the open log already knows the app was here.
+
+**Why timestamps and not an `opens` counter.** A count would be the one number in
+this app that is wrong by design: two devices incrementing it, last write
+winning, loses whichever count landed first. `least` and `greatest` on two
+timestamps commute, so the row converges whatever order the writes arrive in —
+and the analytical question is whether the app was there that day, not how often.
+That merge cannot be expressed in a PostgREST upsert, so the three writes are
+database functions and the rule lives beside the table rather than in a client
+that could drift from another client. `security invoker`, so the owner policy
+still decides and `auth.uid()` is the only user id they will ever write.
+
+Verified against a throwaway local stack rather than asserted: an offline device
+flushing a 07:00 open after another device's 09:00 one keeps 07:00; a second
+closing does not re-date the first; an open after a closing leaves it alone;
+closing a day that was never opened works, which is the ordinary case; reopening
+drops the closing and keeps the open times, because those are an observation and
+not the person's to retract; and `anon` is refused execution outright. The pgTAP
+suite caught a missing `replica identity full` on the way — without it a DELETE
+carries only the primary key and realtime cannot apply the owner filter to it.
+
+**What reads it back.** Coverage's detail line, which until now could say only
+how many days were blank:
+
+> Longest stretch with nothing recorded: 4 days. Of the 4 days with nothing
+> recorded, 2 were closed as having nothing to log. The app was not opened on 1
+> day of them.
+
+The two counts overlap — a day is closed the morning after, so a day can be both
+— and are stated as separate facts rather than as a partition, which is what they
+are. And the third refusal is the first one again: **a day before the open log
+began is not a day the app was not opened.** `app_days` fills forward only, so
+every day before it shipped has no row, and reading that as an absence would
+announce that the app went unopened for the whole of the dataset's history. The
+export says `null` there for the same reason, never `false`.
+
+Three new columns on the research export — `app_opened`, `first_open_at`,
+`day_closed` — because this is what the data is _for_: the brief's claim that
+skipped days are disproportionately the hard ones is a claim about missingness,
+and it cannot be checked while a blank day has only one reading.
+
+The demo seeds it too: four days the app was never opened (the trip, the worst of
+the flu) and three unrecorded days closed the morning after. A demo in which
+coverage can only count blank days would not show the half of this that matters.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -629,16 +701,12 @@ it should not be built.
 Each of these only fills forward, so every week of delay is a week of data that
 will never exist — the argument §6 made for 0043 and 0045.
 
-11. **Close the day.** One tap that records "this day is over and nothing else
-    happened". It converts silence into a recorded decision, which is the single
-    biggest gap in the dataset: today the app cannot tell "I did not do it" from
-    "I did not open the app". Offered the next morning for yesterday, never as a
-    prompt during the day.
-12. **An app-open log, local only.** The denominator for everything above: "on
-    six of the nine missed days the app was not opened". It distinguishes a
-    missed habit from a missed _log_, which is the difference between a
-    behavioural finding and a measurement artefact. Local-only, no third party,
-    and it is the one new column that makes the existing ones interpretable.
+11. ~~**Close the day**~~ — **landed**, as a quiet row on the dashboard the
+    morning after a day with nothing in it. See _Absent, present and silent_.
+12. ~~**An app-open log**~~ — **landed**, and synced rather than local-only:
+    opening the laptop and not the phone is still the app being open, so a
+    device-local log would answer the question wrongly. See _Absent, present and
+    silent_.
 13. **A skip reason, as a small fixed list** rather than the free-text note:
     ill, travelling, no time, chose not to, forgot. Countable without being a
     judgement, and "forgot" against "chose not to" is the most informative

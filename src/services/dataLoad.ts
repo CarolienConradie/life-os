@@ -1,4 +1,5 @@
 import { cache } from '@/services/storage';
+import { useAppDayStore } from '@/store/appDayStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -48,6 +49,7 @@ export async function loadAllSlices(): Promise<void> {
     setTimeout(() => {
       void useMoodCheckInStore.getState().load();
       void useDayContextStore.getState().load();
+      void useAppDayStore.getState().load();
       resolve();
     }, 0);
   });

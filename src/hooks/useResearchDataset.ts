@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { useAppDayStore } from '@/store/appDayStore';
 import { useAuthStore } from '@/store/authStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
@@ -31,6 +32,7 @@ export function useResearchDataset(days: number) {
   const tasks = useTasksStore((s) => s.tasks);
   const context = useDayContextStore((s) => s.items);
   const ritualSkips = useRitualSkipStore((s) => s.skips);
+  const appDays = useAppDayStore((s) => s.days);
   // Retired slice: present in the cache for historical days, never written now.
   // Re-derive on day rollover, not just on data change.
   const today = useToday();
@@ -51,6 +53,7 @@ export function useResearchDataset(days: number) {
       tasks,
       context,
       ritualSkips,
+      appDays,
       subjectId,
     };
     return { input, rows: buildResearchDataset(input, days, today) };
@@ -64,6 +67,7 @@ export function useResearchDataset(days: number) {
     tasks,
     context,
     ritualSkips,
+    appDays,
     subjectId,
     days,
     today,

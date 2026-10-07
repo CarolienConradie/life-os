@@ -35,6 +35,7 @@ export const StorageKeys = {
   dailyState: 'dailyState',
   dayContext: 'dayContext',
   ritualSkips: 'ritualSkips',
+  appDays: 'appDays',
   events: 'events',
 } as const;
 
