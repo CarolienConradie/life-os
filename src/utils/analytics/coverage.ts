@@ -1,6 +1,7 @@
 import type { AppDay, DailyStateCheckIn, ISODateString, MoodCheckIn } from '@/types';
 
 import { addDays, todayISO } from '../date';
+import { differenceInterval } from './estimate';
 import { type Finding, finding } from './gate';
 import { longestRun } from './runs';
 
@@ -168,6 +169,19 @@ export function buildCoverage(
   };
 }
 
+/**
+ * A difference between two proportions, in percentage points.
+ *
+ * Takes a proportion and never a percentage: the one function that accepted
+ * both and guessed from the magnitude would have been right until the first
+ * half-point difference. Points rather than percent because the difference
+ * between two percentages is not itself a percentage.
+ */
+function signedPoints(difference: number): string {
+  const rounded = Math.round(difference * 100);
+  return `${rounded > 0 ? '+' : rounded < 0 ? '\u2212' : ''}${Math.abs(rounded)} points`;
+}
+
 function dayWord(n: number): string {
   return n === 1 ? '1 day' : `${n} days`;
 }
@@ -206,6 +220,25 @@ export function coverageFinding(trend: CoverageTrend, windowDays: number): Findi
     // share that rose is not an achievement; they are both counts of days.
     statement: () =>
       `Something was recorded on ${current.logged} of ${current.days} days (${rate(current)}%), against ${previous!.logged} of ${previous!.days} (${rate(previous!)}%) in the ${windowDays} days before.`,
+    /**
+     * The gap between the two windows, with its interval — which is the only
+     * part of this card that answers "has anything actually changed".
+     *
+     * Two months of thirty days each put a difference of under about fifteen
+     * points well inside the noise, and the card says so rather than leaving a
+     * reader to treat 87% against 80% as a decline. The two windows are
+     * adjacent stretches of one life rather than independent samples, so this
+     * is a floor on the uncertainty and not the whole of it.
+     */
+    precision: () => {
+      const d = differenceInterval(current.logged, current.days, previous!.logged, previous!.days);
+      const change = current.logged / current.days - previous!.logged / previous!.days;
+      const band = `${signedPoints(d.low)} to ${signedPoints(d.high)}`;
+      if (d.low <= 0 && d.high >= 0) {
+        return `The change of ${signedPoints(change)} is inside what two windows this size would differ by anyway (${band}).`;
+      }
+      return `A change of ${signedPoints(change)}, and these two windows place it between ${band}.`;
+    },
     detail: () => {
       if (current.longestSilence === 0) return 'No day in this window went unrecorded.';
       const silent = current.days - current.logged;

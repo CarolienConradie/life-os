@@ -28,6 +28,17 @@ interface FindingCardProps {
  * 3. **No verdict styling.** There is no good/bad colour and no icon that reads
  *    as praise or warning. During baseline the app observes; a green tick would
  *    turn an observation into a target and change the behaviour being measured.
+ * 4. **The interval sits with the claim, not behind a tap.** A rate from
+ *    nineteen days and a rate from nineteen hundred look identical on a card
+ *    that prints only the rate, and the n alone does not tell a reader how much
+ *    the number could move. It gets its own line, in the same weight as the
+ *    claim's supporting detail, every time there is one.
+ *
+ * A card has three states, not two. Besides *stated* and *waiting* there is
+ * **blocked**: enough observations, and the claim still withheld — the lowest
+ * weekday that cannot be told from the next one. That is not a wait, no number
+ * of further days necessarily fixes it, and a progress ring filling toward a
+ * threshold it has already passed would be a lie about what is missing.
  */
 export function FindingCard({ finding }: FindingCardProps) {
   const theme = useTheme();
@@ -38,7 +49,7 @@ export function FindingCard({ finding }: FindingCardProps) {
         <Text variant="bodyStrong" style={styles.title}>
           {finding.title}
         </Text>
-        {finding.ready ? (
+        {finding.ready || finding.blocked ? (
           <View style={[styles.count, { backgroundColor: theme.colors.backgroundDim }]}>
             <Text variant="caption" color="textFaint">
               n={finding.n}
@@ -66,12 +77,23 @@ export function FindingCard({ finding }: FindingCardProps) {
           <Text variant="body" color="textSecondary">
             {finding.statement}
           </Text>
+          {/* How far the claim could move, between the claim and what it was
+              made of — the order a reader needs them in. */}
+          {finding.precision && (
+            <Text variant="caption" color="textMuted">
+              {finding.precision}
+            </Text>
+          )}
           {finding.detail && (
             <Text variant="caption" color="textFaint">
               {finding.detail}
             </Text>
           )}
         </>
+      ) : finding.blocked ? (
+        <Text variant="body" color="textFaint">
+          {finding.blocked}
+        </Text>
       ) : (
         <>
           <Text variant="body" color="textFaint">

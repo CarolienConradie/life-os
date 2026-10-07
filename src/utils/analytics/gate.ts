@@ -114,6 +114,35 @@ export interface FindingSpec {
   /** Optional supporting figures, same gating. */
   detail?: () => string;
   /**
+   * How precisely the data pins the claim down — an interval, in words.
+   *
+   * Separate from `detail` because it answers a different question and deserves
+   * its own line on every card: `statement` says what was observed, `detail`
+   * says what it was made of, and this says how far the number could move if
+   * the same month were lived again. Gated like the rest, so an unsupported
+   * claim cannot acquire a confidence interval on its way to the screen.
+   *
+   * The gate and this are complements, not substitutes. The gate is a cliff on
+   * purpose — a pre-declared minimum is a rule rather than a judgement made per
+   * card — and the interval is the continuous thing underneath it.
+   */
+  precision?: () => string;
+  /**
+   * A reason the claim cannot be made *even with enough observations*, or null.
+   *
+   * Sample size is not the only thing that can stop a sentence being true. The
+   * claims that pick a winner out of a field — the lowest weekday out of seven,
+   * the lowest two-hour window out of eight — are choosing the smallest of
+   * several noisy numbers, which is the multiple-comparisons shape
+   * `docs/ANALYTICS-PLAN.md` §2 bars between variables, arriving inside one. A
+   * winner that is not separated from the runner-up is not a winner, however
+   * many observations are behind it, and more days will not necessarily fix it.
+   *
+   * Checked only once the evidence gate passes: below that the wait is the
+   * story, and two reasons for silence on one card is one too many.
+   */
+  blockedBy?: () => string | null;
+  /**
    * The claim as a language model may see it, when the on-screen wording
    * includes something the user wrote (a routine's name, a step's title). The
    * figures stay; the user's own words are replaced. Same gating.
@@ -153,6 +182,13 @@ export interface Finding {
   shortfall: number;
   /** Where the missing observations would come from. Null once ready. */
   gap: string | null;
+  /** The interval behind the claim, in words. Null until the gate passes. */
+  precision: string | null;
+  /**
+   * Why the claim is withheld despite having the observations for it. Null
+   * when it is not — which is the usual case.
+   */
+  blocked: string | null;
   unit: string;
   /** Set only when the on-screen wording carries user-written text. */
   modelStatement?: string | null;
@@ -173,7 +209,11 @@ export function gateFor(gate: GateKey | number): number {
  */
 export function finding(spec: FindingSpec): Finding {
   const needed = gateFor(spec.gate);
-  const ready = spec.n >= needed;
+  const enough = spec.n >= needed;
+  // Only asked once there are observations to ask about, so a thin dataset
+  // reports its wait rather than a second reason to stay quiet.
+  const blocked = enough ? (spec.blockedBy?.() ?? null) : null;
+  const ready = enough && !blocked;
   return {
     id: spec.id,
     title: spec.title,
@@ -182,8 +222,10 @@ export function finding(spec: FindingSpec): Finding {
     ready,
     statement: ready ? spec.statement() : null,
     detail: ready && spec.detail ? spec.detail() : null,
-    shortfall: ready ? 0 : needed - spec.n,
-    gap: !ready && spec.gap ? spec.gap() : null,
+    precision: ready && spec.precision ? spec.precision() : null,
+    shortfall: enough ? 0 : needed - spec.n,
+    gap: !enough && spec.gap ? spec.gap() : null,
+    blocked,
     unit: spec.unit ?? 'observations',
     ...(spec.modelStatement && { modelStatement: ready ? spec.modelStatement() : null }),
     ...(spec.modelDetail && { modelDetail: ready ? spec.modelDetail() : null }),

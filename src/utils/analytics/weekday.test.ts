@@ -2,7 +2,7 @@ import type { DailyStateCheckIn, MoodCheckIn } from '@/types';
 import { addDays } from '@/utils';
 
 import { buildComparison } from './compare';
-import { buildWeekdayProfile, thinnestWeekdayLabel } from './weekday';
+import { buildWeekdayProfile, thinnestWeekdayLabel, weekdayOverlapNote } from './weekday';
 
 const TODAY = '2026-08-31'; // a Monday
 
@@ -78,11 +78,40 @@ describe('buildWeekdayProfile', () => {
     expect(profile.lowest).toBeNull();
   });
 
-  it('names the lowest weekday once every weekday has six', () => {
+  it('names the lowest weekday once every weekday has six and it stands apart', () => {
     const profile = buildWeekdayProfile({ state: weeks(6, 7, 4), moods: [] }, 'mood', 60, TODAY);
     expect(profile.nameable).toBe(true);
     expect(profile.lowest?.label).toBe('Mon');
-    expect(profile.highest?.mean).toBeCloseTo(7);
+    expect(profile.lowestDistinct).toBe(true);
+  });
+
+  it('names no highest weekday when six of them are tied', () => {
+    // The fixture puts every non-Monday on exactly 7. There is a lowest day
+    // here and there is no highest one: picking whichever of six identical
+    // weekdays sorted last is the multiple-comparisons problem in miniature,
+    // and it is what this profile used to do.
+    const profile = buildWeekdayProfile({ state: weeks(6, 7, 4), moods: [] }, 'mood', 60, TODAY);
+    expect(profile.highestDistinct).toBe(false);
+    expect(profile.highest).toBeNull();
+    expect(weekdayOverlapNote(profile)).toContain('highest');
+  });
+
+  it('names neither end when the weekdays are a noisy jumble', () => {
+    // Same mean everywhere, different noise: six weeks of data, nothing to say.
+    const noisy = weeks(6, 7, 7).map((entry, i) => ({
+      ...entry,
+      mood: 7 + ((i * 37) % 5) - 2,
+    }));
+    const profile = buildWeekdayProfile({ state: noisy, moods: [] }, 'mood', 60, TODAY);
+    expect(profile.nameable).toBe(true);
+    expect(profile.lowest).toBeNull();
+    expect(profile.highest).toBeNull();
+    expect(weekdayOverlapNote(profile)).toContain('not named');
+  });
+
+  it('says nothing about overlap while the gate is still the problem', () => {
+    const profile = buildWeekdayProfile({ state: weeks(4, 7, 4), moods: [] }, 'mood', 30, TODAY);
+    expect(weekdayOverlapNote(profile)).toBeNull();
   });
 
   it('gives a day one vote however many times it was recorded', () => {

@@ -35,6 +35,7 @@ import { useReflectionStore } from '@/store/reflectionStore';
 import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
+import type { WeekdayProfile } from '@/utils';
 import {
   addDays,
   buildComparison,
@@ -50,10 +51,21 @@ import {
   thinnestWeekdayLabel,
   todayISO,
   waitingLabel,
+  weekdayOverlapNote,
 } from '@/utils';
 
-type WindowKey = '14' | '30' | '90';
-const WINDOW_DAYS: Record<WindowKey, number> = { '14': 14, '30': 30, '90': 90 };
+/**
+ * Window lengths, in whole weeks.
+ *
+ * 30 and 90 days were the obvious choices and both are weekday-confounded: a
+ * 30-day window holds four of some weekdays and five of others, so "this window
+ * against the one before" compared two different mixes of weekend and weekday
+ * and called the difference a change. Four, thirteen and two weeks each contain
+ * every weekday the same number of times, which removes the confound rather
+ * than adjusting for it.
+ */
+type WindowKey = '14' | '28' | '91';
+const WINDOW_DAYS: Record<WindowKey, number> = { '14': 14, '28': 28, '91': 91 };
 
 /** The measure every view is *about*. One choice, carried across the views, so
  *  the page has one subject at a time rather than one per card. */
@@ -119,7 +131,7 @@ export function AnalyticsScreen() {
   const ritualSkips = useRitualSkipStore((s) => s.skips);
   const appDays = useAppDayStore((s) => s.days);
 
-  const [window, setWindow] = useState<WindowKey>('30');
+  const [window, setWindow] = useState<WindowKey>('28');
   const [measure, setMeasure] = useState<Measure>('energy');
   // Findings lead. They are the answer to "what does all this add up to",
   // which is the question that opens the screen; the other views are how you
@@ -285,9 +297,9 @@ export function AnalyticsScreen() {
           value={window}
           onChange={setWindow}
           segments={[
-            { value: '14', label: '14 days' },
-            { value: '30', label: '30 days' },
-            { value: '90', label: '90 days' },
+            { value: '14', label: '2 weeks' },
+            { value: '28', label: '4 weeks' },
+            { value: '91', label: '13 weeks' },
           ]}
         />
       </View>
@@ -332,15 +344,12 @@ export function AnalyticsScreen() {
       {view === 'week' && (
         <View style={styles.stack}>
           <Headline
-            sentence={
-              weekday.nameable
-                ? `Your ${measure} is highest on ${weekday.highest?.label}s and lowest on ${weekday.lowest?.label}s.`
-                : null
-            }
+            sentence={weekdayHeadline(weekday, measure)}
             fallback={`How your ${measure} sits across the week.`}
             detail={
               weekday.nameable
-                ? `Across ${weekday.n} days. A weekday is named only once each has six behind it.`
+                ? (weekdayOverlapNote(weekday) ??
+                  `Across ${weekday.n} days. A weekday is named only once each has six behind it and stands clear of the next.`)
                 : `Needs six of every weekday before a highest or lowest day can be named — thinnest so far: ${thinnestWeekdayLabel(weekday)}.`
             }
           />
@@ -447,6 +456,23 @@ export function AnalyticsScreen() {
       </Text>
     </Screen>
   );
+}
+
+/**
+ * The week's headline, naming only the ends that are actually distinguishable.
+ *
+ * Four outcomes rather than two: both ends, one end, or neither. The old
+ * sentence named both or stayed silent, which meant a clearly lowest Monday was
+ * withheld because the other six days happened to be level.
+ */
+function weekdayHeadline(profile: WeekdayProfile, measure: Measure): string | null {
+  const { highest, lowest } = profile;
+  if (highest && lowest) {
+    return `Your ${measure} is highest on ${highest.label}s and lowest on ${lowest.label}s.`;
+  }
+  if (lowest) return `Your ${measure} is lowest on ${lowest.label}s.`;
+  if (highest) return `Your ${measure} is highest on ${highest.label}s.`;
+  return null;
 }
 
 /**

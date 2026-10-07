@@ -55,7 +55,17 @@ export interface DayShapeTrack {
   scaleMax: number;
   points: DayShapePoint[];
   /** Hourly means across the window — the typical day, not any single one. */
-  buckets: { hour: number; mean: number; n: number }[];
+  buckets: {
+    hour: number;
+    mean: number;
+    n: number;
+    /**
+     * Sample standard deviation inside the bucket, so a caller can say how
+     * firmly the bucket's mean is located. Null below two readings, where
+     * there is no spread to measure — which is not a spread of zero.
+     */
+    sd: number | null;
+  }[];
 }
 
 export interface DayShape {
@@ -96,14 +106,22 @@ function placeState(entry: DailyStateCheckIn): { hour: number; approximateTime: 
 }
 
 function bucketise(points: DayShapePoint[]): DayShapeTrack['buckets'] {
-  const sums = new Map<number, { total: number; n: number }>();
+  const grouped = new Map<number, number[]>();
   for (const p of points) {
     const bucket = Math.floor(p.hour / BUCKET_HOURS) * BUCKET_HOURS + BUCKET_HOURS / 2;
-    const cur = sums.get(bucket) ?? { total: 0, n: 0 };
-    sums.set(bucket, { total: cur.total + p.value, n: cur.n + 1 });
+    const cur = grouped.get(bucket);
+    if (cur) cur.push(p.value);
+    else grouped.set(bucket, [p.value]);
   }
-  return [...sums.entries()]
-    .map(([hour, { total, n }]) => ({ hour, mean: total / n, n }))
+  return [...grouped.entries()]
+    .map(([hour, values]) => {
+      const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+      const sd =
+        values.length < 2
+          ? null
+          : Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (values.length - 1));
+      return { hour, mean, n: values.length, sd };
+    })
     .sort((a, b) => a.hour - b.hour);
 }
 

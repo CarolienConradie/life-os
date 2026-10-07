@@ -3,6 +3,16 @@ import type { AppDay, DailyStateCheckIn, Habit, ISODateString, MoodCheckIn, Task
 import { addDays, localDayOf, todayISO } from '../date';
 import { buildDayShape, slotCoverage, slotDeltas } from '../research/dayShape';
 import { buildCoverage, coverageFinding } from './coverage';
+import {
+  effectiveNFor,
+  lag1Autocorrelation,
+  medianInterval,
+  percentRange,
+  range,
+  separated,
+  tQuantile95,
+  wilson,
+} from './estimate';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
 import { buildHabitFindings } from './habits';
 
@@ -70,6 +80,21 @@ export function buildFindings(
 
 // ── Time of day ──────────────────────────────────────────────────────────────
 
+/**
+ * The interval around one two-hour window's mean.
+ *
+ * Readings inside a bucket come from different days at the same hour, so they
+ * carry far less day-to-day correlation than a daily series does and no
+ * effective-sample correction is applied — the thing that would correlate them
+ * is the week, not the night before.
+ */
+function bucketInterval(bucket: { mean: number; n: number; sd: number | null }) {
+  if (bucket.sd === null || bucket.n < 2) return null;
+  const t = tQuantile95(bucket.n - 1);
+  const half = (t * bucket.sd) / Math.sqrt(bucket.n);
+  return { low: bucket.mean - half, high: bucket.mean + half };
+}
+
 /** "14:00" from a fractional hour. */
 function clock(hour: number): string {
   const h = Math.floor(hour);
@@ -117,10 +142,36 @@ function lowPoint(
     null,
   );
 
+  // Second-lowest, which is what "lowest" has to beat. Comparing the winner
+  // with the *highest* window instead would be comparing the two extremes of a
+  // field the app picked both ends of.
+  const ranked = [...buckets].sort((a, b) => a.mean - b.mean);
+  const runnerUp = ranked[1] ?? null;
+
   const spec = {
     id: 'low-point',
     title: `Where ${measure} sits lowest in the day`,
     statement: () => `${MEASURE_WORD[measure]} usually sits lowest between ${window2h(low!.hour)}.`,
+    /**
+     * The lowest of eight windows is the smallest of eight noisy numbers, and
+     * the smallest of eight noisy numbers is low partly because it is noisy.
+     * The window is named only when its interval clears the next one's —
+     * non-overlap, which is stricter than a test of the difference and is the
+     * conservative direction for a claim picked out of a field.
+     */
+    blockedBy: () => {
+      if (!runnerUp || !low) return null;
+      const a = bucketInterval(low);
+      const b = bucketInterval(runnerUp);
+      if (!a || !b || separated(a, b)) return null;
+      return `Two windows are tied for lowest within the noise — ${window2h(low.hour)} and ${window2h(runnerUp.hour)} overlap, so neither is named.`;
+    },
+    precision: () => {
+      const band = bucketInterval(low!);
+      return band
+        ? `Consistent with an average anywhere from ${range(band)} in that window, against ${high!.mean.toFixed(1)} at the day's high point.`
+        : `Mean ${low!.mean.toFixed(1)} there, from ${low!.n} readings.`;
+    },
     detail: () =>
       `Mean ${low!.mean.toFixed(1)} there (n=${low!.n}), against ${high!.mean.toFixed(1)} between ${window2h(
         high!.hour,
@@ -204,6 +255,16 @@ function slotDrift(
       const [word, count] = higher >= lower ? ['higher', higher] : ['lower', lower];
       return `${MEASURE_WORD[measure]} was ${word} in the evening on ${count} of ${deltas.length} days with both ends recorded.`;
     },
+    precision: () => {
+      const count = higher >= lower ? higher : lower;
+      const series = deltas.map((d) => ({
+        date: d.date,
+        value: (higher >= lower ? d.delta > 0 : d.delta < 0) ? 1 : 0,
+      }));
+      const nEff = effectiveNFor(deltas.length, lag1Autocorrelation(series));
+      const scaled = Math.round((count / deltas.length) * nEff);
+      return `Consistent with that happening on anywhere from ${percentRange(wilson(scaled, nEff))} of days.`;
+    },
     detail: () => {
       const counter = higher >= lower ? `Lower on ${lower}` : `Higher on ${higher}`;
       return `${counter}, unchanged on ${level}. Median change ${signed(median(deltas.map((d) => d.delta)))}.`;
@@ -258,6 +319,15 @@ function taskLatency(input: FindingsInput, days: number, today: ISODateString): 
         ? 'Tasks were typically completed on or before the day they were due.'
         : `Tasks were typically completed ${formatDays(m)} after their due date.`;
     },
+    // An order-statistic interval: days-past-due is bounded below and has a
+    // long right tail, so a normal interval around its median would describe a
+    // bell curve that is not there.
+    precision: () => {
+      const band = medianInterval(lags);
+      return band
+        ? `Consistent with a typical wait anywhere from ${lagWord(band.low)} to ${lagWord(band.high)}.`
+        : 'Too few completed dated tasks to say how far that typical wait could move.';
+    },
     detail: () =>
       `${onTime} of ${lags.length} were finished on or before the due date; the slowest waited ${formatDays(
         Math.max(...lags),
@@ -276,6 +346,13 @@ function median(values: number[]): number {
 
 function signed(n: number): string {
   return n > 0 ? `+${n}` : `${n}`;
+}
+
+/** A signed lag in words: "2 days early", "on the due date", "3 days late". */
+function lagWord(days: number): string {
+  const d = Math.round(days);
+  if (d === 0) return 'the due date';
+  return d > 0 ? `${formatDays(d)} late` : `${formatDays(-d)} early`;
 }
 
 function formatDays(n: number): string {

@@ -3,6 +3,13 @@ import type { ID, ISODateString, Routine } from '@/types';
 import { addDays, localDayOf, todayISO } from '../date';
 import { startOn, swapOn } from '../routineHistory';
 import { isRoutineSkippedOn, routinePlannedTime } from '../routineStatus';
+import {
+  effectiveNFor,
+  lag1Autocorrelation,
+  medianInterval,
+  percentRange,
+  wilson,
+} from './estimate';
 import { type Finding, finding } from './gate';
 
 /**
@@ -282,6 +289,8 @@ function adherence(run: RoutineRun): Finding {
     unit: 'scheduled days',
     statement: () =>
       `Run on ${ran} of ${decided.length} scheduled days (${Math.round((ran / decided.length) * 100)}%).`,
+    precision: () =>
+      ratePrecision(ran, decided, (d) => d.outcome === 'finished' || d.outcome === 'started'),
     // `untouched` is named rather than folded into `skipped`: both are misses
     // and the rate treats them alike, but one was a decision and the other was
     // silence, and a month of silence is a different thing to read than a month
@@ -324,6 +333,11 @@ function startPunctuality(run: RoutineRun): Finding {
         ? `Usually begins ${minutesWord(m)} after the time${planFor}.`
         : `Usually begins ${minutesWord(-m)} before the time${planFor}.`;
     },
+    precision: () => {
+      const band = medianInterval(drifts);
+      if (!band) return 'Too few recorded starts to say how far that typical time could move.';
+      return `Consistent with a typical start anywhere from ${driftWord(band.low)} to ${driftWord(band.high)} against the plan.`;
+    },
     detail: () => {
       const times = timed.map((d) => d.startedTime!).sort();
       return `Within ${ON_TIME_MINUTES} minutes on ${onTime} of ${timed.length} recorded starts (${early} of them early). Earliest ${times[0]}, latest ${times[times.length - 1]}.`;
@@ -354,6 +368,7 @@ function finishRate(run: RoutineRun): Finding {
       `Finished on ${finished} of ${begun.length} days it began (${Math.round(
         (finished / begun.length) * 100,
       )}%).`,
+    precision: () => ratePrecision(finished, begun, (d) => d.outcome === 'finished'),
     detail: () =>
       `${begun.length - finished} day${begun.length - finished === 1 ? '' : 's'} started and left partway.`,
   });
@@ -442,6 +457,36 @@ function substitutions(run: RoutineRun, all: Routine[]): Finding {
         ? `${ranked.length} different routines ran in its place.`
         : 'Always the same stand-in.',
   });
+}
+
+/**
+ * The interval behind a run rate, on the effective number of days.
+ *
+ * A routine's days are the most strongly carried-over series in the app —
+ * mornings go well in runs and badly in runs — so the naive interval on a month
+ * of them is the one most likely to read as precise when it is not.
+ */
+function ratePrecision(
+  hits: number,
+  days: RoutineDay[],
+  counts: (day: RoutineDay) => boolean,
+): string {
+  const series = days.map((d) => ({ date: d.date, value: counts(d) ? 1 : 0 }));
+  const nEff = effectiveNFor(days.length, lag1Autocorrelation(series));
+  const scaled = Math.round((hits / days.length) * nEff);
+  const band = percentRange(wilson(scaled, nEff));
+  const carryOver =
+    nEff < days.length * 0.9
+      ? ` These days carry about ${Math.round(nEff)} days' worth of independent evidence — good runs and bad ones come in stretches.`
+      : '';
+  return `Consistent with a rate anywhere from ${band}.${carryOver}`;
+}
+
+/** "18 minutes late", "6 minutes early", "the planned time". */
+function driftWord(minutes: number): string {
+  const rounded = Math.round(minutes);
+  if (rounded === 0) return 'the planned time';
+  return rounded > 0 ? `${minutesWord(rounded)} late` : `${minutesWord(-rounded)} early`;
 }
 
 // ── Small shared arithmetic ──────────────────────────────────────────────────

@@ -2,6 +2,7 @@ import type { Habit, HabitSkip, ISODateString } from '@/types';
 
 import { addDays, localDayOf, todayISO } from '../date';
 import { completionsInWeek, completionsOn, isHabitDueOn, weekStartISO } from '../streak';
+import { effectiveNFor, lag1Autocorrelation, percentRange, wilson } from './estimate';
 import { type Finding, finding } from './gate';
 
 /**
@@ -240,6 +241,7 @@ export function buildHabitFindings(
       unit,
       statement: () =>
         `${loggedWord(row.habit)} ${row.credited} of ${row.planned} ${unit} (${pct}%).`,
+      precision: () => precisionFor(row),
       detail: () => missSplit(row, missed),
       // What the window is made of, when it is shorter than it looks. Almost
       // always what a young habit's wait is actually made of, and "needs 4
@@ -251,6 +253,38 @@ export function buildHabitFindings(
       }),
     });
   });
+}
+
+/**
+ * How far the rate could move, and why it is not pinned down harder.
+ *
+ * Two corrections, and the second is the one nobody expects. The interval is a
+ * Wilson one, which behaves at the edges where this app lives — a habit done
+ * every scheduled day for three weeks is not a habit with a 100% rate and no
+ * uncertainty. And it is computed on the *effective* number of observations:
+ * doing a habit yesterday makes doing it today more likely, so a month of
+ * consecutive days carries less information than a month of unrelated ones, and
+ * an interval that ignores that is too narrow by a factor nobody can eyeball.
+ *
+ * The carry-over is only mentioned when it actually costs something. On a habit
+ * whose days are near-independent the sentence would be a statistics lesson
+ * attached to a number it did not change.
+ */
+function precisionFor(row: HabitRollUp): string {
+  const outcomes = row.periods.map((p) => ({
+    date: p.start,
+    value: p.credited >= p.planned ? 1 : 0,
+  }));
+  const rho = lag1Autocorrelation(outcomes);
+  const nEff = effectiveNFor(row.planned, rho);
+  const scaled = Math.round((row.credited / row.planned) * nEff);
+  const band = percentRange(wilson(scaled, nEff));
+
+  const carryOver =
+    nEff < row.planned * 0.9
+      ? ` These days carry about ${Math.round(nEff)} days' worth of independent evidence, because the logged days cluster rather than falling where they like.`
+      : '';
+  return `Consistent with a rate anywhere from ${band}.${carryOver}`;
 }
 
 /** What `n` counts, in words — the habit's own grain, not the calendar's. */

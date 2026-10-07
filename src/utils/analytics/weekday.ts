@@ -1,6 +1,7 @@
 import type { DailyStateCheckIn, ISODateString, MoodCheckIn } from '@/types';
 
 import { addDays, todayISO } from '../date';
+import { type ConfidenceInterval, separated, tQuantile95 } from './estimate';
 import { EVIDENCE_GATES } from './gate';
 
 /**
@@ -27,6 +28,15 @@ export interface WeekdayBar {
   n: number;
   /** True once this weekday alone has enough observations to be drawn. */
   ready: boolean;
+  /**
+   * How firmly this weekday's mean is located. Null below two observations.
+   *
+   * No effective-sample correction: these values are a week apart, so the
+   * day-to-day carry-over that thins a daily series does not apply to them.
+   * Week-to-week carry-over is real but far weaker, and correcting for it from
+   * four or five observations would be guessing at a second number.
+   */
+  interval: ConfidenceInterval | null;
 }
 
 export interface WeekdayProfile {
@@ -37,8 +47,24 @@ export interface WeekdayProfile {
   n: number;
   /** Every weekday has cleared `weekdayProfile`. */
   drawable: boolean;
-  /** Every weekday has cleared `weekdayClaim`, so a winner may be named. */
+  /** Every weekday has cleared `weekdayClaim`: enough observations to name. */
   nameable: boolean;
+  /**
+   * Whether each extreme is actually separated from the weekday next to it.
+   *
+   * Naming the lowest of seven weekdays is choosing the smallest of seven noisy
+   * numbers, and the smallest of seven noisy numbers is small partly because it
+   * is noisy — the multiple-comparisons shape `docs/ANALYTICS-PLAN.md` §2 bars
+   * between variables, arriving inside one. `highest` and `lowest` are set only
+   * when the matching flag holds as well as the gate, so six weeks of data does
+   * not entitle the app to a winner it cannot distinguish.
+   *
+   * The two ends are judged apart because they are two different claims: a
+   * clearly lowest Monday is still clearly lowest on a week whose other six days
+   * are tied at the top.
+   */
+  lowestDistinct: boolean;
+  highestDistinct: boolean;
   /** Only set when `nameable`. */
   highest: WeekdayBar | null;
   lowest: WeekdayBar | null;
@@ -109,12 +135,14 @@ export function buildWeekdayProfile(
 
   const bars: WeekdayBar[] = ORDER.map((weekday) => {
     const values = byWeekday.get(weekday) ?? [];
+    const mean = values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
     return {
       weekday,
       label: LABELS[weekday]!,
-      mean: values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null,
+      mean,
       n: values.length,
       ready: values.length >= EVIDENCE_GATES.weekdayProfile,
+      interval: intervalFor(values, mean),
     };
   });
 
@@ -123,6 +151,17 @@ export function buildWeekdayProfile(
   const nameable = bars.every((b) => b.n >= EVIDENCE_GATES.weekdayClaim);
 
   const ranked = [...bars].filter((b) => b.mean != null).sort((a, b) => a.mean! - b.mean!);
+  const lowest = ranked[0] ?? null;
+  const highest = ranked[ranked.length - 1] ?? null;
+  const secondLowest = ranked[1] ?? null;
+  const secondHighest = ranked[ranked.length - 2] ?? null;
+  // Each extreme is tested against the one next to it, not against the opposite
+  // end: the gap between Monday and Sunday says nothing about whether Monday is
+  // distinguishable from Tuesday, which is what naming Monday claims.
+  const clear = (a: WeekdayBar | null, b: WeekdayBar | null) =>
+    !!a?.interval && !!b?.interval && separated(a.interval, b.interval);
+  const lowestDistinct = clear(lowest, secondLowest);
+  const highestDistinct = clear(highest, secondHighest);
 
   return {
     measure,
@@ -130,8 +169,10 @@ export function buildWeekdayProfile(
     n: [...perDay.keys()].length,
     drawable,
     nameable,
-    highest: nameable ? (ranked[ranked.length - 1] ?? null) : null,
-    lowest: nameable ? (ranked[0] ?? null) : null,
+    lowestDistinct,
+    highestDistinct,
+    highest: nameable && highestDistinct ? highest : null,
+    lowest: nameable && lowestDistinct ? lowest : null,
     weakest: weakest === Infinity ? 0 : weakest,
     thinnest: {
       // Every weekday tied at the minimum, not just the first one found: "Tue"
@@ -142,6 +183,34 @@ export function buildWeekdayProfile(
       shortfall: Math.max(0, EVIDENCE_GATES.weekdayClaim - (weakest === Infinity ? 0 : weakest)),
     },
   };
+}
+
+/** A weekday's mean and the range the data supports for it. */
+function intervalFor(values: number[], mean: number | null): ConfidenceInterval | null {
+  if (mean === null || values.length < 2) return null;
+  const sd = Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (values.length - 1));
+  const half = (tQuantile95(values.length - 1) * sd) / Math.sqrt(values.length);
+  return { low: mean - half, high: mean + half };
+}
+
+/**
+ * Why no weekday is named, when the observations are there and the answer is
+ * still no.
+ *
+ * Distinct from the coverage wait: "six weeks behind every weekday" and "the
+ * weekdays are not far enough apart to tell them apart" are different facts,
+ * and more days fixes only the first.
+ */
+export function weekdayOverlapNote(profile: WeekdayProfile): string | null {
+  if (!profile.nameable) return null;
+  const unnamed = [
+    ...(profile.lowestDistinct ? [] : ['lowest']),
+    ...(profile.highestDistinct ? [] : ['highest']),
+  ];
+  if (unnamed.length === 0) return null;
+  return `Every weekday has enough behind it, and the ${unnamed.join(' and ')} ${
+    unnamed.length === 1 ? 'weekday is' : 'weekdays are'
+  } too close to the next to tell apart — so ${unnamed.length === 1 ? 'it is' : 'they are'} not named.`;
 }
 
 /**

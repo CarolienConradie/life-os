@@ -1,5 +1,6 @@
 export * from './analytics/compare';
 export * from './analytics/coverage';
+export * from './analytics/estimate';
 export * from './analytics/findings';
 export * from './analytics/gate';
 export * from './analytics/habits';

@@ -23,6 +23,18 @@ function parseRate(statement: string | null): { done: number; total: number } | 
 }
 
 /**
+ * Pull "17% to 49%" back out of the precision sentence, for the band drawn on
+ * the bar. Same contract as `parseRate`: the sentence stays canonical and this
+ * only needs the two numbers, so there is one place that decides what the
+ * interval is rather than two that can disagree.
+ */
+function parseBand(precision: string | null): { low: number; high: number } | null {
+  const match = precision?.match(/(\d+)% to (\d+)%/);
+  if (!match) return null;
+  return { low: Number(match[1]) / 100, high: Number(match[2]) / 100 };
+}
+
+/**
  * Every habit's adherence as one short list instead of one card each.
  *
  * Five habits meant five cards, each with a title, a sentence and a footnote —
@@ -51,6 +63,7 @@ export function AdherenceList({ findings }: AdherenceListProps) {
     <Card padding={18} style={styles.card}>
       {findings.map((finding, i) => {
         const rate = parseRate(finding.statement);
+        const band = parseBand(finding.precision);
         const share = rate ? rate.done / rate.total : finding.n / finding.needed;
         return (
           <View
@@ -71,6 +84,23 @@ export function AdherenceList({ findings }: AdherenceListProps) {
             </View>
 
             <View style={[styles.track, { backgroundColor: theme.colors.backgroundDim }]}>
+              {/* The interval, drawn behind the bar. A row that showed 48% and
+                  nothing else gave a habit done in two long runs and one done
+                  every other day the same picture; the band is where they stop
+                  looking alike, and it is the whole reason the bar is worth
+                  reading rather than the number alone. */}
+              {band && finding.ready && (
+                <View
+                  style={[
+                    styles.band,
+                    {
+                      left: `${band.low * 100}%`,
+                      width: `${Math.max(1, (band.high - band.low) * 100)}%`,
+                      backgroundColor: theme.colors.accent,
+                    },
+                  ]}
+                />
+              )}
               <View
                 style={[
                   styles.fill,
@@ -86,9 +116,13 @@ export function AdherenceList({ findings }: AdherenceListProps) {
               />
             </View>
 
-            <Text variant="caption" color="textFaint" numberOfLines={1}>
+            <Text variant="caption" color="textFaint" numberOfLines={2}>
               {finding.ready
-                ? `${rate?.done ?? finding.n} of ${rate?.total ?? finding.needed} scheduled days`
+                ? `${rate?.done ?? finding.n} of ${rate?.total ?? finding.needed} scheduled days${
+                    band
+                      ? ` · anywhere from ${Math.round(band.low * 100)}% to ${Math.round(band.high * 100)}%`
+                      : ''
+                  }`
                 : `${finding.n} of ${finding.needed} scheduled days so far`}
             </Text>
           </View>
@@ -105,4 +139,7 @@ const styles = StyleSheet.create({
   name: { flex: 1 },
   track: { height: 6, borderRadius: radius.full, overflow: 'hidden' },
   fill: { height: 6, borderRadius: radius.full },
+  // Faint, and behind the bar: the range is context for the number, not a
+  // second number competing with it.
+  band: { position: 'absolute', top: 0, height: 6, opacity: 0.22 },
 });
