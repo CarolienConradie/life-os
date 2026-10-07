@@ -1,4 +1,4 @@
-import type { Habit, HabitSkip, ISODateString } from '@/types';
+import type { Habit, HabitSkip, HabitSkipReason, ISODateString } from '@/types';
 
 import { addDays, localDayOf, todayISO } from '../date';
 import { completionsInWeek, completionsOn, isHabitDueOn, weekStartISO } from '../streak';
@@ -375,4 +375,72 @@ function ageInDays(habit: Habit, today: ISODateString): number {
 
 function dayWord(n: number): string {
   return n === 1 ? '1 day' : `${n} days`;
+}
+
+// ── Why skips happened ───────────────────────────────────────────────────────
+
+const REASON_WORD: Record<HabitSkipReason, string> = {
+  ill: 'ill',
+  travelling: 'travelling',
+  no_time: 'no time',
+  forgot: 'forgot',
+  chose_not_to: 'chose not to',
+  other: 'other',
+};
+
+/**
+ * The reasons given for recorded skips, across every habit, as counts.
+ *
+ * ── The selection problem, which is the whole caveat ────────────────────────
+ *
+ * A reason exists only on a skip someone *recorded*, and recorded skips are not
+ * a random sample of missed days. The silent misses — due, nothing logged
+ * either way, usually the largest category (see `missSplit`) — carry no reason
+ * at all, and there is every reason to think they are disproportionately
+ * "forgot". So a tally that reads "mostly no time" describes the skips people
+ * stopped to explain, not the days they missed. The finding says so in its own
+ * detail line rather than leaving it to a footnote.
+ *
+ * Counts, never a rate and never a winner: the list is sorted, and the app does
+ * not say which reason "usually" applies. A most-common category out of a
+ * handful is the mode-from-few problem the stopping-point gate exists for, and a
+ * self-reported cause is an attribution, not an observation — "recorded as
+ * forgot", not "forgot".
+ *
+ * A skip from before reasons existed has none, which is not `other`.
+ */
+export function skipReasonFinding(
+  habits: Habit[],
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): Finding {
+  const from = addDays(today, -(windowDays - 1));
+  const skips = habits
+    .filter((h) => !h.archived)
+    .flatMap((h) => h.skips ?? [])
+    .filter((s) => s.date >= from && s.date <= today);
+  const withReason = skips.filter((s): s is HabitSkip & { reason: HabitSkipReason } => !!s.reason);
+  const counts = new Map<HabitSkipReason, number>();
+  for (const s of withReason) counts.set(s.reason, (counts.get(s.reason) ?? 0) + 1);
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const unexplained = skips.length - withReason.length;
+
+  return finding({
+    id: 'skip-reasons',
+    title: 'Why habits were skipped',
+    n: withReason.length,
+    // One recorded reason is one recorded reason. Nothing is being estimated.
+    gate: 1,
+    unit: 'skips with a reason',
+    gap: () =>
+      skips.length > 0
+        ? `${skips.length} skip${skips.length === 1 ? ' was' : 's were'} recorded in this window without a reason.`
+        : 'No skips were recorded in this window.',
+    statement: () =>
+      `Of ${withReason.length} skip${withReason.length === 1 ? '' : 's'} recorded with a reason: ${ranked
+        .map(([reason, count]) => `${count} ${REASON_WORD[reason]}`)
+        .join(', ')}.`,
+    detail: () =>
+      `${unexplained > 0 ? `${unexplained} more gave no reason. ` : ''}These describe the skips that were recorded; missed days with nothing logged carry no reason, so the mix of missed days as a whole may look quite different.`,
+  });
 }

@@ -6,6 +6,7 @@ export * from './analytics/gate';
 export * from './analytics/habits';
 export * from './analytics/moodSeries';
 export * from './analytics/phrasing';
+export * from './analytics/responseQuality';
 export * from './analytics/rituals';
 export * from './analytics/routines';
 export * from './analytics/runs';

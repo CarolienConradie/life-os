@@ -95,6 +95,16 @@ export const EVIDENCE_GATES = {
    * reachable at every window length rather than only the long ones.
    */
   coverageCompare: 10,
+  /**
+   * The response-quality audit — typical pace per question, and how often every
+   * question got the same answer — counted in check-ins that qualify.
+   *
+   * Twelve, the same as `quartiles`, because the pace claim is a median and a
+   * tail and that is the quartile shape. The straight-lining rate shares it so
+   * the two halves of one audit card start speaking together rather than one
+   * appearing a week before the other.
+   */
+  responseQuality: 12,
 } as const;
 
 export type GateKey = keyof typeof EVIDENCE_GATES;

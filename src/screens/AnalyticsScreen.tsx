@@ -48,6 +48,9 @@ import {
   buildWritingSummaries,
   type Finding,
   rankedRuns,
+  responsePaceFinding,
+  skipReasonFinding,
+  straightLiningFinding,
   thinnestWeekdayLabel,
   todayISO,
   waitingLabel,
@@ -196,6 +199,18 @@ export function AnalyticsScreen() {
   const ritualFindings = useMemo(
     () => buildRitualFindings(ritualSkips, days, today),
     [ritualSkips, days, today],
+  );
+
+  // How the answers were given, and why habits were set aside. Audit-side only:
+  // shown where the check-in is answered, "you answered quickly" would change
+  // how the next one is answered.
+  const auditFindings = useMemo(
+    () => [
+      responsePaceFinding(stateEntries, days, today),
+      straightLiningFinding(stateEntries, days, today),
+      skipReasonFinding(habits, days, today),
+    ],
+    [stateEntries, habits, days, today],
   );
 
   const findingById = (id: string) => findings.find((f) => f.id === id) ?? null;
@@ -463,6 +478,14 @@ export function AnalyticsScreen() {
           {ritualFindings.map((f) => (
             <FindingCard key={f.id} finding={f} />
           ))}
+          <Section
+            label="How the answers were given"
+            note="Whether the record is answered or clicked through. Shown here and nowhere else — a note about pace on the check-in itself would change the pace."
+          >
+            {auditFindings.map((f) => (
+              <FindingCard key={f.id} finding={f} />
+            ))}
+          </Section>
           <BaselineDetail rows={rows} />
         </View>
       )}

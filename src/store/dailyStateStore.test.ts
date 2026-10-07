@@ -129,6 +129,29 @@ describe('save — time and provenance', () => {
     expect(selectTodayEveningState(useDailyStateStore.getState())!.mood).toBe(4);
   });
 
+  it('records how long the first answer took', async () => {
+    jest.spyOn(dailyStateService, 'upsert').mockImplementation(async (e) => e);
+    await useDailyStateStore.getState().save('morning', { mood: 6, durationMs: 24_000 });
+    expect(useDailyStateStore.getState().entries[0]!.durationMs).toBe(24_000);
+  });
+
+  it('keeps the original duration when a check-in is edited', async () => {
+    // Re-opening a check-in to move one slider takes two seconds. Recording
+    // that would make every correction look like a careless answer.
+    jest.spyOn(dailyStateService, 'upsert').mockImplementation(async (e) => e);
+    await useDailyStateStore.getState().save('morning', { mood: 6, durationMs: 24_000 });
+    await useDailyStateStore.getState().save('morning', { mood: 7, durationMs: 2_000 });
+    const entry = useDailyStateStore.getState().entries[0]!;
+    expect(entry.mood).toBe(7);
+    expect(entry.durationMs).toBe(24_000);
+  });
+
+  it('stores an interrupted fill as unknown, not as a number', async () => {
+    jest.spyOn(dailyStateService, 'upsert').mockImplementation(async (e) => e);
+    await useDailyStateStore.getState().save('morning', { mood: 6, durationMs: null });
+    expect(useDailyStateStore.getState().entries[0]!.durationMs).toBeNull();
+  });
+
   it('preserves createdAt across a re-save so the first-answer time survives', async () => {
     jest.spyOn(dailyStateService, 'upsert').mockImplementation(async (e) => e);
 

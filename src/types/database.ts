@@ -216,6 +216,8 @@ export interface DailyStateCheckInRow {
   recorded_at: string;
   timezone: string | null;
   source: string;
+  /** Migration 0050. Absent on a row read from a database that predates it. */
+  duration_ms?: number | null;
   // Every measure is nullable — null means "not answered", never a default.
   mood: number | null;
   energy: number | null;

@@ -1,8 +1,8 @@
-import type { Habit } from '@/types';
+import type { Habit, HabitSkipReason } from '@/types';
 
 import { addDays } from '../date';
 import { waitingLabel } from './gate';
-import { buildHabitFindings, buildHabitRollUp } from './habits';
+import { buildHabitFindings, buildHabitRollUp, skipReasonFinding } from './habits';
 
 /**
  * The refusals matter more than the rate.
@@ -234,5 +234,53 @@ describe('which habits are shown', () => {
     // Four decided Mondays in thirty days — today is the fifth and undecided.
     expect(f.n).toBe(4);
     expect(f.ready).toBe(false);
+  });
+});
+
+describe('why habits were skipped', () => {
+  const skip = (date: string, reason?: HabitSkipReason) => ({
+    date,
+    keepStreak: false,
+    ...(reason && { reason }),
+    createdAt: `${date}T20:00:00.000Z`,
+  });
+
+  it('counts the reasons given, across habits, most common first', () => {
+    const f = skipReasonFinding(
+      [
+        habit({ skips: [skip(day(1), 'forgot'), skip(day(2), 'no_time')] }),
+        habit({ id: 'h2', skips: [skip(day(3), 'forgot')] }),
+      ],
+      28,
+      TODAY,
+    );
+    expect(f.statement).toBe('Of 3 skips recorded with a reason: 2 forgot, 1 no time.');
+  });
+
+  it('never counts a skip without a reason as "other"', () => {
+    // A skip from before reasons existed was never asked for one.
+    const f = skipReasonFinding(
+      [habit({ skips: [skip(day(1), 'ill'), skip(day(2)), skip(day(3))] })],
+      28,
+      TODAY,
+    );
+    expect(f.statement).toBe('Of 1 skip recorded with a reason: 1 ill.');
+    expect(f.detail).toContain('2 more gave no reason');
+  });
+
+  it('says that reasons describe recorded skips, not missed days', () => {
+    const f = skipReasonFinding([habit({ skips: [skip(day(1), 'forgot')] })], 28, TODAY);
+    expect(f.detail).toContain('missed days with nothing logged carry no reason');
+  });
+
+  it('names no single reason as the usual one', () => {
+    const f = skipReasonFinding([habit({ skips: [skip(day(1), 'forgot')] })], 28, TODAY);
+    expect(f.statement).not.toMatch(/usually|most often|mostly/);
+  });
+
+  it('waits, and says why, when skips carry no reasons yet', () => {
+    const f = skipReasonFinding([habit({ skips: [skip(day(1))] })], 28, TODAY);
+    expect(f.ready).toBe(false);
+    expect(f.gap).toBe('1 skip was recorded in this window without a reason.');
   });
 });

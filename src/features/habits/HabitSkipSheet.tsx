@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
@@ -10,8 +11,25 @@ import { radius, spacing } from '@/constants/theme';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
-import type { Habit } from '@/types';
+import type { Habit, HabitSkipReason } from '@/types';
 import { isPeriodComplete, skipOn } from '@/utils';
+
+/**
+ * The reasons on offer, in the order a person reaches for them.
+ *
+ * Optional, and never preselected: a default reason would be the one the app
+ * chose, recorded as though the person had. "Forgot" and "Chose not to" sit
+ * next to each other on purpose — they are the pair the skip record most
+ * needs to tell apart, and the one a free-text note never could.
+ */
+const REASONS: { value: HabitSkipReason; label: string }[] = [
+  { value: 'ill', label: 'Ill' },
+  { value: 'travelling', label: 'Travelling' },
+  { value: 'no_time', label: 'No time' },
+  { value: 'forgot', label: 'Forgot' },
+  { value: 'chose_not_to', label: 'Chose not to' },
+  { value: 'other', label: 'Other' },
+];
 
 interface HabitSkipSheetProps {
   habit: Habit | null;
@@ -35,11 +53,13 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
   const streakOf = useGraceStreak();
 
   const [note, setNote] = useState('');
+  const [reason, setReason] = useState<HabitSkipReason | undefined>(undefined);
 
   useEffect(() => {
     if (!habit) return;
     const existing = habit.skips?.find((s) => s.date === date);
     setNote(existing?.note ?? '');
+    setReason(existing?.reason);
   }, [habit, date]);
 
   if (!habit) return null;
@@ -60,7 +80,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
 
   async function markSkip(keepStreak: boolean) {
     if (!habit) return;
-    await logSkip(habit.id, date, keepStreak, note.trim() || undefined);
+    await logSkip(habit.id, date, keepStreak, note.trim() || undefined, reason);
     onClose();
   }
 
@@ -110,6 +130,23 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
           active={currentSkip === 'miss'}
           onPress={() => markSkip(false)}
         />
+
+        {/* Chosen before the skip itself, and carried by whichever skip is
+            tapped. Tapping a selected reason again clears it: no reason is a
+            legitimate answer, and the only one the old skip record had. */}
+        <Text variant="label" color="textMuted" style={styles.noteLabel}>
+          Why? (optional)
+        </Text>
+        <View style={styles.reasons}>
+          {REASONS.map((r) => (
+            <Chip
+              key={r.value}
+              label={r.label}
+              selected={reason === r.value}
+              onPress={() => setReason(reason === r.value ? undefined : r.value)}
+            />
+          ))}
+        </View>
 
         <Text variant="label" color="textMuted" style={styles.noteLabel}>
           Note (optional)
@@ -199,5 +236,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   noteLabel: { marginTop: spacing.sm },
+  reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   clearBtn: { marginTop: spacing.xs },
 });

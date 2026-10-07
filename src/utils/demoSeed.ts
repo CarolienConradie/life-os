@@ -8,6 +8,7 @@ import type {
   Emotion,
   Habit,
   HabitSkip,
+  HabitSkipReason,
   ISODateString,
   MoodCheckIn,
   MorningEntry,
@@ -387,11 +388,12 @@ function buildMultiHistory(
 /** Days set aside on purpose, mostly lining up with the illness and travel
  *  markers — so the streak logic's excused/owned distinction is visible in the
  *  demo rather than only in the tests. */
-function habitSkips(entries: [number, boolean, string][]): HabitSkip[] {
-  return entries.map(([dayIndex, keepStreak, note]) => ({
+function habitSkips(entries: [number, boolean, string, HabitSkipReason?][]): HabitSkip[] {
+  return entries.map(([dayIndex, keepStreak, note, reason]) => ({
     date: daysAgo(dayIndex),
     keepStreak,
     note,
+    ...(reason && { reason }),
     createdAt: atTime(dayIndex, 20, 30),
   }));
 }
@@ -421,9 +423,9 @@ export const demoHabits: Habit[] = [
     targetPerPeriod: 1,
     completedDates: buildHistory(31, 0.88, 12, true),
     skips: habitSkips([
-      [4, true, 'Flu'],
-      [18, true, 'Travelling'],
-      [46, false, 'Slept through it'],
+      [4, true, 'Flu', 'ill'],
+      [18, true, 'Travelling', 'travelling'],
+      [46, false, 'Slept through it', 'forgot'],
     ]),
     reminderEnabled: true,
     reminderTime: '07:00',
@@ -443,9 +445,9 @@ export const demoHabits: Habit[] = [
     targetPerPeriod: 1,
     completedDates: buildHistory(32, 0.72, 5, true),
     skips: habitSkips([
-      [4, true, 'Flu'],
-      [17, true, 'Rest day'],
-      [31, false, 'Ran out of day'],
+      [4, true, 'Flu', 'ill'],
+      [17, true, 'Rest day', 'chose_not_to'],
+      [31, false, 'Ran out of day', 'no_time'],
     ]),
     reminderEnabled: true,
     reminderTime: '06:30',
@@ -497,6 +499,8 @@ export const demoHabits: Habit[] = [
     cadence: 'daily',
     targetPerPeriod: 1,
     completedDates: buildHistory(35, 0.64, 3, true),
+    // No reason, on purpose: the oldest skip predates reasons, and the
+    // read-back has to say "gave no reason" rather than file it under other.
     skips: habitSkips([[69, false, 'Not in the mood']]),
     reminderEnabled: true,
     reminderTime: '21:00',
@@ -893,6 +897,29 @@ function answered(stream: number, dayIndex: number): boolean {
   return noise(stream + 40, dayIndex) > -0.84;
 }
 
+/** Check-ins answered in a rush — under a second a question. */
+const RUSHED_CHECK_IN_DAYS = new Set([3, 11, 26, 40]);
+
+/**
+ * How long a demo check-in took, in milliseconds — or null.
+ *
+ * Seeded with the practice effect every daily instrument shows: about five
+ * seconds a question three months ago, settling to about two and a half now.
+ * Without it the pace finding would describe a flat line no real person
+ * produces, and its "check-ins usually get quicker" caveat would have nothing
+ * to be a caveat about. Every ninth day is interrupted (null), one morning was
+ * left open on the table, and a handful went far faster than the person's own
+ * pace.
+ */
+function demoDuration(dayIndex: number, slot: StateSlot, answered: number): number | null {
+  if (dayIndex % 9 === 5) return null;
+  if (dayIndex === 22 && slot === 'morning') return 20 * 60 * 1000;
+  const perItem = RUSHED_CHECK_IN_DAYS.has(dayIndex)
+    ? 0.9
+    : 2.4 + 2.6 * (dayIndex / HISTORY_DAYS) + noise(40 + slot.length, dayIndex) * 0.4;
+  return Math.round(answered * perItem * 1000);
+}
+
 function stateEntry(
   dayIndex: number,
   slot: StateSlot,
@@ -929,6 +956,7 @@ function stateEntry(
     recordedAt,
     timezone: 'Africa/Johannesburg',
     source: 'manual',
+    durationMs: demoDuration(dayIndex, slot, Object.values(values).filter((v) => v != null).length),
     ...blank,
     ...values,
     createdAt: recordedAt,

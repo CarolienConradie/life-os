@@ -20,6 +20,8 @@ import { currentUserId } from './currentUser';
  *  `null` — "shown and not answered" — never to a default number. */
 export type DailyStateInput = Partial<Record<StateMeasure, number | null>> & {
   note?: string;
+  /** How long the screen was open and foregrounded; null when interrupted. */
+  durationMs?: number | null;
 };
 
 interface DailyStateState {
@@ -110,6 +112,10 @@ export const useDailyStateStore = create<DailyStateState>((set, get) => ({
       recordedAt: now,
       timezone: localTimezone(),
       source: 'manual' as StateSource,
+      // An edit keeps the duration of the answer it edits. Re-opening a check-in
+      // to move one slider takes two seconds, and recording that would make
+      // every correction look like a careless answer.
+      durationMs: existing ? (existing.durationMs ?? null) : (input.durationMs ?? null),
       ...measures,
       note: input.note?.trim() || undefined,
       createdAt: existing?.createdAt ?? now,

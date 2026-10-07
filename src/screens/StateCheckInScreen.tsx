@@ -18,6 +18,7 @@ import {
 } from '@/constants/dailyState';
 import { radius, spacing } from '@/constants/theme';
 import { answeredIn, StateCheckInCard, type StateValues } from '@/features';
+import { useAnswerTimer } from '@/hooks/useAnswerTimer';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -101,6 +102,9 @@ export function StateCheckInScreen() {
   );
   const [note, setNote] = useState(existing?.note ?? '');
   const [saving, setSaving] = useState(false);
+  // Time spent answering, for the response-quality audit. Captured raw; what
+  // counts as too fast or too slow is the analysis's call, not this screen's.
+  const answerTime = useAnswerTimer();
 
   const answered = answeredIn(variables, values);
   const onChange = (id: string, value: number | null) =>
@@ -111,7 +115,11 @@ export function StateCheckInScreen() {
     // One event for all three slots: the same act should not feel different
     // depending on the time of day it was prompted at.
     fireFeedback('checkInComplete');
-    await saveState(slot, { ...values, note: note.trim() || undefined }, targetDate);
+    await saveState(
+      slot,
+      { ...values, note: note.trim() || undefined, durationMs: answerTime() },
+      targetDate,
+    );
     if (then === 'mindset') navigation.replace('MorningMindset', { date: targetDate });
     else if (then === 'reflection') navigation.replace('Reflection', { date: targetDate });
     else navigation.goBack();

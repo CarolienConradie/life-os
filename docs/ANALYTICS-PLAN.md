@@ -75,6 +75,7 @@ computation:
 | Routine stopping point               | ≥ 6 unfinished runs                      |
 | Task latency                         | ≥ 15 completed dated tasks               |
 | Coverage, this window vs the last    | ≥ 10 days on the thinner side            |
+| Response pace, straight-lining       | ≥ 12 qualifying check-ins                |
 | Cycle-phase means                    | ≥ 2 complete cycles, ≥ 3 days per phase  |
 | **Any two-variable relationship**    | **Not on the phone. Python only.**       |
 
@@ -759,6 +760,63 @@ made of — and a short _How to read this_ on the page, because a reader who doe
 not know that days in a row count for less than days apart will read "17% to
 90%" as the app being evasive.
 
+### How the answers were given, and why habits were set aside (0050)
+
+The two §10b items that still needed new logging, built with the methodology
+pass already in place rather than as raw counters.
+
+**Check-in duration** (`daily_state_checkins.duration_ms`) — how long the screen
+was open and in the foreground before saving. `useAnswerTimer` returns null once
+the app has left the foreground at any point, because from then on elapsed time
+is time in a pocket; an edit keeps the duration of the answer it edits, because
+moving one slider takes two seconds and would read as carelessness. Captured
+raw, with no threshold: the rules live in the analysis, where they can change
+and be rerun over everything collected. A rule applied at capture destroys the
+data it disagrees with.
+
+Two careless-responding indices read it back, on the record view only. Telling
+someone mid-ritual that they answered quickly would change how they answer —
+the measurement contaminating itself.
+
+- **Speeding, against yourself.** The one-shot-survey version flags anyone under
+  a fixed pace. That is wrong for a daily instrument: check-ins get faster as the
+  questions become familiar — the practice effect, one of the most reliable
+  findings in ecological momentary assessment — and people read at different
+  speeds. So pace is per question answered (an eight-question morning and a
+  four-question midday are not comparable as wholes), and a check-in counts as
+  rushed against **this person's own median in the same window**: under half of
+  it. A screen open over fifteen minutes was left open, not answered slowly, and
+  is set aside and counted.
+- **Straight-lining.** Every question given the same number, judged only on
+  check-ins with four or more answers — three of three the same is often just a
+  level day. Worth noticing, not proof: the questions point in different
+  directions, but a day that is a six about everything is a real day, and the
+  card says so.
+
+**Skip reasons** (`habits.skips[].reason`, JSONB, no schema change) — ill,
+travelling, no time, forgot, chose not to, other; optional, never preselected,
+because a default reason is the app's choice recorded as the person's.
+
+The read-back is counts, never a rate and never a named winner, and carries the
+selection problem in its own detail line: **reasons exist only on skips someone
+recorded, and recorded skips are not a random sample of missed days.** The
+silent misses — usually the largest category — carry no reason, and are
+plausibly mostly "forgot". A tally reading "mostly no time" describes the skips
+people stopped to explain. A skip from before reasons existed has none, which is
+never filed as `other`.
+
+The demo seeds durations with a practice effect (about five seconds a question
+three months ago, two and a half now), a few rushed check-ins, interrupted ones,
+one left open on the table — and derives skip reasons from the notes it already
+had, leaving the oldest without one so the card shows that case too.
+
+**Found on the way, fixed separately:** `mapDailyState` had narrowed `slot` to
+morning-or-evening since before midday became a slot (0044). Every midday
+check-in read from the server arrived as a morning one and collided with the
+real morning on the (date, slot) key; the midday answer vanished locally the
+moment it synced. The server rows were always right, so the next load recovers
+every affected day.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -810,18 +868,16 @@ will never exist — the argument §6 made for 0043 and 0045.
     opening the laptop and not the phone is still the app being open, so a
     device-local log would answer the question wrongly. See _Absent, present and
     silent_.
-13. **A skip reason, as a small fixed list** rather than the free-text note:
-    ill, travelling, no time, chose not to, forgot. Countable without being a
-    judgement, and "forgot" against "chose not to" is the most informative
-    distinction in the whole skip record.
-14. **Per-step durations** in a routine run, from the step log's timestamps:
-    "step 3 takes eleven minutes of a twenty-minute routine". Explains a
-    stopping point that a position alone does not.
-15. **Check-in duration** — how long a check-in took to fill in. The standard
-    straight-lining measure, and the only way to notice a month of answers given
-    without reading the question.
-16. **Travel or timezone marker** on a day. Explains clusters of misses that
-    otherwise look like a collapse in adherence.
+13. ~~**A skip reason**~~ — **landed** (0050). See _How the answers were given_.
+14. **Per-step durations** — _needs no new logging after all_: every
+    `RoutineStepEvent` already carries `at`, so consecutive decisions within a
+    run give each step's time. Belongs in §10a.
+15. ~~**Check-in duration**~~ — **landed** (0050), with straight-lining beside
+    it. See _How the answers were given_.
+16. **Travel marker** — _mostly exists already_: `day_context` has a `travel`
+    kind, and every state check-in carries the IANA `timezone` it was answered
+    in, so a change of zone between consecutive days is derivable without new
+    logging. What is missing is reading it back.
 
 ### 10c. On the audit side, not the findings side
 

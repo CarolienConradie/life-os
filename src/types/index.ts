@@ -182,12 +182,28 @@ export type HabitCategory =
   | 'social'
   | (string & {});
 
+/**
+ * Why a habit was skipped, from a small closed list (migration 0050).
+ *
+ * Closed rather than free text because the free-text note could never be
+ * counted, and "forgot" against "chose not to" is the most informative
+ * distinction in the whole skip record. `other` keeps the tail honest, and the
+ * note still carries the detail.
+ */
+export type HabitSkipReason =
+  'ill' | 'travelling' | 'no_time' | 'chose_not_to' | 'forgot' | 'other';
+
 export interface HabitSkip {
   date: ISODateString;
   /** true = excused skip (streak flows through); false = owned miss (streak breaks). */
   keepStreak: boolean;
   /** Optional short reason. */
   note?: string;
+  /**
+   * Optional, and absent on every skip recorded before it existed — which is
+   * not the same as `other`. A reason nobody was asked for is not a reason.
+   */
+  reason?: HabitSkipReason;
   createdAt: ISODateTimeString;
 }
 
@@ -514,6 +530,14 @@ export interface DailyStateCheckIn {
   /** IANA zone the answer was given in, when the platform can report it. */
   timezone?: string;
   source: StateSource;
+  /**
+   * Milliseconds the check-in screen was open and in the foreground before it
+   * was saved (migration 0050). Null is the normal case, not an error: an entry
+   * that predates it, one interrupted by the app going to the background — where
+   * elapsed time stops being time spent — or an edit of an earlier answer,
+   * which keeps the duration of the answer it edits.
+   */
+  durationMs?: number | null;
 
   // shared
   mood: number | null;

@@ -44,6 +44,7 @@ export const dailyStateService = {
           recorded_at: input.recordedAt,
           timezone: input.timezone ?? null,
           source: input.source,
+          duration_ms: input.durationMs ?? null,
           mood: input.mood ?? null,
           energy: input.energy ?? null,
           stress: input.stress ?? null,

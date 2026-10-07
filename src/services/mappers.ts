@@ -401,6 +401,7 @@ export function mapDailyState(row: DailyStateCheckInRow): DailyStateCheckIn {
     recordedAt: row.recorded_at,
     timezone: row.timezone ?? undefined,
     source: (row.source ?? 'manual') as DailyStateCheckIn['source'],
+    durationMs: row.duration_ms ?? null,
     mood: row.mood ?? null,
     energy: row.energy ?? null,
     stress: row.stress ?? null,

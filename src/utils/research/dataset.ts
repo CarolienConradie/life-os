@@ -175,6 +175,15 @@ export interface DailyObservation {
   evening_state_recorded_at: ISODateTimeString | null;
   morning_state_source: string | null;
   evening_state_source: string | null;
+  /**
+   * Milliseconds the check-in screen was open and foregrounded before saving
+   * (migration 0050), raw. Null for an interrupted or edited check-in and for
+   * anything before timing began — never estimated. The rules for what counts
+   * as rushed or left open live in `utils/analytics/responseQuality.ts`; the
+   * export carries the measurement so a notebook can apply its own.
+   */
+  morning_state_duration_ms: number | null;
+  evening_state_duration_ms: number | null;
   /** Lag in days between the day an entry is about and the day it was written. */
   morning_entry_lag_days: number | null;
   evening_entry_lag_days: number | null;
@@ -286,6 +295,8 @@ export const DATASET_COLUMNS: (keyof DailyObservation)[] = [
   'evening_state_recorded_at',
   'morning_state_source',
   'evening_state_source',
+  'morning_state_duration_ms',
+  'evening_state_duration_ms',
   'morning_entry_lag_days',
   'evening_entry_lag_days',
   'app_opened',
@@ -548,6 +559,8 @@ export function buildResearchDataset(
       evening_state_recorded_at: eveningState?.recordedAt ?? null,
       morning_state_source: morningState?.source ?? null,
       evening_state_source: eveningState?.source ?? null,
+      morning_state_duration_ms: morningState?.durationMs ?? null,
+      evening_state_duration_ms: eveningState?.durationMs ?? null,
       morning_entry_lag_days: lagDays(date, morning?.recordedAt),
       evening_entry_lag_days: lagDays(date, reflection?.recordedAt),
       // `null` before the open log begins: no row means nothing was watching

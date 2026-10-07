@@ -12,7 +12,7 @@ import {
   reconcileDeletions,
 } from '@/services/syncLedger';
 import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
-import type { Habit, HabitCadence, HabitCategory, HabitSkip } from '@/types';
+import type { Habit, HabitCadence, HabitCategory, HabitSkip, HabitSkipReason } from '@/types';
 import {
   addCompletion,
   createId,
@@ -68,7 +68,13 @@ interface HabitsState {
   /** Log or update a skip for the given date. keepStreak=true is an excused
    *  skip; keepStreak=false is an owned miss. Also clears any completion for
    *  that date. */
-  logSkip: (id: string, date: string, keepStreak: boolean, note?: string) => Promise<void>;
+  logSkip: (
+    id: string,
+    date: string,
+    keepStreak: boolean,
+    note?: string,
+    reason?: HabitSkipReason,
+  ) => Promise<void>;
   /** Remove any skip logged for the given date. */
   clearSkip: (id: string, date: string) => Promise<void>;
   setReminder: (
@@ -346,12 +352,12 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     }
   },
 
-  async logSkip(id, date, keepStreak, note) {
+  async logSkip(id, date, keepStreak, note, reason) {
     const now = new Date().toISOString();
     const next = get().habits.map((h) => {
       if (h.id !== id) return h;
       const cleaned = (h.skips ?? []).filter((s) => s.date !== date);
-      const skip: HabitSkip = { date, keepStreak, note, createdAt: now };
+      const skip: HabitSkip = { date, keepStreak, note, ...(reason && { reason }), createdAt: now };
       return {
         ...h,
         // Skipping a day clears any completion for that day — done and skipped
