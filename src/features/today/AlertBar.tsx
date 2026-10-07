@@ -58,6 +58,16 @@ interface Alert {
   /** A recovery row rather than a prompt: quieter, and dismissible for the day
    *  without recording anything (the skip is already recorded). */
   muted?: boolean;
+  /**
+   * Spell the second action out instead of drawing it as a ✕.
+   *
+   * The ✕ reads as "clear this row", which is true of every other alert here —
+   * `Skip` records a ritual skip, but it is also a decision about a prompt the
+   * person is looking at. "Nothing to log" is a statement about a day that is
+   * already over, and an unlabelled ✕ would have people writing a record of
+   * yesterday while meaning to tidy the bar.
+   */
+  spellOutDismiss?: boolean;
 }
 
 /**
@@ -291,6 +301,8 @@ export function AlertBar({
       onView: () => onViewDay(yesterday),
       dismissLabel: 'Nothing to log',
       onDismiss: () => onCloseDay(yesterday),
+      // Both answers record something, so both are named.
+      spellOutDismiss: true,
       // Quiet, like the recovery rows: this is a gap in the record, not
       // something going wrong with the day being lived.
       muted: true,
@@ -346,15 +358,29 @@ function AlertRow({ alert }: { alert: Alert }) {
             {alert.viewLabel}
           </Text>
         </Pressable>
-        <Pressable
-          onPress={alert.onDismiss}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={alert.dismissLabel}
-          style={({ pressed }) => [styles.dismiss, pressed && { opacity: 0.6 }]}
-        >
-          <Ionicons name="close-outline" size={16} color={theme.colors.textMuted} />
-        </Pressable>
+        {alert.spellOutDismiss ? (
+          <Pressable
+            onPress={alert.onDismiss}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={alert.dismissLabel}
+            style={({ pressed }) => [styles.action, pressed && { opacity: 0.7 }]}
+          >
+            <Text variant="caption" color="textMuted" style={styles.dismissText}>
+              {alert.dismissLabel}
+            </Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={alert.onDismiss}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={alert.dismissLabel}
+            style={({ pressed }) => [styles.dismiss, pressed && { opacity: 0.6 }]}
+          >
+            <Ionicons name="close-outline" size={16} color={theme.colors.textMuted} />
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -387,4 +413,5 @@ const styles = StyleSheet.create({
   },
   // A 16px icon is a 16px target on the web, where hitSlop does nothing.
   dismiss: { minWidth: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center' },
+  dismissText: { fontWeight: '600' },
 });

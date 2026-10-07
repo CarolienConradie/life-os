@@ -310,6 +310,14 @@ describe('AlertBar — yesterday, unaccounted for', () => {
     expect(screen.getByLabelText('Nothing to log')).toBeTruthy();
   });
 
+  it('spells the recording action out rather than drawing it as a ✕', () => {
+    // Both answers write something down. A bare ✕ reads as "clear this row",
+    // which would have people recording yesterday while tidying the bar.
+    blankYesterday();
+    renderBar();
+    expect(screen.getByText('Nothing to log')).toBeTruthy();
+  });
+
   it('records the day as closed rather than only dismissing the row', () => {
     blankYesterday();
     const onCloseDay = jest.fn();

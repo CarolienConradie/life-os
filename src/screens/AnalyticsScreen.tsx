@@ -428,10 +428,13 @@ export function AnalyticsScreen() {
               stretch of time from the rest. */}
           <LoggingCalendarCard state={stateEntries} moods={checkIns} weeks={Math.ceil(days / 7)} />
           {/* A day stood down is not a day missed, and this is the only place
-              the app says which was which. No card when nothing was stood
-              down — the absence of a decision is not a finding. */}
+              the app says which was which. A full card rather than an aside:
+              the aside drops the title, and three of these read as three
+              unattributed sentences about an unnamed ritual. No card when
+              nothing was stood down — the absence of a decision is not a
+              finding. */}
           {ritualFindings.map((f) => (
-            <Aside key={f.id} finding={f} />
+            <FindingCard key={f.id} finding={f} />
           ))}
           <BaselineDetail rows={rows} />
         </View>
