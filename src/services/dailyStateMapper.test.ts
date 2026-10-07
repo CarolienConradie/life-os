@@ -1,5 +1,7 @@
 import { ALL_STATE_MEASURES } from '@/constants/dailyState';
+import { stateKey } from '@/store/dailyStateStore';
 import type { DailyStateCheckInRow } from '@/types/database';
+import { mergeByNaturalKey } from '@/utils/lww';
 
 import { mapDailyState } from './mappers';
 
@@ -84,5 +86,22 @@ describe('mapDailyState', () => {
   it('narrows slot and defaults an unknown one to morning', () => {
     expect(mapDailyState(row({ slot: 'evening' })).slot).toBe('evening');
     expect(mapDailyState(row({ slot: 'nonsense' })).slot).toBe('morning');
+  });
+
+  it('keeps a midday row a midday row', () => {
+    // The case this test used to leave out. Migration 0044 made midday a slot;
+    // the mapper kept narrowing to morning-or-evening, so every midday check-in
+    // pulled from the server arrived as a morning one.
+    expect(mapDailyState(row({ slot: 'midday' })).slot).toBe('midday');
+  });
+
+  it('lets a morning and a midday on the same day both survive a pull', () => {
+    // What the narrowing actually broke: two server rows for one day collapsed
+    // onto the same (date, slot) key, and one of the two answers was lost.
+    const pulled = [row({ id: 'm', slot: 'morning' }), row({ id: 'd', slot: 'midday' })].map(
+      mapDailyState,
+    );
+    const merged = mergeByNaturalKey([], pulled, stateKey);
+    expect(merged.map((e) => e.slot).sort()).toEqual(['midday', 'morning']);
   });
 });

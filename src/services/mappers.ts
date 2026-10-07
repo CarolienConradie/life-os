@@ -24,6 +24,7 @@ import type {
   RoutineSwap,
   RoutineType,
   SkippableRitual,
+  StateSlot,
   Task,
   TaskCategory,
   TaskLogEntry,
@@ -328,6 +329,7 @@ export function mapReflection(row: ReflectionRow): Reflection {
 }
 
 const RITUALS: SkippableRitual[] = ['morning', 'midday', 'evening'];
+const STATE_SLOTS: StateSlot[] = ['morning', 'midday', 'evening'];
 const CONTEXT_KINDS: DayContextKind[] = [
   'illness',
   'travel',
@@ -390,7 +392,12 @@ export function mapDailyState(row: DailyStateCheckInRow): DailyStateCheckIn {
     id: row.id,
     userId: row.user_id,
     eventDate: row.event_date,
-    slot: row.slot === 'evening' ? 'evening' : 'morning',
+    // Narrowed against every slot the table allows. This read `evening` or else
+    // `morning` from before migration 0044 made midday a slot of its own, and
+    // nobody updated it: every midday row pulled from the server arrived as a
+    // morning one, collided with the real morning entry on the (date, slot)
+    // key, and the midday answer vanished locally the moment it synced.
+    slot: STATE_SLOTS.includes(row.slot as StateSlot) ? (row.slot as StateSlot) : 'morning',
     recordedAt: row.recorded_at,
     timezone: row.timezone ?? undefined,
     source: (row.source ?? 'manual') as DailyStateCheckIn['source'],
