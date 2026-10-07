@@ -111,6 +111,14 @@ export function RoutineRunCard({ name, days, findings }: RoutineRunCardProps) {
                   n={f.n}
                 </Text>
               </Text>
+              {/* The claim, how far it could move, then what it was made of —
+                  the same order `FindingCard` uses. A rate from eleven mornings
+                  and a rate from a hundred look identical without it. */}
+              {f.precision && (
+                <Text variant="caption" color="textMuted">
+                  {f.precision}
+                </Text>
+              )}
               {f.detail && (
                 <Text variant="caption" color="textFaint">
                   {f.detail}
@@ -121,7 +129,8 @@ export function RoutineRunCard({ name, days, findings }: RoutineRunCardProps) {
             // Same rule as `FindingCard`: the wait is shown, never a blank, and
             // never a number standing in for one.
             <Text variant="body" color="textFaint">
-              {shortTitle(f.title, name)} — {waitingLabel(f)} ({f.n} of {f.needed}).
+              {f.blocked ??
+                `${shortTitle(f.title, name)} — ${waitingLabel(f)} (${f.n} of ${f.needed}).`}
             </Text>
           )}
         </View>

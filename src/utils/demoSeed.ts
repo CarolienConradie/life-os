@@ -396,6 +396,18 @@ function habitSkips(entries: [number, boolean, string][]): HabitSkip[] {
   }));
 }
 
+/**
+ * When the demo's habits came into existence.
+ *
+ * They carry three months of completion history and were stamped `createdAt:
+ * now`, which is a contradiction the app had no way to notice until the habit
+ * roll-up started refusing to count days before a habit existed. A habit born
+ * today has one scheduled day in any window, so every adherence row in the demo
+ * read "1 of 10 scheduled days so far" while the history behind it showed
+ * ninety. Matches how the routines were already seeded.
+ */
+const habitBorn = `${daysAgo(HISTORY_DAYS)}T06:00:00.000Z`;
+
 export const demoHabits: Habit[] = [
   {
     id: createId('hab'),
@@ -416,7 +428,7 @@ export const demoHabits: Habit[] = [
     reminderEnabled: true,
     reminderTime: '07:00',
     archived: false,
-    createdAt: now,
+    createdAt: habitBorn,
     updatedAt: now,
   },
   {
@@ -438,7 +450,7 @@ export const demoHabits: Habit[] = [
     reminderEnabled: true,
     reminderTime: '06:30',
     archived: false,
-    createdAt: now,
+    createdAt: habitBorn,
     updatedAt: now,
   },
   {
@@ -454,7 +466,7 @@ export const demoHabits: Habit[] = [
     completedDates: buildHistory(33, 0.81, 8, true),
     reminderEnabled: false,
     archived: false,
-    createdAt: now,
+    createdAt: habitBorn,
     updatedAt: now,
   },
   {
@@ -471,7 +483,7 @@ export const demoHabits: Habit[] = [
     completedDates: buildMultiHistory(34, 0.9, 8, 3),
     reminderEnabled: false,
     archived: false,
-    createdAt: now,
+    createdAt: habitBorn,
     updatedAt: now,
   },
   {
@@ -489,7 +501,7 @@ export const demoHabits: Habit[] = [
     reminderEnabled: true,
     reminderTime: '21:00',
     archived: false,
-    createdAt: now,
+    createdAt: habitBorn,
     updatedAt: now,
   },
   {
@@ -508,7 +520,7 @@ export const demoHabits: Habit[] = [
     completedDates: buildHistory(36, 0.45, 2, false),
     reminderEnabled: false,
     archived: false,
-    createdAt: now,
+    createdAt: habitBorn,
     updatedAt: now,
   },
   {
@@ -528,7 +540,7 @@ export const demoHabits: Habit[] = [
     reminderEnabled: true,
     reminderTime: '17:30',
     archived: false,
-    createdAt: now,
+    createdAt: habitBorn,
     updatedAt: now,
   },
 ];

@@ -2,6 +2,7 @@ import {
   differenceInterval,
   effectiveNFor,
   effectiveNOfSeries,
+  expectedLongestRun,
   lag1Autocorrelation,
   mean,
   median,
@@ -248,6 +249,33 @@ describe('effective sample size', () => {
 
   it('never falls below one', () => {
     expect(effectiveNFor(3, 0.99)).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('the longest run chance would give you', () => {
+  it('lands within a fifth of a day of the simulated answer for coin flips', () => {
+    // Published by simulation: the longest head-run averages 4.16 in 30 fair
+    // flips and 5.99 in 100. The tolerance here *is* the claim — this is an
+    // asymptotic approximation, and it is quoted to the nearest day on screen.
+    expect(Math.abs(expectedLongestRun(30, 0.5) - 4.16)).toBeLessThan(0.2);
+    expect(Math.abs(expectedLongestRun(100, 0.5) - 5.99)).toBeLessThan(0.2);
+  });
+
+  it('grows with the window at a fixed rate — which is the whole point', () => {
+    // The same habit, watched for longer, has a longer best run. A card that
+    // printed the maximum alone would read that as improvement.
+    const short = expectedLongestRun(30, 0.8);
+    const long = expectedLongestRun(90, 0.8);
+    expect(long).toBeGreaterThan(short + 3);
+  });
+
+  it('is the whole window for something never missed', () => {
+    expect(expectedLongestRun(30, 1)).toBe(30);
+  });
+
+  it('is nothing for something never done', () => {
+    expect(expectedLongestRun(30, 0)).toBe(0);
+    expect(expectedLongestRun(0, 0.5)).toBe(0);
   });
 });
 

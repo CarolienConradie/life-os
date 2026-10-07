@@ -71,19 +71,29 @@ const WINDOW_DAYS: Record<WindowKey, number> = { '14': 14, '28': 28, '91': 91 };
  *  the page has one subject at a time rather than one per card. */
 type Measure = 'mood' | 'energy' | 'stress';
 
-type ViewKey = 'findings' | 'day' | 'week' | 'trend' | 'doing' | 'routines' | 'words' | 'record';
+type ViewKey = 'findings' | 'patterns' | 'behaviour' | 'words' | 'record';
 
 /** The views that are *about* a measure. The rest — what you did, what you
  *  wrote, what was recorded — have no measure to be about. */
-const MEASURE_VIEWS = new Set<ViewKey>(['findings', 'day', 'week', 'trend']);
+const MEASURE_VIEWS = new Set<ViewKey>(['findings', 'patterns']);
 
+/**
+ * Five questions, not eight.
+ *
+ * The day, the week and the trend were three separate tabs asking one question
+ * — how does this measure move — sliced three ways, and splitting them put a
+ * control between a reader and the next slice of the same thought. They are one
+ * view with three sections now. Habits and routines were likewise two tabs for
+ * one question: what did you actually do.
+ *
+ * Eight chips also did not fit: the strip scrolled, and "The record" — the view
+ * that says whether anything else on the page is readable — was the one off the
+ * end of it.
+ */
 const VIEWS: { key: ViewKey; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { key: 'findings', label: 'What stands out', icon: 'search-outline' },
-  { key: 'day', label: 'Your day', icon: 'time-outline' },
-  { key: 'week', label: 'Your week', icon: 'calendar-outline' },
-  { key: 'trend', label: 'Over time', icon: 'trending-up-outline' },
-  { key: 'doing', label: 'What you did', icon: 'checkmark-circle-outline' },
-  { key: 'routines', label: 'Your routines', icon: 'repeat-outline' },
+  { key: 'patterns', label: 'Patterns', icon: 'pulse-outline' },
+  { key: 'behaviour', label: 'What you did', icon: 'checkmark-circle-outline' },
   { key: 'words', label: 'In your words', icon: 'chatbubble-ellipses-outline' },
   { key: 'record', label: 'The record', icon: 'documents-outline' },
 ];
@@ -207,8 +217,7 @@ export function AnalyticsScreen() {
   // page would be the wall of undifferentiated claims this screen was rebuilt
   // to remove, restated in prose.
   const phraseable = useMemo(() => {
-    if (view === 'routines') return routineFindings;
-    if (view === 'doing') return habitFindings;
+    if (view === 'behaviour') return [...habitFindings, ...routineFindings];
     if (view === 'findings') return statementFindings;
     return [];
   }, [view, routineFindings, habitFindings, statementFindings]);
@@ -313,7 +322,7 @@ export function AnalyticsScreen() {
                 : null
             }
             fallback="Each finding appears as its evidence arrives."
-            detail="Every claim carries the number of observations it was built from, and none is made below its threshold — the wait is shown instead, as a ring filling toward it. Per-habit adherence has its own list under What you did."
+            detail="Each claim carries what it was built from and how far it could move. None is made below its threshold — the wait is shown instead — and a claim that picked a winner out of a field says so when the winner cannot be told from the runner-up. Per-habit adherence has its own list under What you did."
           />
           <PlainLanguageCard summary={phrased} loading={phrasing} />
           {/* The three findings about *you*. Per-habit adherence is a list of
@@ -325,87 +334,96 @@ export function AnalyticsScreen() {
         </View>
       )}
 
-      {view === 'day' && (
+      {view === 'patterns' && (
         <View style={styles.stack}>
-          <Headline
-            finding={findingById('low-point')}
-            fallback={`Where your ${measure} sits through the day.`}
-          />
-          <DayShapeCard
-            shape={dayShape}
-            measure={measure}
-            onMeasureChange={setMeasure}
-            showMeasureControl={false}
-          />
-          <Aside finding={findingById('slot-drift')} />
+          {/* One question — how does this measure move — sliced three ways, in
+              the order the slices get harder to see: the day you can feel, the
+              week you might have noticed, the drift you cannot. */}
+          <Section label="Through the day">
+            <Headline
+              finding={findingById('low-point')}
+              fallback={`Where your ${measure} sits through the day.`}
+            />
+            <DayShapeCard
+              shape={dayShape}
+              measure={measure}
+              onMeasureChange={setMeasure}
+              showMeasureControl={false}
+            />
+            <Aside finding={findingById('slot-drift')} />
+          </Section>
+
+          <Section label="Across the week">
+            <Headline
+              sentence={weekdayHeadline(weekday, measure)}
+              fallback={`How your ${measure} sits across the week.`}
+              detail={
+                weekday.nameable
+                  ? (weekdayOverlapNote(weekday) ??
+                    `Across ${weekday.n} days. A weekday is named only once each has six behind it and stands clear of the next.`)
+                  : `Needs six of every weekday before a highest or lowest day can be named — thinnest so far: ${thinnestWeekdayLabel(weekday)}.`
+              }
+            />
+            <WeekdayProfileCard
+              profile={weekday}
+              measure={measure}
+              onMeasureChange={setMeasure}
+              showMeasureControl={false}
+            />
+          </Section>
+
+          <Section label="Over time">
+            <Headline
+              sentence={comparisonSentence(comparison, measure, days)}
+              fallback="Not enough of the window before this one to compare yet."
+            />
+            <WindowCompareCard rows={comparison} days={days} />
+            <MoodOverTimeCard series={series} />
+          </Section>
         </View>
       )}
 
-      {view === 'week' && (
+      {view === 'behaviour' && (
         <View style={styles.stack}>
-          <Headline
-            sentence={weekdayHeadline(weekday, measure)}
-            fallback={`How your ${measure} sits across the week.`}
-            detail={
-              weekday.nameable
-                ? (weekdayOverlapNote(weekday) ??
-                  `Across ${weekday.n} days. A weekday is named only once each has six behind it and stands clear of the next.`)
-                : `Needs six of every weekday before a highest or lowest day can be named — thinnest so far: ${thinnestWeekdayLabel(weekday)}.`
-            }
-          />
-          <WeekdayProfileCard
-            profile={weekday}
-            measure={measure}
-            onMeasureChange={setMeasure}
-            showMeasureControl={false}
-          />
-        </View>
-      )}
-
-      {view === 'trend' && (
-        <View style={styles.stack}>
-          <Headline
-            sentence={comparisonSentence(comparison, measure, days)}
-            fallback="Not enough of the window before this one to compare yet."
-          />
-          <WindowCompareCard rows={comparison} days={days} />
-          <MoodOverTimeCard series={series} />
-        </View>
-      )}
-
-      {view === 'doing' && (
-        <View style={styles.stack}>
+          {/* Habits, routines and tasks were two views and a stray card. They
+              answer one question, and reading them together is the only way to
+              see that the week a routine stopped is the week three habits did. */}
           <Headline
             finding={findingById('task-latency')}
-            fallback="How habits and tasks actually landed."
+            fallback="How habits, routines and tasks actually landed."
           />
           <PlainLanguageCard summary={phrased} loading={phrasing} />
-          <AdherenceList findings={habitFindings} />
-        </View>
-      )}
 
-      {view === 'routines' && (
-        <View style={styles.stack}>
-          <Headline
-            sentence={routineHeadline(routineRuns, routineFindings)}
-            fallback="How your routines actually ran — and when they began."
-            detail="A run rate, a start time and a stopping point per routine, each gated on its own evidence. Starting and finishing are counted as separate questions: showing up and getting to the end are different problems. Replaced days are counted apart from skipped ones — the slot was used, by something else."
-          />
-          <PlainLanguageCard summary={phrased} loading={phrasing} />
-          {routineRuns.length === 0 ? (
-            <Text variant="body" color="textMuted" style={styles.footnote}>
-              No routines scheduled in this window.
-            </Text>
-          ) : (
-            routineRuns.map((run) => (
-              <RoutineRunCard
-                key={run.routine.id}
-                name={run.routine.name}
-                days={run.days}
-                findings={routineFindings.filter((f) => f.id.endsWith(run.routine.id))}
-              />
-            ))
-          )}
+          <Section label="Habits">
+            <AdherenceList findings={habitFindings} />
+          </Section>
+
+          <Section
+            label="Routines"
+            note="A run rate, a start time and a stopping point per routine, each gated on its own evidence. Starting and finishing are separate questions: showing up and getting to the end are different problems. Replaced days are counted apart from skipped ones — the slot was used, by something else."
+          >
+            {/* The section's own sentence, kept when the two views merged: the
+                page's headline is now about tasks, and a reader scrolling into
+                the routines still deserves the one thing they add up to. */}
+            <Headline
+              sentence={routineHeadline(routineRuns, routineFindings)}
+              fallback="How your routines actually ran — and when they began."
+            />
+            {routineRuns.length === 0 ? (
+              <Text variant="body" color="textMuted">
+                No routines scheduled in this window.
+              </Text>
+            ) : (
+              routineRuns.map((run) => (
+                <RoutineRunCard
+                  key={run.routine.id}
+                  name={run.routine.name}
+                  days={run.days}
+                  findings={routineFindings.filter((f) => f.id.endsWith(run.routine.id))}
+                />
+              ))
+            )}
+          </Section>
         </View>
       )}
 
@@ -449,6 +467,8 @@ export function AnalyticsScreen() {
         </View>
       )}
 
+      <HowToRead />
+
       <Text variant="caption" color="textFaint" style={styles.footnote}>
         Every figure here describes what was recorded, and nothing more. Relationships between
         variables — whether one thing moves with another — are not shown at any sample size; they
@@ -473,6 +493,88 @@ function weekdayHeadline(profile: WeekdayProfile, measure: Measure): string | nu
   if (lowest) return `Your ${measure} is lowest on ${lowest.label}s.`;
   if (highest) return `Your ${measure} is highest on ${highest.label}s.`;
   return null;
+}
+
+/**
+ * A labelled band inside a view.
+ *
+ * The three slices of "Patterns" and the two halves of "What you did" are
+ * separate questions sharing a page, and without a heading between them a
+ * reader scrolling from a weekday chart into a trend line has no way to know
+ * the subject changed. The optional note carries whatever caveat belongs to the
+ * section rather than to any one card in it.
+ */
+function Section({
+  label,
+  note,
+  children,
+}: {
+  label: string;
+  note?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.section}>
+      <Text variant="label" color="textMuted">
+        {label.toUpperCase()}
+      </Text>
+      {note ? (
+        <Text variant="caption" color="textFaint" style={styles.headlineDetail}>
+          {note}
+        </Text>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+/**
+ * How to read any of this — the short version, on the page rather than in the
+ * repository.
+ *
+ * Three ideas do most of the work on this screen and none of them is obvious
+ * from a card: that a claim waits for its evidence, that an interval is wider
+ * than people expect, and that days in a row are weaker evidence than days
+ * apart. A reader who does not know the third will read "17% to 90%" as the app
+ * being evasive rather than as the month being thin.
+ */
+function HowToRead() {
+  return (
+    <View style={styles.howTo}>
+      <Text variant="label" color="textMuted">
+        HOW TO READ THIS
+      </Text>
+      <Text variant="caption" color="textFaint" style={styles.howToLine}>
+        <Text variant="caption" color="textMuted">
+          Nothing is stated below its threshold.
+        </Text>{' '}
+        Each claim declares how many observations it needs before it may be made at all, and shows
+        the wait instead until it has them.
+      </Text>
+      <Text variant="caption" color="textFaint" style={styles.howToLine}>
+        <Text variant="caption" color="textMuted">
+          “Consistent with 17% to 49%” is the honest width of a number.
+        </Text>{' '}
+        It means a month like this one would produce a rate in that range; it does not mean there is
+        a 95% chance the answer is in there. Narrow comes from more evidence, not from a better
+        month.
+      </Text>
+      <Text variant="caption" color="textFaint" style={styles.howToLine}>
+        <Text variant="caption" color="textMuted">
+          Days in a row count for less than days apart.
+        </Text>{' '}
+        Doing something yesterday makes doing it today more likely, so a month of consecutive days
+        carries less information than its count suggests — and the ranges here are widened to match.
+      </Text>
+      <Text variant="caption" color="textFaint" style={styles.howToLine}>
+        <Text variant="caption" color="textMuted">
+          A winner has to be separated from the runner-up.
+        </Text>{' '}
+        The lowest of seven weekdays is the smallest of seven noisy numbers, so it is only named
+        when it stands clear of the one next to it.
+      </Text>
+    </View>
+  );
 }
 
 /**
@@ -523,8 +625,17 @@ function Aside({ finding }: { finding: Finding | null }) {
   return (
     <View style={styles.aside}>
       <Text variant="body" color={finding.ready ? 'textSecondary' : 'textFaint'}>
-        {finding.ready ? finding.statement : `${finding.title}: ${waitingLabel(finding)}.`}
+        {finding.ready
+          ? finding.statement
+          : (finding.blocked ?? `${finding.title}: ${waitingLabel(finding)}.`)}
       </Text>
+      {/* Same order as `FindingCard`: the claim, then how far it could move,
+          then what it was made of. One anatomy, wherever a claim appears. */}
+      {finding.ready && finding.precision ? (
+        <Text variant="caption" color="textMuted">
+          {finding.precision}
+        </Text>
+      ) : null}
       {finding.ready && finding.detail ? (
         <Text variant="caption" color="textFaint">
           {finding.detail}
@@ -590,6 +701,9 @@ const styles = StyleSheet.create({
   headlineText: { lineHeight: 26 },
   headlineDetail: { lineHeight: 18 },
   aside: { gap: spacing['2xs'], paddingHorizontal: spacing.xs },
+  section: { gap: spacing.sm, marginTop: spacing.md },
+  howTo: { gap: spacing.sm, marginBottom: spacing.xl },
+  howToLine: { lineHeight: 18 },
   footnote: { marginBottom: spacing.xl, lineHeight: 18 },
 });
 

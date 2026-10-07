@@ -56,14 +56,57 @@ describe('an occurrence that came round unlogged is a miss', () => {
       }),
     );
     // 29 decided days, 20 logged: nine missed, and seven of them silently.
-    expect(f.detail).toBe(
+    expect(f.detail).toContain(
       '9 missed: 7 with nothing recorded, 1 set aside as excused, 1 owned as missed.',
     );
   });
 
   it('says so plainly when nothing came round unlogged', () => {
     const f = only(habit({ completedDates: Array.from({ length: 29 }, (_, i) => day(i + 1)) }));
-    expect(f.detail).toBe('Nothing came round unlogged in this window.');
+    expect(f.detail).toContain('Nothing came round unlogged in this window.');
+    // Nothing was missed, so there is no gap to name.
+    expect(f.detail).not.toContain('Longest gap');
+  });
+});
+
+describe('how the days fell', () => {
+  it('names the longest run kept and the longest gap', () => {
+    const f = only(
+      habit({
+        completedDates: [
+          ...Array.from({ length: 5 }, (_, i) => day(i + 1)),
+          ...Array.from({ length: 3 }, (_, i) => day(i + 12)),
+        ],
+      }),
+    );
+    expect(f.detail).toContain('Longest run kept: 5 days');
+    // The longest gap is the tail of the window, not the hole in the middle:
+    // the habit was logged for a week and then not again.
+    expect(f.detail).toContain('Longest gap: 15 days');
+  });
+
+  it('remarks on a run only when the rate alone does not explain it', () => {
+    // Twenty days in a row out of twenty-nine. At this habit's own rate a
+    // window this long would usually throw up about a week.
+    const streak = only(
+      habit({ completedDates: Array.from({ length: 20 }, (_, i) => day(i + 1)) }),
+    );
+    expect(streak.detail).toContain("longer than the 7 days this habit's own rate would usually");
+
+    // The same rate, scattered: the longest run is what chance gives, and the
+    // card says nothing extra about it.
+    const scattered = only(
+      habit({
+        completedDates: Array.from({ length: 20 }, (_, i) => day(i + 1)).filter(
+          (_, i) => i % 3 !== 2,
+        ),
+      }),
+    );
+    expect(scattered.detail).not.toContain('longer than');
+  });
+
+  it('says nothing about runs for a habit never logged', () => {
+    expect(only(habit()).detail).not.toContain('Longest run');
   });
 });
 

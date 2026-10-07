@@ -319,6 +319,38 @@ export function effectiveNOfSeries(series: { date: string; value: number }[]): n
   return effectiveNFor(series.length, lag1Autocorrelation(series));
 }
 
+// ── The longest run ──────────────────────────────────────────────────────────
+
+/**
+ * The longest run of successes a fair process at rate `p` would throw up in `n`
+ * tries, on average.
+ *
+ * The reason this function exists at all: **a maximum is the worst-behaved
+ * number on the page.** The longest streak in a series grows with the length of
+ * the series even when nothing whatever changes about the behaviour — watch a
+ * habit for ninety days instead of thirty and its best run gets longer, because
+ * there were more chances for one, not because the habit got stronger. Printing
+ * "longest run: 9 days" next to a different habit's "longest run: 5" compares
+ * two observation windows as much as two habits.
+ *
+ * So the app never prints a longest run on its own. It prints it against this —
+ * what the habit's *own rate* would have produced by chance in a window this
+ * size — which turns a number that always sounds impressive into one that
+ * sometimes is.
+ *
+ * Erdős–Rényi: log base 1/p of n(1−p), plus the Euler–Mascheroni correction,
+ * which brings it within about a tenth of a day across the range this app sees.
+ * Thirty coin flips give a longest head-run of about four; a habit at 90% over
+ * thirty days gives about twenty-five.
+ */
+export function expectedLongestRun(n: number, p: number): number {
+  if (n <= 0 || p <= 0) return 0;
+  if (p >= 1) return n;
+  const base = Math.log(1 / p);
+  const EULER = 0.5772156649;
+  return Math.max(0, Math.log(n * (1 - p)) / base + EULER / base - 0.5);
+}
+
 // ── Picking a winner out of several ──────────────────────────────────────────
 
 /**

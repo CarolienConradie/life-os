@@ -117,14 +117,28 @@ export function AdherenceList({ findings }: AdherenceListProps) {
             </View>
 
             <Text variant="caption" color="textFaint" numberOfLines={2}>
+              {/* `finding.unit`, not a hardcoded "scheduled days": a habit
+                  counted in weeks or in sessions-per-day says so, and "180 of
+                  216 scheduled days" for eight glasses a day was a month that
+                  does not exist. */}
               {finding.ready
-                ? `${rate?.done ?? finding.n} of ${rate?.total ?? finding.needed} scheduled days${
+                ? `${rate?.done ?? finding.n} of ${rate?.total ?? finding.needed} ${finding.unit}${
                     band
                       ? ` · anywhere from ${Math.round(band.low * 100)}% to ${Math.round(band.high * 100)}%`
                       : ''
                   }`
-                : `${finding.n} of ${finding.needed} scheduled days so far`}
+                : `${finding.n} of ${finding.needed} ${finding.unit} so far`}
             </Text>
+            {/* What the misses were made of and how the days fell — the two
+                things a rate on its own hides. The list showed only the rate,
+                so a habit nobody thought about for a fortnight and one set
+                aside twice on purpose rendered identically, and the longest
+                run never reached the screen at all. */}
+            {finding.ready && finding.detail && (
+              <Text variant="caption" color="textFaint" style={styles.detail}>
+                {finding.detail}
+              </Text>
+            )}
           </View>
         );
       })}
@@ -142,4 +156,5 @@ const styles = StyleSheet.create({
   // Faint, and behind the bar: the range is context for the number, not a
   // second number competing with it.
   band: { position: 'absolute', top: 0, height: 6, opacity: 0.22 },
+  detail: { lineHeight: 17 },
 });

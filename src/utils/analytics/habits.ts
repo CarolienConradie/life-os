@@ -2,8 +2,15 @@ import type { Habit, HabitSkip, ISODateString } from '@/types';
 
 import { addDays, localDayOf, todayISO } from '../date';
 import { completionsInWeek, completionsOn, isHabitDueOn, weekStartISO } from '../streak';
-import { effectiveNFor, lag1Autocorrelation, percentRange, wilson } from './estimate';
+import {
+  effectiveNFor,
+  expectedLongestRun,
+  lag1Autocorrelation,
+  percentRange,
+  wilson,
+} from './estimate';
 import { type Finding, finding } from './gate';
+import { longestRun } from './runs';
 
 /**
  * What habits actually did, period by period.
@@ -242,7 +249,7 @@ export function buildHabitFindings(
       statement: () =>
         `${loggedWord(row.habit)} ${row.credited} of ${row.planned} ${unit} (${pct}%).`,
       precision: () => precisionFor(row),
-      detail: () => missSplit(row, missed),
+      detail: () => `${missSplit(row, missed)} ${runShape(row)}`.trim(),
       // What the window is made of, when it is shorter than it looks. Almost
       // always what a young habit's wait is actually made of, and "needs 4
       // more" otherwise invites the wrong conclusion that the app is not
@@ -285,6 +292,51 @@ function precisionFor(row: HabitRollUp): string {
       ? ` These days carry about ${Math.round(nEff)} days' worth of independent evidence, because the logged days cluster rather than falling where they like.`
       : '';
   return `Consistent with a rate anywhere from ${band}.${carryOver}`;
+}
+
+/**
+ * How the days fell: the longest run kept, and the longest gap.
+ *
+ * ── Why a longest run is never printed on its own ───────────────────────────
+ *
+ * A maximum grows with the window. Watch a habit for thirteen weeks instead of
+ * four and its best run gets longer at exactly the same daily rate, because
+ * there were more chances for one — so "longest run: 9 days" compares the
+ * length of the observation as much as the strength of the habit, and two
+ * habits' longest runs are not comparable at all unless they are the same age.
+ *
+ * So the run is stated against `expectedLongestRun`: what this habit's *own*
+ * rate would have produced by chance in a window this size. A nine-day run at
+ * 85% is what nine days at 85% looks like; a nine-day run at 40% is a fortnight
+ * that actually went differently.
+ *
+ * ── Why there is no leaderboard ─────────────────────────────────────────────
+ *
+ * Ranking habits by their longest streak is the one thing this is deliberately
+ * not. `LoggingCalendarCard` already states the position: a streak of
+ * *recording* is honest, and a streak of *doing* invites gaming the thing being
+ * measured. A number stated inside one habit's own card describes it; the same
+ * number in a ranked list across habits becomes a score to defend, which is the
+ * target §3 rule 3 bans — arriving as a chart rather than as a sentence.
+ */
+function runShape(row: HabitRollUp): string {
+  const kept = longestRun(row.periods.filter((p) => p.credited >= p.planned).map((p) => p.start));
+  const missed = longestRun(row.periods.filter((p) => p.credited < p.planned).map((p) => p.start));
+  if (kept === 0) return '';
+
+  const rate = row.credited / row.planned;
+  const chance = expectedLongestRun(row.periods.length, rate);
+  // Only remarked on when the run is clearly longer than the rate alone
+  // explains. "About what chance would give" is the usual case and saying so
+  // every time would bury the one time it is not.
+  const notable =
+    kept >= chance + 2
+      ? ` — longer than the ${Math.round(chance)} days this habit's own rate would usually throw up`
+      : '';
+  // A gap of nothing is not a gap, and "longest gap: 0 days" is a sentence
+  // about something that did not happen.
+  const gap = missed > 0 ? ` Longest gap: ${dayWord(missed)}.` : '';
+  return `Longest run kept: ${dayWord(kept)}${notable}.${gap}`;
 }
 
 /** What `n` counts, in words — the habit's own grain, not the calendar's. */
