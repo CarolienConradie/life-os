@@ -170,6 +170,26 @@ describe('buildComparison', () => {
     expect(mood!.delta).toBeCloseTo(2);
   });
 
+  it('says when two windows cannot be told apart', () => {
+    // Identical windows: the difference is zero and its interval spans it.
+    const state = weeks(8, 7, 7).map((entry, i) => ({ ...entry, mood: 6 + (i % 3) }));
+    const [row] = buildComparison({ state, moods: [] }, 28, TODAY, ['mood']);
+    expect(row!.deltaInterval).not.toBeNull();
+    expect(row!.deltaInterval!.low).toBeLessThan(0);
+    expect(row!.deltaInterval!.high).toBeGreaterThan(0);
+  });
+
+  it('separates two windows only when they really differ', () => {
+    // The last four weeks at 8, the four before at 4, both with a little
+    // noise: a four-point gap clears any reasonable interval.
+    const state = weeks(8, 7, 7).map((entry, i) => ({
+      ...entry,
+      mood: (i < 28 ? 8 : 4) + (i % 2 === 0 ? 0.5 : -0.5),
+    }));
+    const [row] = buildComparison({ state, moods: [] }, 28, TODAY, ['mood']);
+    expect(row!.deltaInterval!.low).toBeGreaterThan(0);
+  });
+
   it('does not let the two windows overlap', () => {
     // Only the current window has data; the previous one must stay empty
     // rather than borrowing the boundary day.

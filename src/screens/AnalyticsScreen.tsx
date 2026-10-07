@@ -673,19 +673,31 @@ function writingHeadline(summaries: ReturnType<typeof buildWritingSummaries>): s
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
-/** "Your energy is 0.3 higher than the previous 30 days." — or null below the gate. */
+/**
+ * The trend's headline, read off the interval rather than the bare difference.
+ *
+ * This used to say "0.3 higher than the previous 30 days" for any delta over
+ * 0.05 — which on a 1–10 self-report is the noise floor several times over, and
+ * invited a reader to see a trend in two windows that would differ by that much
+ * with nothing having moved. Now: if the interval spans zero, the windows are
+ * not told apart, and the sentence says so; if it does not, the direction is
+ * stated with how far the gap could plausibly run.
+ */
 function comparisonSentence(
   rows: ReturnType<typeof buildComparison>,
   measure: Measure,
   days: number,
 ): string | null {
   const row = rows.find((r) => r.measure === measure);
-  if (!row || row.delta == null) return null;
-  if (Math.abs(row.delta) < 0.05) {
-    return `Your ${measure} is level with the previous ${days} days.`;
+  if (!row || row.delta == null || !row.deltaInterval) return null;
+  const { low, high } = row.deltaInterval;
+  if (low <= 0 && high >= 0) {
+    return `Your ${measure} is within what two ${days}-day windows would differ by anyway.`;
   }
   const direction = row.delta > 0 ? 'higher' : 'lower';
-  return `Your ${measure} is ${Math.abs(row.delta).toFixed(1)} ${direction} than the previous ${days} days.`;
+  const near = Math.min(Math.abs(low), Math.abs(high)).toFixed(1);
+  const far = Math.max(Math.abs(low), Math.abs(high)).toFixed(1);
+  return `Your ${measure} is ${direction} than the previous ${days} days, by somewhere between ${near} and ${far}.`;
 }
 
 const styles = StyleSheet.create({
