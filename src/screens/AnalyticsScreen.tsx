@@ -36,6 +36,7 @@ import { useReflectionStore } from '@/store/reflectionStore';
 import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
+import type { StateSlot } from '@/types';
 import type { WeekdayProfile, WindowComparison } from '@/utils';
 import {
   addDays,
@@ -53,6 +54,7 @@ import {
   type Finding,
   rankedRuns,
   responsePaceFinding,
+  sameAnswerFindings,
   skipReasonFinding,
   stepTimes,
   straightLiningFinding,
@@ -222,6 +224,10 @@ export function AnalyticsScreen() {
     ],
     [stateEntries, habits, days, today],
   );
+  const sameAnswer = useMemo(
+    () => sameAnswerFindings(stateEntries, days, today),
+    [stateEntries, days, today],
+  );
   // Context for the coverage above it: a cluster of blank days is usually a
   // trip, and the timezone on each check-in already says where.
   const awayFinding = useMemo(
@@ -380,7 +386,7 @@ export function AnalyticsScreen() {
           >
             <Card padding={spacing.lg}>
               <ForestPlot
-                rows={habitRows(habitFindings)}
+                rows={findingRows(habitFindings)}
                 {...RATE_AXIS}
                 emptyLabel="No habits scheduled in this window."
               />
@@ -453,7 +459,7 @@ export function AnalyticsScreen() {
           >
             <Card padding={spacing.lg}>
               <ForestPlot
-                rows={habitRows(habitFindings)}
+                rows={findingRows(habitFindings)}
                 {...RATE_AXIS}
                 emptyLabel="No habits scheduled in this window."
               />
@@ -550,6 +556,23 @@ export function AnalyticsScreen() {
               ))}
             </View>
           </Section>
+          {sameAnswer.length > 0 && (
+            <Section
+              label="The same answer, day after day"
+              note="How often each question got its most common answer. A steady answer can be a steady truth — but a measure that barely moves cannot show a pattern through the day or the week, whatever the reason. Tap a row for how many answers it used."
+            >
+              <Card padding={spacing.lg}>
+                {sameAnswer.map(({ slot, findings: slotFindings }, i) => (
+                  <View key={slot} style={i > 0 && styles.plotGroup}>
+                    <Text variant="caption" color="textMuted">
+                      {SLOT_LABEL[slot]} check-in
+                    </Text>
+                    <ForestPlot rows={findingRows(slotFindings)} {...RATE_AXIS} />
+                  </View>
+                ))}
+              </Card>
+            </Section>
+          )}
           <BaselineDetail rows={rows} />
         </View>
       )}
@@ -581,6 +604,12 @@ function weekdayHeadline(profile: WeekdayProfile, measure: Measure): string | nu
   if (highest) return `Your ${measure} is highest on ${highest.label}s.`;
   return null;
 }
+
+const SLOT_LABEL: Record<StateSlot, string> = {
+  morning: 'Morning',
+  midday: 'Midday',
+  evening: 'Evening',
+};
 
 /** Shared axes. A plot's rows must share one, or the dots cannot be compared. */
 const RATE_AXIS = {
@@ -635,14 +664,19 @@ function timeRows(findings: (Finding & { reminder?: number })[]): ForestRow[] {
   }));
 }
 
-/** Habit findings as plot rows: the rate, its range, and what it was made of. */
-function habitRows(findings: Finding[]): ForestRow[] {
+/**
+ * Findings as plot rows: the figure, its range, and — opened — the statement,
+ * how sure, and what it was made of. The statement leads because it carries
+ * the count the percentage was made from ("6 on 15 of 23"), which the row
+ * itself has no room for.
+ */
+function findingRows(findings: Finding[]): ForestRow[] {
   return findings.map((f) => ({
     key: f.id,
     label: f.title,
     estimate: f.estimate,
     figure: f.ready ? (f.figure ?? '') : `${f.n}/${f.needed}`,
-    details: (f.ready ? [f.precision, f.detail] : [waitingLabel(f), f.gap]).filter(
+    details: (f.ready ? [f.statement, f.precision, f.detail] : [waitingLabel(f), f.gap]).filter(
       (d): d is string => !!d,
     ),
   }));
@@ -919,6 +953,7 @@ const styles = StyleSheet.create({
   howToLine: { lineHeight: 18 },
   footnote: { marginBottom: spacing.xl, lineHeight: 18 },
   plotNote: { marginTop: spacing.md, lineHeight: 18 },
+  plotGroup: { marginTop: spacing.lg },
 });
 
 /**

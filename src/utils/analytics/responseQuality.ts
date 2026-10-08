@@ -1,8 +1,16 @@
-import { ALL_STATE_MEASURES } from '@/constants/dailyState';
-import type { DailyStateCheckIn, ISODateString } from '@/types';
+import {
+  ALL_STATE_MEASURES,
+  EVENING_STATE_VARIABLES,
+  MIDDAY_STATE_VARIABLES,
+  MORNING_STATE_VARIABLES,
+  STATE_SCALE_MAX,
+  STATE_SCALE_MIN,
+  type StateVariable,
+} from '@/constants/dailyState';
+import type { DailyStateCheckIn, ISODateString, StateSlot } from '@/types';
 
 import { addDays, todayISO } from '../date';
-import { medianInterval, percentRange, rateEstimate, wilson } from './estimate';
+import { effectiveNOfSeries, medianInterval, percentRange, rateEstimate, wilson } from './estimate';
 import { type Finding, finding } from './gate';
 
 /**
@@ -194,6 +202,100 @@ export function straightLiningFinding(
     detail: () =>
       'The questions measure different things in different directions, so a uniform answer is worth noticing — though a day that is a six about everything is a real day.',
   });
+}
+
+/**
+ * How often each question got its single most common answer — the
+ * across-days sibling of straight-lining.
+ *
+ * Nothing on the check-in is defaulted, so this is not the retired wellness
+ * check-in's problem of answers left where the form started them. It is the
+ * question that remains when every answer is tapped: a measure given the same
+ * number on most days is either a steady truth or a habit of tapping the same
+ * spot, and the app cannot tell which. Either way, a measure that barely moves
+ * cannot show anything moving through the day or the week, and that is worth
+ * seeing before reading those.
+ *
+ * Per slot, because morning energy and evening energy are two series: pooled,
+ * a measure answered 7 every morning and 4 every evening would read as split
+ * down the middle rather than as two constants.
+ *
+ * Stated for every measure, in the instrument's own order — never ranked, and
+ * never flagged above a cut-off, which would be a verdict on what a steady
+ * answer means. One bias, stated here rather than corrected: the most common
+ * answer is picked after looking, so on a short window its share runs a little
+ * high — twelve answers spread evenly over ten values still put one value
+ * three times.
+ */
+export function sameAnswerFindings(
+  entries: DailyStateCheckIn[],
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): { slot: StateSlot; findings: Finding[] }[] {
+  const recent = inWindow(entries, windowDays, today);
+  return SLOT_VARIABLES.map(([slot, variables]) => {
+    const own = recent.filter((e) => e.slot === slot);
+    return {
+      slot,
+      findings: own.length === 0 ? [] : variables.map((v) => sameAnswer(slot, v, own)),
+    };
+  }).filter((s) => s.findings.length > 0);
+}
+
+const SLOT_VARIABLES: [StateSlot, StateVariable[]][] = [
+  ['morning', MORNING_STATE_VARIABLES],
+  ['midday', MIDDAY_STATE_VARIABLES],
+  ['evening', EVENING_STATE_VARIABLES],
+];
+
+const SCALE_POINTS = STATE_SCALE_MAX - STATE_SCALE_MIN + 1;
+
+function sameAnswer(slot: StateSlot, variable: StateVariable, entries: DailyStateCheckIn[]) {
+  const answers = entries
+    .map((e) => ({ date: e.eventDate, value: e[variable.id] }))
+    .filter((a): a is { date: ISODateString; value: number } => a.value != null);
+  const n = answers.length;
+  const counts = new Map<number, number>();
+  for (const a of answers) counts.set(a.value, (counts.get(a.value) ?? 0) + 1);
+  const top = Math.max(0, ...counts.values());
+  const modes = [...counts.keys()].filter((v) => counts.get(v) === top).sort((a, b) => a - b);
+  const used = [...counts.keys()].sort((a, b) => a - b);
+  // Whether each day gave that answer, as a daily series: one answer tends to
+  // follow another, so the days carry less than their count.
+  const effectiveN = effectiveNOfSeries(
+    answers.map((a) => ({ date: a.date, value: a.value === modes[0] ? 1 : 0 })),
+  );
+
+  return finding({
+    id: `same-answer-${slot}-${variable.id}`,
+    title: variable.label,
+    n,
+    gate: 'responseQuality',
+    unit: 'answers',
+    statement: () =>
+      used.length === 1
+        ? `Answered ${modes[0]} on all ${n} check-ins.`
+        : modes.length > 1
+          ? `Answered ${listWord(modes)} most often — each on ${top} of ${n} check-ins.`
+          : `Answered ${modes[0]} on ${top} of ${n} check-ins.`,
+    figure: () => `${Math.round((top / n) * 100)}%`,
+    estimate: () => rateEstimate(top, n, effectiveN),
+    precision: () => {
+      const e = rateEstimate(top, n, effectiveN);
+      return `Consistent with that answer on anywhere from ${percentRange(e)} of check-ins.`;
+    },
+    detail: () =>
+      used.length === 1
+        ? 'No other answer was given.'
+        : `${used.length} of the scale's ${SCALE_POINTS} answers used, from ${used[0]} to ${used[used.length - 1]}.`,
+  });
+}
+
+/** 5 · 5 or 6 · 4, 5 or 6. */
+function listWord(values: number[]): string {
+  return values.length === 1
+    ? `${values[0]}`
+    : `${values.slice(0, -1).join(', ')} or ${values[values.length - 1]}`;
 }
 
 function secondsWord(s: number): string {

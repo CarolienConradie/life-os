@@ -1070,7 +1070,13 @@ export const demoDailyState: DailyStateCheckIn[] = (() => {
           motivation: clamp10(mood * 0.6 + 2.6 + noise(5, i) * 0.8),
           sleepQuality: clamp10(sleep),
           restedness: clamp10(sleep - 0.4 + noise(6, i) * 0.6),
-          connection: answered(2, i) ? clamp10(6.2 + noise(7, i) * 1.5) : null,
+          // The one measure answered by habit: a 6 on most mornings, whatever
+          // the day. The same-answer check on the record view exists for this.
+          connection: answered(2, i)
+            ? noise(21, i) > -0.4
+              ? 6
+              : clamp10(6.2 + noise(7, i) * 1.5)
+            : null,
         }),
       );
     }

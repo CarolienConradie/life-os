@@ -58,27 +58,27 @@ Proposed thresholds. These are judgement calls, but they are _stated_ judgement
 calls, and they live in one constant table rather than scattered through the
 computation:
 
-| Finding shape                        | Gate                                     |
-| ------------------------------------ | ---------------------------------------- |
-| Mean of one variable                 | n ≥ 5 observations                       |
-| Spread (SD) of one variable          | n ≥ 8                                    |
-| IQR / quartiles                      | n ≥ 12                                   |
-| A point on the time-of-day arc       | n ≥ 6 in that 2-hour bucket              |
-| "Your low point is usually around X" | n ≥ 20 total, and the winning bucket ≥ 6 |
-| Day-of-week profile chart            | n ≥ 4 per weekday                        |
-| "Your lowest weekday is X"           | n ≥ 6 per weekday (≈ 6 weeks)            |
-| Weekend vs weekday split             | n ≥ 10 per side                          |
-| Habit adherence rate                 | ≥ 10 scheduled occurrences               |
-| Routine run rate                     | ≥ 10 scheduled days                      |
-| Routine start time vs plan           | ≥ 8 days with both plan and start known  |
-| Routine finish rate                  | ≥ 6 days it began                        |
-| Routine stopping point               | ≥ 6 unfinished runs                      |
-| Task latency                         | ≥ 15 completed dated tasks               |
-| Coverage, this window vs the last    | ≥ 10 days on the thinner side            |
-| Response pace, straight-lining       | ≥ 12 qualifying check-ins                |
-| A habit's usual time of day          | ≥ 8 days with a timed completion         |
-| Cycle-phase means                    | ≥ 2 complete cycles, ≥ 3 days per phase  |
-| **Any two-variable relationship**    | **Not on the phone. Python only.**       |
+| Finding shape                               | Gate                                     |
+| ------------------------------------------- | ---------------------------------------- |
+| Mean of one variable                        | n ≥ 5 observations                       |
+| Spread (SD) of one variable                 | n ≥ 8                                    |
+| IQR / quartiles                             | n ≥ 12                                   |
+| A point on the time-of-day arc              | n ≥ 6 in that 2-hour bucket              |
+| "Your low point is usually around X"        | n ≥ 20 total, and the winning bucket ≥ 6 |
+| Day-of-week profile chart                   | n ≥ 4 per weekday                        |
+| "Your lowest weekday is X"                  | n ≥ 6 per weekday (≈ 6 weeks)            |
+| Weekend vs weekday split                    | n ≥ 10 per side                          |
+| Habit adherence rate                        | ≥ 10 scheduled occurrences               |
+| Routine run rate                            | ≥ 10 scheduled days                      |
+| Routine start time vs plan                  | ≥ 8 days with both plan and start known  |
+| Routine finish rate                         | ≥ 6 days it began                        |
+| Routine stopping point                      | ≥ 6 unfinished runs                      |
+| Task latency                                | ≥ 15 completed dated tasks               |
+| Coverage, this window vs the last           | ≥ 10 days on the thinner side            |
+| Response pace, straight-lining, same answer | ≥ 12 qualifying check-ins / answers      |
+| A habit's usual time of day                 | ≥ 8 days with a timed completion         |
+| Cycle-phase means                           | ≥ 2 complete cycles, ≥ 3 days per phase  |
+| **Any two-variable relationship**           | **Not on the phone. Python only.**       |
 
 ### Gates decide whether to speak; intervals decide how loudly
 
@@ -960,6 +960,45 @@ called months of ordinary ticks after-the-fact. Same rule as the app-open
 column. Gate `completionTime: 8`, the shape and reasoning of
 `routineStartTime`.
 
+### The same answer, day after day
+
+`sameAnswerFindings` (`responseQuality.ts`): for every question each slot
+asks, how often it got its single most common answer, and how many of the
+scale's ten answers were used at all — "answered 6 on 15 of 23 check-ins; 3 of
+the scale's 10 answers used, from 5 to 7". The across-days sibling of
+straight-lining, drawn as one plot per slot on the record view under _How the
+answers were given_.
+
+Nothing on the check-in is defaulted, so this is not the retired wellness
+check-in's problem of answers left where the form put them. It is the question
+that remains when every answer is tapped: a steady answer is a steady truth or
+a habit of tapping the same spot, and the app cannot tell which. Either way a
+measure that barely moves cannot show a pattern through the day or the week,
+which is why it is worth seeing before reading those.
+
+Decisions, and why:
+
+- **Per slot.** Morning and evening energy are two series; pooled, a 7 every
+  morning and a 4 every evening read as split down the middle.
+- **Every measure, in the instrument's order, no cut-off.** A threshold — "more
+  than half the days at one answer" — would be a verdict on what a steady
+  answer means. The demo shows why it would be a bad one: with answers rounded
+  from a smooth day, most measures sit at their most common answer on 40–60% of
+  days, which is what ordinary 1–10 self-report looks like.
+- **Ties named, not broken.** "4 or 6 most often — each on 4 of 12".
+- **The range on effective n**, from the daily series of "gave that answer",
+  as everywhere else: the same answer in long runs is one stretch of days, not
+  many looks.
+- **One bias stated, not corrected.** The most common answer is chosen after
+  looking, so on a short window its share runs high — twelve answers spread
+  evenly over ten values still put one value three times. The gate is the
+  response-quality twelve.
+
+Alongside: an opened plot row now leads with its statement, which carries the
+count the percentage was made from. Habit rows get the same line, so "86%"
+opens onto "Logged on 24 of 28 scheduled days" rather than straight into the
+interval.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -1021,10 +1060,8 @@ will never exist — the argument §6 made for 0043 and 0045.
 
 ### 10c. On the audit side, not the findings side
 
-17. **Suspiciously constant answers.** The baseline inspection found the retired
-    `wellness_checkins` roughly two-thirds default-valued. The same check should
-    run continuously: "energy was 5 on 31 of 44 check-ins" is coverage, not a
-    verdict, and it belongs next to the distributions.
+17. ~~**Suspiciously constant answers**~~ — **landed**, for every measure in
+    every slot, on the record view. See _The same answer, day after day_.
 18. **An instrument-change ledger.** The mood scale change is handled by hand in
     `buildMoodSeries`; the general case is not. A dated record of every change to
     a measure's scale, schedule or wording, and a window crossing one says so.

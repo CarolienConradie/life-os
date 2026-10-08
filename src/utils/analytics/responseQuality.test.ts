@@ -1,10 +1,11 @@
-import type { DailyStateCheckIn } from '@/types';
+import type { DailyStateCheckIn, StateSlot } from '@/types';
 
 import { addDays } from '../date';
 import {
   buildResponsePace,
   LEFT_OPEN_MS,
   responsePaceFinding,
+  sameAnswerFindings,
   straightLiningFinding,
 } from './responseQuality';
 
@@ -130,5 +131,95 @@ describe('straight-lining', () => {
   it('allows that a uniform day is a real day', () => {
     const many = Array.from({ length: 12 }, (_, i) => checkIn(day(i + 1), FOUR, null));
     expect(straightLiningFinding(many, 28, TODAY).detail).toContain('a real day');
+  });
+});
+
+describe('the same answer, day after day', () => {
+  /** One check-in per day in `slot`, answering energy with `values[i]` on day i+1. */
+  function energies(values: (number | null)[], slot: StateSlot = 'morning') {
+    return values.map((energy, i) => ({
+      ...checkIn(day(i + 1), energy === null ? {} : { energy }, null),
+      id: `${slot}-${i}`,
+      slot,
+    }));
+  }
+  const find = (groups: ReturnType<typeof sameAnswerFindings>, slot: StateSlot, measure: string) =>
+    groups.find((g) => g.slot === slot)!.findings.find((f) => f.id.endsWith(`-${measure}`))!;
+
+  it('states how often the most common answer was given, and how many answers were used', () => {
+    const values = [5, 5, 5, 5, 5, 5, 5, 5, 4, 6, 7, 5, 5, 5];
+    const f = find(sameAnswerFindings(energies(values), 28, TODAY), 'morning', 'energy');
+    expect(f.ready).toBe(true);
+    expect(f.statement).toBe('Answered 5 on 11 of 14 check-ins.');
+    expect(f.figure).toBe('79%');
+    expect(f.detail).toBe("4 of the scale's 10 answers used, from 4 to 7.");
+  });
+
+  it('says so plainly when one answer is the only answer', () => {
+    const f = find(sameAnswerFindings(energies(Array(12).fill(6)), 28, TODAY), 'morning', 'energy');
+    expect(f.statement).toBe('Answered 6 on all 12 check-ins.');
+    expect(f.detail).toBe('No other answer was given.');
+  });
+
+  it('names every answer tied for most common rather than picking one', () => {
+    const values = [4, 4, 4, 4, 6, 6, 6, 6, 5, 5, 3, 7];
+    const f = find(sameAnswerFindings(energies(values), 28, TODAY), 'morning', 'energy');
+    expect(f.statement).toBe('Answered 4 or 6 most often — each on 4 of 12 check-ins.');
+  });
+
+  it('keeps the slots apart: constant at each end is not split down the middle', () => {
+    const entries = [
+      ...energies(Array(12).fill(7), 'morning'),
+      ...energies(Array(12).fill(4), 'evening'),
+    ];
+    const groups = sameAnswerFindings(entries, 28, TODAY);
+    expect(find(groups, 'morning', 'energy').figure).toBe('100%');
+    expect(find(groups, 'evening', 'energy').figure).toBe('100%');
+  });
+
+  it('counts only the questions answered, and waits for twelve answers', () => {
+    const values = [5, 5, null, 5, null, 5, 5, 5, 5, 5, 5, 5, 5];
+    const f = find(sameAnswerFindings(energies(values), 28, TODAY), 'morning', 'energy');
+    expect(f.ready).toBe(false);
+    expect(f.n).toBe(11);
+    // An unanswered question in a slot that was answered is waiting, not missing.
+    expect(find(sameAnswerFindings(energies(values), 28, TODAY), 'morning', 'mood').n).toBe(0);
+  });
+
+  it('lists every measure the slot asks, in the instrument order, and no slot never answered', () => {
+    const groups = sameAnswerFindings(energies(Array(12).fill(5)), 28, TODAY);
+    expect(groups.map((g) => g.slot)).toEqual(['morning']);
+    expect(groups[0]!.findings.map((f) => f.title)).toEqual([
+      'Mood',
+      'Energy',
+      'Stress',
+      'Anxiety',
+      'Motivation',
+      'Sleep quality',
+      'Restedness',
+      'Connection',
+    ]);
+  });
+
+  it('reads only the window', () => {
+    const f = find(sameAnswerFindings(energies(Array(20).fill(5)), 14, TODAY), 'morning', 'energy');
+    // Fourteen days is today and the thirteen before it; these start yesterday.
+    expect(f.n).toBe(13);
+  });
+
+  it('widens the range when the same answer comes in long runs', () => {
+    // Same share, 50%, once alternating and once in two blocks: the blocks are
+    // one stretch of days, not twenty-four separate looks.
+    const alternating = Array.from({ length: 24 }, (_, i) => (i % 2 === 0 ? 5 : 6));
+    const blocks = Array.from({ length: 24 }, (_, i) => (i < 12 ? 5 : 6));
+    const width = (values: number[]) => {
+      const e = find(
+        sameAnswerFindings(energies(values), 28, TODAY),
+        'morning',
+        'energy',
+      ).estimate!;
+      return e.high - e.low;
+    };
+    expect(width(blocks)).toBeGreaterThan(width(alternating));
   });
 });
