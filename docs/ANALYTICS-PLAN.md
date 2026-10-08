@@ -867,10 +867,9 @@ it should not be built.
 1. ~~**Do the misses come in runs or scattered?**~~ — **partly landed**: each
    habit states its longest run kept and longest gap, against what its own rate
    would produce by chance. A full count of maximal runs is still open.
-2. **Coverage decay** (still open from Phase C). Logging rate per week across
-   the window, and the same sentence on Baseline. If it is falling, nothing else
-   on the page is readable, which makes this the one finding that should be
-   allowed to appear _above_ the others.
+2. ~~**Coverage decay**~~ — **landed**, as this window against the one before it,
+   leading the findings list and heading the record view. See _Coverage, and the
+   log read back_.
 3. **Same-day or back-dated?** `completion_log` (0043) carries the time a
    completion was tapped, so comparing its day to the date it was logged _for_
    is free: "logged the same day on 14 of 20, back-dated on 6". A data-quality
@@ -887,8 +886,9 @@ it should not be built.
 8. **Multi-count shape.** Now that a day is credited up to its target: "reached
    3 of 3 on eight days, stopped at one on five" — the difference between not
    doing a habit and not finishing it.
-9. **Decided days on the window label.** The window control says "30 days"; the
-   roll-up counts rather fewer. Printing both would stop the reader doing the
+9. **Decided days on the window label.** The window control says "4 weeks"; the
+   roll-up counts rather fewer — days before a habit existed and a today still
+   in progress drop out. Printing both would stop the reader doing the
    subtraction wrong.
 10. **Occurrence coverage on Baseline.** The audit page counts check-in
     coverage; it says nothing about how many scheduled occurrences carry a

@@ -238,10 +238,17 @@ python3 supabase/tests/generate_rls_tests.py
 3. Apply the migrations in `supabase/migrations/` **in numeric
    order**. Each file is safe to run repeatedly — they use
    `if not exists` / `add column if not exists`. The latest is
-   `0047_explicit_grants_and_realtime.sql`, which is also what grants the
-   signed-in role access to the app's tables: without it a new project denies
-   every query, because current Supabase images no longer grant new tables to
-   `anon` and `authenticated` by default.
+   `0050_checkin_duration_and_skip_reason.sql`. Do not skip
+   `0047_explicit_grants_and_realtime.sql`: it is what grants the signed-in
+   role access to the app's tables, and without it a new project denies every
+   query, because current Supabase images no longer grant new tables to `anon`
+   and `authenticated` by default.
+
+   Apply a migration **before** pushing the code that needs it. Pushing to
+   `main` deploys production straight away, and a client that writes a column
+   the database does not have yet fails every such write until the sync queue
+   gives up on it.
+
 4. Copy your project URL and anon key (**Settings → API**) into
    `.env`:
 

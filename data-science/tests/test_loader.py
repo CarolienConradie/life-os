@@ -74,7 +74,7 @@ def test_rows_are_sorted_oldest_first():
 
 def test_json_carries_caveats_and_schema_version():
     export = load_json(JSON)
-    assert export.schema_version == 2
+    assert export.schema_version == 3
     assert len(export.caveats) >= 5
     # The two that matter most must be present.
     joined = " ".join(export.caveats).lower()
@@ -161,6 +161,67 @@ def test_day_of_week_profile_labels_days():
     profile = day_of_week_profile(frame, "morning_mood")
     assert set(profile.index) <= {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}
     assert "n" in profile.columns
+
+
+def test_app_day_columns_keep_their_meaning():
+    """Schema 3. The open log begins on day 7 of the fixture.
+
+    Null before that is "nothing was watching", and must not load as False.
+    """
+    frame = load_json(JSON).frame
+    assert frame["app_opened"].dtype == "boolean"
+    assert frame["app_opened"].iloc[:7].isna().all()
+    assert frame["app_opened"].iloc[7:].notna().all()
+    # Day 12 was never opened, and was closed the next morning.
+    assert bool(frame["app_opened"].iloc[12]) is False
+    assert bool(frame["day_closed"].iloc[12]) is True
+    assert frame["day_closed"].sum() == 1
+
+
+def test_first_open_at_stays_a_timestamp():
+    """The column that came out NaN on every row when it shipped unlisted."""
+    frame = load_json(JSON).frame
+    opened = frame["first_open_at"].dropna()
+    assert len(opened) == 6
+    assert all(isinstance(v, str) and v.endswith("Z") for v in opened)
+
+
+def test_durations_are_numbers_and_unknown_stays_unknown():
+    frame = load_json(JSON).frame
+    durations = frame["morning_state_duration_ms"]
+    assert pd.api.types.is_numeric_dtype(durations)
+    # Timing began on day 8; earlier mornings are unknown, not zero.
+    assert durations.iloc[:8].isna().all()
+    assert not (durations == 0).any()
+
+
+def test_an_unlisted_text_column_is_kept_not_wiped():
+    """The guard behind the first_open_at bug: never turn values into NaN silently."""
+    import warnings
+
+    from analysis.loader import _coerce
+
+    frame = pd.DataFrame({"date": ["2026-09-01"], "brand_new_at": ["2026-09-01T07:00:00Z"]})
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        out = _coerce(frame)
+    assert out["brand_new_at"].iloc[0] == "2026-09-01T07:00:00Z"
+    assert any("brand_new_at" in str(w.message) for w in caught)
+
+
+def test_a_schema_2_export_warns_about_what_it_lacks():
+    import json
+    import tempfile
+    import warnings
+
+    payload = json.loads(JSON.read_text())
+    payload["schema_version"] = 2
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+        json.dump(payload, handle)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        load_json(handle.name)
+    assert any("midday" in str(w.message) for w in caught)
 
 
 if __name__ == "__main__":

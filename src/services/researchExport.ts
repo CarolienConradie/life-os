@@ -45,13 +45,20 @@ export interface ResearchExportBundle {
 }
 
 /**
+ * 3 — five columns, all additive: `app_opened`, `first_open_at` and
+ *     `day_closed` (migration 0049, the app's own record of each day), and
+ *     `morning_state_duration_ms` / `evening_state_duration_ms` (migration 0050,
+ *     raw time spent answering). Shipped without this bump at first, and the
+ *     Python loader read `first_open_at` as a number — every value NaN.
+ *     `researchExport.fixture.test.ts` now fails when the export and the
+ *     loader's fixtures disagree, which is what should have caught it.
  * 2 — mood moved to a 1–10 scale on every surface (migration 0041). The
  *     `mood_*_1to5` columns are renamed to `mood_*` and joined by `mood_scale`,
  *     and `checkin_energy_mean` / `checkin_stress_mean` are added now that
  *     check-ins genuinely ask them.
  * 1 — initial.
  */
-export const RESEARCH_SCHEMA_VERSION = 2;
+export const RESEARCH_SCHEMA_VERSION = 3;
 
 const CAVEATS = [
   'One row per local calendar day. Empty CSV fields and JSON nulls both mean "not recorded" — never zero.',
@@ -67,6 +74,9 @@ const CAVEATS = [
   "This study has TWO subjects. Analyse within-person first and compare afterwards. Pooling both people's daily rows into one regression mixes within-person and between-person variation and can reverse the sign of a relationship (Simpson's paradox). Group by subject_id.",
   'Each export contains one subject only — RLS scopes the data and the dataset is built client-side from the signed-in account. Pooling requires each person to export their own file.',
   'Missingness is not random: the days a ritual is skipped are disproportionately hard ones. ritual_skipped flags separate a decision from an absence.',
+  'app_opened says whether the app was in the foreground at all that day. It is null — not false — for every day before the open log began (migration 0049): no row then means nothing was watching, not that the app went unopened. Treat the first non-null day as the start of that measurement.',
+  'day_closed marks a day the person later recorded as having had nothing more to log. It is a decision, usually made the next morning, and it can be true on a day the app was never opened. A blank day with day_closed is an answer; a blank day with app_opened false is an absence; a blank day with neither is silence.',
+  '*_state_duration_ms is raw time on the check-in screen, foregrounded. Null means unknown — before timing began, interrupted by leaving the app, or an edit (which keeps the original duration) — never fast or slow. Check-ins get quicker as the questions become familiar, so judge pace within-person and against a recent window, not against a fixed threshold. Durations over about fifteen minutes are a screen left open.',
 ];
 
 export function buildResearchExport(

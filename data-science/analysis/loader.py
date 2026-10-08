@@ -30,7 +30,21 @@ from pathlib import Path
 import pandas as pd
 
 #: The ``schema_version`` this loader was written against.
-EXPECTED_SCHEMA_VERSION = 2
+EXPECTED_SCHEMA_VERSION = 3
+
+#: Older versions this loader still reads, and what the reader must know about
+#: each. Every change since 2 has been additive, so an older file loads — with
+#: the columns it never had simply absent, and the warning below.
+OLDER_VERSIONS = {
+    2: (
+        "Schema 2 predates the app-day columns (app_opened, first_open_at, "
+        "day_closed) and check-in durations. An export taken before "
+        "2026-10-07 may also file some midday check-ins as morning ones: the "
+        "app misread the midday slot when syncing until then, so a day's "
+        "morning_* values can be that day's midday answers. Re-export to get "
+        "clean rows — the server copies were never wrong."
+    ),
+}
 
 #: Columns that are 1/0 in the file but mean true/false.
 BOOLEAN_COLUMNS = [
@@ -45,6 +59,10 @@ BOOLEAN_COLUMNS = [
     "social_completed",
     "morning_ritual_skipped",
     "evening_ritual_skipped",
+    # Schema 3. Nullable on purpose: app_opened is null before the open log
+    # began, which is "nothing was watching", not "the app was shut".
+    "app_opened",
+    "day_closed",
 ]
 
 #: Free-text / categorical columns that must not be coerced to numbers.
@@ -62,6 +80,8 @@ TEXT_COLUMNS = [
     "evening_state_recorded_at",
     "morning_state_source",
     "evening_state_source",
+    # Schema 3. Shipped once without this line, and every value became NaN.
+    "first_open_at",
 ]
 
 #: The eight morning state variables, in questionnaire order.
@@ -144,10 +164,25 @@ def _coerce(frame: pd.DataFrame) -> pd.DataFrame:
             # becoming False, which would be an assertion we cannot make.
             out[col] = out[col].astype("float").astype("boolean")
 
-    # Everything not explicitly text or boolean is a measurement.
+    # Everything not explicitly text or boolean is a measurement — unless
+    # converting it would destroy values. `errors="coerce"` turns anything that
+    # is not a number into NaN without a word, which is how a timestamp column
+    # added to the export but not to TEXT_COLUMNS lost every value. A column
+    # whose present values would not survive conversion is left as it came and
+    # named in a warning: a loud wrong type beats a silent empty column.
     numeric = [c for c in out.columns if c not in TEXT_COLUMNS and c not in BOOLEAN_COLUMNS]
     for col in numeric:
-        out[col] = pd.to_numeric(out[col], errors="coerce")
+        converted = pd.to_numeric(out[col], errors="coerce")
+        lost = int((out[col].notna() & converted.isna()).sum())
+        if lost:
+            warnings.warn(
+                f"Column {col!r} has {lost} value(s) that are not numbers. It was left as "
+                "it came rather than turned into NaN — add it to TEXT_COLUMNS or "
+                "BOOLEAN_COLUMNS in analysis/loader.py.",
+                stacklevel=3,
+            )
+            continue
+        out[col] = converted
 
     if "context_kinds" in out:
         # Semicolon-joined in the CSV so it survives as one field.
@@ -174,7 +209,9 @@ def load_json(path: str | Path) -> Export:
     """
     payload = json.loads(Path(path).read_text())
     version = payload.get("schema_version")
-    if version != EXPECTED_SCHEMA_VERSION:
+    if version in OLDER_VERSIONS:
+        warnings.warn(OLDER_VERSIONS[version], stacklevel=2)
+    elif version != EXPECTED_SCHEMA_VERSION:
         warnings.warn(
             f"Export schema_version={version!r} but this loader expects "
             f"{EXPECTED_SCHEMA_VERSION}. Columns may have moved; check "
