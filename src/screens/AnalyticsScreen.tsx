@@ -232,6 +232,13 @@ export function AnalyticsScreen() {
   const findingById = (id: string) => findings.find((f) => f.id === id) ?? null;
   const habitFindings = findings.filter((f) => f.id.startsWith('habit-adherence-'));
   const statementFindings = findings.filter((f) => !f.id.startsWith('habit-adherence-'));
+  // Scheduled habits the time plot has nothing to draw for — not done in the
+  // window, or done only before tick times were kept. Named under the plot, so
+  // a shorter list than the one above it is explained rather than a puzzle.
+  const timed = new Set(habitTimes.map((f) => f.id.replace('habit-time-', '')));
+  const untimedHabits = habitFindings
+    .filter((f) => !timed.has(f.id.replace('habit-adherence-', '')))
+    .map((f) => f.title);
   // Coverage leads the page as the record header; the rest are tiles.
   const coverage = findingById('coverage');
   const headlineFindings = statementFindings.filter((f) => f.id !== 'coverage');
@@ -460,6 +467,12 @@ export function AnalyticsScreen() {
             >
               <Card padding={spacing.lg}>
                 <ForestPlot rows={timeRows(habitTimes)} {...CLOCK_AXIS} />
+                {untimedHabits.length > 0 && (
+                  <Text variant="caption" color="textFaint" style={styles.plotNote}>
+                    Not drawn: {untimedHabits.join(', ')} — nothing ticked for{' '}
+                    {untimedHabits.length === 1 ? 'it' : 'them'} in this window carries a time.
+                  </Text>
+                )}
               </Card>
             </Section>
           )}
@@ -905,6 +918,7 @@ const styles = StyleSheet.create({
   howTo: { gap: spacing.sm, marginBottom: spacing.xl },
   howToLine: { lineHeight: 18 },
   footnote: { marginBottom: spacing.xl, lineHeight: 18 },
+  plotNote: { marginTop: spacing.md, lineHeight: 18 },
 });
 
 /**

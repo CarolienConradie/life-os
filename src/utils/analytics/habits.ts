@@ -204,12 +204,18 @@ export function buildHabitRollUp(
   };
 }
 
-/** How many habit rows the list carries, most-scheduled first. Every habit is a
- *  legitimate finding, but twenty of them turn a page you read into a page you
- *  scroll past, and the Habits tab is where the full picture lives. */
-const MAX_HABIT_FINDINGS = 5;
-
-/** The roll-ups worth showing, busiest first. */
+/**
+ * Every habit with something scheduled in the window, in the order the store
+ * holds them: oldest first.
+ *
+ * This used to stop at the five most-scheduled, from when each habit was a
+ * card of sentences and twenty of them were a page to scroll past. A habit is
+ * one row of a plot now, and the cut only ever hid the habits scheduled least
+ * — a weekly habit could never make the list beside five daily ones — while
+ * saying nothing about it. Nor are they ranked: oldest first is an order that
+ * does not move when a rate does, and the one the time-of-day plot under it
+ * uses, so a habit sits on the same line in both.
+ */
 export function rankedHabits(
   habits: Habit[],
   windowDays: number,
@@ -218,9 +224,7 @@ export function rankedHabits(
   return habits
     .filter((h) => !h.archived)
     .map((habit) => buildHabitRollUp(habit, windowDays, today))
-    .filter((r) => r.planned > 0)
-    .sort((a, b) => b.planned - a.planned)
-    .slice(0, MAX_HABIT_FINDINGS);
+    .filter((r) => r.planned > 0);
 }
 
 /**

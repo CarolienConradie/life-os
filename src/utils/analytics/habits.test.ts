@@ -223,9 +223,16 @@ describe('which habits are shown', () => {
     expect(buildHabitFindings([habit({ archived: true })], 30, TODAY)).toEqual([]);
   });
 
-  it('shows the five busiest and stops', () => {
-    const habits = Array.from({ length: 8 }, (_, i) => habit({ id: `h${i}` }));
-    expect(buildHabitFindings(habits, 30, TODAY)).toHaveLength(5);
+  it('shows every habit, in the order given, however many there are', () => {
+    // Seven daily, then one on Mondays only: the old five-busiest cut dropped
+    // exactly this habit, the one scheduled least.
+    const habits = [
+      ...Array.from({ length: 7 }, (_, i) => habit({ id: `h${i}` })),
+      habit({ id: 'mondays', cadence: 'specificDays', scheduleDays: [1] }),
+    ];
+    expect(buildHabitFindings(habits, 30, TODAY).map((f) => f.id)).toEqual(
+      habits.map((h) => `habit-adherence-${h.id}`),
+    );
   });
 
   it('leaves out a habit with nothing scheduled in the window', () => {
