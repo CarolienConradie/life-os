@@ -20,6 +20,8 @@ export interface ForestRow {
   details?: string[];
   /** Drawn quieter: context rather than the subject. */
   muted?: boolean;
+  /** A mark for this row alone — a habit's reminder time. */
+  reference?: number;
 }
 
 interface ForestPlotProps {
@@ -96,7 +98,11 @@ export function ForestPlot({ rows, ticks, min, max, reference, emptyLabel }: For
               </Text>
               <View style={styles.plot}>
                 {estimate ? (
-                  <RangeDot estimate={estimate} reference={reference} muted={row.muted} />
+                  <RangeDot
+                    estimate={estimate}
+                    reference={row.reference ?? reference}
+                    muted={row.muted}
+                  />
                 ) : (
                   <Text variant="caption" color="textFaint">
                     waiting

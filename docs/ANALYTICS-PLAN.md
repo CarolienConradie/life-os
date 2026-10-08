@@ -76,6 +76,7 @@ computation:
 | Task latency                         | ≥ 15 completed dated tasks               |
 | Coverage, this window vs the last    | ≥ 10 days on the thinner side            |
 | Response pace, straight-lining       | ≥ 12 qualifying check-ins                |
+| A habit's usual time of day          | ≥ 8 days with a timed completion         |
 | Cycle-phase means                    | ≥ 2 complete cycles, ≥ 3 days per phase  |
 | **Any two-variable relationship**    | **Not on the phone. Python only.**       |
 
@@ -941,6 +942,24 @@ where two things only a phone showed were fixed: habit and step names truncated
 to one line (they are the person's own words, so they wrap), and untouched and
 today cells in the routine strip vanished against the dark card.
 
+### When habits get done
+
+`buildHabitTimeFindings` (`habits.ts`) reads the tap time every same-day
+completion has carried since 0043: one time per day, the first — a habit done
+eight times a day is one day that started at 08:00 — and the median of those,
+with its order-statistic interval. Drawn on a shared clock axis on "What you
+did", with each habit's reminder marked on its own row, so "reminder 07:00,
+usually logged 07:13" is visible without reading.
+
+Two refusals. A completion ticked on a later day carries no time, by design, so
+it is left out and counted, never placed at a plausible hour. And — found by
+the demo, which had no times at all — an untimed completion only means
+"back-dated" from the day timing began; before that every completion is
+untimed because it is older than the clock, and the first version would have
+called months of ordinary ticks after-the-fact. Same rule as the app-open
+column. Gate `completionTime: 8`, the shape and reasoning of
+`routineStartTime`.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -961,8 +980,8 @@ it should not be built.
    completion was tapped, so comparing its day to the date it was logged _for_
    is free: "logged the same day on 14 of 20, back-dated on 6". A data-quality
    measure, and the honest caveat on every timing claim.
-4. **Habit time of day.** §6 listed this as blocked; 0043 unblocked it and
-   nothing reads it yet. The same two-threshold shape as `lowPoint`.
+4. ~~**Habit time of day**~~ — **landed**: each habit's usual time of first
+   completion, against its reminder. See _When habits get done_.
 5. ~~**Which weekday a habit lapses on**~~ — **landed**, named only when it
    stands clear of every other weekday. See _Where the time goes_.
 6. **Per-step completion rate** inside a routine, not just the modal stopping

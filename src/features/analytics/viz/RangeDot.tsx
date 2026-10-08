@@ -127,7 +127,15 @@ export function formatAxis(value: number, unit: FindingEstimate['unit']): string
       return `${round > 0 ? '+' : ''}${round} d`;
     case 'seconds':
       return `${round} s`;
+    case 'clock':
+      return clockOf(value);
   }
+}
+
+/** Minutes past midnight → "07:20". */
+export function clockOf(minutes: number): string {
+  const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 }
 
 const styles = StyleSheet.create({

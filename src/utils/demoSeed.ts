@@ -550,6 +550,45 @@ export const demoHabits: Habit[] = [
   },
 ];
 
+/**
+ * When each demo habit was actually done, from the day completion timing began.
+ *
+ * Without it the demo could only ever show "When habits get done" as waiting.
+ * Each habit lands near its own hour — meditation just after its 07:00
+ * reminder, the journal late in the evening, reading at bedtime — with real
+ * spread, and about one day in eight is ticked the next morning instead, so it
+ * carries no time: the case the finding has to count without placing. Timing
+ * "began" sixty days ago, so the older completions are untimed for the other
+ * reason, and must not be called late.
+ */
+const TIMING_BEGAN = 60;
+const USUAL_MINUTES: Record<string, number> = {
+  'Morning meditation': 7 * 60 + 15,
+  Exercise: 6 * 60 + 45,
+  'Read 20 pages': 21 * 60 + 40,
+  'Drink water': 8 * 60,
+  Journal: 21 * 60 + 25,
+  'Long walk': 12 * 60 + 30,
+  'Strength session': 17 * 60 + 50,
+};
+demoHabits.forEach((habit, h) => {
+  const usual = USUAL_MINUTES[habit.name] ?? 12 * 60;
+  const counts = new Map<string, number>();
+  for (const date of habit.completedDates) counts.set(date, (counts.get(date) ?? 0) + 1);
+  habit.completionLog = [...counts.entries()].flatMap(([date, n]) => {
+    const ago = Math.round(
+      (Date.parse(`${today}T00:00:00`) - Date.parse(`${date}T00:00:00`)) / 86400000,
+    );
+    if (ago > TIMING_BEGAN) return [];
+    // Ticked the next morning on about one day in eight: no time recorded.
+    if (noise(70 + h, ago) > 0.75 && ago > 0) return [];
+    return Array.from({ length: n }, (_, k) => {
+      const minutes = usual + k * 90 + Math.round(noise(80 + h, ago * 10 + k) * 25);
+      return { date, at: atTime(ago, Math.floor(minutes / 60), minutes % 60) };
+    });
+  });
+});
+
 // ── Routines ─────────────────────────────────────────────────────────────────
 
 function steps(items: [string, number][]): RoutineStep[] {

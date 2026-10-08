@@ -105,6 +105,15 @@ export const EVIDENCE_GATES = {
    * appearing a week before the other.
    */
   responseQuality: 12,
+  /**
+   * When a habit usually gets done, counted in days with a timed completion.
+   *
+   * Eight, the same as `routineStartTime` and for the same reason: the claim is
+   * a median clock time, and a clock time is observed rather than answered, so
+   * it carries none of the recall error that makes the survey measures need
+   * more days.
+   */
+  completionTime: 8,
 } as const;
 
 export type GateKey = keyof typeof EVIDENCE_GATES;
@@ -124,7 +133,8 @@ export interface FindingEstimate {
   /** The axis. A rate is drawn on 0–1; a 1–10 measure on 1–10. */
   min: number;
   max: number;
-  unit: 'percent' | 'score' | 'minutes' | 'days' | 'seconds';
+  /** `clock` is minutes past midnight, drawn and written as a time of day. */
+  unit: 'percent' | 'score' | 'minutes' | 'days' | 'seconds' | 'clock';
 }
 
 export interface FindingSpec {

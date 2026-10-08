@@ -2,7 +2,12 @@ import type { Habit, HabitSkipReason } from '@/types';
 
 import { addDays } from '../date';
 import { waitingLabel } from './gate';
-import { buildHabitFindings, buildHabitRollUp, skipReasonFinding } from './habits';
+import {
+  buildHabitFindings,
+  buildHabitRollUp,
+  buildHabitTimeFindings,
+  skipReasonFinding,
+} from './habits';
 
 /**
  * The refusals matter more than the rate.
@@ -313,5 +318,107 @@ describe('the weekday a habit lapses on', () => {
 
   it('names nothing for a habit never missed', () => {
     expect(only(missingOn([]), 91).detail).not.toContain('Missed most on');
+  });
+});
+
+describe('when habits get done', () => {
+  /** A local wall-clock instant on `date`, so the test reads the same in any zone. */
+  const at = (date: string, hhmm: string) => new Date(`${date}T${hhmm}:00`).toISOString();
+
+  /** Logged on `days` days back, at the given local times. */
+  function timed(entries: [number, string][], extra: Partial<Habit> = {}) {
+    return habit({
+      completedDates: entries.map(([d]) => day(d)),
+      completionLog: entries.map(([d, t]) => ({ date: day(d), at: at(day(d), t) })),
+      ...extra,
+    });
+  }
+
+  it('states the usual time once eight days are timed', () => {
+    const times = ['07:00', '07:10', '07:20', '07:20', '07:30', '07:40', '07:50', '08:00'];
+    const [f] = buildHabitTimeFindings([timed(times.map((t, i) => [i + 1, t]))], 28, TODAY);
+    expect(f!.ready).toBe(true);
+    expect(f!.figure).toBe('07:25');
+    expect(f!.statement).toBe('Usually logged around 07:25.');
+  });
+
+  it('counts the first completion of a day, not every one', () => {
+    // A multi-count habit ticked at 08:00 and 20:00 on the same day is one
+    // day that started at 08:00.
+    const h = habit({
+      targetPerPeriod: 2,
+      completedDates: [day(1), day(1)],
+      completionLog: [
+        { date: day(1), at: at(day(1), '20:00') },
+        { date: day(1), at: at(day(1), '08:00') },
+      ],
+    });
+    const [f] = buildHabitTimeFindings([h], 28, TODAY);
+    expect(f!.n).toBe(1);
+  });
+
+  it('leaves ticks made on a later day out, and says how many', () => {
+    // Timing began on day 3. Day 2 was completed after that with no time —
+    // it was ticked on a later day.
+    const h = habit({
+      completedDates: [day(3), day(2), day(1)],
+      completionLog: [
+        { date: day(3), at: at(day(3), '07:00') },
+        { date: day(1), at: at(day(1), '07:00') },
+      ],
+    });
+    const [f] = buildHabitTimeFindings([h], 28, TODAY);
+    expect(f!.n).toBe(2);
+    expect(f!.gap).toBe('1 completion was ticked on a later day and carries no time.');
+  });
+
+  it('marks the reminder when one is set', () => {
+    const times = Array.from({ length: 8 }, (_, i) => [i + 1, '07:30'] as [number, string]);
+    const [f] = buildHabitTimeFindings(
+      [timed(times, { reminderEnabled: true, reminderTime: '07:00' })],
+      28,
+      TODAY,
+    );
+    expect(f!.reminder).toBe(7 * 60);
+    expect(f!.detail).toContain('Reminder set for 07:00.');
+  });
+
+  it('draws on a day-long clock axis', () => {
+    const times = Array.from({ length: 8 }, (_, i) => [i + 1, '07:30'] as [number, string]);
+    const [f] = buildHabitTimeFindings([timed(times)], 28, TODAY);
+    expect(f!.estimate).toMatchObject({ unit: 'clock', min: 5 * 60, max: 23 * 60 });
+  });
+
+  it('ignores completions outside the window', () => {
+    const [f] = buildHabitTimeFindings(
+      [
+        timed([
+          [40, '07:00'],
+          [1, '07:00'],
+        ]),
+      ],
+      28,
+      TODAY,
+    );
+    expect(f!.n).toBe(1);
+  });
+
+  it('has nothing to say about a habit never completed', () => {
+    expect(buildHabitTimeFindings([habit()], 28, TODAY)).toEqual([]);
+  });
+
+  it('does not call a completion from before timing began back-dated', () => {
+    // Timing began on day 3. Days 10 and 12 are older than the clock, not late.
+    const h = habit({
+      completedDates: [day(12), day(10), day(3)],
+      completionLog: [{ date: day(3), at: at(day(3), '07:00') }],
+    });
+    const [f] = buildHabitTimeFindings([h], 28, TODAY);
+    expect(f!.gap).not.toContain('later day');
+  });
+
+  it('says nothing at all before any completion has a time', () => {
+    const h = habit({ completedDates: [day(1), day(2)] });
+    expect(buildHabitTimeFindings([h], 28, TODAY)).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import {
   effectiveNFor,
   expectedLongestRun,
   lag1Autocorrelation,
+  medianInterval,
   percentRange,
   rateEstimate,
   separated,
@@ -493,4 +494,162 @@ export function skipReasonFinding(
     detail: () =>
       `${unexplained > 0 ? `${unexplained} more gave no reason. ` : ''}These describe the skips that were recorded; missed days with nothing logged carry no reason, so the mix of missed days as a whole may look quite different.`,
   });
+}
+
+// ── When habits get done ─────────────────────────────────────────────────────
+
+/** The clock axis a habit's time is drawn on, widened if the data needs it. */
+const DAY_START = 5 * 60;
+const DAY_END = 23 * 60;
+
+/** Minutes past local midnight for an instant. */
+function minutesOfDay(iso: string): number {
+  const d = new Date(iso);
+  return d.getHours() * 60 + d.getMinutes();
+}
+
+function clock(minutes: number): string {
+  const m = Math.round(minutes);
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+/** 'HH:mm' → minutes past midnight, or undefined for anything unparseable. */
+function minutesOf(hhmm: string | undefined): number | undefined {
+  const m = hhmm ? /^(\d{1,2}):(\d{2})$/.exec(hhmm) : null;
+  if (!m) return undefined;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h < 24 && min < 60 ? h * 60 + min : undefined;
+}
+
+export interface HabitTime {
+  habit: Habit;
+  /** Minutes past midnight of the first timed completion, one per day. */
+  times: number[];
+  /** Completions in the window with no time, from the day timing began — so
+   *  ticked on a later day, not merely older than the clock. */
+  untimed: number;
+  /** The reminder, in minutes past midnight, when one is set. */
+  reminder?: number;
+}
+
+/**
+ * When each habit actually gets done.
+ *
+ * ── What a time is, and what it is not ──────────────────────────────────────
+ *
+ * One time per day: the first completion's. A habit done eight times a day
+ * would otherwise put eight points into one median, and the claim is about the
+ * day, not the glass of water.
+ *
+ * Only completions ticked *on the day they are for* carry a time
+ * (`completionLog.ts`): ticking Tuesday's habit on Thursday is a real
+ * completion, but Thursday evening says nothing about when Tuesday's happened.
+ * Those are left out and counted, never placed at a plausible hour — and the
+ * count matters, because a habit mostly ticked after the fact has a "usual
+ * time" built from its few same-day days, which may not be its usual days.
+ */
+export function buildHabitTimes(
+  habits: Habit[],
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): HabitTime[] {
+  const from = addDays(today, -(windowDays - 1));
+  // Completion timing began on one day for the whole account (migration
+  // 0043). Before it, *every* completion is untimed — not ticked late, just
+  // older than the clock — so an untimed completion only means "back-dated"
+  // from that day on. Counting the earlier ones would call months of ordinary
+  // ticks after-the-fact.
+  const timingBegins =
+    habits.flatMap((h) => (h.completionLog ?? []).map((e) => e.date)).sort()[0] ?? null;
+  if (timingBegins === null) return [];
+  return habits
+    .filter((h) => !h.archived)
+    .map((habit) => {
+      const firstByDay = new Map<ISODateString, number>();
+      for (const entry of habit.completionLog ?? []) {
+        if (entry.date < from || entry.date > today) continue;
+        const minutes = minutesOfDay(entry.at);
+        const current = firstByDay.get(entry.date);
+        if (current === undefined || minutes < current) firstByDay.set(entry.date, minutes);
+      }
+      const completedDays = new Set(
+        habit.completedDates.filter((d) => d >= from && d <= today && d >= timingBegins),
+      );
+      const reminder = habit.reminderEnabled ? minutesOf(habit.reminderTime) : undefined;
+      return {
+        habit,
+        times: [...firstByDay.values()],
+        untimed: [...completedDays].filter((d) => !firstByDay.has(d)).length,
+        ...(reminder !== undefined && { reminder }),
+      };
+    })
+    .filter((t) => t.times.length + t.untimed > 0);
+}
+
+/**
+ * A habit's usual time as a finding: the median first completion, with its
+ * distribution-free interval, against the reminder when there is one.
+ *
+ * A median, not a mean: one late-night catch-up would drag a mean into a time
+ * the habit is never done at.
+ */
+export function buildHabitTimeFindings(
+  habits: Habit[],
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): (Finding & { reminder?: number })[] {
+  return buildHabitTimes(habits, windowDays, today).map((t) => {
+    const sorted = [...t.times].sort((a, b) => a - b);
+    const m = median(t.times);
+    const band = medianInterval(t.times);
+    const q1 = sorted[Math.floor((sorted.length - 1) / 4)] ?? m;
+    const q3 = sorted[Math.ceil(((sorted.length - 1) * 3) / 4)] ?? m;
+    const f = finding({
+      id: `habit-time-${t.habit.id}`,
+      title: t.habit.name,
+      n: t.times.length,
+      gate: 'completionTime',
+      unit: 'days with a timed completion',
+      gap: () =>
+        t.untimed > 0
+          ? `${t.untimed} completion${t.untimed === 1 ? ' was' : 's were'} ticked on a later day and ${t.untimed === 1 ? 'carries' : 'carry'} no time.`
+          : 'Only completions ticked on the day they are for carry a time.',
+      statement: () => `Usually logged around ${clock(m)}.`,
+      figure: () => clock(m),
+      precision: () =>
+        band
+          ? `Consistent with a usual time anywhere from ${clock(band.low)} to ${clock(band.high)}.`
+          : `From ${t.times.length} timed days.`,
+      detail: () =>
+        [
+          `The middle half of days fell between ${clock(q1)} and ${clock(q3)}; earliest ${clock(sorted[0]!)}, latest ${clock(sorted[sorted.length - 1]!)}.`,
+          t.reminder !== undefined ? `Reminder set for ${clock(t.reminder)}.` : '',
+          t.untimed > 0
+            ? `${t.untimed} ticked on a later day ${t.untimed === 1 ? 'is' : 'are'} not counted.`
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
+      estimate: () => {
+        const low = band?.low ?? m;
+        const high = band?.high ?? m;
+        return {
+          value: m,
+          low,
+          high,
+          min: Math.min(DAY_START, low),
+          max: Math.max(DAY_END, high),
+          unit: 'clock' as const,
+        };
+      },
+    });
+    return { ...f, ...(t.reminder !== undefined && { reminder: t.reminder }) };
+  });
+}
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
 }

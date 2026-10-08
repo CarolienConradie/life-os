@@ -43,6 +43,7 @@ import {
   buildComparison,
   buildDayShape,
   buildFindings,
+  buildHabitTimeFindings,
   buildMoodSeries,
   buildRecordDays,
   buildRitualFindings,
@@ -200,6 +201,11 @@ export function AnalyticsScreen() {
   // The missingness log, read back on the audit view where it belongs: these
   // are recorded decisions, not gaps, and they are the only thing that
   // distinguishes "not today" from "never opened the app".
+  const habitTimes = useMemo(
+    () => buildHabitTimeFindings(habits, days, today),
+    [habits, days, today],
+  );
+
   const ritualFindings = useMemo(
     () => buildRitualFindings(ritualSkips, days, today),
     [ritualSkips, days, today],
@@ -447,6 +453,17 @@ export function AnalyticsScreen() {
             </Card>
           </Section>
 
+          {habitTimes.length > 0 && (
+            <Section
+              label="When habits get done"
+              note="Dot: the usual time of the first tick. Bar: where that usual time plausibly sits. A tick mark is the reminder. Ticks made on a later day carry no time and are left out."
+            >
+              <Card padding={spacing.lg}>
+                <ForestPlot rows={timeRows(habitTimes)} {...CLOCK_AXIS} />
+              </Card>
+            </Section>
+          )}
+
           <Section
             label="Routines"
             note="Starting and finishing are separate questions, and a replaced day is counted apart from a skipped one — the slot was used, by something else. Tap a row for how sure it is."
@@ -580,6 +597,30 @@ const CHANGE_AXIS = {
     [2, '+2'],
   ] as [number, string][],
 };
+
+const CLOCK_AXIS = {
+  min: 5 * 60,
+  max: 23 * 60,
+  ticks: [
+    [6 * 60, '06:00'],
+    [12 * 60, '12:00'],
+    [18 * 60, '18:00'],
+  ] as [number, string][],
+};
+
+/** Each habit's usual time on one clock, its reminder marked on its own row. */
+function timeRows(findings: (Finding & { reminder?: number })[]): ForestRow[] {
+  return findings.map((f) => ({
+    key: f.id,
+    label: f.title,
+    estimate: f.estimate,
+    figure: f.ready ? (f.figure ?? '') : `${f.n}/${f.needed}`,
+    reference: f.reminder,
+    details: (f.ready ? [f.precision, f.detail] : [waitingLabel(f), f.gap]).filter(
+      (d): d is string => !!d,
+    ),
+  }));
+}
 
 /** Habit findings as plot rows: the rate, its range, and what it was made of. */
 function habitRows(findings: Finding[]): ForestRow[] {
