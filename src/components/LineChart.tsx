@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
 
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -18,6 +18,11 @@ interface LineChartProps {
   max?: number;
   height?: number;
   labels?: string[];
+  /**
+   * A horizontal band behind the lines — where a summary of them plausibly
+   * sits, with a line at its centre. Drawn first, so the data stays on top.
+   */
+  band?: { low: number; high: number; mid: number; color: string };
 }
 
 /**
@@ -25,7 +30,14 @@ interface LineChartProps {
  * shared [min, max] domain; gaps (nulls) break the line. Used for mood over
  * time and the mood-vs-productivity overlay.
  */
-export function LineChart({ series, min = 0, max = 1, height = 120, labels }: LineChartProps) {
+export function LineChart({
+  series,
+  min = 0,
+  max = 1,
+  height = 120,
+  labels,
+  band,
+}: LineChartProps) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
 
@@ -74,6 +86,27 @@ export function LineChart({ series, min = 0, max = 1, height = 120, labels }: Li
                 strokeWidth={1}
               />
             ))}
+            {band && (
+              <>
+                <Rect
+                  x={padX}
+                  width={innerW}
+                  y={yFor(band.high)}
+                  height={Math.max(1, yFor(band.low) - yFor(band.high))}
+                  fill={band.color}
+                  opacity={0.16}
+                />
+                <Line
+                  x1={padX}
+                  x2={width - padX}
+                  y1={yFor(band.mid)}
+                  y2={yFor(band.mid)}
+                  stroke={band.color}
+                  strokeWidth={1}
+                  opacity={0.7}
+                />
+              </>
+            )}
             {series.map((s, si) =>
               runs(s.values).map((run, ri) => (
                 <React.Fragment key={`${si}-${ri}`}>

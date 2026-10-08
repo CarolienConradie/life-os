@@ -24,6 +24,12 @@ interface MoodOverTimeCardProps {
  * The average is stated as days, not answers: a day checked in on three times
  * is still one day, and saying "9 check-ins" would imply a larger sample than
  * the series actually has.
+ *
+ * And it comes with its range, drawn as a band behind the line. A month of
+ * daily moods is the textbook case for the effective-sample correction: one
+ * day's mood carries into the next, so the month is worth fewer independent
+ * days than it has, and an average stated without that reads as more settled
+ * than it is.
  */
 export function MoodOverTimeCard({ series }: MoodOverTimeCardProps) {
   const theme = useTheme();
@@ -34,6 +40,8 @@ export function MoodOverTimeCard({ series }: MoodOverTimeCardProps) {
         title="Mood over time"
         subtitle="Morning, check-ins and evening · 1–10"
         avg={series.avg}
+        range={series.avgRange}
+        rangeUnknown={series.avgRangeUnknown}
         count={series.count}
         scale={MOOD_SCALE_MAX}
       >
@@ -43,7 +51,36 @@ export function MoodOverTimeCard({ series }: MoodOverTimeCardProps) {
           max={MOOD_SCALE_MAX}
           height={140}
           labels={series.labels}
+          band={
+            series.avgRange && series.avg != null
+              ? {
+                  low: series.avgRange.low,
+                  high: series.avgRange.high,
+                  mid: series.avg,
+                  color: theme.colors.accent,
+                }
+              : undefined
+          }
         />
+        {series.avgRangeUnknown && (
+          <Text variant="caption" color="textFaint" style={styles.note}>
+            These days move together so closely that they cannot say where the average sits —{' '}
+            {series.count} days, worth barely one independent one. More days, or days that vary,
+            will narrow it.
+          </Text>
+        )}
+        {series.avgRange && (
+          <Text variant="caption" color="textFaint" style={styles.note}>
+            The band is where the average plausibly sits, {series.avgRange.low.toFixed(1)}–
+            {series.avgRange.high.toFixed(1)}.
+            {/* The carry-over is mentioned only when it actually cost something.
+                Stating it on a series without it read "wider because of
+                carry-over — worth 24 independent days" out of 24. */}
+            {series.effectiveDays != null && series.effectiveDays < series.count * 0.9
+              ? ` It is wider than ${series.count} days alone would give, because one day's mood carries into the next — together they are worth about ${Math.round(series.effectiveDays)} independent days.`
+              : ''}
+          </Text>
+        )}
       </Block>
     </Card>
   );
@@ -53,6 +90,8 @@ function Block({
   title,
   subtitle,
   avg,
+  range,
+  rangeUnknown,
   count,
   scale,
   children,
@@ -60,6 +99,8 @@ function Block({
   title: string;
   subtitle: string;
   avg: number | null;
+  range: { low: number; high: number } | null;
+  rangeUnknown: boolean;
   count: number;
   scale: number;
   children: React.ReactNode;
@@ -75,8 +116,13 @@ function Block({
         </View>
         {avg != null && (
           <Text variant="caption" color="textMuted">
-            {faceFor(avg, scale).glyph} Avg {avg.toFixed(1)} · {count}{' '}
-            {count === 1 ? 'day' : 'days'}
+            {faceFor(avg, scale).glyph} Avg {avg.toFixed(1)}
+            {range
+              ? ` (${range.low.toFixed(1)}–${range.high.toFixed(1)})`
+              : rangeUnknown
+                ? ' (range unknown)'
+                : ''}{' '}
+            · {count} {count === 1 ? 'day' : 'days'}
           </Text>
         )}
       </View>
@@ -88,6 +134,7 @@ function Block({
 const styles = StyleSheet.create({
   card: { gap: spacing.xl, paddingVertical: spacing.xs },
   block: { gap: spacing.md },
+  note: { lineHeight: 18 },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',

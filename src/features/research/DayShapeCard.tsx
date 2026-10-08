@@ -8,6 +8,7 @@ import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { DayShape, DayShapeMeasure, DayShapeTrack } from '@/utils';
+import { EVIDENCE_GATES, tQuantile95 } from '@/utils';
 
 const START_HOUR = 5;
 const END_HOUR = 23;
@@ -91,6 +92,11 @@ export function DayShapeCard({
         <LegendDot color={theme.colors.info} label="Check-in" />
         <LegendDot color={theme.colors.warning} label="Evening" />
       </View>
+      <Text variant="caption" color="textFaint" style={styles.key}>
+        Faint dots are single readings. The solid dot is a two-hour window's average, and its bar
+        the range those readings support; a hollow dot has fewer than{' '}
+        {EVIDENCE_GATES.timeOfDayBucket} readings behind it — too few to read.
+      </Text>
     </Card>
   );
 }
@@ -165,9 +171,43 @@ function TrackChart({ track, showAxis }: { track: DayShapeTrack; showAxis: boole
                     points={meanLine}
                     fill="none"
                     stroke={theme.colors.textSecondary}
-                    strokeWidth={2}
+                    strokeWidth={1.5}
+                    opacity={0.6}
                   />
                 )}
+                {/* Each window's mean as a dot with its range — the screen's one
+                    visual unit. A window with too few readings to pass its own
+                    gate is drawn hollow: its dot is a place, not a finding. */}
+                {track.buckets
+                  .filter((b) => b.hour >= START_HOUR && b.hour <= END_HOUR)
+                  .map((b) => {
+                    const band = bucketRange(b);
+                    const firm = b.n >= EVIDENCE_GATES.timeOfDayBucket;
+                    return (
+                      <React.Fragment key={b.hour}>
+                        {band && firm && (
+                          <Line
+                            x1={xFor(b.hour)}
+                            x2={xFor(b.hour)}
+                            y1={yFor(Math.min(track.scaleMax, band.high))}
+                            y2={yFor(Math.max(track.scaleMin, band.low))}
+                            stroke={theme.colors.text}
+                            strokeWidth={3}
+                            strokeLinecap="round"
+                            opacity={0.35}
+                          />
+                        )}
+                        <Circle
+                          cx={xFor(b.hour)}
+                          cy={yFor(b.mean)}
+                          r={4.5}
+                          fill={firm ? theme.colors.text : theme.colors.surface}
+                          stroke={firm ? theme.colors.surface : theme.colors.textMuted}
+                          strokeWidth={firm ? 2 : 1.5}
+                        />
+                      </React.Fragment>
+                    );
+                  })}
               </>
             )}
           </Svg>
@@ -182,6 +222,14 @@ function TrackChart({ track, showAxis }: { track: DayShapeTrack; showAxis: boole
       </View>
     </View>
   );
+}
+
+/** A window's mean and the range its readings support. Readings in one window
+ *  come from different days at the same hour, so no carry-over correction. */
+function bucketRange(b: DayShapeTrack['buckets'][number]) {
+  if (b.sd === null || b.n < 2) return null;
+  const half = (tQuantile95(b.n - 1) * b.sd) / Math.sqrt(b.n);
+  return { low: b.mean - half, high: b.mean + half };
 }
 
 function LegendDot({ color, label }: { color: string; label: string }) {
@@ -201,6 +249,7 @@ const styles = StyleSheet.create({
   track: { gap: spacing['xs+'] },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   legend: { flexDirection: 'row', gap: spacing.md },
+  key: { lineHeight: 18 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   // A dot's radius comes from its own height, not the scale — see `radius.xs`.
   dot: { width: spacing.sm, height: spacing.sm, borderRadius: spacing.xs },

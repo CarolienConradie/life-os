@@ -2,6 +2,8 @@ import { LEGACY_MOOD_SCALE, MOOD_SCALE_MAX } from '@/constants/mood';
 import type { DailyStateCheckIn, ISODateString, MoodCheckIn } from '@/types';
 
 import { addDays, todayISO } from '../date';
+import { type ConfidenceInterval, effectiveNOfSeries, mean } from './estimate';
+import { EVIDENCE_GATES } from './gate';
 
 /**
  * Mood as a daily series, pooled across every surface that asks for it.
@@ -40,6 +42,21 @@ export interface MoodSeries {
   avg: number | null;
   /** Days contributing, not answers — the series is one point per day. */
   count: number;
+  /**
+   * Where the average plausibly sits, on the *effective* number of days. Null
+   * below the `mean` gate. Wider than the day count alone would suggest,
+   * because one day's mood carries into the next.
+   */
+  avgRange: ConfidenceInterval | null;
+  /**
+   * True when there are enough days for an average but too few *independent*
+   * ones to say where it sits — the days move together so strongly that the
+   * range is unbounded. Distinct from `avgRange` being null below the gate:
+   * that is "not yet", this is "these days cannot pin it down".
+   */
+  avgRangeUnknown: boolean;
+  /** Independent-equivalent days, after that carry-over. */
+  effectiveDays: number | null;
 }
 
 interface Bucket {
@@ -109,6 +126,28 @@ export function buildMoodSeries(
   );
 
   const cur = average(values);
+  const observed = dates
+    .map((date, i) => ({ date, value: values[i] }))
+    .filter((p): p is { date: ISODateString; value: number } => p.value != null);
+  const nEff = observed.length ? effectiveNOfSeries(observed) : null;
+  const estimate =
+    observed.length >= EVIDENCE_GATES.mean
+      ? mean(
+          observed.map((p) => p.value),
+          nEff ?? undefined,
+        )
+      : null;
 
-  return { dates, labels, values, avg: cur.avg, count: cur.count };
+  return {
+    dates,
+    labels,
+    values,
+    avg: cur.avg,
+    count: cur.count,
+    avgRange: estimate && Number.isFinite(estimate.interval.low) ? estimate.interval : null,
+    // The case a dropped range would have hidden: an average with no range
+    // reads as a settled one, which is exactly backwards here.
+    avgRangeUnknown: !!estimate && !Number.isFinite(estimate.interval.low),
+    effectiveDays: nEff,
+  };
 }

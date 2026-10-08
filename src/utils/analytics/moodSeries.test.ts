@@ -131,3 +131,49 @@ describe('mood as a daily series', () => {
     expect(s.avg).toBe(6);
   });
 });
+
+describe('the average and how sure it is', () => {
+  const day = (n: number) => {
+    const d = new Date(`${TODAY}T00:00:00`);
+    d.setDate(d.getDate() - n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  it('gives no range below the evidence gate', () => {
+    const series = buildMoodSeries(
+      { checkIns: [], state: [state(day(1), 'morning', 6)] },
+      { today: TODAY },
+    );
+    expect(series.avgRange).toBeNull();
+  });
+
+  it('gives a range once there are enough days, around the average', () => {
+    const state_ = [6, 7, 5, 6, 8, 6, 7, 5].map((mood, i) => state(day(i + 1), 'morning', mood));
+    const series = buildMoodSeries({ checkIns: [], state: state_ }, { today: TODAY });
+    expect(series.avgRange).not.toBeNull();
+    expect(series.avgRange!.low).toBeLessThan(series.avg!);
+    expect(series.avgRange!.high).toBeGreaterThan(series.avg!);
+  });
+
+  it('widens the range when one day carries into the next', () => {
+    // The same eight values, once as a slow drift (strong carry-over) and once
+    // alternating (none). The drift is worth fewer independent days.
+    const drift = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5];
+    const alternating = [4, 7.5, 4.5, 7, 5, 6.5, 5.5, 6];
+    const build = (values: number[]) =>
+      buildMoodSeries(
+        { checkIns: [], state: values.map((mood, i) => state(day(8 - i), 'morning', mood)) },
+        { today: TODAY },
+      );
+    const a = build(drift);
+    const b = build(alternating);
+    expect(a.effectiveDays!).toBeLessThan(b.effectiveDays!);
+    // So strongly that the drift's range cannot be stated at all — and the
+    // series says so, rather than showing an average with no range, which
+    // would read as the most certain number on the card.
+    expect(a.avgRange).toBeNull();
+    expect(a.avgRangeUnknown).toBe(true);
+    expect(b.avgRange).not.toBeNull();
+    expect(b.avgRangeUnknown).toBe(false);
+  });
+});
