@@ -10,7 +10,7 @@ import {
   percentRange,
   wilson,
 } from './estimate';
-import { type Finding, finding } from './gate';
+import { EVIDENCE_GATES, type Finding, finding } from './gate';
 
 /**
  * What routines actually did, day by day.
@@ -246,6 +246,7 @@ export function buildRoutineFindings(
     startPunctuality(run),
     finishRate(run),
     stopPoint(run),
+    runLength(run),
     substitutions(run, routines),
   ]);
 }
@@ -457,6 +458,168 @@ function substitutions(run: RoutineRun, all: Routine[]): Finding {
         ? `${ranked.length} different routines ran in its place.`
         : 'Always the same stand-in.',
   });
+}
+
+// ── How long a run takes ─────────────────────────────────────────────────────
+
+/** A step decided this soon after the previous one was ticked, not timed. */
+export const BATCH_TICK_SECONDS = 15;
+/** A gap this long inside a run is the routine left and come back to. */
+const STEP_LEFT_MINUTES = 120;
+/** A whole run longer than this was left open, not done slowly. */
+const RUN_LEFT_MINUTES = 240;
+
+export interface RunTiming {
+  /** Start to last decision, on a finished day with a recorded start. */
+  totalMinutes?: number;
+  /** Time from the previous decision (or the start) to a step being completed. */
+  steps: { stepId: ID; minutes: number }[];
+  /** Decisions that came within seconds of the one before — ticked, not timed. */
+  batchTicks: number;
+}
+
+/**
+ * The clock behind one run, read off the step log's timestamps.
+ *
+ * ── What a step's time is, and what it is not ───────────────────────────────
+ *
+ * A step's duration is the gap between its decision and the one before it — or
+ * the run's recorded start, for the first. Decisions are ordered by when they
+ * were made, not by the step's position: a routine done out of order is still
+ * a sequence of minutes.
+ *
+ * Three gaps are not durations, and are set aside rather than counted:
+ *
+ * - **a skipped step**, whose "duration" is the time it took to decide not to;
+ * - **a batch tick** — under fifteen seconds after the previous decision. A
+ *   person who does the whole routine and then ticks every step at the end
+ *   produces one long gap and a row of zeros, and averaging those would report
+ *   that four of five steps take no time at all;
+ * - **a gap over two hours**, which is the routine abandoned and resumed.
+ *
+ * The whole run's length is the robust number of the two. Batch ticking breaks
+ * the per-step times and leaves the total intact, since the total only needs
+ * the start and the last decision — so the total is the claim, and the steps
+ * are supporting detail, each stated only when it has six timed runs of its own.
+ */
+export function runTiming(routine: Routine, date: ISODateString): RunTiming {
+  const start = startOn(routine.startLog, date);
+  const decisions = (routine.stepLog ?? [])
+    .filter((e) => e.date === date)
+    .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  const minutesBetween = (a: string, b: string) =>
+    (new Date(b).getTime() - new Date(a).getTime()) / 60000;
+
+  // A decision belongs to a batch when it sits within seconds of its neighbour
+  // on either side. Both sides matter: the *first* tick of a batch carries all
+  // the time that went before it, so counting it would credit the whole
+  // routine to step one.
+  const close = (a: string, b: string) => minutesBetween(a, b) * 60 < BATCH_TICK_SECONDS;
+  const inBatch = decisions.map(
+    (d, i) =>
+      (i > 0 && close(decisions[i - 1]!.at, d.at)) ||
+      (i < decisions.length - 1 && close(d.at, decisions[i + 1]!.at)),
+  );
+
+  const steps: RunTiming['steps'] = [];
+  decisions.forEach((decision, i) => {
+    const previous = i === 0 ? start?.at : decisions[i - 1]!.at;
+    if (!previous || inBatch[i]) return;
+    const gap = minutesBetween(previous, decision.at);
+    if (decision.status !== 'completed' || gap > STEP_LEFT_MINUTES || gap <= 0) return;
+    steps.push({ stepId: decision.stepId, minutes: gap });
+  });
+  const batchTicks = inBatch.filter(Boolean).length;
+
+  const finished = (routine.completedDates ?? []).includes(date);
+  const last = decisions[decisions.length - 1];
+  const total = finished && start && last ? minutesBetween(start.at, last.at) : undefined;
+  return {
+    ...(total !== undefined && total > 0 && total <= RUN_LEFT_MINUTES && { totalMinutes: total }),
+    steps,
+    batchTicks,
+  };
+}
+
+/** What the plan says a run takes: the routine's own figure, else its steps'. */
+function plannedMinutes(routine: Routine): number | undefined {
+  if (routine.durationMinutes) return routine.durationMinutes;
+  const sum = routine.steps.reduce((total, step) => total + (step.durationMinutes ?? 0), 0);
+  return sum > 0 ? sum : undefined;
+}
+
+/**
+ * How long a finished run actually takes, against what the plan says.
+ *
+ * Median, with its order-statistic interval: run lengths are bounded below and
+ * have a long right tail, and the one morning that took two hours should not
+ * describe a typical one. The plan is the routine as it reads now — the start
+ * log captures the planned clock time of each run, not its planned length.
+ *
+ * Per-step times go in the detail and name no "slowest step". Picking the
+ * largest of six step medians is choosing a winner out of a field, and the
+ * gap between planned and actual for each step says more than a ranking.
+ */
+function runLength(run: RoutineRun): Finding {
+  const { routine, days } = run;
+  const timings = days
+    .filter((d) => d.outcome === 'finished')
+    .map((d) => runTiming(routine, d.date));
+  const totals = timings.map((t) => t.totalMinutes).filter((m): m is number => m !== undefined);
+  const plan = plannedMinutes(routine);
+  const batch = timings.reduce((sum, t) => sum + t.batchTicks, 0);
+
+  return finding({
+    id: `routine-length-${routine.id}`,
+    title: `${routine.name} — how long it takes`,
+    n: totals.length,
+    gate: 'routineFinish',
+    unit: 'timed finished runs',
+    gap: () =>
+      'A run is timed from its recorded start to the last step decided, on days it was finished.',
+    statement: () => {
+      const m = Math.round(median(totals));
+      return plan
+        ? `A finished run usually takes about ${minutesWord(m)}, against ${minutesWord(plan)} planned.`
+        : `A finished run usually takes about ${minutesWord(m)}.`;
+    },
+    precision: () => {
+      const band = medianInterval(totals);
+      return band
+        ? `Consistent with a typical run anywhere from ${minutesWord(Math.round(band.low))} to ${minutesWord(Math.round(band.high))}.`
+        : `From ${totals.length} timed runs.`;
+    },
+    detail: () => stepDetail(routine, timings, batch, (step) => step.title),
+    modelDetail: () => stepDetail(routine, timings, batch, (_, i) => `step ${i + 1}`),
+  });
+}
+
+/** Each step with enough timed runs of its own, against its planned time. */
+function stepDetail(
+  routine: Routine,
+  timings: RunTiming[],
+  batchTicks: number,
+  nameOf: (step: Routine['steps'][number], index: number) => string,
+): string {
+  const parts: string[] = [];
+  routine.steps.forEach((step, i) => {
+    const times = timings.flatMap((t) => t.steps.filter((s) => s.stepId === step.id));
+    if (times.length < EVIDENCE_GATES.routineFinish) return;
+    const m = Math.round(median(times.map((t) => t.minutes)));
+    parts.push(
+      `${nameOf(step, i)} usually ${minutesWord(m)}${
+        step.durationMinutes ? ` (planned ${step.durationMinutes})` : ''
+      }`,
+    );
+  });
+  const steps = parts.length
+    ? `${parts.join('; ')}.`
+    : 'Too few timed runs of any one step to say how long it takes.';
+  const ticks =
+    batchTicks > 0
+      ? ` ${batchTicks} step${batchTicks === 1 ? ' was' : 's were'} ticked within seconds of the one before and ${batchTicks === 1 ? 'is' : 'are'} not timed.`
+      : '';
+  return `${steps}${ticks}`;
 }
 
 /**

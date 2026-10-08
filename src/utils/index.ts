@@ -1,3 +1,4 @@
+export * from './analytics/away';
 export * from './analytics/compare';
 export * from './analytics/coverage';
 export * from './analytics/estimate';

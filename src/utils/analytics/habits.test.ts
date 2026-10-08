@@ -284,3 +284,34 @@ describe('why habits were skipped', () => {
     expect(f.gap).toBe('1 skip was recorded in this window without a reason.');
   });
 });
+
+describe('the weekday a habit lapses on', () => {
+  /** 91 days, logged every day except the given weekdays (0 = Sunday). */
+  function missingOn(weekdays: number[], extraMisses: string[] = []) {
+    const dates = Array.from({ length: 90 }, (_, i) => day(i + 1)).filter(
+      (d) => !weekdays.includes(new Date(`${d}T00:00:00`).getDay()) && !extraMisses.includes(d),
+    );
+    return habit({ completedDates: dates, createdAt: `${day(100)}T08:00:00.000Z` });
+  }
+
+  it('names a weekday that is missed far more than any other', () => {
+    const f = only(missingOn([0]), 91);
+    expect(f.detail).toMatch(
+      /Missed most on Sundays \(1[23] of 1[23]\), clear of every other weekday\./,
+    );
+  });
+
+  it('names nothing when the misses are spread across the week', () => {
+    // One miss on each of a few different weekdays: no weekday stands apart.
+    const scattered = [day(3), day(11), day(19), day(27), day(35)];
+    expect(only(missingOn([], scattered), 91).detail).not.toContain('Missed most on');
+  });
+
+  it('says nothing inside a month, where no weekday has six occurrences', () => {
+    expect(only(missingOn([0]), 28).detail).not.toContain('Missed most on');
+  });
+
+  it('names nothing for a habit never missed', () => {
+    expect(only(missingOn([]), 91).detail).not.toContain('Missed most on');
+  });
+});

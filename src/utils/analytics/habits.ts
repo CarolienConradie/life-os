@@ -7,9 +7,10 @@ import {
   expectedLongestRun,
   lag1Autocorrelation,
   percentRange,
+  separated,
   wilson,
 } from './estimate';
-import { type Finding, finding } from './gate';
+import { EVIDENCE_GATES, type Finding, finding } from './gate';
 import { longestRun } from './runs';
 
 /**
@@ -249,7 +250,8 @@ export function buildHabitFindings(
       statement: () =>
         `${loggedWord(row.habit)} ${row.credited} of ${row.planned} ${unit} (${pct}%).`,
       precision: () => precisionFor(row),
-      detail: () => `${missSplit(row, missed)} ${runShape(row)}`.trim(),
+      detail: () =>
+        [missSplit(row, missed), runShape(row), lapseWeekday(row)].filter(Boolean).join(' '),
       // What the window is made of, when it is shorter than it looks. Almost
       // always what a young habit's wait is actually made of, and "needs 4
       // more" otherwise invites the wrong conclusion that the app is not
@@ -337,6 +339,47 @@ function runShape(row: HabitRollUp): string {
   // about something that did not happen.
   const gap = missed > 0 ? ` Longest gap: ${dayWord(missed)}.` : '';
   return `Longest run kept: ${dayWord(kept)}${notable}.${gap}`;
+}
+
+const WEEKDAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/**
+ * The weekday a habit is most often missed on — named only when it stands clear.
+ *
+ * The same discipline as the weekday profile, for the same reason: the weekday
+ * with the highest miss rate is the largest of up to seven noisy proportions,
+ * and the largest of seven noisy proportions is high partly because it is
+ * noisy. So every weekday the habit is scheduled on needs six occurrences
+ * (`weekdayClaim` — about six weeks of a daily habit, so in practice this
+ * speaks in the thirteen-week window), and the winner's Wilson interval must
+ * not overlap the runner-up's.
+ *
+ * No effective-sample correction: occurrences of one weekday are a week apart,
+ * and the carry-over that thins a daily series is between neighbouring days.
+ *
+ * Usually returns null, which is the honest answer — most habits are not
+ * missed on any particular day, and a sentence naming one anyway would be the
+ * app finding a pattern because it went looking.
+ */
+function lapseWeekday(row: HabitRollUp): string | null {
+  if (isWeekly(row.habit)) return null;
+  const byWeekday = new Map<number, { n: number; missed: number }>();
+  for (const p of row.periods) {
+    const weekday = new Date(`${p.start}T00:00:00`).getDay();
+    const cur = byWeekday.get(weekday) ?? { n: 0, missed: 0 };
+    byWeekday.set(weekday, { n: cur.n + 1, missed: cur.missed + (p.credited < p.planned ? 1 : 0) });
+  }
+  const weekdays = [...byWeekday.entries()];
+  if (weekdays.length < 2) return null;
+  if (weekdays.some(([, w]) => w.n < EVIDENCE_GATES.weekdayClaim)) return null;
+
+  const ranked = weekdays
+    .map(([weekday, w]) => ({ weekday, ...w, interval: wilson(w.missed, w.n) }))
+    .sort((a, b) => b.missed / b.n - a.missed / a.n);
+  const [top, next] = ranked;
+  if (!top || !next || top.missed === 0) return null;
+  if (!separated(top.interval, next.interval)) return null;
+  return `Missed most on ${WEEKDAY_NAME[top.weekday]}s (${top.missed} of ${top.n}), clear of every other weekday.`;
 }
 
 /** What `n` counts, in words — the habit's own grain, not the calendar's. */

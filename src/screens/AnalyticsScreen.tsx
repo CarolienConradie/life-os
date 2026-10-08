@@ -38,6 +38,7 @@ import { useTasksStore } from '@/store/tasksStore';
 import type { WeekdayProfile } from '@/utils';
 import {
   addDays,
+  awayDaysFinding,
   buildComparison,
   buildDayShape,
   buildFindings,
@@ -211,6 +212,12 @@ export function AnalyticsScreen() {
       skipReasonFinding(habits, days, today),
     ],
     [stateEntries, habits, days, today],
+  );
+  // Context for the coverage above it: a cluster of blank days is usually a
+  // trip, and the timezone on each check-in already says where.
+  const awayFinding = useMemo(
+    () => awayDaysFinding(stateEntries, days, today),
+    [stateEntries, days, today],
   );
 
   const findingById = (id: string) => findings.find((f) => f.id === id) ?? null;
@@ -469,6 +476,7 @@ export function AnalyticsScreen() {
               ignored it was the one card on the page showing a different
               stretch of time from the rest. */}
           <LoggingCalendarCard state={stateEntries} moods={checkIns} weeks={Math.ceil(days / 7)} />
+          {awayFinding && <FindingCard finding={awayFinding} />}
           {/* A day stood down is not a day missed, and this is the only place
               the app says which was which. A full card rather than an aside:
               the aside drops the title, and three of these read as three

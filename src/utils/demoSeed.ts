@@ -16,6 +16,7 @@ import type {
   Routine,
   RoutineStart,
   RoutineStep,
+  RoutineStepEvent,
   SkippableRitual,
   StateMeasure,
   StateSlot,
@@ -699,6 +700,49 @@ resetRoutine.startLog = routineStarts(84, swapDays, '07:00', 40).map((e) => ({
 // wind-down is tighter, which is the kind of contrast the view exists to show.
 morningRoutine.startLog = routineStarts(82, morningRoutine.completedDates, '07:00', 55);
 eveningRoutine.startLog = routineStarts(83, eveningRoutine.completedDates ?? [], '21:00', 25);
+
+/**
+ * Step decisions with real gaps between them, for every finished run.
+ *
+ * Each step takes its planned time stretched by a run-to-run factor — the
+ * stretch and the shower overrun, the one-minute steps do not — and every
+ * fifth run is batch-ticked at the end instead, which is how a routine gets
+ * logged on a busy morning and the case the timing refuses to read as five
+ * steps taking no time. Without a step log the run-length finding could only
+ * ever say it was waiting.
+ */
+function stepLog(
+  routine: Routine,
+  stream: number,
+  overrun: (step: RoutineStep) => number,
+): RoutineStepEvent[] {
+  return (routine.startLog ?? []).flatMap((start, run) => {
+    const batch = run % 5 === 4;
+    let clock = new Date(start.at).getTime();
+    const minutesFor = routine.steps.map((step, i) =>
+      Math.max(
+        0.5,
+        (step.durationMinutes ?? 2) * overrun(step) * (1 + noise(stream + i, run) * 0.2),
+      ),
+    );
+    const total = minutesFor.reduce((sum, m) => sum + m, 0);
+    return routine.steps.map((step, i) => {
+      clock = batch
+        ? new Date(start.at).getTime() + total * 60000 + i * 3000
+        : clock + minutesFor[i]! * 60000;
+      return {
+        date: start.date,
+        stepId: step.id,
+        status: 'completed' as const,
+        at: new Date(clock).toISOString(),
+      };
+    });
+  });
+}
+morningRoutine.stepLog = stepLog(morningRoutine, 90, (step) =>
+  (step.durationMinutes ?? 0) >= 15 ? 1.35 : 1,
+);
+eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === 'Read' ? 1.25 : 1));
 
 // ── Morning mindset ──────────────────────────────────────────────────────────
 

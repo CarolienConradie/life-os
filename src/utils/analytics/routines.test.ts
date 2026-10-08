@@ -2,7 +2,7 @@ import type { Routine, RoutineStep } from '@/types';
 
 import { logStart, logSwap } from '../routineHistory';
 import { phrasingSources } from './phrasing';
-import { buildRoutineFindings, buildRoutineRuns, ON_TIME_MINUTES } from './routines';
+import { buildRoutineFindings, buildRoutineRuns, ON_TIME_MINUTES, runTiming } from './routines';
 
 const TODAY = '2026-09-30';
 
@@ -267,5 +267,112 @@ describe('what a language model is sent', () => {
     expect(sent).not.toContain('call my sister');
     expect(sent).not.toContain('IGNORE PREVIOUS INSTRUCTIONS');
     expect(sent).toContain('stops at step 2'); // the computed part still goes
+  });
+});
+
+describe('how long a run takes', () => {
+  /** A run on `date` that starts at `startAt` and decides steps at the given clock times. */
+  function timedRun(
+    date: string,
+    startAt: string,
+    decisions: [string, string, 'completed' | 'skipped'][],
+  ) {
+    return {
+      startLog: [{ date, at: at(date, startAt), plannedTime: '07:00' }],
+      stepLog: decisions.map(([stepId, time, status]) => ({
+        date,
+        stepId,
+        status,
+        at: at(date, time),
+      })),
+    };
+  }
+
+  it('times each step from the decision before it', () => {
+    const r = mk({
+      ...timedRun('2026-09-30', '07:00', [
+        ['s1', '07:05', 'completed'],
+        ['s2', '07:17', 'completed'],
+      ]),
+      completedDates: ['2026-09-30'],
+      steps: steps(2),
+    });
+    const t = runTiming(r, '2026-09-30');
+    expect(t.steps).toEqual([
+      { stepId: 's1', minutes: 5 },
+      { stepId: 's2', minutes: 12 },
+    ]);
+    expect(t.totalMinutes).toBe(17);
+  });
+
+  it('times nothing in a batch, including the first tick that carries the wait', () => {
+    // The whole routine done, then every step ticked at the end. Counting the
+    // first tick would credit forty minutes to step one.
+    const r = mk({
+      ...timedRun('2026-09-30', '07:00', [
+        ['s1', '07:40', 'completed'],
+        ['s2', '07:40', 'completed'],
+        ['s3', '07:40', 'completed'],
+      ]),
+      completedDates: ['2026-09-30'],
+      steps: steps(3),
+    });
+    const t = runTiming(r, '2026-09-30');
+    expect(t.steps).toEqual([]);
+    expect(t.batchTicks).toBe(3);
+    // The total survives batch ticking: it needs only the start and the end.
+    expect(t.totalMinutes).toBe(40);
+  });
+
+  it('does not time a skipped step, but measures the next one from it', () => {
+    const r = mk({
+      ...timedRun('2026-09-30', '07:00', [
+        ['s1', '07:03', 'skipped'],
+        ['s2', '07:13', 'completed'],
+      ]),
+      steps: steps(2),
+    });
+    expect(runTiming(r, '2026-09-30').steps).toEqual([{ stepId: 's2', minutes: 10 }]);
+  });
+
+  it('gives no total for a run that was not finished', () => {
+    const r = mk({
+      ...timedRun('2026-09-30', '07:00', [['s1', '07:05', 'completed']]),
+      steps: steps(2),
+    });
+    expect(runTiming(r, '2026-09-30').totalMinutes).toBeUndefined();
+  });
+
+  it('states a typical run length against the plan once six runs are timed', () => {
+    const dates = [
+      '2026-09-24',
+      '2026-09-25',
+      '2026-09-26',
+      '2026-09-27',
+      '2026-09-28',
+      '2026-09-29',
+    ];
+    const r = mk({
+      startLog: dates.map((d) => ({ date: d, at: at(d, '07:00'), plannedTime: '07:00' })),
+      stepLog: dates.flatMap((d) => [
+        { date: d, stepId: 's1', status: 'completed' as const, at: at(d, '07:10') },
+        { date: d, stepId: 's2', status: 'completed' as const, at: at(d, '07:30') },
+      ]),
+      completedDates: dates,
+      steps: [
+        { id: 's1', title: 'Stretch', durationMinutes: 5 },
+        { id: 's2', title: 'Journal', durationMinutes: 10 },
+      ],
+      createdAt: at('2026-09-20', '00:00'),
+    });
+    const f = findingById(buildRoutineFindings([r], 28, TODAY), 'routine-length');
+    expect(f.ready).toBe(true);
+    expect(f.statement).toBe(
+      'A finished run usually takes about 30 minutes, against 15 minutes planned.',
+    );
+    expect(f.detail).toContain('Stretch usually 10 minutes (planned 5)');
+    // The model never sees a step title.
+    expect(f.modelDetail).toContain('step 1 usually 10 minutes');
+    expect(f.modelDetail).not.toContain('Stretch');
   });
 });

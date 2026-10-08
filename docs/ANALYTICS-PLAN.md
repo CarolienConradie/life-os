@@ -817,6 +817,43 @@ real morning on the (date, slot) key; the midday answer vanished locally the
 moment it synced. The server rows were always right, so the next load recovers
 every affected day.
 
+### Where the time goes, when habits lapse, and when you were away
+
+Three §10 items that turned out to need no new logging — the data was already
+stored and nothing read it.
+
+**How long a routine takes** (`runTiming`, `routines.ts`). Every step decision
+carries a timestamp, so a step's duration is the gap to the decision before it,
+or to the recorded start. Three gaps are refused rather than counted: a skipped
+step (the time it took to decide not to); a **batch tick**, any decision within
+fifteen seconds of a neighbour on either side — both sides, because the first
+tick of a batch carries all the time before it and would credit the whole
+routine to step one; and a gap over two hours, the routine left and resumed.
+
+The claim is the whole run — start to last decision on a finished day, median
+with its order-statistic interval — because batch ticking breaks per-step times
+and leaves the total intact. Per-step medians go in the detail, each only with
+six timed runs of its own, against the step's planned minutes; no "slowest step"
+is named, since that is a winner picked from a field. On the demo: a 63-minute
+morning that usually takes about 79, the stretch, shower and breakfast each
+running five minutes over, and twelve batch-ticked steps set aside and counted.
+
+**The weekday a habit lapses on** (`lapseWeekday`, `habits.ts`). Miss rate by
+weekday, every scheduled weekday needing six occurrences (in practice: the
+thirteen-week window), and named only when its Wilson interval clears the
+runner-up's. Usually it returns nothing, which is the honest answer — most
+habits are not missed on a particular day, and naming one anyway would be the
+app finding a pattern because it went looking.
+
+**Days answered from another timezone** (`away.ts`). Home is the zone the whole
+record is mostly answered in, not the window's — a trip filling a fortnight's
+window is still a trip. Listed, never compared: "habits were logged on 40% of
+away days against 85% at home" is a two-variable claim, and a trip is the most
+confounded comparison there is. The export already carries each day's zone for
+the notebook. And it only sees trips that cross a zone — the demo's Cape Town
+trip from Johannesburg is invisible to it, which is why the day-context travel
+tag exists too.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -840,8 +877,8 @@ it should not be built.
    measure, and the honest caveat on every timing claim.
 4. **Habit time of day.** §6 listed this as blocked; 0043 unblocked it and
    nothing reads it yet. The same two-threshold shape as `lowPoint`.
-5. **Which weekday a habit lapses on**, gated at `weekdayClaim` like the state
-   measures already are.
+5. ~~**Which weekday a habit lapses on**~~ — **landed**, named only when it
+   stands clear of every other weekday. See _Where the time goes_.
 6. **Per-step completion rate** inside a routine, not just the modal stopping
    point: `step_log` already holds the decisions, so "step 4 is decided on 9 of
    20 runs" is computable and more useful than one named step.
@@ -869,15 +906,12 @@ will never exist — the argument §6 made for 0043 and 0045.
     device-local log would answer the question wrongly. See _Absent, present and
     silent_.
 13. ~~**A skip reason**~~ — **landed** (0050). See _How the answers were given_.
-14. **Per-step durations** — _needs no new logging after all_: every
-    `RoutineStepEvent` already carries `at`, so consecutive decisions within a
-    run give each step's time. Belongs in §10a.
+14. ~~**Per-step durations**~~ — **landed**, from the step log's existing
+    timestamps. See _Where the time goes_.
 15. ~~**Check-in duration**~~ — **landed** (0050), with straight-lining beside
     it. See _How the answers were given_.
-16. **Travel marker** — _mostly exists already_: `day_context` has a `travel`
-    kind, and every state check-in carries the IANA `timezone` it was answered
-    in, so a change of zone between consecutive days is derivable without new
-    logging. What is missing is reading it back.
+16. ~~**Travel marker**~~ — **landed** as a read-back of the timezone each
+    check-in already carries. See _Where the time goes_.
 
 ### 10c. On the audit side, not the findings side
 
