@@ -74,7 +74,7 @@ def test_rows_are_sorted_oldest_first():
 
 def test_json_carries_caveats_and_schema_version():
     export = load_json(JSON)
-    assert export.schema_version == 3
+    assert export.schema_version == 4
     assert len(export.caveats) >= 5
     # The two that matter most must be present.
     joined = " ".join(export.caveats).lower()
@@ -222,6 +222,47 @@ def test_a_schema_2_export_warns_about_what_it_lacks():
         warnings.simplefilter("always")
         load_json(handle.name)
     assert any("midday" in str(w.message) for w in caught)
+
+
+def test_occurrences_load_as_their_own_table():
+    """Schema 4: one row per scheduled habit occurrence, beside the day rows."""
+    occ = load_json(JSON).occurrences
+    assert occ is not None and len(occ) == 18
+    assert set(occ["outcome"]) == {"logged", "partial", "excused", "owned", "silent"}
+    assert pd.api.types.is_datetime64_any_dtype(occ["period_start"])
+    for flag in ("app_opened", "day_closed", "logged_same_day"):
+        assert occ[flag].dtype == "boolean"
+
+
+def test_occurrence_unknowns_stay_unknown():
+    """Null before a log began is "nothing was watching", never False."""
+    occ = load_json(JSON).occurrences
+    walk = occ[occ["habit_id"] == "h1"].reset_index(drop=True)
+    # The open log begins on the fixture's eighth day.
+    assert walk["app_opened"].iloc[:7].isna().all()
+    # A back-dated tick after timing began is False; before it, unknown.
+    back_dated = walk[walk["period_start"] == "2026-09-11"]["logged_same_day"].iloc[0]
+    assert bool(back_dated) is False
+    assert pd.isna(walk[walk["period_start"] == "2026-09-08"]["logged_same_day"].iloc[0])
+
+
+def test_a_habit_created_midway_has_no_earlier_occurrences():
+    occ = load_json(JSON).occurrences
+    water = occ[occ["habit_id"] == "h2"]
+    assert water["period_start"].min() == pd.Timestamp("2026-09-11")
+
+
+def test_csv_exports_carry_no_occurrences():
+    assert load_csv(CSV).occurrences is None
+
+
+def test_load_all_reports_the_version_a_folder_actually_has():
+    """CSV sorts before JSON and carries no version; that must not win."""
+    from analysis import load_all
+
+    export = load_all(JSON.parent)
+    assert export.schema_version == 4
+    assert export.occurrences is not None
 
 
 if __name__ == "__main__":

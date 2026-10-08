@@ -181,8 +181,28 @@ function fixtureInput(): ResearchDatasetInput {
         { date: day(3), keepStreak: true, reason: 'ill', createdAt: noon(day(3)) },
         { date: day(9), keepStreak: false, reason: 'travelling', createdAt: noon(day(9)) },
       ],
+      // Completion timing began on day 8. Day 10's completion has no time:
+      // it was ticked on a later day, which is stored untimed on purpose.
+      completionLog: [8, 11, 13].map((i) => ({ date: day(i), at: noon(day(i)) })),
       archived: false,
       createdAt: noon(addDays(TODAY, -60)),
+      updatedAt: noon(TODAY),
+    } as Habit,
+    {
+      id: 'h2',
+      userId: 'subject-a',
+      name: 'Water',
+      icon: 'water-outline',
+      color: '#000',
+      category: 'health',
+      cadence: 'daily',
+      targetPerPeriod: 2,
+      // Created on day 10, so it has no occurrence before that. One of two on
+      // day 12 is a partial day.
+      completedDates: [day(10), day(10), day(11), day(11), day(12), day(13), day(13)],
+      completionLog: [10, 10, 11, 11, 12, 13, 13].map((i) => ({ date: day(i), at: noon(day(i)) })),
+      archived: false,
+      createdAt: noon(day(10)),
       updatedAt: noon(TODAY),
     } as Habit,
   ];

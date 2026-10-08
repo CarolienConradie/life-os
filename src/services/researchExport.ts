@@ -9,6 +9,11 @@ import {
   todayISO,
   toResearchCSV,
 } from '@/utils';
+import {
+  buildOccurrenceDataset,
+  type HabitOccurrence,
+  OCCURRENCE_COLUMNS,
+} from '@/utils/research/occurrences';
 
 /**
  * Export the research dataset for analysis in Python.
@@ -42,9 +47,21 @@ export interface ResearchExportBundle {
   /** What the reader must not assume. Travels with the data on purpose. */
   caveats: string[];
   rows: DailyObservation[];
+  /**
+   * One row per scheduled habit occurrence (schema 4) — the missingness
+   * dataset. JSON only: a CSV holds one table, and the day grain is that table.
+   */
+  occurrence_columns: string[];
+  occurrence_count: number;
+  occurrences: HabitOccurrence[];
 }
 
 /**
+ * 4 — a second table, `occurrences`: one row per scheduled habit occurrence,
+ *     with its outcome (logged, partial, excused, owned, silent), skip reason,
+ *     whether the app was opened and the day closed, and whether a completion
+ *     was ticked on the day it is for. JSON only. The day-grain `rows` are
+ *     unchanged.
  * 3 — five columns, all additive: `app_opened`, `first_open_at` and
  *     `day_closed` (migration 0049, the app's own record of each day), and
  *     `morning_state_duration_ms` / `evening_state_duration_ms` (migration 0050,
@@ -58,7 +75,7 @@ export interface ResearchExportBundle {
  *     check-ins genuinely ask them.
  * 1 — initial.
  */
-export const RESEARCH_SCHEMA_VERSION = 3;
+export const RESEARCH_SCHEMA_VERSION = 4;
 
 const CAVEATS = [
   'One row per local calendar day. Empty CSV fields and JSON nulls both mean "not recorded" — never zero.',
@@ -76,6 +93,9 @@ const CAVEATS = [
   'Missingness is not random: the days a ritual is skipped are disproportionately hard ones. ritual_skipped flags separate a decision from an absence.',
   'app_opened says whether the app was in the foreground at all that day. It is null — not false — for every day before the open log began (migration 0049): no row then means nothing was watching, not that the app went unopened. Treat the first non-null day as the start of that measurement.',
   'day_closed marks a day the person later recorded as having had nothing more to log. It is a decision, usually made the next morning, and it can be true on a day the app was never opened. A blank day with day_closed is an answer; a blank day with app_opened false is an absence; a blank day with neither is silence.',
+  'occurrences (JSON only) has one row per scheduled habit occurrence, built with the same rules the app counts by: no day before a habit existed, no period still in progress, weekly habits in whole Mon-Sun weeks. outcome is logged, partial (some of a multi-count target), excused, owned or silent (due, nothing recorded either way). Rows are not independent — occurrences of one habit on consecutive days, and of several habits on one day, are correlated.',
+  'occurrences.skip_reason exists only on skips someone recorded, and only since migration 0050. Recorded skips are not a random sample of missed occurrences — silent ones carry no reason — so a reason distribution describes the explained skips, not the misses.',
+  'occurrences.logged_same_day is null before completion timing began (migration 0043). After it, false means the completion was ticked on a later day: back-dated ticks are stored without a time on purpose. A back-dated occurrence has no time-of-day.',
   '*_state_duration_ms is raw time on the check-in screen, foregrounded. Null means unknown — before timing began, interrupted by leaving the app, or an edit (which keeps the original duration) — never fast or slow. Check-ins get quicker as the questions become familiar, so judge pace within-person and against a recent window, not against a fixed threshold. Durations over about fifteen minutes are a screen left open.',
 ];
 
@@ -83,10 +103,13 @@ export function buildResearchExport(
   input: ResearchDatasetInput,
   options: ResearchExportOptions = {},
 ): ResearchExportBundle {
-  const rows = buildResearchDataset(
-    input,
-    options.days ?? DEFAULT_EXPORT_DAYS,
-    options.today ?? todayISO(),
+  const days = options.days ?? DEFAULT_EXPORT_DAYS;
+  const today = options.today ?? todayISO();
+  const rows = buildResearchDataset(input, days, today);
+  const occurrences = buildOccurrenceDataset(
+    { habits: input.habits, appDays: input.appDays, subjectId: input.subjectId },
+    days,
+    today,
   );
   let timezone: string | null = null;
   try {
@@ -103,6 +126,9 @@ export function buildResearchExport(
     row_count: rows.length,
     caveats: CAVEATS,
     rows,
+    occurrence_columns: OCCURRENCE_COLUMNS as string[],
+    occurrence_count: occurrences.length,
+    occurrences,
   };
 }
 

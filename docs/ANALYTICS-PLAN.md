@@ -854,6 +854,46 @@ the notebook. And it only sees trips that cross a zone — the demo's Cape Town
 trip from Johannesburg is invisible to it, which is why the day-context travel
 tag exists too.
 
+### The question the logging was for
+
+Everything in _Silence counts_, _Absent, present and silent_ and 0050 was
+collected so one claim from the study brief could be tested: that the days with
+nothing recorded are the hard ones. It lives in Python, because it relates two
+things and §2 keeps those off the phone.
+
+**Schema 4: the occurrence table.** One row per scheduled habit occurrence —
+outcome (logged, partial, excused, owned, silent), skip reason, whether the app
+was opened and the day closed, whether a completion was ticked on the day it is
+for. Built with `buildHabitPeriods`, so the export and the screen share one
+denominator by construction. Habits leave the app as an id and a category,
+never a name, like every other free-text field. `logged_same_day` follows the
+open log's rule: null before completion timing began, and false after it means
+back-dated, since back-dated ticks are stored untimed on purpose.
+
+**`02_missingness.ipynb`.** Missing-not-at-random cannot be tested from the data
+it hides — on a blank day, how the day felt is exactly what is missing. So the
+notebook tests a consequence: mood carries over, so if blank days are hard the
+recorded day _before_ one should already look worse. The primary question,
+direction and what would count as support are written at the top before any
+data is read; everything else is labelled exploratory. Intervals are
+moving-block bootstrap with week-long blocks, because an ordinary bootstrap
+treats correlated days as independent. Lag-1 autocorrelation is reported beside
+every contrast, because without carry-over the method has no power and a null
+result means nothing — and the notebook says that rather than "no evidence of a
+problem".
+
+The method was checked before it was trusted: on generated data with the effect
+planted it finds it (interval below zero); with none planted the interval spans
+zero. On real data it refuses until there are five gaps and eight days on each
+side — weeks away, since the open log began in October.
+
+**The fixtures that should have caught the loader bug now do.**
+`researchExport.fixture.test.ts` generates the Python suite's fixtures through
+the real exporter and fails when they differ, so an export change is a red CI
+run until the loader has seen it. That is how the occurrence table arrived: the
+fixture changed, the Python tests were written against it, and only then did the
+loader learn the columns.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -922,11 +962,8 @@ will never exist — the argument §6 made for 0043 and 0045.
 18. **An instrument-change ledger.** The mood scale change is handled by hand in
     `buildMoodSeries`; the general case is not. A dated record of every change to
     a measure's scale, schedule or wording, and a window crossing one says so.
-19. **A per-occurrence export.** The research export is day-grain and carries
-    counts; the missingness dataset wants one row per _scheduled occurrence_ —
-    habit, date, outcome ∈ {logged, excused, owned, silent} — which is the grain
-    the brief's "skipped days are disproportionately the hard ones" is a claim
-    about. The derived columns cannot answer it.
+19. ~~**A per-occurrence export**~~ — **landed** (schema 4), with the
+    notebook that reads it. See _The question the logging was for_.
 
 ### 10d. Ideas to refuse, recorded so they stay refused
 

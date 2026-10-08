@@ -30,12 +30,13 @@ from pathlib import Path
 import pandas as pd
 
 #: The ``schema_version`` this loader was written against.
-EXPECTED_SCHEMA_VERSION = 3
+EXPECTED_SCHEMA_VERSION = 4
 
 #: Older versions this loader still reads, and what the reader must know about
 #: each. Every change since 2 has been additive, so an older file loads — with
 #: the columns it never had simply absent, and the warning below.
 OLDER_VERSIONS = {
+    3: "Schema 3 has no `occurrences` table; Export.occurrences will be None.",
     2: (
         "Schema 2 predates the app-day columns (app_opened, first_open_at, "
         "day_closed) and check-in durations. An export taken before "
@@ -135,6 +136,8 @@ class Export:
     generated_at: str | None = None
     #: The caveats the app attached. Printed by :meth:`show_caveats`.
     caveats: tuple[str, ...] = ()
+    #: One row per scheduled habit occurrence (schema 4, JSON only), or None.
+    occurrences: pd.DataFrame | None = None
 
     @property
     def subjects(self) -> list[str]:
@@ -195,6 +198,51 @@ def _coerce(frame: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+#: The occurrence table's columns that are categories or text.
+OCCURRENCE_TEXT = [
+    "subject_id",
+    "habit_id",
+    "habit_category",
+    "cadence",
+    "period",
+    "outcome",
+    "skip_reason",
+    "first_logged_at",
+]
+#: Nullable flags. Null is "unknown" — before the measuring log began, or not
+#: applicable to a week — and must never load as False.
+OCCURRENCE_BOOLEAN = ["app_opened", "day_closed", "logged_same_day"]
+
+
+def _coerce_occurrences(frame: pd.DataFrame) -> pd.DataFrame:
+    """The occurrence table's contract: dates, nullable flags, counts."""
+    out = frame.copy()
+    if "period_start" in out:
+        out["period_start"] = pd.to_datetime(out["period_start"], errors="coerce")
+    for col in OCCURRENCE_BOOLEAN:
+        if col in out:
+            out[col] = out[col].astype("object").map(
+                lambda v: pd.NA if v is None or (isinstance(v, float) and pd.isna(v)) else bool(v)
+            ).astype("boolean")
+    for col in ("day_of_week", "planned", "credited"):
+        if col in out:
+            out[col] = pd.to_numeric(out[col], errors="coerce").astype("Int64")
+    unknown = [
+        c
+        for c in out.columns
+        if c not in OCCURRENCE_TEXT
+        and c not in OCCURRENCE_BOOLEAN
+        and c not in ("period_start", "day_of_week", "planned", "credited")
+    ]
+    if unknown:
+        warnings.warn(
+            f"Occurrence columns this loader does not know: {unknown}. Left as they came.",
+            stacklevel=3,
+        )
+    sort = [c for c in ("subject_id", "period_start", "habit_id") if c in out]
+    return out.sort_values(sort).reset_index(drop=True) if sort else out
+
+
 def load_csv(path: str | Path) -> Export:
     """Load a ``lifeos-research-*.csv`` export."""
     frame = pd.read_csv(path, keep_default_na=True)
@@ -218,11 +266,15 @@ def load_json(path: str | Path) -> Export:
             "analysis/loader.py against the export before trusting results.",
             stacklevel=2,
         )
+    occurrences = payload.get("occurrences")
     return Export(
         frame=_coerce(pd.DataFrame(payload["rows"])),
         schema_version=version,
         generated_at=payload.get("generated_at"),
         caveats=tuple(payload.get("caveats", [])),
+        occurrences=(
+            _coerce_occurrences(pd.DataFrame(occurrences)) if occurrences is not None else None
+        ),
     )
 
 
@@ -264,7 +316,27 @@ def load_all(directory: str | Path = "exports") -> Export:
         if e.caveats:
             caveats = e.caveats
             break
-    return Export(frame=frame, caveats=caveats, schema_version=loaded[0].schema_version)
+
+    # Occurrences stack the same way, and overlap the same way: an older and a
+    # newer export from one account share periods, and the newer one wins.
+    tables = [e.occurrences for e in loaded if e.occurrences is not None]
+    occurrences = None
+    if tables:
+        occurrences = pd.concat(tables, ignore_index=True)
+        key = [c for c in ("subject_id", "habit_id", "period_start") if c in occurrences]
+        occurrences = occurrences.drop_duplicates(subset=key, keep="last")
+        occurrences = occurrences.sort_values(key).reset_index(drop=True)
+
+    # From whichever file carries one. Paths sort CSV before JSON, and a CSV has
+    # no version, so taking the first file reported "None" for any folder that
+    # held both formats of one export.
+    versions = [e.schema_version for e in loaded if e.schema_version is not None]
+    return Export(
+        frame=frame,
+        caveats=caveats,
+        schema_version=max(versions) if versions else None,
+        occurrences=occurrences,
+    )
 
 
 def by_subject(export: Export | pd.DataFrame) -> Iterator[tuple[str, pd.DataFrame]]:

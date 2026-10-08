@@ -5,8 +5,8 @@ here runs on your phone — none of it is in the React Native bundle.
 
 ```
 data-science/
-├── analysis/     importable helpers: loader.py, describe.py
-├── notebooks/    01_baseline_descriptives.ipynb
+├── analysis/     importable helpers: loader.py, describe.py, missingness.py
+├── notebooks/    01_baseline_descriptives.ipynb, 02_missingness.ipynb
 ├── exports/      drop your export here (git-ignored — see Privacy)
 └── tests/        run against fixtures the app actually produced
 ```
@@ -36,6 +36,18 @@ export = load_all('../exports')
 export.show_caveats()     # read once, properly
 baseline_report(export)   # who, how long, how complete
 ```
+
+A JSON export (schema 4) carries a second table, `export.occurrences`: one row
+per scheduled habit occurrence, with its outcome — logged, partial, excused,
+owned or silent — and whether the app was opened that day. It is built by the
+same rules the app counts by, so the notebook and the screen cannot disagree
+about a denominator. CSV exports carry the day table only.
+
+`02_missingness.ipynb` asks whether the blank days are the hard ones. Its
+primary question is declared at the top, before any data is read, and its
+intervals come from a moving-block bootstrap because consecutive days are not
+independent. It refuses rather than estimates until there are enough gaps —
+the app-open log began in October 2026, so give it a few months.
 
 ## Two subjects
 
