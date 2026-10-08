@@ -894,6 +894,53 @@ run until the loader has seen it. That is how the occurrence table arrived: the
 fixture changed, the Python tests were written against it, and only then did the
 loader learn the columns.
 
+### Drawn, not written: the screen rebuilt around the numbers
+
+The methodology pass made every number honest and expressed all of it as more
+sentences. The screen read as a column of near-identical grey cards, three
+lines of small text each, and the intervals, the carry-over correction and the
+separation tests were invisible unless every caption was read. This rebuild
+changes nothing in the statistics; it makes them visible.
+
+**One visual unit: a dot and its range** (`viz/RangeDot`). Where the dot sits is
+the value; how long the bar is says how much the data pins it down. Two habits
+at 86% with different bars stop looking alike, which a sentence never managed.
+One hue throughout — a range is not a verdict.
+
+**Findings carry their numbers, gated.** `FindingSpec` gained `figure` (the
+headline) and `estimate` (value, range, axis), invoked only once the evidence
+gate passes, like `statement`. The habit list used to parse "29 of 30" back out
+of a sentence to draw a bar; nothing parses prose now.
+
+**The page leads with the record** (`RecordHeader`): one figure, how much of the
+window was recorded, over a strip of the window's days coloured by what each one
+was — recorded, closed (an outline: an answer, and empty), app not opened, or
+opened and silent, with counts in the legend. `buildRecordDays` uses the
+notebook's classification so the screen and the analysis call a day the same
+thing.
+
+**Tiles, not cards** (`FindingTile`): what it is about, the range drawn, the
+figure, one line of claim, and "How sure?" behind a tap. Three states drawn
+differently — stated, waiting (a neutral bar filling toward the gate, no
+figure), blocked (its reason, no bar). A count with no interval says "Details",
+not "How sure?".
+
+**Several estimates share an axis** (`viz/ForestPlot`): habits as rates, the
+week's seven days on the 1–10 scale, and this window against the last as
+changes around zero. Rows keep the caller's order and are never sorted by value
+— a ranking is a score. Where two ranges overlap the two numbers cannot be told
+apart, which is the rule the weekday claim uses, now visible rather than stated.
+
+**Routines show planned against usual** (`viz/Dumbbell`), one step per row, the
+overrun as the length of the line; each routine finding is a compact row with
+its own range, since a share, a start time and a step cannot share an axis.
+
+Replaced: `FindingCard`, `AdherenceList`, `WeekdayProfileCard`,
+`WindowCompareCard`. Checked in the demo at desktop width and at phone width,
+where two things only a phone showed were fixed: habit and step names truncated
+to one line (they are the person's own words, so they wrap), and untouched and
+today cells in the routine strip vanished against the dark card.
+
 ---
 
 ## 10. Ideas not yet committed

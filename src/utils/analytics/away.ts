@@ -91,6 +91,7 @@ export function awayDaysFinding(
     // A recorded timezone is a recorded fact. Nothing is being estimated.
     gate: 1,
     unit: 'days',
+    figure: () => `${days.length} day${days.length === 1 ? '' : 's'}`,
     statement: () =>
       `Answered from outside ${placeOf(home)} on ${days.length} day${days.length === 1 ? '' : 's'} in this window — ${listed}.`,
     detail: () =>

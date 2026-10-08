@@ -97,6 +97,7 @@ export function buildRitualFindings(
       // One recorded skip is one recorded skip.
       gate: 1,
       unit: 'recorded skips',
+      figure: () => countWord(count),
       statement: () =>
         shape
           ? `Stood down ${countWord(count)} in this window — ${shape}.`

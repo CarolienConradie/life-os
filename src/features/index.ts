@@ -1,12 +1,11 @@
-export { AdherenceList } from './analytics/AdherenceList';
 export { BaselineDetail } from './analytics/BaselineDetail';
-export { FindingCard } from './analytics/FindingCard';
+export { FindingTile } from './analytics/FindingTile';
 export { LoggingCalendarCard } from './analytics/LoggingCalendarCard';
 export { MoodOverTimeCard } from './analytics/MoodOverTimeCard';
 export { PlainLanguageCard } from './analytics/PlainLanguageCard';
+export { RecordHeader } from './analytics/RecordHeader';
 export { RoutineRunCard } from './analytics/RoutineRunCard';
-export { WeekdayProfileCard } from './analytics/WeekdayProfileCard';
-export { WindowCompareCard } from './analytics/WindowCompareCard';
+export { ForestPlot, type ForestRow } from './analytics/viz/ForestPlot';
 export { WritingThemesCard } from './analytics/WritingThemesCard';
 export { GraceBanner } from './habits/GraceBanner';
 export { HabitCard } from './habits/HabitCard';

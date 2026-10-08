@@ -8,7 +8,7 @@ import {
   lag1Autocorrelation,
   medianInterval,
   percentRange,
-  wilson,
+  rateEstimate,
 } from './estimate';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
 
@@ -292,6 +292,9 @@ function adherence(run: RoutineRun): Finding {
       `Run on ${ran} of ${decided.length} scheduled days (${Math.round((ran / decided.length) * 100)}%).`,
     precision: () =>
       ratePrecision(ran, decided, (d) => d.outcome === 'finished' || d.outcome === 'started'),
+    figure: () => `${Math.round((ran / decided.length) * 100)}%`,
+    estimate: () =>
+      rateFor(ran, decided, (d) => d.outcome === 'finished' || d.outcome === 'started'),
     // `untouched` is named rather than folded into `skipped`: both are misses
     // and the rate treats them alike, but one was a decision and the other was
     // silence, and a month of silence is a different thing to read than a month
@@ -339,6 +342,24 @@ function startPunctuality(run: RoutineRun): Finding {
       if (!band) return 'Too few recorded starts to say how far that typical time could move.';
       return `Consistent with a typical start anywhere from ${driftWord(band.low)} to ${driftWord(band.high)} against the plan.`;
     },
+    figure: () => {
+      const m = median(drifts);
+      if (Math.abs(m) <= ON_TIME_MINUTES) return 'On time';
+      return m > 0 ? `${m} min late` : `${-m} min early`;
+    },
+    estimate: () => {
+      const m = median(drifts);
+      const band = medianInterval(drifts) ?? { low: m, high: m };
+      // Half an hour early to an hour late, widened if the starts need it.
+      return {
+        value: m,
+        low: band.low,
+        high: band.high,
+        min: Math.min(-30, band.low),
+        max: Math.max(60, band.high),
+        unit: 'minutes' as const,
+      };
+    },
     detail: () => {
       const times = timed.map((d) => d.startedTime!).sort();
       return `Within ${ON_TIME_MINUTES} minutes on ${onTime} of ${timed.length} recorded starts (${early} of them early). Earliest ${times[0]}, latest ${times[times.length - 1]}.`;
@@ -370,6 +391,8 @@ function finishRate(run: RoutineRun): Finding {
         (finished / begun.length) * 100,
       )}%).`,
     precision: () => ratePrecision(finished, begun, (d) => d.outcome === 'finished'),
+    figure: () => `${Math.round((finished / begun.length) * 100)}%`,
+    estimate: () => rateFor(finished, begun, (d) => d.outcome === 'finished'),
     detail: () =>
       `${begun.length - finished} day${begun.length - finished === 1 ? '' : 's'} started and left partway.`,
   });
@@ -392,6 +415,7 @@ function stopPoint(run: RoutineRun): Finding {
 
   return finding({
     id: `routine-stop-${routine.id}`,
+    figure: () => `Step ${top![0]}`,
     title: `${routine.name} — where it stops`,
     n: stops.length,
     gate: 'routineStopPoint',
@@ -432,6 +456,7 @@ function substitutions(run: RoutineRun, all: Routine[]): Finding {
 
   return finding({
     id: `routine-swaps-${routine.id}`,
+    figure: () => `${replaced.length}×`,
     title: `${routine.name} — what runs instead`,
     n: replaced.length,
     // One recorded substitution is one substitution. Nothing is being estimated.
@@ -571,6 +596,19 @@ function runLength(run: RoutineRun): Finding {
 
   return finding({
     id: `routine-length-${routine.id}`,
+    figure: () => `${Math.round(median(totals))} min`,
+    estimate: () => {
+      const m = median(totals);
+      const band = medianInterval(totals) ?? { low: m, high: m };
+      return {
+        value: m,
+        low: band.low,
+        high: band.high,
+        min: 0,
+        max: Math.max(plan ?? 0, band.high) * 1.25,
+        unit: 'minutes' as const,
+      };
+    },
     title: `${routine.name} — how long it takes`,
     n: totals.length,
     gate: 'routineFinish',
@@ -591,6 +629,31 @@ function runLength(run: RoutineRun): Finding {
     },
     detail: () => stepDetail(routine, timings, batch, (step) => step.title),
     modelDetail: () => stepDetail(routine, timings, batch, (_, i) => `step ${i + 1}`),
+  });
+}
+
+/**
+ * Each step's usual time against its plan, for drawing — only steps with six
+ * timed runs of their own, the same threshold the sentence uses.
+ */
+export function stepTimes(
+  run: RoutineRun,
+): { stepId: ID; title: string; planned?: number; usual: number; runs: number }[] {
+  const timings = run.days
+    .filter((d) => d.outcome === 'finished')
+    .map((d) => runTiming(run.routine, d.date));
+  return run.routine.steps.flatMap((step) => {
+    const times = timings.flatMap((t) => t.steps.filter((s) => s.stepId === step.id));
+    if (times.length < EVIDENCE_GATES.routineFinish) return [];
+    return [
+      {
+        stepId: step.id,
+        title: step.title,
+        ...(step.durationMinutes && { planned: step.durationMinutes }),
+        usual: Math.round(median(times.map((t) => t.minutes))),
+        runs: times.length,
+      },
+    ];
   });
 }
 
@@ -629,15 +692,22 @@ function stepDetail(
  * mornings go well in runs and badly in runs — so the naive interval on a month
  * of them is the one most likely to read as precise when it is not.
  */
+function effectiveDays(days: RoutineDay[], counts: (day: RoutineDay) => boolean): number {
+  const series = days.map((d) => ({ date: d.date, value: counts(d) ? 1 : 0 }));
+  return effectiveNFor(days.length, lag1Autocorrelation(series));
+}
+
+function rateFor(hits: number, days: RoutineDay[], counts: (day: RoutineDay) => boolean) {
+  return rateEstimate(hits, days.length, effectiveDays(days, counts));
+}
+
 function ratePrecision(
   hits: number,
   days: RoutineDay[],
   counts: (day: RoutineDay) => boolean,
 ): string {
-  const series = days.map((d) => ({ date: d.date, value: counts(d) ? 1 : 0 }));
-  const nEff = effectiveNFor(days.length, lag1Autocorrelation(series));
-  const scaled = Math.round((hits / days.length) * nEff);
-  const band = percentRange(wilson(scaled, nEff));
+  const nEff = effectiveDays(days, counts);
+  const band = percentRange(rateFor(hits, days, counts));
   const carryOver =
     nEff < days.length * 0.9
       ? ` These days carry about ${Math.round(nEff)} days' worth of independent evidence — good runs and bad ones come in stretches.`

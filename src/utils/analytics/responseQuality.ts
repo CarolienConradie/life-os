@@ -2,7 +2,7 @@ import { ALL_STATE_MEASURES } from '@/constants/dailyState';
 import type { DailyStateCheckIn, ISODateString } from '@/types';
 
 import { addDays, todayISO } from '../date';
-import { medianInterval, percentRange, wilson } from './estimate';
+import { medianInterval, percentRange, rateEstimate, wilson } from './estimate';
 import { type Finding, finding } from './gate';
 
 /**
@@ -134,6 +134,18 @@ export function responsePaceFinding(
         ? `${pace.untimed} check-in${pace.untimed === 1 ? ' has' : 's have'} no time recorded — answered before timing began, interrupted by leaving the app, or edited afterwards — and none of those count.`
         : 'Only check-ins answered in one sitting are timed.',
     statement: () => `A question usually takes about ${secondsWord(median)} to answer.`,
+    figure: () => `${Math.round(median * 10) / 10} s`,
+    estimate: () => {
+      const band = medianInterval(seconds) ?? { low: median, high: median };
+      return {
+        value: median,
+        low: band.low,
+        high: band.high,
+        min: 0,
+        max: Math.max(6, band.high * 1.5),
+        unit: 'seconds' as const,
+      };
+    },
     precision: () => {
       const band = medianInterval(seconds);
       return band
@@ -177,6 +189,8 @@ export function straightLiningFinding(
         : `${flat} of ${eligible.length} check-ins gave every question the same answer.`,
     precision: () =>
       `Consistent with that happening on anywhere from ${percentRange(wilson(flat, eligible.length))} of check-ins.`,
+    figure: () => `${flat} of ${eligible.length}`,
+    estimate: () => rateEstimate(flat, eligible.length),
     detail: () =>
       'The questions measure different things in different directions, so a uniform answer is worth noticing — though a day that is a six about everything is a real day.',
   });

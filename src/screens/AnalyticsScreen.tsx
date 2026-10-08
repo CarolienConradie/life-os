@@ -4,22 +4,23 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import {
-  AdherenceList,
   BaselineDetail,
   DayShapeCard,
-  FindingCard,
+  FindingTile,
+  ForestPlot,
+  type ForestRow,
   LoggingCalendarCard,
   MoodOverTimeCard,
   PlainLanguageCard,
+  RecordHeader,
   RoutineRunCard,
-  WeekdayProfileCard,
-  WindowCompareCard,
   WritingThemesCard,
 } from '@/features';
 import { usePhrasedSummary } from '@/hooks/usePhrasedSummary';
@@ -35,7 +36,7 @@ import { useReflectionStore } from '@/store/reflectionStore';
 import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
-import type { WeekdayProfile } from '@/utils';
+import type { WeekdayProfile, WindowComparison } from '@/utils';
 import {
   addDays,
   awayDaysFinding,
@@ -43,6 +44,7 @@ import {
   buildDayShape,
   buildFindings,
   buildMoodSeries,
+  buildRecordDays,
   buildRitualFindings,
   buildRoutineFindings,
   buildWeekdayProfile,
@@ -51,6 +53,7 @@ import {
   rankedRuns,
   responsePaceFinding,
   skipReasonFinding,
+  stepTimes,
   straightLiningFinding,
   thinnestWeekdayLabel,
   todayISO,
@@ -223,10 +226,14 @@ export function AnalyticsScreen() {
   const findingById = (id: string) => findings.find((f) => f.id === id) ?? null;
   const habitFindings = findings.filter((f) => f.id.startsWith('habit-adherence-'));
   const statementFindings = findings.filter((f) => !f.id.startsWith('habit-adherence-'));
-  // Counted over what this view actually lists: the habit findings have their
-  // own list under "What you did", and including them made the headline claim
-  // eight findings on a page showing three.
-  const readyCount = statementFindings.filter((f) => f.ready).length;
+  // Coverage leads the page as the record header; the rest are tiles.
+  const coverage = findingById('coverage');
+  const headlineFindings = statementFindings.filter((f) => f.id !== 'coverage');
+  const windowLabel = `last ${days / 7} weeks`;
+  const recordDays = useMemo(
+    () => buildRecordDays({ state: stateEntries, moods: checkIns, appDays }, days, today),
+    [stateEntries, checkIns, appDays, days, today],
+  );
 
   // Routines are their own view rather than more cards in the findings list:
   // six routines × five findings is thirty statements, which is the wall this
@@ -337,22 +344,35 @@ export function AnalyticsScreen() {
 
       {view === 'findings' && (
         <View style={styles.stack}>
-          <Headline
-            sentence={
-              readyCount > 0
-                ? `${readyCount} of ${statementFindings.length} findings have enough behind them.`
-                : null
-            }
-            fallback="Each finding appears as its evidence arrives."
-            detail="Each claim carries what it was built from and how far it could move. None is made below its threshold — the wait is shown instead — and a claim that picked a winner out of a field says so when the winner cannot be told from the runner-up. Per-habit adherence has its own list under What you did."
-          />
+          {/* The record first: every number below stands on it. */}
+          <RecordHeader coverage={coverage} days={recordDays} windowLabel={windowLabel} />
+
+          <Section label="What stands out">
+            <View style={styles.tiles}>
+              {headlineFindings.map((f) => (
+                <FindingTile
+                  key={f.id}
+                  finding={f}
+                  reference={f.id === 'task-latency' ? 0 : undefined}
+                />
+              ))}
+            </View>
+          </Section>
+
           <PlainLanguageCard summary={phrased} loading={phrasing} />
-          {/* The three findings about *you*. Per-habit adherence is a list of
-              its own under "What you did": five habit cards here was the wall
-              this screen was rebuilt to remove. */}
-          {statementFindings.map((f) => (
-            <FindingCard key={f.id} finding={f} />
-          ))}
+
+          <Section
+            label="Habits"
+            note="Dot: the rate. Bar: the range the days support. Tap a habit for what it was built from."
+          >
+            <Card padding={spacing.lg}>
+              <ForestPlot
+                rows={habitRows(habitFindings)}
+                {...RATE_AXIS}
+                emptyLabel="No habits scheduled in this window."
+              />
+            </Card>
+          </Section>
         </View>
       )}
 
@@ -362,44 +382,44 @@ export function AnalyticsScreen() {
               the order the slices get harder to see: the day you can feel, the
               week you might have noticed, the drift you cannot. */}
           <Section label="Through the day">
-            <Headline
-              finding={findingById('low-point')}
-              fallback={`Where your ${measure} sits through the day.`}
-            />
+            <View style={styles.tiles}>
+              {[findingById('low-point'), findingById('slot-drift')].map(
+                (f) => f && <FindingTile key={f.id} finding={f} />,
+              )}
+            </View>
             <DayShapeCard
               shape={dayShape}
               measure={measure}
               onMeasureChange={setMeasure}
               showMeasureControl={false}
             />
-            <Aside finding={findingById('slot-drift')} />
           </Section>
 
           <Section label="Across the week">
             <Headline
               sentence={weekdayHeadline(weekday, measure)}
-              fallback={`How your ${measure} sits across the week.`}
+              fallback={`Your ${measure}, weekday by weekday.`}
               detail={
                 weekday.nameable
                   ? (weekdayOverlapNote(weekday) ??
-                    `Across ${weekday.n} days. A weekday is named only once each has six behind it and stands clear of the next.`)
-                  : `Needs six of every weekday before a highest or lowest day can be named — thinnest so far: ${thinnestWeekdayLabel(weekday)}.`
+                    'A weekday is named only when its range stands clear of the next one.')
+                  : `Needs six of every weekday before one can be named — thinnest so far: ${thinnestWeekdayLabel(weekday)}.`
               }
             />
-            <WeekdayProfileCard
-              profile={weekday}
-              measure={measure}
-              onMeasureChange={setMeasure}
-              showMeasureControl={false}
-            />
+            <Card padding={spacing.lg}>
+              <ForestPlot rows={weekdayRows(weekday)} {...SCORE_AXIS} />
+            </Card>
           </Section>
 
           <Section label="Over time">
             <Headline
               sentence={comparisonSentence(comparison, measure, days)}
               fallback="Not enough of the window before this one to compare yet."
+              detail={`Each row is the change against the ${days} days before, with its range. A range across the line at zero is a change the data cannot tell from noise.`}
             />
-            <WindowCompareCard rows={comparison} days={days} />
+            <Card padding={spacing.lg}>
+              <ForestPlot rows={compareRows(comparison)} {...CHANGE_AXIS} reference={0} />
+            </Card>
             <MoodOverTimeCard series={series} />
           </Section>
         </View>
@@ -407,26 +427,30 @@ export function AnalyticsScreen() {
 
       {view === 'behaviour' && (
         <View style={styles.stack}>
-          {/* Habits, routines and tasks were two views and a stray card. They
-              answer one question, and reading them together is the only way to
-              see that the week a routine stopped is the week three habits did. */}
-          <Headline
-            finding={findingById('task-latency')}
-            fallback="How habits, routines and tasks actually landed."
-          />
+          <View style={styles.tiles}>
+            {findingById('task-latency') && (
+              <FindingTile finding={findingById('task-latency')!} reference={0} />
+            )}
+          </View>
           <PlainLanguageCard summary={phrased} loading={phrasing} />
 
-          <Section label="Habits">
-            <AdherenceList findings={habitFindings} />
+          <Section
+            label="Habits"
+            note="Dot: the rate. Bar: the range the days support — longer when the logged days cluster. Tap a habit for its misses and its longest run."
+          >
+            <Card padding={spacing.lg}>
+              <ForestPlot
+                rows={habitRows(habitFindings)}
+                {...RATE_AXIS}
+                emptyLabel="No habits scheduled in this window."
+              />
+            </Card>
           </Section>
 
           <Section
             label="Routines"
-            note="A run rate, a start time and a stopping point per routine, each gated on its own evidence. Starting and finishing are separate questions: showing up and getting to the end are different problems. Replaced days are counted apart from skipped ones — the slot was used, by something else."
+            note="Starting and finishing are separate questions, and a replaced day is counted apart from a skipped one — the slot was used, by something else. Tap a row for how sure it is."
           >
-            {/* The section's own sentence, kept when the two views merged: the
-                page's headline is now about tasks, and a reader scrolling into
-                the routines still deserves the one thing they add up to. */}
             <Headline
               sentence={routineHeadline(routineRuns, routineFindings)}
               fallback="How your routines actually ran — and when they began."
@@ -442,6 +466,12 @@ export function AnalyticsScreen() {
                   name={run.routine.name}
                   days={run.days}
                   findings={routineFindings.filter((f) => f.id.endsWith(run.routine.id))}
+                  steps={stepTimes(run).map((st) => ({
+                    key: st.stepId,
+                    label: st.title,
+                    planned: st.planned,
+                    usual: st.usual,
+                  }))}
                 />
               ))
             )}
@@ -464,35 +494,31 @@ export function AnalyticsScreen() {
 
       {view === 'record' && (
         <View style={styles.stack}>
-          {/* Coverage *is* the headline here. "Everything above is only as
-              readable as the days behind it" was a true sentence that carried
-              no number; the finding carries the number and keeps the sentence
-              underneath for the window that cannot support one yet. */}
-          <Headline
-            finding={findingById('coverage')}
-            fallback="Everything above is only as readable as the days behind it."
-          />
-          {/* Follows the window control, in whole weeks — a calendar that
-              ignored it was the one card on the page showing a different
-              stretch of time from the rest. */}
+          <RecordHeader coverage={coverage} days={recordDays} windowLabel={windowLabel} />
+          {/* Follows the window control, in whole weeks. */}
           <LoggingCalendarCard state={stateEntries} moods={checkIns} weeks={Math.ceil(days / 7)} />
-          {awayFinding && <FindingCard finding={awayFinding} />}
-          {/* A day stood down is not a day missed, and this is the only place
-              the app says which was which. A full card rather than an aside:
-              the aside drops the title, and three of these read as three
-              unattributed sentences about an unnamed ritual. No card when
-              nothing was stood down — the absence of a decision is not a
-              finding. */}
-          {ritualFindings.map((f) => (
-            <FindingCard key={f.id} finding={f} />
-          ))}
+          {/* Context for the blanks — trips, stood-down rituals — then how the
+              answers were given. No tile when there is nothing to say: the
+              absence of a decision is not a finding. */}
+          {(awayFinding || ritualFindings.length > 0) && (
+            <Section label="Around the blanks">
+              <View style={styles.tiles}>
+                {awayFinding && <FindingTile finding={awayFinding} />}
+                {ritualFindings.map((f) => (
+                  <FindingTile key={f.id} finding={f} />
+                ))}
+              </View>
+            </Section>
+          )}
           <Section
             label="How the answers were given"
             note="Whether the record is answered or clicked through. Shown here and nowhere else — a note about pace on the check-in itself would change the pace."
           >
-            {auditFindings.map((f) => (
-              <FindingCard key={f.id} finding={f} />
-            ))}
+            <View style={styles.tiles}>
+              {auditFindings.map((f) => (
+                <FindingTile key={f.id} finding={f} />
+              ))}
+            </View>
           </Section>
           <BaselineDetail rows={rows} />
         </View>
@@ -524,6 +550,108 @@ function weekdayHeadline(profile: WeekdayProfile, measure: Measure): string | nu
   if (lowest) return `Your ${measure} is lowest on ${lowest.label}s.`;
   if (highest) return `Your ${measure} is highest on ${highest.label}s.`;
   return null;
+}
+
+/** Shared axes. A plot's rows must share one, or the dots cannot be compared. */
+const RATE_AXIS = {
+  min: 0,
+  max: 1,
+  ticks: [
+    [0, '0%'],
+    [0.5, '50%'],
+    [1, '100%'],
+  ] as [number, string][],
+};
+const SCORE_AXIS = {
+  min: 1,
+  max: 10,
+  ticks: [
+    [1, '1'],
+    [5.5, '5.5'],
+    [10, '10'],
+  ] as [number, string][],
+};
+const CHANGE_AXIS = {
+  min: -2,
+  max: 2,
+  ticks: [
+    [-2, '−2'],
+    [0, '0'],
+    [2, '+2'],
+  ] as [number, string][],
+};
+
+/** Habit findings as plot rows: the rate, its range, and what it was made of. */
+function habitRows(findings: Finding[]): ForestRow[] {
+  return findings.map((f) => ({
+    key: f.id,
+    label: f.title,
+    estimate: f.estimate,
+    figure: f.ready ? (f.figure ?? '') : `${f.n}/${f.needed}`,
+    details: (f.ready ? [f.precision, f.detail] : [waitingLabel(f), f.gap]).filter(
+      (d): d is string => !!d,
+    ),
+  }));
+}
+
+/**
+ * The week as seven estimates on one axis. When an end of the week is named,
+ * the other days are drawn quieter so the named one reads first; when nothing
+ * is named, all seven are equal, which is the honest picture.
+ */
+function weekdayRows(profile: WeekdayProfile): ForestRow[] {
+  const named = new Set(
+    [profile.lowest?.weekday, profile.highest?.weekday].filter((w) => w !== undefined),
+  );
+  return profile.bars.map((bar) => ({
+    key: String(bar.weekday),
+    label: bar.label,
+    estimate:
+      bar.mean !== null && bar.interval
+        ? {
+            value: bar.mean,
+            low: bar.interval.low,
+            high: bar.interval.high,
+            min: 1,
+            max: 10,
+            unit: 'score',
+          }
+        : null,
+    figure: bar.mean !== null ? bar.mean.toFixed(1) : '—',
+    muted: named.size > 0 && !named.has(bar.weekday),
+    details: [
+      `${bar.n} day${bar.n === 1 ? '' : 's'}${bar.ready ? '' : ' — too few to draw a shape from yet'}`,
+    ],
+  }));
+}
+
+/** This window against the one before, as changes around zero. */
+function compareRows(rows: WindowComparison[]): ForestRow[] {
+  return rows.map((row) => {
+    const i = row.deltaInterval;
+    const level = !i || (i.low <= 0 && i.high >= 0);
+    return {
+      key: row.measure,
+      label: row.label,
+      estimate:
+        row.delta !== null && i
+          ? { value: row.delta, low: i.low, high: i.high, min: -2, max: 2, unit: 'score' }
+          : null,
+      figure:
+        row.delta === null
+          ? '—'
+          : level
+            ? 'level'
+            : `${row.delta > 0 ? '+' : '−'}${Math.abs(row.delta).toFixed(1)}`,
+      muted: level,
+      details:
+        row.delta === null
+          ? [`needs ${row.shortfall} more days in the thinner window`]
+          : [
+              `${row.previous?.toFixed(1)} before, ${row.current?.toFixed(1)} now; the change could run from ${i!.low.toFixed(1)} to ${i!.high.toFixed(1)}.`,
+            ],
+    };
+  });
 }
 
 /**
@@ -662,32 +790,6 @@ function Headline({
   );
 }
 
-/** A second, quieter finding under a view's main chart. */
-function Aside({ finding }: { finding: Finding | null }) {
-  if (!finding) return null;
-  return (
-    <View style={styles.aside}>
-      <Text variant="body" color={finding.ready ? 'textSecondary' : 'textFaint'}>
-        {finding.ready
-          ? finding.statement
-          : (finding.blocked ?? `${finding.title}: ${waitingLabel(finding)}.`)}
-      </Text>
-      {/* Same order as `FindingCard`: the claim, then how far it could move,
-          then what it was made of. One anatomy, wherever a claim appears. */}
-      {finding.ready && finding.precision ? (
-        <Text variant="caption" color="textMuted">
-          {finding.precision}
-        </Text>
-      ) : null}
-      {finding.ready && finding.detail ? (
-        <Text variant="caption" color="textFaint">
-          {finding.detail}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
 /** "Rain, coffee and Sam come up most in your gratitude." — or null when no
  *  source has cleared its threshold yet. */
 function writingHeadline(summaries: ReturnType<typeof buildWritingSummaries>): string | null {
@@ -757,6 +859,8 @@ const styles = StyleSheet.create({
   headlineDetail: { lineHeight: 18 },
   aside: { gap: spacing['2xs'], paddingHorizontal: spacing.xs },
   section: { gap: spacing.sm, marginTop: spacing.md },
+  // Tiles fill the row and wrap: two abreast on a wide screen, one on a phone.
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   howTo: { gap: spacing.sm, marginBottom: spacing.xl },
   howToLine: { lineHeight: 18 },
   footnote: { marginBottom: spacing.xl, lineHeight: 18 },

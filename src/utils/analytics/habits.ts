@@ -7,6 +7,7 @@ import {
   expectedLongestRun,
   lag1Autocorrelation,
   percentRange,
+  rateEstimate,
   separated,
   wilson,
 } from './estimate';
@@ -250,6 +251,8 @@ export function buildHabitFindings(
       statement: () =>
         `${loggedWord(row.habit)} ${row.credited} of ${row.planned} ${unit} (${pct}%).`,
       precision: () => precisionFor(row),
+      figure: () => `${pct}%`,
+      estimate: () => rateEstimate(row.credited, row.planned, effectiveN(row)),
       detail: () =>
         [missSplit(row, missed), runShape(row), lapseWeekday(row)].filter(Boolean).join(' '),
       // What the window is made of, when it is shorter than it looks. Almost
@@ -279,13 +282,16 @@ export function buildHabitFindings(
  * whose days are near-independent the sentence would be a statistics lesson
  * attached to a number it did not change.
  */
-function precisionFor(row: HabitRollUp): string {
+function effectiveN(row: HabitRollUp): number {
   const outcomes = row.periods.map((p) => ({
     date: p.start,
     value: p.credited >= p.planned ? 1 : 0,
   }));
-  const rho = lag1Autocorrelation(outcomes);
-  const nEff = effectiveNFor(row.planned, rho);
+  return effectiveNFor(row.planned, lag1Autocorrelation(outcomes));
+}
+
+function precisionFor(row: HabitRollUp): string {
+  const nEff = effectiveN(row);
   const scaled = Math.round((row.credited / row.planned) * nEff);
   const band = percentRange(wilson(scaled, nEff));
 
@@ -479,6 +485,7 @@ export function skipReasonFinding(
       skips.length > 0
         ? `${skips.length} skip${skips.length === 1 ? ' was' : 's were'} recorded in this window without a reason.`
         : 'No skips were recorded in this window.',
+    figure: () => `${withReason.length}`,
     statement: () =>
       `Of ${withReason.length} skip${withReason.length === 1 ? '' : 's'} recorded with a reason: ${ranked
         .map(([reason, count]) => `${count} ${REASON_WORD[reason]}`)

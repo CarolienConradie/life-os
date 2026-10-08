@@ -9,9 +9,9 @@ import {
   medianInterval,
   percentRange,
   range,
+  rateEstimate,
   separated,
   tQuantile95,
-  wilson,
 } from './estimate';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
 import { buildHabitFindings } from './habits';
@@ -152,6 +152,18 @@ function lowPoint(
     id: 'low-point',
     title: `Where ${measure} sits lowest in the day`,
     statement: () => `${MEASURE_WORD[measure]} usually sits lowest between ${window2h(low!.hour)}.`,
+    figure: () => window2h(low!.hour).replace(' and ', '–'),
+    estimate: () => {
+      const band = bucketInterval(low!) ?? { low: low!.mean, high: low!.mean };
+      return {
+        value: low!.mean,
+        low: band.low,
+        high: band.high,
+        min: track?.scaleMin ?? 1,
+        max: track?.scaleMax ?? 10,
+        unit: 'score' as const,
+      };
+    },
     /**
      * The lowest of eight windows is the smallest of eight noisy numbers, and
      * the smallest of eight noisy numbers is low partly because it is noisy.
@@ -229,6 +241,20 @@ function slotDrift(
   const lower = deltas.filter((d) => d.delta < 0).length;
   const level = deltas.length - higher - lower;
 
+  /** The dominant direction's rate, on the effective number of days. */
+  const driftEstimate = () => {
+    const count = higher >= lower ? higher : lower;
+    const series = deltas.map((d) => ({
+      date: d.date,
+      value: (higher >= lower ? d.delta > 0 : d.delta < 0) ? 1 : 0,
+    }));
+    return rateEstimate(
+      count,
+      deltas.length,
+      effectiveNFor(deltas.length, lag1Autocorrelation(series)),
+    );
+  };
+
   return finding({
     id: 'slot-drift',
     title: `How ${measure} moves from morning to evening`,
@@ -256,15 +282,11 @@ function slotDrift(
       return `${MEASURE_WORD[measure]} was ${word} in the evening on ${count} of ${deltas.length} days with both ends recorded.`;
     },
     precision: () => {
-      const count = higher >= lower ? higher : lower;
-      const series = deltas.map((d) => ({
-        date: d.date,
-        value: (higher >= lower ? d.delta > 0 : d.delta < 0) ? 1 : 0,
-      }));
-      const nEff = effectiveNFor(deltas.length, lag1Autocorrelation(series));
-      const scaled = Math.round((count / deltas.length) * nEff);
-      return `Consistent with that happening on anywhere from ${percentRange(wilson(scaled, nEff))} of days.`;
+      const e = driftEstimate();
+      return `Consistent with that happening on anywhere from ${percentRange(e)} of days.`;
     },
+    figure: () => `${higher >= lower ? higher : lower} of ${deltas.length}`,
+    estimate: () => driftEstimate(),
     detail: () => {
       const counter = higher >= lower ? `Lower on ${lower}` : `Higher on ${higher}`;
       return `${counter}, unchanged on ${level}. Median change ${signed(median(deltas.map((d) => d.delta)))}.`;
@@ -327,6 +349,23 @@ function taskLatency(input: FindingsInput, days: number, today: ISODateString): 
       return band
         ? `Consistent with a typical wait anywhere from ${lagWord(band.low)} to ${lagWord(band.high)}.`
         : 'Too few completed dated tasks to say how far that typical wait could move.';
+    },
+    figure: () => {
+      const m = median(lags);
+      return m <= 0 ? 'On time' : `${formatDays(m)} late`;
+    },
+    estimate: () => {
+      const m = median(lags);
+      const band = medianInterval(lags) ?? { low: m, high: m };
+      // An axis from a week early to two weeks late, widened if the data needs it.
+      return {
+        value: m,
+        low: band.low,
+        high: band.high,
+        min: Math.min(-7, band.low),
+        max: Math.max(14, band.high),
+        unit: 'days' as const,
+      };
     },
     detail: () =>
       `${onTime} of ${lags.length} were finished on or before the due date; the slowest waited ${formatDays(

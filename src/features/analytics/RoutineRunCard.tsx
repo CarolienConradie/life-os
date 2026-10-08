@@ -5,8 +5,10 @@ import { Card } from '@/components/Card';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import type { RoutineDay, RoutineOutcome } from '@/utils';
-import { type Finding, waitingLabel } from '@/utils';
+import type { Finding, RoutineDay, RoutineOutcome } from '@/utils';
+
+import { FindingRow } from './FindingRow';
+import { Dumbbell, type DumbbellRow } from './viz/Dumbbell';
 
 interface RoutineRunCardProps {
   name: string;
@@ -14,6 +16,8 @@ interface RoutineRunCardProps {
   days: RoutineDay[];
   /** This routine's findings, in the order they should be read. */
   findings: Finding[];
+  /** Steps with enough timed runs, for the planned-against-usual chart. */
+  steps?: DumbbellRow[];
 }
 
 /**
@@ -27,7 +31,7 @@ interface RoutineRunCardProps {
  * with green and red in it turns an observation into a verdict, which
  * `docs/ANALYTICS-PLAN.md` §3 rules out.
  */
-export function RoutineRunCard({ name, days, findings }: RoutineRunCardProps) {
+export function RoutineRunCard({ name, days, findings, steps }: RoutineRunCardProps) {
   const theme = useTheme();
 
   /** Five outcomes, one hue. Fill weight carries how much of the day the
@@ -49,11 +53,19 @@ export function RoutineRunCard({ name, days, findings }: RoutineRunCardProps) {
       case 'skipped':
         return { backgroundColor: theme.colors.textFaint, opacity: 0.45 };
       case 'pending':
-        // Today, undecided. Lighter than untouched because it is not a miss —
-        // the day has simply not finished having an outcome.
-        return { backgroundColor: theme.colors.backgroundDim, opacity: 0.4 };
+        // Today, undecided: an outline, because it is not a miss — the day has
+        // not finished having an outcome. A faint fill vanished on the dark
+        // theme, which made today look like a gap in the strip.
+        return {
+          backgroundColor: 'transparent',
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: theme.colors.textFaint,
+        };
       default:
-        return { backgroundColor: theme.colors.backgroundDim };
+        // Untouched is a miss, so it has to be seen. `backgroundDim` was
+        // within a shade of the card on the dark theme — a month of misses
+        // drew as an empty strip.
+        return { backgroundColor: theme.colors.border };
     }
   };
 
@@ -101,42 +113,46 @@ export function RoutineRunCard({ name, days, findings }: RoutineRunCardProps) {
         ))}
       </View>
 
-      {findings.map((f) => (
-        <View key={f.id} style={styles.finding}>
-          {f.ready ? (
-            <>
-              <Text variant="body" color="textSecondary">
-                {f.statement}{' '}
-                <Text variant="caption" color="textFaint">
-                  n={f.n}
-                </Text>
-              </Text>
-              {/* The claim, how far it could move, then what it was made of —
-                  the same order `FindingCard` uses. A rate from eleven mornings
-                  and a rate from a hundred look identical without it. */}
-              {f.precision && (
-                <Text variant="caption" color="textMuted">
-                  {f.precision}
-                </Text>
-              )}
-              {f.detail && (
-                <Text variant="caption" color="textFaint">
-                  {f.detail}
-                </Text>
-              )}
-            </>
-          ) : (
-            // Same rule as `FindingCard`: the wait is shown, never a blank, and
-            // never a number standing in for one.
-            <Text variant="body" color="textFaint">
-              {f.blocked ??
-                `${shortTitle(f.title, name)} — ${waitingLabel(f)} (${f.n} of ${f.needed}).`}
-            </Text>
-          )}
+      {/* One row per finding, each on its own scale: a run rate is a share,
+          a start is minutes against the plan, a stopping point is a step. The
+          claim and its interval sit behind the row, a tap away. */}
+      <View>
+        {findings.map((f, i) => (
+          <FindingRow
+            key={f.id}
+            finding={f}
+            label={rowLabel(f.id, shortTitle(f.title, name))}
+            divider={i > 0}
+            // A start time is read against the plan, so the plan is marked.
+            reference={f.id.startsWith('routine-punctuality') ? 0 : undefined}
+          />
+        ))}
+      </View>
+
+      {steps && steps.length > 0 && (
+        <View style={styles.steps}>
+          <Text variant="caption" color="textMuted">
+            Each step, planned against usual
+          </Text>
+          <Dumbbell rows={steps} unit="min" />
         </View>
-      ))}
+      )}
     </Card>
   );
+}
+
+/** Short names for a routine's rows, inside a card that already names it. */
+const ROW_LABELS: [string, string][] = [
+  ['routine-adherence', 'Runs'],
+  ['routine-punctuality', 'Starts on time'],
+  ['routine-finish', 'Finishes once begun'],
+  ['routine-stop', 'Where it stops'],
+  ['routine-length', 'How long it takes'],
+  ['routine-swaps', 'What runs instead'],
+];
+
+function rowLabel(id: string, fallback: string): string {
+  return ROW_LABELS.find(([prefix]) => id.startsWith(prefix))?.[1] ?? fallback;
 }
 
 /** Findings are titled "Morning — starting on time" so they read standalone in
@@ -155,7 +171,7 @@ const styles = StyleSheet.create({
   strip: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['2xs'] },
   cell: { width: spacing['sm+'], height: spacing.lg, borderRadius: spacing['2xs'] },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['md+'] },
+  steps: { gap: spacing.xs, marginTop: spacing.xs },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   legendSwatch: { width: 8, height: 8, borderRadius: radius.full },
-  finding: { gap: 2 },
 });

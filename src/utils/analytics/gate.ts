@@ -109,6 +109,24 @@ export const EVIDENCE_GATES = {
 
 export type GateKey = keyof typeof EVIDENCE_GATES;
 
+/**
+ * A claim's number in a form that can be drawn: the value, the range the data
+ * supports, and the axis to draw it on.
+ *
+ * The screen used to parse "29 of 30" back out of a sentence to draw a bar.
+ * This is the number itself, gated exactly like the sentence it belongs to, so
+ * a picture can never be drawn of a claim the app is not entitled to make.
+ */
+export interface FindingEstimate {
+  value: number;
+  low: number;
+  high: number;
+  /** The axis. A rate is drawn on 0–1; a 1–10 measure on 1–10. */
+  min: number;
+  max: number;
+  unit: 'percent' | 'score' | 'minutes' | 'days' | 'seconds';
+}
+
 export interface FindingSpec {
   id: string;
   /** What the finding is about, shown whether or not it is ready. */
@@ -137,6 +155,10 @@ export interface FindingSpec {
    * card — and the interval is the continuous thing underneath it.
    */
   precision?: () => string;
+  /** The headline figure — "86%", "12:00–14:00", "15 of 24". Same gating. */
+  figure?: () => string;
+  /** The claim's number with its range, for drawing. Same gating. */
+  estimate?: () => FindingEstimate;
   /**
    * A reason the claim cannot be made *even with enough observations*, or null.
    *
@@ -194,6 +216,10 @@ export interface Finding {
   gap: string | null;
   /** The interval behind the claim, in words. Null until the gate passes. */
   precision: string | null;
+  /** Null until the gate passes. */
+  figure: string | null;
+  /** Null until the gate passes, and for claims with nothing to draw. */
+  estimate: FindingEstimate | null;
   /**
    * Why the claim is withheld despite having the observations for it. Null
    * when it is not — which is the usual case.
@@ -233,6 +259,8 @@ export function finding(spec: FindingSpec): Finding {
     statement: ready ? spec.statement() : null,
     detail: ready && spec.detail ? spec.detail() : null,
     precision: ready && spec.precision ? spec.precision() : null,
+    figure: ready && spec.figure ? spec.figure() : null,
+    estimate: ready && spec.estimate ? spec.estimate() : null,
     shortfall: enough ? 0 : needed - spec.n,
     gap: !enough && spec.gap ? spec.gap() : null,
     blocked,

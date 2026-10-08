@@ -1,7 +1,7 @@
 import type { AppDay, DailyStateCheckIn, ISODateString, MoodCheckIn } from '@/types';
 
 import { addDays, todayISO } from '../date';
-import { differenceInterval } from './estimate';
+import { differenceInterval, rateEstimate } from './estimate';
 import { type Finding, finding } from './gate';
 import { longestRun } from './runs';
 
@@ -216,6 +216,8 @@ export function coverageFinding(trend: CoverageTrend, windowDays: number): Findi
       }
       return 'Both windows need days in them before one can be stated against the other.';
     },
+    figure: () => `${rate(current)}%`,
+    estimate: () => rateEstimate(current.logged, current.days),
     // "Against", in both directions. A share that fell is not a failure and a
     // share that rose is not an achievement; they are both counts of days.
     statement: () =>
@@ -235,9 +237,11 @@ export function coverageFinding(trend: CoverageTrend, windowDays: number): Findi
       const change = current.logged / current.days - previous!.logged / previous!.days;
       const band = `${signedPoints(d.low)} to ${signedPoints(d.high)}`;
       if (d.low <= 0 && d.high >= 0) {
-        return `The change of ${signedPoints(change)} is inside what two windows this size would differ by anyway (${band}).`;
+        return Math.round(change * 100) === 0
+          ? `No change against the ${windowDays} days before — and two windows this size differ by ${band} anyway.`
+          : `${signedPoints(change)} against the ${windowDays} days before — inside the ${band} two windows this size differ by anyway.`;
       }
-      return `A change of ${signedPoints(change)}, and these two windows place it between ${band}.`;
+      return `${signedPoints(change)} against the ${windowDays} days before — between ${band}, a gap two windows this size can tell from noise.`;
     },
     detail: () => {
       if (current.longestSilence === 0) return 'No day in this window went unrecorded.';
@@ -256,4 +260,57 @@ export function coverageFinding(trend: CoverageTrend, windowDays: number): Findi
       return parts.join(' ');
     },
   });
+}
+
+// ── The record, day by day ───────────────────────────────────────────────────
+
+/**
+ * What each day of the window was, for drawing as a strip.
+ *
+ * The same classification the notebook uses (`analysis/missingness.py`), so
+ * the screen and the analysis call a day the same thing:
+ *
+ * - `recorded` — a state or mood check-in;
+ * - `closed` — nothing, and later recorded as having nothing to log;
+ * - `absent` — nothing, and the app was not opened;
+ * - `silent` — nothing, the app was opened, nothing said;
+ * - `unknown` — nothing, before the open log began;
+ * - `today` — not over yet, and not a silent day until it is.
+ *
+ * Days before the record begins are left out entirely rather than drawn as
+ * blanks: a strip that opened with a month of grey before the first check-in
+ * would be drawing the app's absence from the person's life as theirs.
+ */
+export type RecordDayKind = 'recorded' | 'closed' | 'absent' | 'silent' | 'unknown' | 'today';
+
+export function buildRecordDays(
+  input: CoverageInput,
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): { date: ISODateString; kind: RecordDayKind }[] {
+  const logged = loggedDays(input);
+  const recordBegins = [...logged].sort()[0];
+  if (!recordBegins) return [];
+  const appDays = input.appDays ?? {};
+  const openLogBegins = Object.keys(appDays).sort()[0] ?? null;
+  const from = addDays(today, -(windowDays - 1));
+  const start = recordBegins > from ? recordBegins : from;
+
+  const days: { date: ISODateString; kind: RecordDayKind }[] = [];
+  for (let date = start; date <= today; date = addDays(date, 1)) {
+    const known = appDays[date];
+    const kind: RecordDayKind = logged.has(date)
+      ? 'recorded'
+      : known?.closedAt
+        ? 'closed'
+        : date === today
+          ? 'today'
+          : openLogBegins === null || date < openLogBegins
+            ? 'unknown'
+            : known?.firstOpenAt
+              ? 'silent'
+              : 'absent';
+    days.push({ date, kind });
+  }
+  return days;
 }

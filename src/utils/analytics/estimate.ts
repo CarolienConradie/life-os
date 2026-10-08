@@ -1,4 +1,5 @@
 import { addDays } from '../date';
+import type { FindingEstimate } from './gate';
 
 /**
  * How precise is that number, actually.
@@ -119,6 +120,22 @@ export function proportion(k: number, n: number, effectiveN?: number): Estimated
     interval: wilson(scaled, nEff),
     n,
     effectiveN: nEff,
+  };
+}
+
+/**
+ * A rate as something to draw: value, Wilson range on the effective n, 0–1 axis.
+ * The point estimate is the observed rate; only the range uses `effectiveN`.
+ */
+export function rateEstimate(k: number, n: number, effectiveN?: number): FindingEstimate {
+  const p = proportion(k, n, effectiveN);
+  return {
+    value: p.value,
+    low: p.interval.low,
+    high: p.interval.high,
+    min: 0,
+    max: 1,
+    unit: 'percent',
   };
 }
 
