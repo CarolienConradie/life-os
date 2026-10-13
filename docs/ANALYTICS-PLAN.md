@@ -1066,6 +1066,24 @@ The demo now has mornings that began and stopped part-way, and a step on each
 main routine that is sometimes skipped, so the stopping point and the step rows
 have something to describe.
 
+### What “4 weeks” holds
+
+`windowCaption` (`coverage.ts`), one line under the window control: the dates,
+and the days the counts stand on when that is fewer than the label —
+"15 Jul – 13 Oct · the record starts 16 Jul, so 90 days of it are in view.
+Today is never a miss while it is still going."
+
+Only what shortens the window for everything on the page at once is said
+there: a record that starts inside the window, and today. What shortens one
+finding only says so in that finding — a habit younger than the window already
+explained itself while it waited, and now keeps saying it once it is stated,
+since "of 12" in a four-week window otherwise reads as sixteen missing days.
+
+"Today is never a miss while it is still going" is the one wording true of every
+finding: coverage counts today once something is in it, a habit once it is
+decided, a routine once anything is recorded against it. "Once something is in
+it" would have been wrong for a habit at three glasses of eight.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -1096,10 +1114,8 @@ it should not be built.
    deliberately no rate. See _Coverage, and the log read back_.
 8. ~~**Multi-count shape**~~ — **landed**: all, some or none, per day or week.
    See _A habit in its own periods_.
-9. **Decided days on the window label.** The window control says "4 weeks"; the
-   roll-up counts rather fewer — days before a habit existed and a today still
-   in progress drop out. Printing both would stop the reader doing the
-   subtraction wrong.
+9. ~~**Decided days on the window label**~~ — **landed**, as a line under the
+   control. See _What “4 weeks” holds_.
 10. **Occurrence coverage on Baseline.** The audit page counts check-in
     coverage; it says nothing about how many scheduled occurrences carry a
     record either way, which is the same question for behaviour.

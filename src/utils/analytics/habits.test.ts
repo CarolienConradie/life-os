@@ -157,6 +157,20 @@ describe('a habit cannot have missed a day before it existed', () => {
     );
   });
 
+  it('keeps saying so in the detail once there is enough to state', () => {
+    // Twelve days old in a thirty-day window: stated, and "of 12" still needs
+    // its reason or it reads as eighteen missing days.
+    const young = habit({
+      createdAt: `${day(12)}T08:00:00.000Z`,
+      completedDates: Array.from({ length: 10 }, (_, i) => day(i + 1)),
+    });
+    const f = only(young);
+    expect(f.ready).toBe(true);
+    expect(f.detail).toContain(
+      'The habit is 12 days old, so this window holds 12 scheduled days rather than a full 30 days.',
+    );
+  });
+
   it('carries no gap once the window is older than the habit', () => {
     expect(only(habit()).gap).toBeNull();
   });

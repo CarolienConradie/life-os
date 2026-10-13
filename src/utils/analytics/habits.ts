@@ -265,6 +265,7 @@ export function buildHabitFindings(
           ? [countShape(row), shortSkips(row), runShape(row), lapseWeekday(row)]
           : [missSplit(row, missed), runShape(row), lapseWeekday(row)]
         )
+          .concat(row.bornInsideWindow ? [youngerThanWindow(row, windowDays, today)] : [])
           .filter(Boolean)
           .join(' '),
       // What the window is made of, when it is shorter than it looks. Almost
@@ -272,8 +273,7 @@ export function buildHabitFindings(
       // more" otherwise invites the wrong conclusion that the app is not
       // seeing the logging.
       ...(row.bornInsideWindow && {
-        gap: () =>
-          `The habit is ${dayWord(ageInDays(row.habit, today))} old, so this window holds ${row.periods.length} ${unit} rather than a full ${windowDays} days.`,
+        gap: () => youngerThanWindow(row, windowDays, today),
       }),
     });
   });
@@ -532,6 +532,13 @@ function missSplit(row: HabitRollUp, missed: number): string {
   if (row.excused > 0) parts.push(`${row.excused} set aside as excused`);
   if (row.owned > 0) parts.push(`${row.owned} owned as missed`);
   return `${missed} missed: ${parts.join(', ')}.`;
+}
+
+/** Why a habit younger than the window counts fewer days than the window has —
+ *  said while it waits and, once it is stated, in its detail, since "of 12" in
+ *  a four-week window otherwise reads as sixteen missing days. */
+function youngerThanWindow(row: HabitRollUp, windowDays: number, today: ISODateString): string {
+  return `The habit is ${dayWord(ageInDays(row.habit, today))} old, so this window holds ${row.periods.length} ${unitWord(row.habit)} rather than a full ${windowDays} days.`;
 }
 
 function ageInDays(habit: Habit, today: ISODateString): number {

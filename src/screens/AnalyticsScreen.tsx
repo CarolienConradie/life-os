@@ -42,6 +42,7 @@ import {
   addDays,
   awayDaysFinding,
   buildComparison,
+  buildCoverage,
   buildDayShape,
   buildFindings,
   buildHabitTimeFindings,
@@ -63,6 +64,7 @@ import {
   todayISO,
   waitingLabel,
   weekdayOverlapNote,
+  windowCaption,
 } from '@/utils';
 
 /**
@@ -164,6 +166,18 @@ export function AnalyticsScreen() {
   const cutoff = addDays(today, -(days - 1));
 
   const { rows } = useResearchDataset(days);
+
+  // What "4 weeks" actually holds: the dates, and a record that starts inside
+  // the window. Said once here rather than in every finding.
+  const caption = useMemo(
+    () =>
+      windowCaption(
+        buildCoverage({ state: stateEntries, moods: checkIns, appDays }, days, today),
+        days,
+        today,
+      ),
+    [stateEntries, checkIns, appDays, days, today],
+  );
 
   const dayShape = useMemo(
     () => buildDayShape({ state: stateEntries, moods: checkIns }, measure, days, today),
@@ -360,6 +374,9 @@ export function AnalyticsScreen() {
             { value: '91', label: '13 weeks' },
           ]}
         />
+        <Text variant="caption" color="textFaint" style={styles.windowCaption}>
+          {caption}
+        </Text>
       </View>
 
       {view === 'findings' && (
@@ -949,7 +966,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   measureRow: { marginBottom: spacing.md },
-  windowRow: { marginBottom: spacing.lg },
+  windowRow: { marginBottom: spacing.lg, gap: spacing.sm },
+  windowCaption: { lineHeight: 18 },
   stack: { gap: spacing.md, marginBottom: spacing['2xl'] },
   headline: { gap: spacing.xs, marginBottom: spacing.xs },
   headlineText: { lineHeight: 26 },

@@ -1,6 +1,6 @@
 import type { AppDay, DailyStateCheckIn, ISODateString, MoodCheckIn } from '@/types';
 
-import { addDays, todayISO } from '../date';
+import { addDays, formatDate, todayISO } from '../date';
 import { differenceInterval, rateEstimate } from './estimate';
 import { type Finding, finding } from './gate';
 import { longestRun } from './runs';
@@ -167,6 +167,34 @@ export function buildCoverage(
     previous: previous.days > 0 ? previous : null,
     recordBegins,
   };
+}
+
+/**
+ * What the window control's "4 weeks" actually holds, in one line.
+ *
+ * Every count on the page is out of fewer days than the control's label more
+ * often than not, and the reader is left to do the subtraction — usually
+ * wrongly, reading the shortfall as missed days. Two things shorten a window
+ * for everything on the page at once, so they are said here rather than in
+ * every finding: a record that starts inside the window (thirteen weeks of a
+ * five-week-old record is five weeks), and today, which is never a miss while
+ * it is still going. What shortens one finding only — a habit younger than the
+ * window — that finding says itself.
+ */
+export function windowCaption(
+  trend: CoverageTrend,
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): string {
+  const from = addDays(today, -(windowDays - 1));
+  const range = `${formatDate(from)} – ${formatDate(today)}`;
+  const still = 'Today is never a miss while it is still going.';
+  if (trend.recordBegins === null) return `${range} · nothing recorded yet.`;
+  if (trend.recordBegins > from) {
+    const inView = trend.current.days;
+    return `${range} · the record starts ${formatDate(trend.recordBegins)}, so ${dayWord(inView)} of it ${inView === 1 ? 'is' : 'are'} in view. ${still}`;
+  }
+  return `${range} · ${dayWord(windowDays)}. ${still}`;
 }
 
 /**

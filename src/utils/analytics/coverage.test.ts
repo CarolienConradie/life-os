@@ -1,7 +1,7 @@
 import type { DailyStateCheckIn, ISODateString, MoodCheckIn } from '@/types';
 
-import { addDays } from '../date';
-import { buildCoverage, coverageFinding, type CoverageInput } from './coverage';
+import { addDays, formatDate } from '../date';
+import { buildCoverage, coverageFinding, type CoverageInput, windowCaption } from './coverage';
 import { waitingLabel } from './gate';
 
 /**
@@ -194,5 +194,37 @@ describe('a silent day is now up to three different days', () => {
     const { current } = buildCoverage({ ...input(sixtyDays(SILENT)), appDays }, 30, TODAY);
     expect(current.closed).toBe(1);
     expect(current.notOpened).toBe(3); // days 7, 6 and 5 — day 8 was opened
+  });
+});
+
+describe('what the window label holds', () => {
+  const caption = (dates: ISODateString[], days = 28) =>
+    windowCaption(buildCoverage(input(dates), days, TODAY), days, TODAY);
+  const range = (days: number) => `${formatDate(day(days - 1))} – ${formatDate(TODAY)}`;
+
+  it('names the dates and the days when the record fills the window', () => {
+    const dates = Array.from({ length: 60 }, (_, i) => day(i));
+    expect(caption(dates)).toBe(
+      `${range(28)} · 28 days. Today is never a miss while it is still going.`,
+    );
+  });
+
+  it('says where a record younger than the window starts, and how much of it is in view', () => {
+    // Thirteen weeks chosen, eleven days of record — the case where every
+    // count below reads as eighty missing days.
+    const dates = Array.from({ length: 11 }, (_, i) => day(i + 1));
+    expect(caption(dates, 91)).toBe(
+      `${range(91)} · the record starts ${formatDate(day(11))}, so 11 days of it are in view. Today is never a miss while it is still going.`,
+    );
+  });
+
+  it('does not count a silent today among the days in view', () => {
+    const dates = Array.from({ length: 5 }, (_, i) => day(i + 1));
+    expect(caption(dates)).toContain('so 5 days of it are in view');
+    expect(caption([...dates, TODAY])).toContain('so 6 days of it are in view');
+  });
+
+  it('says nothing has been recorded rather than counting empty days', () => {
+    expect(caption([])).toBe(`${range(28)} · nothing recorded yet.`);
   });
 });
