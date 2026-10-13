@@ -13,10 +13,13 @@ import type { Habit } from '@/types';
 import {
   addDays,
   completionsOn,
+  dayAmount,
   formatTimeLabel,
+  isMeasured,
   isScheduledOn,
   loggedOn,
   periodCompletions,
+  progressLabel,
   todayISO,
   unresolvedCategoryLabel,
   weekProgress,
@@ -138,11 +141,13 @@ function HabitCardImpl({
                   </View>
                 )}
                 <Text variant="caption" color="textMuted" numberOfLines={1}>
-                  {multi
-                    ? `${done}/${target}${unitLabel}${isViewingToday ? ' today' : ''}`
-                    : week.done > 0
-                      ? `${week.done} of ${week.due} this week`
-                      : 'A fresh week'}
+                  {isMeasured(habit)
+                    ? `${progressLabel(dayAmount(habit, viewDate), habit.measure)}${isViewingToday ? ' today' : ''}`
+                    : multi
+                      ? `${done}/${target}${unitLabel}${isViewingToday ? ' today' : ''}`
+                      : week.done > 0
+                        ? `${week.done} of ${week.due} this week`
+                        : 'A fresh week'}
                 </Text>
               </>
             )}

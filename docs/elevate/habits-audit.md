@@ -39,12 +39,30 @@ checked in the demo at 375px dark and 1280px light.
 - The card's 7-day strip draws a not-due day as an outline, not as a miss.
 
 **Left, and why:** everything from 8 down is untouched and needs your call (most
-need a migration). Of the bugs, B8 (schedule edits rewrite the past) is item 12;
-B10 (weekly streaks ignore excused skips), the monthly 29th–31st case, and the
-long-press-only "take one off" on the Habits tab are not yet fixed — the day
-sheet now gives a tappable route, but the card still has none for keyboard or
-screen reader. The JavaScript bundle is 0.5% under its budget after this batch,
-so the next feature will likely need the budget raised or something trimmed.
+need a migration). B8 (schedule edits rewrite the past) is item 12. B10 (weekly
+streaks and excused weeks), the monthly 29th–31st case and the long-press-only
+"take one off" were fixed straight after, in `e35545d`. The JavaScript bundle
+is 0.5% under its budget after this batch, so the next feature will likely need
+the budget raised or something trimmed.
+
+---
+
+## Shipped — item 8, measurable habits (needs migration 0051)
+
+A habit can be measured in an amount ("2,000 ml", "20 pages") or minutes
+instead of counted in taps. `measure` and `amount_log` on the habit row
+(`0051_habit_measures.sql`); `completedDates` holds a day once its amounts reach
+the target, so the streak, the rates, Analytics and the export count days met
+and know nothing about amounts (`utils/habitMeasure.ts`). Logging is the ring →
+a chip (two taps), or a typed amount; long-press, the screen-reader action or
+"Take off the last" removes the last amount. Composer: Times / Amount / Minutes.
+The demo's "Read" is measured in pages.
+
+At least only: an at-most target would read a silent day as a success, which is
+quit-habit territory (item 13). Not for weekly habits yet: "150 min a week"
+needs a period of its own. An ordinary habit never names the new columns, so a
+database before 0051 is safe to sync against — but a measured habit is not, so
+the migration goes first.
 
 ---
 

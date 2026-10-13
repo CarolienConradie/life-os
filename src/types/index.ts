@@ -221,6 +221,28 @@ export interface HabitCompletion {
   at: ISODateTimeString;
 }
 
+/**
+ * What a measured habit aims for on a due day (migration 0051): "2,000 ml",
+ * "20 pages", "30 minutes". At least, never at most — an at-most target would
+ * read a day with nothing recorded as a success.
+ */
+export interface HabitMeasure {
+  kind: 'amount' | 'minutes';
+  /** The day's target, in `unit`. */
+  target: number;
+  /** "ml", "pages", "km"; always "min" for minutes. */
+  unit: string;
+}
+
+/** One amount logged toward a measured habit. A day's total is the sum. */
+export interface HabitAmount {
+  date: ISODateString;
+  value: number;
+  /** When it was logged; null when back-dated to an earlier day — done, with
+   *  no claim about when. */
+  at: ISODateTimeString | null;
+}
+
 export interface Habit {
   id: ID;
   userId: ID;
@@ -259,6 +281,14 @@ export interface Habit {
    * completions.
    */
   completionLog?: HabitCompletion[];
+  /**
+   * Set for a habit measured in an amount rather than counted in taps. Its
+   * `targetPerPeriod` is 1 and `completedDates` holds a day once that day's
+   * amounts reach `measure.target`, so streaks and rates count days met.
+   */
+  measure?: HabitMeasure;
+  /** The amounts behind a measured habit's days. See `HabitAmount`. */
+  amountLog?: HabitAmount[];
   /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
   scheduleDays?: number[];
   /** When `cadence === 'interval'`: repeat every N days. */

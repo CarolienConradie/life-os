@@ -7,6 +7,7 @@ import type {
   DayContextKind,
   Emotion,
   Habit,
+  HabitAmount,
   HabitSkip,
   HabitSkipReason,
   ISODateString,
@@ -464,14 +465,16 @@ export const demoHabits: Habit[] = [
   {
     id: createId('hab'),
     userId: DEMO_USER_ID,
-    name: 'Read 20 pages',
+    name: 'Read',
     description: 'Feed the mind daily',
     icon: 'book-outline',
     color: '#6B86A8',
     category: 'learning',
     cadence: 'daily',
     targetPerPeriod: 1,
-    completedDates: buildHistory(33, 0.81, 8, true),
+    // Measured in pages rather than ticked: the demo's measured habit.
+    measure: { kind: 'amount', target: 20, unit: 'pages' },
+    completedDates: buildHistory(33, 0.81, 8, false),
     reminderEnabled: false,
     archived: false,
     createdAt: habitBorn,
@@ -590,7 +593,7 @@ const TIMING_BEGAN = 60;
 const USUAL_MINUTES: Record<string, number> = {
   'Morning meditation': 7 * 60 + 15,
   Exercise: 6 * 60 + 45,
-  'Read 20 pages': 21 * 60 + 40,
+  Read: 21 * 60 + 40,
   'Drink water': 8 * 60,
   Journal: 21 * 60 + 25,
   'Long walk': 12 * 60 + 30,
@@ -860,6 +863,30 @@ morningRoutine.stepLog = stepLog(
 eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === 'Read' ? 1.25 : 1), {
   skips: { title: 'Read', share: 0.3 },
 });
+
+/**
+ * The pages behind the demo's measured habit: each completed day made of one
+ * or two sittings that reach twenty, a few days read part-way and left short,
+ * and today begun — twelve pages so far — so the ring shows a day in progress.
+ */
+{
+  const reading = demoHabits.find((h) => h.name === 'Read')!;
+  const done = new Set(reading.completedDates);
+  const log: HabitAmount[] = [];
+  for (let i = HISTORY_DAYS - 1; i >= 1; i--) {
+    const date = daysAgo(i);
+    if (done.has(date)) {
+      if (noise(91, i) > 0)
+        log.push({ date, value: 20 + Math.round(noise(92, i) * 5 + 5), at: null });
+      else log.push({ date, value: 12, at: null }, { date, value: 10, at: null });
+    } else if (noise(93, i) > 0.4) {
+      // Read, but not all twenty: a day short of the target is not a day done.
+      log.push({ date, value: 6 + Math.round((noise(94, i) + 1) * 4), at: null });
+    }
+  }
+  log.push({ date: today, value: 12, at: `${today}T07:45:00.000Z` });
+  reading.amountLog = log;
+}
 
 // ── Morning mindset ──────────────────────────────────────────────────────────
 

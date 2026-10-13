@@ -13,19 +13,30 @@ import {
   reconcileDeletions,
 } from '@/services/syncLedger';
 import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
-import type { Habit, HabitCadence, HabitCategory, HabitSkip, HabitSkipReason } from '@/types';
+import type {
+  Habit,
+  HabitCadence,
+  HabitCategory,
+  HabitMeasure,
+  HabitSkip,
+  HabitSkipReason,
+} from '@/types';
 import {
   addCompletion,
   createId,
   currentStreak,
+  dayAmount,
   fireCompletionFeedback,
+  isMeasured,
   isPeriodComplete,
+  logAmount as logAmountPatch,
   logCompletionAt,
   mergeByUpdatedAt,
   milestoneCrossed,
   periodCompletions,
   rekeyLegacyIds,
   removeCompletion,
+  removeLastAmount,
   shouldCelebrate,
   splitPending,
   todayISO,
@@ -46,6 +57,8 @@ export interface NewHabitInput {
   cadence: HabitCadence;
   targetPerPeriod: number;
   unit?: string;
+  /** Set for a habit measured in an amount; its target is then 1 a day. */
+  measure?: HabitMeasure;
   scheduleDays?: number[];
   intervalDays?: number;
   intervalStartDate?: string;
@@ -76,6 +89,8 @@ interface HabitsState {
   /** Remove every completion and any skip recorded for a day: "nothing
    *  happened". */
   clearDate: (id: string, date: string) => Promise<void>;
+  /** Log an amount toward a measured habit's day. */
+  logAmount: (id: string, date: string, value: number) => Promise<void>;
   /** Remove one completion for `date` (default today); floors at zero. */
   decrement: (id: string, date?: string) => Promise<void>;
   /** Log or update a skip for the given date. keepStreak=true is an excused
@@ -112,6 +127,24 @@ function shownStreak(habit: Habit): number {
   return currentStreak(habit, {
     isGraceDay: (d) => isManualGraceDay(d, { from: graceFrom, until: graceUntil }),
   });
+}
+
+/**
+ * The cue after a log: the milestone, if this log just took the streak past
+ * one, else the ordinary tick — one cue, not two on top of each other.
+ */
+function feedbackAfterLog(habit: Habit, before: number, updated: Habit | undefined) {
+  const mark = updated ? milestoneCrossed(updated, before, shownStreak(updated)) : null;
+  if (mark !== null && shouldCelebrate(habit.id, mark, todayISO())) {
+    void fireCompletionFeedback('streakMilestone');
+    useMilestoneStore.getState().show({
+      habitName: habit.name,
+      mark,
+      unit: habit.cadence === 'weekly' ? 'weeks' : 'days',
+    });
+  } else {
+    void fireCompletionFeedback('habitLogged');
+  }
 }
 
 function persist(habits: Habit[]) {
@@ -183,8 +216,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       color: input.color,
       category: input.category,
       cadence: input.cadence,
-      targetPerPeriod: input.targetPerPeriod,
-      unit: input.targetPerPeriod > 1 ? input.unit : undefined,
+      targetPerPeriod: input.measure ? 1 : input.targetPerPeriod,
+      unit: !input.measure && input.targetPerPeriod > 1 ? input.unit : undefined,
+      ...(input.measure && { measure: input.measure }),
       scheduleDays: input.cadence === 'specificDays' ? input.scheduleDays : undefined,
       intervalDays: input.cadence === 'interval' ? input.intervalDays : undefined,
       intervalStartDate:
@@ -285,6 +319,8 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     // Cap at the period target: for a daily 8× habit that's 8 per day, for a
     // weekly 3× habit that's 3 per week. `isPeriodComplete` encodes both.
     if (isPeriodComplete(habit, date)) return;
+    // A measured habit has no "one more" — an increment completes its day.
+    if (isMeasured(habit)) return get().fillDate(id, date);
     const before = shownStreak(habit);
     await get().update(id, {
       completedDates: addCompletion(habit.completedDates, date),
@@ -292,25 +328,37 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       // Completing clears any skip for the day (mutually exclusive).
       ...clearSkipPatch(true, habit, date),
     });
-    // A streak that just reached a mark gets the milestone instead of the
-    // ordinary tick — one cue, not two on top of each other.
-    const updated = get().habits.find((h) => h.id === id);
-    const mark = updated ? milestoneCrossed(updated, before, shownStreak(updated)) : null;
-    if (mark !== null && shouldCelebrate(id, mark, todayISO())) {
-      void fireCompletionFeedback('streakMilestone');
-      useMilestoneStore.getState().show({
-        habitName: habit.name,
-        mark,
-        unit: habit.cadence === 'weekly' ? 'weeks' : 'days',
-      });
-    } else {
-      void fireCompletionFeedback('habitLogged');
-    }
+    feedbackAfterLog(
+      habit,
+      before,
+      get().habits.find((h) => h.id === id),
+    );
+  },
+
+  async logAmount(id, date, value) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit || !isMeasured(habit) || !(value > 0)) return;
+    const before = shownStreak(habit);
+    const patch = logAmountPatch(habit, date, value);
+    await get().update(id, {
+      ...patch,
+      // Anything logged makes the day not-skipped (mutually exclusive).
+      ...clearSkipPatch(true, habit, date),
+    });
+    feedbackAfterLog(
+      habit,
+      before,
+      get().habits.find((h) => h.id === id),
+    );
   },
 
   async fillDate(id, date) {
     const habit = get().habits.find((h) => h.id === id);
     if (!habit || isPeriodComplete(habit, date)) return;
+    // For a measured habit, "done" logs what is left of the target.
+    if (isMeasured(habit)) {
+      return get().logAmount(id, date, habit.measure.target - dayAmount(habit, date));
+    }
     const missing = Math.max(1, habit.targetPerPeriod) - periodCompletions(habit, date);
     let completedDates = habit.completedDates;
     let completionLog = habit.completionLog;
@@ -332,6 +380,9 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     await get().update(id, {
       completedDates: habit.completedDates.filter((d) => d !== date),
       completionLog: (habit.completionLog ?? []).filter((e) => e.date !== date),
+      ...(habit.amountLog?.some((e) => e.date === date) && {
+        amountLog: habit.amountLog.filter((e) => e.date !== date),
+      }),
       ...(habit.skips?.some((s) => s.date === date) && {
         skips: habit.skips.filter((s) => s.date !== date),
       }),
@@ -341,6 +392,11 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   async decrement(id, date = todayISO()) {
     const habit = get().habits.find((h) => h.id === id);
     if (!habit) return;
+    // A measured habit takes off the last amount logged, not one tap.
+    if (isMeasured(habit)) {
+      await get().update(id, removeLastAmount(habit, date));
+      return;
+    }
     await get().update(id, {
       completedDates: removeCompletion(habit.completedDates, date),
       completionLog: unlogCompletion(habit.completionLog, date),

@@ -2,10 +2,13 @@ import { type ReminderPrefs, ROUTINE_DEFAULT_TIME } from '@/constants/reminders'
 import type { Habit, MoodCheckIn, Reflection, Routine, Task } from '@/types';
 import {
   addDays,
+  dayAmount,
   isDayPart,
+  isMeasured,
   isPeriodComplete,
   isScheduledOn,
   periodCompletions,
+  progressLabel,
   skipOn,
   toISODate,
 } from '@/utils';
@@ -123,15 +126,20 @@ export function habitReminderPlan(habits: Habit[], now: Date = new Date()): Plan
       const when = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);
       if (Number.isNaN(when.getTime()) || when <= now) continue;
       const done = periodCompletions(h, date);
+      const amount = isMeasured(h) ? dayAmount(h, date) : 0;
       planned.push({
         id: `habit-${h.id}-${date}`,
         when,
         title: h.name,
         body: weekly
           ? `${target - done} more${unit} this week.`
-          : target > 1
-            ? `${done} of ${target}${unit} so far.`
-            : 'When you’re ready.',
+          : isMeasured(h)
+            ? amount > 0
+              ? `${progressLabel(amount, h.measure)} so far.`
+              : 'When you’re ready.'
+            : target > 1
+              ? `${done} of ${target}${unit} so far.`
+              : 'When you’re ready.',
       });
     }
   }

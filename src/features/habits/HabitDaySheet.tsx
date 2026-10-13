@@ -10,9 +10,12 @@ import { useHabitsStore } from '@/store/habitsStore';
 import type { Habit, ISODateString } from '@/types';
 import {
   completionsOn,
+  dayAmount,
   formatLongDate,
+  isMeasured,
   isPeriodComplete,
   isScheduledOn,
+  progressLabel,
   skipOn,
   todayISO,
 } from '@/utils';
@@ -23,6 +26,8 @@ interface HabitDaySheetProps {
   onClose: () => void;
   /** Hand over to the skip sheet for this day — reasons and notes live there. */
   onSkip: () => void;
+  /** Hand over to the amount sheet for this day, on a measured habit. */
+  onMeasure?: () => void;
 }
 
 /**
@@ -34,7 +39,7 @@ interface HabitDaySheetProps {
  * day logged here is back-dated like any catch-up — done, with no claim about
  * the time — so it never rewrites how another day reads.
  */
-export function HabitDaySheet({ habit, date, onClose, onSkip }: HabitDaySheetProps) {
+export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: HabitDaySheetProps) {
   const increment = useHabitsStore((s) => s.increment);
   const decrement = useHabitsStore((s) => s.decrement);
   const fillDate = useHabitsStore((s) => s.fillDate);
@@ -53,15 +58,19 @@ export function HabitDaySheet({ habit, date, onClose, onSkip }: HabitDaySheetPro
   const unit = live.unit ? ` ${live.unit}` : '';
   const title = date === todayISO() ? 'Today' : formatLongDate(new Date(`${date}T00:00:00`));
 
+  const measured = isMeasured(live);
+  const amount = measured ? dayAmount(live, date) : 0;
   const status = skip
     ? `Skipped — ${skip === 'excused' ? 'excused' : 'owned as a miss'}${reason ? ` · ${reason.replace(/_/g, ' ')}` : ''}.`
-    : count > 0
-      ? target > 1
-        ? `${count} of ${target}${unit}${done ? ' — done.' : '.'}`
-        : 'Done.'
-      : scheduled
-        ? 'Nothing recorded.'
-        : 'Not a scheduled day for this habit.';
+    : measured && (amount > 0 || count > 0)
+      ? `${progressLabel(amount, live.measure!)}${done ? ' — done.' : '.'}`
+      : count > 0
+        ? target > 1
+          ? `${count} of ${target}${unit}${done ? ' — done.' : '.'}`
+          : 'Done.'
+        : scheduled
+          ? 'Nothing recorded.'
+          : 'Not a scheduled day for this habit.';
 
   return (
     <SheetOrModal visible onClose={onClose} title={live.name}>
@@ -71,7 +80,33 @@ export function HabitDaySheet({ habit, date, onClose, onSkip }: HabitDaySheetPro
           {status}
         </Text>
 
-        {target > 1 ? (
+        {measured ? (
+          <View style={styles.stepper}>
+            {amount > 0 && (
+              <IconButton
+                icon="remove"
+                tone="soft"
+                onPress={() => void decrement(live.id, date)}
+                accessibilityLabel={`Take off the last amount on ${title}`}
+              />
+            )}
+            <Button
+              label="Log an amount"
+              icon="add"
+              fullWidth={false}
+              onPress={onMeasure ?? onClose}
+            />
+            {!done && (
+              <Button
+                label="All of it"
+                variant="secondary"
+                size="sm"
+                fullWidth={false}
+                onPress={() => void fillDate(live.id, date)}
+              />
+            )}
+          </View>
+        ) : target > 1 ? (
           <View style={styles.stepper}>
             <IconButton
               icon="remove"

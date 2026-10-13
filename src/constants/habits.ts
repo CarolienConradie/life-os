@@ -156,7 +156,13 @@ export function timesLabel(habit: {
   cadence: HabitCadence;
   targetPerPeriod: number;
   unit?: string;
+  measure?: { kind: 'amount' | 'minutes'; target: number; unit: string };
 }): string | null {
+  // A measured habit's target is an amount: "2,000 ml a day", "30 min each time".
+  if (habit.measure) {
+    const amount = `${habit.measure.target.toLocaleString()} ${habit.measure.unit}`;
+    return `${amount} ${habit.cadence === 'daily' ? 'a day' : 'each time'}`;
+  }
   const target = Math.max(1, habit.targetPerPeriod);
   if (habit.cadence === 'weekly' || target === 1) return null;
   const amount = habit.unit ? `${target} ${habit.unit}` : `${target}×`;

@@ -8,9 +8,11 @@ import type {
   Emotion,
   FocusArea,
   Habit,
+  HabitAmount,
   HabitCadence,
   HabitCategory,
   HabitCompletion,
+  HabitMeasure,
   HabitSkip,
   IntentionLived,
   MoodCheckIn,
@@ -183,6 +185,8 @@ export function mapHabit(row: HabitRow): Habit {
     completedDates: row.completed_dates ?? [],
     skips: parseSkips(row.skips),
     completionLog: parseHabitCompletionLog(row.completion_log),
+    measure: parseMeasure(row.measure),
+    amountLog: parseAmountLog(row.amount_log),
     scheduleDays: row.schedule_days ?? undefined,
     intervalDays: row.interval_days ?? undefined,
     intervalStartDate: row.interval_start_date ?? undefined,
@@ -208,6 +212,31 @@ function parseHabitCompletionLog(raw: unknown): HabitCompletion[] | undefined {
       e !== null &&
       typeof (e as HabitCompletion).date === 'string' &&
       typeof (e as HabitCompletion).at === 'string',
+  );
+  return valid.length > 0 ? valid : undefined;
+}
+
+/** A measure is only a measure if it can be met: a positive target and a
+ *  unit. Anything else reads as a habit counted in taps. */
+function parseMeasure(raw: unknown): HabitMeasure | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const m = raw as HabitMeasure;
+  if (m.kind !== 'amount' && m.kind !== 'minutes') return undefined;
+  if (typeof m.target !== 'number' || !(m.target > 0)) return undefined;
+  if (typeof m.unit !== 'string' || m.unit.length === 0) return undefined;
+  return { kind: m.kind, target: m.target, unit: m.unit };
+}
+
+function parseAmountLog(raw: unknown): HabitAmount[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw.filter(
+    (e): e is HabitAmount =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as HabitAmount).date === 'string' &&
+      typeof (e as HabitAmount).value === 'number' &&
+      Number.isFinite((e as HabitAmount).value) &&
+      ((e as HabitAmount).at === null || typeof (e as HabitAmount).at === 'string'),
   );
   return valid.length > 0 ? valid : undefined;
 }

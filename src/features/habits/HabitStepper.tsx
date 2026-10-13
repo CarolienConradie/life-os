@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { Checkbox } from '@/components/Checkbox';
@@ -8,7 +8,18 @@ import { motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import type { Habit } from '@/types';
-import { isPeriodComplete, periodCompletions, skipOn, todayISO, USE_NATIVE_DRIVER } from '@/utils';
+import {
+  dayAmount,
+  isMeasured,
+  isPeriodComplete,
+  periodCompletions,
+  progressLabel,
+  skipOn,
+  todayISO,
+  USE_NATIVE_DRIVER,
+} from '@/utils';
+
+import { HabitAmountSheet } from './HabitAmountSheet';
 
 interface HabitStepperProps {
   habit: Habit;
@@ -34,6 +45,10 @@ interface HabitStepperProps {
  *   single-target (1×): a check circle — tap toggles done/undone.
  *   multi-target (n×):   a progress ring showing `done/target` — tap increments,
  *                        long-press decrements.
+ *   measured (2,000 ml): a ring filling with the day's amount — tap opens the
+ *                        amount sheet, long-press takes off the last amount.
+ *                        The sheet lives here, so every surface that shows a
+ *                        habit can log an amount without wiring it up.
  *
  * Excused skips and owned misses render as a dashed ring so the day reads as
  * "handled" rather than "missed". A tap still increments, which clears the skip
@@ -58,6 +73,9 @@ export function HabitStepper({
   const complete = pendingComplete || isPeriodComplete(habit, viewDate);
   const skip = skipOn(habit, viewDate);
   const multi = target > 1;
+  const measured = isMeasured(habit);
+  const amount = measured ? dayAmount(habit, viewDate) : 0;
+  const [measuring, setMeasuring] = useState(false);
 
   // A gentle pop whenever the logged count changes: the control shrinks and
   // springs back. The cleanup restores the resting scale on any interruption so
@@ -98,7 +116,7 @@ export function HabitStepper({
       anim.stop();
       scale.setValue(1);
     };
-  }, [done, reduced, scale]);
+  }, [done, amount, reduced, scale]);
 
   const dashed = skip != null;
   const borderColor =
@@ -165,6 +183,46 @@ export function HabitStepper({
           <Ionicons name={icon} size={Math.round(size * 0.46)} color={iconColor} />
         </View>
       </Pressable>
+    );
+  }
+
+  if (measured) {
+    return (
+      <>
+        <Pressable
+          onPress={() => setMeasuring(true)}
+          onLongPress={onDecrement}
+          delayLongPress={300}
+          accessibilityRole="button"
+          accessibilityLabel={`${habit.name}: ${progressLabel(amount, habit.measure)}. Log an amount`}
+          accessibilityActions={[
+            { name: 'activate', label: 'Log an amount' },
+            { name: 'decrement', label: 'Take off the last amount' },
+          ]}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === 'decrement') onDecrement();
+            else setMeasuring(true);
+          }}
+          hitSlop={6}
+        >
+          <Animated.View style={{ transform: [{ scale }] }}>
+            <ProgressRing
+              progress={Math.min(1, amount / habit.measure.target)}
+              size={size}
+              strokeWidth={4}
+              duration={motion.duration.slow}
+              color={accent}
+              label={complete ? '✓' : '＋'}
+              labelSize={Math.round(size * 0.4)}
+            />
+          </Animated.View>
+        </Pressable>
+        <HabitAmountSheet
+          habit={measuring ? habit : null}
+          date={viewDate}
+          onClose={() => setMeasuring(false)}
+        />
+      </>
     );
   }
 

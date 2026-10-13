@@ -47,6 +47,12 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   const [cadence, setCadence] = useState<HabitCadence>('daily');
   const [target, setTarget] = useState(1);
   const [unit, setUnit] = useState<string | undefined>(undefined);
+  // Counted in taps (the default), or measured: an amount with a unit, or
+  // minutes. A measured habit's target is a number typed in, not a stepper
+  // that took 29 presses to reach "30 min".
+  const [measureKind, setMeasureKind] = useState<'times' | 'amount' | 'minutes'>('times');
+  const [measureTarget, setMeasureTarget] = useState('');
+  const [measureUnit, setMeasureUnit] = useState('ml');
   const [scheduleDays, setScheduleDays] = useState<number[]>([1, 3, 5]); // Mon/Wed/Fri
   const [intervalDays, setIntervalDays] = useState(2);
   const [monthDay, setMonthDay] = useState(1);
@@ -71,6 +77,9 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setCadence(habit?.cadence ?? 'daily');
     setTarget(habit?.targetPerPeriod ?? 1);
     setUnit(habit?.unit ?? undefined);
+    setMeasureKind(habit?.measure?.kind ?? 'times');
+    setMeasureTarget(habit?.measure ? String(habit.measure.target) : '');
+    setMeasureUnit(habit?.measure?.kind === 'amount' ? habit.measure.unit : 'ml');
     setScheduleDays(habit?.scheduleDays ?? [1, 3, 5]);
     setIntervalDays(habit?.intervalDays ?? 2);
     setMonthDay(habit?.monthDay ?? 1);
@@ -82,7 +91,25 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     reset({ name: habit?.name ?? '', description: habit?.description ?? '' });
   }, [visible, habit, reset]);
 
+  // Measured only for a habit due on days: a weekly amount ("150 min a week")
+  // needs a period of its own, which is not built yet.
+  const measuring = measureKind !== 'times' && cadence !== 'weekly';
+  const measureValue = Number(measureTarget.replace(',', '.'));
+  const measureValid =
+    !measuring ||
+    (Number.isFinite(measureValue) &&
+      measureValue > 0 &&
+      (measureKind === 'minutes' || measureUnit.trim().length > 0));
+
   async function onSubmit(values: FormValues) {
+    if (!measureValid) return;
+    const measure = measuring
+      ? {
+          kind: measureKind as 'amount' | 'minutes',
+          target: measureValue,
+          unit: measureKind === 'minutes' ? 'min' : measureUnit.trim(),
+        }
+      : undefined;
     const payload = {
       name: values.name.trim(),
       description: values.description.trim() || undefined,
@@ -90,8 +117,11 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       color,
       category,
       cadence,
-      targetPerPeriod: target,
-      unit: target > 1 ? unit : undefined,
+      targetPerPeriod: measure ? 1 : target,
+      unit: !measure && target > 1 ? unit : undefined,
+      // Only a habit that is or was measured names the column, so editing an
+      // ordinary habit never touches a field a database before 0051 lacks.
+      ...((measure || habit?.measure) && { measure }),
       scheduleDays: cadence === 'specificDays' ? scheduleDays : undefined,
       intervalDays: cadence === 'interval' ? intervalDays : undefined,
       monthDay: cadence === 'monthly' ? monthDay : undefined,
@@ -124,6 +154,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
           <Button
             label={editing ? 'Save changes' : 'Create habit'}
             onPress={handleSubmit(onSubmit)}
+            disabled={!measureValid}
           />
         }
       >
@@ -355,52 +386,121 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
               </Field>
             )}
 
-            <Field
-              // A target is counted per period: the week for a weekly habit, the
-              // day for a daily one, and each due day for the rest — a monthly
-              // "3" means three on its one day, never three across the month.
-              label={`Target · ${target}${unit ? ` ${unit}` : '×'} ${
-                cadence === 'weekly' ? 'per week' : cadence === 'daily' ? 'per day' : 'each due day'
-              }`}
-            >
-              <View style={styles.stepperRow}>
-                <Pressable
-                  onPress={() => setTarget((t) => Math.max(1, t - 1))}
-                  disabled={target <= 1}
-                  accessibilityRole="button"
-                  accessibilityLabel="Decrease target"
-                  style={[
-                    styles.stepBtn,
-                    {
-                      backgroundColor: theme.colors.backgroundDim,
-                      opacity: target <= 1 ? 0.4 : 1,
-                    },
-                  ]}
-                >
-                  <Ionicons name="remove" size={20} color={theme.colors.text} />
-                </Pressable>
-                <Text variant="heading" style={styles.stepValue}>
-                  {target}
-                </Text>
-                <Pressable
-                  onPress={() => setTarget((t) => Math.min(99, t + 1))}
-                  disabled={target >= 99}
-                  accessibilityRole="button"
-                  accessibilityLabel="Increase target"
-                  style={[
-                    styles.stepBtn,
-                    {
-                      backgroundColor: theme.colors.backgroundDim,
-                      opacity: target >= 99 ? 0.4 : 1,
-                    },
-                  ]}
-                >
-                  <Ionicons name="add" size={20} color={theme.colors.text} />
-                </Pressable>
-              </View>
-            </Field>
+            {cadence !== 'weekly' && (
+              <Field label="Measured in">
+                <View style={styles.chips}>
+                  {(
+                    [
+                      ['times', 'Times'],
+                      ['amount', 'Amount'],
+                      ['minutes', 'Minutes'],
+                    ] as const
+                  ).map(([kind, label]) => (
+                    <Chip
+                      key={kind}
+                      label={label}
+                      selected={measureKind === kind}
+                      onPress={() => setMeasureKind(kind)}
+                    />
+                  ))}
+                </View>
+              </Field>
+            )}
 
-            {target > 1 && (
+            {measuring && (
+              <Field
+                label={`Target · ${measureTarget || '…'} ${
+                  measureKind === 'minutes' ? 'min' : measureUnit
+                } ${cadence === 'daily' ? 'a day' : 'each due day'}`}
+              >
+                <View style={styles.measureRow}>
+                  <View style={{ flex: 1 }}>
+                    <Input
+                      value={measureTarget}
+                      onChangeText={setMeasureTarget}
+                      placeholder={measureKind === 'minutes' ? '30' : '2000'}
+                      keyboardType="decimal-pad"
+                      accessibilityLabel="Target amount"
+                    />
+                  </View>
+                  {measureKind === 'amount' && (
+                    <View style={{ flex: 1 }}>
+                      <Input
+                        value={measureUnit}
+                        onChangeText={setMeasureUnit}
+                        placeholder="ml"
+                        accessibilityLabel="Unit"
+                      />
+                    </View>
+                  )}
+                </View>
+                {measureKind === 'amount' && (
+                  <View style={[styles.chips, { marginTop: spacing.sm }]}>
+                    {MEASURE_UNITS.map((u) => (
+                      <Chip
+                        key={u}
+                        label={u}
+                        selected={measureUnit === u}
+                        onPress={() => setMeasureUnit(u)}
+                      />
+                    ))}
+                  </View>
+                )}
+              </Field>
+            )}
+
+            {!measuring && (
+              <Field
+                // A target is counted per period: the week for a weekly habit, the
+                // day for a daily one, and each due day for the rest — a monthly
+                // "3" means three on its one day, never three across the month.
+                label={`Target · ${target}${unit ? ` ${unit}` : '×'} ${
+                  cadence === 'weekly'
+                    ? 'per week'
+                    : cadence === 'daily'
+                      ? 'per day'
+                      : 'each due day'
+                }`}
+              >
+                <View style={styles.stepperRow}>
+                  <Pressable
+                    onPress={() => setTarget((t) => Math.max(1, t - 1))}
+                    disabled={target <= 1}
+                    accessibilityRole="button"
+                    accessibilityLabel="Decrease target"
+                    style={[
+                      styles.stepBtn,
+                      {
+                        backgroundColor: theme.colors.backgroundDim,
+                        opacity: target <= 1 ? 0.4 : 1,
+                      },
+                    ]}
+                  >
+                    <Ionicons name="remove" size={20} color={theme.colors.text} />
+                  </Pressable>
+                  <Text variant="heading" style={styles.stepValue}>
+                    {target}
+                  </Text>
+                  <Pressable
+                    onPress={() => setTarget((t) => Math.min(99, t + 1))}
+                    disabled={target >= 99}
+                    accessibilityRole="button"
+                    accessibilityLabel="Increase target"
+                    style={[
+                      styles.stepBtn,
+                      {
+                        backgroundColor: theme.colors.backgroundDim,
+                        opacity: target >= 99 ? 0.4 : 1,
+                      },
+                    ]}
+                  >
+                    <Ionicons name="add" size={20} color={theme.colors.text} />
+                  </Pressable>
+                </View>
+              </Field>
+            )}
+
+            {!measuring && target > 1 && (
               <Field label="Unit · optional">
                 <View style={styles.chips}>
                   {HABIT_UNITS.map((u) => (
@@ -518,7 +618,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+/** Units offered for an amount; anything else can be typed. */
+const MEASURE_UNITS = ['ml', 'pages', 'km', 'steps', 'reps'];
+
 const styles = StyleSheet.create({
+  measureRow: { flexDirection: 'row', gap: spacing.sm },
   form: { gap: spacing.xl, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
   fieldLabel: { marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
   iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['sm+'] },

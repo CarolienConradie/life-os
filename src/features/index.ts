@@ -9,6 +9,7 @@ export { ForestPlot, type ForestRow } from './analytics/viz/ForestPlot';
 export { WritingThemesCard } from './analytics/WritingThemesCard';
 export { ArchivedHabitsSheet } from './habits/ArchivedHabitsSheet';
 export { GraceBanner } from './habits/GraceBanner';
+export { HabitAmountSheet } from './habits/HabitAmountSheet';
 export { HabitCard } from './habits/HabitCard';
 export { HabitComposer } from './habits/HabitComposer';
 export { HabitDaySheet } from './habits/HabitDaySheet';

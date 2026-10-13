@@ -79,6 +79,11 @@ export interface HabitRow {
   skips: unknown; // jsonb
   /** JSONB array of HabitCompletion: [{date, at}] — see migration 0043. */
   completion_log: unknown; // jsonb
+  /** JSONB HabitMeasure, or null for a habit counted in taps — migration 0051.
+   *  Absent on a row read from a database that predates it. */
+  measure?: unknown; // jsonb
+  /** JSONB array of HabitAmount: [{date, value, at}] — migration 0051. */
+  amount_log?: unknown; // jsonb
   schedule_days: number[] | null;
   interval_days: number | null;
   interval_start_date: string | null;

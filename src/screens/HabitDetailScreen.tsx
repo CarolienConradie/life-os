@@ -17,7 +17,13 @@ import {
   WEEKDAYS,
 } from '@/constants/habits';
 import { radius, spacing } from '@/constants/theme';
-import { HabitComposer, HabitDaySheet, HabitHeatmap, HabitSkipSheet } from '@/features';
+import {
+  HabitAmountSheet,
+  HabitComposer,
+  HabitDaySheet,
+  HabitHeatmap,
+  HabitSkipSheet,
+} from '@/features';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -29,7 +35,10 @@ import {
   buildHabitFindings,
   buildHabitRollUp,
   confirmDialog,
+  dayAmount,
+  formatAmount,
   haptic,
+  isMeasured,
   isScheduledOn,
   longestStreak,
   periodCompletions,
@@ -63,6 +72,8 @@ export function HabitDetailScreen() {
   // sheet when a reason or a note is wanted.
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [skipDay, setSkipDay] = useState<string | null>(null);
+  // The day an amount is being logged for, on a measured habit.
+  const [amountDay, setAmountDay] = useState<string | null>(null);
 
   if (!habit) {
     return (
@@ -111,7 +122,7 @@ export function HabitDetailScreen() {
     markComplete(habit!.id);
   }
   function onUndo() {
-    if (done === 0) return;
+    if (done === 0 && !(habit && isMeasured(habit) && dayAmount(habit, todayISO()) > 0)) return;
     haptic.light();
     animateLayout();
     undoComplete(habit!.id);
@@ -199,33 +210,58 @@ export function HabitDetailScreen() {
       {/* Progress + mark/undo */}
       <Card padding={20} style={styles.progressCard}>
         <ProgressRing
-          progress={progressForPeriod(habit)}
+          progress={
+            isMeasured(habit)
+              ? Math.min(1, dayAmount(habit, today) / habit.measure.target)
+              : progressForPeriod(habit)
+          }
           size={108}
           strokeWidth={9}
           color={accent}
-          label={`${done}/${target}`}
-          caption={periodLabel}
+          label={
+            isMeasured(habit)
+              ? formatAmount(dayAmount(habit, today), habit.measure)
+              : `${done}/${target}`
+          }
+          caption={
+            isMeasured(habit)
+              ? `of ${formatAmount(habit.measure.target, habit.measure)} ${periodLabel}`
+              : periodLabel
+          }
         />
         <View style={styles.controls}>
           <IconButton
             icon="remove"
             tone="soft"
             onPress={onUndo}
-            accessibilityLabel="Undo one completion"
+            accessibilityLabel={
+              isMeasured(habit) ? 'Take off the last amount' : 'Undo one completion'
+            }
           />
-          <Button
-            label={done >= target ? 'Completed' : 'Mark complete'}
-            icon={done >= target ? 'checkmark' : 'add'}
-            onPress={onMark}
-            fullWidth={false}
-            size="md"
-            variant={done >= target ? 'secondary' : 'primary'}
-          />
+          {isMeasured(habit) ? (
+            <Button
+              label="Log an amount"
+              icon="add"
+              onPress={() => setAmountDay(today)}
+              fullWidth={false}
+              size="md"
+              variant={done >= target ? 'secondary' : 'primary'}
+            />
+          ) : (
+            <Button
+              label={done >= target ? 'Completed' : 'Mark complete'}
+              icon={done >= target ? 'checkmark' : 'add'}
+              onPress={onMark}
+              fullWidth={false}
+              size="md"
+              variant={done >= target ? 'secondary' : 'primary'}
+            />
+          )}
           <IconButton
             icon="add"
             tone="soft"
-            onPress={onMark}
-            accessibilityLabel="Add one completion"
+            onPress={isMeasured(habit) ? () => setAmountDay(today) : onMark}
+            accessibilityLabel={isMeasured(habit) ? 'Log an amount' : 'Add one completion'}
           />
         </View>
       </Card>
@@ -372,11 +408,20 @@ export function HabitDetailScreen() {
           setSkipDay(openDay);
           setOpenDay(null);
         }}
+        onMeasure={() => {
+          setAmountDay(openDay);
+          setOpenDay(null);
+        }}
       />
       <HabitSkipSheet
         habit={skipDay ? habit : null}
         date={skipDay ?? today}
         onClose={() => setSkipDay(null)}
+      />
+      <HabitAmountSheet
+        habit={amountDay ? habit : null}
+        date={amountDay ?? today}
+        onClose={() => setAmountDay(null)}
       />
     </Screen>
   );

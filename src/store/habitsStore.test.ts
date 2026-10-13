@@ -1,6 +1,7 @@
 import type { Habit } from '@/types';
 import {
   addDays,
+  dayAmount,
   isPeriodComplete,
   loggedOn,
   periodCompletions,
@@ -449,5 +450,70 @@ describe('a whole day at once', () => {
     expect(loggedOn(h, lastWeek)).toBe(false);
     expect(skipOn(h, lastWeek)).toBeNull();
     expect(h.completedDates).toEqual([today]);
+  });
+});
+
+describe('a measured habit', () => {
+  const today = todayISO();
+  const measured = (over: Partial<Habit> = {}) =>
+    mk({
+      id: 'w',
+      name: 'Water',
+      measure: { kind: 'amount', target: 2000, unit: 'ml' },
+      ...over,
+    });
+
+  beforeEach(() => {
+    resetCelebrated();
+    useMilestoneStore.getState().dismiss();
+  });
+
+  it('adds amounts up, and completes the day once at the target', async () => {
+    useHabitsStore.setState({ habits: [measured()], loaded: true });
+    await useHabitsStore.getState().logAmount('w', today, 500);
+    let h = useHabitsStore.getState().habits[0]!;
+    expect(dayAmount(h, today)).toBe(500);
+    expect(isPeriodComplete(h, today)).toBe(false);
+    await useHabitsStore.getState().logAmount('w', today, 1500);
+    h = useHabitsStore.getState().habits[0]!;
+    expect(isPeriodComplete(h, today)).toBe(true);
+    expect(h.completedDates).toEqual([today]);
+  });
+
+  it('takes off the last amount, not one tap', async () => {
+    useHabitsStore.setState({ habits: [measured()], loaded: true });
+    await useHabitsStore.getState().logAmount('w', today, 1500);
+    await useHabitsStore.getState().logAmount('w', today, 750);
+    await useHabitsStore.getState().decrement('w', today);
+    const h = useHabitsStore.getState().habits[0]!;
+    expect(dayAmount(h, today)).toBe(1500);
+    expect(isPeriodComplete(h, today)).toBe(false);
+  });
+
+  it('fills what is left when marked done, and clears the amounts with the day', async () => {
+    useHabitsStore.setState({ habits: [measured()], loaded: true });
+    await useHabitsStore.getState().logAmount('w', today, 600);
+    await useHabitsStore.getState().fillDate('w', today);
+    let h = useHabitsStore.getState().habits[0]!;
+    expect(dayAmount(h, today)).toBe(2000);
+    expect(isPeriodComplete(h, today)).toBe(true);
+    await useHabitsStore.getState().clearDate('w', today);
+    h = useHabitsStore.getState().habits[0]!;
+    expect(dayAmount(h, today)).toBe(0);
+    expect(h.completedDates).toEqual([]);
+  });
+
+  it('celebrates the day a measured run reaches a milestone', async () => {
+    const lastSix = Array.from({ length: 6 }, (_, i) => addDays(today, -(i + 1)));
+    useHabitsStore.setState({ habits: [measured({ completedDates: lastSix })], loaded: true });
+    await useHabitsStore.getState().logAmount('w', today, 2000);
+    expect(useMilestoneStore.getState().entry?.mark).toBe(7);
+  });
+
+  it('ignores a zero or negative amount', async () => {
+    useHabitsStore.setState({ habits: [measured()], loaded: true });
+    await useHabitsStore.getState().logAmount('w', today, 0);
+    await useHabitsStore.getState().logAmount('w', today, -5);
+    expect(useHabitsStore.getState().habits[0]!.amountLog ?? []).toEqual([]);
   });
 });
