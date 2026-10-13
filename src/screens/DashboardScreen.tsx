@@ -35,6 +35,7 @@ import {
   TaskRow,
   TaskSkipSheet,
   TodayAgenda,
+  TWO_COLUMN_MIN_WIDTH,
 } from '@/features';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
@@ -100,8 +101,10 @@ const MAX_INLINE_TASKS = 6;
  *  at 960px minus 64px padding ≈ 896px, so three columns must fit within that
  *  ceiling). */
 function columnsForWidth(width: number): 1 | 2 | 3 {
-  // Capped at two columns — three read too squashed beside the sidebar.
-  if (width >= 620) return 2;
+  // Capped at two columns — three read too squashed beside the sidebar. Two
+  // only once both fit at their minimum: the old 620px cut-off left the main
+  // column 140–180px beside the agenda rail, and its cards spilled into it.
+  if (width >= TWO_COLUMN_MIN_WIDTH) return 2;
   return 1;
 }
 

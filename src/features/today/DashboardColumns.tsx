@@ -77,7 +77,7 @@ export function DashboardColumns({
     return (
       <View style={styles.rowTwo}>
         {renderStack(main, 'main', styles.mainCol)}
-        {renderStack(right, 'rail', styles.rail)}
+        {renderStack(right, 'rail', styles.flexRail)}
       </View>
     );
   }
@@ -90,6 +90,16 @@ export function DashboardColumns({
 /** Rail width — the Up Next rail is generously wider than a sidebar strip so
  *  the agenda (with its time gutter and action buttons) has room to breathe. */
 const RAIL_WIDTH = 460;
+/** Narrowest either column gets in the two-column layout — about a phone's
+ *  content width, which every card already has to fit. Narrower than this the
+ *  cards squeeze instead of wrapping: a title breaks onto three lines and a
+ *  trailing badge spills over the card's edge. */
+const MIN_COLUMN_WIDTH = 360;
+/** Gap between the two columns (`rowTwo`). */
+const TWO_COLUMN_GAP = spacing.xl;
+/** Content width at which two columns first fit at their minimums. Below it
+ *  the screen should ask for one column. */
+export const TWO_COLUMN_MIN_WIDTH = MIN_COLUMN_WIDTH * 2 + TWO_COLUMN_GAP;
 /** The centre column grows to fill, but no wider than this — beyond it the
  *  working column reads too airy on ultrawide monitors. The whole three-column
  *  group is centred (see `rowThree`) so the leftover space splits evenly rather
@@ -103,9 +113,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'center',
   },
-  rowTwo: { flexDirection: 'row', gap: spacing.xl, alignItems: 'flex-start' },
+  rowTwo: { flexDirection: 'row', gap: TWO_COLUMN_GAP, alignItems: 'flex-start' },
   column: { gap: spacing.xl },
   rail: { width: RAIL_WIDTH },
+  /** The two-column rail: full width while the main column has room, then it
+   *  shrinks to MIN_COLUMN_WIDTH rather than squeezing the main column. */
+  flexRail: { flexBasis: RAIL_WIDTH, flexGrow: 0, flexShrink: 1, minWidth: MIN_COLUMN_WIDTH },
   centerCol: { flex: 1, minWidth: 0, maxWidth: MAX_CENTER_WIDTH },
-  mainCol: { flex: 1, minWidth: 0, maxWidth: MAX_CENTER_WIDTH },
+  mainCol: { flex: 1, minWidth: MIN_COLUMN_WIDTH, maxWidth: MAX_CENTER_WIDTH },
 });
