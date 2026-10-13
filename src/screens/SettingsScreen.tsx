@@ -217,6 +217,15 @@ export function SettingsScreen() {
           ]}
         />
       </Card>
+      <Card padding={4} style={[styles.card, { marginTop: spacing.sm }]}>
+        <ToggleRow
+          icon="tablet-portrait-outline"
+          title="E-ink preview"
+          subtitle="See LifeOS as on a black-and-white e-ink planner: greyscale, larger type, no motion. Overrides the theme, on this device only."
+          value={settings.einkPreview}
+          onValueChange={(v) => settings.set({ einkPreview: v })}
+        />
+      </Card>
 
       {/* Pace */}
       <Text variant="label" color="textMuted" style={styles.sectionLabel}>

@@ -130,8 +130,10 @@ function AgendaRow({
     </View>
   );
 
+  // Sized off the caption it holds, so "anytime" and "7:00 AM" stay on one line
+  // when the type is larger (the e-ink preview) — a fixed 52 wrapped them.
   const gutter = (
-    <View style={styles.gutter}>
+    <View style={{ width: theme.typography.caption.fontSize * GUTTER_EMS }}>
       {item.time ? (
         <Text variant="caption" color="textMuted" style={styles.time}>
           {formatTimeLabel(item.time)}
@@ -300,6 +302,9 @@ function AgendaRow({
   );
 }
 
+/** Time-gutter width in caption font sizes: 52pt at the standard 13pt caption. */
+const GUTTER_EMS = 4;
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
@@ -309,7 +314,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   divider: { height: StyleSheet.hairlineWidth, marginHorizontal: spacing.sm },
-  gutter: { width: 52 },
   time: { fontVariant: ['tabular-nums'] },
   badge: {
     width: 38,

@@ -150,4 +150,49 @@ export const darkColors: ThemeColors = {
   mood: palette.mood,
 };
 
+/**
+ * E-ink preview — the app on a black-and-white e-ink panel.
+ *
+ * Every token is a neutral grey (colors.test.ts fails on any hue). The panel
+ * shows about sixteen levels and tops out near 15:1 rather than 21:1, so the
+ * text ramp sits darker than the light theme's: a grey that measures 4.5:1
+ * here loses some of it on the glass. Paper and cards are both white — tint
+ * and shadow are what separated them, and neither survives the panel, so the
+ * theme's heavier `borderWidth.panel` does that job instead. The soft fills
+ * stay a visible grey so a selected chip or a banner still reads as one.
+ */
+export const einkColors: ThemeColors = {
+  background: '#FFFFFF',
+  backgroundDim: '#E6E6E6',
+  surface: '#FFFFFF',
+  surfaceMuted: '#F2F2F2',
+  text: '#000000',
+  textSecondary: '#262626',
+  textMuted: '#4D4D4D',
+  textFaint: '#737373',
+  // Mid-grey rather than dark: it is also every switch's "off" track, which has
+  // to read as plainly lighter than the near-black "on" one.
+  border: '#808080',
+  borderSoft: '#8C8C8C',
+  primary: '#000000',
+  primaryPressed: '#333333',
+  onPrimary: '#FFFFFF',
+  accent: '#262626',
+  accentDeep: '#000000',
+  accentSoft: '#E6E6E6',
+  // Status can't be told apart by hue on the panel; the icon and the words
+  // carry the meaning, and these only have to be dark enough to see.
+  success: '#262626',
+  successSoft: '#E6E6E6',
+  warning: '#4D4D4D',
+  warningSoft: '#E6E6E6',
+  danger: '#000000',
+  dangerSoft: '#D9D9D9',
+  info: '#404040',
+  infoSoft: '#E6E6E6',
+  scrim: 'rgba(0, 0, 0, 0.4)',
+  // Low → high, light → dark: the order survives where the hues don't.
+  mood: ['#8C8C8C', '#737373', '#595959', '#333333', '#000000'],
+};
+
 export { palette };

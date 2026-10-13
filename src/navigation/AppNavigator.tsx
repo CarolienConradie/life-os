@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { WebSidebar } from '@/components/WebSidebar';
 import { motion } from '@/constants/theme';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResponsive } from '@/hooks/useResponsive';
 import { AnalyticsScreen } from '@/screens/AnalyticsScreen';
 import { ConflictsScreen } from '@/screens/ConflictsScreen';
@@ -51,12 +52,15 @@ function DesktopChrome({ children }: { children: React.ReactNode }) {
 }
 
 export function AppNavigator() {
+  // Reduce Motion (and the e-ink preview, which implies it) cuts screens in
+  // place rather than sliding them.
+  const reduced = useReducedMotion();
   return (
     <Stack.Navigator
       screenLayout={({ children }) => <DesktopChrome>{children}</DesktopChrome>}
       screenOptions={{
         headerShown: false,
-        animation: 'slide_from_right', // consistent push feel across iOS + Android
+        animation: reduced ? 'none' : 'slide_from_right', // consistent push feel across iOS + Android
         gestureEnabled: true,
         animationDuration: motion.duration.screen,
       }}

@@ -35,7 +35,7 @@ export function Card({
   const base: ViewStyle = {
     backgroundColor: tone === 'muted' ? theme.colors.surfaceMuted : theme.colors.surface,
     borderRadius: theme.radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: theme.borderWidth.panel,
     borderColor: theme.colors.border,
     padding,
     ...(elevated ? (theme.shadow.sm as object) : {}),

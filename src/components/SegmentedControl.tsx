@@ -51,6 +51,13 @@ export function SegmentedControl<T extends string>({
                 backgroundColor: theme.colors.surface,
                 ...(theme.shadow.sm as object),
               },
+              // E-ink has no shadow to lift the active segment off the track, so
+              // it is outlined instead; the rest carry a clear border so the
+              // selection doesn't change their height.
+              theme.isEink && {
+                borderWidth: theme.borderWidth.panel,
+                borderColor: active ? theme.colors.text : 'transparent',
+              },
             ]}
           >
             <Text

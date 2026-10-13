@@ -1,6 +1,6 @@
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
-import { darkColors, lightColors, ThemeColors } from './colors';
+import { darkColors, einkColors, lightColors, ThemeColors } from './colors';
 
 /**
  * Spacing scale (4pt base). Generous by default — calm interfaces breathe.
@@ -110,7 +110,35 @@ export const typography = {
     fontWeight: '400' as const,
     fontFamily: fontFamily.serif,
   },
-} as const;
+};
+
+/**
+ * E-ink body type is two points larger (15 → 17), and every variant scales with
+ * it. The panel's grey anti-aliasing thins small strokes, and a 7.8-inch
+ * planner is read propped on a desk, further away than a phone in the hand.
+ */
+const EINK_TYPE_SCALE = 17 / 15;
+
+function scaleType<T extends { fontSize: number; lineHeight: number }>(style: T): T {
+  return {
+    ...style,
+    fontSize: Math.round(style.fontSize * EINK_TYPE_SCALE),
+    lineHeight: Math.round(style.lineHeight * EINK_TYPE_SCALE),
+  };
+}
+
+const einkTypography: typeof typography = {
+  fontFamily,
+  display: scaleType(typography.display),
+  title: scaleType(typography.title),
+  heading: scaleType(typography.heading),
+  subheading: scaleType(typography.subheading),
+  body: scaleType(typography.body),
+  bodyStrong: scaleType(typography.bodyStrong),
+  caption: scaleType(typography.caption),
+  label: scaleType(typography.label),
+  serif: scaleType(typography.serif),
+};
 
 /**
  * Soft, low-contrast shadows. Premium surfaces lift gently, never harshly.
@@ -157,6 +185,17 @@ export const shadow = {
     default: {},
   }),
 } as const;
+
+/** E-ink has no shadows: the panel renders a soft blur as a grey smudge. */
+const noShadow: typeof shadow = { none: {}, sm: {}, md: {}, lg: {} };
+
+/**
+ * Border widths. `panel` is the line between a card and the page: a hairline
+ * where a shadow and a tint already do most of that work, and a firm two points
+ * on e-ink, which has neither.
+ */
+const borderWidth = { panel: StyleSheet.hairlineWidth };
+const einkBorderWidth: typeof borderWidth = { panel: 2 };
 
 /**
  * Motion tokens.
@@ -234,7 +273,10 @@ export interface Theme {
   shadow: typeof shadow;
   motion: typeof motion;
   interaction: typeof interaction;
+  borderWidth: typeof borderWidth;
   isDark: boolean;
+  /** The e-ink preview: greyscale, no shadow, no motion, larger type. */
+  isEink: boolean;
 }
 
 export const lightTheme: Theme = {
@@ -245,7 +287,9 @@ export const lightTheme: Theme = {
   shadow,
   motion,
   interaction,
+  borderWidth,
   isDark: false,
+  isEink: false,
 };
 
 export const darkTheme: Theme = {
@@ -256,7 +300,28 @@ export const darkTheme: Theme = {
   shadow,
   motion,
   interaction,
+  borderWidth,
   isDark: true,
+  isEink: false,
+};
+
+/**
+ * The app as it would look on a 7.8-inch black-and-white e-ink planner — a
+ * preview for designing the device before there is one. Chosen in Settings (or
+ * with `?eink=1`) and overrides the light/dark choice: the panel has one mode.
+ * Motion is switched off through the reduced-motion path, not here.
+ */
+export const einkTheme: Theme = {
+  colors: einkColors,
+  spacing,
+  radius,
+  typography: einkTypography,
+  shadow: noShadow,
+  motion,
+  interaction,
+  borderWidth: einkBorderWidth,
+  isDark: false,
+  isEink: true,
 };
 
 export type ThemeMode = 'light' | 'dark' | 'system';

@@ -15,6 +15,7 @@ import { notifications } from '@/services/notifications';
 import { initSentry } from '@/services/sentry';
 import { useAuthStore } from '@/store/authStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { setEinkPanelStyle } from '@/utils/einkPreview';
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const style = document.createElement('style');
@@ -86,6 +87,8 @@ function ThemedRoot({ children }: { children: React.ReactNode }) {
       document.body.style.backgroundColor = theme.colors.background;
     }
   }, [theme.colors.background]);
+
+  useEffect(() => setEinkPanelStyle(theme.isEink), [theme.isEink]);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { darkColors, lightColors, palette, type ThemeColors } from './colors';
+import { darkColors, einkColors, lightColors, palette, type ThemeColors } from './colors';
 
 /**
  * Contrast guard for the text ramp.
@@ -51,12 +51,54 @@ const REQUIRED: Array<{ token: keyof ThemeColors; min: number; use: string }> = 
 describe.each([
   ['light', lightColors],
   ['dark', darkColors],
+  ['e-ink', einkColors],
 ])('%s theme contrast', (_name, colors) => {
   it.each(REQUIRED)('$token clears $min:1 on both grounds ($use)', ({ token, min }) => {
     const value = colors[token] as string;
     expect(contrast(value, colors.background)).toBeGreaterThanOrEqual(min);
     expect(contrast(value, colors.surface)).toBeGreaterThanOrEqual(min);
   });
+});
+
+/**
+ * The e-ink palette has two more jobs than the others. It must hold no colour
+ * at all — a hue that slips in previews as something the panel cannot show —
+ * and its lines must carry the structure that tint and shadow carry elsewhere,
+ * so they are held to the 3:1 non-text floor rather than left decorative.
+ */
+describe('e-ink palette', () => {
+  /** `#rrggbb` or `rgba(r, g, b, a)` as its three channels. */
+  function channels(value: string): number[] {
+    const rgba = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (rgba) return rgba.slice(1, 4).map(Number);
+    return [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
+  }
+
+  const values = Object.entries(einkColors).flatMap(([token, value]) =>
+    Array.isArray(value)
+      ? value.map((v, i) => [`${token}[${i}]`, v as string] as const)
+      : [[token, value as string] as const],
+  );
+
+  it.each(values)('%s is a neutral grey', (_token, value) => {
+    const [r, g, b] = channels(value);
+    expect(g).toBe(r);
+    expect(b).toBe(r);
+  });
+
+  it.each(['border', 'borderSoft'] as const)('%s clears 3:1 on both grounds', (token) => {
+    expect(contrast(einkColors[token], einkColors.background)).toBeGreaterThanOrEqual(3);
+    expect(contrast(einkColors[token], einkColors.surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['text', 'textSecondary', 'textMuted'] as const)(
+    '%s stays readable on the soft fills that mark selected and banner panels',
+    (token) => {
+      for (const fill of ['backgroundDim', 'accentSoft', 'dangerSoft'] as const) {
+        expect(contrast(einkColors[token], einkColors[fill])).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 });
 
 /**

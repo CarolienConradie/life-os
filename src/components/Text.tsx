@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleProp, Text as RNText, TextProps as RNTextProps, TextStyle } from 'react-native';
 
-import { typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 type Variant =
@@ -63,7 +62,7 @@ const MAX_SCALE: Record<Variant, number> = {
  */
 export function Text({ variant = 'body', color = 'text', center, style, ...rest }: TextProps) {
   const theme = useTheme();
-  const variantStyle = variant === 'serif' ? typography.serif : typography[variant];
+  const variantStyle = theme.typography[variant];
 
   return (
     <RNText

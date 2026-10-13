@@ -1,5 +1,7 @@
 import { AccessibilityInfo, LayoutAnimation, Platform, UIManager } from 'react-native';
 
+import { useSettingsStore } from '@/store/settingsStore';
+
 // Enable LayoutAnimation on old-architecture Android (no-op elsewhere).
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -48,10 +50,11 @@ export const USE_NATIVE_DRIVER = Platform.OS !== 'web';
  *
  * Does nothing when Reduce Motion is on: this is the app's most frequent
  * animation, and for someone with vestibular sensitivity a list that slides on
- * every tap is exactly what that setting exists to stop.
+ * every tap is exactly what that setting exists to stop. The e-ink preview
+ * counts as Reduce Motion, as it does in `useReducedMotion`.
  */
 export function animateLayout() {
-  if (reduceMotion) return;
+  if (reduceMotion || useSettingsStore.getState().einkPreview) return;
   LayoutAnimation.configureNext(
     LayoutAnimation.create(
       300,

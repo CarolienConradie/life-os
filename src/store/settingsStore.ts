@@ -6,6 +6,7 @@ import type { ThemeMode } from '@/constants/theme';
 import { cache, StorageKeys } from '@/services/storage';
 import type { CustomCategories, CustomCategory } from '@/types';
 import { todayISO } from '@/utils/date';
+import { takeEinkFromUrl } from '@/utils/einkPreview';
 
 // Re-exported for the many call sites that already import the shape from here.
 // It now lives in `@/types` because the profile carries it over the wire.
@@ -189,6 +190,13 @@ export const DEFAULT_DASHBOARD_SECTIONS: DashboardSectionPref[] = [
 
 interface Settings {
   themeMode: ThemeMode;
+  /**
+   * Shows the app as it would look on a 7.8-inch black-and-white e-ink planner:
+   * greyscale, no shadows, no motion, larger type. A design preview for the
+   * device, so it stays on this device — the cache only, never the profile.
+   * `?eink=1` / `?eink=0` in the address bar flips it too.
+   */
+  einkPreview: boolean;
   hapticsEnabled: boolean;
   gettingStartedDismissed: boolean;
   lastWeeklyReviewAt?: string;
@@ -282,6 +290,7 @@ const CURRENT_MODULE_SCHEMA_VERSION = 2;
 
 const DEFAULTS: Settings = {
   themeMode: 'system',
+  einkPreview: false,
   hapticsEnabled: true,
   gettingStartedDismissed: false,
   reminders: DEFAULT_REMINDER_PREFS,
@@ -333,6 +342,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     // not resurrect a retired feature from a stale preference.
     mergedModules = coreOnly(mergedModules);
 
+    const einkFromUrl = takeEinkFromUrl();
     const next: SettingsState = {
       ...DEFAULTS,
       ...(stored ?? {}),
@@ -349,12 +359,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       },
       taskPrefs: { ...DEFAULT_TASK_PREFS, ...(stored?.taskPrefs ?? {}) },
       routineDensity: stored?.routineDensity ?? DEFAULT_ROUTINE_DENSITY,
+      einkPreview: einkFromUrl ?? stored?.einkPreview ?? false,
       dashboardSections: mergedSections,
       hydrated: true,
     } as SettingsState;
     set(next);
-    // Persist the migration so it only runs once per schema bump.
-    if (storedVersion < CURRENT_MODULE_SCHEMA_VERSION) persist(get());
+    // Persist the migration so it only runs once per schema bump, and a switch
+    // from the address bar so it holds like the toggle does.
+    if (storedVersion < CURRENT_MODULE_SCHEMA_VERSION || einkFromUrl !== undefined) persist(get());
   },
 
   set(patch) {
@@ -515,6 +527,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 function persist(s: SettingsState) {
   void cache.set(StorageKeys.settings, {
     themeMode: s.themeMode,
+    einkPreview: s.einkPreview,
     hapticsEnabled: s.hapticsEnabled,
     gettingStartedDismissed: s.gettingStartedDismissed,
     lastWeeklyReviewAt: s.lastWeeklyReviewAt,

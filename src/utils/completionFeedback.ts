@@ -82,12 +82,13 @@ export async function fireCompletionFeedback(event: FeedbackEvent): Promise<void
   }
 }
 
-/** Whether celebration animations should play, honouring reduce-motion. */
+/** Whether celebration animations should play, honouring reduce-motion (which
+ *  the e-ink preview implies). */
 export async function celebrationPrefs(): Promise<{ shouldAnimate: boolean; intensity: string }> {
-  const { feedback } = useSettingsStore.getState();
+  const { feedback, einkPreview } = useSettingsStore.getState();
   const reduceMotion = await AccessibilityInfo.isReduceMotionEnabled?.().catch(() => false);
   return {
-    shouldAnimate: feedback.animations && !reduceMotion,
+    shouldAnimate: feedback.animations && !reduceMotion && !einkPreview,
     intensity: feedback.celebrationIntensity,
   };
 }
