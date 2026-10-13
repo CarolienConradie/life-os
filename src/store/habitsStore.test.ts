@@ -532,3 +532,35 @@ describe('reorder', () => {
     expect(by('a').updatedAt).toBe(before);
   });
 });
+
+describe('pausing', () => {
+  const today = todayISO();
+
+  it('pauses one habit, and resuming ends the pause yesterday, keeping its days paused', async () => {
+    useHabitsStore.setState({ habits: [mk({ id: 'a' })], loaded: true });
+    await useHabitsStore.getState().pause('a', addDays(today, -3), null, 'holiday');
+    let a = useHabitsStore.getState().habits[0]!;
+    expect(a.pauses).toEqual([
+      expect.objectContaining({ from: addDays(today, -3), until: null, reason: 'holiday' }),
+    ]);
+    await useHabitsStore.getState().resume('a');
+    a = useHabitsStore.getState().habits[0]!;
+    expect(a.pauses![0]!.until).toBe(addDays(today, -1));
+  });
+
+  it('pauses every active habit for a holiday, and leaves archived ones alone', async () => {
+    useHabitsStore.setState({
+      habits: [mk({ id: 'a' }), mk({ id: 'b' }), mk({ id: 'old', archived: true })],
+      loaded: true,
+    });
+    await useHabitsStore.getState().pauseAll(today, addDays(today, 6), 'holiday');
+    const by = (id: string) => useHabitsStore.getState().habits.find((h) => h.id === id)!;
+    expect(by('a').pauses).toHaveLength(1);
+    expect(by('b').pauses).toHaveLength(1);
+    expect(by('old').pauses).toBeUndefined();
+    await useHabitsStore.getState().resumeAll();
+    // Started today, so resuming today drops it rather than leaving a pause
+    // that ended yesterday.
+    expect(by('a').pauses).toEqual([]);
+  });
+});

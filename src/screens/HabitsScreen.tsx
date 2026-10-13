@@ -16,6 +16,7 @@ import {
   HabitCard,
   HabitCategoryFilter,
   HabitComposer,
+  HabitPauseSheet,
   HabitReorderList,
   HabitSkipSheet,
 } from '@/features';
@@ -32,9 +33,12 @@ import {
   compareHabitsForDay,
   dayCount,
   dayOfMonth,
+  formatDate,
   HABIT_DAY_PARTS,
   habitDayPart,
   habitsForDay,
+  pauseAround,
+  pauseLabel,
   shortWeekday,
   todayISO,
 } from '@/utils';
@@ -66,6 +70,10 @@ export function HabitsScreen() {
   const [showNotDue, setShowNotDue] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [reordering, setReordering] = useState(false);
+  const [showPaused, setShowPaused] = useState(false);
+  const [pausingAll, setPausingAll] = useState(false);
+  const pauseAll = useHabitsStore((s) => s.pauseAll);
+  const resumeAll = useHabitsStore((s) => s.resumeAll);
   const reorder = useHabitsStore((s) => s.reorder);
   const archivedCount = useHabitsStore(selectArchivedHabits).length;
   const dayStripRef = useRef<ScrollView>(null);
@@ -92,6 +100,10 @@ export function HabitsScreen() {
       .sort((a, b) => compareHabitsForDay(a, b, selectedDate, linger));
   const habits = byDay(day.due);
   const notDue = byDay(day.notDue);
+  const paused = byDay(day.paused);
+  // Every active habit paused on the day: a holiday, said once at the top.
+  const allPaused = day.paused.length > 0 && day.due.length === 0 && day.notDue.length === 0;
+  const holiday = allPaused ? pauseAround(day.paused[0]!, selectedDate) : null;
 
   // The row moves when the hold expires, not when it was tapped — so the
   // reorder is what gets animated, rather than an already-settled list.
@@ -236,6 +248,26 @@ export function HabitsScreen() {
 
       <GraceBanner />
 
+      {holiday && (
+        <Card padding={14} style={[styles.holiday, { backgroundColor: theme.colors.accentSoft }]}>
+          <Ionicons name="pause-circle-outline" size={18} color={theme.colors.accentDeep} />
+          <Text variant="caption" color="accentDeep" style={{ flex: 1 }}>
+            {`All habits ${pauseLabel(holiday, formatDate).replace(/^Paused/, 'paused')}.`}
+          </Text>
+          {isViewingToday && (
+            <Pressable
+              onPress={() => void resumeAll()}
+              accessibilityRole="button"
+              hitSlop={theme.interaction.hitSlop}
+            >
+              <Text variant="caption" color="accentDeep" style={{ fontWeight: '700' }}>
+                Resume all
+              </Text>
+            </Pressable>
+          )}
+        </Card>
+      )}
+
       {day.due.length > 0 && (
         <Card padding={20} style={styles.summary}>
           <ProgressRing
@@ -356,7 +388,45 @@ export function HabitsScreen() {
             </Pressable>
           )}
           {showNotDue && notDue.map(renderCard)}
+          {/* Paused habits: off the schedule and out of the count, but still
+              here to log or resume — a pause is not an archive. */}
+          {paused.length > 0 && !allPaused && (
+            <Pressable
+              onPress={() => {
+                animateLayout();
+                setShowPaused((v) => !v);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showPaused }}
+              style={styles.notDueToggle}
+            >
+              <Ionicons name="pause-circle-outline" size={14} color={theme.colors.textMuted} />
+              <Text variant="caption" color="textMuted">
+                {`Paused (${paused.length})`}
+              </Text>
+              <Ionicons
+                name={showPaused ? 'chevron-up' : 'chevron-down'}
+                size={14}
+                color={theme.colors.textMuted}
+              />
+            </Pressable>
+          )}
+          {(showPaused || allPaused) && paused.map(renderCard)}
         </View>
+      )}
+
+      {/* Quiet, at the foot: a holiday is one decision, not a fortnight of skips. */}
+      {allHabits.length > 0 && !reordering && !allPaused && (
+        <Pressable
+          onPress={() => setPausingAll(true)}
+          accessibilityRole="button"
+          style={styles.archivedRow}
+        >
+          <Ionicons name="airplane-outline" size={14} color={theme.colors.textMuted} />
+          <Text variant="caption" color="textMuted">
+            Going away? Pause all habits
+          </Text>
+        </Pressable>
       )}
 
       {/* Quiet, at the foot: a way back to habits set down, not a second list. */}
@@ -374,6 +444,12 @@ export function HabitsScreen() {
       )}
 
       <HabitComposer visible={composerOpen} onClose={() => setComposerOpen(false)} />
+      <HabitPauseSheet
+        visible={pausingAll}
+        title="Pause all habits"
+        onClose={() => setPausingAll(false)}
+        onConfirm={(from, until, reason) => void pauseAll(from, until, reason)}
+      />
       <ArchivedHabitsSheet
         visible={archiveOpen}
         onClose={() => setArchiveOpen(false)}
@@ -474,6 +550,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   section: { gap: spacing.md },
+  holiday: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
   sectionHeader: { marginTop: spacing.sm },
   list: { gap: spacing.md, marginTop: spacing.md },
   archivedRow: {

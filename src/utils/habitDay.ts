@@ -1,6 +1,7 @@
 import type { Habit, ISODateString } from '@/types';
 
 import { addDays, localDayOf } from './date';
+import { isPausedOn } from './habitPause';
 import { isHabitDueOn, isPeriodComplete, periodCompletions, skipOn, weekStartISO } from './streak';
 
 /**
@@ -42,12 +43,18 @@ export interface HabitDay {
   done: Habit[];
   /** Due, not skipped, not yet done. */
   open: Habit[];
+  /** Paused that day: off the schedule, out of the count, still loggable. */
+  paused: Habit[];
 }
 
 export function habitsForDay(habits: Habit[], date: ISODateString): HabitDay {
-  const day: HabitDay = { due: [], notDue: [], skipped: [], done: [], open: [] };
+  const day: HabitDay = { due: [], notDue: [], skipped: [], done: [], open: [], paused: [] };
   for (const habit of habits) {
     if (habit.archived || localDayOf(habit.createdAt) > date) continue;
+    if (isPausedOn(habit, date)) {
+      day.paused.push(habit);
+      continue;
+    }
     if (!isHabitDueOn(habit, date)) {
       day.notDue.push(habit);
       continue;

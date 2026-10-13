@@ -23,6 +23,7 @@ import {
   HabitComposer,
   HabitDaySheet,
   HabitHeatmap,
+  HabitPauseSheet,
   HabitSkipSheet,
 } from '@/features';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
@@ -32,16 +33,21 @@ import { useHabitsStore } from '@/store/habitsStore';
 import { useUndoStore } from '@/store/undoStore';
 import type { Habit } from '@/types';
 import {
+  addDays,
   animateLayout,
   buildHabitFindings,
   buildHabitRollUp,
   confirmDialog,
   dayAmount,
   formatAmount,
+  formatDate,
   haptic,
   isMeasured,
   isScheduledOn,
   longestStreak,
+  pauseAround,
+  pausedDaysBetween,
+  pauseLabel,
   periodCompletions,
   progressForPeriod,
   todayISO,
@@ -63,6 +69,8 @@ export function HabitDetailScreen() {
   const setReminder = useHabitsStore((s) => s.setReminder);
   const archive = useHabitsStore((s) => s.archive);
   const unarchive = useHabitsStore((s) => s.unarchive);
+  const pauseHabit = useHabitsStore((s) => s.pause);
+  const resumeHabit = useHabitsStore((s) => s.resume);
   const remove = useHabitsStore((s) => s.remove);
   const restore = useHabitsStore((s) => s.restore);
   const pushUndo = useUndoStore((s) => s.push);
@@ -75,6 +83,7 @@ export function HabitDetailScreen() {
   const [skipDay, setSkipDay] = useState<string | null>(null);
   // The day an amount is being logged for, on a measured habit.
   const [amountDay, setAmountDay] = useState<string | null>(null);
+  const [pausing, setPausing] = useState(false);
 
   if (!habit) {
     return (
@@ -116,6 +125,9 @@ export function HabitDetailScreen() {
   // Not for an archived habit: the days since it was set down would count as
   // missed, and nothing records when that was.
   const recent = habit.archived ? null : recentRecord(habit, today);
+  // A pause under way, or the next one coming.
+  const pause = pauseAround(habit, today);
+  const pauseStarted = !!pause && pause.from <= today;
 
   function onMark() {
     haptic.success();
@@ -196,6 +208,26 @@ export function HabitDetailScreen() {
           <Text variant="caption" color="textMuted" center>
             Archived — out of your lists, history kept.
           </Text>
+        )}
+        {pause && (
+          <Card
+            padding={12}
+            style={[styles.pauseBanner, { backgroundColor: theme.colors.backgroundDim }]}
+          >
+            <Ionicons name="pause-circle-outline" size={18} color={theme.colors.textMuted} />
+            <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
+              {pauseStarted
+                ? pauseLabel(pause, formatDate)
+                : `Pausing from ${formatDate(pause.from)}${pause.until ? ` to ${formatDate(pause.until)}` : ''}`}
+            </Text>
+            <Button
+              label={pauseStarted ? 'Resume' : 'Cancel'}
+              variant="ghost"
+              size="sm"
+              fullWidth={false}
+              onPress={() => void resumeHabit(habit.id)}
+            />
+          </Card>
         )}
         {habit.description ? (
           <Text variant="body" color="textSecondary" center style={styles.description}>
@@ -315,8 +347,8 @@ export function HabitDetailScreen() {
         <View style={styles.graceNote}>
           <Ionicons name="leaf-outline" size={13} color={theme.colors.textMuted} />
           <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
-            Only a due day left blank ends a streak. Days it isn&apos;t due, and skips you record,
-            don&apos;t.
+            Only a due day left blank ends a streak. Days it isn&apos;t due, pauses and skips you
+            record don&apos;t.
           </Text>
         </View>
       )}
@@ -374,6 +406,14 @@ export function HabitDetailScreen() {
           icon="create-outline"
           onPress={() => setEditing(true)}
         />
+        {!habit.archived && !pause && (
+          <Button
+            label="Pause…"
+            variant="secondary"
+            icon="pause-outline"
+            onPress={() => setPausing(true)}
+          />
+        )}
         <View style={styles.manageRow}>
           <View style={{ flex: 1 }}>
             {habit.archived ? (
@@ -397,6 +437,12 @@ export function HabitDetailScreen() {
       </View>
 
       <HabitComposer visible={editing} habit={habit} onClose={() => setEditing(false)} />
+      <HabitPauseSheet
+        visible={pausing}
+        title={`Pause ${habit.name}`}
+        onClose={() => setPausing(false)}
+        onConfirm={(from, until, reason) => void pauseHabit(habit.id, from, until, reason)}
+      />
       <HabitDaySheet
         habit={openDay ? habit : null}
         date={openDay}
@@ -443,6 +489,10 @@ function recentRecord(habit: Habit, today: string): { headline: string; lines: s
     if (finding.precision) lines.push(finding.precision);
   } else if (finding) {
     lines.push(`A range needs ${finding.needed} ${unit}; ${periods} so far.`);
+  }
+  const paused = pausedDaysBetween(habit, addDays(today, -29), today);
+  if (paused > 0) {
+    lines.push(`Paused for ${paused} day${paused === 1 ? '' : 's'}; those are left out.`);
   }
   return { headline: `${met} of ${periods} ${unit}`, lines };
 }
@@ -497,6 +547,13 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing['md+'] },
   statRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
   recentCard: { marginTop: spacing.md, gap: spacing.xs },
+  pauseBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    alignSelf: 'stretch',
+    marginTop: spacing.sm,
+  },
   recentLine: { lineHeight: 18 },
   graceNote: {
     flexDirection: 'row',

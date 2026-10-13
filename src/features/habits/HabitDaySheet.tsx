@@ -13,6 +13,7 @@ import {
   dayAmount,
   formatLongDate,
   isMeasured,
+  isPausedOn,
   isPeriodComplete,
   isScheduledOn,
   progressLabel,
@@ -68,9 +69,11 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
         ? target > 1
           ? `${count} of ${target}${unit}${done ? ' — done.' : '.'}`
           : 'Done.'
-        : scheduled
-          ? 'Nothing recorded.'
-          : 'Not a scheduled day for this habit.';
+        : isPausedOn(live, date)
+          ? 'Paused — off the schedule this day.'
+          : scheduled
+            ? 'Nothing recorded.'
+            : 'Not a scheduled day for this habit.';
 
   return (
     <SheetOrModal visible onClose={onClose} title={live.name}>

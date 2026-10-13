@@ -160,6 +160,14 @@ describe('which habit reminders fire, and when', () => {
     expect(plan([water])[0]!.body).toBe('3 of 8 glasses so far.');
   });
 
+  it('does not remind a paused habit, weekly ones included', () => {
+    const away = { from: '2026-10-13', until: '2026-10-20', createdAt: '2026-10-12T08:00:00.000Z' };
+    // Paused for the whole week ahead: nothing to remind.
+    expect(plan([habit('d', true, { pauses: [away] })])).toEqual([]);
+    const weekly = habit('w', true, { cadence: 'weekly', reminderWeekday: 4, pauses: [away] });
+    expect(plan([weekly])).toEqual([]);
+  });
+
   it('never fires a loose time of day, an archived habit or a switched-off one', () => {
     expect(
       plan([

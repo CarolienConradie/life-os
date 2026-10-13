@@ -5,6 +5,7 @@ import {
   dayAmount,
   isDayPart,
   isMeasured,
+  isPausedOn,
   isPeriodComplete,
   isScheduledOn,
   periodCompletions,
@@ -120,7 +121,9 @@ export function habitReminderPlan(habits: Habit[], now: Date = new Date()): Plan
       const onItsDay = weekly
         ? new Date(`${date}T00:00:00`).getDay() === (h.reminderWeekday ?? 1)
         : isScheduledOn(h, date);
-      if (!onItsDay) continue;
+      // Paused: not due, so not reminded — weekly habits too, whose reminder
+      // goes by weekday rather than by the schedule check.
+      if (!onItsDay || isPausedOn(h, date)) continue;
       // Done, or set aside on purpose: nothing to nudge about.
       if (isPeriodComplete(h, date) || skipOn(h, date)) continue;
       const when = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);

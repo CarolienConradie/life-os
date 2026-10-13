@@ -579,6 +579,16 @@ export const demoHabits: Habit[] = [
   },
 ];
 
+/** A holiday three weeks ago: Exercise paused for five days, with nothing
+ *  logged on them — so the heatmap and the rate show what a pause looks like. */
+{
+  const exercise = demoHabits.find((h) => h.name === 'Exercise')!;
+  const from = daysAgo(24);
+  const until = daysAgo(20);
+  exercise.pauses = [{ from, until, reason: 'holiday', createdAt: `${daysAgo(26)}T19:00:00.000Z` }];
+  exercise.completedDates = exercise.completedDates.filter((d) => d < from || d > until);
+}
+
 /**
  * When each demo habit was actually done, from the day completion timing began.
  *

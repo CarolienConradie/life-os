@@ -86,6 +86,8 @@ export interface HabitRow {
   amount_log?: unknown; // jsonb
   /** Hand-chosen order within a part of the day — migration 0052. */
   sort_index?: number | null;
+  /** JSONB array of HabitPause: [{from, until, reason?, createdAt}] — 0053. */
+  pauses?: unknown; // jsonb
   schedule_days: number[] | null;
   interval_days: number | null;
   interval_start_date: string | null;

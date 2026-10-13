@@ -13,6 +13,7 @@ import type {
   HabitCategory,
   HabitCompletion,
   HabitMeasure,
+  HabitPause,
   HabitSkip,
   IntentionLived,
   MoodCheckIn,
@@ -188,6 +189,7 @@ export function mapHabit(row: HabitRow): Habit {
     measure: parseMeasure(row.measure),
     amountLog: parseAmountLog(row.amount_log),
     sortIndex: row.sort_index ?? undefined,
+    pauses: parsePauses(row.pauses),
     scheduleDays: row.schedule_days ?? undefined,
     intervalDays: row.interval_days ?? undefined,
     intervalStartDate: row.interval_start_date ?? undefined,
@@ -239,6 +241,32 @@ function parseAmountLog(raw: unknown): HabitAmount[] | undefined {
       Number.isFinite((e as HabitAmount).value) &&
       ((e as HabitAmount).at === null || typeof (e as HabitAmount).at === 'string'),
   );
+  return valid.length > 0 ? valid : undefined;
+}
+
+const PAUSE_REASONS = new Set(['holiday', 'ill', 'break', 'other']);
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A pause must have a valid start, and an end that is a day or null. An
+ *  unknown reason is dropped, not the pause: the dates are the fact. */
+function parsePauses(raw: unknown): HabitPause[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw
+    .filter(
+      (e): e is HabitPause =>
+        typeof e === 'object' &&
+        e !== null &&
+        typeof (e as HabitPause).from === 'string' &&
+        ISO_DAY.test((e as HabitPause).from) &&
+        ((e as HabitPause).until === null ||
+          (typeof (e as HabitPause).until === 'string' && ISO_DAY.test((e as HabitPause).until!))),
+    )
+    .map((p) => ({
+      from: p.from,
+      until: p.until,
+      ...(p.reason && PAUSE_REASONS.has(p.reason) && { reason: p.reason }),
+      createdAt: typeof p.createdAt === 'string' ? p.createdAt : `${p.from}T00:00:00.000Z`,
+    }));
   return valid.length > 0 ? valid : undefined;
 }
 

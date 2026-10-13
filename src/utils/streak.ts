@@ -1,6 +1,7 @@
 import { Habit, ISODateString } from '@/types';
 
 import { addDays, daysBetween, localDayOf, todayISO } from './date';
+import { isPausedOn } from './habitPause';
 
 /**
  * Habit completion engine.
@@ -53,8 +54,10 @@ export function periodCompletions(habit: Habit, date: ISODateString): number {
     : completionsOn(habit, date);
 }
 
-/** Whether a habit is scheduled to appear on the given date. */
+/** Whether a habit is scheduled to appear on the given date. A paused day is
+ *  not — the one check every surface, the streak and Analytics go through. */
 export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
+  if (isPausedOn(habit, date)) return false;
   switch (habit.cadence) {
     case 'daily':
       return true;
@@ -155,7 +158,7 @@ function weekSetAside(
     const day = addDays(weekStart, i);
     const skip = skipOn(habit, day);
     if (skip === 'miss') return false;
-    if (skip === 'excused' || isGraceDay?.(day)) setAside = true;
+    if (skip === 'excused' || isGraceDay?.(day) || isPausedOn(habit, day)) setAside = true;
   }
   return setAside;
 }

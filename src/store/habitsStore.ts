@@ -18,11 +18,13 @@ import type {
   HabitCadence,
   HabitCategory,
   HabitMeasure,
+  HabitPauseReason,
   HabitSkip,
   HabitSkipReason,
 } from '@/types';
 import {
   addCompletion,
+  addPause,
   createId,
   currentStreak,
   dayAmount,
@@ -33,10 +35,12 @@ import {
   logCompletionAt,
   mergeByUpdatedAt,
   milestoneCrossed,
+  pauseAround,
   periodCompletions,
   rekeyLegacyIds,
   removeCompletion,
   removeLastAmount,
+  resumeToday,
   shouldCelebrate,
   splitPending,
   todayISO,
@@ -97,6 +101,19 @@ interface HabitsState {
    * whose index changed are written.
    */
   reorder: (orderedIds: string[]) => Promise<void>;
+  /** Take a habit off its schedule from `from` to `until` (inclusive; null =
+   *  until resumed). */
+  pause: (
+    id: string,
+    from: string,
+    until: string | null,
+    reason?: HabitPauseReason,
+  ) => Promise<void>;
+  /** Put a habit back on its schedule today. */
+  resume: (id: string) => Promise<void>;
+  /** The same pause for every active habit — a holiday. */
+  pauseAll: (from: string, until: string | null, reason?: HabitPauseReason) => Promise<void>;
+  resumeAll: () => Promise<void>;
   /** Remove one completion for `date` (default today); floors at zero. */
   decrement: (id: string, date?: string) => Promise<void>;
   /** Log or update a skip for the given date. keepStreak=true is an excused
@@ -425,6 +442,31 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       return idx !== undefined && h.sortIndex !== idx;
     });
     for (const h of changed) await get().update(h.id, { sortIndex: position.get(h.id)! });
+  },
+
+  async pause(id, from, until, reason) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    await get().update(id, addPause(habit, from, until, reason));
+  },
+
+  async resume(id) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    await get().update(id, resumeToday(habit));
+  },
+
+  async pauseAll(from, until, reason) {
+    for (const h of get().habits.filter((x) => !x.archived)) {
+      await get().pause(h.id, from, until, reason);
+    }
+  },
+
+  async resumeAll() {
+    const today = todayISO();
+    for (const h of get().habits.filter((x) => !x.archived && pauseAround(x, today))) {
+      await get().resume(h.id);
+    }
   },
 
   async archive(id) {

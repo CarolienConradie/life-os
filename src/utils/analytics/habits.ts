@@ -1,6 +1,7 @@
 import type { Habit, HabitSkip, HabitSkipReason, ISODateString } from '@/types';
 
 import { addDays, localDayOf, todayISO } from '../date';
+import { pausedDaysBetween } from '../habitPause';
 import { completionsInWeek, completionsOn, isHabitDueOn, weekStartISO } from '../streak';
 import {
   effectiveNOfSequence,
@@ -168,6 +169,8 @@ function weeklyPeriods(habit: Habit, start: ISODateString, today: ISODateString)
   for (let monday = weekStartISO(start); monday <= today; monday = addDays(monday, 7)) {
     if (monday < start) continue;
     const sunday = addDays(monday, 6);
+    // A week with any paused day in it was not a week the target applied to.
+    if (pausedDaysBetween(habit, monday, sunday) > 0) continue;
     const credited = Math.min(completionsInWeek(habit, monday), planned);
     const skip = skipIn(habit, monday, sunday);
     if (sunday > today && credited < planned && !skip) continue;
@@ -266,6 +269,7 @@ export function buildHabitFindings(
           : [missSplit(row, missed), runShape(row), lapseWeekday(row)]
         )
           .concat(row.bornInsideWindow ? [youngerThanWindow(row, windowDays, today)] : [])
+          .concat(pausedNote(row.habit, windowDays, today))
           .filter(Boolean)
           .join(' '),
       // What the window is made of, when it is shorter than it looks. Almost
@@ -532,6 +536,13 @@ function missSplit(row: HabitRollUp, missed: number): string {
   if (row.excused > 0) parts.push(`${row.excused} set aside as excused`);
   if (row.owned > 0) parts.push(`${row.owned} owned as missed`);
   return `${missed} missed: ${parts.join(', ')}.`;
+}
+
+/** Paused days are left out of the rate, and said — so "of 20" in a four-week
+ *  window reads as a holiday, not as eight missing days. */
+function pausedNote(habit: Habit, windowDays: number, today: ISODateString): string[] {
+  const n = pausedDaysBetween(habit, addDays(today, -(windowDays - 1)), today);
+  return n > 0 ? [`Paused for ${dayWord(n)} in this window; those days are left out.`] : [];
 }
 
 /** Why a habit younger than the window counts fewer days than the window has —

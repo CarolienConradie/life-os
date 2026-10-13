@@ -243,6 +243,21 @@ export interface HabitAmount {
   at: ISODateTimeString | null;
 }
 
+/** Why a habit was paused. Optional; closed, like skip reasons. */
+export type HabitPauseReason = 'holiday' | 'ill' | 'break' | 'other';
+
+/**
+ * A stretch a habit is off its schedule (migration 0053): not due, not counted,
+ * not reminded. Distinct from a skip, which is a decision about one day.
+ */
+export interface HabitPause {
+  from: ISODateString;
+  /** Inclusive last day; null until resumed. */
+  until: ISODateString | null;
+  reason?: HabitPauseReason;
+  createdAt: ISODateTimeString;
+}
+
 export interface Habit {
   id: ID;
   userId: ID;
@@ -295,6 +310,8 @@ export interface Habit {
    * name, behind any habit that has been.
    */
   sortIndex?: number;
+  /** Stretches the habit is paused. See `HabitPause`. */
+  pauses?: HabitPause[];
   /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
   scheduleDays?: number[];
   /** When `cadence === 'interval'`: repeat every N days. */

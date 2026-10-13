@@ -11,6 +11,7 @@ import {
   addDays,
   completionsOn,
   formatDate,
+  isPausedOn,
   isScheduledOn,
   localDayOf,
   skipOn,
@@ -25,7 +26,7 @@ interface HabitHeatmapProps {
   onDayPress?: (date: ISODateString) => void;
 }
 
-type CellKind = 'logged' | 'skipped' | 'blank' | 'notDue' | 'before' | 'future';
+type CellKind = 'logged' | 'skipped' | 'paused' | 'blank' | 'notDue' | 'before' | 'future';
 
 /** What a day was, for drawing. A day the habit wasn't asked for is not a
  *  blank day, and used to look exactly like one. */
@@ -34,6 +35,7 @@ function cellKind(habit: Habit, date: ISODateString, today: ISODateString): Cell
   if (date < localDayOf(habit.createdAt)) return 'before';
   if (completionsOn(habit, date) > 0) return 'logged';
   if (skipOn(habit, date)) return 'skipped';
+  if (isPausedOn(habit, date)) return 'paused';
   if (habit.cadence !== 'weekly' && !isScheduledOn(habit, date)) return 'notDue';
   return 'blank';
 }
@@ -41,6 +43,7 @@ function cellKind(habit: Habit, date: ISODateString, today: ISODateString): Cell
 const KIND_WORDS: Record<CellKind, string> = {
   logged: 'logged',
   skipped: 'skipped',
+  paused: 'paused',
   blank: 'nothing recorded',
   notDue: 'not due',
   before: 'before the habit existed',
@@ -90,6 +93,13 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
       }
       case 'skipped':
         return { borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: accent };
+      case 'paused':
+        // Dotted: neither a decision about the day (dashed) nor a gap (grey).
+        return {
+          borderWidth: 1.5,
+          borderStyle: 'dotted' as const,
+          borderColor: theme.colors.textFaint,
+        };
       case 'notDue':
         return { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border };
       case 'blank':
@@ -165,6 +175,19 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
             />
             <Text variant="caption" color="textFaint">
               Skipped
+            </Text>
+          </>
+        )}
+        {kinds.has('paused') && (
+          <>
+            <View
+              style={[
+                styles.legendCell,
+                { borderWidth: 1.5, borderStyle: 'dotted', borderColor: theme.colors.textFaint },
+              ]}
+            />
+            <Text variant="caption" color="textFaint">
+              Paused
             </Text>
           </>
         )}
