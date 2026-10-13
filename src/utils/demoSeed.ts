@@ -423,7 +423,8 @@ export const demoHabits: Habit[] = [
     userId: DEMO_USER_ID,
     name: 'Morning meditation',
     description: '10 minutes of calm',
-    icon: 'leaf-outline',
+    // An emoji, not a bundled icon: any emoji works as a habit's icon.
+    icon: '🧘',
     color: '#7E9B8A',
     category: 'wellness',
     cadence: 'daily',

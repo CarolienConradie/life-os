@@ -3,6 +3,7 @@ import React, { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { HabitIcon } from '@/components/HabitIcon';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { radius, spacing } from '@/constants/theme';
@@ -92,11 +93,7 @@ function HabitCardImpl({
     <Card onPress={onPress} onLongPress={onLongPress} padding={16}>
       <View style={styles.top}>
         <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
-          <Ionicons
-            name={(habit.icon as keyof typeof Ionicons.glyphMap) ?? 'sparkles-outline'}
-            size={20}
-            color={accent}
-          />
+          <HabitIcon icon={habit.icon} size={20} color={accent} />
         </View>
         <View style={styles.titles}>
           <Text variant="bodyStrong" numberOfLines={1}>

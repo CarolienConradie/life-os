@@ -5,6 +5,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { HabitIcon } from '@/components/HabitIcon';
 import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
@@ -183,11 +184,7 @@ export function HabitDetailScreen() {
       {/* Identity */}
       <View style={styles.identity}>
         <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
-          <Ionicons
-            name={(habit.icon as keyof typeof Ionicons.glyphMap) ?? 'sparkles-outline'}
-            size={26}
-            color={accent}
-          />
+          <HabitIcon icon={habit.icon} size={26} color={accent} />
         </View>
         <Text variant="title" center>
           {habit.name}

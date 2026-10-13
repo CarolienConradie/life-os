@@ -19,6 +19,8 @@ import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit, HabitCadence, HabitCategory } from '@/types';
 import { habitSchema, isDayPart, zodResolver } from '@/utils';
 
+import { HabitColorPicker, HabitIconPicker } from './HabitIconPicker';
+
 interface HabitComposerProps {
   visible: boolean;
   onClose: () => void;
@@ -221,48 +223,11 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
             </Field>
 
             <Field label="Icon">
-              <View style={styles.iconGrid}>
-                {HABIT_ICONS.map((name) => {
-                  const active = icon === name;
-                  return (
-                    <Pressable
-                      key={name}
-                      onPress={() => setIcon(name)}
-                      style={[
-                        styles.iconTile,
-                        {
-                          backgroundColor: active ? color + '22' : theme.colors.backgroundDim,
-                          borderColor: active ? color : 'transparent',
-                        },
-                      ]}
-                    >
-                      <Ionicons
-                        name={name as keyof typeof Ionicons.glyphMap}
-                        size={20}
-                        color={active ? color : theme.colors.textMuted}
-                      />
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <HabitIconPicker icon={icon} color={color} onChange={setIcon} />
             </Field>
 
             <Field label="Colour">
-              <View style={styles.colorRow}>
-                {HABIT_COLORS.map((c) => (
-                  <Pressable
-                    key={c}
-                    onPress={() => setColor(c)}
-                    style={[
-                      styles.swatch,
-                      {
-                        backgroundColor: c,
-                        borderColor: color === c ? theme.colors.text : 'transparent',
-                      },
-                    ]}
-                  />
-                ))}
-              </View>
+              <HabitColorPicker color={color} onChange={setColor} />
             </Field>
 
             <Field label="Frequency">

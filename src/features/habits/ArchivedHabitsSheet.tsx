@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { HabitIcon } from '@/components/HabitIcon';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { cadenceLabel } from '@/constants/habits';
@@ -61,8 +61,8 @@ export function ArchivedHabitsSheet({ visible, onClose, onOpen }: ArchivedHabits
                       { backgroundColor: (habit.color || theme.colors.accent) + '22' },
                     ]}
                   >
-                    <Ionicons
-                      name={(habit.icon as keyof typeof Ionicons.glyphMap) ?? 'sparkles-outline'}
+                    <HabitIcon
+                      icon={habit.icon}
                       size={16}
                       color={habit.color || theme.colors.accent}
                     />

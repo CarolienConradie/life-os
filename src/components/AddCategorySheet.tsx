@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SWATCH_COLORS } from '@/constants/prompts';
+import { HABIT_COLORS } from '@/constants/prompts';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { CustomCategory } from '@/store/settingsStore';
@@ -14,7 +14,8 @@ import { IconButton } from './IconButton';
 import { Input } from './Input';
 import { Text } from './Text';
 
-const COLORS = SWATCH_COLORS;
+// Custom categories pick from the same palette as habits.
+const COLORS = HABIT_COLORS;
 
 const ICONS: (keyof typeof Ionicons.glyphMap)[] = [
   'folder-outline',

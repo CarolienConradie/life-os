@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { HabitIcon } from '@/components/HabitIcon';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -100,11 +100,7 @@ function HabitRow({ row }: { row: HabitHistoryRow }) {
   return (
     <View style={styles.row}>
       <View style={styles.labelColumn}>
-        <Ionicons
-          name={habit.icon as keyof typeof Ionicons.glyphMap}
-          size={13}
-          color={theme.colors.textMuted}
-        />
+        <HabitIcon icon={habit.icon} size={13} color={theme.colors.textMuted} />
         <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ flex: 1 }}>
           {habit.name}
           {habit.archived ? (

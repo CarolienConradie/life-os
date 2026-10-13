@@ -4,9 +4,17 @@
     "against dist/, and in CI on the build job that already proves the bundle",
     "compiles.",
     "",
-    "Measured 2026-10-02 from a clean `npm run build:web`:",
-    "  JavaScript          3 files   raw 2,337,331 B  gzip 615,274 B  brotli 483,165 B",
-    "  Everything served  22 files   raw 2,788,614 B  gzip 870,039 B  brotli 712,275 B",
+    "Measured 2026-10-13 from a clean `npm run build:web`:",
+    "  JavaScript          3 files   gzip 648,116 B",
+    "  Everything served  22 files   gzip 902,883 B",
+    "",
+    "Raised on 2026-10-13, from 647,000 / 914,000. The habits work — the shared",
+    "due-today selector, measured habits, the day sheet, milestones, and the",
+    "icon / emoji / colour pickers — took the JavaScript to the old ceiling, and",
+    "the owner said the app may grow for them. Re-baselined, not nudged: the",
+    "new ceilings are 5% above this measurement, by the rule below.",
+    "",
+    "(2026-10-02 baseline: JavaScript gzip 615,274 B; everything 870,039 B.)",
     "",
     "The ceilings are 5% above those, the same way jest.config.js sets its",
     "coverage floors a little under what is actually covered: ordinary churn",
@@ -30,12 +38,12 @@
     {
       "name": "JavaScript",
       "pattern": "**/*.js",
-      "maxGzipBytes": 647000
+      "maxGzipBytes": 681000
     },
     {
       "name": "Everything served",
       "pattern": "**/*",
-      "maxGzipBytes": 914000
+      "maxGzipBytes": 948000
     }
   ]
 }
