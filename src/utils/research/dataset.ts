@@ -403,7 +403,7 @@ export function buildResearchDataset(
     completionsByDate.set(d, [...(completionsByDate.get(d) ?? []), t.completedAt]);
   }
 
-  const activeHabits = input.habits.filter((h) => !h.archived);
+  const activeHabits = input.habits.filter((h) => !h.archived && h.kind !== 'quit');
   const activeRoutines = input.routines.filter((r) => r.active);
 
   const out: DailyObservation[] = [];

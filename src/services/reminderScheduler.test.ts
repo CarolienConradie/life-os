@@ -168,12 +168,13 @@ describe('which habit reminders fire, and when', () => {
     expect(plan([weekly])).toEqual([]);
   });
 
-  it('never fires a loose time of day, an archived habit or a switched-off one', () => {
+  it('never fires a loose time of day, an archived habit, a switched-off one or a quit one', () => {
     expect(
       plan([
         habit('a', true, { reminderTime: 'morning' }),
         habit('b', true, { archived: true }),
         habit('c', false),
+        habit('q', true, { kind: 'quit' }),
       ]),
     ).toEqual([]);
   });

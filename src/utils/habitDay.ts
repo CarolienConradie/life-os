@@ -45,12 +45,26 @@ export interface HabitDay {
   open: Habit[];
   /** Paused that day: off the schedule, out of the count, still loggable. */
   paused: Habit[];
+  /** Being broken, not built: never due, never counted. See `habitQuit`. */
+  quit: Habit[];
 }
 
 export function habitsForDay(habits: Habit[], date: ISODateString): HabitDay {
-  const day: HabitDay = { due: [], notDue: [], skipped: [], done: [], open: [], paused: [] };
+  const day: HabitDay = {
+    due: [],
+    notDue: [],
+    skipped: [],
+    done: [],
+    open: [],
+    paused: [],
+    quit: [],
+  };
   for (const habit of habits) {
     if (habit.archived || localDayOf(habit.createdAt) > date) continue;
+    if (habit.kind === 'quit') {
+      day.quit.push(habit);
+      continue;
+    }
     if (isPausedOn(habit, date)) {
       day.paused.push(habit);
       continue;

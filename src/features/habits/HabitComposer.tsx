@@ -65,6 +65,10 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   // belong to the morning without wanting a push at 8am sharp.
   const [reminderTime, setReminderTime] = useState<string | undefined>(undefined);
   const [reminderWeekday, setReminderWeekday] = useState<number>(1);
+  // Building a habit, or breaking one. Chosen once, when it is made: a habit's
+  // history means opposite things in the two, so an edit doesn't switch it.
+  const [kind, setKind] = useState<'build' | 'quit'>('build');
+  const [allowance, setAllowance] = useState(0);
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     resolver: zodResolver(habitSchema.pick({ name: true, description: true })),
@@ -90,12 +94,15 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setReminderEnabled(habit?.reminderEnabled ?? false);
     setReminderTime(habit?.reminderTime);
     setReminderWeekday(habit?.reminderWeekday ?? 1);
+    setKind(habit?.kind ?? 'build');
+    setAllowance(habit?.allowance ?? 0);
     reset({ name: habit?.name ?? '', description: habit?.description ?? '' });
   }, [visible, habit, reset]);
 
   // Measured only for a habit due on days: a weekly amount ("150 min a week")
   // needs a period of its own, which is not built yet.
-  const measuring = measureKind !== 'times' && cadence !== 'weekly';
+  const quitting = kind === 'quit';
+  const measuring = !quitting && measureKind !== 'times' && cadence !== 'weekly';
   const measureValue = Number(measureTarget.replace(',', '.'));
   const measureValid =
     !measuring ||
@@ -105,6 +112,21 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
 
   async function onSubmit(values: FormValues) {
     if (!measureValid) return;
+    if (quitting) {
+      // Only what a habit being broken has: no schedule, target or reminder.
+      const quit = {
+        name: values.name.trim(),
+        description: values.description.trim() || undefined,
+        icon,
+        color,
+        category,
+        allowance,
+      };
+      onClose();
+      if (editing && habit) void update(habit.id, quit);
+      else void add({ ...quit, kind: 'quit', cadence: 'daily', targetPerPeriod: 1 });
+      return;
+    }
     const measure = measuring
       ? {
           kind: measureKind as 'amount' | 'minutes',
@@ -171,7 +193,11 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
               name="name"
               render={({ field: { onChange, value, onBlur } }) => (
                 <Input
-                  placeholder="e.g. Drink water, Read 10 pages"
+                  placeholder={
+                    quitting
+                      ? 'e.g. No phone in bed, Less sugar'
+                      : 'e.g. Drink water, Read 10 pages'
+                  }
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -179,6 +205,30 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                 />
               )}
             />
+
+            {!editing && (
+              <Field label="Kind">
+                <View style={styles.chips}>
+                  <Chip
+                    label="Build a habit"
+                    icon="trending-up-outline"
+                    selected={!quitting}
+                    onPress={() => setKind('build')}
+                  />
+                  <Chip
+                    label="Quit a habit"
+                    icon="remove-circle-outline"
+                    selected={quitting}
+                    onPress={() => setKind('quit')}
+                  />
+                </View>
+                <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
+                  {quitting
+                    ? 'Something to do less of. You record the slips; the count is days since the last one.'
+                    : 'Something to do. You tick it off on the days it’s due.'}
+                </Text>
+              </Field>
+            )}
 
             <Field label="Category">
               <View style={styles.chips}>
@@ -230,232 +280,41 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
               <HabitColorPicker color={color} onChange={setColor} />
             </Field>
 
-            <Field label="Frequency">
-              <View style={styles.chips}>
-                <Chip
-                  label="Daily"
-                  selected={cadence === 'daily'}
-                  onPress={() => setCadence('daily')}
-                />
-                <Chip
-                  label="Specific days"
-                  selected={cadence === 'specificDays'}
-                  onPress={() => setCadence('specificDays')}
-                />
-                <Chip
-                  label={`Every ${intervalDays}d`}
-                  selected={cadence === 'interval'}
-                  onPress={() => setCadence('interval')}
-                />
-                <Chip
-                  label="Weekly"
-                  selected={cadence === 'weekly'}
-                  onPress={() => setCadence('weekly')}
-                />
-                <Chip
-                  label="Monthly"
-                  selected={cadence === 'monthly'}
-                  onPress={() => setCadence('monthly')}
-                />
-                <Chip
-                  label="Nth weekday"
-                  selected={cadence === 'nthWeekday'}
-                  onPress={() => setCadence('nthWeekday')}
-                />
-              </View>
-            </Field>
-
-            {cadence === 'specificDays' && (
-              <Field label="Which days?">
-                <View style={styles.chips}>
-                  {WEEKDAYS.map((d) => (
-                    <Chip
-                      key={d.value}
-                      label={d.label}
-                      selected={scheduleDays.includes(d.value)}
-                      onPress={() =>
-                        setScheduleDays((prev) =>
-                          prev.includes(d.value)
-                            ? prev.filter((v) => v !== d.value)
-                            : [...prev, d.value].sort(),
-                        )
-                      }
-                    />
-                  ))}
-                </View>
-              </Field>
-            )}
-
-            {cadence === 'interval' && (
-              <Field label="Repeat every">
-                <View style={styles.chips}>
-                  {[2, 3, 4, 5, 7, 10, 14].map((n) => (
-                    <Chip
-                      key={n}
-                      label={`${n} days`}
-                      selected={intervalDays === n}
-                      onPress={() => setIntervalDays(n)}
-                    />
-                  ))}
-                </View>
-              </Field>
-            )}
-
-            {cadence === 'nthWeekday' && (
-              <>
-                <Field label="Which occurrence?">
-                  <View style={styles.chips}>
-                    {[
-                      { v: 1, label: '1st' },
-                      { v: 2, label: '2nd' },
-                      { v: 3, label: '3rd' },
-                      { v: 4, label: '4th' },
-                      { v: -1, label: 'Last' },
-                    ].map((o) => (
-                      <Chip
-                        key={o.v}
-                        label={o.label}
-                        selected={nthWeek === o.v}
-                        onPress={() => setNthWeek(o.v)}
-                      />
-                    ))}
-                  </View>
-                </Field>
-                <Field label="Which weekday?">
-                  <View style={styles.chips}>
-                    {WEEKDAYS.map((d) => (
-                      <Chip
-                        key={d.value}
-                        label={d.label}
-                        selected={nthWeekday === d.value}
-                        onPress={() => setNthWeekday(d.value)}
-                      />
-                    ))}
-                  </View>
-                </Field>
-              </>
-            )}
-
-            {cadence === 'monthly' && (
-              <Field label="Day of month">
-                <View style={styles.chips}>
-                  {[1, 5, 10, 15, 20, 25].map((n) => (
-                    <Chip
-                      key={n}
-                      label={`${n}${n === 1 ? 'st' : n === 5 ? 'th' : 'th'}`}
-                      selected={monthDay === n}
-                      onPress={() => setMonthDay(n)}
-                    />
-                  ))}
-                </View>
-              </Field>
-            )}
-
-            {cadence !== 'weekly' && (
-              <Field label="Measured in">
-                <View style={styles.chips}>
-                  {(
-                    [
-                      ['times', 'Times'],
-                      ['amount', 'Amount'],
-                      ['minutes', 'Minutes'],
-                    ] as const
-                  ).map(([kind, label]) => (
-                    <Chip
-                      key={kind}
-                      label={label}
-                      selected={measureKind === kind}
-                      onPress={() => setMeasureKind(kind)}
-                    />
-                  ))}
-                </View>
-              </Field>
-            )}
-
-            {measuring && (
-              <Field
-                label={`Target · ${measureTarget || '…'} ${
-                  measureKind === 'minutes' ? 'min' : measureUnit
-                } ${cadence === 'daily' ? 'a day' : 'each due day'}`}
-              >
-                <View style={styles.measureRow}>
-                  <View style={{ flex: 1 }}>
-                    <Input
-                      value={measureTarget}
-                      onChangeText={setMeasureTarget}
-                      placeholder={measureKind === 'minutes' ? '30' : '2000'}
-                      keyboardType="decimal-pad"
-                      accessibilityLabel="Target amount"
-                    />
-                  </View>
-                  {measureKind === 'amount' && (
-                    <View style={{ flex: 1 }}>
-                      <Input
-                        value={measureUnit}
-                        onChangeText={setMeasureUnit}
-                        placeholder="ml"
-                        accessibilityLabel="Unit"
-                      />
-                    </View>
-                  )}
-                </View>
-                {measureKind === 'amount' && (
-                  <View style={[styles.chips, { marginTop: spacing.sm }]}>
-                    {MEASURE_UNITS.map((u) => (
-                      <Chip
-                        key={u}
-                        label={u}
-                        selected={measureUnit === u}
-                        onPress={() => setMeasureUnit(u)}
-                      />
-                    ))}
-                  </View>
-                )}
-              </Field>
-            )}
-
-            {!measuring && (
-              <Field
-                // A target is counted per period: the week for a weekly habit, the
-                // day for a daily one, and each due day for the rest — a monthly
-                // "3" means three on its one day, never three across the month.
-                label={`Target · ${target}${unit ? ` ${unit}` : '×'} ${
-                  cadence === 'weekly'
-                    ? 'per week'
-                    : cadence === 'daily'
-                      ? 'per day'
-                      : 'each due day'
-                }`}
-              >
+            {quitting && (
+              <Field label={`Allowed · ${allowance === 0 ? 'none' : `${allowance} a day`}`}>
+                <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.sm }}>
+                  For cutting down rather than stopping: slips up to this many a day don’t reset the
+                  count.
+                </Text>
                 <View style={styles.stepperRow}>
                   <Pressable
-                    onPress={() => setTarget((t) => Math.max(1, t - 1))}
-                    disabled={target <= 1}
+                    onPress={() => setAllowance((a) => Math.max(0, a - 1))}
+                    disabled={allowance <= 0}
                     accessibilityRole="button"
-                    accessibilityLabel="Decrease target"
+                    accessibilityLabel="Fewer allowed"
                     style={[
                       styles.stepBtn,
                       {
                         backgroundColor: theme.colors.backgroundDim,
-                        opacity: target <= 1 ? 0.4 : 1,
+                        opacity: allowance <= 0 ? 0.4 : 1,
                       },
                     ]}
                   >
                     <Ionicons name="remove" size={20} color={theme.colors.text} />
                   </Pressable>
                   <Text variant="heading" style={styles.stepValue}>
-                    {target}
+                    {allowance}
                   </Text>
                   <Pressable
-                    onPress={() => setTarget((t) => Math.min(99, t + 1))}
-                    disabled={target >= 99}
+                    onPress={() => setAllowance((a) => Math.min(20, a + 1))}
+                    disabled={allowance >= 20}
                     accessibilityRole="button"
-                    accessibilityLabel="Increase target"
+                    accessibilityLabel="More allowed"
                     style={[
                       styles.stepBtn,
                       {
                         backgroundColor: theme.colors.backgroundDim,
-                        opacity: target >= 99 ? 0.4 : 1,
+                        opacity: allowance >= 20 ? 0.4 : 1,
                       },
                     ]}
                   >
@@ -465,96 +324,335 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
               </Field>
             )}
 
-            {!measuring && target > 1 && (
-              <Field label="Unit · optional">
-                <View style={styles.chips}>
-                  {HABIT_UNITS.map((u) => (
+            {!quitting && (
+              <>
+                <Field label="Frequency">
+                  <View style={styles.chips}>
                     <Chip
-                      key={u.label}
-                      label={u.label}
-                      selected={(unit ?? undefined) === u.value}
-                      onPress={() => setUnit(u.value)}
+                      label="Daily"
+                      selected={cadence === 'daily'}
+                      onPress={() => setCadence('daily')}
                     />
-                  ))}
-                </View>
-              </Field>
-            )}
+                    <Chip
+                      label="Specific days"
+                      selected={cadence === 'specificDays'}
+                      onPress={() => setCadence('specificDays')}
+                    />
+                    <Chip
+                      label={`Every ${intervalDays}d`}
+                      selected={cadence === 'interval'}
+                      onPress={() => setCadence('interval')}
+                    />
+                    <Chip
+                      label="Weekly"
+                      selected={cadence === 'weekly'}
+                      onPress={() => setCadence('weekly')}
+                    />
+                    <Chip
+                      label="Monthly"
+                      selected={cadence === 'monthly'}
+                      onPress={() => setCadence('monthly')}
+                    />
+                    <Chip
+                      label="Nth weekday"
+                      selected={cadence === 'nthWeekday'}
+                      onPress={() => setCadence('nthWeekday')}
+                    />
+                  </View>
+                </Field>
 
-            {/* When it happens — always offered. This is the habit's slot in the
+                {cadence === 'specificDays' && (
+                  <Field label="Which days?">
+                    <View style={styles.chips}>
+                      {WEEKDAYS.map((d) => (
+                        <Chip
+                          key={d.value}
+                          label={d.label}
+                          selected={scheduleDays.includes(d.value)}
+                          onPress={() =>
+                            setScheduleDays((prev) =>
+                              prev.includes(d.value)
+                                ? prev.filter((v) => v !== d.value)
+                                : [...prev, d.value].sort(),
+                            )
+                          }
+                        />
+                      ))}
+                    </View>
+                  </Field>
+                )}
+
+                {cadence === 'interval' && (
+                  <Field label="Repeat every">
+                    <View style={styles.chips}>
+                      {[2, 3, 4, 5, 7, 10, 14].map((n) => (
+                        <Chip
+                          key={n}
+                          label={`${n} days`}
+                          selected={intervalDays === n}
+                          onPress={() => setIntervalDays(n)}
+                        />
+                      ))}
+                    </View>
+                  </Field>
+                )}
+
+                {cadence === 'nthWeekday' && (
+                  <>
+                    <Field label="Which occurrence?">
+                      <View style={styles.chips}>
+                        {[
+                          { v: 1, label: '1st' },
+                          { v: 2, label: '2nd' },
+                          { v: 3, label: '3rd' },
+                          { v: 4, label: '4th' },
+                          { v: -1, label: 'Last' },
+                        ].map((o) => (
+                          <Chip
+                            key={o.v}
+                            label={o.label}
+                            selected={nthWeek === o.v}
+                            onPress={() => setNthWeek(o.v)}
+                          />
+                        ))}
+                      </View>
+                    </Field>
+                    <Field label="Which weekday?">
+                      <View style={styles.chips}>
+                        {WEEKDAYS.map((d) => (
+                          <Chip
+                            key={d.value}
+                            label={d.label}
+                            selected={nthWeekday === d.value}
+                            onPress={() => setNthWeekday(d.value)}
+                          />
+                        ))}
+                      </View>
+                    </Field>
+                  </>
+                )}
+
+                {cadence === 'monthly' && (
+                  <Field label="Day of month">
+                    <View style={styles.chips}>
+                      {[1, 5, 10, 15, 20, 25].map((n) => (
+                        <Chip
+                          key={n}
+                          label={`${n}${n === 1 ? 'st' : n === 5 ? 'th' : 'th'}`}
+                          selected={monthDay === n}
+                          onPress={() => setMonthDay(n)}
+                        />
+                      ))}
+                    </View>
+                  </Field>
+                )}
+
+                {cadence !== 'weekly' && (
+                  <Field label="Measured in">
+                    <View style={styles.chips}>
+                      {(
+                        [
+                          ['times', 'Times'],
+                          ['amount', 'Amount'],
+                          ['minutes', 'Minutes'],
+                        ] as const
+                      ).map(([kind, label]) => (
+                        <Chip
+                          key={kind}
+                          label={label}
+                          selected={measureKind === kind}
+                          onPress={() => setMeasureKind(kind)}
+                        />
+                      ))}
+                    </View>
+                  </Field>
+                )}
+
+                {measuring && (
+                  <Field
+                    label={`Target · ${measureTarget || '…'} ${
+                      measureKind === 'minutes' ? 'min' : measureUnit
+                    } ${cadence === 'daily' ? 'a day' : 'each due day'}`}
+                  >
+                    <View style={styles.measureRow}>
+                      <View style={{ flex: 1 }}>
+                        <Input
+                          value={measureTarget}
+                          onChangeText={setMeasureTarget}
+                          placeholder={measureKind === 'minutes' ? '30' : '2000'}
+                          keyboardType="decimal-pad"
+                          accessibilityLabel="Target amount"
+                        />
+                      </View>
+                      {measureKind === 'amount' && (
+                        <View style={{ flex: 1 }}>
+                          <Input
+                            value={measureUnit}
+                            onChangeText={setMeasureUnit}
+                            placeholder="ml"
+                            accessibilityLabel="Unit"
+                          />
+                        </View>
+                      )}
+                    </View>
+                    {measureKind === 'amount' && (
+                      <View style={[styles.chips, { marginTop: spacing.sm }]}>
+                        {MEASURE_UNITS.map((u) => (
+                          <Chip
+                            key={u}
+                            label={u}
+                            selected={measureUnit === u}
+                            onPress={() => setMeasureUnit(u)}
+                          />
+                        ))}
+                      </View>
+                    )}
+                  </Field>
+                )}
+
+                {!measuring && (
+                  <Field
+                    // A target is counted per period: the week for a weekly habit, the
+                    // day for a daily one, and each due day for the rest — a monthly
+                    // "3" means three on its one day, never three across the month.
+                    label={`Target · ${target}${unit ? ` ${unit}` : '×'} ${
+                      cadence === 'weekly'
+                        ? 'per week'
+                        : cadence === 'daily'
+                          ? 'per day'
+                          : 'each due day'
+                    }`}
+                  >
+                    <View style={styles.stepperRow}>
+                      <Pressable
+                        onPress={() => setTarget((t) => Math.max(1, t - 1))}
+                        disabled={target <= 1}
+                        accessibilityRole="button"
+                        accessibilityLabel="Decrease target"
+                        style={[
+                          styles.stepBtn,
+                          {
+                            backgroundColor: theme.colors.backgroundDim,
+                            opacity: target <= 1 ? 0.4 : 1,
+                          },
+                        ]}
+                      >
+                        <Ionicons name="remove" size={20} color={theme.colors.text} />
+                      </Pressable>
+                      <Text variant="heading" style={styles.stepValue}>
+                        {target}
+                      </Text>
+                      <Pressable
+                        onPress={() => setTarget((t) => Math.min(99, t + 1))}
+                        disabled={target >= 99}
+                        accessibilityRole="button"
+                        accessibilityLabel="Increase target"
+                        style={[
+                          styles.stepBtn,
+                          {
+                            backgroundColor: theme.colors.backgroundDim,
+                            opacity: target >= 99 ? 0.4 : 1,
+                          },
+                        ]}
+                      >
+                        <Ionicons name="add" size={20} color={theme.colors.text} />
+                      </Pressable>
+                    </View>
+                  </Field>
+                )}
+
+                {!measuring && target > 1 && (
+                  <Field label="Unit · optional">
+                    <View style={styles.chips}>
+                      {HABIT_UNITS.map((u) => (
+                        <Chip
+                          key={u.label}
+                          label={u.label}
+                          selected={(unit ?? undefined) === u.value}
+                          onPress={() => setUnit(u.value)}
+                        />
+                      ))}
+                    </View>
+                  </Field>
+                )}
+
+                {/* When it happens — always offered. This is the habit's slot in the
                 day: it orders Today and the Habits tab, and it is deliberately
                 separate from whether the habit notifies. */}
-            <Field label="When">
-              <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.sm }}>
-                Sets where it sits in your day. Leave it out for an anytime habit.
-              </Text>
-              <View style={styles.chips}>
-                <Chip
-                  label="Anytime"
-                  selected={!reminderTime}
-                  onPress={() => setReminderTime(undefined)}
-                />
-                {REMINDER_TIMES.map((t) => (
-                  <Chip
-                    key={t.value}
-                    label={t.label}
-                    selected={reminderTime === t.value}
-                    onPress={() => setReminderTime(t.value)}
-                  />
-                ))}
-              </View>
-              {/* The presets are shortcuts, not the whole vocabulary — a habit
-                  at 06:40 has to be expressible too. */}
-              <View style={styles.customTimeRow}>
-                <TimePicker
-                  label="Pick a time"
-                  allowClear={false}
-                  value={reminderTime && !isDayPart(reminderTime) ? reminderTime : undefined}
-                  onChange={(v) => v && setReminderTime(v)}
-                />
-              </View>
-            </Field>
-
-            {/* Reminders are a separate question, and only a concrete clock time
-                can carry one — a day part has no moment to fire at. */}
-            <View style={styles.reminderHeader}>
-              <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">Remind me</Text>
-                <Text variant="caption" color="textMuted">
-                  {!reminderTime
-                    ? 'Pick a time above to enable'
-                    : isDayPart(reminderTime)
-                      ? 'A loose time of day — shown on the agenda, no notification'
-                      : // Said rather than silently stored: nothing fires in a
-                        // browser yet, and a switch that does nothing is a lie.
-                        Platform.OS === 'web'
-                        ? 'Saved for the phone app — the web app can’t send reminders yet'
-                        : 'A nudge on the days it’s due, until it’s done'}
-                </Text>
-              </View>
-              <Switch
-                value={reminderEnabled}
-                onValueChange={setReminderEnabled}
-                disabled={!reminderTime || isDayPart(reminderTime)}
-                trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-                thumbColor={theme.colors.surface}
-              />
-            </View>
-
-            {/* Which day the weekly cadence lands on — a property of the
-                schedule, not of the reminder, so it is always offered. */}
-            {cadence === 'weekly' && (
-              <Field label="Day">
-                <View style={styles.chips}>
-                  {WEEKDAYS.map((d) => (
+                <Field label="When">
+                  <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.sm }}>
+                    Sets where it sits in your day. Leave it out for an anytime habit.
+                  </Text>
+                  <View style={styles.chips}>
                     <Chip
-                      key={d.value}
-                      label={d.label}
-                      selected={reminderWeekday === d.value}
-                      onPress={() => setReminderWeekday(d.value)}
+                      label="Anytime"
+                      selected={!reminderTime}
+                      onPress={() => setReminderTime(undefined)}
                     />
-                  ))}
+                    {REMINDER_TIMES.map((t) => (
+                      <Chip
+                        key={t.value}
+                        label={t.label}
+                        selected={reminderTime === t.value}
+                        onPress={() => setReminderTime(t.value)}
+                      />
+                    ))}
+                  </View>
+                  {/* The presets are shortcuts, not the whole vocabulary — a habit
+                  at 06:40 has to be expressible too. */}
+                  <View style={styles.customTimeRow}>
+                    <TimePicker
+                      label="Pick a time"
+                      allowClear={false}
+                      value={reminderTime && !isDayPart(reminderTime) ? reminderTime : undefined}
+                      onChange={(v) => v && setReminderTime(v)}
+                    />
+                  </View>
+                </Field>
+
+                {/* Reminders are a separate question, and only a concrete clock time
+                can carry one — a day part has no moment to fire at. */}
+                <View style={styles.reminderHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="bodyStrong">Remind me</Text>
+                    <Text variant="caption" color="textMuted">
+                      {!reminderTime
+                        ? 'Pick a time above to enable'
+                        : isDayPart(reminderTime)
+                          ? 'A loose time of day — shown on the agenda, no notification'
+                          : // Said rather than silently stored: nothing fires in a
+                            // browser yet, and a switch that does nothing is a lie.
+                            Platform.OS === 'web'
+                            ? 'Saved for the phone app — the web app can’t send reminders yet'
+                            : 'A nudge on the days it’s due, until it’s done'}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={reminderEnabled}
+                    onValueChange={setReminderEnabled}
+                    disabled={!reminderTime || isDayPart(reminderTime)}
+                    trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
+                    thumbColor={theme.colors.surface}
+                  />
                 </View>
-              </Field>
+
+                {/* Which day the weekly cadence lands on — a property of the
+                schedule, not of the reminder, so it is always offered. */}
+                {cadence === 'weekly' && (
+                  <Field label="Day">
+                    <View style={styles.chips}>
+                      {WEEKDAYS.map((d) => (
+                        <Chip
+                          key={d.value}
+                          label={d.label}
+                          selected={reminderWeekday === d.value}
+                          onPress={() => setReminderWeekday(d.value)}
+                        />
+                      ))}
+                    </View>
+                  </Field>
+                )}
+              </>
             )}
           </View>
         </ScrollView>

@@ -31,6 +31,10 @@ describe('the occurrence dataset', () => {
     expect(rows([habit()])).toHaveLength(13);
   });
 
+  it('has no rows for a habit being broken: nothing was ever owed', () => {
+    expect(rows([habit({ kind: 'quit', slipLog: [{ date: day(3), at: null }] })])).toEqual([]);
+  });
+
   it('calls a due, unrecorded occurrence silent', () => {
     expect(rows([habit()]).every((r) => r.outcome === 'silent')).toBe(true);
   });

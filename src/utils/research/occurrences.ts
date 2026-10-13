@@ -124,7 +124,8 @@ export function buildOccurrenceDataset(
 
   const rows: HabitOccurrence[] = [];
   for (const habit of input.habits) {
-    if (habit.archived) continue;
+    // A quit habit has no occurrences: nothing was ever owed.
+    if (habit.archived || habit.kind === 'quit') continue;
     const weekly = habit.cadence === 'weekly';
     for (const p of buildHabitPeriods(habit, days, today)) {
       const end = weekly ? addDays(p.start, 6) : p.start;

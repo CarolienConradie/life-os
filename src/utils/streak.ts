@@ -63,6 +63,8 @@ export function periodCompletions(habit: Habit, date: ISODateString): number {
 /** Whether a habit is scheduled to appear on the given date. A paused day is
  *  not — the one check every surface, the streak and Analytics go through. */
 export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
+  // A habit being broken is never owed: its good day is the empty one.
+  if (habit.kind === 'quit') return false;
   if (isPausedOn(habit, date)) return false;
   // The schedule the habit had on that day, not the one it has now.
   habit = habitAsOf(habit, date);

@@ -34,6 +34,7 @@ import { useUndoStore } from '@/store/undoStore';
 import type { Habit } from '@/types';
 import {
   addDays,
+  allowanceLabel,
   animateLayout,
   buildHabitFindings,
   buildHabitRollUp,
@@ -43,6 +44,7 @@ import {
   formatDate,
   haptic,
   isMeasured,
+  isQuitHabit,
   isScheduledOn,
   longestStreak,
   pauseAround,
@@ -50,6 +52,10 @@ import {
   pauseLabel,
   periodCompletions,
   progressForPeriod,
+  quitRun,
+  slipsOn,
+  slipsWithin,
+  slipsWord,
   todayISO,
   totalCompletions,
   weekProgress,
@@ -124,7 +130,8 @@ export function HabitDetailScreen() {
   const times = timesLabel(habit);
   // Not for an archived habit: the days since it was set down would count as
   // missed, and nothing records when that was.
-  const recent = habit.archived ? null : recentRecord(habit, today);
+  const quitting = isQuitHabit(habit);
+  const recent = habit.archived || quitting ? null : recentRecord(habit, today);
   const scheduleLog = habit.scheduleLog ?? [];
   const latest = scheduleLog.length > 1 ? scheduleLog[scheduleLog.length - 1] : undefined;
   const previous = scheduleLog.length > 1 ? scheduleLog[scheduleLog.length - 2] : undefined;
@@ -205,7 +212,12 @@ export function HabitDetailScreen() {
           {habit.name}
         </Text>
         <Text variant="caption" color="textMuted" center>
-          {[category.label, cadenceLabel(habit), times].filter(Boolean).join(' · ')}
+          {(quitting
+            ? [category.label, 'Quitting', allowanceLabel(habit.allowance)]
+            : [category.label, cadenceLabel(habit), times]
+          )
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
         {habit.archived && (
           <Text variant="caption" color="textMuted" center>
@@ -246,167 +258,179 @@ export function HabitDetailScreen() {
         ) : null}
       </View>
 
-      {/* Progress + mark/undo */}
-      <Card padding={20} style={styles.progressCard}>
-        <ProgressRing
-          progress={
-            isMeasured(habit)
-              ? Math.min(1, dayAmount(habit, today) / habit.measure.target)
-              : progressForPeriod(habit)
-          }
-          size={108}
-          strokeWidth={9}
-          color={accent}
-          label={
-            isMeasured(habit)
-              ? formatAmount(dayAmount(habit, today), habit.measure)
-              : `${done}/${target}`
-          }
-          caption={
-            isMeasured(habit)
-              ? `of ${formatAmount(habit.measure.target, habit.measure)} ${periodLabel}`
-              : periodLabel
-          }
-        />
-        <View style={styles.controls}>
-          <IconButton
-            icon="remove"
-            tone="soft"
-            onPress={onUndo}
-            accessibilityLabel={
-              isMeasured(habit) ? 'Take off the last amount' : 'Undo one completion'
-            }
-          />
-          {isMeasured(habit) ? (
-            <Button
-              label="Log an amount"
-              icon="add"
-              onPress={() => setAmountDay(today)}
-              fullWidth={false}
-              size="md"
-              variant={done >= target ? 'secondary' : 'primary'}
+      {quitting ? (
+        <QuitBody habit={habit} accent={accent} onDayPress={setOpenDay} />
+      ) : (
+        <>
+          {/* Progress + mark/undo */}
+          <Card padding={20} style={styles.progressCard}>
+            <ProgressRing
+              progress={
+                isMeasured(habit)
+                  ? Math.min(1, dayAmount(habit, today) / habit.measure.target)
+                  : progressForPeriod(habit)
+              }
+              size={108}
+              strokeWidth={9}
+              color={accent}
+              label={
+                isMeasured(habit)
+                  ? formatAmount(dayAmount(habit, today), habit.measure)
+                  : `${done}/${target}`
+              }
+              caption={
+                isMeasured(habit)
+                  ? `of ${formatAmount(habit.measure.target, habit.measure)} ${periodLabel}`
+                  : periodLabel
+              }
             />
-          ) : (
-            <Button
-              label={done >= target ? 'Completed' : 'Mark complete'}
-              icon={done >= target ? 'checkmark' : 'add'}
-              onPress={onMark}
-              fullWidth={false}
-              size="md"
-              variant={done >= target ? 'secondary' : 'primary'}
-            />
-          )}
-          <IconButton
-            icon="add"
-            tone="soft"
-            onPress={isMeasured(habit) ? () => setAmountDay(today) : onMark}
-            accessibilityLabel={isMeasured(habit) ? 'Log an amount' : 'Add one completion'}
-          />
-        </View>
-      </Card>
+            <View style={styles.controls}>
+              <IconButton
+                icon="remove"
+                tone="soft"
+                onPress={onUndo}
+                accessibilityLabel={
+                  isMeasured(habit) ? 'Take off the last amount' : 'Undo one completion'
+                }
+              />
+              {isMeasured(habit) ? (
+                <Button
+                  label="Log an amount"
+                  icon="add"
+                  onPress={() => setAmountDay(today)}
+                  fullWidth={false}
+                  size="md"
+                  variant={done >= target ? 'secondary' : 'primary'}
+                />
+              ) : (
+                <Button
+                  label={done >= target ? 'Completed' : 'Mark complete'}
+                  icon={done >= target ? 'checkmark' : 'add'}
+                  onPress={onMark}
+                  fullWidth={false}
+                  size="md"
+                  variant={done >= target ? 'secondary' : 'primary'}
+                />
+              )}
+              <IconButton
+                icon="add"
+                tone="soft"
+                onPress={isMeasured(habit) ? () => setAmountDay(today) : onMark}
+                accessibilityLabel={isMeasured(habit) ? 'Log an amount' : 'Add one completion'}
+              />
+            </View>
+          </Card>
 
-      {/* Streak stats */}
-      <View style={styles.statRow}>
-        <Stat
-          label="Current"
-          value={`${streakOf(habit)}${streakUnit}`}
-          icon="flame-outline"
-          tone={accent}
-        />
-        <Stat
-          label="Longest"
-          value={`${longestStreak(habit)}${streakUnit}`}
-          icon="trophy-outline"
-          tone={theme.colors.warning}
-        />
-        {/* Out of the days it is scheduled this week — or its sessions, for a
+          {/* Streak stats */}
+          <View style={styles.statRow}>
+            <Stat
+              label="Current"
+              value={`${streakOf(habit)}${streakUnit}`}
+              icon="flame-outline"
+              tone={accent}
+            />
+            <Stat
+              label="Longest"
+              value={`${longestStreak(habit)}${streakUnit}`}
+              icon="trophy-outline"
+              tone={theme.colors.warning}
+            />
+            {/* Out of the days it is scheduled this week — or its sessions, for a
             weekly habit — never out of seven. */}
-        <Stat
-          label="This week"
-          value={week.due > 0 ? `${week.done}/${week.due}` : '—'}
-          icon="calendar-outline"
-          tone={theme.colors.info}
-        />
-        <Stat
-          label="Total"
-          value={`${totalCompletions(habit)}`}
-          icon="checkmark-done-outline"
-          tone={theme.colors.success}
-        />
-      </View>
+            <Stat
+              label="This week"
+              value={week.due > 0 ? `${week.done}/${week.due}` : '—'}
+              icon="calendar-outline"
+              tone={theme.colors.info}
+            />
+            <Stat
+              label="Total"
+              value={`${totalCompletions(habit)}`}
+              icon="checkmark-done-outline"
+              tone={theme.colors.success}
+            />
+          </View>
 
-      {/* The forgiving number beside the strict one, never instead of it. A
+          {/* The forgiving number beside the strict one, never instead of it. A
           streak of 0 after one owned miss is true; so is "29 of 30", and the
           two together are the fair account. Read from the same roll-up as
           Analytics, so the two screens give one rate for one habit. */}
-      {recent && (
-        <Card padding={16} style={styles.recentCard}>
-          <Text variant="label" color="textMuted">
-            Last 30 days
-          </Text>
-          <Text variant="heading">{recent.headline}</Text>
-          {recent.lines.map((line) => (
-            <Text key={line} variant="caption" color="textMuted" style={styles.recentLine}>
-              {line}
-            </Text>
-          ))}
-        </Card>
-      )}
+          {recent && (
+            <Card padding={16} style={styles.recentCard}>
+              <Text variant="label" color="textMuted">
+                Last 30 days
+              </Text>
+              <Text variant="heading">{recent.headline}</Text>
+              {recent.lines.map((line) => (
+                <Text key={line} variant="caption" color="textMuted" style={styles.recentLine}>
+                  {line}
+                </Text>
+              ))}
+            </Card>
+          )}
 
-      {!isWeekly && (
-        <View style={styles.graceNote}>
-          <Ionicons name="leaf-outline" size={13} color={theme.colors.textMuted} />
-          <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
-            Only a due day left blank ends a streak. Days it isn&apos;t due, pauses and skips you
-            record don&apos;t.
-          </Text>
-        </View>
-      )}
-
-      {/* History heatmap */}
-      <View style={styles.section}>
-        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-          Completion history
-        </Text>
-        <Card padding={16}>
-          <HabitHeatmap habit={habit} onDayPress={setOpenDay} />
-        </Card>
-      </View>
-
-      {/* Reminder */}
-      <View style={styles.section}>
-        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-          Reminder
-        </Text>
-        <Card padding={16}>
-          <View style={styles.reminderRow}>
-            <View style={[styles.reminderIcon, { backgroundColor: theme.colors.backgroundDim }]}>
-              <Ionicons name="notifications-outline" size={18} color={theme.colors.textSecondary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="bodyStrong">Reminder</Text>
-              <Text variant="caption" color="textMuted">
-                {reminderSummary}
+          {!isWeekly && (
+            <View style={styles.graceNote}>
+              <Ionicons name="leaf-outline" size={13} color={theme.colors.textMuted} />
+              <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
+                Only a due day left blank ends a streak. Days it isn&apos;t due, pauses and skips
+                you record don&apos;t.
               </Text>
             </View>
-            <Switch
-              value={habit.reminderEnabled}
-              onValueChange={toggleReminder}
-              trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-              thumbColor={theme.colors.surface}
-            />
-          </View>
-          {habit.reminderEnabled && (
-            <Button
-              label="Edit reminder time"
-              variant="ghost"
-              size="sm"
-              onPress={() => setEditing(true)}
-              style={{ marginTop: spacing.sm }}
-            />
           )}
-        </Card>
-      </View>
+
+          {/* History heatmap */}
+          <View style={styles.section}>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Completion history
+            </Text>
+            <Card padding={16}>
+              <HabitHeatmap habit={habit} onDayPress={setOpenDay} />
+            </Card>
+          </View>
+
+          {/* Reminder */}
+          <View style={styles.section}>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+              Reminder
+            </Text>
+            <Card padding={16}>
+              <View style={styles.reminderRow}>
+                <View
+                  style={[styles.reminderIcon, { backgroundColor: theme.colors.backgroundDim }]}
+                >
+                  <Ionicons
+                    name="notifications-outline"
+                    size={18}
+                    color={theme.colors.textSecondary}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text variant="bodyStrong">Reminder</Text>
+                  <Text variant="caption" color="textMuted">
+                    {reminderSummary}
+                  </Text>
+                </View>
+                <Switch
+                  value={habit.reminderEnabled}
+                  onValueChange={toggleReminder}
+                  trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
+                  thumbColor={theme.colors.surface}
+                />
+              </View>
+              {habit.reminderEnabled && (
+                <Button
+                  label="Edit reminder time"
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => setEditing(true)}
+                  style={{ marginTop: spacing.sm }}
+                />
+              )}
+            </Card>
+          </View>
+        </>
+      )}
 
       {/* Management */}
       <View style={styles.manage}>
@@ -416,7 +440,7 @@ export function HabitDetailScreen() {
           icon="create-outline"
           onPress={() => setEditing(true)}
         />
-        {!habit.archived && !pause && (
+        {!habit.archived && !pause && !quitting && (
           <Button
             label="Pause…"
             variant="secondary"
@@ -507,6 +531,107 @@ function recentRecord(habit: Habit, today: string): { headline: string; lines: s
   return { headline: `${met} of ${periods} ${unit}`, lines };
 }
 
+/**
+ * The middle of the screen for a habit being broken: the counter, the slip
+ * button, the record, and the honest caveat that the count is only as good
+ * as what was recorded.
+ */
+function QuitBody({
+  habit,
+  accent,
+  onDayPress,
+}: {
+  habit: Habit;
+  accent: string;
+  onDayPress: (date: string) => void;
+}) {
+  const theme = useTheme();
+  const logSlip = useHabitsStore((s) => s.logSlip);
+  const removeSlip = useHabitsStore((s) => s.removeSlip);
+  const today = todayISO();
+  const run = quitRun(habit, today);
+  const month = slipsWithin(habit, 30, today);
+  const allowance = habit.allowance ?? 0;
+  const slips = slipsOn(habit, today);
+  return (
+    <>
+      <Card padding={20} style={styles.progressCard}>
+        <View style={styles.quitCount}>
+          <Text variant="display">{run.days}</Text>
+          <Text variant="caption" color="textMuted" center>
+            {run.since && run.days === 0
+              ? 'starting again today'
+              : `${run.days === 1 ? 'day' : 'days'} since ${
+                  run.since ? (allowance > 0 ? 'going over' : 'a recorded slip') : 'you started'
+                }`}
+          </Text>
+        </View>
+        <Text variant="body" color="textSecondary" center>
+          {slips === 0
+            ? 'None recorded today.'
+            : `${slipsWord(slips)} today${allowance > 0 ? ` · ${allowance} allowed` : ''}.`}
+        </Text>
+        <View style={styles.controls}>
+          <IconButton
+            icon="remove"
+            tone="soft"
+            onPress={() => void removeSlip(habit.id, today)}
+            disabled={slips === 0}
+            accessibilityLabel="Take a slip off today"
+          />
+          <Button
+            label="Record a slip"
+            icon="add"
+            variant="secondary"
+            fullWidth={false}
+            size="md"
+            onPress={() => void logSlip(habit.id, today)}
+          />
+        </View>
+      </Card>
+
+      <View style={styles.statRow}>
+        <Stat
+          label="Longest"
+          value={`${run.best}d`}
+          icon="trophy-outline"
+          tone={theme.colors.warning}
+        />
+        {/* Out of the days in the window it has existed for, as the rates are. */}
+        <Stat
+          label={`Clear · ${month.days}d`}
+          value={`${month.days - month.overDays}/${month.days}`}
+          icon="leaf-outline"
+          tone={accent}
+        />
+        <Stat
+          label={`Slips · ${month.days}d`}
+          value={`${month.slips}`}
+          icon="alert-circle-outline"
+          tone={theme.colors.info}
+        />
+      </View>
+
+      <View style={styles.graceNote}>
+        <Ionicons name="leaf-outline" size={13} color={theme.colors.textMuted} />
+        <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
+          A day with nothing recorded counts as clear, so the count is as good as the record.
+          Nothing here is due, so it stays out of your daily count and rates.
+        </Text>
+      </View>
+
+      <View style={styles.section}>
+        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+          Slip history
+        </Text>
+        <Card padding={16}>
+          <HabitHeatmap habit={habit} onDayPress={onDayPress} />
+        </Card>
+      </View>
+    </>
+  );
+}
+
 function Stat({
   label,
   value,
@@ -554,6 +679,7 @@ const styles = StyleSheet.create({
   },
   description: { maxWidth: 300, marginTop: spacing.xs },
   progressCard: { alignItems: 'center', gap: spacing.xl },
+  quitCount: { alignItems: 'center', gap: spacing['2xs'] },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing['md+'] },
   statRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
   recentCard: { marginTop: spacing.md, gap: spacing.xs },

@@ -66,6 +66,33 @@ the migration goes first.
 
 ---
 
+## Shipped — item 13, quit habits (needs migration 0055)
+
+A habit can be built or broken, chosen when it is made. A quit habit logs
+**slips** in its own `slip_log`, never in `completedDates`, with an optional
+daily `allowance` for cutting down rather than stopping
+(`0055_quit_habits.sql`, `utils/habitQuit.ts`). The counter is calendar days
+since the last day over the allowance (a slip yesterday is "1 day", one today
+"Starting again today"); the best is the highest it has ever read.
+
+Rather than invert the streak, a quit habit is simply never due:
+`isHabitDueOn` says no, so it is out of the day's count, the streak, Up next,
+the reminders, the adherence rates, the time-of-day finding, the research
+export and the occurrence dataset from that one check, with explicit filters
+where a reader lists habits without asking (`habitsForDay` gives it a `quit`
+bucket; History's table leaves it out). Habits tab: a "Quitting" section with a
+Slip button and a minus. Detail screen: the counter, Longest / Clear / Slips
+over 30 days, and a slip heatmap whose days open a sheet to add or take off a
+slip. Every figure says _recorded_: an empty day is all the app knows, not
+proof. The history CSV gains a row per slip day. "Pause all" leaves quit habits
+alone — there is nothing due to pause. Demo: "No phone in bed" (none allowed)
+and "Fewer coffees" (two a day).
+
+An ordinary habit never names the new columns, so syncing against a database
+before 0055 stays safe; a quit habit does not, so the migration goes first.
+
+---
+
 ## Corrections to the prompt
 
 - **The Plan tab shows no habits at all.** `TimelineScreen.tsx` reads tasks and

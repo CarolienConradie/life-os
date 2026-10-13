@@ -19,6 +19,7 @@ import {
   HabitPauseSheet,
   HabitReorderList,
   HabitSkipSheet,
+  QuitHabitCard,
 } from '@/features';
 import { useLinger } from '@/hooks/useLinger';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
@@ -63,6 +64,8 @@ export function HabitsScreen() {
   const increment = useHabitsStore((s) => s.increment);
   const decrement = useHabitsStore((s) => s.decrement);
   const clearSkip = useHabitsStore((s) => s.clearSkip);
+  const logSlip = useHabitsStore((s) => s.logSlip);
+  const removeSlip = useHabitsStore((s) => s.removeSlip);
   const [composerOpen, setComposerOpen] = useState(false);
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
@@ -101,6 +104,7 @@ export function HabitsScreen() {
   const habits = byDay(day.due);
   const notDue = byDay(day.notDue);
   const paused = byDay(day.paused);
+  const quitting = byDay(day.quit);
   // Every active habit paused on the day: a holiday, said once at the top.
   const allPaused = day.paused.length > 0 && day.due.length === 0 && day.notDue.length === 0;
   const holiday = allPaused ? pauseAround(day.paused[0]!, selectedDate) : null;
@@ -412,6 +416,25 @@ export function HabitsScreen() {
             </Pressable>
           )}
           {(showPaused || allPaused) && paused.map(renderCard)}
+          {/* Habits being broken: their own section, because nothing in the
+              list above — the count, the ring, "done" — means the same for them. */}
+          {quitting.length > 0 && (
+            <View style={styles.section}>
+              <Text variant="label" color="textMuted" style={styles.sectionHeader}>
+                Quitting
+              </Text>
+              {quitting.map((habit) => (
+                <QuitHabitCard
+                  key={habit.id}
+                  habit={habit}
+                  date={selectedDate}
+                  onLogSlip={() => void logSlip(habit.id, selectedDate)}
+                  onRemoveSlip={() => void removeSlip(habit.id, selectedDate)}
+                  onPress={() => navigation.navigate('HabitDetail', { habitId: habit.id })}
+                />
+              ))}
+            </View>
+          )}
         </View>
       )}
 

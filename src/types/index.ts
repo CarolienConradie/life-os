@@ -275,6 +275,13 @@ export interface HabitSchedule {
   nthWeekday?: number;
 }
 
+/** One slip logged against a quit habit. `at` is null when logged for an
+ *  earlier day. */
+export interface HabitSlip {
+  date: ISODateString;
+  at: ISODateTimeString | null;
+}
+
 export interface Habit {
   id: ID;
   userId: ID;
@@ -331,6 +338,16 @@ export interface Habit {
   pauses?: HabitPause[];
   /** The schedules it had before, dated. See `HabitSchedule`. */
   scheduleLog?: HabitSchedule[];
+  /**
+   * 'quit' for a habit being broken (migration 0055); undefined or 'build'
+   * for one being built. A quit habit logs slips, never completions, and
+   * stays out of everything built on "done is good, silence is a miss".
+   */
+  kind?: 'build' | 'quit';
+  /** Quit habits: how many a day are fine. Undefined or 0 = none. */
+  allowance?: number;
+  /** Quit habits: the slips logged. See `HabitSlip`. */
+  slipLog?: HabitSlip[];
   /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
   scheduleDays?: number[];
   /** When `cadence === 'interval'`: repeat every N days. */

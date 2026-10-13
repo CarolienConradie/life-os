@@ -562,9 +562,9 @@ export const demoHabits: Habit[] = [
   {
     id: createId('hab'),
     userId: DEMO_USER_ID,
-    name: 'No phone in bed',
-    description: 'Charger stays in the kitchen',
-    icon: 'phone-portrait-outline',
+    name: 'Evening stretch',
+    description: 'Five minutes on the floor',
+    icon: 'body-outline',
     color: '#7C8AA5',
     category: 'wellness',
     // Set down three weeks ago, with its history kept — so the Archived list
@@ -578,6 +578,57 @@ export const demoHabits: Habit[] = [
     updatedAt: `${daysAgo(21)}T21:00:00.000Z`,
   },
 ];
+
+/** Two habits being broken (migration 0055), so the Quitting section, the
+ *  counter and the slip heatmap have something to show. One is stopping
+ *  outright; one is cutting down, with two a day allowed and the odd day over. */
+demoHabits.push(
+  {
+    id: createId('hab'),
+    userId: DEMO_USER_ID,
+    name: 'No phone in bed',
+    description: 'Charger stays in the kitchen',
+    icon: 'phone-portrait-outline',
+    color: '#5B6B8C',
+    category: 'wellness',
+    cadence: 'daily',
+    targetPerPeriod: 1,
+    completedDates: [],
+    reminderEnabled: false,
+    archived: false,
+    kind: 'quit',
+    allowance: 0,
+    // Slips 38, 33, 27, 19 and 4 days ago: four days now, fifteen at best.
+    slipLog: [38, 33, 27, 19, 4].map((d) => ({ date: daysAgo(d), at: atTime(d, 23, 10) })),
+    createdAt: `${daysAgo(41)}T06:00:00.000Z`,
+    updatedAt: now,
+  },
+  {
+    id: createId('hab'),
+    userId: DEMO_USER_ID,
+    name: 'Fewer coffees',
+    description: 'Two is plenty',
+    icon: 'cafe-outline',
+    color: '#8A6A4F',
+    category: 'health',
+    cadence: 'daily',
+    targetPerPeriod: 1,
+    completedDates: [],
+    reminderEnabled: false,
+    archived: false,
+    kind: 'quit',
+    allowance: 2,
+    slipLog: Array.from({ length: 25 }, (_, k) => 24 - k).flatMap((d) => {
+      const cups = 1 + (noise(90, d) > -0.4 ? 1 : 0) + (noise(91, d) > 0.7 ? 1 : 0);
+      return Array.from({ length: d === 0 ? 1 : cups }, (_, c) => ({
+        date: daysAgo(d),
+        at: atTime(d, 8 + c * 3, 15),
+      }));
+    }),
+    createdAt: `${daysAgo(24)}T06:00:00.000Z`,
+    updatedAt: now,
+  },
+);
 
 /** Journal used to be a weekday habit and has been every day for the last
  *  month — so the detail screen shows a schedule that changed, and the days
@@ -625,7 +676,7 @@ const USUAL_MINUTES: Record<string, number> = {
   Journal: 21 * 60 + 25,
   'Long walk': 12 * 60 + 30,
   'Strength session': 17 * 60 + 50,
-  'No phone in bed': 22 * 60 + 30,
+  'Evening stretch': 22 * 60 + 30,
 };
 demoHabits.forEach((habit, h) => {
   const usual = USUAL_MINUTES[habit.name] ?? 12 * 60;

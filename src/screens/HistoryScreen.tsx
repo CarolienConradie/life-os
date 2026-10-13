@@ -154,9 +154,10 @@ export function HistoryScreen() {
     const since = addDays(today, -13);
     return habits.filter(
       (h) =>
-        !h.archived ||
-        h.completedDates.some((d) => d >= since) ||
-        (h.skips ?? []).some((s) => s.date >= since),
+        h.kind !== 'quit' &&
+        (!h.archived ||
+          h.completedDates.some((d) => d >= since) ||
+          (h.skips ?? []).some((s) => s.date >= since)),
     );
   }, [habits, today]);
 

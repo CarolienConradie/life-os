@@ -11,10 +11,14 @@ import {
   addDays,
   completionsOn,
   formatDate,
+  isOverOn,
   isPausedOn,
+  isQuitHabit,
   isScheduledOn,
   localDayOf,
   skipOn,
+  slipsOn,
+  slipsWord,
   todayISO,
   weekStartISO,
 } from '@/utils';
@@ -26,13 +30,27 @@ interface HabitHeatmapProps {
   onDayPress?: (date: ISODateString) => void;
 }
 
-type CellKind = 'logged' | 'skipped' | 'paused' | 'blank' | 'notDue' | 'before' | 'future';
+type CellKind =
+  | 'logged'
+  | 'skipped'
+  | 'paused'
+  | 'blank'
+  | 'notDue'
+  | 'before'
+  | 'future'
+  // Quit habits: a day past the allowance, and one with slips inside it.
+  | 'over'
+  | 'within';
 
 /** What a day was, for drawing. A day the habit wasn't asked for is not a
  *  blank day, and used to look exactly like one. */
 function cellKind(habit: Habit, date: ISODateString, today: ISODateString): CellKind {
   if (date > today) return 'future';
   if (date < localDayOf(habit.createdAt)) return 'before';
+  if (isQuitHabit(habit)) {
+    if (isOverOn(habit, date)) return 'over';
+    return slipsOn(habit, date) > 0 ? 'within' : 'blank';
+  }
   if (completionsOn(habit, date) > 0) return 'logged';
   if (skipOn(habit, date)) return 'skipped';
   if (isPausedOn(habit, date)) return 'paused';
@@ -48,7 +66,19 @@ const KIND_WORDS: Record<CellKind, string> = {
   notDue: 'not due',
   before: 'before the habit existed',
   future: 'still to come',
+  over: 'over the allowance',
+  within: 'within the allowance',
 };
+
+/** What a cell says to a screen reader. A quit habit's day is its slips. */
+function cellWords(habit: Habit, date: ISODateString, kind: CellKind): string {
+  if (!isQuitHabit(habit) || kind === 'before' || kind === 'future') return KIND_WORDS[kind];
+  const n = slipsOn(habit, date);
+  if (n === 0) return 'no slip recorded';
+  return (habit.allowance ?? 0) > 0
+    ? `${slipsWord(n)}, ${KIND_WORDS[kind]}`
+    : `${slipsWord(n)} recorded`;
+}
 
 /**
  * A calendar of the habit — columns are weeks (oldest → now), rows are weekdays
@@ -83,6 +113,7 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
   const last = columns[columns.length - 1]![6]!;
   const hasEarlier = first > born;
   const kinds = new Set(columns.flat().map((d) => cellKind(habit, d, today)));
+  const quit = isQuitHabit(habit);
 
   const cellStyle = (kind: CellKind, date: ISODateString) => {
     const isToday = date === today;
@@ -102,6 +133,10 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
         };
       case 'notDue':
         return { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border };
+      case 'over':
+        return { backgroundColor: theme.colors.warning };
+      case 'within':
+        return { borderWidth: 1.5, borderColor: theme.colors.warning };
       case 'blank':
         return {
           backgroundColor: theme.colors.backgroundDim,
@@ -144,7 +179,7 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
                   key={date}
                   onPress={() => onDayPress!(date)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${formatDate(date)}: ${KIND_WORDS[kind]}`}
+                  accessibilityLabel={`${formatDate(date)}: ${cellWords(habit, date, kind)}`}
                   style={style}
                 />
               ) : (
@@ -155,59 +190,84 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
         ))}
       </View>
 
-      <View style={styles.legend}>
-        <Text variant="caption" color="textFaint">
-          Less
-        </Text>
-        {[0.15, 0.4, 0.7, 1].map((o) => (
-          <View key={o} style={[styles.legendCell, { backgroundColor: accent, opacity: o }]} />
-        ))}
-        <Text variant="caption" color="textFaint">
-          More
-        </Text>
-        {kinds.has('skipped') && (
-          <>
-            <View
-              style={[
-                styles.legendCell,
-                { borderWidth: 1.5, borderStyle: 'dashed', borderColor: accent },
-              ]}
-            />
-            <Text variant="caption" color="textFaint">
-              Skipped
-            </Text>
-          </>
-        )}
-        {kinds.has('paused') && (
-          <>
-            <View
-              style={[
-                styles.legendCell,
-                { borderWidth: 1.5, borderStyle: 'dotted', borderColor: theme.colors.textFaint },
-              ]}
-            />
-            <Text variant="caption" color="textFaint">
-              Paused
-            </Text>
-          </>
-        )}
-        {kinds.has('notDue') && (
-          <>
-            <View
-              style={[
-                styles.legendCell,
-                { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border },
-              ]}
-            />
-            <Text variant="caption" color="textFaint">
-              Not due
-            </Text>
-          </>
-        )}
-      </View>
+      {quit ? (
+        <View style={styles.legend}>
+          <View style={[styles.legendCell, { backgroundColor: theme.colors.backgroundDim }]} />
+          <Text variant="caption" color="textFaint">
+            None recorded
+          </Text>
+          {kinds.has('within') && (
+            <>
+              <View
+                style={[styles.legendCell, { borderWidth: 1.5, borderColor: theme.colors.warning }]}
+              />
+              <Text variant="caption" color="textFaint">
+                Within allowance
+              </Text>
+            </>
+          )}
+          <View style={[styles.legendCell, { backgroundColor: theme.colors.warning }]} />
+          <Text variant="caption" color="textFaint">
+            {(habit.allowance ?? 0) > 0 ? 'Over' : 'Slip'}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.legend}>
+          <Text variant="caption" color="textFaint">
+            Less
+          </Text>
+          {[0.15, 0.4, 0.7, 1].map((o) => (
+            <View key={o} style={[styles.legendCell, { backgroundColor: accent, opacity: o }]} />
+          ))}
+          <Text variant="caption" color="textFaint">
+            More
+          </Text>
+          {kinds.has('skipped') && (
+            <>
+              <View
+                style={[
+                  styles.legendCell,
+                  { borderWidth: 1.5, borderStyle: 'dashed', borderColor: accent },
+                ]}
+              />
+              <Text variant="caption" color="textFaint">
+                Skipped
+              </Text>
+            </>
+          )}
+          {kinds.has('paused') && (
+            <>
+              <View
+                style={[
+                  styles.legendCell,
+                  { borderWidth: 1.5, borderStyle: 'dotted', borderColor: theme.colors.textFaint },
+                ]}
+              />
+              <Text variant="caption" color="textFaint">
+                Paused
+              </Text>
+            </>
+          )}
+          {kinds.has('notDue') && (
+            <>
+              <View
+                style={[
+                  styles.legendCell,
+                  { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border },
+                ]}
+              />
+              <Text variant="caption" color="textFaint">
+                Not due
+              </Text>
+            </>
+          )}
+        </View>
+      )}
       {onDayPress && (
         <Text variant="caption" color="textFaint">
-          Tap a day to log it, skip it or clear it.
+          {quit
+            ? 'Tap a day to record a slip or take one off.'
+            : 'Tap a day to log it, skip it or clear it.'}
         </Text>
       )}
     </View>

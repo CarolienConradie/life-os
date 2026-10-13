@@ -109,7 +109,7 @@ export function habitReminderPlan(habits: Habit[], now: Date = new Date()): Plan
   const today = toISODate(now);
   const planned: PlannedReminder[] = [];
   for (const h of habits) {
-    if (h.archived || !h.reminderEnabled || !h.reminderTime) continue;
+    if (h.archived || h.kind === 'quit' || !h.reminderEnabled || !h.reminderTime) continue;
     // A day part ("Morning") places the habit loosely, with no moment to fire.
     if (isDayPart(h.reminderTime)) continue;
     const { hour, minute } = parseTime(h.reminderTime);

@@ -141,6 +141,24 @@ export function buildHistoryCSV(data: HistoryExportData): string {
         }),
       );
     }
+    // A habit being broken: one row per day with slips, the count as its value.
+    const slipsByDate = new Map<ISODateString, number>();
+    for (const slip of habit.slipLog ?? []) {
+      slipsByDate.set(slip.date, (slipsByDate.get(slip.date) ?? 0) + 1);
+    }
+    for (const [date, n] of slipsByDate) {
+      rows.push(
+        toRow(date, {
+          artifact: 'habit',
+          name: habit.name,
+          status: n > (habit.allowance ?? 0) ? 'slipped' : 'within_allowance',
+          value: String(n),
+          category: habit.category,
+          note: '',
+          createdAt: '',
+        }),
+      );
+    }
   }
 
   for (const [date, entries] of buildLogByDate(data.tasks)) {

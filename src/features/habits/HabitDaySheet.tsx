@@ -15,9 +15,12 @@ import {
   isMeasured,
   isPausedOn,
   isPeriodComplete,
+  isQuitHabit,
   isScheduledOn,
   progressLabel,
   skipOn,
+  slipsOn,
+  slipsWord,
   todayISO,
 } from '@/utils';
 
@@ -49,6 +52,7 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
   const live = useHabitsStore((s) => (habit ? s.habits.find((h) => h.id === habit.id) : null));
 
   if (!habit || !date || !live) return null;
+  if (isQuitHabit(live)) return <QuitDay habit={live} date={date} onClose={onClose} />;
 
   const target = Math.max(1, live.targetPerPeriod);
   const count = completionsOn(live, date);
@@ -166,6 +170,61 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
               />
             </View>
           )}
+        </View>
+      </View>
+    </SheetOrModal>
+  );
+}
+
+/** A day of a habit being broken: its slips, and a way to add or take one off. */
+function QuitDay({
+  habit,
+  date,
+  onClose,
+}: {
+  habit: Habit;
+  date: ISODateString;
+  onClose: () => void;
+}) {
+  const logSlip = useHabitsStore((s) => s.logSlip);
+  const removeSlip = useHabitsStore((s) => s.removeSlip);
+  const n = slipsOn(habit, date);
+  const allowance = habit.allowance ?? 0;
+  const title = date === todayISO() ? 'Today' : formatLongDate(new Date(`${date}T00:00:00`));
+  const status =
+    n === 0
+      ? 'No slip recorded.'
+      : `${slipsWord(n)} recorded${
+          allowance > 0
+            ? n > allowance
+              ? ` — over the ${allowance} allowed.`
+              : ` — within the ${allowance} allowed.`
+            : '.'
+        }`;
+  return (
+    <SheetOrModal visible onClose={onClose} title={habit.name}>
+      <View style={styles.body}>
+        <Text variant="heading">{title}</Text>
+        <Text variant="body" color="textMuted">
+          {status}
+        </Text>
+        <View style={styles.stepper}>
+          <IconButton
+            icon="remove"
+            tone="soft"
+            onPress={() => void removeSlip(habit.id, date)}
+            disabled={n === 0}
+            accessibilityLabel={`Take a slip off ${title}`}
+          />
+          <Text variant="heading" style={styles.count}>
+            {n}
+          </Text>
+          <IconButton
+            icon="add"
+            tone="soft"
+            onPress={() => void logSlip(habit.id, date)}
+            accessibilityLabel={`Record a slip on ${title}`}
+          />
         </View>
       </View>
     </SheetOrModal>

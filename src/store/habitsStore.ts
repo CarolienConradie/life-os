@@ -31,8 +31,10 @@ import {
   fireCompletionFeedback,
   isMeasured,
   isPeriodComplete,
+  isQuitHabit,
   logAmount as logAmountPatch,
   logCompletionAt,
+  logSlip as slipPatch,
   mergeByUpdatedAt,
   milestoneCrossed,
   pauseAround,
@@ -40,6 +42,7 @@ import {
   rekeyLegacyIds,
   removeCompletion,
   removeLastAmount,
+  removeLastSlip,
   resumeToday,
   shouldCelebrate,
   splitPending,
@@ -64,6 +67,10 @@ export interface NewHabitInput {
   unit?: string;
   /** Set for a habit measured in an amount; its target is then 1 a day. */
   measure?: HabitMeasure;
+  /** 'quit' for a habit being broken: daily, target 1, never measured or
+   *  reminded, with `allowance` slips a day that are fine. */
+  kind?: 'build' | 'quit';
+  allowance?: number;
   scheduleDays?: number[];
   intervalDays?: number;
   intervalStartDate?: string;
@@ -112,11 +119,16 @@ interface HabitsState {
   ) => Promise<void>;
   /** Put a habit back on its schedule today. */
   resume: (id: string) => Promise<void>;
-  /** The same pause for every active habit — a holiday. */
+  /** The same pause for every active habit being built — a holiday. A quit
+   *  habit has nothing due to pause. */
   pauseAll: (from: string, until: string | null, reason?: HabitPauseReason) => Promise<void>;
   resumeAll: () => Promise<void>;
   /** Remove one completion for `date` (default today); floors at zero. */
   decrement: (id: string, date?: string) => Promise<void>;
+  /** Quit habits: record a slip on `date` (default today). */
+  logSlip: (id: string, date?: string) => Promise<void>;
+  /** Quit habits: take the last slip off `date` (default today). */
+  removeSlip: (id: string, date?: string) => Promise<void>;
   /** Log or update a skip for the given date. keepStreak=true is an excused
    *  skip; keepStreak=false is an owned miss. Also clears any completion for
    *  that date. */
@@ -231,6 +243,20 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   async add(input) {
     const uid = currentUserId();
     const now = new Date().toISOString();
+    if (input.kind === 'quit') {
+      // A habit being broken has no schedule to keep: daily, so its history
+      // reads by day, and nothing measured or reminded.
+      input = {
+        ...input,
+        cadence: 'daily',
+        targetPerPeriod: 1,
+        unit: undefined,
+        measure: undefined,
+        reminderEnabled: false,
+        reminderTime: undefined,
+        reminderWeekday: undefined,
+      };
+    }
     const habit: Habit = {
       id: createId('habit'),
       userId: uid ?? 'local',
@@ -243,6 +269,11 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       targetPerPeriod: input.measure ? 1 : input.targetPerPeriod,
       unit: !input.measure && input.targetPerPeriod > 1 ? input.unit : undefined,
       ...(input.measure && { measure: input.measure }),
+      ...(input.kind === 'quit' && {
+        kind: 'quit' as const,
+        allowance: Math.max(0, Math.round(input.allowance ?? 0)),
+        slipLog: [],
+      }),
       scheduleDays: input.cadence === 'specificDays' ? input.scheduleDays : undefined,
       intervalDays: input.cadence === 'interval' ? input.intervalDays : undefined,
       intervalStartDate:
@@ -464,8 +495,21 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     await get().update(id, resumeToday(habit));
   },
 
+  async logSlip(id, date = todayISO()) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit || !isQuitHabit(habit)) return;
+    await get().update(id, slipPatch(habit, date));
+  },
+
+  async removeSlip(id, date = todayISO()) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit || !isQuitHabit(habit)) return;
+    const patch = removeLastSlip(habit, date);
+    if (patch) await get().update(id, patch);
+  },
+
   async pauseAll(from, until, reason) {
-    for (const h of get().habits.filter((x) => !x.archived)) {
+    for (const h of get().habits.filter((x) => !x.archived && !isQuitHabit(x))) {
       await get().pause(h.id, from, until, reason);
     }
   },

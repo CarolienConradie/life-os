@@ -155,6 +155,40 @@ describe('buildHistoryCSV', () => {
     expect(routineSkip).toContain('skipped');
   });
 
+  it('lists a quit habit’s slips by day, saying whether they went over', () => {
+    const csv = buildHistoryCSV(
+      makeData({
+        habits: [
+          {
+            ...base,
+            id: 'q',
+            name: 'Fewer coffees',
+            icon: 'cafe-outline',
+            color: '#000',
+            category: 'health',
+            cadence: 'daily',
+            targetPerPeriod: 1,
+            completedDates: [],
+            reminderEnabled: false,
+            archived: false,
+            kind: 'quit',
+            allowance: 2,
+            slipLog: [
+              { date: '2026-08-02', at: null },
+              { date: '2026-08-03', at: null },
+              { date: '2026-08-03', at: null },
+              { date: '2026-08-03', at: null },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(csv.split('\n').slice(1)).toEqual([
+      '2026-08-02,habit,Fewer coffees,within_allowance,1,health,,',
+      '2026-08-03,habit,Fewer coffees,slipped,3,health,,',
+    ]);
+  });
+
   it('sorts rows chronologically by date', () => {
     const data = makeData({
       checkIns: [

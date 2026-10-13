@@ -90,6 +90,11 @@ export interface HabitRow {
   pauses?: unknown; // jsonb
   /** JSONB array of HabitSchedule — migration 0054. */
   schedule_log?: unknown; // jsonb
+  /** 'build' | 'quit' — migration 0055. */
+  kind?: string | null;
+  allowance?: number | null;
+  /** JSONB array of HabitSlip: [{date, at}] — migration 0055. */
+  slip_log?: unknown; // jsonb
   schedule_days: number[] | null;
   interval_days: number | null;
   interval_start_date: string | null;

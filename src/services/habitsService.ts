@@ -43,6 +43,13 @@ export const habitsService = {
         ...(input.sortIndex !== undefined && { sort_index: input.sortIndex }),
         ...(input.pauses?.length && { pauses: input.pauses }),
         ...(input.scheduleLog?.length && { schedule_log: input.scheduleLog }),
+        // Only a quit habit names the 0055 columns; a build habit's defaults
+        // are the database's own.
+        ...(input.kind === 'quit' && {
+          kind: 'quit',
+          allowance: input.allowance ?? 0,
+          slip_log: input.slipLog ?? [],
+        }),
         schedule_days: input.scheduleDays ?? null,
         interval_days: input.intervalDays ?? null,
         interval_start_date: input.intervalStartDate ?? null,
@@ -84,6 +91,9 @@ export const habitsService = {
     if ('sortIndex' in patch) payload.sort_index = patch.sortIndex ?? null;
     if ('pauses' in patch) payload.pauses = patch.pauses ?? [];
     if ('scheduleLog' in patch) payload.schedule_log = patch.scheduleLog ?? [];
+    if ('kind' in patch) payload.kind = patch.kind ?? 'build';
+    if ('allowance' in patch) payload.allowance = patch.allowance ?? null;
+    if ('slipLog' in patch) payload.slip_log = patch.slipLog ?? [];
     if ('scheduleDays' in patch) payload.schedule_days = patch.scheduleDays ?? null;
     if ('intervalDays' in patch) payload.interval_days = patch.intervalDays ?? null;
     if ('intervalStartDate' in patch) payload.interval_start_date = patch.intervalStartDate ?? null;

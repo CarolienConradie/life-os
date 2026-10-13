@@ -225,7 +225,7 @@ export function rankedHabits(
   today: ISODateString = todayISO(),
 ): HabitRollUp[] {
   return habits
-    .filter((h) => !h.archived)
+    .filter((h) => !h.archived && h.kind !== 'quit')
     .map((habit) => buildHabitRollUp(habit, windowDays, today))
     .filter((r) => r.planned > 0);
 }
@@ -615,7 +615,7 @@ export function skipReasonFinding(
 ): Finding {
   const from = addDays(today, -(windowDays - 1));
   const skips = habits
-    .filter((h) => !h.archived)
+    .filter((h) => !h.archived && h.kind !== 'quit')
     .flatMap((h) => h.skips ?? [])
     .filter((s) => s.date >= from && s.date <= today);
   const withReason = skips.filter((s): s is HabitSkip & { reason: HabitSkipReason } => !!s.reason);
@@ -713,7 +713,7 @@ export function buildHabitTimes(
     habits.flatMap((h) => (h.completionLog ?? []).map((e) => e.date)).sort()[0] ?? null;
   if (timingBegins === null) return [];
   return habits
-    .filter((h) => !h.archived)
+    .filter((h) => !h.archived && h.kind !== 'quit')
     .map((habit) => {
       const firstByDay = new Map<ISODateString, number>();
       for (const entry of habit.completionLog ?? []) {

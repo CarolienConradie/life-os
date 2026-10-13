@@ -16,6 +16,7 @@ import type {
   HabitPause,
   HabitSchedule,
   HabitSkip,
+  HabitSlip,
   IntentionLived,
   MoodCheckIn,
   MorningEntry,
@@ -192,6 +193,11 @@ export function mapHabit(row: HabitRow): Habit {
     sortIndex: row.sort_index ?? undefined,
     pauses: parsePauses(row.pauses),
     scheduleLog: parseScheduleLog(row.schedule_log),
+    ...(row.kind === 'quit' && {
+      kind: 'quit' as const,
+      allowance: row.allowance ?? 0,
+      slipLog: parseSlipLog(row.slip_log),
+    }),
     scheduleDays: row.schedule_days ?? undefined,
     intervalDays: row.interval_days ?? undefined,
     intervalStartDate: row.interval_start_date ?? undefined,
@@ -287,6 +293,19 @@ function parseScheduleLog(raw: unknown): HabitSchedule[] | undefined {
       typeof (e as HabitSchedule).targetPerPeriod === 'number',
   );
   return valid.length > 0 ? [...valid].sort((a, b) => a.from.localeCompare(b.from)) : undefined;
+}
+
+function parseSlipLog(raw: unknown): HabitSlip[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw.filter(
+    (e): e is HabitSlip =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as HabitSlip).date === 'string' &&
+      ISO_DAY.test((e as HabitSlip).date) &&
+      ((e as HabitSlip).at === null || typeof (e as HabitSlip).at === 'string'),
+  );
+  return valid.length > 0 ? valid : undefined;
 }
 
 function parseStepLog(raw: unknown): RoutineStepEvent[] | undefined {

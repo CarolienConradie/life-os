@@ -44,6 +44,14 @@ function only(h: Habit, days = 30) {
   return buildHabitFindings([h], days, TODAY)[0]!;
 }
 
+describe('a habit being broken', () => {
+  it('has no adherence rate: an empty day is its good one, not a miss', () => {
+    const quit = habit({ kind: 'quit', allowance: 0, slipLog: [{ date: day(2), at: null }] });
+    expect(buildHabitFindings([quit], 30, TODAY)).toEqual([]);
+    expect(buildHabitTimeFindings([quit], 30, TODAY)).toEqual([]);
+  });
+});
+
 describe('an occurrence that came round unlogged is a miss', () => {
   it('counts every scheduled day in the denominator, logged or not', () => {
     const f = only(habit({ completedDates: [day(1), day(2), day(3)] }));
