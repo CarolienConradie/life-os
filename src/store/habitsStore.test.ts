@@ -564,3 +564,24 @@ describe('pausing', () => {
     expect(by('a').pauses).toEqual([]);
   });
 });
+
+describe('editing a schedule', () => {
+  it('dates the change, so the days before it keep the schedule they had', async () => {
+    // Made last month: it has a past for the old schedule to keep. (A habit
+    // made today has none, and gets only today's entry.)
+    const made = `${addDays(todayISO(), -30)}T08:00:00.000Z`;
+    useHabitsStore.setState({ habits: [mk({ id: 'a', createdAt: made })], loaded: true });
+    await useHabitsStore
+      .getState()
+      .update('a', { cadence: 'specificDays', scheduleDays: [1, 3, 5] });
+    const log = useHabitsStore.getState().habits[0]!.scheduleLog!;
+    expect(log.map((e) => e.cadence)).toEqual(['daily', 'specificDays']);
+    expect(log[1]!.from).toBe(todayISO());
+  });
+
+  it('writes no log for an edit that is not to the schedule', async () => {
+    useHabitsStore.setState({ habits: [mk({ id: 'a' })], loaded: true });
+    await useHabitsStore.getState().update('a', { name: 'Renamed' });
+    expect(useHabitsStore.getState().habits[0]!.scheduleLog).toBeUndefined();
+  });
+});

@@ -26,6 +26,7 @@ export * from './habitDay';
 export * from './habitHistory';
 export * from './habitMeasure';
 export * from './habitPause';
+export * from './habitSchedule';
 export * from './haptics';
 export * from './id';
 export * from './intervals';

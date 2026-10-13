@@ -14,6 +14,7 @@ import type {
   HabitCompletion,
   HabitMeasure,
   HabitPause,
+  HabitSchedule,
   HabitSkip,
   IntentionLived,
   MoodCheckIn,
@@ -190,6 +191,7 @@ export function mapHabit(row: HabitRow): Habit {
     amountLog: parseAmountLog(row.amount_log),
     sortIndex: row.sort_index ?? undefined,
     pauses: parsePauses(row.pauses),
+    scheduleLog: parseScheduleLog(row.schedule_log),
     scheduleDays: row.schedule_days ?? undefined,
     intervalDays: row.interval_days ?? undefined,
     intervalStartDate: row.interval_start_date ?? undefined,
@@ -268,6 +270,23 @@ function parsePauses(raw: unknown): HabitPause[] | undefined {
       createdAt: typeof p.createdAt === 'string' ? p.createdAt : `${p.from}T00:00:00.000Z`,
     }));
   return valid.length > 0 ? valid : undefined;
+}
+
+const CADENCES = new Set(['daily', 'weekly', 'specificDays', 'interval', 'monthly', 'nthWeekday']);
+
+/** An entry needs a start, a cadence it can be read by, and a target. */
+function parseScheduleLog(raw: unknown): HabitSchedule[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw.filter(
+    (e): e is HabitSchedule =>
+      typeof e === 'object' &&
+      e !== null &&
+      typeof (e as HabitSchedule).from === 'string' &&
+      ISO_DAY.test((e as HabitSchedule).from) &&
+      CADENCES.has((e as HabitSchedule).cadence) &&
+      typeof (e as HabitSchedule).targetPerPeriod === 'number',
+  );
+  return valid.length > 0 ? [...valid].sort((a, b) => a.from.localeCompare(b.from)) : undefined;
 }
 
 function parseStepLog(raw: unknown): RoutineStepEvent[] | undefined {

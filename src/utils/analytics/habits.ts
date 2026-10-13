@@ -1,7 +1,8 @@
 import type { Habit, HabitSkip, HabitSkipReason, ISODateString } from '@/types';
 
-import { addDays, localDayOf, todayISO } from '../date';
+import { addDays, formatDate, localDayOf, todayISO } from '../date';
 import { pausedDaysBetween } from '../habitPause';
+import { habitAsOf, scheduleChangesWithin } from '../habitSchedule';
 import { completionsInWeek, completionsOn, isHabitDueOn, weekStartISO } from '../streak';
 import {
   effectiveNOfSequence,
@@ -137,10 +138,11 @@ export function buildHabitPeriods(
 }
 
 function dailyPeriods(habit: Habit, start: ISODateString, today: ISODateString): HabitPeriod[] {
-  const planned = plannedPer(habit);
   const periods: HabitPeriod[] = [];
   for (let date = start; date <= today; date = addDays(date, 1)) {
     if (!isHabitDueOn(habit, date)) continue;
+    // The target the day had: an edit to it reads from the edit on.
+    const planned = plannedPer(habitAsOf(habit, date));
     const credited = Math.min(completionsOn(habit, date), planned);
     const skip = skipIn(habit, date, date);
     // Today is only a miss once the day has said so.
@@ -164,10 +166,10 @@ function dailyPeriods(habit: Habit, start: ISODateString, today: ISODateString):
  * counting days before its creation was.
  */
 function weeklyPeriods(habit: Habit, start: ISODateString, today: ISODateString): HabitPeriod[] {
-  const planned = plannedPer(habit);
   const periods: HabitPeriod[] = [];
   for (let monday = weekStartISO(start); monday <= today; monday = addDays(monday, 7)) {
     if (monday < start) continue;
+    const planned = plannedPer(habitAsOf(habit, monday));
     const sunday = addDays(monday, 6);
     // A week with any paused day in it was not a week the target applied to.
     if (pausedDaysBetween(habit, monday, sunday) > 0) continue;
@@ -270,6 +272,7 @@ export function buildHabitFindings(
         )
           .concat(row.bornInsideWindow ? [youngerThanWindow(row, windowDays, today)] : [])
           .concat(pausedNote(row.habit, windowDays, today))
+          .concat(scheduleNote(row.habit, windowDays, today))
           .filter(Boolean)
           .join(' '),
       // What the window is made of, when it is shorter than it looks. Almost
@@ -536,6 +539,17 @@ function missSplit(row: HabitRollUp, missed: number): string {
   if (row.excused > 0) parts.push(`${row.excused} set aside as excused`);
   if (row.owned > 0) parts.push(`${row.owned} owned as missed`);
   return `${missed} missed: ${parts.join(', ')}.`;
+}
+
+/** A schedule edited inside the window: each day was counted by the schedule
+ *  it had, and the reader should know the window holds two. */
+function scheduleNote(habit: Habit, windowDays: number, today: ISODateString): string[] {
+  const changes = scheduleChangesWithin(habit, addDays(today, -(windowDays - 1)), today);
+  if (changes.length === 0) return [];
+  const last = changes[changes.length - 1]!;
+  return [
+    `The schedule changed on ${formatDate(last)}; days before it are counted by the schedule they had.`,
+  ];
 }
 
 /** Paused days are left out of the rate, and said — so "of 20" in a four-week

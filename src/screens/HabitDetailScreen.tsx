@@ -125,6 +125,9 @@ export function HabitDetailScreen() {
   // Not for an archived habit: the days since it was set down would count as
   // missed, and nothing records when that was.
   const recent = habit.archived ? null : recentRecord(habit, today);
+  const scheduleLog = habit.scheduleLog ?? [];
+  const latest = scheduleLog.length > 1 ? scheduleLog[scheduleLog.length - 1] : undefined;
+  const previous = scheduleLog.length > 1 ? scheduleLog[scheduleLog.length - 2] : undefined;
   // A pause under way, or the next one coming.
   const pause = pauseAround(habit, today);
   const pauseStarted = !!pause && pause.from <= today;
@@ -207,6 +210,13 @@ export function HabitDetailScreen() {
         {habit.archived && (
           <Text variant="caption" color="textMuted" center>
             Archived — out of your lists, history kept.
+          </Text>
+        )}
+        {/* An edited schedule says when, and what it was: the days before it
+            are still read by the old one (utils/habitSchedule.ts). */}
+        {previous && latest && (
+          <Text variant="caption" color="textFaint" center>
+            {`Since ${formatDate(latest.from)}; before that ${cadenceLabel(previous).toLowerCase()}.`}
           </Text>
         )}
         {pause && (

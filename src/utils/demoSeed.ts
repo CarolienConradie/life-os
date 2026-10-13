@@ -579,6 +579,22 @@ export const demoHabits: Habit[] = [
   },
 ];
 
+/** Journal used to be a weekday habit and has been every day for the last
+ *  month — so the detail screen shows a schedule that changed, and the days
+ *  before it are still read as weekdays. */
+{
+  const journal = demoHabits.find((h) => h.name === 'Journal')!;
+  journal.scheduleLog = [
+    {
+      from: daysAgo(HISTORY_DAYS),
+      cadence: 'specificDays',
+      scheduleDays: [1, 2, 3, 4, 5],
+      targetPerPeriod: 1,
+    },
+    { from: daysAgo(30), cadence: 'daily', targetPerPeriod: 1 },
+  ];
+}
+
 /** A holiday three weeks ago: Exercise paused for five days, with nothing
  *  logged on them — so the heatmap and the rate show what a pause looks like. */
 {

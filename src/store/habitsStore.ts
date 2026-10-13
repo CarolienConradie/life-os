@@ -45,6 +45,7 @@ import {
   splitPending,
   todayISO,
   unlogCompletion,
+  withScheduleChange,
 } from '@/utils';
 
 import { currentUserId } from './currentUser';
@@ -282,7 +283,14 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     // One timestamp for the edit, used locally, sent to the server and
     // queued with the op — so a write that waits days in the outbox still
     // claims the moment it was made. See services/conditionalUpdate.ts.
-    const edit = { ...patch, updatedAt: new Date().toISOString() };
+    // An edit to the schedule dates itself: the days before today keep the
+    // schedule they had (see utils/habitSchedule.ts).
+    const current = get().habits.find((h) => h.id === id);
+    const edit = {
+      ...patch,
+      ...(current ? withScheduleChange(current, patch, todayISO()) : {}),
+      updatedAt: new Date().toISOString(),
+    };
     const next = get().habits.map((h) => (h.id === id ? { ...h, ...edit } : h));
     set({ habits: next });
     persist(next);

@@ -42,6 +42,7 @@ export const habitsService = {
         ...(input.measure && { measure: input.measure, amount_log: input.amountLog ?? [] }),
         ...(input.sortIndex !== undefined && { sort_index: input.sortIndex }),
         ...(input.pauses?.length && { pauses: input.pauses }),
+        ...(input.scheduleLog?.length && { schedule_log: input.scheduleLog }),
         schedule_days: input.scheduleDays ?? null,
         interval_days: input.intervalDays ?? null,
         interval_start_date: input.intervalStartDate ?? null,
@@ -82,6 +83,7 @@ export const habitsService = {
     if ('amountLog' in patch) payload.amount_log = patch.amountLog ?? [];
     if ('sortIndex' in patch) payload.sort_index = patch.sortIndex ?? null;
     if ('pauses' in patch) payload.pauses = patch.pauses ?? [];
+    if ('scheduleLog' in patch) payload.schedule_log = patch.scheduleLog ?? [];
     if ('scheduleDays' in patch) payload.schedule_days = patch.scheduleDays ?? null;
     if ('intervalDays' in patch) payload.interval_days = patch.intervalDays ?? null;
     if ('intervalStartDate' in patch) payload.interval_start_date = patch.intervalStartDate ?? null;

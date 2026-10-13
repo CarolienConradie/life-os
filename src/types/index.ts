@@ -258,6 +258,23 @@ export interface HabitPause {
   createdAt: ISODateTimeString;
 }
 
+/**
+ * A habit's schedule from one day until the next entry's (migration 0054):
+ * what made a past day due, so editing the schedule today never rewrites how
+ * last month reads.
+ */
+export interface HabitSchedule {
+  from: ISODateString;
+  cadence: HabitCadence;
+  targetPerPeriod: number;
+  scheduleDays?: number[];
+  intervalDays?: number;
+  intervalStartDate?: ISODateString;
+  monthDay?: number;
+  nthWeek?: number;
+  nthWeekday?: number;
+}
+
 export interface Habit {
   id: ID;
   userId: ID;
@@ -312,6 +329,8 @@ export interface Habit {
   sortIndex?: number;
   /** Stretches the habit is paused. See `HabitPause`. */
   pauses?: HabitPause[];
+  /** The schedules it had before, dated. See `HabitSchedule`. */
+  scheduleLog?: HabitSchedule[];
   /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
   scheduleDays?: number[];
   /** When `cadence === 'interval'`: repeat every N days. */

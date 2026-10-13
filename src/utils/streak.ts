@@ -2,6 +2,7 @@ import { Habit, ISODateString } from '@/types';
 
 import { addDays, daysBetween, localDayOf, todayISO } from './date';
 import { isPausedOn } from './habitPause';
+import { habitAsOf } from './habitSchedule';
 
 /**
  * Habit completion engine.
@@ -27,6 +28,11 @@ function target(habit: Habit): number {
   return Math.max(1, habit.targetPerPeriod);
 }
 
+/** The target in force on `date` — an edit to it reads from the edit on. */
+function targetOn(habit: Habit, date: ISODateString): number {
+  return target(habitAsOf(habit, date));
+}
+
 /** Number of completions logged on a specific day. */
 export function completionsOn(habit: Habit, date: ISODateString): number {
   let count = 0;
@@ -49,7 +55,7 @@ export function loggedOn(habit: Habit, date: ISODateString): boolean {
 
 /** Completions accrued in the period that contains `date`. */
 export function periodCompletions(habit: Habit, date: ISODateString): number {
-  return habit.cadence === 'weekly'
+  return habitAsOf(habit, date).cadence === 'weekly'
     ? completionsInWeek(habit, weekStartISO(date))
     : completionsOn(habit, date);
 }
@@ -58,6 +64,8 @@ export function periodCompletions(habit: Habit, date: ISODateString): number {
  *  not — the one check every surface, the streak and Analytics go through. */
 export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
   if (isPausedOn(habit, date)) return false;
+  // The schedule the habit had on that day, not the one it has now.
+  habit = habitAsOf(habit, date);
   switch (habit.cadence) {
     case 'daily':
       return true;
@@ -103,12 +111,12 @@ export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
 
 /** Is the period containing `date` complete (target met)? */
 export function isPeriodComplete(habit: Habit, date: ISODateString): boolean {
-  return periodCompletions(habit, date) >= target(habit);
+  return periodCompletions(habit, date) >= targetOn(habit, date);
 }
 
 /** Progress (0–1) of the period containing `date`, default today. */
 export function progressForPeriod(habit: Habit, date: ISODateString = todayISO()): number {
-  return Math.min(1, periodCompletions(habit, date) / target(habit));
+  return Math.min(1, periodCompletions(habit, date) / targetOn(habit, date));
 }
 
 /**
@@ -174,7 +182,7 @@ export function currentStreak(
     const firstWeek = weekStartISO([...habit.completedDates].sort()[0]!);
     let streak = 0;
     for (let cursor = thisWeek; cursor >= firstWeek; cursor = addDays(cursor, -7)) {
-      if (completionsInWeek(habit, cursor) >= target(habit)) {
+      if (completionsInWeek(habit, cursor) >= targetOn(habit, cursor)) {
         streak += 1;
         continue;
       }
@@ -198,7 +206,7 @@ export function currentStreak(
       cursor = addDays(cursor, -1);
       continue;
     }
-    if (completionsOn(habit, cursor) >= target(habit)) {
+    if (completionsOn(habit, cursor) >= targetOn(habit, cursor)) {
       count += 1;
       cursor = addDays(cursor, -1);
       continue;
@@ -228,7 +236,6 @@ export function currentStreak(
 /** Longest run ever — same rules as `currentStreak`, so the two agree. */
 export function longestStreak(habit: Habit): number {
   if (habit.completedDates.length === 0) return 0;
-  const t = target(habit);
 
   if (habit.cadence === 'weekly') {
     // Same rules as the current run: a complete week counts, a week set aside
@@ -238,7 +245,7 @@ export function longestStreak(habit: Habit): number {
     let best = 0;
     const first = weekStartISO([...habit.completedDates].sort()[0]!);
     for (let cursor = first; cursor <= thisWeek; cursor = addDays(cursor, 7)) {
-      if (completionsInWeek(habit, cursor) >= t) {
+      if (completionsInWeek(habit, cursor) >= targetOn(habit, cursor)) {
         run += 1;
         best = Math.max(best, run);
       } else if (cursor !== thisWeek && !weekSetAside(habit, cursor)) {
@@ -258,7 +265,7 @@ export function longestStreak(habit: Habit): number {
   let best = 0;
   for (let i = 0; cursor <= today && i < 4000; i += 1) {
     const skip = skipOn(habit, cursor);
-    if (completionsOn(habit, cursor) >= t) {
+    if (completionsOn(habit, cursor) >= targetOn(habit, cursor)) {
       run += 1;
       best = Math.max(best, run);
     } else if (skip === 'miss') {
