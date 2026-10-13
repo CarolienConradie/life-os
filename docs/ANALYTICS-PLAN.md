@@ -68,7 +68,7 @@ computation:
 | Day-of-week profile chart                   | n ≥ 4 per weekday                        |
 | "Your lowest weekday is X"                  | n ≥ 6 per weekday (≈ 6 weeks)            |
 | Weekend vs weekday split                    | n ≥ 10 per side                          |
-| Habit adherence rate                        | ≥ 10 scheduled occurrences               |
+| Habit adherence rate                        | ≥ 10 of its periods (days, or weeks)     |
 | Routine run rate                            | ≥ 10 scheduled days                      |
 | Routine start time vs plan                  | ≥ 8 days with both plan and start known  |
 | Routine finish rate                         | ≥ 6 days it began                        |
@@ -999,6 +999,41 @@ count the percentage was made from. Habit rows get the same line, so "86%"
 opens onto "Logged on 24 of 28 scheduled days" rather than straight into the
 interval.
 
+### A habit in its own periods
+
+Built for the multi-count shape (§10a, 8), and it found that three numbers
+were counting a habit in the calendar's units rather than its own.
+
+**The shape.** A habit done several times a period now says what each period
+was: "Of 27 days: all 8 on 21, some on 2, none on 4." The rate alone could not
+tell not doing a habit from not finishing it — 75% of glasses is six every
+day, or eight on three days in four and none on the fourth. Recorded skips
+among the short days are named when there are any; a short day without one is
+already in the shape.
+
+**Evidence is counted in periods.** A multi-count habit's `n` was its planned
+times, so eight glasses a day cleared the gate of ten in two days, and the
+range treated 216 glasses as 216 independent observations. The gate now counts
+the habit's periods — days, or weeks — as it already did for a once-weekly
+habit, and the range is computed on an effective n between the periods and
+the times: the quasi-binomial dispersion of the per-period shares says how
+much the times inside a period go together, bounded so a record is never worth
+more than its times nor less than its periods. An all-or-nothing record is
+worth exactly its periods; a steady six-of-eight is worth more. On the demo,
+Drink water's range went from 78–88% to 65–93% over four weeks: the
+same 83%, said with the uncertainty it has. A 3×-weekly habit now waits for
+ten weeks before it is stated, where it used to be stated in four on twelve
+sessions.
+
+**Runs and carry-over in the habit's own sequence.** "Longest run kept" and
+the lag-one correction both looked for neighbouring calendar days. A weekly
+habit's periods are a week apart and a Monday–Wednesday–Friday habit's are
+two or three days apart, so for both every run was "1 day" and the carry-over
+correction never applied. Both now walk the habit's periods in order: a
+weekly habit kept twelve weeks running reads "Longest run kept: 12 weeks", a
+Monday–Wednesday–Friday one "7 scheduled days". For a multi-count habit a gap
+is a stretch with nothing in it; a day short of the target is not empty.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -1028,9 +1063,8 @@ it should not be built.
    20 runs" is computable and more useful than one named step.
 7. ~~**Ritual skips**~~ — **landed**, as a count with its run shape and
    deliberately no rate. See _Coverage, and the log read back_.
-8. **Multi-count shape.** Now that a day is credited up to its target: "reached
-   3 of 3 on eight days, stopped at one on five" — the difference between not
-   doing a habit and not finishing it.
+8. ~~**Multi-count shape**~~ — **landed**: all, some or none, per day or week.
+   See _A habit in its own periods_.
 9. **Decided days on the window label.** The window control says "4 weeks"; the
    roll-up counts rather fewer — days before a habit existed and a today still
    in progress drop out. Printing both would stop the reader doing the

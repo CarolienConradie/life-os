@@ -13,7 +13,6 @@ import {
   wilson,
 } from './estimate';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
-import { longestRun } from './runs';
 
 /**
  * What habits actually did, period by period.
@@ -244,29 +243,38 @@ export function buildHabitFindings(
 ): Finding[] {
   return rankedHabits(habits, windowDays, today).map((row) => {
     const unit = unitWord(row.habit);
+    const counted = plannedPer(row.habit) > 1 ? 'planned times' : unit;
     const pct = Math.round((row.credited / row.planned) * 100);
     const missed = row.planned - row.credited;
 
     return finding({
       id: `habit-adherence-${row.habit.id}`,
       title: row.habit.name,
-      n: row.planned,
+      // Evidence is counted in the habit's own periods, not in the times
+      // inside them: eight glasses on one day are one day's behaviour, and a
+      // multi-count habit counted by the glass cleared its gate in two days.
+      n: row.periods.length,
       gate: 'habitAdherence',
       unit,
       statement: () =>
-        `${loggedWord(row.habit)} ${row.credited} of ${row.planned} ${unit} (${pct}%).`,
+        `${loggedWord(row.habit)} ${row.credited} of ${row.planned} ${counted} (${pct}%).`,
       precision: () => precisionFor(row),
       figure: () => `${pct}%`,
       estimate: () => rateEstimate(row.credited, row.planned, effectiveN(row)),
       detail: () =>
-        [missSplit(row, missed), runShape(row), lapseWeekday(row)].filter(Boolean).join(' '),
+        (plannedPer(row.habit) > 1
+          ? [countShape(row), shortSkips(row), runShape(row), lapseWeekday(row)]
+          : [missSplit(row, missed), runShape(row), lapseWeekday(row)]
+        )
+          .filter(Boolean)
+          .join(' '),
       // What the window is made of, when it is shorter than it looks. Almost
       // always what a young habit's wait is actually made of, and "needs 4
       // more" otherwise invites the wrong conclusion that the app is not
       // seeing the logging.
       ...(row.bornInsideWindow && {
         gap: () =>
-          `The habit is ${dayWord(ageInDays(row.habit, today))} old, so this window holds ${row.planned} ${unit} rather than a full ${windowDays} days.`,
+          `The habit is ${dayWord(ageInDays(row.habit, today))} old, so this window holds ${row.periods.length} ${unit} rather than a full ${windowDays} days.`,
       }),
     });
   });
@@ -287,23 +295,68 @@ export function buildHabitFindings(
  * whose days are near-independent the sentence would be a statistics lesson
  * attached to a number it did not change.
  */
+/**
+ * How many independent observations a habit's record is worth, in the units of
+ * its rate (planned times).
+ *
+ * Two corrections, applied in turn.
+ *
+ * **Times inside one period go together.** For a habit done once a period this
+ * is moot. For one done eight times a day it is most of the story: a day with
+ * all eight glasses and a day with none are two days, not sixteen independent
+ * coin flips, and treating them as sixteen drew a range a third as wide as the
+ * record supports. How much they go together is read from the record itself —
+ * the spread of the per-period shares against what independent times would
+ * give (the quasi-binomial dispersion) — and bounded both ways: never more
+ * than the planned times, never fewer than the periods. A record that is all
+ * or nothing, every period full or empty, is worth its periods and no more.
+ *
+ * **One period follows another.** Lag-one carry-over between consecutive
+ * periods of the habit's own schedule — neighbouring weeks for a weekly habit,
+ * Monday then Wednesday for a Monday–Wednesday–Friday one. Pairing on calendar
+ * days instead found no neighbours at all for either and quietly skipped the
+ * correction.
+ */
 function effectiveN(row: HabitRollUp): number {
-  const outcomes = row.periods.map((p) => ({
-    date: p.start,
-    value: p.credited >= p.planned ? 1 : 0,
-  }));
-  return effectiveNFor(row.planned, lag1Autocorrelation(outcomes));
+  if (row.periods.length === 0) return 0;
+  const shares = row.periods.map((p) => p.credited / p.planned);
+  const perPeriod = plannedPer(row.habit);
+  let units = row.planned;
+  if (perPeriod > 1) {
+    const rate = row.credited / row.planned;
+    const independent = (rate * (1 - rate)) / perPeriod;
+    const spread =
+      shares.length > 1
+        ? shares.reduce((sum, v) => sum + (v - rate) ** 2, 0) / (shares.length - 1)
+        : 0;
+    // All full or all empty leaves nothing to read the dispersion from, and
+    // the cautious reading is the period as the unit.
+    const dispersion =
+      independent > 0 ? Math.min(perPeriod, Math.max(1, spread / independent)) : perPeriod;
+    units = row.planned / dispersion;
+  }
+  return effectiveNFor(units, lag1Autocorrelation(inSequence(shares)));
 }
+
+/** A habit's periods as a series whose neighbours are consecutive periods,
+ *  whatever the calendar distance between them. */
+function inSequence(values: number[]): { date: ISODateString; value: number }[] {
+  return values.map((value, i) => ({ date: addDays(SEQUENCE_ORIGIN, i), value }));
+}
+const SEQUENCE_ORIGIN = '2000-01-01';
 
 function precisionFor(row: HabitRollUp): string {
   const nEff = effectiveN(row);
   const scaled = Math.round((row.credited / row.planned) * nEff);
   const band = percentRange(wilson(scaled, nEff));
+  const rounded = Math.round(nEff);
 
   const carryOver =
-    nEff < row.planned * 0.9
-      ? ` These days carry about ${Math.round(nEff)} days' worth of independent evidence, because the logged days cluster rather than falling where they like.`
-      : '';
+    nEff >= row.planned * 0.9
+      ? ''
+      : plannedPer(row.habit) > 1
+        ? ` These ${row.planned} planned times are worth about ${rounded} independent ones, because times ${isWeekly(row.habit) ? 'in the same week' : 'on the same day'} go together.`
+        : ` These ${periodNoun(row.habit)}s carry about ${worth(row.habit, rounded)} worth of independent evidence, because the logged ${periodNoun(row.habit)}s cluster rather than falling where they like.`;
   return `Consistent with a rate anywhere from ${band}.${carryOver}`;
 }
 
@@ -333,23 +386,75 @@ function precisionFor(row: HabitRollUp): string {
  * target §3 rule 3 bans — arriving as a chart rather than as a sentence.
  */
 function runShape(row: HabitRollUp): string {
-  const kept = longestRun(row.periods.filter((p) => p.credited >= p.planned).map((p) => p.start));
-  const missed = longestRun(row.periods.filter((p) => p.credited < p.planned).map((p) => p.start));
+  const kept = longestStretch(row.periods, (p) => p.credited >= p.planned);
+  // A gap is a stretch with nothing in it. A day with six of eight glasses is
+  // short of the target but not empty, and is counted in the shape instead.
+  const missed = longestStretch(row.periods, (p) => p.credited === 0);
   if (kept === 0) return '';
 
-  const rate = row.credited / row.planned;
-  const chance = expectedLongestRun(row.periods.length, rate);
+  const full = row.periods.filter((p) => p.credited >= p.planned).length;
+  const chance = expectedLongestRun(row.periods.length, full / row.periods.length);
   // Only remarked on when the run is clearly longer than the rate alone
   // explains. "About what chance would give" is the usual case and saying so
   // every time would bury the one time it is not.
   const notable =
     kept >= chance + 2
-      ? ` — longer than the ${Math.round(chance)} days this habit's own rate would usually throw up`
+      ? ` — longer than the ${periodWord(row.habit, Math.round(chance))} this habit's own rate would usually throw up`
       : '';
   // A gap of nothing is not a gap, and "longest gap: 0 days" is a sentence
   // about something that did not happen.
-  const gap = missed > 0 ? ` Longest gap: ${dayWord(missed)}.` : '';
-  return `Longest run kept: ${dayWord(kept)}${notable}.${gap}`;
+  const gap = missed > 0 ? ` Longest gap: ${periodWord(row.habit, missed)}.` : '';
+  return `Longest run kept: ${periodWord(row.habit, kept)}${notable}.${gap}`;
+}
+
+/**
+ * The longest stretch of consecutive periods that pass `test`.
+ *
+ * Over the habit's own schedule, not the calendar: a weekly habit kept twelve
+ * weeks running, or a Monday–Wednesday–Friday one kept on every one of them,
+ * has a run of twelve. Counted in calendar days, both read "1 day" — their
+ * periods are never on neighbouring dates.
+ */
+function longestStretch(periods: HabitPeriod[], test: (p: HabitPeriod) => boolean): number {
+  let longest = 0;
+  let run = 0;
+  for (const p of periods) {
+    run = test(p) ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+  return longest;
+}
+
+/**
+ * What a habit counted several times a period did with each period: reached,
+ * part-way, or nothing. The rate alone cannot tell not doing a habit from not
+ * finishing it — 75% of glasses is six every day, or eight on three days in
+ * four and none on the fourth.
+ */
+function countShape(row: HabitRollUp): string {
+  const target = plannedPer(row.habit);
+  const full = row.periods.filter((p) => p.credited >= p.planned).length;
+  const none = row.periods.filter((p) => p.credited === 0).length;
+  const part = row.periods.length - full - none;
+  const on = isWeekly(row.habit) ? 'in' : 'on';
+  const what = row.habit.unit ? `${target} ${row.habit.unit}` : `${target}`;
+  const parts = [`all ${what} ${on} ${full}`];
+  if (part > 0) parts.push(`some ${on} ${part}`);
+  if (none > 0) parts.push(`none ${on} ${none}`);
+  return `Of ${periodWord(row.habit, row.periods.length)}: ${parts.join(', ')}.`;
+}
+
+/** Recorded skips among the periods that fell short, when there are any. A
+ *  short period with no skip is already in the shape above. */
+function shortSkips(row: HabitRollUp): string | null {
+  const short = row.periods.filter((p) => p.credited < p.planned);
+  const excused = short.filter((p) => p.miss === 'excused').length;
+  const owned = short.filter((p) => p.miss === 'owned').length;
+  if (excused + owned === 0) return null;
+  const parts: string[] = [];
+  if (excused > 0) parts.push(`${excused} set aside as excused`);
+  if (owned > 0) parts.push(`${owned} owned as missed`);
+  return `Of the ${periodWord(row.habit, short.length)} short, ${parts.join(' and ')}.`;
 }
 
 const WEEKDAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -395,8 +500,24 @@ function lapseWeekday(row: HabitRollUp): string | null {
 
 /** What `n` counts, in words — the habit's own grain, not the calendar's. */
 function unitWord(habit: Habit): string {
-  if (plannedPer(habit) > 1) return 'planned times';
   return isWeekly(habit) ? 'scheduled weeks' : 'scheduled days';
+}
+
+/** One of the habit's periods: a day, a week, or — on a schedule that skips
+ *  days — a scheduled day, since a run of those is not a run of days. */
+function periodNoun(habit: Habit): string {
+  if (isWeekly(habit)) return 'week';
+  return habit.cadence === 'daily' ? 'day' : 'scheduled day';
+}
+
+/** "1 week", "12 scheduled days". */
+function periodWord(habit: Habit, n: number): string {
+  return `${n} ${periodNoun(habit)}${n === 1 ? '' : 's'}`;
+}
+
+/** "12 days'", "1 day's" — for "… worth of evidence". */
+function worth(habit: Habit, n: number): string {
+  return n === 1 ? `${periodWord(habit, 1)}'s` : `${periodWord(habit, n)}'`;
 }
 
 /** The verb that fits the grain: logged *on* a day, *in* a week, and neither

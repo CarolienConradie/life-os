@@ -1,7 +1,7 @@
 import type { Habit, HabitSkipReason } from '@/types';
 
 import { addDays } from '../date';
-import { waitingLabel } from './gate';
+import { type Finding, waitingLabel } from './gate';
 import {
   buildHabitFindings,
   buildHabitRollUp,
@@ -164,16 +164,30 @@ describe('a habit cannot have missed a day before it existed', () => {
 
 describe('a period is the habit own grain, not the calendar day', () => {
   it('counts a 3×-weekly habit in planned sessions, not in days of the week', () => {
-    // Four whole weeks inside the window, three sessions logged in each.
+    // Twelve whole weeks inside the window, three sessions logged in each.
+    const dates: string[] = [];
+    for (let week = 1; week <= 12; week += 1) {
+      for (let i = 0; i < 3; i += 1) dates.push(addDays(TODAY, -(week * 7) + i));
+    }
+    const weekly = habit({ cadence: 'weekly', targetPerPeriod: 3, completedDates: dates });
+    const f = only(weekly, 91);
+    // Thirty-six planned, thirty-six logged. Counted per day this read as 36
+    // of 84 — a habit that did everything it planned, reported at 43%.
+    expect(f.statement).toBe('Logged 36 of 36 planned times (100%).');
+  });
+
+  it('waits on a 3×-weekly habit in weeks, not in sessions', () => {
+    // Four weeks of three sessions is twelve sessions and four weeks of
+    // behaviour. Counted by the session it cleared the gate in a month; the
+    // three walks of one week are one week's decisions.
     const dates: string[] = [];
     for (let week = 1; week <= 4; week += 1) {
       for (let i = 0; i < 3; i += 1) dates.push(addDays(TODAY, -(week * 7) + i));
     }
-    const weekly = habit({ cadence: 'weekly', targetPerPeriod: 3, completedDates: dates });
-    const f = only(weekly);
-    // Twelve planned, twelve logged. Counted per day this read as 12 of 30 — a
-    // habit that did everything it planned, reported at 40%.
-    expect(f.statement).toBe('Logged 12 of 12 planned times (100%).');
+    const f = only(habit({ cadence: 'weekly', targetPerPeriod: 3, completedDates: dates }));
+    expect(f.ready).toBe(false);
+    expect(f.n).toBe(4);
+    expect(waitingLabel(f)).toBe('needs 6 more scheduled weeks');
   });
 
   it('counts a once-weekly habit in weeks', () => {
@@ -208,7 +222,7 @@ describe('a period is the habit own grain, not the calendar day', () => {
   it('credits a multi-count day up to its target and no further', () => {
     const multi = habit({
       targetPerPeriod: 3,
-      // Three on one day, one on the next: four logged, five planned over two.
+      // Four ticked on one day, one on the next: four credited of six planned.
       completedDates: [day(2), day(2), day(2), day(2), day(1)],
     });
     const row = buildHabitRollUp(multi, 3, TODAY);
@@ -427,5 +441,109 @@ describe('when habits get done', () => {
   it('says nothing at all before any completion has a time', () => {
     const h = habit({ completedDates: [day(1), day(2)] });
     expect(buildHabitTimeFindings([h], 28, TODAY)).toEqual([]);
+  });
+});
+
+describe('a run is counted in the habit own periods', () => {
+  it('counts a weekly habit kept every week as a run of weeks', () => {
+    const weekly = habit({
+      cadence: 'weekly',
+      completedDates: Array.from({ length: 12 }, (_, i) => day((i + 1) * 7)),
+    });
+    // Counted in calendar days this was "1 day": Mondays are never neighbours.
+    expect(only(weekly, 91).detail).toContain('Longest run kept: 12 weeks');
+  });
+
+  it('counts a Monday–Wednesday–Friday habit kept on each as one run', () => {
+    const due: string[] = [];
+    for (let i = 1; i <= 90; i += 1) {
+      if ([1, 3, 5].includes(new Date(`${day(i)}T00:00:00`).getDay())) due.push(day(i));
+    }
+    const mwf = habit({ cadence: 'specificDays', scheduleDays: [1, 3, 5], completedDates: due });
+    const f = only(mwf, 91);
+    expect(f.detail).toContain(`Longest run kept: ${f.n} scheduled days`);
+  });
+});
+
+describe('a habit counted several times a day', () => {
+  /** Eight a day: `counts[i]` glasses on day i+1, over a habit 28 days old. */
+  function water(counts: number[], over: Partial<Habit> = {}) {
+    return habit({
+      targetPerPeriod: 8,
+      createdAt: `${day(counts.length)}T08:00:00.000Z`,
+      completedDates: counts.flatMap((c, i) => Array<string>(c).fill(day(i + 1))),
+      ...over,
+    });
+  }
+  const width = (f: Finding) => f.estimate!.high - f.estimate!.low;
+
+  it('waits in days, not in glasses', () => {
+    // Sixteen glasses is two days. By the glass it cleared a gate of ten.
+    const f = only(water([8, 8]));
+    expect(f.ready).toBe(false);
+    expect(f.n).toBe(2);
+    expect(waitingLabel(f)).toBe('needs 8 more scheduled days');
+  });
+
+  it('says how the days split: all, some, none', () => {
+    const counts = [8, 8, 8, 6, 6, 0, 0, 8, 8, 8, 8, 8, 3, 8];
+    const f = only(water(counts));
+    expect(f.statement).toBe('Logged 87 of 112 planned times (78%).');
+    expect(f.detail).toContain('Of 14 days: all 8 on 9, some on 3, none on 2.');
+  });
+
+  it('names the unit when the habit has one, and weeks for a weekly habit', () => {
+    const dates: string[] = [];
+    for (let week = 1; week <= 12; week += 1) {
+      const sessions = week % 3 === 0 ? 0 : week % 2 === 0 ? 2 : 3;
+      for (let i = 0; i < sessions; i += 1) dates.push(addDays(TODAY, -(week * 7) + i));
+    }
+    const walks = habit({
+      cadence: 'weekly',
+      targetPerPeriod: 3,
+      unit: 'walks',
+      completedDates: dates,
+    });
+    expect(only(walks, 91).detail).toContain(
+      'Of 12 weeks: all 3 walks in 4, some in 4, none in 4.',
+    );
+  });
+
+  it('counts an all-or-nothing record as its days, not its glasses', () => {
+    // Full and empty days alternating: 50% of glasses, and fourteen days of
+    // behaviour. The same pattern on a once-a-day habit is the same evidence.
+    const alternating = Array.from({ length: 28 }, (_, i) => (i % 2 === 0 ? 8 : 0));
+    const once = habit({
+      createdAt: `${day(28)}T08:00:00.000Z`,
+      completedDates: alternating.flatMap((c, i) => (c > 0 ? [day(i + 1)] : [])),
+    });
+    expect(width(only(water(alternating)))).toBeCloseTo(width(only(once)), 2);
+  });
+
+  it('draws a steadier record narrower than an all-or-nothing one at the same rate', () => {
+    const steady = only(water(Array(28).fill(4)));
+    const lumpy = only(water(Array.from({ length: 28 }, (_, i) => (i % 2 === 0 ? 8 : 0))));
+    expect(steady.figure).toBe(lumpy.figure);
+    expect(width(steady)).toBeLessThan(width(lumpy));
+  });
+
+  it('calls only an empty stretch a gap, not days short of the target', () => {
+    const counts = [8, 6, 6, 6, 6, 0, 0, 8, 8, 8, 8, 8, 8, 8];
+    expect(only(water(counts)).detail).toContain('Longest gap: 2 days.');
+  });
+
+  it('names recorded skips among the short days, and only when there are some', () => {
+    const counts = [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 0, 0, 8, 8];
+    expect(only(water(counts)).detail).not.toContain('short,');
+    const skipped = water(counts, {
+      skips: [{ date: day(11), keepStreak: true, createdAt: `${day(11)}T09:00:00.000Z` }],
+    });
+    expect(only(skipped).detail).toContain('Of the 2 days short, 1 set aside as excused.');
+  });
+
+  it('says how much of the window a young habit holds in days', () => {
+    expect(only(water([8, 8, 8, 8, 8, 8])).gap).toBe(
+      'The habit is 6 days old, so this window holds 6 scheduled days rather than a full 30 days.',
+    );
   });
 });
