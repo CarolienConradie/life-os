@@ -12,7 +12,7 @@ import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
 import type { Habit, HabitSkipReason } from '@/types';
-import { formatDate, isPeriodComplete, skipOn, todayISO } from '@/utils';
+import { completionsOn, formatDate, isPeriodComplete, skipOn, todayISO } from '@/utils';
 
 /**
  * The reasons on offer, in the order a person reaches for them.
@@ -48,6 +48,7 @@ interface HabitSkipSheetProps {
 export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
   const theme = useTheme();
   const fillDate = useHabitsStore((s) => s.fillDate);
+  const decrement = useHabitsStore((s) => s.decrement);
   const clearDate = useHabitsStore((s) => s.clearDate);
   const logSkip = useHabitsStore((s) => s.logSkip);
   const streakOf = useGraceStreak();
@@ -84,6 +85,17 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
     onClose();
   }
 
+  // Taking one off a multi-count habit was long-press only, with no route for
+  // a keyboard or a screen reader. This sheet is reachable by both.
+  const count = completionsOn(habit, date);
+  const target = Math.max(1, habit.targetPerPeriod);
+
+  async function takeOneOff() {
+    if (!habit) return;
+    await decrement(habit.id, date);
+    onClose();
+  }
+
   async function markSkip(keepStreak: boolean) {
     if (!habit) return;
     await logSkip(habit.id, date, keepStreak, note.trim() || undefined, reason);
@@ -112,6 +124,17 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
           active={isDone && !currentSkip}
           onPress={markComplete}
         />
+
+        {target > 1 && count > 0 && (
+          <ActionRow
+            icon="remove-circle-outline"
+            iconColor={theme.colors.textMuted}
+            title="Take one off"
+            subtitle={`${count} of ${target} so far`}
+            active={false}
+            onPress={takeOneOff}
+          />
+        )}
 
         {streak > 0 && (
           <ActionRow

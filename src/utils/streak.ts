@@ -71,8 +71,11 @@ export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
       return diff >= 0 && diff % interval === 0;
     }
     case 'monthly': {
-      const dayOfMonth = new Date(`${date}T00:00:00`).getDate();
-      return dayOfMonth === (habit.monthDay ?? 1);
+      // A habit set for the 31st is due on the last day of a shorter month,
+      // not skipped for it: February used to have no due day at all.
+      const d = new Date(`${date}T00:00:00`);
+      const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      return d.getDate() === Math.min(habit.monthDay ?? 1, lastDay);
     }
     case 'nthWeekday': {
       // "1st Monday", "3rd Friday", "last Sunday" of the month.
@@ -125,13 +128,36 @@ export function progressForPeriod(habit: Habit, date: ISODateString = todayISO()
  * still free — the kindness lives there, where it's a choice you made, rather
  * than in guessing what a blank day meant.
  *
- * Weekly habits are unchanged: they break only when a whole week is missed.
+ * Weekly habits break only when a whole week is missed — and, like a day, a
+ * week set aside on purpose (an excused skip in it, or a grace day) neither
+ * counts nor breaks the run.
  */
 /** Lookup: what kind of skip (if any) does this habit have on this date? */
 export function skipOn(habit: Habit, date: ISODateString): 'excused' | 'miss' | null {
   const skip = habit.skips?.find((s) => s.date === date);
   if (!skip) return null;
   return skip.keepStreak ? 'excused' : 'miss';
+}
+
+/**
+ * A week the user set aside on purpose: an excused skip recorded in it, or a
+ * grace day inside it, and no owned miss. The weekly counterpart of an
+ * excused day — before this, a week off with an excused skip still broke a
+ * weekly run, while the same skip on a daily habit was invisible.
+ */
+function weekSetAside(
+  habit: Habit,
+  weekStart: ISODateString,
+  isGraceDay?: (date: ISODateString) => boolean,
+): boolean {
+  let setAside = false;
+  for (let i = 0; i < 7; i += 1) {
+    const day = addDays(weekStart, i);
+    const skip = skipOn(habit, day);
+    if (skip === 'miss') return false;
+    if (skip === 'excused' || isGraceDay?.(day)) setAside = true;
+  }
+  return setAside;
 }
 
 export function currentStreak(
@@ -142,16 +168,17 @@ export function currentStreak(
 
   if (habit.cadence === 'weekly') {
     const thisWeek = weekStartISO(todayISO());
-    let cursor: ISODateString;
-    if (completionsInWeek(habit, thisWeek) >= target(habit)) cursor = thisWeek;
-    else if (completionsInWeek(habit, addDays(thisWeek, -7)) >= target(habit))
-      cursor = addDays(thisWeek, -7);
-    else return 0;
-
+    const firstWeek = weekStartISO([...habit.completedDates].sort()[0]!);
     let streak = 0;
-    while (completionsInWeek(habit, cursor) >= target(habit)) {
-      streak += 1;
-      cursor = addDays(cursor, -7);
+    for (let cursor = thisWeek; cursor >= firstWeek; cursor = addDays(cursor, -7)) {
+      if (completionsInWeek(habit, cursor) >= target(habit)) {
+        streak += 1;
+        continue;
+      }
+      // This week is still in progress: pending, not a miss.
+      if (cursor === thisWeek) continue;
+      if (weekSetAside(habit, cursor, opts?.isGraceDay)) continue;
+      break;
     }
     return streak;
   }
@@ -201,18 +228,18 @@ export function longestStreak(habit: Habit): number {
   const t = target(habit);
 
   if (habit.cadence === 'weekly') {
-    const completeWeeks = [...new Set(habit.completedDates.map((d) => weekStartISO(d)))]
-      .filter((start) => completionsInWeek(habit, start) >= t)
-      .sort();
-    if (completeWeeks.length === 0) return 0;
-    let best = 1;
-    let run = 1;
-    for (let i = 1; i < completeWeeks.length; i += 1) {
-      if (addDays(completeWeeks[i - 1]!, 7) === completeWeeks[i]!) {
+    // Same rules as the current run: a complete week counts, a week set aside
+    // is invisible, this week is pending, any other week ends the run.
+    const thisWeek = weekStartISO(todayISO());
+    let run = 0;
+    let best = 0;
+    const first = weekStartISO([...habit.completedDates].sort()[0]!);
+    for (let cursor = first; cursor <= thisWeek; cursor = addDays(cursor, 7)) {
+      if (completionsInWeek(habit, cursor) >= t) {
         run += 1;
         best = Math.max(best, run);
-      } else {
-        run = 1;
+      } else if (cursor !== thisWeek && !weekSetAside(habit, cursor)) {
+        run = 0;
       }
     }
     return best;

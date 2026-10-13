@@ -1,7 +1,7 @@
 import type { Habit, HabitCadence, HabitSkip, ISODateString } from '@/types';
 
 import { addDays, todayISO } from './date';
-import { currentStreak, longestStreak } from './streak';
+import { currentStreak, isHabitDueOn, longestStreak, weekStartISO } from './streak';
 
 /**
  * Streak semantics: a day stays in the run only if the user said something about
@@ -139,7 +139,49 @@ describe('currentStreak: multi-count and grace days', () => {
   });
 });
 
-describe('currentStreak: weekly cadence is unchanged', () => {
+describe('weekly streaks set aside a week the way daily ones set aside a day', () => {
+  const week = (n: number) => addDays(weekStartISO(TODAY), -7 * n);
+  const weekly = (over: Partial<Habit> = {}) =>
+    habit({ cadence: 'weekly', completedDates: [week(1), week(3)], ...over });
+
+  it('bridges a week with an excused skip in it', () => {
+    const h = weekly({ skips: [skip(addDays(week(2), 2), true)] });
+    expect(currentStreak(h)).toBe(2);
+    expect(longestStreak(h)).toBe(2);
+  });
+
+  it('still breaks on a week with an owned miss', () => {
+    const h = weekly({ skips: [skip(addDays(week(2), 2), false)] });
+    expect(currentStreak(h)).toBe(1);
+    expect(longestStreak(h)).toBe(1);
+  });
+
+  it('breaks on a week with nothing said about it', () => {
+    expect(currentStreak(weekly())).toBe(1);
+  });
+
+  it('bridges a week inside a grace window', () => {
+    const graceDay = addDays(week(2), 3);
+    expect(currentStreak(weekly(), { isGraceDay: (d) => d === graceDay })).toBe(2);
+  });
+
+  it('keeps this week pending rather than a miss', () => {
+    expect(currentStreak(habit({ cadence: 'weekly', completedDates: [week(1)] }))).toBe(1);
+  });
+});
+
+describe('a monthly habit on a day some months do not have', () => {
+  const on31st = habit({ cadence: 'monthly', monthDay: 31 });
+  it('is due on the last day of a shorter month', () => {
+    expect(isHabitDueOn(on31st, '2026-02-28')).toBe(true);
+    expect(isHabitDueOn(on31st, '2026-04-30')).toBe(true);
+    expect(isHabitDueOn(on31st, '2026-04-29')).toBe(false);
+    expect(isHabitDueOn(on31st, '2026-03-31')).toBe(true);
+    expect(isHabitDueOn(on31st, '2026-03-30')).toBe(false);
+  });
+});
+
+describe('currentStreak: weekly cadence', () => {
   it('counts consecutive complete weeks', () => {
     const h = habit({ cadence: 'weekly', completedDates: [TODAY, addDays(TODAY, -7)] });
     expect(currentStreak(h)).toBeGreaterThanOrEqual(1);

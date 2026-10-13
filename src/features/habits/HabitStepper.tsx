@@ -180,6 +180,16 @@ export function HabitStepper({
         delayLongPress={300}
         accessibilityRole="button"
         accessibilityLabel={label}
+        // Long-press is the touch gesture for taking one off; a screen reader
+        // gets the same as a named action instead of a gesture it can't make.
+        accessibilityActions={[
+          { name: 'activate', label: 'Add one' },
+          { name: 'decrement', label: 'Take one off' },
+        ]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'decrement') onDecrement();
+          else handlePress();
+        }}
         hitSlop={6}
       >
         <Animated.View style={{ transform: [{ scale }] }}>
