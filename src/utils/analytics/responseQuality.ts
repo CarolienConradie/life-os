@@ -12,6 +12,7 @@ import type { DailyStateCheckIn, ISODateString, StateSlot } from '@/types';
 import { addDays, todayISO } from '../date';
 import { effectiveNOfSeries, medianInterval, percentRange, rateEstimate, wilson } from './estimate';
 import { type Finding, finding } from './gate';
+import { questionChangeNote } from './instrument';
 
 /**
  * Were the answers given, or just clicked through?
@@ -233,11 +234,17 @@ export function sameAnswerFindings(
   today: ISODateString = todayISO(),
 ): { slot: StateSlot; findings: Finding[] }[] {
   const recent = inWindow(entries, windowDays, today);
+  const from = addDays(today, -(windowDays - 1));
   return SLOT_VARIABLES.map(([slot, variables]) => {
     const own = recent.filter((e) => e.slot === slot);
     return {
       slot,
-      findings: own.length === 0 ? [] : variables.map((v) => sameAnswer(slot, v, own)),
+      findings:
+        own.length === 0
+          ? []
+          : variables.map((v) =>
+              sameAnswer(slot, v, own, questionChangeNote(slot, v.id, from, today)),
+            ),
     };
   }).filter((s) => s.findings.length > 0);
 }
@@ -250,7 +257,13 @@ const SLOT_VARIABLES: [StateSlot, StateVariable[]][] = [
 
 const SCALE_POINTS = STATE_SCALE_MAX - STATE_SCALE_MIN + 1;
 
-function sameAnswer(slot: StateSlot, variable: StateVariable, entries: DailyStateCheckIn[]) {
+function sameAnswer(
+  slot: StateSlot,
+  variable: StateVariable,
+  entries: DailyStateCheckIn[],
+  /** What changed about this question inside the window, if anything. */
+  changed: string | null,
+) {
   const answers = entries
     .map((e) => ({ date: e.eventDate, value: e[variable.id] }))
     .filter((a): a is { date: ISODateString; value: number } => a.value != null);
@@ -285,9 +298,14 @@ function sameAnswer(slot: StateSlot, variable: StateVariable, entries: DailyStat
       return `Consistent with that answer on anywhere from ${percentRange(e)} of check-ins.`;
     },
     detail: () =>
-      used.length === 1
-        ? 'No other answer was given.'
-        : `${used.length} of the scale's ${SCALE_POINTS} answers used, from ${used[0]} to ${used[used.length - 1]}.`,
+      [
+        used.length === 1
+          ? 'No other answer was given.'
+          : `${used.length} of the scale's ${SCALE_POINTS} answers used, from ${used[0]} to ${used[used.length - 1]}.`,
+        changed,
+      ]
+        .filter(Boolean)
+        .join(' '),
   });
 }
 

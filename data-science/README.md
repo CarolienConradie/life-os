@@ -43,6 +43,17 @@ owned or silent — and whether the app was opened that day. It is built by the
 same rules the app counts by, so the notebook and the screen cannot disagree
 about a denominator. CSV exports carry the day table only.
 
+Since schema 5 it also carries `export.instrument_changes`: every dated change
+to what the check-ins ask — a question reworded, a scale changed, a slot added —
+one row per affected question, with the old wording. A series that crosses one
+of those dates joins two versions of a question. Split it there before
+comparing either side, or say why pooling is defensible:
+
+```python
+changes = export.instrument_changes
+changes[(changes["slot"] == "morning") & (changes["measure"] == "energy")]
+```
+
 `02_missingness.ipynb` asks whether the blank days are the hard ones. Its
 primary question is declared at the top, before any data is read, and its
 intervals come from a moving-block bootstrap because consecutive days are not

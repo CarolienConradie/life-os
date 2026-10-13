@@ -30,13 +30,19 @@ from pathlib import Path
 import pandas as pd
 
 #: The ``schema_version`` this loader was written against.
-EXPECTED_SCHEMA_VERSION = 4
+EXPECTED_SCHEMA_VERSION = 5
 
 #: Older versions this loader still reads, and what the reader must know about
 #: each. Every change since 2 has been additive, so an older file loads — with
 #: the columns it never had simply absent, and the warning below.
 OLDER_VERSIONS = {
-    3: "Schema 3 has no `occurrences` table; Export.occurrences will be None.",
+    4: (
+        "Schema 4 has no `instrument_changes` table; Export.instrument_changes "
+        "will be None. The questions changed on 2026-08-27 and 2026-09-01 "
+        "(see the app's src/constants/instrumentChanges.ts): a series crossing "
+        "either date joins two versions of a question."
+    ),
+    3: ("Schema 3 has no `occurrences` or `instrument_changes` table; both will be None."),
     2: (
         "Schema 2 predates the app-day columns (app_opened, first_open_at, "
         "day_closed) and check-in durations. An export taken before "
@@ -138,6 +144,9 @@ class Export:
     caveats: tuple[str, ...] = ()
     #: One row per scheduled habit occurrence (schema 4, JSON only), or None.
     occurrences: pd.DataFrame | None = None
+    #: Every dated change to what the check-ins ask (schema 5, JSON only), one
+    #: row per affected question, or None. Split a series at these dates.
+    instrument_changes: pd.DataFrame | None = None
 
     @property
     def subjects(self) -> list[str]:
@@ -189,8 +198,8 @@ def _coerce(frame: pd.DataFrame) -> pd.DataFrame:
 
     if "context_kinds" in out:
         # Semicolon-joined in the CSV so it survives as one field.
-        out["context_kinds"] = out["context_kinds"].fillna("").apply(
-            lambda s: [k for k in str(s).split(";") if k]
+        out["context_kinds"] = (
+            out["context_kinds"].fillna("").apply(lambda s: [k for k in str(s).split(";") if k])
         )
 
     if "date" in out:
@@ -221,9 +230,16 @@ def _coerce_occurrences(frame: pd.DataFrame) -> pd.DataFrame:
         out["period_start"] = pd.to_datetime(out["period_start"], errors="coerce")
     for col in OCCURRENCE_BOOLEAN:
         if col in out:
-            out[col] = out[col].astype("object").map(
-                lambda v: pd.NA if v is None or (isinstance(v, float) and pd.isna(v)) else bool(v)
-            ).astype("boolean")
+            out[col] = (
+                out[col]
+                .astype("object")
+                .map(
+                    lambda v: (
+                        pd.NA if v is None or (isinstance(v, float) and pd.isna(v)) else bool(v)
+                    )
+                )
+                .astype("boolean")
+            )
     for col in ("day_of_week", "planned", "credited"):
         if col in out:
             out[col] = pd.to_numeric(out[col], errors="coerce").astype("Int64")
@@ -241,6 +257,17 @@ def _coerce_occurrences(frame: pd.DataFrame) -> pd.DataFrame:
         )
     sort = [c for c in ("subject_id", "period_start", "habit_id") if c in out]
     return out.sort_values(sort).reset_index(drop=True) if sort else out
+
+
+def _coerce_instrument_changes(frame: pd.DataFrame) -> pd.DataFrame:
+    """The ledger's contract: a date, and text everywhere else."""
+    out = frame.copy()
+    if "date" in out:
+        out["date"] = pd.to_datetime(out["date"], format="%Y-%m-%d")
+    for column in ("kind", "source", "slot", "measure", "before", "after", "ref"):
+        if column in out:
+            out[column] = out[column].astype("string")
+    return out.sort_values("date").reset_index(drop=True) if "date" in out else out
 
 
 def load_csv(path: str | Path) -> Export:
@@ -267,6 +294,7 @@ def load_json(path: str | Path) -> Export:
             stacklevel=2,
         )
     occurrences = payload.get("occurrences")
+    changes = payload.get("instrument_changes")
     return Export(
         frame=_coerce(pd.DataFrame(payload["rows"])),
         schema_version=version,
@@ -274,6 +302,9 @@ def load_json(path: str | Path) -> Export:
         caveats=tuple(payload.get("caveats", [])),
         occurrences=(
             _coerce_occurrences(pd.DataFrame(occurrences)) if occurrences is not None else None
+        ),
+        instrument_changes=(
+            _coerce_instrument_changes(pd.DataFrame(changes)) if changes is not None else None
         ),
     )
 
@@ -331,11 +362,17 @@ def load_all(directory: str | Path = "exports") -> Export:
     # no version, so taking the first file reported "None" for any folder that
     # held both formats of one export.
     versions = [e.schema_version for e in loaded if e.schema_version is not None]
+
+    # The ledger describes the app, not the person, so every file carries the
+    # same one up to the day it was exported. The newest file's is the longest.
+    ledgers = [e for e in loaded if e.instrument_changes is not None]
+    newest = max(ledgers, key=lambda e: e.generated_at or "", default=None)
     return Export(
         frame=frame,
         caveats=caveats,
         schema_version=max(versions) if versions else None,
         occurrences=occurrences,
+        instrument_changes=newest.instrument_changes if newest else None,
     )
 
 

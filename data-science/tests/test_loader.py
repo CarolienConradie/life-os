@@ -74,7 +74,7 @@ def test_rows_are_sorted_oldest_first():
 
 def test_json_carries_caveats_and_schema_version():
     export = load_json(JSON)
-    assert export.schema_version == 4
+    assert export.schema_version == 5
     assert len(export.caveats) >= 5
     # The two that matter most must be present.
     joined = " ".join(export.caveats).lower()
@@ -256,12 +256,53 @@ def test_csv_exports_carry_no_occurrences():
     assert load_csv(CSV).occurrences is None
 
 
+def test_instrument_changes_load_as_a_dated_table():
+    """Schema 5: every change to what the check-ins ask, one row per question."""
+    changes = load_json(JSON).instrument_changes
+    assert changes is not None and len(changes) > 0
+    assert pd.api.types.is_datetime64_any_dtype(changes["date"])
+    assert changes["date"].is_monotonic_increasing
+    assert set(changes["kind"]) <= {"wording", "scale", "added"}
+    # The rewording the in-app comparison warns about, with its old text.
+    morning_energy = changes[
+        (changes["slot"] == "morning") & (changes["measure"] == "energy")
+    ].iloc[0]
+    assert morning_energy["kind"] == "wording"
+    assert morning_energy["date"] == pd.Timestamp("2026-09-01")
+    assert morning_energy["before"] == "How much energy do I currently have?"
+    # The quick check-in has no slot; missing, not the string "None".
+    assert changes[changes["source"] == "quick"]["slot"].isna().all()
+
+
+def test_a_schema_4_export_says_the_ledger_is_missing():
+    import json
+    import tempfile
+    import warnings
+
+    payload = json.loads(JSON.read_text())
+    payload["schema_version"] = 4
+    del payload["instrument_changes"]
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+        json.dump(payload, handle)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        export = load_json(handle.name)
+    assert export.instrument_changes is None
+    assert any("instrument_changes" in str(w.message) for w in caught)
+
+
+def test_csv_exports_carry_no_ledger():
+    assert load_csv(CSV).instrument_changes is None
+
+
 def test_load_all_reports_the_version_a_folder_actually_has():
     """CSV sorts before JSON and carries no version; that must not win."""
     from analysis import load_all
 
     export = load_all(JSON.parent)
-    assert export.schema_version == 4
+    assert export.schema_version == 5
+    # The CSV carries no ledger; the JSON beside it does, and that one wins.
+    assert export.instrument_changes is not None
     assert export.occurrences is not None
 
 

@@ -7,8 +7,9 @@ import { Text } from '@/components/Text';
 import { EVENING_STATE_VARIABLES, MORNING_STATE_VARIABLES } from '@/constants/dailyState';
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import type { StateMeasure } from '@/types';
 import type { DailyObservation } from '@/utils';
-import { effectiveNOfSeries, EVIDENCE_GATES, mean } from '@/utils';
+import { effectiveNOfSeries, EVIDENCE_GATES, mean, questionChangeNote } from '@/utils';
 
 import { CoveragePanel } from '../research/CoveragePanel';
 import { VariablePanel } from '../research/VariablePanel';
@@ -43,8 +44,18 @@ export function BaselineDetail({ rows }: BaselineDetailProps) {
   const theme = useTheme();
   const [showDays, setShowDays] = useState(false);
   const dates = rows.map((r) => r.date);
-  const measureRow = (label: string, values: (number | null)[], kind: 'score' | 'rate') =>
-    overviewRow(label, values, dates, kind);
+  const measureRow = (
+    label: string,
+    values: (number | null)[],
+    kind: 'score' | 'rate',
+    note?: string | null,
+  ) => overviewRow(label, values, dates, kind, note);
+  // A question reworded inside the window says so on its row: the average
+  // joins two versions of it.
+  const from = dates[0];
+  const to = dates[dates.length - 1];
+  const changed = (slot: 'morning' | 'evening', measure: StateMeasure) =>
+    from && to ? questionChangeNote(slot, measure, from, to) : null;
 
   return (
     <View>
@@ -71,6 +82,7 @@ export function BaselineDetail({ rows }: BaselineDetailProps) {
                 v.label,
                 col(`morning_${toColumn(v.id)}` as keyof DailyObservation),
                 'score',
+                changed('morning', v.id),
               ),
             )}
             {...SCORE}
@@ -86,6 +98,7 @@ export function BaselineDetail({ rows }: BaselineDetailProps) {
                 v.label,
                 col(`evening_${toColumn(v.id)}` as keyof DailyObservation),
                 'score',
+                changed('evening', v.id),
               ),
             )}
             {...SCORE}
@@ -277,6 +290,7 @@ function overviewRow(
   values: (number | null)[],
   dates: string[],
   kind: 'score' | 'rate',
+  note?: string | null,
 ): ForestRow {
   const observed = values
     .map((value, i) => ({ date: dates[i]!, value }))
@@ -327,6 +341,7 @@ function overviewRow(
       kind === 'score'
         ? `${n} days; the most common answer was ${mode} (${modeCount} of ${n}).`
         : `${n} days.`,
+      ...(note ? [note] : []),
     ],
   };
 }

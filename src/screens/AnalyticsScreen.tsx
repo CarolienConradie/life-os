@@ -36,7 +36,7 @@ import { useReflectionStore } from '@/store/reflectionStore';
 import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
-import type { StateSlot } from '@/types';
+import type { ISODateString, StateSlot } from '@/types';
 import type { RoutineRun, WeekdayProfile, WindowComparison } from '@/utils';
 import {
   addDays,
@@ -53,6 +53,7 @@ import {
   buildWeekdayProfile,
   buildWritingSummaries,
   type Finding,
+  pooledChangeNote,
   rankedRuns,
   responsePaceFinding,
   sameAnswerFindings,
@@ -65,6 +66,7 @@ import {
   waitingLabel,
   weekdayOverlapNote,
   windowCaption,
+  windowChangesNote,
 } from '@/utils';
 
 /**
@@ -178,6 +180,9 @@ export function AnalyticsScreen() {
       ),
     [stateEntries, checkIns, appDays, days, today],
   );
+  const questionsChanged = windowChangesNote(cutoff, today);
+  // The comparison reads twice the window: this one and the one before it.
+  const comparedFrom = addDays(cutoff, -days);
 
   const dayShape = useMemo(
     () => buildDayShape({ state: stateEntries, moods: checkIns }, measure, days, today),
@@ -377,6 +382,13 @@ export function AnalyticsScreen() {
         <Text variant="caption" color="textFaint" style={styles.windowCaption}>
           {caption}
         </Text>
+        {/* Louder than the caption: a window that joins two versions of a
+            question changes how every figure built across the join reads. */}
+        {questionsChanged && (
+          <Text variant="caption" color="textMuted" style={styles.windowCaption}>
+            {questionsChanged}
+          </Text>
+        )}
       </View>
 
       {view === 'findings' && (
@@ -452,10 +464,18 @@ export function AnalyticsScreen() {
             <Headline
               sentence={comparisonSentence(comparison, measure, days)}
               fallback="Not enough of the window before this one to compare yet."
-              detail={`Each row is the change against the ${days} days before, with its range. A range across the line at zero is a change the data cannot tell from noise.`}
+              detail={`Each row is the change against the ${days} days before, with its range. A range across the line at zero is a change the data cannot tell from noise.${
+                pooledChangeNote(measure, comparedFrom, today)
+                  ? ` The questions behind ${measure} changed inside these ${days * 2} days; its row says how.`
+                  : ''
+              }`}
             />
             <Card padding={spacing.lg}>
-              <ForestPlot rows={compareRows(comparison)} {...CHANGE_AXIS} reference={0} />
+              <ForestPlot
+                rows={compareRows(comparison, comparedFrom, today)}
+                {...CHANGE_AXIS}
+                reference={0}
+              />
             </Card>
             <MoodOverTimeCard series={series} />
           </Section>
@@ -740,8 +760,13 @@ function weekdayRows(profile: WeekdayProfile): ForestRow[] {
 }
 
 /** This window against the one before, as changes around zero. */
-function compareRows(rows: WindowComparison[]): ForestRow[] {
+function compareRows(
+  rows: WindowComparison[],
+  from: ISODateString,
+  to: ISODateString,
+): ForestRow[] {
   return rows.map((row) => {
+    const changed = pooledChangeNote(row.measure, from, to);
     const i = row.deltaInterval;
     const level = !i || (i.low <= 0 && i.high >= 0);
     return {
@@ -763,6 +788,7 @@ function compareRows(rows: WindowComparison[]): ForestRow[] {
           ? [`needs ${row.shortfall} more days in the thinner window`]
           : [
               `${row.previous?.toFixed(1)} before, ${row.current?.toFixed(1)} now; the change could run from ${i!.low.toFixed(1)} to ${i!.high.toFixed(1)}.`,
+              ...(changed ? [changed] : []),
             ],
     };
   });

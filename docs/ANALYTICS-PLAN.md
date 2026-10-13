@@ -1084,6 +1084,46 @@ finding: coverage counts today once something is in it, a habit once it is
 decided, a routine once anything is recorded against it. "Once something is in
 it" would have been wrong for a habit at three glasses of eight.
 
+### Two versions of a question
+
+`INSTRUMENT_CHANGES` (`constants/instrumentChanges.ts`): every dated change to
+what the check-ins ask, one row per affected question, with the old wording or
+scale and where it is recorded. From the git history and the migrations, three
+dates so far:
+
+| Date   | What changed                                                                                |
+| ------ | ------------------------------------------------------------------------------------------- |
+| 27 Aug | Quick mood from 1–5 to 1–10; the quick check-in begins asking energy and stress (0041)      |
+| 1 Sep  | Midday becomes a state check-in asking the momentary block (0044)                           |
+| 1 Sep  | Morning energy, stress and anxiety and evening stress and anxiety reworded to "… right now" |
+
+Nothing adjusts a number — there is no honest conversion between two
+questions. A window that crosses a date keeps every reading and says so next to
+the figure it affects:
+
+- under the window control, a line naming every change inside the window;
+- on the window comparison, which reads twice the window: its headline, and the
+  row of each measure whose questions changed — including a new slot joining a
+  pooled daily mean, which changes what is averaged as surely as a rewording;
+- on each per-question row in _Every measure, averaged_ and _The same answer,
+  day after day_, with the old wording quoted.
+
+A change on a window's first day is not crossed — everything inside is the new
+version.
+
+**Kept honest by a test, not by memory.** `instrumentChanges.test.ts` snapshots
+the questionnaire word for word — every question, its scale labels, which slot
+asks it, the scale — and fails on any edit until the snapshot is updated; the
+snapshot's own comment says to add a ledger row first. A second test holds every
+rewording's `after` to the question as it is asked now. The quick check-in's
+questions are not under the snapshot yet; its one change, 0041, is in the
+ledger by hand.
+
+**Exported.** Schema 5 adds `instrument_changes` to the JSON export, and
+`Export.instrument_changes` in the loader, so a notebook can split a series at
+the date instead of reading prose. A schema 4 file loads with a warning naming
+both dates.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -1143,9 +1183,8 @@ will never exist — the argument §6 made for 0043 and 0045.
 
 17. ~~**Suspiciously constant answers**~~ — **landed**, for every measure in
     every slot, on the record view. See _The same answer, day after day_.
-18. **An instrument-change ledger.** The mood scale change is handled by hand in
-    `buildMoodSeries`; the general case is not. A dated record of every change to
-    a measure's scale, schedule or wording, and a window crossing one says so.
+18. ~~**An instrument-change ledger**~~ — **landed**, read back on screen and
+    exported (schema 5). See _Two versions of a question_.
 19. ~~**A per-occurrence export**~~ — **landed** (schema 4), with the
     notebook that reads it. See _The question the logging was for_.
 

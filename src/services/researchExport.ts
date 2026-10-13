@@ -1,5 +1,6 @@
 import { Platform, Share } from 'react-native';
 
+import { INSTRUMENT_CHANGES, type InstrumentChange } from '@/constants/instrumentChanges';
 import type { ISODateString } from '@/types';
 import {
   buildResearchDataset,
@@ -54,9 +55,20 @@ export interface ResearchExportBundle {
   occurrence_columns: string[];
   occurrence_count: number;
   occurrences: HabitOccurrence[];
+  /**
+   * Every dated change to what the check-ins ask (schema 5): one row per
+   * affected question, with the old and new wording or scale. A series that
+   * crosses a row's date joins two versions of a question.
+   */
+  instrument_changes: InstrumentChange[];
 }
 
 /**
+ * 5 — `instrument_changes`: the dated ledger of every change to a question's
+ *     wording or scale and to which questions a slot asks
+ *     (`constants/instrumentChanges.ts`), one row per affected question. JSON
+ *     only. Nothing in `rows` changed; the file can now say where a series
+ *     joins two versions of a question.
  * 4 — a second table, `occurrences`: one row per scheduled habit occurrence,
  *     with its outcome (logged, partial, excused, owned, silent), skip reason,
  *     whether the app was opened and the day closed, and whether a completion
@@ -75,7 +87,7 @@ export interface ResearchExportBundle {
  *     check-ins genuinely ask them.
  * 1 — initial.
  */
-export const RESEARCH_SCHEMA_VERSION = 4;
+export const RESEARCH_SCHEMA_VERSION = 5;
 
 const CAVEATS = [
   'One row per local calendar day. Empty CSV fields and JSON nulls both mean "not recorded" — never zero.',
@@ -96,6 +108,7 @@ const CAVEATS = [
   'occurrences (JSON only) has one row per scheduled habit occurrence, built with the same rules the app counts by: no day before a habit existed, no period still in progress, weekly habits in whole Mon-Sun weeks. outcome is logged, partial (some of a multi-count target), excused, owned or silent (due, nothing recorded either way). Rows are not independent — occurrences of one habit on consecutive days, and of several habits on one day, are correlated.',
   'occurrences.skip_reason exists only on skips someone recorded, and only since migration 0050. Recorded skips are not a random sample of missed occurrences — silent ones carry no reason — so a reason distribution describes the explained skips, not the misses.',
   'occurrences.logged_same_day is null before completion timing began (migration 0043). After it, false means the completion was ticked on a later day: back-dated ticks are stored without a time on purpose. A back-dated occurrence has no time-of-day.',
+  "instrument_changes (JSON only) lists every dated change to what the check-ins ask: a question reworded, a scale changed, a slot or a question added. A series crossing a row's date joins two versions of a question, and readings either side are not the same measurement. Split the series there, or say why pooling is defensible. date is the day the change shipped; readings on that day can be either version.",
   '*_state_duration_ms is raw time on the check-in screen, foregrounded. Null means unknown — before timing began, interrupted by leaving the app, or an edit (which keeps the original duration) — never fast or slow. Check-ins get quicker as the questions become familiar, so judge pace within-person and against a recent window, not against a fixed threshold. Durations over about fifteen minutes are a screen left open.',
 ];
 
@@ -129,6 +142,7 @@ export function buildResearchExport(
     occurrence_columns: OCCURRENCE_COLUMNS as string[],
     occurrence_count: occurrences.length,
     occurrences,
+    instrument_changes: INSTRUMENT_CHANGES,
   };
 }
 
