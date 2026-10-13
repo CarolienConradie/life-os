@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { isManualGraceDay } from '@/hooks/useGraceMode';
 import { habitsService } from '@/services/habitsService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
@@ -16,19 +17,25 @@ import type { Habit, HabitCadence, HabitCategory, HabitSkip, HabitSkipReason } f
 import {
   addCompletion,
   createId,
+  currentStreak,
   fireCompletionFeedback,
   isPeriodComplete,
   logCompletionAt,
   mergeByUpdatedAt,
+  milestoneCrossed,
+  periodCompletions,
   rekeyLegacyIds,
   removeCompletion,
+  shouldCelebrate,
   splitPending,
   todayISO,
   unlogCompletion,
 } from '@/utils';
 
 import { currentUserId } from './currentUser';
+import { useMilestoneStore } from './milestoneStore';
 import { memoSelector, memoSelectorByDay } from './selectorCache';
+import { useSettingsStore } from './settingsStore';
 
 export interface NewHabitInput {
   name: string;
@@ -63,6 +70,12 @@ interface HabitsState {
   /** Add one completion for `date` (default today), capped at the period target
    *  so a stepper can't overshoot 8/8. No-op once the period is complete. */
   increment: (id: string, date?: string) => Promise<void>;
+  /** Log a day all the way to its target in one write — "done", for a habit
+   *  counted several times. A no-op once the period is complete. */
+  fillDate: (id: string, date: string) => Promise<void>;
+  /** Remove every completion and any skip recorded for a day: "nothing
+   *  happened". */
+  clearDate: (id: string, date: string) => Promise<void>;
   /** Remove one completion for `date` (default today); floors at zero. */
   decrement: (id: string, date?: string) => Promise<void>;
   /** Log or update a skip for the given date. keepStreak=true is an excused
@@ -82,11 +95,23 @@ interface HabitsState {
     reminder: { enabled: boolean; time?: string; weekday?: number },
   ) => Promise<void>;
   archive: (id: string) => Promise<void>;
+  /** Bring an archived habit back, history intact. */
+  unarchive: (id: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /** Drop a habit the server has already deleted (a realtime DELETE). Local only. */
   forget: (id: string) => void;
   /** Reinserts a previously-removed habit (used by the undo toast). */
   restore: (habit: Habit) => Promise<void>;
+}
+
+/** The streak as the screens show it — grace window included — so a milestone
+ *  is announced at the number the flame next to the habit says. */
+function shownStreak(habit: Habit): number {
+  const { graceFrom, graceUntil } = useSettingsStore.getState();
+  if (!graceFrom || !graceUntil) return currentStreak(habit);
+  return currentStreak(habit, {
+    isGraceDay: (d) => isManualGraceDay(d, { from: graceFrom, until: graceUntil }),
+  });
 }
 
 function persist(habits: Habit[]) {
@@ -260,13 +285,57 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     // Cap at the period target: for a daily 8× habit that's 8 per day, for a
     // weekly 3× habit that's 3 per week. `isPeriodComplete` encodes both.
     if (isPeriodComplete(habit, date)) return;
+    const before = shownStreak(habit);
     await get().update(id, {
       completedDates: addCompletion(habit.completedDates, date),
       completionLog: logCompletionAt(habit.completionLog, date),
       // Completing clears any skip for the day (mutually exclusive).
       ...clearSkipPatch(true, habit, date),
     });
+    // A streak that just reached a mark gets the milestone instead of the
+    // ordinary tick — one cue, not two on top of each other.
+    const updated = get().habits.find((h) => h.id === id);
+    const mark = updated ? milestoneCrossed(updated, before, shownStreak(updated)) : null;
+    if (mark !== null && shouldCelebrate(id, mark, todayISO())) {
+      void fireCompletionFeedback('streakMilestone');
+      useMilestoneStore.getState().show({
+        habitName: habit.name,
+        mark,
+        unit: habit.cadence === 'weekly' ? 'weeks' : 'days',
+      });
+    } else {
+      void fireCompletionFeedback('habitLogged');
+    }
+  },
+
+  async fillDate(id, date) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit || isPeriodComplete(habit, date)) return;
+    const missing = Math.max(1, habit.targetPerPeriod) - periodCompletions(habit, date);
+    let completedDates = habit.completedDates;
+    let completionLog = habit.completionLog;
+    for (let i = 0; i < missing; i += 1) {
+      completedDates = addCompletion(completedDates, date);
+      completionLog = logCompletionAt(completionLog, date);
+    }
+    await get().update(id, {
+      completedDates,
+      completionLog,
+      ...clearSkipPatch(true, habit, date),
+    });
     void fireCompletionFeedback('habitLogged');
+  },
+
+  async clearDate(id, date) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    await get().update(id, {
+      completedDates: habit.completedDates.filter((d) => d !== date),
+      completionLog: (habit.completionLog ?? []).filter((e) => e.date !== date),
+      ...(habit.skips?.some((s) => s.date === date) && {
+        skips: habit.skips.filter((s) => s.date !== date),
+      }),
+    });
   },
 
   async decrement(id, date = todayISO()) {
@@ -289,6 +358,10 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 
   async archive(id) {
     await get().update(id, { archived: true });
+  },
+
+  async unarchive(id) {
+    await get().update(id, { archived: false });
   },
 
   forget(id) {
@@ -431,6 +504,15 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 export const selectActiveHabits = memoSelector(
   (s: HabitsState) => s.habits,
   (s: HabitsState) => s.habits.filter((h) => !h.archived),
+);
+
+/** Archived habits, most recently archived first (by last edit). */
+export const selectArchivedHabits = memoSelector(
+  (s: HabitsState) => s.habits,
+  (s: HabitsState) =>
+    s.habits
+      .filter((h) => h.archived)
+      .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0)),
 );
 
 export const selectHabitsDoneToday = memoSelectorByDay(

@@ -1,61 +1,144 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import type { Habit } from '@/types';
-import { addDays, completionsOn, todayISO, weekStartISO } from '@/utils';
+import type { Habit, ISODateString } from '@/types';
+import {
+  addDays,
+  completionsOn,
+  formatDate,
+  isScheduledOn,
+  localDayOf,
+  skipOn,
+  todayISO,
+  weekStartISO,
+} from '@/utils';
 
 interface HabitHeatmapProps {
   habit: Habit;
   weeks?: number;
+  /** Open a day to log, skip or clear it. Cells are read-only without it. */
+  onDayPress?: (date: ISODateString) => void;
 }
 
+type CellKind = 'logged' | 'skipped' | 'blank' | 'notDue' | 'before' | 'future';
+
+/** What a day was, for drawing. A day the habit wasn't asked for is not a
+ *  blank day, and used to look exactly like one. */
+function cellKind(habit: Habit, date: ISODateString, today: ISODateString): CellKind {
+  if (date > today) return 'future';
+  if (date < localDayOf(habit.createdAt)) return 'before';
+  if (completionsOn(habit, date) > 0) return 'logged';
+  if (skipOn(habit, date)) return 'skipped';
+  if (habit.cadence !== 'weekly' && !isScheduledOn(habit, date)) return 'notDue';
+  return 'blank';
+}
+
+const KIND_WORDS: Record<CellKind, string> = {
+  logged: 'logged',
+  skipped: 'skipped',
+  blank: 'nothing recorded',
+  notDue: 'not due',
+  before: 'before the habit existed',
+  future: 'still to come',
+};
+
 /**
- * A calendar heatmap of completion history — columns are weeks (oldest → now),
- * rows are weekdays (Mon → Sun). Cell intensity reflects how much of the daily
- * target was met. The quiet, GitHub-style grid makes consistency legible at a
- * glance.
+ * A calendar of the habit — columns are weeks (oldest → now), rows are weekdays
+ * (Mon → Sun) — and the way into any past day.
+ *
+ * Four looks, so the record reads without a key: logged in the habit's colour,
+ * deeper for more of the day's target; a blank due day in grey; a skip as a
+ * dashed outline (a decision, not a gap); a day it wasn't due as a faint
+ * outline. Tap any day from the habit's first to today to log it, take one
+ * off, skip it or clear it.
+ *
+ * Thirteen weeks at a time, paged, rather than a year squeezed into a phone's
+ * width: a cell has to stay big enough to tap.
  */
-export function HabitHeatmap({ habit, weeks = 13 }: HabitHeatmapProps) {
+export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProps) {
   const theme = useTheme();
   const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || theme.colors.accent;
   const target = Math.max(1, habit.targetPerPeriod);
   const today = todayISO();
+  const born = localDayOf(habit.createdAt);
+  const [page, setPage] = useState(0);
 
   const columns = useMemo(() => {
-    const startMonday = weekStartISO(addDays(today, -7 * (weeks - 1)));
+    const startMonday = weekStartISO(addDays(today, -7 * (weeks - 1) - page * 7 * weeks));
     return Array.from({ length: weeks }, (_, w) => {
       const weekStart = addDays(startMonday, w * 7);
       return Array.from({ length: 7 }, (_, d) => addDays(weekStart, d));
     });
-  }, [today, weeks]);
+  }, [today, weeks, page]);
+
+  const first = columns[0]![0]!;
+  const last = columns[columns.length - 1]![6]!;
+  const hasEarlier = first > born;
+  const kinds = new Set(columns.flat().map((d) => cellKind(habit, d, today)));
+
+  const cellStyle = (kind: CellKind, date: ISODateString) => {
+    const isToday = date === today;
+    switch (kind) {
+      case 'logged': {
+        const intensity = Math.min(1, completionsOn(habit, date) / target);
+        return { backgroundColor: accent, opacity: 0.35 + 0.65 * intensity };
+      }
+      case 'skipped':
+        return { borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: accent };
+      case 'notDue':
+        return { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border };
+      case 'blank':
+        return {
+          backgroundColor: theme.colors.backgroundDim,
+          ...(isToday && { borderWidth: 1, borderColor: accent }),
+        };
+      default:
+        return { opacity: 0 };
+    }
+  };
 
   return (
     <View style={styles.wrap}>
+      <View style={styles.pager}>
+        <Pager
+          icon="chevron-back"
+          label="Earlier weeks"
+          disabled={!hasEarlier}
+          onPress={() => setPage((p) => p + 1)}
+        />
+        <Text variant="caption" color="textMuted" style={styles.range}>
+          {formatDate(first < born ? born : first)} – {formatDate(last > today ? today : last)}
+        </Text>
+        <Pager
+          icon="chevron-forward"
+          label="Later weeks"
+          disabled={page === 0}
+          onPress={() => setPage((p) => Math.max(0, p - 1))}
+        />
+      </View>
+
       <View style={styles.grid}>
-        {columns.map((week, wi) => (
-          <View key={wi} style={styles.column}>
+        {columns.map((week) => (
+          <View key={week[0]} style={styles.column}>
             {week.map((date) => {
-              const future = date > today;
-              const count = completionsOn(habit, date);
-              const intensity = Math.min(1, count / target);
-              return (
-                <View
+              const kind = cellKind(habit, date, today);
+              const tappable = !!onDayPress && kind !== 'future' && kind !== 'before';
+              const style = [styles.cell, cellStyle(kind, date)];
+              return tappable ? (
+                <Pressable
                   key={date}
-                  style={[
-                    styles.cell,
-                    {
-                      backgroundColor:
-                        count > 0 ? accent : future ? 'transparent' : theme.colors.backgroundDim,
-                      opacity: count > 0 ? 0.35 + 0.65 * intensity : future ? 0 : 1,
-                      borderColor: date === today ? accent : 'transparent',
-                      borderWidth: date === today ? 1 : 0,
-                    },
-                  ]}
+                  onPress={() => onDayPress!(date)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${formatDate(date)}: ${KIND_WORDS[kind]}`}
+                  style={style}
                 />
+              ) : (
+                <View key={date} style={style} />
               );
             })}
           </View>
@@ -72,18 +155,79 @@ export function HabitHeatmap({ habit, weeks = 13 }: HabitHeatmapProps) {
         <Text variant="caption" color="textFaint">
           More
         </Text>
+        {kinds.has('skipped') && (
+          <>
+            <View
+              style={[
+                styles.legendCell,
+                { borderWidth: 1.5, borderStyle: 'dashed', borderColor: accent },
+              ]}
+            />
+            <Text variant="caption" color="textFaint">
+              Skipped
+            </Text>
+          </>
+        )}
+        {kinds.has('notDue') && (
+          <>
+            <View
+              style={[
+                styles.legendCell,
+                { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border },
+              ]}
+            />
+            <Text variant="caption" color="textFaint">
+              Not due
+            </Text>
+          </>
+        )}
       </View>
+      {onDayPress && (
+        <Text variant="caption" color="textFaint">
+          Tap a day to log it, skip it or clear it.
+        </Text>
+      )}
     </View>
+  );
+}
+
+function Pager({
+  icon,
+  label,
+  disabled,
+  onPress,
+}: {
+  icon: 'chevron-back' | 'chevron-forward';
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={[styles.pagerButton, { opacity: disabled ? 0.3 : 1 }]}
+    >
+      <Ionicons name={icon} size={16} color={theme.colors.textMuted} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing['sm+'] },
+  pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pagerButton: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
+  range: { flex: 1, textAlign: 'center' },
   grid: { flexDirection: 'row', gap: spacing.xs, justifyContent: 'space-between' },
   column: { gap: spacing.xs, flex: 1 },
   cell: { width: '100%', aspectRatio: 1, borderRadius: 3, minHeight: 10 },
   legend: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.xs,
     justifyContent: 'flex-end',

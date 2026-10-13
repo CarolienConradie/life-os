@@ -107,6 +107,11 @@ function HabitRow({ row }: { row: HabitHistoryRow }) {
         />
         <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ flex: 1 }}>
           {habit.name}
+          {habit.archived ? (
+            <Text variant="caption" color="textFaint">
+              {' · archived'}
+            </Text>
+          ) : null}
         </Text>
       </View>
 

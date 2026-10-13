@@ -34,17 +34,20 @@ jest.mock('./notifications', () => ({
   },
 }));
 
-import { reminderScheduler } from './reminderScheduler';
+import { HABIT_REMINDER_CAP, habitReminderPlan, reminderScheduler } from './reminderScheduler';
 
-const habit = (id: string, reminderEnabled = true) =>
+const habit = (id: string, reminderEnabled = true, over: Partial<Habit> = {}) =>
   ({
     id,
     name: id,
     archived: false,
     cadence: 'daily',
     targetPerPeriod: 1,
+    completedDates: [],
     reminderEnabled,
     reminderTime: '07:30',
+    createdAt: '2026-01-01T08:00:00.000Z',
+    ...over,
   }) as unknown as Habit;
 
 const snapshot = (habits: Habit[]) => ({
@@ -87,12 +90,91 @@ it('turning a reminder off while a sync is running leaves it off', async () => {
   const second = reminderScheduler.sync(snapshot(off)); // the user switched h7 off
   await Promise.all([first, second]);
 
-  expect(mockScheduled.has('habit-h7')).toBe(false);
-  expect(mockScheduled.size).toBe(7);
+  const ids = [...mockScheduled.keys()];
+  expect(ids.some((id) => id.startsWith('habit-h7-'))).toBe(false);
+  expect(ids.some((id) => id.startsWith('habit-h6-'))).toBe(true);
 });
 
 it('schedules nothing where local notifications do not exist (the web app)', async () => {
   mockSupported = false;
   await reminderScheduler.sync(snapshot([habit('a')]));
   expect(mockScheduled.size).toBe(0);
+});
+
+describe('which habit reminders fire, and when', () => {
+  // Tuesday 13 October 2026, 06:00 local.
+  const NOW = new Date(2026, 9, 13, 6, 0);
+  const plan = (habits: Habit[], now = NOW) => habitReminderPlan(habits, now);
+  // Ids end with the date they fire on.
+  const dates = (habits: Habit[], now = NOW) => plan(habits, now).map((r) => r.id.slice(-10));
+
+  it('fires only on the days a habit is scheduled', () => {
+    const mwf = habit('mwf', true, { cadence: 'specificDays', scheduleDays: [1, 3, 5] });
+    // Wed 14, Fri 16, Mon 19 — not Tuesday, Thursday or the weekend.
+    expect(dates([mwf])).toEqual(['2026-10-14', '2026-10-16', '2026-10-19']);
+  });
+
+  it('fires every day for a daily habit, a week ahead', () => {
+    expect(plan([habit('d')])).toHaveLength(7);
+  });
+
+  it('leaves out today once the habit is done, and keeps tomorrow', () => {
+    const done = habit('d', true, { completedDates: ['2026-10-13'] });
+    const ids = plan([done]).map((r) => r.id);
+    expect(ids).not.toContain('habit-d-2026-10-13');
+    expect(ids).toContain('habit-d-2026-10-14');
+  });
+
+  it('leaves out a day a skip has been recorded for', () => {
+    const skipped = habit('d', true, {
+      skips: [{ date: '2026-10-13', keepStreak: true, createdAt: '2026-10-13T05:00:00.000Z' }],
+    });
+    expect(plan([skipped]).map((r) => r.id)).not.toContain('habit-d-2026-10-13');
+  });
+
+  it('leaves out a time already past today', () => {
+    const late = new Date(2026, 9, 13, 8, 0);
+    expect(plan([habit('d')], late)[0]!.id).toBe('habit-d-2026-10-14');
+  });
+
+  it('fires a weekly habit on its weekday, and not once its week is met', () => {
+    const weekly = habit('w', true, {
+      cadence: 'weekly',
+      targetPerPeriod: 3,
+      reminderWeekday: 4, // Thursday
+      completedDates: ['2026-10-12', '2026-10-13'],
+    });
+    const [thursday] = plan([weekly]);
+    expect(thursday!.id).toBe('habit-w-2026-10-15');
+    expect(thursday!.body).toBe('1 more this week.');
+    const met = { ...weekly, completedDates: [...weekly.completedDates, '2026-10-13'] };
+    expect(plan([met])).toHaveLength(0);
+  });
+
+  it('says how far along a multi-count day is', () => {
+    const water = habit('w', true, {
+      targetPerPeriod: 8,
+      unit: 'glasses',
+      completedDates: ['2026-10-13', '2026-10-13', '2026-10-13'],
+    });
+    expect(plan([water])[0]!.body).toBe('3 of 8 glasses so far.');
+  });
+
+  it('never fires a loose time of day, an archived habit or a switched-off one', () => {
+    expect(
+      plan([
+        habit('a', true, { reminderTime: 'morning' }),
+        habit('b', true, { archived: true }),
+        habit('c', false),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('keeps the nearest reminders when there are more than the platform holds', () => {
+    const many = Array.from({ length: 10 }, (_, i) => habit(`h${i}`));
+    const planned = plan(many);
+    expect(planned).toHaveLength(HABIT_REMINDER_CAP);
+    const times = planned.map((r) => r.when.getTime());
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+  });
 });

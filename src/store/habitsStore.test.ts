@@ -1,12 +1,22 @@
 import type { Habit } from '@/types';
-import { isPeriodComplete, loggedOn, periodCompletions, skipOn, todayISO } from '@/utils';
+import {
+  addDays,
+  isPeriodComplete,
+  loggedOn,
+  periodCompletions,
+  resetCelebrated,
+  skipOn,
+  todayISO,
+} from '@/utils';
 
 import {
   selectActiveHabits,
+  selectArchivedHabits,
   selectHabitById,
   selectHabitsDoneToday,
   useHabitsStore,
 } from './habitsStore';
+import { useMilestoneStore } from './milestoneStore';
 
 function mk(patch: Partial<Habit> = {}): Habit {
   const now = new Date().toISOString();
@@ -230,6 +240,16 @@ describe('habits mutations', () => {
     expect(useHabitsStore.getState().habits[0]!.archived).toBe(true);
   });
 
+  it('unarchive brings a habit back with its history intact', async () => {
+    const h = mk({ id: 'h1', archived: true, completedDates: ['2026-09-01', '2026-09-02'] });
+    useHabitsStore.setState({ habits: [h], loaded: true });
+
+    await useHabitsStore.getState().unarchive('h1');
+    const back = useHabitsStore.getState().habits[0]!;
+    expect(back.archived).toBe(false);
+    expect(back.completedDates).toEqual(['2026-09-01', '2026-09-02']);
+  });
+
   it('remove deletes and restore reinserts', async () => {
     const h = mk({ id: 'h1', name: 'gone' });
     useHabitsStore.setState({ habits: [h], loaded: true });
@@ -259,6 +279,10 @@ describe('habits selectors', () => {
   it('selectActiveHabits excludes archived', () => {
     const ids = selectActiveHabits(useHabitsStore.getState()).map((h) => h.id);
     expect(ids.sort()).toEqual(['active-done', 'active-empty']);
+  });
+
+  it('selectArchivedHabits lists only the archived ones', () => {
+    expect(selectArchivedHabits(useHabitsStore.getState()).map((h) => h.id)).toEqual(['archived']);
   });
 
   it('selectHabitsDoneToday includes only unarchived + done', () => {
@@ -335,5 +359,95 @@ describe('completion times — what completedDates could never say', () => {
     await useHabitsStore.getState().toggleDate(h.id, today);
 
     expect(logOf(h.id).map((c) => c.date)).toEqual([today]);
+  });
+});
+
+describe('streak milestones', () => {
+  const today = todayISO();
+  const lastSixDays = Array.from({ length: 6 }, (_, i) => addDays(today, -(i + 1)));
+
+  beforeEach(() => {
+    resetCelebrated();
+    useMilestoneStore.getState().dismiss();
+  });
+
+  it('marks the seventh day in a row, once', async () => {
+    useHabitsStore.setState({
+      habits: [mk({ id: 'h1', name: 'Meditate', completedDates: lastSixDays })],
+      loaded: true,
+    });
+    await useHabitsStore.getState().increment('h1');
+    expect(useMilestoneStore.getState().entry).toEqual({
+      habitName: 'Meditate',
+      mark: 7,
+      unit: 'days',
+    });
+
+    // Untick and tick again: the same run, the same mark — not twice.
+    useMilestoneStore.getState().dismiss();
+    await useHabitsStore.getState().decrement('h1');
+    await useHabitsStore.getState().increment('h1');
+    expect(useMilestoneStore.getState().entry).toBeNull();
+  });
+
+  it('says nothing between marks', async () => {
+    useHabitsStore.setState({
+      habits: [mk({ id: 'h1', completedDates: lastSixDays.slice(0, 4) })],
+      loaded: true,
+    });
+    await useHabitsStore.getState().increment('h1');
+    expect(useMilestoneStore.getState().entry).toBeNull();
+  });
+});
+
+describe('a whole day at once', () => {
+  const today = todayISO();
+  const lastWeek = addDays(today, -7);
+
+  it('fills a past day to its target in one write, with no tap time claimed', async () => {
+    useHabitsStore.setState({
+      habits: [mk({ id: 'h1', targetPerPeriod: 8, completedDates: [lastWeek, lastWeek] })],
+      loaded: true,
+    });
+    await useHabitsStore.getState().fillDate('h1', lastWeek);
+    const h = useHabitsStore.getState().habits[0]!;
+    expect(periodCompletions(h, lastWeek)).toBe(8);
+    // Back-dated: logged as done, with no claim about when.
+    expect((h.completionLog ?? []).filter((e) => e.date === lastWeek)).toHaveLength(0);
+  });
+
+  it('clears a skip when it fills the day, so done and skipped never coexist', async () => {
+    useHabitsStore.setState({
+      habits: [
+        mk({
+          id: 'h1',
+          skips: [{ date: lastWeek, keepStreak: true, createdAt: `${lastWeek}T09:00:00.000Z` }],
+        }),
+      ],
+      loaded: true,
+    });
+    await useHabitsStore.getState().fillDate('h1', lastWeek);
+    const h = useHabitsStore.getState().habits[0]!;
+    expect(isPeriodComplete(h, lastWeek)).toBe(true);
+    expect(skipOn(h, lastWeek)).toBeNull();
+  });
+
+  it('clears every completion and the skip for one day, and only that day', async () => {
+    useHabitsStore.setState({
+      habits: [
+        mk({
+          id: 'h1',
+          targetPerPeriod: 3,
+          completedDates: [lastWeek, lastWeek, today],
+          skips: [{ date: lastWeek, keepStreak: false, createdAt: `${lastWeek}T09:00:00.000Z` }],
+        }),
+      ],
+      loaded: true,
+    });
+    await useHabitsStore.getState().clearDate('h1', lastWeek);
+    const h = useHabitsStore.getState().habits[0]!;
+    expect(loggedOn(h, lastWeek)).toBe(false);
+    expect(skipOn(h, lastWeek)).toBeNull();
+    expect(h.completedDates).toEqual([today]);
   });
 });

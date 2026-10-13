@@ -353,9 +353,14 @@ function buildHistory(
   adherence: number,
   recentStreak: number,
   doneToday: boolean,
+  /** The weekdays the habit is scheduled on; every day when omitted. A
+   *  Mon/Wed/Fri habit logged on a Tuesday made every demo screenshot of a
+   *  non-daily habit wrong in a way real data would not be. */
+  onWeekdays?: number[],
 ): string[] {
   const dates: string[] = [];
   for (let i = HISTORY_DAYS - 1; i >= 1; i--) {
+    if (onWeekdays && !onWeekdays.includes(weekdayOf(i))) continue;
     const kept = i <= recentStreak || noise(stream, i) < adherence * 2 - 1;
     if (kept) dates.push(daysAgo(i));
   }
@@ -499,7 +504,9 @@ export const demoHabits: Habit[] = [
     category: 'focus',
     cadence: 'daily',
     targetPerPeriod: 1,
-    completedDates: buildHistory(35, 0.64, 3, true),
+    // Six days running and not yet done today, with a gap before the run: log
+    // it and the demo shows the seven-day milestone.
+    completedDates: buildHistory(35, 0.64, 6, false).filter((d) => d !== daysAgo(7)),
     // No reason, on purpose: the oldest skip predates reasons, and the
     // read-back has to say "gave no reason" rather than file it under other.
     skips: habitSkips([[69, false, 'Not in the mood']]),
@@ -541,12 +548,30 @@ export const demoHabits: Habit[] = [
     cadence: 'specificDays',
     scheduleDays: [1, 3, 5],
     targetPerPeriod: 1,
-    completedDates: buildHistory(37, 0.68, 0, false),
+    completedDates: buildHistory(37, 0.68, 0, false, [1, 3, 5]),
     reminderEnabled: true,
     reminderTime: '17:30',
     archived: false,
     createdAt: habitBorn,
     updatedAt: now,
+  },
+  {
+    id: createId('hab'),
+    userId: DEMO_USER_ID,
+    name: 'No phone in bed',
+    description: 'Charger stays in the kitchen',
+    icon: 'phone-portrait-outline',
+    color: '#7C8AA5',
+    category: 'wellness',
+    // Set down three weeks ago, with its history kept — so the Archived list
+    // and its Restore have something to show.
+    cadence: 'daily',
+    targetPerPeriod: 1,
+    completedDates: buildHistory(38, 0.6, 0, false).filter((d) => d < daysAgo(21)),
+    reminderEnabled: false,
+    archived: true,
+    createdAt: habitBorn,
+    updatedAt: `${daysAgo(21)}T21:00:00.000Z`,
   },
 ];
 
@@ -570,6 +595,7 @@ const USUAL_MINUTES: Record<string, number> = {
   Journal: 21 * 60 + 25,
   'Long walk': 12 * 60 + 30,
   'Strength session': 17 * 60 + 50,
+  'No phone in bed': 22 * 60 + 30,
 };
 demoHabits.forEach((habit, h) => {
   const usual = USUAL_MINUTES[habit.name] ?? 12 * 60;

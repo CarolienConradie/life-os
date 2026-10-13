@@ -3,6 +3,7 @@ import type { Habit, Routine, Task } from '@/types';
 import { buildAgenda, routineAgendaTime } from './agenda';
 
 const BASE = '2026-07-26';
+const HABITS_MADE = '2026-07-01T00:00:00.000Z';
 
 function task(patch: Partial<Task> = {}): Task {
   const now = new Date().toISOString();
@@ -35,7 +36,9 @@ function habit(patch: Partial<Habit> = {}): Habit {
     completedDates: [],
     reminderEnabled: false,
     archived: false,
-    createdAt: now,
+    // Made before the day being planned: a habit is never due before it
+    // existed, and a fixture made "now" would be, on a July BASE.
+    createdAt: HABITS_MADE,
     updatedAt: now,
     ...patch,
   } as Habit;

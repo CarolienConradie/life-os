@@ -12,12 +12,18 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORIES } from '@/constants/habits';
 import { radius, spacing } from '@/constants/theme';
-import { GraceBanner, HabitCard, HabitComposer, HabitSkipSheet } from '@/features';
+import {
+  ArchivedHabitsSheet,
+  GraceBanner,
+  HabitCard,
+  HabitComposer,
+  HabitSkipSheet,
+} from '@/features';
 import { useLinger } from '@/hooks/useLinger';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
+import { selectActiveHabits, selectArchivedHabits, useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useToday } from '@/store/todayStore';
 import type { Habit, HabitCategory } from '@/types';
@@ -25,10 +31,10 @@ import {
   addDays,
   animateLayout,
   compareHabitsForDay,
+  dayCount,
   dayOfMonth,
-  isPeriodComplete,
+  habitsForDay,
   shortWeekday,
-  skipOn,
   todayISO,
 } from '@/utils';
 
@@ -57,6 +63,9 @@ export function HabitsScreen() {
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [selectedDate, setSelectedDate] = useState(todayISO());
+  const [showNotDue, setShowNotDue] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const archivedCount = useHabitsStore(selectArchivedHabits).length;
   const dayStripRef = useRef<ScrollView>(null);
   const days = useDayStrip();
   // Logging a habit re-sorts the list (done/skipped rows sink to the bottom).
@@ -71,13 +80,16 @@ export function HabitsScreen() {
   const today = useToday();
   const isViewingToday = selectedDate === today;
 
-  const habits = useMemo(
-    () =>
-      [...(filter === 'all' ? allHabits : allHabits.filter((h) => h.category === filter))].sort(
-        (a, b) => compareHabitsForDay(a, b, selectedDate, linger),
-      ),
-    [allHabits, filter, selectedDate, linger],
-  );
+  // One answer to "what is mine to do on this day", shared with the Dashboard
+  // and Up next (`habitsForDay`). A habit not scheduled today stays loggable,
+  // folded away beneath the day's own list rather than leading it.
+  const day = useMemo(() => habitsForDay(allHabits, selectedDate), [allHabits, selectedDate]);
+  const byDay = (list: Habit[]) =>
+    list
+      .filter((h) => filter === 'all' || h.category === filter)
+      .sort((a, b) => compareHabitsForDay(a, b, selectedDate, linger));
+  const habits = byDay(day.due);
+  const notDue = byDay(day.notDue);
 
   // The row moves when the hold expires, not when it was tapped — so the
   // reorder is what gets animated, rather than an already-settled list.
@@ -89,11 +101,36 @@ export function HabitsScreen() {
     };
   }, [linger, preserveScroll]);
 
-  // Skips leave the count entirely (same rule as the dashboard): a day you
-  // deliberately set a habit aside should not read as a day you missed it.
-  const countable = allHabits.filter((h) => !skipOn(h, selectedDate));
-  const doneOnDate = countable.filter((h) => isPeriodComplete(h, selectedDate)).length;
-  const ratio = countable.length ? doneOnDate / countable.length : 0;
+  // Skips leave both halves of the count and are named beside it — the same
+  // rule and the same numbers as the Dashboard, because it is the same call.
+  const count = dayCount(day);
+  const ratio = count.of ? count.done / count.of : 0;
+  const skippedNote = count.skipped ? ` · ${count.skipped} skipped` : '';
+
+  const renderCard = (habit: Habit) => (
+    <HabitCard
+      key={habit.id}
+      habit={habit}
+      date={selectedDate}
+      onIncrement={() => {
+        // No animateLayout here: the mutation lands at once so the
+        // control animates immediately, and `hold` keeps the row in
+        // place until it has.
+        hold(habit.id);
+        void increment(habit.id, selectedDate);
+      }}
+      onDecrement={() => {
+        hold(habit.id);
+        void decrement(habit.id, selectedDate);
+      }}
+      onClearSkip={() => {
+        hold(habit.id);
+        void clearSkip(habit.id, selectedDate);
+      }}
+      onPress={() => navigation.navigate('HabitDetail', { habitId: habit.id })}
+      onLongPress={() => setSkipHabit(habit)}
+    />
+  );
 
   return (
     <Screen scroll {...anchorProps}>
@@ -101,9 +138,11 @@ export function HabitsScreen() {
         <View style={{ flex: 1 }}>
           <Text variant="title">Habits</Text>
           <Text variant="body" color="textMuted">
-            {allHabits.length
-              ? `${doneOnDate} of ${allHabits.length} ${isViewingToday ? 'today' : 'done'}`
-              : 'Build your rhythm'}
+            {allHabits.length === 0
+              ? 'Build your rhythm'
+              : day.due.length === 0
+                ? `Nothing due ${isViewingToday ? 'today' : 'that day'}`
+                : `${count.done} of ${count.of} ${isViewingToday ? 'today' : 'done'}${skippedNote}`}
           </Text>
         </View>
         <Pressable
@@ -127,9 +166,12 @@ export function HabitsScreen() {
         {days.map((d) => {
           const active = d === selectedDate;
           const isT = d === today;
-          const doneCount = allHabits.filter((h) => isPeriodComplete(h, d)).length;
-          const allDone = allHabits.length > 0 && doneCount === allHabits.length;
-          const someDone = doneCount > 0 && !allDone;
+          // The strip's dots read the same count as the header: a day whose
+          // due habits were all done, or some of them. Not-due habits and skips
+          // are out of both halves.
+          const c = dayCount(habitsForDay(allHabits, d));
+          const allDone = c.of > 0 && c.done === c.of;
+          const someDone = c.done > 0 && !allDone;
           return (
             <Pressable
               key={d}
@@ -192,12 +234,12 @@ export function HabitsScreen() {
 
       <GraceBanner />
 
-      {allHabits.length > 0 && (
+      {day.due.length > 0 && (
         <Card padding={20} style={styles.summary}>
           <ProgressRing
             progress={ratio}
             size={84}
-            label={`${doneOnDate}/${allHabits.length}`}
+            label={`${count.done}/${count.of}`}
             caption={isViewingToday ? 'today' : shortWeekday(selectedDate)}
           />
           <View style={styles.summaryText}>
@@ -210,6 +252,7 @@ export function HabitsScreen() {
                   ? 'Every habit honoured today.'
                   : 'Every habit honoured that day.'
                 : 'Small, repeatable actions compound. Tap a habit to open it.'}
+              {count.skipped > 0 ? ` ${count.skipped} set aside.` : ''}
             </Text>
           </View>
         </Card>
@@ -255,34 +298,61 @@ export function HabitsScreen() {
         />
       ) : (
         <View style={styles.list}>
-          {habits.map((habit) => (
-            <HabitCard
-              key={habit.id}
-              habit={habit}
-              date={selectedDate}
-              onIncrement={() => {
-                // No animateLayout here: the mutation lands at once so the
-                // control animates immediately, and `hold` keeps the row in
-                // place until it has.
-                hold(habit.id);
-                void increment(habit.id, selectedDate);
+          {habits.map(renderCard)}
+          {habits.length === 0 && notDue.length > 0 && (
+            <Text variant="body" color="textMuted">
+              Nothing scheduled {isViewingToday ? 'today' : 'that day'}.
+            </Text>
+          )}
+          {/* Habits not scheduled this day: still loggable — a walk on an off
+              day is still a walk — but folded away, and out of the count. */}
+          {notDue.length > 0 && (
+            <Pressable
+              onPress={() => {
+                animateLayout();
+                setShowNotDue((v) => !v);
               }}
-              onDecrement={() => {
-                hold(habit.id);
-                void decrement(habit.id, selectedDate);
-              }}
-              onClearSkip={() => {
-                hold(habit.id);
-                void clearSkip(habit.id, selectedDate);
-              }}
-              onPress={() => navigation.navigate('HabitDetail', { habitId: habit.id })}
-              onLongPress={() => setSkipHabit(habit)}
-            />
-          ))}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showNotDue }}
+              style={styles.notDueToggle}
+            >
+              <Text variant="caption" color="textMuted">
+                {`Not ${isViewingToday ? 'today' : 'due that day'} (${notDue.length})`}
+              </Text>
+              <Ionicons
+                name={showNotDue ? 'chevron-up' : 'chevron-down'}
+                size={14}
+                color={theme.colors.textMuted}
+              />
+            </Pressable>
+          )}
+          {showNotDue && notDue.map(renderCard)}
         </View>
       )}
 
+      {/* Quiet, at the foot: a way back to habits set down, not a second list. */}
+      {archivedCount > 0 && (
+        <Pressable
+          onPress={() => setArchiveOpen(true)}
+          accessibilityRole="button"
+          style={styles.archivedRow}
+        >
+          <Ionicons name="archive-outline" size={14} color={theme.colors.textMuted} />
+          <Text variant="caption" color="textMuted">
+            Archived ({archivedCount})
+          </Text>
+        </Pressable>
+      )}
+
       <HabitComposer visible={composerOpen} onClose={() => setComposerOpen(false)} />
+      <ArchivedHabitsSheet
+        visible={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+        onOpen={(habit) => {
+          setArchiveOpen(false);
+          navigation.navigate('HabitDetail', { habitId: habit.id });
+        }}
+      />
       <HabitSkipSheet
         habit={skipHabit}
         date={selectedDate}
@@ -349,4 +419,18 @@ const styles = StyleSheet.create({
   summaryText: { flex: 1, gap: spacing.xs },
   filterRow: { gap: spacing.sm, paddingBottom: spacing.xs, marginBottom: spacing.xs },
   list: { gap: spacing.md, marginTop: spacing.md },
+  archivedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.md,
+    marginTop: spacing.lg,
+  },
+  notDueToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+  },
 });

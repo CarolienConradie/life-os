@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
@@ -356,8 +356,11 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
             )}
 
             <Field
-              label={`Target · ${target}${unit ? ` ${unit}` : '×'} per ${
-                cadence === 'weekly' ? 'week' : cadence === 'monthly' ? 'month' : 'day'
+              // A target is counted per period: the week for a weekly habit, the
+              // day for a daily one, and each due day for the rest — a monthly
+              // "3" means three on its one day, never three across the month.
+              label={`Target · ${target}${unit ? ` ${unit}` : '×'} ${
+                cadence === 'weekly' ? 'per week' : cadence === 'daily' ? 'per day' : 'each due day'
               }`}
             >
               <View style={styles.stepperRow}>
@@ -456,7 +459,11 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                     ? 'Pick a time above to enable'
                     : isDayPart(reminderTime)
                       ? 'A loose time of day — shown on the agenda, no notification'
-                      : 'A gentle nudge at your chosen time'}
+                      : // Said rather than silently stored: nothing fires in a
+                        // browser yet, and a switch that does nothing is a lie.
+                        Platform.OS === 'web'
+                        ? 'Saved for the phone app — the web app can’t send reminders yet'
+                        : 'A nudge on the days it’s due, until it’s done'}
                 </Text>
               </View>
               <Switch

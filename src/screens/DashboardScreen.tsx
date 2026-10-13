@@ -65,10 +65,11 @@ import {
   animateLayout,
   compareHabitsForDay,
   compareTasksForDay,
+  dayCount,
   formatLongDate,
   formatTimeLabel,
   greeting,
-  isHabitDueOn,
+  habitsForDay,
   isPeriodComplete,
   isRoutineStoodDownOn,
   isStandingInOn,
@@ -987,17 +988,15 @@ function HabitsBlock({
   // stepper's check has somewhere to land instead of the row sinking to the
   // bottom on the same frame as the tap. Up next and the Habits tab both do
   // this; without it, completing a habit here read as the row escaping.
-  const due = habits
-    .filter((h) => !h.archived && isHabitDueOn(h, today))
-    .sort((a, b) => compareHabitsForDay(a, b, today, linger));
+  // The same call the Habits tab makes, so the two can't disagree about today.
+  const day = habitsForDay(habits, today);
+  const due = [...day.due].sort((a, b) => compareHabitsForDay(a, b, today, linger));
   const shown = expanded ? due : due.slice(0, MAX_INLINE_HABITS);
   const overflow = due.length - Math.min(due.length, MAX_INLINE_HABITS);
-  const active = due.filter((h) => !skipOn(h, today));
-  const done = active.filter((h) => isPeriodComplete(h, today)).length;
   // Named alongside the count rather than folded into it — the same phrasing
   // the tasks card uses. A skip leaves both halves of "N of M", so without
   // saying so the total quietly shrinks and the day looks smaller than it was.
-  const skipped = due.length - active.length;
+  const { done, of: countable, skipped } = dayCount(day);
 
   // The row moves when the hold expires, not when it was tapped — so it is the
   // reorder that gets animated, rather than an already-settled list.
@@ -1015,7 +1014,7 @@ function HabitsBlock({
         title="Today's habits"
         caption={
           due.length > 0
-            ? `${done} of ${active.length} done${skipped > 0 ? ` · ${skipped} skipped` : ''}`
+            ? `${done} of ${countable} done${skipped > 0 ? ` · ${skipped} skipped` : ''}`
             : undefined
         }
         onAdd={onAdd}

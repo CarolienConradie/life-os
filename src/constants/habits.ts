@@ -88,37 +88,95 @@ export function formatReminderTime(time?: string): string {
 }
 
 /**
- * How often a habit is due, in words — 'Daily', 'Weekly', 'Mon, Wed, Fri'.
+ * How often a habit is due, in words — "Every day", "Mon, Wed, Fri",
+ * "3 walks a week", "The last Sunday of the month".
  *
  * Rows used to fall back to a hardcoded "Daily habit" whenever there was no
- * streak to show, which quietly mislabelled every habit that isn't daily: a
- * Monday/Wednesday/Friday gym session read as a daily one you had missed.
+ * streak to show, and the detail screen printed "Weekly" or "Daily" and nothing
+ * else — so a Monday/Wednesday/Friday gym session read as a daily one you had
+ * missed, and its reminder as one that fired every day. Every surface that
+ * names a schedule reads this.
+ *
+ * A weekly habit's target is part of its schedule ("3× a week"); for every
+ * other cadence the target is how many times on a due day, which
+ * `timesLabel` says separately.
  */
 export function cadenceLabel(habit: {
   cadence: HabitCadence;
   scheduleDays?: number[];
   intervalDays?: number;
+  targetPerPeriod?: number;
+  unit?: string;
+  monthDay?: number;
+  nthWeek?: number;
+  nthWeekday?: number;
 }): string {
   switch (habit.cadence) {
-    case 'weekly':
-      return 'Weekly';
+    case 'weekly': {
+      const target = Math.max(1, habit.targetPerPeriod ?? 1);
+      if (habit.unit) return `${target} ${habit.unit} a week`;
+      return target === 1 ? 'Once a week' : `${target}× a week`;
+    }
     case 'monthly':
-      return 'Monthly';
-    case 'nthWeekday':
-      return 'Monthly';
+      return `Monthly, on the ${ordinal(habit.monthDay ?? 1)}`;
+    case 'nthWeekday': {
+      const weekday = WEEKDAY_NAMES[habit.nthWeekday ?? 1];
+      const nth = habit.nthWeek ?? 1;
+      return `The ${nth < 0 ? 'last' : ordinal(nth)} ${weekday} of the month`;
+    }
     case 'interval': {
       const n = habit.intervalDays ?? 2;
-      return n === 1 ? 'Daily' : `Every ${n} days`;
+      return n === 1 ? 'Every day' : `Every ${n} days`;
     }
     case 'specificDays': {
       const days = habit.scheduleDays ?? [];
       if (days.length === 0) return 'On chosen days';
-      if (days.length === 7) return 'Daily';
+      if (days.length === 7) return 'Every day';
+      if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) return 'Weekdays';
+      if (days.length === 2 && days.includes(0) && days.includes(6)) return 'Weekends';
       return WEEKDAYS.filter((d) => days.includes(d.value))
         .map((d) => d.label)
         .join(', ');
     }
     default:
-      return 'Daily habit';
+      return 'Every day';
   }
+}
+
+/**
+ * How many times a due day asks for, when it is more than once — "8 glasses a
+ * day", "3× each time". Null for a once-a-day habit and for a weekly one, whose
+ * target is already in `cadenceLabel`.
+ *
+ * "Each time" rather than "a day" for the cadences that skip days: a monthly
+ * habit with a target of 3 needs three on its one due day, which "3× per month"
+ * — what the composer used to say — promised otherwise.
+ */
+export function timesLabel(habit: {
+  cadence: HabitCadence;
+  targetPerPeriod: number;
+  unit?: string;
+}): string | null {
+  const target = Math.max(1, habit.targetPerPeriod);
+  if (habit.cadence === 'weekly' || target === 1) return null;
+  const amount = habit.unit ? `${target} ${habit.unit}` : `${target}×`;
+  return `${amount} ${habit.cadence === 'daily' ? 'a day' : 'each time'}`;
+}
+
+const WEEKDAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+/** 1st, 2nd, 3rd, 4th, 11th, 21st. */
+function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  const suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th';
+  return `${n}${suffix}`;
 }

@@ -1,13 +1,11 @@
 import type { Habit, ISODateString, Routine, Task, TimeOfDay } from '@/types';
 import {
-  isHabitDueOn,
-  isPeriodComplete,
+  habitsForDay,
   isRoutineStoodDownOn,
   isStandingInOn,
   localDayOf,
   routinePlannedTime,
   routineStartedTimeOn,
-  skipOn,
   timeSortKey,
   todayISO,
 } from '@/utils';
@@ -142,11 +140,12 @@ export function buildAgenda({
     items.push({ key: `task-${t.id}`, kind: 'task', time: resolved.dueTime, task: resolved });
   }
 
-  // Habits due today that aren't done or skipped.
-  for (const h of habits) {
-    if (h.archived || !isHabitDueOn(h, today)) continue;
-    const resolved = isPeriodComplete(h, today) || skipOn(h, today);
-    if (resolved && !linger?.has(h.id)) continue;
+  // Habits due today that aren't done or skipped — from the same selector the
+  // Habits tab and the Dashboard read, so all three agree on what is due.
+  const habitDay = habitsForDay(habits, today);
+  const lingering = (h: Habit) => !!linger?.has(h.id);
+  for (const h of habitDay.due) {
+    if (!habitDay.open.includes(h) && !lingering(h)) continue;
     items.push({ key: `habit-${h.id}`, kind: 'habit', time: h.reminderTime, habit: h });
   }
 

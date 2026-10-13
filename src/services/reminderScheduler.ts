@@ -1,6 +1,14 @@
 import { type ReminderPrefs, ROUTINE_DEFAULT_TIME } from '@/constants/reminders';
 import type { Habit, MoodCheckIn, Reflection, Routine, Task } from '@/types';
-import { isDayPart } from '@/utils';
+import {
+  addDays,
+  isDayPart,
+  isPeriodComplete,
+  isScheduledOn,
+  periodCompletions,
+  skipOn,
+  toISODate,
+} from '@/utils';
 
 import { notifications } from './notifications';
 
@@ -60,6 +68,74 @@ export function routineTime(routine: Routine): string {
   return (
     times[0] ?? ROUTINE_DEFAULT_TIME[routine.type as keyof typeof ROUTINE_DEFAULT_TIME] ?? '09:00'
   );
+}
+
+/** How far ahead habit reminders are laid down. The set is rebuilt whenever a
+ *  habit changes and whenever the app comes to the foreground, so a week is
+ *  ample — and a person who hasn't opened the app in a week stops being
+ *  nudged, which is the right way for a reminder to fail. */
+export const HABIT_REMINDER_DAYS = 7;
+
+/** iOS keeps at most 64 pending notifications per app. Habits get the nearest
+ *  forty; routines, tasks, the check-in and the reflection share the rest. */
+export const HABIT_REMINDER_CAP = 40;
+
+export interface PlannedReminder {
+  id: string;
+  when: Date;
+  title: string;
+  body: string;
+}
+
+/**
+ * Every habit reminder that should fire in the next week, nearest first.
+ *
+ * One-off reminders on the dates a habit is due, rather than one repeating
+ * alarm per habit. The repeating alarm could only say "every day" or "every
+ * Monday", so a Monday–Wednesday–Friday habit nudged seven days a week — and
+ * it could not know the habit was already done, so it nudged after that too.
+ * Here a date is laid down only if the habit's own schedule calls for it, and
+ * today's is left out once the habit is done or a skip is recorded.
+ *
+ * Pure, and the single answer to "what should fire when" for habits: the
+ * native scheduler reads it now, and a web-push sender would read the same
+ * function rather than fork it.
+ */
+export function habitReminderPlan(habits: Habit[], now: Date = new Date()): PlannedReminder[] {
+  const today = toISODate(now);
+  const planned: PlannedReminder[] = [];
+  for (const h of habits) {
+    if (h.archived || !h.reminderEnabled || !h.reminderTime) continue;
+    // A day part ("Morning") places the habit loosely, with no moment to fire.
+    if (isDayPart(h.reminderTime)) continue;
+    const { hour, minute } = parseTime(h.reminderTime);
+    const target = Math.max(1, h.targetPerPeriod);
+    const unit = h.unit ? ` ${h.unit}` : '';
+    for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
+      const date = addDays(today, i);
+      const weekly = h.cadence === 'weekly';
+      const onItsDay = weekly
+        ? new Date(`${date}T00:00:00`).getDay() === (h.reminderWeekday ?? 1)
+        : isScheduledOn(h, date);
+      if (!onItsDay) continue;
+      // Done, or set aside on purpose: nothing to nudge about.
+      if (isPeriodComplete(h, date) || skipOn(h, date)) continue;
+      const when = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);
+      if (Number.isNaN(when.getTime()) || when <= now) continue;
+      const done = periodCompletions(h, date);
+      planned.push({
+        id: `habit-${h.id}-${date}`,
+        when,
+        title: h.name,
+        body: weekly
+          ? `${target - done} more${unit} this week.`
+          : target > 1
+            ? `${done} of ${target}${unit} so far.`
+            : 'When you’re ready.',
+      });
+    }
+  }
+  return planned.sort((a, b) => a.when.getTime() - b.when.getTime()).slice(0, HABIT_REMINDER_CAP);
 }
 
 export interface ReminderSnapshot {
@@ -130,30 +206,8 @@ async function reconcile(s: ReminderSnapshot, superseded: () => boolean): Promis
   const jobs: (() => Promise<void>)[] = [];
 
   if (p.habits) {
-    for (const h of s.habits) {
-      if (h.archived || !h.reminderEnabled || !h.reminderTime) continue;
-      // A day part ("Morning") schedules the habit loosely with no exact time
-      // to fire a notification at.
-      if (isDayPart(h.reminderTime)) continue;
-      const { hour, minute } = parseTime(h.reminderTime);
-      const content = {
-        title: h.name,
-        body:
-          h.cadence === 'weekly'
-            ? `Your weekly habit — ${h.targetPerPeriod}× this week.`
-            : 'A gentle nudge to keep your streak alive.',
-      };
-      jobs.push(() =>
-        h.cadence === 'weekly'
-          ? notifications.scheduleWeekly(
-              `habit-${h.id}`,
-              h.reminderWeekday ?? 1,
-              hour,
-              minute,
-              content,
-            )
-          : notifications.scheduleDaily(`habit-${h.id}`, hour, minute, content),
-      );
+    for (const r of habitReminderPlan(s.habits)) {
+      jobs.push(() => notifications.scheduleAt(r.id, r.when, { title: r.title, body: r.body }));
     }
   }
 

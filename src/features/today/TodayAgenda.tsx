@@ -288,7 +288,9 @@ function AgendaRow({
           {habit.name}
         </Text>
         <Text variant="caption" color="textMuted">
-          {target > 1 ? `${done}/${target}${unit} today` : 'Tap the ring to complete'}
+          {target > 1
+            ? `${done}/${target}${unit} ${habit.cadence === 'weekly' ? 'this week' : 'today'}`
+            : 'Tap the ring to complete'}
         </Text>
       </View>
       {skipButton(() => onSkipHabit(habit), `Skip ${habit.name} today`, false)}

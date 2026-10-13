@@ -1,0 +1,96 @@
+import type { Habit, ISODateString } from '@/types';
+
+import { addDays, localDayOf } from './date';
+import { isHabitDueOn, isPeriodComplete, periodCompletions, skipOn, weekStartISO } from './streak';
+
+/**
+ * Which habits a day holds, and what became of each — the one answer every
+ * surface reads.
+ *
+ * The Habits screen used to list every active habit on every day, while the
+ * Dashboard and Up next filtered by schedule. On a Tuesday the Habits screen
+ * led with a Monday–Wednesday–Friday habit and said "4 of 7"; the Dashboard,
+ * for the same day, said "4 of 6". Two answers to "what is mine to do today"
+ * is one too many, so both now ask this.
+ *
+ * The count is `done` out of `due − skipped`, with the skips named beside it
+ * rather than folded in: a habit set aside on purpose is neither a miss nor a
+ * success, and leaving it in the denominator made the day look worse than it
+ * was while removing it silently made the day look smaller.
+ */
+
+/**
+ * Whether the habit's own schedule, and its age, put it on `date`.
+ *
+ * A habit cannot be due before it existed — the same refusal Analytics makes —
+ * so a habit made on Friday is not "missed" on the Wednesday before when you
+ * look back along the day strip. Archived habits are not this function's
+ * business: their past was scheduled, and the detail screen still reads it.
+ */
+export function isScheduledOn(habit: Habit, date: ISODateString): boolean {
+  return localDayOf(habit.createdAt) <= date && isHabitDueOn(habit, date);
+}
+
+export interface HabitDay {
+  /** Active and scheduled that day, skipped ones included. */
+  due: Habit[];
+  /** Active, existing, and not scheduled that day. Still loggable; never counted. */
+  notDue: Habit[];
+  /** Due, with a skip of either kind recorded. Out of both halves of the count. */
+  skipped: Habit[];
+  /** Due, not skipped, target met. */
+  done: Habit[];
+  /** Due, not skipped, not yet done. */
+  open: Habit[];
+}
+
+export function habitsForDay(habits: Habit[], date: ISODateString): HabitDay {
+  const day: HabitDay = { due: [], notDue: [], skipped: [], done: [], open: [] };
+  for (const habit of habits) {
+    if (habit.archived || localDayOf(habit.createdAt) > date) continue;
+    if (!isHabitDueOn(habit, date)) {
+      day.notDue.push(habit);
+      continue;
+    }
+    day.due.push(habit);
+    if (skipOn(habit, date)) day.skipped.push(habit);
+    else if (isPeriodComplete(habit, date)) day.done.push(habit);
+    else day.open.push(habit);
+  }
+  return day;
+}
+
+/** "4 of 6", with the skips named: the shape every surface prints. */
+export function dayCount(day: HabitDay): { done: number; of: number; skipped: number } {
+  return {
+    done: day.done.length,
+    of: day.due.length - day.skipped.length,
+    skipped: day.skipped.length,
+  };
+}
+
+/**
+ * This week so far, in the habit's own terms: of the days it is scheduled on
+ * this Mon–Sun week, how many were done. A Monday–Wednesday–Friday habit kept
+ * on all three is "3 of 3", not "3/7". Skipped days leave the count, as they do
+ * on the day itself. A weekly habit counts its sessions against its target.
+ *
+ * `due` covers the whole week, including days still ahead — "1 of 3 this week"
+ * on a Tuesday is the honest reading of a habit with two sessions to come.
+ */
+export function weekProgress(habit: Habit, date: ISODateString): { done: number; due: number } {
+  const start = weekStartISO(date);
+  if (habit.cadence === 'weekly') {
+    const target = Math.max(1, habit.targetPerPeriod);
+    return { done: Math.min(periodCompletions(habit, start), target), due: target };
+  }
+  let done = 0;
+  let due = 0;
+  for (let i = 0; i < 7; i += 1) {
+    const day = addDays(start, i);
+    if (!isScheduledOn(habit, day) || skipOn(habit, day)) continue;
+    due += 1;
+    if (isPeriodComplete(habit, day)) done += 1;
+  }
+  return { done, due };
+}

@@ -243,31 +243,10 @@ export function longestStreak(habit: Habit): number {
   return best;
 }
 
-/** Days completed in the current Mon–Sun week so far (0–7) — the honest, soft metric. */
-export function completeDaysInWeek(
-  habit: Habit,
-  weekStart: ISODateString = weekStartISO(todayISO()),
-): number {
-  const today = todayISO();
-  let n = 0;
-  for (let i = 0; i < 7; i += 1) {
-    const d = addDays(weekStart, i);
-    if (d <= today && completionsOn(habit, d) >= target(habit)) n += 1;
-  }
-  return n;
-}
-
-/** Completion ratio over the last `periods` (days for daily, weeks for weekly). */
-export function completionRate(habit: Habit, periods = 7): number {
-  const step = habit.cadence === 'weekly' ? 7 : 1;
-  const anchor = habit.cadence === 'weekly' ? weekStartISO(todayISO()) : todayISO();
-  let hits = 0;
-  for (let i = 0; i < periods; i += 1) {
-    const cursor = addDays(anchor, -i * step);
-    if (isPeriodComplete(habit, cursor)) hits += 1;
-  }
-  return hits / periods;
-}
+// The week-so-far and last-N-days rates that lived here counted every calendar
+// day, so a Monday–Wednesday–Friday habit kept perfectly read 3/7 and 43%.
+// They are replaced by `weekProgress` (`habitDay.ts`) and Analytics'
+// `buildHabitRollUp`, which count only the days a habit was scheduled.
 
 export function totalCompletions(habit: Habit): number {
   return habit.completedDates.length;

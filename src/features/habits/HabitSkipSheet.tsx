@@ -12,7 +12,7 @@ import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
 import type { Habit, HabitSkipReason } from '@/types';
-import { isPeriodComplete, skipOn } from '@/utils';
+import { formatDate, isPeriodComplete, skipOn, todayISO } from '@/utils';
 
 /**
  * The reasons on offer, in the order a person reaches for them.
@@ -47,9 +47,9 @@ interface HabitSkipSheetProps {
  */
 export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
   const theme = useTheme();
-  const toggleToday = useHabitsStore((s) => s.toggleToday);
+  const fillDate = useHabitsStore((s) => s.fillDate);
+  const clearDate = useHabitsStore((s) => s.clearDate);
   const logSkip = useHabitsStore((s) => s.logSkip);
-  const clearSkip = useHabitsStore((s) => s.clearSkip);
   const streakOf = useGraceStreak();
 
   const [note, setNote] = useState('');
@@ -70,11 +70,17 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
   // with no active streak can only be skipped as a miss.
   const streak = streakOf(habit);
 
+  // Everything here acts on `date`, the day the sheet was opened for. It used
+  // to complete and clear *today* whatever day was showing, so marking last
+  // Tuesday done from the day strip ticked today instead.
+  const isToday = date === todayISO();
+  const theDay = isToday ? 'today' : formatDate(date);
+
   async function markComplete() {
     if (!habit || isDone) return onClose();
-    // If the day is currently skipped, clear the skip so the completion sticks.
-    if (currentSkip) await clearSkip(habit.id, date);
-    if (!isDone) await toggleToday(habit.id);
+    // Done fills the day to its target — eight glasses, not one more — and
+    // clears any skip, so the two cannot coexist.
+    await fillDate(habit.id, date);
     onClose();
   }
 
@@ -86,8 +92,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
 
   async function clearAll() {
     if (!habit) return;
-    if (currentSkip) await clearSkip(habit.id, date);
-    if (isDone) await toggleToday(habit.id);
+    await clearDate(habit.id, date);
     onClose();
   }
 
@@ -95,14 +100,15 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
     <SheetOrModal visible={!!habit} onClose={onClose} title={habit.name} scroll>
       <View style={styles.body}>
         <Text variant="caption" color="textMuted" style={styles.hint}>
-          What happened today? Skipping logs the day so your history stays honest.
+          What happened {isToday ? 'today' : `on ${theDay}`}? Skipping logs the day so your history
+          stays honest.
         </Text>
 
         <ActionRow
           icon="checkmark-circle"
           iconColor={theme.colors.success}
           title="Complete"
-          subtitle="Mark today done"
+          subtitle={isToday ? 'Mark today done' : `Mark ${theDay} done`}
           active={isDone && !currentSkip}
           onPress={markComplete}
         />
@@ -111,7 +117,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
           <ActionRow
             icon="pause-circle-outline"
             iconColor={theme.colors.accent}
-            title="Skip today · keep streak"
+            title={`Skip ${theDay} · keep streak`}
             subtitle="An excused rest — sick, travel, a planned pause"
             active={currentSkip === 'excused'}
             onPress={() => markSkip(true)}
@@ -121,12 +127,12 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
         <ActionRow
           icon="close-circle-outline"
           iconColor={theme.colors.danger}
-          title="Skip today · miss"
+          title={`Skip ${theDay} · miss`}
           // "Own it" put a moral frame on a checkbox. The rest of the app is
           // deliberately non-judgemental ("consistency over perfection",
           // "small steps, gently"), and this was the one line that scolded.
           // State the consequence; let the user draw their own conclusion.
-          subtitle="Streak starts again tomorrow"
+          subtitle={isToday ? 'Streak starts again tomorrow' : 'The streak breaks at this day'}
           active={currentSkip === 'miss'}
           onPress={() => markSkip(false)}
         />
@@ -160,7 +166,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
 
         {(currentSkip || isDone) && (
           <Button
-            label="Clear today"
+            label={isToday ? 'Clear today' : `Clear ${theDay}`}
             variant="ghost"
             icon="refresh-outline"
             onPress={clearAll}

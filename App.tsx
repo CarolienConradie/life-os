@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { MilestoneToast } from '@/components/MilestoneToast';
 import { UndoToast } from '@/components/UndoToast';
 import { WebFrame } from '@/components/WebFrame';
 import { ThemeProvider, useTheme } from '@/hooks/useTheme';
@@ -61,6 +62,7 @@ export default function App() {
                 )}
               </WebFrame>
               <UndoToast />
+              <MilestoneToast />
             </ErrorBoundary>
           </ThemedRoot>
         </ThemeProvider>

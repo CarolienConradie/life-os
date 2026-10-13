@@ -9,25 +9,34 @@ import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { formatReminderTime, HABIT_CATEGORY_BY_ID, WEEKDAYS } from '@/constants/habits';
+import {
+  cadenceLabel,
+  formatReminderTime,
+  HABIT_CATEGORY_BY_ID,
+  timesLabel,
+  WEEKDAYS,
+} from '@/constants/habits';
 import { radius, spacing } from '@/constants/theme';
-import { HabitComposer, HabitHeatmap } from '@/features';
+import { HabitComposer, HabitDaySheet, HabitHeatmap, HabitSkipSheet } from '@/features';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useUndoStore } from '@/store/undoStore';
+import type { Habit } from '@/types';
 import {
   animateLayout,
-  completeDaysInWeek,
-  completionRate,
+  buildHabitFindings,
+  buildHabitRollUp,
   confirmDialog,
   haptic,
+  isScheduledOn,
   longestStreak,
   periodCompletions,
   progressForPeriod,
   todayISO,
   totalCompletions,
+  weekProgress,
 } from '@/utils';
 
 type DetailRoute = RouteProp<AppStackParamList, 'HabitDetail'>;
@@ -43,12 +52,17 @@ export function HabitDetailScreen() {
   const undoComplete = useHabitsStore((s) => s.undoComplete);
   const setReminder = useHabitsStore((s) => s.setReminder);
   const archive = useHabitsStore((s) => s.archive);
+  const unarchive = useHabitsStore((s) => s.unarchive);
   const remove = useHabitsStore((s) => s.remove);
   const restore = useHabitsStore((s) => s.restore);
   const pushUndo = useUndoStore((s) => s.push);
   const streakOf = useGraceStreak();
 
   const [editing, setEditing] = useState(false);
+  // A past day opened from the heatmap, and the same day handed to the skip
+  // sheet when a reason or a note is wanted.
+  const [openDay, setOpenDay] = useState<string | null>(null);
+  const [skipDay, setSkipDay] = useState<string | null>(null);
 
   if (!habit) {
     return (
@@ -76,10 +90,20 @@ export function HabitDetailScreen() {
   const accent = habit.color || category.color;
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, todayISO());
-  const periodLabel = habit.cadence === 'weekly' ? 'this week' : 'today';
-  const streakUnit = habit.cadence === 'weekly' ? 'wk' : 'd';
-  const isDaily = habit.cadence === 'daily';
-  const weekDays = completeDaysInWeek(habit);
+  const isWeekly = habit.cadence === 'weekly';
+  const today = todayISO();
+  // A day the habit isn't scheduled on is still loggable — said, not hidden.
+  const periodLabel = isWeekly
+    ? 'this week'
+    : isScheduledOn(habit, today)
+      ? 'today'
+      : 'not due today';
+  const streakUnit = isWeekly ? 'wk' : 'd';
+  const week = weekProgress(habit, today);
+  const times = timesLabel(habit);
+  // Not for an archived habit: the days since it was set down would count as
+  // missed, and nothing records when that was.
+  const recent = habit.archived ? null : recentRecord(habit, today);
 
   function onMark() {
     haptic.success();
@@ -104,7 +128,7 @@ export function HabitDetailScreen() {
   async function confirmArchive() {
     const ok = await confirmDialog({
       title: 'Archive habit',
-      message: `Hide “${habit!.name}” from your active list?`,
+      message: `Hide “${habit!.name}” from your lists? Its history is kept, and you can restore it from Archived at the foot of Habits.`,
       confirmLabel: 'Archive',
     });
     if (!ok) return;
@@ -122,9 +146,9 @@ export function HabitDetailScreen() {
   }
 
   const reminderSummary = habit.reminderEnabled
-    ? habit.cadence === 'weekly'
+    ? isWeekly
       ? `${WEEKDAYS.find((d) => d.value === (habit.reminderWeekday ?? 1))?.label ?? 'Mon'} · ${formatReminderTime(habit.reminderTime)}`
-      : `Daily · ${formatReminderTime(habit.reminderTime)}`
+      : `${cadenceLabel(habit)} · ${formatReminderTime(habit.reminderTime)}`
     : 'Off';
 
   return (
@@ -158,9 +182,13 @@ export function HabitDetailScreen() {
           {habit.name}
         </Text>
         <Text variant="caption" color="textMuted" center>
-          {category.label} · {habit.cadence === 'weekly' ? 'Weekly' : 'Daily'} · {target}× per{' '}
-          {habit.cadence === 'weekly' ? 'week' : 'day'}
+          {[category.label, cadenceLabel(habit), times].filter(Boolean).join(' · ')}
         </Text>
+        {habit.archived && (
+          <Text variant="caption" color="textMuted" center>
+            Archived — out of your lists, history kept.
+          </Text>
+        )}
         {habit.description ? (
           <Text variant="body" color="textSecondary" center style={styles.description}>
             {habit.description}
@@ -216,34 +244,46 @@ export function HabitDetailScreen() {
           icon="trophy-outline"
           tone={theme.colors.warning}
         />
-        {isDaily ? (
-          <Stat
-            label="This week"
-            value={`${weekDays}/7`}
-            icon="calendar-outline"
-            tone={theme.colors.info}
-          />
-        ) : (
-          <Stat
-            label="Total"
-            value={`${totalCompletions(habit)}`}
-            icon="checkmark-done-outline"
-            tone={theme.colors.info}
-          />
-        )}
+        {/* Out of the days it is scheduled this week — or its sessions, for a
+            weekly habit — never out of seven. */}
         <Stat
-          label="Last 30"
-          value={`${Math.round(completionRate(habit, 30) * 100)}%`}
-          icon="trending-up-outline"
+          label="This week"
+          value={week.due > 0 ? `${week.done}/${week.due}` : '—'}
+          icon="calendar-outline"
+          tone={theme.colors.info}
+        />
+        <Stat
+          label="Total"
+          value={`${totalCompletions(habit)}`}
+          icon="checkmark-done-outline"
           tone={theme.colors.success}
         />
       </View>
 
-      {isDaily && (
+      {/* The forgiving number beside the strict one, never instead of it. A
+          streak of 0 after one owned miss is true; so is "29 of 30", and the
+          two together are the fair account. Read from the same roll-up as
+          Analytics, so the two screens give one rate for one habit. */}
+      {recent && (
+        <Card padding={16} style={styles.recentCard}>
+          <Text variant="label" color="textMuted">
+            Last 30 days
+          </Text>
+          <Text variant="heading">{recent.headline}</Text>
+          {recent.lines.map((line) => (
+            <Text key={line} variant="caption" color="textMuted" style={styles.recentLine}>
+              {line}
+            </Text>
+          ))}
+        </Card>
+      )}
+
+      {!isWeekly && (
         <View style={styles.graceNote}>
           <Ionicons name="leaf-outline" size={13} color={theme.colors.textMuted} />
           <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
-            Streaks forgive a rest day — only two missed days in a row break one.
+            Only a due day left blank ends a streak. Days it isn&apos;t due, and skips you record,
+            don&apos;t.
           </Text>
         </View>
       )}
@@ -254,7 +294,7 @@ export function HabitDetailScreen() {
           Completion history
         </Text>
         <Card padding={16}>
-          <HabitHeatmap habit={habit} />
+          <HabitHeatmap habit={habit} onDayPress={setOpenDay} />
         </Card>
       </View>
 
@@ -303,7 +343,19 @@ export function HabitDetailScreen() {
         />
         <View style={styles.manageRow}>
           <View style={{ flex: 1 }}>
-            <Button label="Archive" variant="ghost" size="md" onPress={confirmArchive} />
+            {habit.archived ? (
+              <Button
+                label="Restore"
+                variant="secondary"
+                size="md"
+                onPress={() => {
+                  haptic.light();
+                  void unarchive(habit.id);
+                }}
+              />
+            ) : (
+              <Button label="Archive" variant="ghost" size="md" onPress={confirmArchive} />
+            )}
           </View>
           <View style={{ flex: 1 }}>
             <Button label="Delete" variant="danger" size="md" onPress={confirmDelete} />
@@ -312,8 +364,45 @@ export function HabitDetailScreen() {
       </View>
 
       <HabitComposer visible={editing} habit={habit} onClose={() => setEditing(false)} />
+      <HabitDaySheet
+        habit={openDay ? habit : null}
+        date={openDay}
+        onClose={() => setOpenDay(null)}
+        onSkip={() => {
+          setSkipDay(openDay);
+          setOpenDay(null);
+        }}
+      />
+      <HabitSkipSheet
+        habit={skipDay ? habit : null}
+        date={skipDay ?? today}
+        onClose={() => setSkipDay(null)}
+      />
     </Screen>
   );
+}
+
+/**
+ * The last 30 days in the habit's own terms: periods met, out of the periods
+ * its schedule called for, with the range the record supports once there is
+ * enough of it. Null before the habit has had a scheduled day.
+ */
+function recentRecord(habit: Habit, today: string): { headline: string; lines: string[] } | null {
+  const rollUp = buildHabitRollUp(habit, 30, today);
+  const periods = rollUp.periods.length;
+  if (periods === 0) return null;
+  const met = rollUp.periods.filter((p) => p.credited >= p.planned).length;
+  const unit = habit.cadence === 'weekly' ? 'scheduled weeks' : 'scheduled days';
+  const finding = buildHabitFindings([{ ...habit, archived: false }], 30, today)[0];
+  const lines: string[] = [];
+  if (finding?.ready) {
+    // A multi-count habit's rate is in times, not days; say both.
+    if (habit.targetPerPeriod > 1 && finding.statement) lines.push(finding.statement);
+    if (finding.precision) lines.push(finding.precision);
+  } else if (finding) {
+    lines.push(`A range needs ${finding.needed} ${unit}; ${periods} so far.`);
+  }
+  return { headline: `${met} of ${periods} ${unit}`, lines };
 }
 
 function Stat({
@@ -365,6 +454,8 @@ const styles = StyleSheet.create({
   progressCard: { alignItems: 'center', gap: spacing.xl },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing['md+'] },
   statRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
+  recentCard: { marginTop: spacing.md, gap: spacing.xs },
+  recentLine: { lineHeight: 18 },
   graceNote: {
     flexDirection: 'row',
     alignItems: 'center',

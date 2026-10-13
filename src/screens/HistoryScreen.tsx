@@ -148,7 +148,17 @@ export function HistoryScreen() {
   const cutoff = windowDays === null ? null : addDays(today, -(windowDays - 1));
 
   const taskLogByDate = useMemo(() => buildLogByDate(tasks), [tasks]);
-  const activeHabits = useMemo(() => habits.filter((h) => !h.archived), [habits]);
+  // Archived habits keep their past: one set down last week still has last
+  // week's days, and dropping it made them vanish from every screen at once.
+  const historyHabits = useMemo(() => {
+    const since = addDays(today, -13);
+    return habits.filter(
+      (h) =>
+        !h.archived ||
+        h.completedDates.some((d) => d >= since) ||
+        (h.skips ?? []).some((s) => s.date >= since),
+    );
+  }, [habits, today]);
 
   const sections = useMemo(() => {
     const byDate = new Map<ISODateString, DaySection>();
@@ -374,9 +384,9 @@ export function HistoryScreen() {
         ))}
       </View>
 
-      {(filter === 'all' || filter === 'habits') && activeHabits.length > 0 && (
+      {(filter === 'all' || filter === 'habits') && historyHabits.length > 0 && (
         <View style={styles.habitTable}>
-          <HabitHistoryTable habits={activeHabits} today={today} />
+          <HabitHistoryTable habits={historyHabits} today={today} />
         </View>
       )}
 

@@ -12,13 +12,14 @@ import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit } from '@/types';
 import {
   addDays,
-  completeDaysInWeek,
   completionsOn,
   formatTimeLabel,
+  isScheduledOn,
   loggedOn,
   periodCompletions,
   todayISO,
   unresolvedCategoryLabel,
+  weekProgress,
 } from '@/utils';
 
 import { HabitStepper } from './HabitStepper';
@@ -74,7 +75,10 @@ function HabitCardImpl({
   const streak = useGraceStreak()(habit);
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, viewDate);
-  const weekDays = completeDaysInWeek(habit);
+  // This week out of the days it is scheduled — a Mon/Wed/Fri habit kept on
+  // all three is "3 of 3", not "3/7".
+  const week = weekProgress(habit, viewDate);
+  const isViewingToday = viewDate === todayISO();
   const days = lastSevenDays(viewDate);
   // Multi-count habits show their running count + unit, since the ring control
   // now shows a "+" rather than the number.
@@ -95,26 +99,30 @@ function HabitCardImpl({
           <Text variant="bodyStrong" numberOfLines={1}>
             {habit.name}
           </Text>
+          {/* Whole pieces that wrap as pieces: at phone width the line used to
+              break inside "9:00 PM" and "1 of 7 this week". */}
           <View style={styles.metaRow}>
             {/* The habit's slot in the day — this is what the list is ordered
                 by, so it needs to be visible on the row. */}
             {habit.reminderTime && (
-              <>
+              <View style={styles.metaItem}>
                 <Ionicons name="time-outline" size={12} color={theme.colors.textMuted} />
-                <Text variant="caption" color="textMuted">
-                  {formatTimeLabel(habit.reminderTime)} ·
+                <Text variant="caption" color="textMuted" numberOfLines={1}>
+                  {formatTimeLabel(habit.reminderTime)}
                 </Text>
-              </>
+              </View>
             )}
             {habit.cadence === 'weekly' ? (
               <>
-                <Ionicons name="flame-outline" size={13} color={theme.colors.textMuted} />
-                <Text variant="caption" color="textMuted">
-                  {streakLabel(habit, streak)}
-                </Text>
+                <View style={styles.metaItem}>
+                  <Ionicons name="flame-outline" size={13} color={theme.colors.textMuted} />
+                  <Text variant="caption" color="textMuted" numberOfLines={1}>
+                    {streakLabel(habit, streak)}
+                  </Text>
+                </View>
                 {multi && (
-                  <Text variant="caption" color="textFaint">
-                    · {done}/{target}
+                  <Text variant="caption" color="textFaint" numberOfLines={1}>
+                    {done}/{target}
                     {unitLabel}
                   </Text>
                 )}
@@ -122,23 +130,20 @@ function HabitCardImpl({
             ) : (
               <>
                 {streak > 0 && (
-                  <>
+                  <View style={styles.metaItem}>
                     <Ionicons name="flame-outline" size={13} color={theme.colors.textMuted} />
-                    <Text variant="caption" color="textMuted">
-                      {streak}d ·
+                    <Text variant="caption" color="textMuted" numberOfLines={1}>
+                      {streak}d
                     </Text>
-                  </>
+                  </View>
                 )}
-                {multi ? (
-                  <Text variant="caption" color="textMuted">
-                    {done}/{target}
-                    {unitLabel} today
-                  </Text>
-                ) : (
-                  <Text variant="caption" color="textMuted">
-                    {weekDays > 0 ? `${weekDays}/7 this week` : 'A fresh week'}
-                  </Text>
-                )}
+                <Text variant="caption" color="textMuted" numberOfLines={1}>
+                  {multi
+                    ? `${done}/${target}${unitLabel}${isViewingToday ? ' today' : ''}`
+                    : week.done > 0
+                      ? `${week.done} of ${week.due} this week`
+                      : 'A fresh week'}
+                </Text>
               </>
             )}
           </View>
@@ -170,19 +175,26 @@ function HabitCardImpl({
           const isToday = d === viewDate;
           const count = completionsOn(habit, d);
           const filled = loggedOn(habit, d);
-          // Opacity scales gently with how much of the daily target was met.
+          // A day the habit wasn't asked for draws as an outline: not a miss,
+          // and it used to look exactly like one.
+          const asked = habit.cadence === 'weekly' || isScheduledOn(habit, d);
+          // Opacity scales gently with how much of the day's target was met.
           const intensity =
-            habit.cadence === 'daily' ? Math.min(1, count / target) : filled ? 1 : 0;
+            multi && habit.cadence !== 'weekly' ? Math.min(1, count / target) : filled ? 1 : 0;
           return (
             <View
               key={d}
               style={[
                 styles.dot,
                 {
-                  backgroundColor: filled ? accent : theme.colors.backgroundDim,
+                  backgroundColor: filled
+                    ? accent
+                    : asked
+                      ? theme.colors.backgroundDim
+                      : 'transparent',
                   opacity: filled ? 0.45 + 0.55 * intensity : 1,
-                  borderColor: isToday ? accent : 'transparent',
-                  borderWidth: isToday ? 1.5 : 0,
+                  borderColor: isToday ? accent : asked ? 'transparent' : theme.colors.border,
+                  borderWidth: isToday ? 1.5 : asked ? 0 : StyleSheet.hairlineWidth,
                 },
               ]}
             />
@@ -203,7 +215,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   titles: { flex: 1, gap: spacing['2xs'] },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    rowGap: spacing['2xs'],
+  },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing['2xs'] },
   moreBtn: {
     width: 32,
     height: 32,
