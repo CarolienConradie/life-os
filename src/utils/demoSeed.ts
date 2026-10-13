@@ -735,9 +735,38 @@ resetRoutine.startLog = routineStarts(84, swapDays, '07:00', 40).map((e) => ({
   insteadOfRoutineId: morningRoutine.id,
 }));
 
+/**
+ * Mornings that began and stopped part-way: started, two or three steps
+ * ticked, never finished. Drawn only from days the routine was not otherwise
+ * run, skipped or replaced, so the record does not contradict itself. Without
+ * them every run that began also finished, and the stopping point and each
+ * step's rate had nothing to describe.
+ */
+function partialRuns(routine: Routine, stream: number, share: number): ISODateString[] {
+  const taken = new Set([
+    ...(routine.completedDates ?? []),
+    ...(routine.skippedDates ?? []),
+    ...(routine.swapLog ?? []).map((s) => s.date),
+  ]);
+  const dates: ISODateString[] = [];
+  for (let i = HISTORY_DAYS - 1; i >= 1; i--) {
+    const date = daysAgo(i);
+    if (!taken.has(date) && noise(stream, i) < share * 2 - 1) dates.push(date);
+  }
+  return dates;
+}
+const morningPartial = partialRuns(morningRoutine, 86, 0.5);
+/** How many steps each part-way morning got through before it stopped. */
+const morningStops = new Map(
+  morningPartial.map((date, i) => [date, noise(87, i) > 0.2 ? 3 : 2] as const),
+);
+
 // Start times for the two main routines. The morning runs late and spread; the
 // wind-down is tighter, which is the kind of contrast the view exists to show.
-morningRoutine.startLog = routineStarts(82, morningRoutine.completedDates, '07:00', 55);
+morningRoutine.startLog = [
+  ...routineStarts(82, morningRoutine.completedDates, '07:00', 55),
+  ...routineStarts(88, morningPartial, '07:00', 55),
+].sort((a, b) => a.date.localeCompare(b.date));
 eveningRoutine.startLog = routineStarts(83, eveningRoutine.completedDates ?? [], '21:00', 25);
 
 /**
@@ -754,34 +783,57 @@ function stepLog(
   routine: Routine,
   stream: number,
   overrun: (step: RoutineStep) => number,
+  options: {
+    /** Steps decided before a part-way run stopped, by date. */
+    stops?: Map<ISODateString, number>;
+    /** The one step that gets skipped on some runs, and how often. */
+    skips?: { title: string; share: number };
+  } = {},
 ): RoutineStepEvent[] {
   return (routine.startLog ?? []).flatMap((start, run) => {
+    const decided = options.stops?.get(start.date) ?? routine.steps.length;
     const batch = run % 5 === 4;
     let clock = new Date(start.at).getTime();
+    const skipped = routine.steps.map(
+      (step) =>
+        options.skips?.title === step.title &&
+        noise(stream + 50, run) < options.skips.share * 2 - 1,
+    );
+    // A skipped step is a tap, not the step's time.
     const minutesFor = routine.steps.map((step, i) =>
-      Math.max(
-        0.5,
-        (step.durationMinutes ?? 2) * overrun(step) * (1 + noise(stream + i, run) * 0.2),
-      ),
+      skipped[i]
+        ? 0.3
+        : Math.max(
+            0.5,
+            (step.durationMinutes ?? 2) * overrun(step) * (1 + noise(stream + i, run) * 0.2),
+          ),
     );
     const total = minutesFor.reduce((sum, m) => sum + m, 0);
-    return routine.steps.map((step, i) => {
+    return routine.steps.slice(0, decided).map((step, i) => {
       clock = batch
         ? new Date(start.at).getTime() + total * 60000 + i * 3000
         : clock + minutesFor[i]! * 60000;
       return {
         date: start.date,
         stepId: step.id,
-        status: 'completed' as const,
+        status: skipped[i] ? ('skipped' as const) : ('completed' as const),
         at: new Date(clock).toISOString(),
       };
     });
   });
 }
-morningRoutine.stepLog = stepLog(morningRoutine, 90, (step) =>
-  (step.durationMinutes ?? 0) >= 15 ? 1.35 : 1,
+// The stretch is the step a rushed morning drops, and reading the one a late
+// evening does — each skipped on finished runs too, which a stopping point
+// alone would never show.
+morningRoutine.stepLog = stepLog(
+  morningRoutine,
+  90,
+  (step) => ((step.durationMinutes ?? 0) >= 15 ? 1.35 : 1),
+  { stops: morningStops, skips: { title: 'Stretch & movement', share: 0.25 } },
 );
-eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === 'Read' ? 1.25 : 1));
+eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === 'Read' ? 1.25 : 1), {
+  skips: { title: 'Read', share: 0.3 },
+});
 
 // ── Morning mindset ──────────────────────────────────────────────────────────
 

@@ -9,6 +9,7 @@ import type { Finding, RoutineDay, RoutineOutcome } from '@/utils';
 
 import { FindingRow } from './FindingRow';
 import { Dumbbell, type DumbbellRow } from './viz/Dumbbell';
+import { ForestPlot, type ForestRow } from './viz/ForestPlot';
 
 interface RoutineRunCardProps {
   name: string;
@@ -18,6 +19,8 @@ interface RoutineRunCardProps {
   findings: Finding[];
   /** Steps with enough timed runs, for the planned-against-usual chart. */
   steps?: DumbbellRow[];
+  /** Each step's done rate on the runs that began, in step order. */
+  stepRates?: ForestRow[];
 }
 
 /**
@@ -31,7 +34,7 @@ interface RoutineRunCardProps {
  * with green and red in it turns an observation into a verdict, which
  * `docs/ANALYTICS-PLAN.md` §3 rules out.
  */
-export function RoutineRunCard({ name, days, findings, steps }: RoutineRunCardProps) {
+export function RoutineRunCard({ name, days, findings, steps, stepRates }: RoutineRunCardProps) {
   const theme = useTheme();
 
   /** Five outcomes, one hue. Fill weight carries how much of the day the
@@ -129,6 +132,17 @@ export function RoutineRunCard({ name, days, findings, steps }: RoutineRunCardPr
         ))}
       </View>
 
+      {/* Every step on one axis, finished runs included: a step skipped on
+          most mornings that still finish never shows up as a stopping point. */}
+      {stepRates && stepRates.length > 0 && (
+        <View style={styles.steps}>
+          <Text variant="caption" color="textMuted">
+            Each step, done once a run began
+          </Text>
+          <ForestPlot rows={stepRates} min={0} max={1} ticks={RATE_TICKS} />
+        </View>
+      )}
+
       {steps && steps.length > 0 && (
         <View style={styles.steps}>
           <Text variant="caption" color="textMuted">
@@ -140,6 +154,12 @@ export function RoutineRunCard({ name, days, findings, steps }: RoutineRunCardPr
     </Card>
   );
 }
+
+const RATE_TICKS: [number, string][] = [
+  [0, '0%'],
+  [0.5, '50%'],
+  [1, '100%'],
+];
 
 /** Short names for a routine's rows, inside a card that already names it. */
 const ROW_LABELS: [string, string][] = [

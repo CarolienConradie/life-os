@@ -3,9 +3,8 @@ import type { Habit, HabitSkip, HabitSkipReason, ISODateString } from '@/types';
 import { addDays, localDayOf, todayISO } from '../date';
 import { completionsInWeek, completionsOn, isHabitDueOn, weekStartISO } from '../streak';
 import {
-  effectiveNFor,
+  effectiveNOfSequence,
   expectedLongestRun,
-  lag1Autocorrelation,
   medianInterval,
   percentRange,
   rateEstimate,
@@ -335,15 +334,8 @@ function effectiveN(row: HabitRollUp): number {
       independent > 0 ? Math.min(perPeriod, Math.max(1, spread / independent)) : perPeriod;
     units = row.planned / dispersion;
   }
-  return effectiveNFor(units, lag1Autocorrelation(inSequence(shares)));
+  return effectiveNOfSequence(shares, units);
 }
-
-/** A habit's periods as a series whose neighbours are consecutive periods,
- *  whatever the calendar distance between them. */
-function inSequence(values: number[]): { date: ISODateString; value: number }[] {
-  return values.map((value, i) => ({ date: addDays(SEQUENCE_ORIGIN, i), value }));
-}
-const SEQUENCE_ORIGIN = '2000-01-01';
 
 function precisionFor(row: HabitRollUp): string {
   const nEff = effectiveN(row);

@@ -1,8 +1,15 @@
 import type { Routine, RoutineStep } from '@/types';
 
+import { addDays } from '../date';
 import { logStart, logSwap } from '../routineHistory';
 import { phrasingSources } from './phrasing';
-import { buildRoutineFindings, buildRoutineRuns, ON_TIME_MINUTES, runTiming } from './routines';
+import {
+  buildRoutineFindings,
+  buildRoutineRuns,
+  ON_TIME_MINUTES,
+  runTiming,
+  stepRates,
+} from './routines';
 
 const TODAY = '2026-09-30';
 
@@ -374,5 +381,143 @@ describe('how long a run takes', () => {
     // The model never sees a step title.
     expect(f.modelDetail).toContain('step 1 usually 10 minutes');
     expect(f.modelDetail).not.toContain('Stretch');
+  });
+});
+
+describe('each step, once a run began', () => {
+  type Decision = [string, 'completed' | 'skipped'];
+  interface Run {
+    date: string;
+    decisions: Decision[];
+    finished: boolean;
+  }
+  /** Runs that began, each with its step decisions; finished when marked. */
+  function routineWith(runs: Run[], patch: Partial<Routine> = {}) {
+    return mk({
+      startLog: runs.reduce<Routine['startLog']>(
+        (log, r) => logStart(log, { date: r.date, at: at(r.date, '07:00') }),
+        undefined,
+      ),
+      stepLog: runs.flatMap((r) =>
+        r.decisions.map(([stepId, status]) => ({
+          date: r.date,
+          stepId,
+          status,
+          at: at(r.date, '07:10'),
+        })),
+      ),
+      completedDates: runs.filter((r) => r.finished).map((r) => r.date),
+      ...patch,
+    });
+  }
+  const all = (status: 'completed' | 'skipped' = 'completed'): Decision[] =>
+    ['s1', 's2', 's3', 's4'].map((id) => [id, status]);
+  const ago = (n: number) => addDays(TODAY, -n);
+  const rates = (routine: Routine, days = 10) =>
+    stepRates(buildRoutineRuns([routine], days, TODAY)[0]!);
+
+  it('counts done against every run that began, and splits the rest', () => {
+    // Eight runs on the eight days before today. One began and stopped after
+    // step 1; on two of the finished ones step 2 was skipped.
+    const runs: Run[] = Array.from({ length: 8 }, (_, i) =>
+      i === 2
+        ? { date: ago(i + 1), decisions: [['s1', 'completed']], finished: false }
+        : {
+            date: ago(i + 1),
+            decisions: [
+              ['s1', 'completed'],
+              ['s2', i === 5 || i === 6 ? 'skipped' : 'completed'],
+              ['s3', 'completed'],
+              ['s4', 'completed'],
+            ],
+            finished: true,
+          },
+    );
+    const [s1, s2] = rates(routineWith(runs));
+    // Ten days in the window: eight runs, one untouched day, today pending —
+    // only the runs count.
+    expect(s1!.statement).toBe('Done on 8 of 8 runs that began.');
+    expect(s2!.statement).toBe('Done on 5 of 8 runs that began.');
+    expect(s2!.figure).toBe('63%');
+    expect(s2!.detail).toBe('Skipped on 2, left undecided on 1.');
+  });
+
+  it('keeps the routine step order and never ranks', () => {
+    const runs: Run[] = Array.from({ length: 6 }, (_, i) => ({
+      date: ago(i + 1),
+      decisions: [...all().slice(0, 3), ['s4', 'skipped']],
+      finished: true,
+    }));
+    expect(rates(routineWith(runs)).map((f) => f.title)).toEqual([
+      'Step 1',
+      'Step 2',
+      'Step 3',
+      'Step 4',
+    ]);
+  });
+
+  it('counts a step only from the first run it appears on, and says how many it leaves out', () => {
+    // Step 4 was added a week ago: twelve runs, it appears on the last seven.
+    // Before that it was undecided because it did not exist.
+    const runs: Run[] = Array.from({ length: 12 }, (_, i) => ({
+      date: ago(i + 1),
+      decisions: i < 7 ? all() : all().slice(0, 3),
+      finished: true,
+    }));
+    const s4 = rates(routineWith(runs), 14)[3]!;
+    expect(s4.n).toBe(7);
+    expect(s4.statement).toBe('Done on 7 of 7 runs that began.');
+    expect(s4.detail).toBe(
+      '5 earlier runs are left out, from before this step first appears in the log.',
+    );
+  });
+
+  it('waits on a step the log has never seen, and says why', () => {
+    const runs: Run[] = Array.from({ length: 8 }, (_, i) => ({
+      date: ago(i + 1),
+      decisions: all().slice(0, 3),
+      finished: false,
+    }));
+    const s4 = rates(routineWith(runs))[3]!;
+    expect(s4.ready).toBe(false);
+    expect(s4.n).toBe(0);
+    expect(s4.gap).toMatch(/^Not in the step log yet/);
+  });
+
+  it('says which steps an essentials-only day keeps, when the routine marks any', () => {
+    const runs: Run[] = Array.from({ length: 6 }, (_, i) => ({
+      date: ago(i + 1),
+      decisions: all(),
+      finished: true,
+    }));
+    const marked = steps(4).map((st, i) => ({ ...st, essential: i === 0 }));
+    const [s1, s2] = rates(routineWith(runs, { steps: marked }));
+    expect(s1!.detail).toContain('Marked essential');
+    expect(s2!.detail).toContain('Not marked essential, so an essentials-only day skips it.');
+    expect(rates(routineWith(runs))[1]!.detail).not.toContain('essential');
+  });
+});
+
+describe('carry-over follows the routine schedule, not the calendar', () => {
+  it('widens a Monday–Wednesday–Friday run rate when the runs come in stretches', () => {
+    // Paired on calendar days these have no neighbours, and the correction
+    // never applied: blocks and alternation drew the same range.
+    const scheduled: string[] = [];
+    for (let i = 1; i <= 90; i += 1) {
+      const date = addDays(TODAY, -i);
+      if ([1, 3, 5].includes(new Date(`${date}T00:00:00`).getDay())) scheduled.push(date);
+    }
+    scheduled.reverse();
+    const half = Math.floor(scheduled.length / 2);
+    const blocks = scheduled.slice(0, half);
+    const alternating = scheduled.filter((_, i) => i % 2 === 0).slice(0, half);
+    const width = (completedDates: string[]) => {
+      const f = findingById(
+        buildRoutineFindings([mk({ days: [1, 3, 5], completedDates })], 91, TODAY),
+        'routine-adherence',
+      );
+      return f.estimate!.high - f.estimate!.low;
+    };
+    expect(width(blocks)).toBeGreaterThan(width(alternating));
   });
 });

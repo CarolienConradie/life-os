@@ -1,15 +1,9 @@
-import type { ID, ISODateString, Routine } from '@/types';
+import type { ID, ISODateString, Routine, RoutineStepEvent } from '@/types';
 
 import { addDays, localDayOf, todayISO } from '../date';
 import { startOn, swapOn } from '../routineHistory';
 import { isRoutineSkippedOn, routinePlannedTime } from '../routineStatus';
-import {
-  effectiveNFor,
-  lag1Autocorrelation,
-  medianInterval,
-  percentRange,
-  rateEstimate,
-} from './estimate';
+import { effectiveNOfSequence, medianInterval, percentRange, rateEstimate } from './estimate';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
 
 /**
@@ -685,16 +679,112 @@ function stepDetail(
   return `${steps}${ticks}`;
 }
 
+// ── Each step, once a run began ──────────────────────────────────────────────
+
+/**
+ * How often each step was done on the runs that began.
+ *
+ * `stopPoint` names the one step an unfinished run most often stops at; this
+ * says how every step fares, finished runs included — a step skipped on most
+ * mornings that still finish is invisible to a stopping point, and it is
+ * usually the more useful thing to know.
+ *
+ * Three outcomes, kept apart: done, skipped (a recorded decision — one at a
+ * time, or all the non-essential steps at once on an essentials-only day), and
+ * left undecided on a run that began and stopped before it. Only the first is
+ * "done"; the split is in the detail.
+ *
+ * A step is counted from the first run it appears on in the step log, never
+ * before. That one rule covers two different silences: runs from before the
+ * step log existed (migration 0043), where every step is undecided because the
+ * log is younger than the run, and runs from before the step was added to the
+ * routine, where it is undecided because it did not exist. Counting either
+ * would invent misses. The runs left out are counted and said.
+ *
+ * Gated like the finish rate, at `routineFinish`: the same denominator, runs
+ * that began. In the routine's own step order, never ranked.
+ */
+export function stepRates(run: RoutineRun): Finding[] {
+  const { routine } = run;
+  const began = run.days.filter((d) => d.outcome === 'finished' || d.outcome === 'started');
+  const log = routine.stepLog ?? [];
+  const marksEssentials =
+    routine.steps.some((s) => s.essential) && routine.steps.some((s) => !s.essential);
+
+  return routine.steps.map((step) => {
+    const own = log.filter((e) => e.stepId === step.id);
+    const firstSeen = own.reduce<ISODateString | null>(
+      (min, e) => (min === null || e.date < min ? e.date : min),
+      null,
+    );
+    const runs = firstSeen === null ? [] : began.filter((d) => d.date >= firstSeen);
+    const earlier = began.length - runs.length;
+    const status = new Map<ISODateString, RoutineStepEvent['status']>(
+      own.map((e) => [e.date, e.status]),
+    );
+    const done = runs.filter((d) => status.get(d.date) === 'completed').length;
+    const skipped = runs.filter((d) => status.get(d.date) === 'skipped').length;
+    const undecided = runs.length - done - skipped;
+    const nEff = effectiveNOfSequence(
+      runs.map((d) => (status.get(d.date) === 'completed' ? 1 : 0)),
+    );
+
+    return finding({
+      id: `routine-step-${routine.id}-${step.id}`,
+      title: step.title,
+      n: runs.length,
+      gate: 'routineFinish',
+      unit: 'runs that began',
+      gap: () =>
+        firstSeen === null
+          ? 'Not in the step log yet: a step is counted from the first run it is ticked or skipped on.'
+          : 'Counted on runs that began, from the first one this step appears on.',
+      statement: () => `Done on ${done} of ${runs.length} runs that began.`,
+      figure: () => `${Math.round((done / runs.length) * 100)}%`,
+      estimate: () => rateEstimate(done, runs.length, nEff),
+      precision: () =>
+        `Consistent with this step done on anywhere from ${percentRange(rateEstimate(done, runs.length, nEff))} of runs.`,
+      detail: () => {
+        const parts: string[] = [];
+        const misses = [
+          skipped > 0 ? `skipped on ${skipped}` : '',
+          undecided > 0 ? `left undecided on ${undecided}` : '',
+        ].filter(Boolean);
+        if (misses.length > 0) {
+          const line = misses.join(', ');
+          parts.push(`${line.charAt(0).toUpperCase()}${line.slice(1)}.`);
+        }
+        if (marksEssentials) {
+          parts.push(
+            step.essential
+              ? 'Marked essential, so it stays on an essentials-only day.'
+              : 'Not marked essential, so an essentials-only day skips it.',
+          );
+        }
+        if (earlier > 0) {
+          parts.push(
+            `${earlier} earlier run${earlier === 1 ? ' is' : 's are'} left out, from before this step first appears in the log.`,
+          );
+        }
+        return parts.join(' ');
+      },
+    });
+  });
+}
+
 /**
  * The interval behind a run rate, on the effective number of days.
  *
  * A routine's days are the most strongly carried-over series in the app —
  * mornings go well in runs and badly in runs — so the naive interval on a month
  * of them is the one most likely to read as precise when it is not.
+ *
+ * Neighbours are consecutive days *of the routine's schedule*. Paired on the
+ * calendar, a Monday–Wednesday–Friday routine had no neighbours at all and the
+ * correction never applied.
  */
 function effectiveDays(days: RoutineDay[], counts: (day: RoutineDay) => boolean): number {
-  const series = days.map((d) => ({ date: d.date, value: counts(d) ? 1 : 0 }));
-  return effectiveNFor(days.length, lag1Autocorrelation(series));
+  return effectiveNOfSequence(days.map((d) => (counts(d) ? 1 : 0)));
 }
 
 function rateFor(hits: number, days: RoutineDay[], counts: (day: RoutineDay) => boolean) {

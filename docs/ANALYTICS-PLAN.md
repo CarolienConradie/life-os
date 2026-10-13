@@ -71,7 +71,7 @@ computation:
 | Habit adherence rate                        | ≥ 10 of its periods (days, or weeks)     |
 | Routine run rate                            | ≥ 10 scheduled days                      |
 | Routine start time vs plan                  | ≥ 8 days with both plan and start known  |
-| Routine finish rate                         | ≥ 6 days it began                        |
+| Routine finish rate, each step's done rate  | ≥ 6 days it began                        |
 | Routine stopping point                      | ≥ 6 unfinished runs                      |
 | Task latency                                | ≥ 15 completed dated tasks               |
 | Coverage, this window vs the last           | ≥ 10 days on the thinner side            |
@@ -1034,6 +1034,38 @@ weekly habit kept twelve weeks running reads "Longest run kept: 12 weeks", a
 Monday–Wednesday–Friday one "7 scheduled days". For a multi-count habit a gap
 is a stretch with nothing in it; a day short of the target is not empty.
 
+### Each step, once a run began
+
+`stepRates` (`routines.ts`): for every step of a routine, how often it was done
+on the runs that began — finished ones included — drawn in each routine's card
+as one row per step on a shared 0–100% axis, in the routine's own order. The
+stopping point names the one step an unfinished run most often stops at; a step
+skipped on most mornings that still finish is invisible to it, and on the demo
+that is the more useful thing to see ("Stretch & movement: done on 8 of 13 runs
+that began; skipped on 3, left undecided on 2").
+
+Three outcomes, kept apart: done, skipped (one at a time, or every
+non-essential step at once on an essentials-only day — the detail says which
+steps such a day keeps, when the routine marks any), and left undecided on a run
+that stopped before the step. Only the first counts as done.
+
+A step is counted from the first run it appears on in the step log, never
+before. One rule for two silences: runs from before the step log existed (0043)
+and runs from before the step was added both show the step undecided, and
+counting either would invent misses. The runs left out are counted and said.
+Gated at `routineFinish`, the finish rate's six, since the denominator is the
+same: runs that began.
+
+Alongside, the routine run, start and finish rates pair the routine's scheduled
+days in order rather than calendar days for their carry-over correction — the
+same fix as _A habit in its own periods_, and now one helper,
+`effectiveNOfSequence`, for both. A Monday–Wednesday–Friday routine had no
+calendar neighbours and the correction never applied.
+
+The demo now has mornings that began and stopped part-way, and a step on each
+main routine that is sometimes skipped, so the stopping point and the step rows
+have something to describe.
+
 ---
 
 ## 10. Ideas not yet committed
@@ -1058,9 +1090,8 @@ it should not be built.
    completion, against its reminder. See _When habits get done_.
 5. ~~**Which weekday a habit lapses on**~~ — **landed**, named only when it
    stands clear of every other weekday. See _Where the time goes_.
-6. **Per-step completion rate** inside a routine, not just the modal stopping
-   point: `step_log` already holds the decisions, so "step 4 is decided on 9 of
-   20 runs" is computable and more useful than one named step.
+6. ~~**Per-step completion rate**~~ — **landed**, for every step, finished
+   runs included. See _Each step, once a run began_.
 7. ~~**Ritual skips**~~ — **landed**, as a count with its run shape and
    deliberately no rate. See _Coverage, and the log read back_.
 8. ~~**Multi-count shape**~~ — **landed**: all, some or none, per day or week.

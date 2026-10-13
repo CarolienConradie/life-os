@@ -37,7 +37,7 @@ import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import type { StateSlot } from '@/types';
-import type { WeekdayProfile, WindowComparison } from '@/utils';
+import type { RoutineRun, WeekdayProfile, WindowComparison } from '@/utils';
 import {
   addDays,
   awayDaysFinding,
@@ -56,6 +56,7 @@ import {
   responsePaceFinding,
   sameAnswerFindings,
   skipReasonFinding,
+  stepRates,
   stepTimes,
   straightLiningFinding,
   thinnestWeekdayLabel,
@@ -502,6 +503,7 @@ export function AnalyticsScreen() {
                   name={run.routine.name}
                   days={run.days}
                   findings={routineFindings.filter((f) => f.id.endsWith(run.routine.id))}
+                  stepRates={stepRowsFor(run)}
                   steps={stepTimes(run).map((st) => ({
                     key: st.stepId,
                     label: st.title,
@@ -662,6 +664,13 @@ function timeRows(findings: (Finding & { reminder?: number })[]): ForestRow[] {
       (d): d is string => !!d,
     ),
   }));
+}
+
+/** A routine's steps as plot rows — none until the step log has seen a run
+ *  that began, since a card of empty rows says nothing the strip does not. */
+function stepRowsFor(run: RoutineRun): ForestRow[] {
+  const rates = stepRates(run);
+  return rates.some((f) => f.n > 0) ? findingRows(rates) : [];
 }
 
 /**

@@ -336,6 +336,27 @@ export function effectiveNOfSeries(series: { date: string; value: number }[]): n
   return effectiveNFor(series.length, lag1Autocorrelation(series));
 }
 
+/**
+ * Effective n for a series whose neighbours are consecutive *positions* — a
+ * habit's periods, a routine's scheduled days or its runs — whatever the
+ * calendar distance between them.
+ *
+ * Pairing on calendar days is right for a daily self-report, where a missing
+ * day is a hole and must not make its neighbours adjacent. It is wrong for a
+ * schedule: a weekly habit's periods are a week apart and a Monday–Wednesday–
+ * Friday routine's two or three days apart, so calendar pairing found no
+ * neighbours for either and the carry-over correction silently never applied.
+ * `n` defaults to the series length; pass it when the evidence is counted in
+ * other units (a multi-count habit's planned times).
+ */
+export function effectiveNOfSequence(values: number[], n = values.length): number {
+  const series = values.map((value, i) => ({ date: addDays(SEQUENCE_ORIGIN, i), value }));
+  return effectiveNFor(n, lag1Autocorrelation(series));
+}
+
+/** Any fixed day: only the spacing of the synthetic dates matters. */
+const SEQUENCE_ORIGIN = '2000-01-01';
+
 // ── The longest run ──────────────────────────────────────────────────────────
 
 /**
