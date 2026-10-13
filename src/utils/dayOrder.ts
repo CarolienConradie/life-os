@@ -61,9 +61,57 @@ export function compareTasksForDay(
   return byTimeThenTitle(a.dueTime, b.dueTime, a.title, b.title);
 }
 
+/** The part of the day a habit belongs to, from its time — the sections the
+ *  Habits tab groups by. No time is "anytime", which sorts last. */
+export type HabitDayPart = 'morning' | 'afternoon' | 'evening' | 'anytime';
+
+export const HABIT_DAY_PARTS: { id: HabitDayPart; label: string }[] = [
+  { id: 'morning', label: 'Morning' },
+  { id: 'afternoon', label: 'Afternoon' },
+  { id: 'evening', label: 'Evening' },
+  { id: 'anytime', label: 'Anytime' },
+];
+
+/** Before noon is morning, before five is afternoon, the rest is evening. */
+export function habitDayPart(habit: Pick<Habit, 'reminderTime'>): HabitDayPart {
+  const time = habit.reminderTime;
+  if (!time) return 'anytime';
+  if (time === 'morning' || time === 'afternoon' || time === 'evening') return time;
+  const hour = Number(time.slice(0, 2));
+  if (!Number.isFinite(hour)) return 'anytime';
+  return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+}
+
+const PART_ORDER: Record<HabitDayPart, number> = {
+  morning: 0,
+  afternoon: 1,
+  evening: 2,
+  anytime: 3,
+};
+
 /**
- * Sorts habits for a day: open first, then by scheduled time, then name.
- * Completed *and* skipped both count as handled and sink to the bottom.
+ * The order a habit sits in, ignoring whether it is done: its part of the
+ * day, then where the user placed it, then its time, then its name. What the
+ * Reorder view shows, and what `compareHabitsForDay` falls back to once the
+ * open/handled split is settled.
+ *
+ * A placed habit sorts ahead of an unplaced one in the same part of the day;
+ * an unplaced one keeps the old time-then-name order, so nothing moves until
+ * the user moves it.
+ */
+export function compareHabitsByPlace(a: Habit, b: Habit): number {
+  const part = PART_ORDER[habitDayPart(a)] - PART_ORDER[habitDayPart(b)];
+  if (part !== 0) return part;
+  const ai = a.sortIndex ?? Number.MAX_SAFE_INTEGER;
+  const bi = b.sortIndex ?? Number.MAX_SAFE_INTEGER;
+  if (ai !== bi) return ai - bi;
+  return byTimeThenTitle(a.reminderTime, b.reminderTime, a.name, b.name);
+}
+
+/**
+ * Sorts habits for a day: open first, then by part of the day, the user's
+ * own order, time and name. Completed *and* skipped both count as handled and
+ * sink to the bottom.
  */
 export function compareHabitsForDay(
   a: Habit,
@@ -85,5 +133,5 @@ export function compareHabitsForDay(
   const ah = handled(a);
   const bh = handled(b);
   if (ah !== bh) return ah ? 1 : -1;
-  return byTimeThenTitle(a.reminderTime, b.reminderTime, a.name, b.name);
+  return compareHabitsByPlace(a, b);
 }

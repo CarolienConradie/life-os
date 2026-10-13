@@ -187,6 +187,7 @@ export function mapHabit(row: HabitRow): Habit {
     completionLog: parseHabitCompletionLog(row.completion_log),
     measure: parseMeasure(row.measure),
     amountLog: parseAmountLog(row.amount_log),
+    sortIndex: row.sort_index ?? undefined,
     scheduleDays: row.schedule_days ?? undefined,
     intervalDays: row.interval_days ?? undefined,
     intervalStartDate: row.interval_start_date ?? undefined,

@@ -203,6 +203,17 @@ export function DraggableList<T>({
                 style={styles.handle}
                 accessibilityRole="button"
                 accessibilityLabel="Drag to reorder"
+                // Dragging is a gesture a screen reader can't make; the same
+                // move is offered as named actions instead.
+                accessibilityActions={[
+                  { name: 'moveUp', label: 'Move up' },
+                  { name: 'moveDown', label: 'Move down' },
+                ]}
+                onAccessibilityAction={(e) => {
+                  const to = e.nativeEvent.actionName === 'moveUp' ? index - 1 : index + 1;
+                  if (to < 0 || to >= items.length) return;
+                  onReorder(move(items, index, to).map(keyExtractor));
+                }}
               >
                 <Ionicons name="reorder-two-outline" size={20} color={theme.colors.textFaint} />
               </View>

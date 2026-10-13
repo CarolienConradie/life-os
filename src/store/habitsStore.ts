@@ -91,6 +91,12 @@ interface HabitsState {
   clearDate: (id: string, date: string) => Promise<void>;
   /** Log an amount toward a measured habit's day. */
   logAmount: (id: string, date: string, value: number) => Promise<void>;
+  /**
+   * Persist a hand-chosen order: every id in `orderedIds` gets its position as
+   * a dense `sortIndex`. Habits outside the list keep theirs. Only the habits
+   * whose index changed are written.
+   */
+  reorder: (orderedIds: string[]) => Promise<void>;
   /** Remove one completion for `date` (default today); floors at zero. */
   decrement: (id: string, date?: string) => Promise<void>;
   /** Log or update a skip for the given date. keepStreak=true is an excused
@@ -410,6 +416,15 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       reminderTime: reminder.time,
       reminderWeekday: reminder.weekday,
     });
+  },
+
+  async reorder(orderedIds) {
+    const position = new Map(orderedIds.map((id, i) => [id, i]));
+    const changed = get().habits.filter((h) => {
+      const idx = position.get(h.id);
+      return idx !== undefined && h.sortIndex !== idx;
+    });
+    for (const h of changed) await get().update(h.id, { sortIndex: position.get(h.id)! });
   },
 
   async archive(id) {

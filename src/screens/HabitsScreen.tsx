@@ -5,18 +5,18 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
-import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { HABIT_CATEGORIES } from '@/constants/habits';
 import { radius, spacing } from '@/constants/theme';
 import {
   ArchivedHabitsSheet,
   GraceBanner,
   HabitCard,
+  HabitCategoryFilter,
   HabitComposer,
+  HabitReorderList,
   HabitSkipSheet,
 } from '@/features';
 import { useLinger } from '@/hooks/useLinger';
@@ -24,7 +24,6 @@ import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectActiveHabits, selectArchivedHabits, useHabitsStore } from '@/store/habitsStore';
-import { useSettingsStore } from '@/store/settingsStore';
 import { useToday } from '@/store/todayStore';
 import type { Habit, HabitCategory } from '@/types';
 import {
@@ -33,6 +32,8 @@ import {
   compareHabitsForDay,
   dayCount,
   dayOfMonth,
+  HABIT_DAY_PARTS,
+  habitDayPart,
   habitsForDay,
   shortWeekday,
   todayISO,
@@ -58,13 +59,14 @@ export function HabitsScreen() {
   const increment = useHabitsStore((s) => s.increment);
   const decrement = useHabitsStore((s) => s.decrement);
   const clearSkip = useHabitsStore((s) => s.clearSkip);
-  const customCats = useSettingsStore((s) => s.customHabitCategories);
   const [composerOpen, setComposerOpen] = useState(false);
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [selectedDate, setSelectedDate] = useState(todayISO());
   const [showNotDue, setShowNotDue] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [reordering, setReordering] = useState(false);
+  const reorder = useHabitsStore((s) => s.reorder);
   const archivedCount = useHabitsStore(selectArchivedHabits).length;
   const dayStripRef = useRef<ScrollView>(null);
   const days = useDayStrip();
@@ -259,33 +261,44 @@ export function HabitsScreen() {
       )}
 
       {allHabits.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          <Chip label="All" selected={filter === 'all'} onPress={() => setFilter('all')} />
-          {HABIT_CATEGORIES.map((c) => (
-            <Chip
-              key={c.id}
-              label={c.label}
-              icon={c.icon as keyof typeof Ionicons.glyphMap}
-              tone={c.color}
-              selected={filter === c.id}
-              onPress={() => setFilter(c.id)}
+        <View style={styles.toolbar}>
+          <View style={styles.toolbarFilter}>
+            <HabitCategoryFilter
+              habits={allHabits}
+              value={filter}
+              onChange={(id) => setFilter(id as Filter)}
             />
-          ))}
-          {customCats.map((c) => (
-            <Chip
-              key={c.id}
-              label={c.label}
-              icon={c.icon as keyof typeof Ionicons.glyphMap}
-              tone={c.color}
-              selected={filter === c.id}
-              onPress={() => setFilter(c.id as never)}
-            />
-          ))}
-        </ScrollView>
+          </View>
+          {allHabits.length > 1 && (
+            <Pressable
+              onPress={() => {
+                animateLayout();
+                setReordering((v) => !v);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: reordering }}
+              style={[
+                styles.reorderButton,
+                {
+                  borderColor: theme.colors.border,
+                  backgroundColor: reordering ? theme.colors.primary : theme.colors.surface,
+                },
+              ]}
+            >
+              <Ionicons
+                name={reordering ? 'checkmark' : 'swap-vertical'}
+                size={16}
+                color={reordering ? theme.colors.onPrimary : theme.colors.textMuted}
+              />
+              <Text
+                variant="bodyStrong"
+                style={{ color: reordering ? theme.colors.onPrimary : theme.colors.text }}
+              >
+                {reordering ? 'Done' : 'Reorder'}
+              </Text>
+            </Pressable>
+          )}
+        </View>
       )}
 
       {allHabits.length === 0 ? (
@@ -296,9 +309,25 @@ export function HabitsScreen() {
           actionLabel="Create a habit"
           onAction={() => setComposerOpen(true)}
         />
+      ) : reordering ? (
+        <HabitReorderList habits={allHabits} onReorder={(ids) => void reorder(ids)} />
       ) : (
         <View style={styles.list}>
-          {habits.map(renderCard)}
+          {sectionsOf(habits).map(({ part, label, items }, i, all) => (
+            <View key={part} style={styles.section}>
+              {/* Headers only when the day has more than one part to it. */}
+              {all.length > 1 && (
+                <Text
+                  variant="label"
+                  color="textMuted"
+                  style={i > 0 ? styles.sectionHeader : undefined}
+                >
+                  {label}
+                </Text>
+              )}
+              {items.map(renderCard)}
+            </View>
+          ))}
           {habits.length === 0 && notDue.length > 0 && (
             <Text variant="body" color="textMuted">
               Nothing scheduled {isViewingToday ? 'today' : 'that day'}.
@@ -331,7 +360,7 @@ export function HabitsScreen() {
       )}
 
       {/* Quiet, at the foot: a way back to habits set down, not a second list. */}
-      {archivedCount > 0 && (
+      {archivedCount > 0 && !reordering && (
         <Pressable
           onPress={() => setArchiveOpen(true)}
           accessibilityRole="button"
@@ -363,6 +392,17 @@ export function HabitsScreen() {
       />
     </Screen>
   );
+}
+
+/** A day's habits, already in order, grouped by part of the day — morning,
+ *  afternoon, evening, anytime — keeping the order within each. Empty parts
+ *  drop out. */
+function sectionsOf(habits: Habit[]) {
+  return HABIT_DAY_PARTS.map(({ id, label }) => ({
+    part: id,
+    label,
+    items: habits.filter((h) => habitDayPart(h) === id),
+  })).filter((s) => s.items.length > 0);
 }
 
 const styles = StyleSheet.create({
@@ -417,7 +457,24 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   summaryText: { flex: 1, gap: spacing.xs },
-  filterRow: { gap: spacing.sm, paddingBottom: spacing.xs, marginBottom: spacing.xs },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  toolbarFilter: { flex: 1, minWidth: 0 },
+  reorderButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    minHeight: 40,
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  section: { gap: spacing.md },
+  sectionHeader: { marginTop: spacing.sm },
   list: { gap: spacing.md, marginTop: spacing.md },
   archivedRow: {
     flexDirection: 'row',

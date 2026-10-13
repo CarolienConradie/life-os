@@ -289,6 +289,12 @@ export interface Habit {
   measure?: HabitMeasure;
   /** The amounts behind a measured habit's days. See `HabitAmount`. */
   amountLog?: HabitAmount[];
+  /**
+   * Hand-chosen position within its part of the day (migration 0052). Lower
+   * sorts first; undefined means never placed and falls back to time, then
+   * name, behind any habit that has been.
+   */
+  sortIndex?: number;
   /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
   scheduleDays?: number[];
   /** When `cadence === 'interval'`: repeat every N days. */

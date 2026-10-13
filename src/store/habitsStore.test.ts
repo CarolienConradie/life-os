@@ -517,3 +517,18 @@ describe('a measured habit', () => {
     expect(useHabitsStore.getState().habits[0]!.amountLog ?? []).toEqual([]);
   });
 });
+
+describe('reorder', () => {
+  it('writes a dense position for each id, and only for those that changed', async () => {
+    useHabitsStore.setState({
+      habits: [mk({ id: 'a', sortIndex: 0 }), mk({ id: 'b' }), mk({ id: 'c', sortIndex: 7 })],
+      loaded: true,
+    });
+    const before = useHabitsStore.getState().habits.find((h) => h.id === 'a')!.updatedAt;
+    await useHabitsStore.getState().reorder(['a', 'c', 'b']);
+    const by = (id: string) => useHabitsStore.getState().habits.find((h) => h.id === id)!;
+    expect([by('a').sortIndex, by('c').sortIndex, by('b').sortIndex]).toEqual([0, 1, 2]);
+    // Already in place: not rewritten.
+    expect(by('a').updatedAt).toBe(before);
+  });
+});
