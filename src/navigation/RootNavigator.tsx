@@ -1,6 +1,7 @@
 import { NavigationContainer } from '@react-navigation/native';
 import React, { useEffect, useRef } from 'react';
 
+import { useAppBadge } from '@/hooks/useAppBadge';
 import { useBootstrapData } from '@/hooks/useBootstrap';
 import { useForegroundSync } from '@/hooks/useForegroundSync';
 import { useRecordAppOpen } from '@/hooks/useRecordAppOpen';
@@ -34,6 +35,7 @@ export function RootNavigator() {
   useBootstrapData();
   useForegroundSync();
   useReminderSync();
+  useAppBadge();
   // Records that the app was here today — the column that exists for days
   // nothing else does. See useRecordAppOpen.
   useRecordAppOpen(useTodayStore((s) => s.date));

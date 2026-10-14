@@ -262,6 +262,18 @@ describe('the push plan: the same reminders, as instants', () => {
     expect(pushPlan(snap({ habits: [habit('walk')] }, prefs({ enabled: false })), NOW)).toEqual([]);
   });
 
+  it('carries the day’s count for the icon only when the badge is on', () => {
+    const walk = habit('walk');
+    const withBadge = pushPlan(
+      snap({ habits: [walk] }, prefs({ checkin: false, badge: true })),
+      NOW,
+    );
+    // The walk is due every day and not yet done: one still to do on each.
+    expect(withBadge.every((r) => r.badge === 1)).toBe(true);
+    const without = pushPlan(snap({ habits: [walk] }, prefs({ checkin: false })), NOW);
+    expect(without.some((r) => 'badge' in r)).toBe(false);
+  });
+
   it('is in time order, and holds nothing past the week', () => {
     const plan = pushPlan(snap({ habits: [habit('walk')] }), NOW);
     const times = plan.map((r) => r.fire_at);

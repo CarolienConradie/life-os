@@ -1,7 +1,7 @@
 import type { Habit, HabitCadence, HabitSkip, ISODateString } from '@/types';
 
 import { addDays } from './date';
-import { dayCount, habitsForDay, isScheduledOn, weekProgress } from './habitDay';
+import { dayCount, habitsForDay, isScheduledOn, openCount, weekProgress } from './habitDay';
 
 /**
  * The one answer to "what is mine to do on this day". Every surface — the
@@ -149,5 +149,19 @@ describe('this week, in the habit own terms', () => {
       isScheduledOn(interval, d),
     );
     expect(weekProgress(interval, TUESDAY).due).toBe(scheduled.length);
+  });
+});
+
+describe('the count on the app icon', () => {
+  it('is what is still to do: due, not done, not set aside — and nothing owed by the rest', () => {
+    const open = habit('open');
+    const done = habit('done', { completedDates: [TUESDAY] });
+    const skipped = habit('skipped', { skips: [skip(TUESDAY, true)] });
+    const quit = habit('quit', { kind: 'quit' });
+    const paused = habit('paused', {
+      pauses: [{ from: TUESDAY, until: null, createdAt: `${TUESDAY}T08:00:00.000Z` }],
+    });
+    expect(openCount([open, done, skipped, quit, paused], TUESDAY)).toBe(1);
+    expect(openCount([done], TUESDAY)).toBe(0);
   });
 });

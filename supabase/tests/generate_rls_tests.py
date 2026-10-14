@@ -206,13 +206,17 @@ body.append('')
 body.append('-- replace_push_plan replaces the caller\'s own plan, and nobody else\'s')
 plan_item = (
     "jsonb_build_array(jsonb_build_object('id', 'x', 'fire_at', now() + interval '1 day', "
-    "'title', 't'))"
+    "'title', 't', 'badge', 3))"
 )
 body.append(claims(A))
 t(f"select lives_ok($$select public.replace_push_plan({plan_item})$$, 'push_plan: a user uploads a plan');")
 t(
     f"select results_eq($$select id from public.push_plan where user_id = '{A}'$$, $$values ('x')$$, "
     "'push_plan: the upload replaced what was unsent');"
+)
+t(
+    f"select results_eq($$select badge from public.push_plan where user_id = '{A}'$$, $$values (3)$$, "
+    "'push_plan: the icon count travels with the reminder');"
 )
 body.append('reset role;')
 body.append(claims(B))
@@ -228,15 +232,15 @@ body.append('reset role;')
 body.append('')
 body.append('-- claim_due_pushes: what is due goes once; what is stale is dropped, not sent late')
 body.append(
-    "insert into public.push_plan (user_id, id, fire_at, title) values "
-    f"('{A}', 'due', now() - interval '1 minute', 't'), "
-    f"('{A}', 'stale', now() - interval '30 minutes', 't'), "
-    f"('{A}', 'later', now() + interval '1 hour', 't');"
+    "insert into public.push_plan (user_id, id, fire_at, title, badge) values "
+    f"('{A}', 'due', now() - interval '1 minute', 't', 2), "
+    f"('{A}', 'stale', now() - interval '30 minutes', 't', null), "
+    f"('{A}', 'later', now() + interval '1 hour', 't', null);"
 )
 body.append('set local role service_role;')
 t(
-    "select results_eq($$select id from public.claim_due_pushes(500)$$, $$values ('due')$$, "
-    "'claim_due_pushes: claims what has come due');"
+    "select results_eq($$select id, badge from public.claim_due_pushes(500)$$, $$values ('due', 2)$$, "
+    "'claim_due_pushes: claims what has come due, with its icon count');"
 )
 t(
     "select is_empty($$select id from public.claim_due_pushes(500)$$, "

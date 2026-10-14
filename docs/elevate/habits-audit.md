@@ -244,6 +244,23 @@ and creates each one through the store (`constants/habitTemplates.ts`).
 
 ---
 
+## Shipped — item 19, a count on the app icon (needs migration 0060 and a function redeploy)
+
+Settings → Reminders → "Count on the app icon", off by default, shown only
+where the browser can badge an installed app. The number is the habits still
+to do today — due, not done, not set aside (`openCount`, the same count as
+"4 of 6") — and at zero there is no badge at all. It is part of the reminder
+preferences, so it follows the account.
+
+A web app can only set its badge while it runs, which would leave last
+night's "3" on the icon all morning. So each reminder in the push plan carries
+the count for its own day (`push_plan.badge`, `0060_push_badge.sql`), and the
+service worker sets it as the reminder arrives: the first one of a morning
+replaces last night's. Between reminders, the icon shows the count as of the
+last time the app or a reminder set it — said here rather than hidden.
+
+---
+
 ## Corrections to the prompt
 
 - **The Plan tab shows no habits at all.** `TimelineScreen.tsx` reads tasks and

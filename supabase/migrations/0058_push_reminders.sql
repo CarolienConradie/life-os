@@ -148,7 +148,10 @@ grant execute on function public.replace_push_plan(jsonb) to authenticated;
 -- send it. Anything more than fifteen minutes late is dropped, not sent: a
 -- sender that was down should not deliver this morning's nudges at noon. Rows
 -- sent more than two days ago are cleared.
-create or replace function public.claim_due_pushes(p_limit int default 500)
+-- Dropped first so a replay of every migration in order still runs: 0060
+-- changes what it returns, and a result type cannot be replaced in place.
+drop function if exists public.claim_due_pushes(int);
+create function public.claim_due_pushes(p_limit int default 500)
 returns table (user_id uuid, id text, title text, body text, url text, fire_at timestamptz)
 language plpgsql
 security definer

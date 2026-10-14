@@ -16,6 +16,8 @@ export interface ReminderPrefs {
   checkinTime: string;
   reflection: boolean;
   reflectionTime: string;
+  /** A count on the app icon: habits still to do today, gone at zero. */
+  badge: boolean;
   /**
    * When these were last changed, on any device. The account keeps a copy
    * (migration 0058) and the newer one wins at sign-in, so every device plans
@@ -36,6 +38,7 @@ export const DEFAULT_REMINDER_PREFS: ReminderPrefs = {
   checkinTime: '20:00',
   reflection: true,
   reflectionTime: '21:00',
+  badge: false, // a number on the icon is opt-in, never a default
 };
 
 /** Fallback reminder time per routine context when no step has a time block. */

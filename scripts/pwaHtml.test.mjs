@@ -100,6 +100,11 @@ describe('the service worker', () => {
     expect(source).toContain('openWindow(');
   });
 
+  it('sets the app-icon count a reminder carries, and clears it at zero', () => {
+    expect(source).toContain('setAppBadge(message.badge)');
+    expect(source).toContain('clearAppBadge()');
+  });
+
   it('serves hashed assets from the cache without asking the network', () => {
     expect(source).toMatch(/IMMUTABLE\s*=\s*\/\^\\\/\(_expo\\\/static\|assets\)/);
   });

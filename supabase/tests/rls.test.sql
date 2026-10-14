@@ -6,7 +6,7 @@
 -- scripts/db-test.sh (CI: .github/workflows/db.yml).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(255);
+select plan(256);
 
 -- Two users, and one row per table owned by the first.
 insert into auth.users (id, email, aud, role, instance_id) values ('11111111-1111-4111-8111-111111111111', 'a@rls.test', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'), ('22222222-2222-4222-8222-222222222222', 'b@rls.test', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
@@ -422,8 +422,9 @@ reset role;
 
 -- replace_push_plan replaces the caller's own plan, and nobody else's
 set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
-select lives_ok($$select public.replace_push_plan(jsonb_build_array(jsonb_build_object('id', 'x', 'fire_at', now() + interval '1 day', 'title', 't')))$$, 'push_plan: a user uploads a plan');
+select lives_ok($$select public.replace_push_plan(jsonb_build_array(jsonb_build_object('id', 'x', 'fire_at', now() + interval '1 day', 'title', 't', 'badge', 3)))$$, 'push_plan: a user uploads a plan');
 select results_eq($$select id from public.push_plan where user_id = '11111111-1111-4111-8111-111111111111'$$, $$values ('x')$$, 'push_plan: the upload replaced what was unsent');
+select results_eq($$select badge from public.push_plan where user_id = '11111111-1111-4111-8111-111111111111'$$, $$values (3)$$, 'push_plan: the icon count travels with the reminder');
 reset role;
 set local role authenticated; set local request.jwt.claims to '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
 select lives_ok($$select public.replace_push_plan('[]'::jsonb)$$, 'push_plan: another user clears theirs');
@@ -433,9 +434,9 @@ select results_eq($$select count(*)::int from public.push_plan where user_id = '
 reset role;
 
 -- claim_due_pushes: what is due goes once; what is stale is dropped, not sent late
-insert into public.push_plan (user_id, id, fire_at, title) values ('11111111-1111-4111-8111-111111111111', 'due', now() - interval '1 minute', 't'), ('11111111-1111-4111-8111-111111111111', 'stale', now() - interval '30 minutes', 't'), ('11111111-1111-4111-8111-111111111111', 'later', now() + interval '1 hour', 't');
+insert into public.push_plan (user_id, id, fire_at, title, badge) values ('11111111-1111-4111-8111-111111111111', 'due', now() - interval '1 minute', 't', 2), ('11111111-1111-4111-8111-111111111111', 'stale', now() - interval '30 minutes', 't', null), ('11111111-1111-4111-8111-111111111111', 'later', now() + interval '1 hour', 't', null);
 set local role service_role;
-select results_eq($$select id from public.claim_due_pushes(500)$$, $$values ('due')$$, 'claim_due_pushes: claims what has come due');
+select results_eq($$select id, badge from public.claim_due_pushes(500)$$, $$values ('due', 2)$$, 'claim_due_pushes: claims what has come due, with its icon count');
 select is_empty($$select id from public.claim_due_pushes(500)$$, 'claim_due_pushes: and never the same one twice');
 reset role;
 select is_empty($$select 1 from public.push_plan where user_id = '11111111-1111-4111-8111-111111111111' and id = 'stale'$$, 'claim_due_pushes: a reminder fifteen minutes late is dropped');

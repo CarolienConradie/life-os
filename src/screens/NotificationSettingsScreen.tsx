@@ -11,6 +11,7 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { REMINDER_TIME_PRESETS } from '@/constants/reminders';
 import { radius, spacing } from '@/constants/theme';
+import { canBadge } from '@/hooks/useAppBadge';
 import { useTheme } from '@/hooks/useTheme';
 import { notifications, type PermissionStatus, reminderScheduler } from '@/services';
 import { pushService, type PushState } from '@/services/pushService';
@@ -31,6 +32,7 @@ export function NotificationSettingsScreen() {
 
   const [perm, setPerm] = useState<PermissionStatus>('undetermined');
   const native = notifications.isSupported();
+  const badgeable = canBadge();
   const signedIn = useAuthStore((s) => !!s.session);
 
   useEffect(() => {
@@ -114,6 +116,31 @@ export function NotificationSettingsScreen() {
           </Pressable>
         )}
       </Card>
+
+      {/* The app-icon count: where this browser can show one. Not a reminder,
+          and so not behind the master switch. */}
+      {badgeable && (
+        <Card padding={16} style={styles.card}>
+          <View style={styles.masterRow}>
+            <View style={[styles.icon, { backgroundColor: theme.colors.backgroundDim }]}>
+              <Ionicons name="ellipse-outline" size={18} color={theme.colors.accentDeep} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text variant="bodyStrong">Count on the app icon</Text>
+              <Text variant="caption" color="textMuted">
+                Habits still to do today, on the installed app’s icon. Gone at zero.
+              </Text>
+            </View>
+            <Switch
+              value={prefs.badge}
+              onValueChange={(v) => setReminders({ badge: v })}
+              trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
+              thumbColor={theme.colors.surface}
+              accessibilityLabel="Count on the app icon"
+            />
+          </View>
+        </Card>
+      )}
 
       {prefs.enabled && (
         <>

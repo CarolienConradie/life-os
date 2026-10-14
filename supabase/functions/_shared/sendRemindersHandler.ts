@@ -24,6 +24,8 @@ export interface DuePush {
   title: string;
   body: string;
   url: string;
+  /** The app-icon count for this moment, when the person has the badge on. */
+  badge?: number | null;
 }
 
 interface Subscription {
@@ -96,7 +98,13 @@ export async function handleSendReminders(
       try {
         const status = await sendPush(
           sub,
-          { title: push.title, body: push.body, url: push.url, tag: push.id },
+          {
+            title: push.title,
+            body: push.body,
+            url: push.url,
+            tag: push.id,
+            ...(typeof push.badge === 'number' && { badge: push.badge }),
+          },
           deps.vapid,
           { ttl: TTL_SECONDS, fetch: deps.fetch },
         );

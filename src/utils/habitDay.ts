@@ -99,6 +99,13 @@ export function habitsForDay(habits: Habit[], date: ISODateString): HabitDay {
   return day;
 }
 
+/** Habits still to do on `date` — due, not done, not set aside — the number
+ *  on the app icon. Quit, paused and finished habits owe nothing. */
+export function openCount(habits: Habit[], date: ISODateString): number {
+  const c = dayCount(habitsForDay(habits, date));
+  return Math.max(0, c.of - c.done);
+}
+
 /** "4 of 6", with the skips named: the shape every surface prints. */
 export function dayCount(day: HabitDay): { done: number; of: number; skipped: number } {
   return {

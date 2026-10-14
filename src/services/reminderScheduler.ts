@@ -9,6 +9,7 @@ import {
   isPeriodComplete,
   isScheduledOn,
   isSpanCadence,
+  openCount,
   periodCompletions,
   progressLabel,
   skipOn,
@@ -332,6 +333,9 @@ export interface PushReminder {
   title: string;
   body: string;
   url: string;
+  /** With the badge on: habits still to do on its day, as of now — so a
+   *  morning's first reminder resets the icon from last night's count. */
+  badge?: number;
 }
 
 /**
@@ -344,9 +348,21 @@ export function pushPlan(s: ReminderSnapshot, now: Date = new Date()): PushRemin
   const today = toISODate(now);
   const horizon = new Date(now.getTime() + HABIT_REMINDER_DAYS * 86_400_000);
   const out: PushReminder[] = [];
+  const badgeOn = new Map<ISODateString, number>();
+  const badgeFor = (date: ISODateString) => {
+    if (!badgeOn.has(date)) badgeOn.set(date, openCount(s.habits, date));
+    return badgeOn.get(date)!;
+  };
   const add = (id: string, when: Date, title: string, body: string) => {
     if (Number.isNaN(when.getTime()) || when <= now || when > horizon) return;
-    out.push({ id, fire_at: when.toISOString(), title, body, url: '/' });
+    out.push({
+      id,
+      fire_at: when.toISOString(),
+      title,
+      body,
+      url: '/',
+      ...(s.prefs.badge && { badge: badgeFor(toISODate(when)) }),
+    });
   };
   for (const item of reminderPlan(s, now)) {
     if (item.kind === 'at') {

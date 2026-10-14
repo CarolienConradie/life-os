@@ -78,6 +78,13 @@ self.addEventListener('push', (event) => {
   } catch {
     message = { body: event.data ? event.data.text() : '' };
   }
+  // With the badge on, the count for this moment — so the icon is never left
+  // showing yesterday's. Best effort: a browser without badging ignores it.
+  if (typeof message.badge === 'number' && self.navigator.setAppBadge) {
+    const badge =
+      message.badge > 0 ? self.navigator.setAppBadge(message.badge) : self.navigator.clearAppBadge();
+    badge.catch(() => {});
+  }
   event.waitUntil(
     self.registration.showNotification(message.title || 'LifeOS', {
       body: message.body || '',
