@@ -61,7 +61,12 @@ export type AppStackParamList = {
   Profile: undefined;
   HabitDetail: { habitId: string };
   RoutineBuilder: { routineId?: string } | undefined;
-  RoutinePlayer: { routineId: string };
+  RoutinePlayer: {
+    routineId: string;
+    /** Focus mode is open. A param rather than screen state, so it survives
+     *  the screen re-mounting — crossing the desktop breakpoint does that. */
+    focus?: boolean;
+  };
   /** Optional ISO date so a missed ritual can be caught up within the
    *  catch-up window (see `CATCH_UP_DAYS`). Defaults to today. */
   /** The 30-second state check-in, on its own — see `StateCheckInScreen` for

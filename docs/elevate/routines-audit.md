@@ -14,9 +14,9 @@ change and the migration for each. The next free migration number today is
 
 ## Where it stands — 14 October 2026
 
-Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`, item 5 in `79057c7`;
-item 6 is built and uncommitted. None needs a migration or a function
-redeploy. `npm run verify` is green (1,643 tests).
+Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`, item 5 in `79057c7`,
+item 6 in `1fd0e82`; item 7 is built and uncommitted. None needs a migration
+or a function redeploy. `npm run verify` is green (1,651 tests).
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
 
@@ -25,6 +25,32 @@ including the midnight case from B1 with the page clock moved forward a day.
 | 1   | One honest "today" for every routine         | `utils/routineDay.ts`: `routineDayState` (not started / in progress / stopped / done / skipped / replaced, due, counts) and `tallyRoutineDays`. The Routines tab card, the player, Today's routines, Up next and `useDailyOverview` all read it. Every store mutation reads through the daily reset, `selectRoutineById` applies it, and a write that opens a new day sends the cleared state to the server (B1). Skip and swap no longer tick every step (B2). The Routines tab folds routines not due today under **Not today** (B7). |
 | 2   | Rough days recorded as they happened         | **Stop here** once a run has begun (`stopToday`, recorded as `stoppedAt` on the day's start entry). A skip or swap keeps the steps already done, and **Undo skip / Undo swap / Pick back up** puts the day back as it was (`unskipToday`, `unswapToday`, `unstopToday`), from the card, the player or a toast. **Start over** can be undone. The card's Plan B records the swap (B3, B4).                                                                                                                                               |
 | 3   | Routine reminders on their days, at the plan | `routineReminderPlan`: dated reminders on the routine's own days, at `routinePlannedTime` (the second defaults table is gone, B5), left out today once started, skipped, swapped or stopped. Each carries `/?routine=<id>`; the service worker hands it to an open window and `useReminderLinks` opens the player (B6). On the phone's native path, the nearest 64 are kept.                                                                                                                                                            |
+
+**Item 7, focus mode:**
+
+- **Start opens it**, and the ⤢ button in the player's header opens it for a
+  run under way. One step, a large countdown ring, "Then: Read · ends 7:21 PM",
+  and at the bottom a big **Done** with **Skip**, **1 min** and **Pause**
+  beside it (`RoutineFocus`). Everything else — Edit, Lite, Plan B, Stop
+  here — is in the player, one ✕ away.
+- **A layer over the player**, not a screen of its own, so the player's clock
+  keeps running underneath: the chime and auto-advance work the same in focus.
+  Whether it's open lives in the route's params, so crossing the desktop
+  breakpoint (which re-mounts the screen) doesn't close it.
+- **Keeps the screen on** with the Screen Wake Lock API, asked for again each
+  time the page comes back (`useWakeLock`). Where the browser has no such API
+  or refuses, the screen says "The screen may dim — keeping it awake isn't
+  possible here" rather than promising it. The embedded test browser refuses
+  it, so holding it is covered by tests with the API stubbed; a phone is the
+  real test. The native app has no keep-awake yet and says the same.
+- **Keys on a desktop:** focus opens with the keyboard on Done, so Space or
+  Enter presses it, step after step; S skips, P pauses, + adds a minute, Esc
+  leaves. A key with ⌘ or Ctrl is left alone (`focusKeys.ts`).
+- **Reduced motion:** the ring steps instead of sweeping, and the layer appears
+  without fading.
+- **Not done:** iPhone's ring/silent switch can mute the chime;
+  `navigator.audioSession` could change that but would also change how the app
+  mixes with your music, so it is left for a test on the phone.
 
 **Item 6, the timed player:**
 

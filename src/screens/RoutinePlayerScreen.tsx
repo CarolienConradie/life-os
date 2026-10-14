@@ -15,6 +15,7 @@ import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { radius, spacing } from '@/constants/theme';
+import { RoutineFocus } from '@/features/routines/RoutineFocus';
 import { StepClock } from '@/features/routines/StepClock';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
@@ -65,6 +66,12 @@ export function RoutinePlayerScreen() {
   const autoAdvance = useSettingsStore((s) => s.routineAutoAdvance);
   const setAutoAdvance = useSettingsStore((s) => s.setRoutineAutoAdvance);
   const pushUndo = useUndoStore((s) => s.push);
+  // Focus mode: the player full screen, screen kept on, big controls.
+  const focus = !!route.params.focus;
+  const setFocus = useCallback(
+    (on: boolean) => navigation.setParams({ focus: on || undefined }),
+    [navigation],
+  );
   const meta = useRoutineTypeMeta(routine?.type);
   // A step's time is up while the player is on screen: with auto-advance on,
   // tick it — read fresh from the store, so a step ticked by hand a moment
@@ -209,6 +216,15 @@ export function RoutinePlayerScreen() {
             accessibilityLabel="Start over"
             onPress={startOver}
           />
+          {status === 'inProgress' && (
+            <IconButton
+              icon="expand-outline"
+              tone="surface"
+              size={18}
+              accessibilityLabel="Focus: full screen, screen kept on"
+              onPress={() => setFocus(true)}
+            />
+          )}
         </View>
       </View>
 
@@ -455,6 +471,7 @@ export function RoutinePlayerScreen() {
             onPress={() => {
               haptic.light();
               void setStartTime(routine.id, new Date().toISOString());
+              setFocus(true);
             }}
             style={styles.cta}
           />
@@ -609,6 +626,20 @@ export function RoutinePlayerScreen() {
           );
         })}
       </Card>
+      <RoutineFocus
+        visible={focus && (status === 'inProgress' || status === 'done')}
+        routine={routine}
+        day={day}
+        accent={accent}
+        paused={running.paused}
+        onDone={markCurrent}
+        onSkip={skipCurrent}
+        onTogglePause={() => void (running.paused ? resumeRun(routine.id) : pauseRun(routine.id))}
+        onMore={() => {
+          if (current?.durationMinutes) void extendStep(routine.id, current.id, 1);
+        }}
+        onClose={() => setFocus(false)}
+      />
     </Screen>
   );
 }
