@@ -53,6 +53,7 @@ import {
   buildWeekdayProfile,
   buildWritingSummaries,
   type Finding,
+  habitsWithoutWholeSpan,
   pooledChangeNote,
   rankedRuns,
   responsePaceFinding,
@@ -61,6 +62,7 @@ import {
   stepRates,
   stepTimes,
   straightLiningFinding,
+  streakUnits,
   thinnestWeekdayLabel,
   todayISO,
   waitingLabel,
@@ -227,6 +229,14 @@ export function AnalyticsScreen() {
     () => buildHabitTimeFindings(habits, days, today),
     [habits, days, today],
   );
+  // Span habits with no whole span in the window: said under the plot, not
+  // left off it in silence.
+  const unplotted = useMemo(() => {
+    const list = habitsWithoutWholeSpan(habits, days, today);
+    if (list.length === 0) return null;
+    const named = list.map((h) => `${h.name}, counted in whole ${streakUnits(h)}`).join('; ');
+    return `Not on the plot yet: ${named} — this window holds none. A longer one will.`;
+  }, [habits, days, today]);
 
   const ritualFindings = useMemo(
     () => buildRitualFindings(ritualSkips, days, today),
@@ -420,6 +430,11 @@ export function AnalyticsScreen() {
                 {...RATE_AXIS}
                 emptyLabel="No habits scheduled in this window."
               />
+              {unplotted && (
+                <Text variant="caption" color="textMuted" style={styles.unplotted}>
+                  {unplotted}
+                </Text>
+              )}
             </Card>
           </Section>
         </View>
@@ -501,6 +516,11 @@ export function AnalyticsScreen() {
                 {...RATE_AXIS}
                 emptyLabel="No habits scheduled in this window."
               />
+              {unplotted && (
+                <Text variant="caption" color="textMuted" style={styles.unplotted}>
+                  {unplotted}
+                </Text>
+              )}
             </Card>
           </Section>
 
@@ -974,6 +994,7 @@ function comparisonSentence(
 }
 
 const styles = StyleSheet.create({
+  unplotted: { marginTop: spacing.md },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

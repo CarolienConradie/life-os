@@ -1,7 +1,7 @@
 import type { Habit, ISODateString } from '@/types';
 
 import { addDays, todayISO } from './date';
-import { completionsOn, currentStreak, isHabitDueOn, skipOn } from './streak';
+import { completionsOn, currentStreak, isHabitDueOn, isSpanCadence, skipOn } from './streak';
 
 /**
  * Habits as a grid: one row per habit, one column per day.
@@ -20,8 +20,8 @@ import { completionsOn, currentStreak, isHabitDueOn, skipOn } from './streak';
  * is excluded from the adherence denominator — which is why that figure reads
  * "4 of 6" rather than "4 of 14".
  *
- * **A weekly habit has no per-day obligation at all.** Its target is "3 times
- * this week", so no individual blank day is a miss and no individual day can be
+ * **A span habit has no per-day obligation at all.** Its target is "3 times
+ * this week" (or month, or stretch), so no individual blank day is a miss and no individual day can be
  * held against it. Those rows report days completed and withhold a ratio
  * entirely, rather than inventing a denominator that would read as 100% every
  * time.
@@ -88,7 +88,7 @@ export interface HabitHistory {
  * claim about one day, and a weekly habit makes no claim about any single one.
  */
 function hasDailyObligation(habit: Habit, date: ISODateString): boolean {
-  if (habit.cadence === 'weekly') return false;
+  if (isSpanCadence(habit.cadence)) return false;
   return isHabitDueOn(habit, date);
 }
 
@@ -97,9 +97,10 @@ function statusFor(habit: Habit, date: ISODateString, today: ISODateString): Hab
   const target = Math.max(1, habit.targetPerPeriod);
 
   if (count > 0) {
-    // A weekly habit's target spans the week, so any completion is a whole
-    // contribution on the day it happened — never a partial one.
-    if (habit.cadence === 'weekly') return 'done';
+    // A span habit's target spans its week, month or stretch, so any
+    // completion is a whole contribution on the day it happened — never a
+    // partial one.
+    if (isSpanCadence(habit.cadence)) return 'done';
     return count >= target ? 'done' : 'partial';
   }
 
@@ -135,7 +136,7 @@ export function buildHabitHistory(
     // not yet done at 9am has not lapsed.
     const settled = cells.filter((c) => c.status !== 'unscheduled' && c.status !== 'open');
 
-    const perDay = habit.cadence !== 'weekly';
+    const perDay = !isSpanCadence(habit.cadence);
 
     return {
       habit,

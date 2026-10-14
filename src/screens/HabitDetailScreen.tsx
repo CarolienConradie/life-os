@@ -46,7 +46,9 @@ import {
   isMeasured,
   isQuitHabit,
   isScheduledOn,
+  isSpanCadence,
   longestStreak,
+  paceLabel,
   pauseAround,
   pausedDaysBetween,
   pauseLabel,
@@ -56,6 +58,8 @@ import {
   slipsOn,
   slipsWithin,
   slipsWord,
+  spanWord,
+  streakUnits,
   todayISO,
   totalCompletions,
   weekProgress,
@@ -117,15 +121,25 @@ export function HabitDetailScreen() {
   const accent = habit.color || category.color;
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, todayISO());
-  const isWeekly = habit.cadence === 'weekly';
+  const spanned = isSpanCadence(habit.cadence);
   const today = todayISO();
   // A day the habit isn't scheduled on is still loggable — said, not hidden.
-  const periodLabel = isWeekly
-    ? 'this week'
+  // Short enough for the ring; the line under it gives a stretch its length.
+  const periodLabel = spanned
+    ? habit.cadence === 'perDays'
+      ? 'this stretch'
+      : spanWord(habit)
     : isScheduledOn(habit, today)
       ? 'today'
       : 'not due today';
-  const streakUnit = isWeekly ? 'wk' : 'd';
+  const streakText = (n: number) =>
+    habit.cadence === 'weekly'
+      ? `${n}wk`
+      : habit.cadence === 'perMonth'
+        ? `${n}mo`
+        : habit.cadence === 'perDays'
+          ? `${n}×${habit.intervalDays ?? 7}d`
+          : `${n}d`;
   const week = weekProgress(habit, today);
   const times = timesLabel(habit);
   // Not for an archived habit: the days since it was set down would count as
@@ -180,9 +194,11 @@ export function HabitDetailScreen() {
   }
 
   const reminderSummary = habit.reminderEnabled
-    ? isWeekly
+    ? habit.cadence === 'weekly'
       ? `${WEEKDAYS.find((d) => d.value === (habit.reminderWeekday ?? 1))?.label ?? 'Mon'} · ${formatReminderTime(habit.reminderTime)}`
-      : `${cadenceLabel(habit)} · ${formatReminderTime(habit.reminderTime)}`
+      : spanned
+        ? `${formatReminderTime(habit.reminderTime)}, near the end while it’s short`
+        : `${cadenceLabel(habit)} · ${formatReminderTime(habit.reminderTime)}`
     : 'Off';
 
   return (
@@ -284,6 +300,11 @@ export function HabitDetailScreen() {
                   : periodLabel
               }
             />
+            {spanned && (
+              <Text variant="caption" color="textMuted" center>
+                {paceLabel(habit, today)}
+              </Text>
+            )}
             <View style={styles.controls}>
               <IconButton
                 icon="remove"
@@ -325,20 +346,20 @@ export function HabitDetailScreen() {
           <View style={styles.statRow}>
             <Stat
               label="Current"
-              value={`${streakOf(habit)}${streakUnit}`}
+              value={streakText(streakOf(habit))}
               icon="flame-outline"
               tone={accent}
             />
             <Stat
               label="Longest"
-              value={`${longestStreak(habit)}${streakUnit}`}
+              value={streakText(longestStreak(habit))}
               icon="trophy-outline"
               tone={theme.colors.warning}
             />
-            {/* Out of the days it is scheduled this week — or its sessions, for a
-            weekly habit — never out of seven. */}
+            {/* Out of the days it is scheduled this week — or a span habit's
+            sessions across its own span — never out of seven. */}
             <Stat
-              label="This week"
+              label={spanned ? capitalise(spanWord(habit)) : 'This week'}
               value={week.due > 0 ? `${week.done}/${week.due}` : '—'}
               icon="calendar-outline"
               tone={theme.colors.info}
@@ -369,15 +390,14 @@ export function HabitDetailScreen() {
             </Card>
           )}
 
-          {!isWeekly && (
-            <View style={styles.graceNote}>
-              <Ionicons name="leaf-outline" size={13} color={theme.colors.textMuted} />
-              <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
-                Only a due day left blank ends a streak. Days it isn&apos;t due, pauses and skips
-                you record don&apos;t.
-              </Text>
-            </View>
-          )}
+          <View style={styles.graceNote}>
+            <Ionicons name="leaf-outline" size={13} color={theme.colors.textMuted} />
+            <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
+              {spanned
+                ? `Only a whole ${spanNoun(habit)} short of its target ends a streak, and the current one is still open. Pauses and skips you record don't.`
+                : "Only a due day left blank ends a streak. Days it isn't due, pauses and skips you record don't."}
+            </Text>
+          </View>
 
           {/* History heatmap */}
           <View style={styles.section}>
@@ -514,7 +534,7 @@ function recentRecord(habit: Habit, today: string): { headline: string; lines: s
   const periods = rollUp.periods.length;
   if (periods === 0) return null;
   const met = rollUp.periods.filter((p) => p.credited >= p.planned).length;
-  const unit = habit.cadence === 'weekly' ? 'scheduled weeks' : 'scheduled days';
+  const unit = isSpanCadence(habit.cadence) ? streakUnits(habit) : 'scheduled days';
   const finding = buildHabitFindings([{ ...habit, archived: false }], 30, today)[0];
   const lines: string[] = [];
   if (finding?.ready) {
@@ -630,6 +650,16 @@ function QuitBody({
       </View>
     </>
   );
+}
+
+function capitalise(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** "week", "month", "stretch". */
+function spanNoun(habit: Habit): string {
+  if (habit.cadence === 'perMonth') return 'month';
+  return habit.cadence === 'perDays' ? 'stretch' : 'week';
 }
 
 function Stat({

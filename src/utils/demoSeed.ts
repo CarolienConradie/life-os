@@ -630,6 +630,68 @@ demoHabits.push(
   },
 );
 
+/** Two habits with a target across a span other than a week, so "on pace"
+ *  has something to say: a call twice a month — on the 6th and the 21st, one
+ *  short in the month before last, and so far one this month — and swimming
+ *  three times in every ten days, in stretches from the day it began. */
+{
+  const calls: string[] = [];
+  for (let i = HISTORY_DAYS - 1; i >= 1; i--) {
+    const date = daysAgo(i);
+    const dom = Number(date.slice(8));
+    const monthsBack =
+      (Number(today.slice(0, 4)) - Number(date.slice(0, 4))) * 12 +
+      Number(today.slice(5, 7)) -
+      Number(date.slice(5, 7));
+    if (dom === 6 || (dom === 21 && monthsBack !== 2)) {
+      calls.push(date);
+    }
+  }
+  // Every third day, which puts three or four in each stretch — except two
+  // dropped six weeks back, so one stretch fell short and the run restarted.
+  const swims: string[] = [];
+  for (let i = HISTORY_DAYS - 1; i >= 1; i--) {
+    if (i % 3 === 0 && i !== 42 && i !== 45) swims.push(daysAgo(i));
+  }
+  demoHabits.push(
+    {
+      id: createId('hab'),
+      userId: DEMO_USER_ID,
+      name: 'Call Gran',
+      description: 'Sunday evenings, or whenever',
+      icon: 'call-outline',
+      color: '#B0708F',
+      category: 'social',
+      cadence: 'perMonth',
+      targetPerPeriod: 2,
+      completedDates: calls,
+      reminderEnabled: false,
+      reminderTime: '18:30',
+      archived: false,
+      createdAt: habitBorn,
+      updatedAt: now,
+    },
+    {
+      id: createId('hab'),
+      userId: DEMO_USER_ID,
+      name: 'Swim',
+      description: 'Twenty lengths',
+      icon: 'water-outline',
+      color: '#4F8FA8',
+      category: 'movement',
+      cadence: 'perDays',
+      intervalDays: 10,
+      intervalStartDate: daysAgo(86),
+      targetPerPeriod: 3,
+      completedDates: swims,
+      reminderEnabled: false,
+      archived: false,
+      createdAt: habitBorn,
+      updatedAt: now,
+    },
+  );
+}
+
 /** Journal used to be a weekday habit and has been every day for the last
  *  month — so the detail screen shows a schedule that changed, and the days
  *  before it are still read as weekdays. */

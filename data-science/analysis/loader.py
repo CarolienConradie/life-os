@@ -30,12 +30,16 @@ from pathlib import Path
 import pandas as pd
 
 #: The ``schema_version`` this loader was written against.
-EXPECTED_SCHEMA_VERSION = 5
+EXPECTED_SCHEMA_VERSION = 6
 
 #: Older versions this loader still reads, and what the reader must know about
 #: each. Every change since 2 has been additive, so an older file loads — with
 #: the columns it never had simply absent, and the warning below.
 OLDER_VERSIONS = {
+    5: (
+        "Schema 5 occurrences have no `period_end`, and their `period` is only "
+        "'day' or 'week' (a weekly week ends six days after `period_start`)."
+    ),
     4: (
         "Schema 4 has no `instrument_changes` table; Export.instrument_changes "
         "will be None. The questions changed on 2026-08-27 and 2026-09-01 "
@@ -226,8 +230,9 @@ OCCURRENCE_BOOLEAN = ["app_opened", "day_closed", "logged_same_day"]
 def _coerce_occurrences(frame: pd.DataFrame) -> pd.DataFrame:
     """The occurrence table's contract: dates, nullable flags, counts."""
     out = frame.copy()
-    if "period_start" in out:
-        out["period_start"] = pd.to_datetime(out["period_start"], errors="coerce")
+    for col in ("period_start", "period_end"):
+        if col in out:
+            out[col] = pd.to_datetime(out[col], errors="coerce")
     for col in OCCURRENCE_BOOLEAN:
         if col in out:
             out[col] = (
@@ -248,7 +253,7 @@ def _coerce_occurrences(frame: pd.DataFrame) -> pd.DataFrame:
         for c in out.columns
         if c not in OCCURRENCE_TEXT
         and c not in OCCURRENCE_BOOLEAN
-        and c not in ("period_start", "day_of_week", "planned", "credited")
+        and c not in ("period_start", "period_end", "day_of_week", "planned", "credited")
     ]
     if unknown:
         warnings.warn(

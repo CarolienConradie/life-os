@@ -8,9 +8,12 @@ import {
   isPausedOn,
   isPeriodComplete,
   isScheduledOn,
+  isSpanCadence,
   periodCompletions,
   progressLabel,
   skipOn,
+  spanProgress,
+  spanWord,
   toISODate,
 } from '@/utils';
 
@@ -101,6 +104,12 @@ export interface PlannedReminder {
  * Here a date is laid down only if the habit's own schedule calls for it, and
  * today's is left out once the habit is done or a skip is recorded.
  *
+ * A habit with a target across a span has no due day to fire on. A weekly one
+ * fires on its chosen weekday, as it always has. One per month or per stretch
+ * of days fires only near the end of a span still short of its target — when
+ * the days left are no more than twice what is still needed — so "twice a
+ * month" is not a nudge on thirty days.
+ *
  * Pure, and the single answer to "what should fire when" for habits: the
  * native scheduler reads it now, and a web-push sender would read the same
  * function rather than fork it.
@@ -118,9 +127,12 @@ export function habitReminderPlan(habits: Habit[], now: Date = new Date()): Plan
     for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
       const date = addDays(today, i);
       const weekly = h.cadence === 'weekly';
+      const span = isSpanCadence(h.cadence) ? spanProgress(h, date, date) : null;
       const onItsDay = weekly
         ? new Date(`${date}T00:00:00`).getDay() === (h.reminderWeekday ?? 1)
-        : isScheduledOn(h, date);
+        : span
+          ? span.daysLeft !== null && span.daysLeft <= 2 * (span.target - span.done)
+          : isScheduledOn(h, date);
       // Paused: not due, so not reminded — weekly habits too, whose reminder
       // goes by weekday rather than by the schedule check.
       if (!onItsDay || isPausedOn(h, date)) continue;
@@ -136,13 +148,15 @@ export function habitReminderPlan(habits: Habit[], now: Date = new Date()): Plan
         title: h.name,
         body: weekly
           ? `${target - done} more${unit} this week.`
-          : isMeasured(h)
-            ? amount > 0
-              ? `${progressLabel(amount, h.measure)} so far.`
-              : 'When you’re ready.'
-            : target > 1
-              ? `${done} of ${target}${unit} so far.`
-              : 'When you’re ready.',
+          : span
+            ? `${span.target - span.done} more${unit} ${spanWord(h)}, ${span.daysLeft} ${span.daysLeft === 1 ? 'day' : 'days'} left.`
+            : isMeasured(h)
+              ? amount > 0
+                ? `${progressLabel(amount, h.measure)} so far.`
+                : 'When you’re ready.'
+              : target > 1
+                ? `${done} of ${target}${unit} so far.`
+                : 'When you’re ready.',
       });
     }
   }

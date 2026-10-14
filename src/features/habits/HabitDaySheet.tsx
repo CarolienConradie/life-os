@@ -17,6 +17,8 @@ import {
   isPeriodComplete,
   isQuitHabit,
   isScheduledOn,
+  isSpanCadence,
+  paceLabel,
   progressLabel,
   skipOn,
   slipsOn,
@@ -58,7 +60,11 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
   const count = completionsOn(live, date);
   const skip = skipOn(live, date);
   const done = isPeriodComplete(live, date);
-  const scheduled = live.cadence === 'weekly' || isScheduledOn(live, date);
+  // A span habit's target is across its week, month or stretch: a day holds
+  // some of it, and is "done" only in the sense that something was logged.
+  const spanned = isSpanCadence(live.cadence);
+  const scheduled = spanned || isScheduledOn(live, date);
+  const dayDone = spanned ? count > 0 : done;
   const reason = live.skips?.find((s) => s.date === date)?.reason;
   const unit = live.unit ? ` ${live.unit}` : '';
   const title = date === todayISO() ? 'Today' : formatLongDate(new Date(`${date}T00:00:00`));
@@ -70,14 +76,18 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
     : measured && (amount > 0 || count > 0)
       ? `${progressLabel(amount, live.measure!)}${done ? ' — done.' : '.'}`
       : count > 0
-        ? target > 1
-          ? `${count} of ${target}${unit}${done ? ' — done.' : '.'}`
-          : 'Done.'
+        ? spanned
+          ? `${count > 1 ? `${count} logged` : 'Logged'}. ${paceLabel(live, date)}.`
+          : target > 1
+            ? `${count} of ${target}${unit}${done ? ' — done.' : '.'}`
+            : 'Done.'
         : isPausedOn(live, date)
           ? 'Paused — off the schedule this day.'
-          : scheduled
-            ? 'Nothing recorded.'
-            : 'Not a scheduled day for this habit.';
+          : spanned
+            ? `Nothing logged this day. ${paceLabel(live, date)}.`
+            : scheduled
+              ? 'Nothing recorded.'
+              : 'Not a scheduled day for this habit.';
 
   return (
     <SheetOrModal visible onClose={onClose} title={live.name}>
@@ -122,7 +132,7 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
               accessibilityLabel={`Take one off ${title}`}
             />
             <Text variant="heading" style={styles.count}>
-              {count}/{target}
+              {spanned ? count : `${count}/${target}`}
             </Text>
             <IconButton
               icon="add"
@@ -130,7 +140,7 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
               onPress={() => void increment(live.id, date)}
               accessibilityLabel={`Add one to ${title}`}
             />
-            {!done && (
+            {!done && !spanned && (
               <Button
                 label={`All ${target}`}
                 variant="secondary"
@@ -140,14 +150,15 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
               />
             )}
           </View>
-        ) : done ? (
+        ) : dayDone ? (
           <Button
             label="Take it off"
             variant="secondary"
             icon="remove"
             onPress={() => void decrement(live.id, date)}
           />
-        ) : (
+        ) : spanned && done ? null : (
+          // Met on other days of its span already: nothing more is owed here.
           <Button label="Mark done" icon="checkmark" onPress={() => void fillDate(live.id, date)} />
         )}
 

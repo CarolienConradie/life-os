@@ -160,6 +160,24 @@ describe('which habit reminders fire, and when', () => {
     expect(plan([water])[0]!.body).toBe('3 of 8 glasses so far.');
   });
 
+  it('reminds a per-month habit only near the end of a month still short', () => {
+    const twice = habit('m', true, { cadence: 'perMonth', targetPerPeriod: 2 });
+    // Mid-month, two still needed and 19 days left: nothing yet.
+    expect(plan([twice])).toEqual([]);
+    // From the 28th, four days left for two: each day until it is met.
+    const late = new Date(2026, 9, 27, 6, 0);
+    const planned = plan([twice], late);
+    expect(planned.map((r) => r.id.slice(-10))).toEqual([
+      '2026-10-28',
+      '2026-10-29',
+      '2026-10-30',
+      '2026-10-31',
+    ]);
+    expect(planned[0]!.body).toBe('2 more this month, 4 days left.');
+    const met = { ...twice, completedDates: ['2026-10-03', '2026-10-20'] };
+    expect(plan([met], late)).toEqual([]);
+  });
+
   it('does not remind a paused habit, weekly ones included', () => {
     const away = { from: '2026-10-13', until: '2026-10-20', createdAt: '2026-10-12T08:00:00.000Z' };
     // Paused for the whole week ahead: nothing to remind.

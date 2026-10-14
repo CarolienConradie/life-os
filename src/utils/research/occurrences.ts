@@ -1,6 +1,7 @@
 import type {
   AppDay,
   Habit,
+  HabitCadence,
   HabitSkip,
   HabitSkipReason,
   ISODateString,
@@ -8,7 +9,8 @@ import type {
 } from '@/types';
 
 import { buildHabitPeriods } from '../analytics/habits';
-import { addDays, todayISO } from '../date';
+import { todayISO } from '../date';
+import { isSpanCadence } from '../streak';
 
 /**
  * The missingness dataset: one row per scheduled habit occurrence.
@@ -24,7 +26,8 @@ import { addDays, todayISO } from '../date';
  *
  * Periods come from `buildHabitPeriods`, so a row exists only for an occurrence
  * the app itself would count: never a day before the habit existed, never a
- * period still in progress, and a weekly habit in whole Mon–Sun weeks. The
+ * period still in progress, and a span habit in whole spans — Mon–Sun weeks,
+ * calendar months, or stretches of N days (`period_end` says how long). The
  * notebook and the screen therefore cannot disagree about the denominator.
  *
  * ── Three columns that are null before their measurement began ──────────────
@@ -58,11 +61,14 @@ export interface HabitOccurrence {
   habit_id: string;
   habit_category: string;
   cadence: string;
-  /** 'day', or 'week' for a weekly habit counted Mon–Sun. */
-  period: 'day' | 'week';
-  /** The day, or the Monday of the week. */
+  /** 'day'; or the span a span habit is counted in: 'week' (Mon–Sun),
+   *  'month' (calendar), 'stretch' (N days from the habit's anchor). */
+  period: 'day' | 'week' | 'month' | 'stretch';
+  /** The day, or the first day of the span. */
   period_start: ISODateString;
-  /** 0 = Sunday. Null for a week. */
+  /** The same day, or the last day of the span (schema 6). */
+  period_end: ISODateString;
+  /** 0 = Sunday. Null for a span. */
   day_of_week: number | null;
   planned: number;
   credited: number;
@@ -88,6 +94,7 @@ export const OCCURRENCE_COLUMNS: (keyof HabitOccurrence)[] = [
   'cadence',
   'period',
   'period_start',
+  'period_end',
   'day_of_week',
   'planned',
   'credited',
@@ -98,6 +105,12 @@ export const OCCURRENCE_COLUMNS: (keyof HabitOccurrence)[] = [
   'first_logged_at',
   'logged_same_day',
 ];
+
+const PERIOD: Partial<Record<HabitCadence, HabitOccurrence['period']>> = {
+  weekly: 'week',
+  perMonth: 'month',
+  perDays: 'stretch',
+};
 
 export interface OccurrenceInput {
   habits: Habit[];
@@ -126,9 +139,10 @@ export function buildOccurrenceDataset(
   for (const habit of input.habits) {
     // A quit habit has no occurrences: nothing was ever owed.
     if (habit.archived || habit.kind === 'quit') continue;
-    const weekly = habit.cadence === 'weekly';
+    // A span period's sessions are not one day's: the day-level fields are null.
+    const spanned = isSpanCadence(habit.cadence);
     for (const p of buildHabitPeriods(habit, days, today)) {
-      const end = weekly ? addDays(p.start, 6) : p.start;
+      const end = p.end;
       const skip = skipFor(habit, p.start, end);
       const outcome: OccurrenceOutcome =
         p.credited >= p.planned
@@ -150,30 +164,31 @@ export function buildOccurrenceDataset(
       const loggedSameDay =
         p.credited === 0 ? null : firstLoggedAt ? true : timingKnown ? false : null;
 
-      const appDay = weekly ? undefined : appDays[p.start];
+      const appDay = spanned ? undefined : appDays[p.start];
       rows.push({
         subject_id: input.subjectId ?? null,
         habit_id: habit.id,
         habit_category: habit.category,
         cadence: habit.cadence,
-        period: weekly ? 'week' : 'day',
+        period: PERIOD[habit.cadence] ?? 'day',
         period_start: p.start,
-        day_of_week: weekly ? null : new Date(`${p.start}T00:00:00`).getDay(),
+        period_end: p.end,
+        day_of_week: spanned ? null : new Date(`${p.start}T00:00:00`).getDay(),
         planned: p.planned,
         credited: p.credited,
         outcome,
-        // Only on a skipped period. A week whose target was met after an
+        // Only on a skipped period. A span whose target was met after an
         // early skip was not skipped, whatever the skip record says.
         skip_reason: outcome === 'excused' || outcome === 'owned' ? (skip?.reason ?? null) : null,
         app_opened:
-          weekly || openLogBegins === null || p.start < openLogBegins
+          spanned || openLogBegins === null || p.start < openLogBegins
             ? null
             : !!appDay?.firstOpenAt,
-        day_closed: weekly ? null : !!appDay?.closedAt,
+        day_closed: spanned ? null : !!appDay?.closedAt,
         first_logged_at: firstLoggedAt,
-        // A weekly period's sessions are not one day's, so "the same day" does
-        // not apply to it.
-        logged_same_day: weekly ? null : loggedSameDay,
+        // A span's sessions are not one day's, so "the same day" does not
+        // apply to it.
+        logged_same_day: spanned ? null : loggedSameDay,
       });
     }
   }

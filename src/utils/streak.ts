@@ -1,4 +1,4 @@
-import { Habit, ISODateString } from '@/types';
+import { Habit, HabitCadence, ISODateString } from '@/types';
 
 import { addDays, daysBetween, localDayOf, todayISO } from './date';
 import { isPausedOn } from './habitPause';
@@ -9,12 +9,13 @@ import { habitAsOf } from './habitSchedule';
  *
  * `habit.completedDates` is a multiset of ISO dates (one entry per logged
  * completion). All progress and streak logic derives from it, parameterised by
- * the habit's cadence (`daily` | `weekly`) and `targetPerPeriod`:
+ * the habit's cadence and `targetPerPeriod`:
  *
- *   • a daily habit's "period" is a day; it's complete when the day has
- *     `targetPerPeriod` completions.
- *   • a weekly habit's "period" is a Mon–Sun week; complete when the week has
- *     `targetPerPeriod` completions.
+ *   • a day-by-day habit's "period" is a due day; it's complete when the day
+ *     has `targetPerPeriod` completions.
+ *   • a span habit's period is its span — a Mon–Sun week, a calendar month, or
+ *     a stretch of N days — complete when the span has `targetPerPeriod`
+ *     completions, on whichever of its days.
  */
 
 /** Monday-start week beginning for a date. */
@@ -22,6 +23,64 @@ export function weekStartISO(date: ISODateString): ISODateString {
   const day = new Date(`${date}T00:00:00`).getDay(); // 0=Sun..6=Sat
   const sinceMonday = (day + 6) % 7;
   return addDays(date, -sinceMonday);
+}
+
+export type SpanCadence = Extract<HabitCadence, 'weekly' | 'perMonth' | 'perDays'>;
+
+/** Whether a cadence owes its target across a span of days rather than on each
+ *  due day. */
+export function isSpanCadence(cadence: HabitCadence): cadence is SpanCadence {
+  return cadence === 'weekly' || cadence === 'perMonth' || cadence === 'perDays';
+}
+
+export interface HabitSpan {
+  start: ISODateString;
+  /** Inclusive. */
+  end: ISODateString;
+}
+
+/** The shortest stretch a `perDays` habit can have: one day would be daily. */
+const MIN_SPAN_DAYS = 2;
+
+/**
+ * The span containing `date`, by the schedule in force on that date, or null
+ * for a day-by-day cadence.
+ *
+ * A `perDays` habit's stretches run back to back from its anchor — the day it
+ * was set to that schedule — the way weeks run from Monday. Fixed stretches
+ * rather than "any N days": a sliding window counts every completion in N
+ * windows at once, so neither a streak nor a rate of them would mean what it
+ * says, and "days left" would have no answer.
+ */
+export function spanOf(habit: Habit, date: ISODateString): HabitSpan | null {
+  const h = habitAsOf(habit, date);
+  switch (h.cadence) {
+    case 'weekly': {
+      const start = weekStartISO(date);
+      return { start, end: addDays(start, 6) };
+    }
+    case 'perMonth': {
+      const d = new Date(`${date}T00:00:00`);
+      const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      const month = date.slice(0, 8);
+      return { start: `${month}01`, end: `${month}${String(last).padStart(2, '0')}` };
+    }
+    case 'perDays': {
+      const n = Math.max(MIN_SPAN_DAYS, h.intervalDays ?? 7);
+      const anchor = h.intervalStartDate ?? localDayOf(habit.createdAt);
+      const start = addDays(anchor, Math.floor(daysBetween(anchor, date) / n) * n);
+      return { start, end: addDays(start, n - 1) };
+    }
+    default:
+      return null;
+  }
+}
+
+/** Completions logged from `start` to `end`, inclusive. */
+export function completionsBetween(habit: Habit, start: ISODateString, end: ISODateString): number {
+  let count = 0;
+  for (const d of habit.completedDates) if (d >= start && d <= end) count += 1;
+  return count;
 }
 
 function target(habit: Habit): number {
@@ -40,14 +99,6 @@ export function completionsOn(habit: Habit, date: ISODateString): number {
   return count;
 }
 
-/** Completions logged within the Mon–Sun week containing `weekStart`. */
-export function completionsInWeek(habit: Habit, weekStart: ISODateString): number {
-  const end = addDays(weekStart, 6);
-  let count = 0;
-  for (const d of habit.completedDates) if (d >= weekStart && d <= end) count += 1;
-  return count;
-}
-
 /** Any completion logged on this day (used for history strips/heatmaps). */
 export function loggedOn(habit: Habit, date: ISODateString): boolean {
   return completionsOn(habit, date) > 0;
@@ -55,9 +106,8 @@ export function loggedOn(habit: Habit, date: ISODateString): boolean {
 
 /** Completions accrued in the period that contains `date`. */
 export function periodCompletions(habit: Habit, date: ISODateString): number {
-  return habitAsOf(habit, date).cadence === 'weekly'
-    ? completionsInWeek(habit, weekStartISO(date))
-    : completionsOn(habit, date);
+  const span = spanOf(habit, date);
+  return span ? completionsBetween(habit, span.start, span.end) : completionsOn(habit, date);
 }
 
 /** Whether a habit is scheduled to appear on the given date. A paused day is
@@ -71,7 +121,10 @@ export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
   switch (habit.cadence) {
     case 'daily':
       return true;
+    // A span habit may be done on any day of its span.
     case 'weekly':
+    case 'perMonth':
+    case 'perDays':
       return true;
     case 'specificDays': {
       const day = new Date(`${date}T00:00:00`).getDay();
@@ -153,24 +206,33 @@ export function skipOn(habit: Habit, date: ISODateString): 'excused' | 'miss' | 
 }
 
 /**
- * A week the user set aside on purpose: an excused skip recorded in it, or a
- * grace day inside it, and no owned miss. The weekly counterpart of an
- * excused day — before this, a week off with an excused skip still broke a
- * weekly run, while the same skip on a daily habit was invisible.
+ * A span the user set aside on purpose: an excused skip recorded in it, or a
+ * grace day or paused day inside it, and no owned miss. The span counterpart
+ * of an excused day — before this, a week off with an excused skip still broke
+ * a weekly run, while the same skip on a daily habit was invisible.
  */
-function weekSetAside(
+function spanSetAside(
   habit: Habit,
-  weekStart: ISODateString,
+  span: HabitSpan,
   isGraceDay?: (date: ISODateString) => boolean,
 ): boolean {
   let setAside = false;
-  for (let i = 0; i < 7; i += 1) {
-    const day = addDays(weekStart, i);
+  for (let day = span.start; day <= span.end; day = addDays(day, 1)) {
     const skip = skipOn(habit, day);
     if (skip === 'miss') return false;
     if (skip === 'excused' || isGraceDay?.(day) || isPausedOn(habit, day)) setAside = true;
   }
   return setAside;
+}
+
+/** The span containing `date`; a day stands in for one where the schedule then
+ *  was day by day, so a walk across a schedule change never stalls. */
+function spanOrDay(habit: Habit, date: ISODateString): HabitSpan {
+  return spanOf(habit, date) ?? { start: date, end: date };
+}
+
+function spanMet(habit: Habit, span: HabitSpan): boolean {
+  return completionsBetween(habit, span.start, span.end) >= targetOn(habit, span.start);
 }
 
 export function currentStreak(
@@ -179,19 +241,18 @@ export function currentStreak(
 ): number {
   if (habit.completedDates.length === 0) return 0;
 
-  if (habit.cadence === 'weekly') {
-    const thisWeek = weekStartISO(todayISO());
-    const firstWeek = weekStartISO([...habit.completedDates].sort()[0]!);
+  if (isSpanCadence(habit.cadence)) {
+    const today = todayISO();
+    const first = [...habit.completedDates].sort()[0]!;
+    const current = spanOrDay(habit, today);
     let streak = 0;
-    for (let cursor = thisWeek; cursor >= firstWeek; cursor = addDays(cursor, -7)) {
-      if (completionsInWeek(habit, cursor) >= targetOn(habit, cursor)) {
-        streak += 1;
-        continue;
-      }
-      // This week is still in progress: pending, not a miss.
-      if (cursor === thisWeek) continue;
-      if (weekSetAside(habit, cursor, opts?.isGraceDay)) continue;
-      break;
+    for (let span = current, i = 0; span.end >= first && i < 2000; i += 1) {
+      if (spanMet(habit, span)) streak += 1;
+      // This span is still in progress: pending, not a miss.
+      else if (span.start !== current.start && !spanSetAside(habit, span, opts?.isGraceDay)) break;
+      const prev = spanOrDay(habit, addDays(span.start, -1));
+      // Clipped where the schedule changed, so no completion counts twice.
+      span = { start: prev.start, end: prev.end < span.start ? prev.end : addDays(span.start, -1) };
     }
     return streak;
   }
@@ -239,20 +300,22 @@ export function currentStreak(
 export function longestStreak(habit: Habit): number {
   if (habit.completedDates.length === 0) return 0;
 
-  if (habit.cadence === 'weekly') {
-    // Same rules as the current run: a complete week counts, a week set aside
-    // is invisible, this week is pending, any other week ends the run.
-    const thisWeek = weekStartISO(todayISO());
+  if (isSpanCadence(habit.cadence)) {
+    // Same rules as the current run: a complete span counts, a span set aside
+    // is invisible, the current span is pending, any other span ends the run.
+    const today = todayISO();
     let run = 0;
     let best = 0;
-    const first = weekStartISO([...habit.completedDates].sort()[0]!);
-    for (let cursor = first; cursor <= thisWeek; cursor = addDays(cursor, 7)) {
-      if (completionsInWeek(habit, cursor) >= targetOn(habit, cursor)) {
+    let span = spanOrDay(habit, [...habit.completedDates].sort()[0]!);
+    for (let i = 0; span.start <= today && i < 4000; i += 1) {
+      if (spanMet(habit, span)) {
         run += 1;
         best = Math.max(best, run);
-      } else if (cursor !== thisWeek && !weekSetAside(habit, cursor)) {
+      } else if (span.end < today && !spanSetAside(habit, span)) {
         run = 0;
       }
+      const next = spanOrDay(habit, addDays(span.end, 1));
+      span = { start: next.start > span.end ? next.start : addDays(span.end, 1), end: next.end };
     }
     return best;
   }

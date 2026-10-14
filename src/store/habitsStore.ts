@@ -46,6 +46,7 @@ import {
   resumeToday,
   shouldCelebrate,
   splitPending,
+  streakUnits,
   todayISO,
   unlogCompletion,
   withScheduleChange,
@@ -176,7 +177,7 @@ function feedbackAfterLog(habit: Habit, before: number, updated: Habit | undefin
     useMilestoneStore.getState().show({
       habitName: habit.name,
       mark,
-      unit: habit.cadence === 'weekly' ? 'weeks' : 'days',
+      unit: streakUnits(habit),
     });
   } else {
     void fireCompletionFeedback('habitLogged');
@@ -257,6 +258,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
         reminderWeekday: undefined,
       };
     }
+    const stepped = input.cadence === 'interval' || input.cadence === 'perDays';
     const habit: Habit = {
       id: createId('habit'),
       userId: uid ?? 'local',
@@ -275,9 +277,10 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
         slipLog: [],
       }),
       scheduleDays: input.cadence === 'specificDays' ? input.scheduleDays : undefined,
-      intervalDays: input.cadence === 'interval' ? input.intervalDays : undefined,
-      intervalStartDate:
-        input.cadence === 'interval' ? (input.intervalStartDate ?? todayISO()) : undefined,
+      // One grid of N-day steps from an anchor: an interval habit is due on
+      // its steps, a per-days one owes its target within each.
+      intervalDays: stepped ? input.intervalDays : undefined,
+      intervalStartDate: stepped ? (input.intervalStartDate ?? todayISO()) : undefined,
       monthDay: input.cadence === 'monthly' ? input.monthDay : undefined,
       nthWeek: input.cadence === 'nthWeekday' ? input.nthWeek : undefined,
       nthWeekday: input.cadence === 'nthWeekday' ? input.nthWeekday : undefined,

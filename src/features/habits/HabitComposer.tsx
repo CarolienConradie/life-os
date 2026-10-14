@@ -17,7 +17,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit, HabitCadence, HabitCategory } from '@/types';
-import { habitSchema, isDayPart, zodResolver } from '@/utils';
+import { habitSchema, isDayPart, isSpanCadence, todayISO, zodResolver } from '@/utils';
 
 import { HabitColorPicker, HabitIconPicker } from './HabitIconPicker';
 
@@ -57,6 +57,8 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   const [measureUnit, setMeasureUnit] = useState('ml');
   const [scheduleDays, setScheduleDays] = useState<number[]>([1, 3, 5]); // Mon/Wed/Fri
   const [intervalDays, setIntervalDays] = useState(2);
+  // "3× in 10 days": the stretch a per-days habit's target is across.
+  const [spanDays, setSpanDays] = useState(10);
   const [monthDay, setMonthDay] = useState(1);
   const [nthWeek, setNthWeek] = useState(1); // 1st, 2nd, 3rd, 4th, or -1 for last
   const [nthWeekday, setNthWeekday] = useState(1); // Monday
@@ -88,6 +90,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setMeasureUnit(habit?.measure?.kind === 'amount' ? habit.measure.unit : 'ml');
     setScheduleDays(habit?.scheduleDays ?? [1, 3, 5]);
     setIntervalDays(habit?.intervalDays ?? 2);
+    setSpanDays(habit?.cadence === 'perDays' ? (habit.intervalDays ?? 10) : 10);
     setMonthDay(habit?.monthDay ?? 1);
     setNthWeek(habit?.nthWeek ?? 1);
     setNthWeekday(habit?.nthWeekday ?? 1);
@@ -102,7 +105,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   // Measured only for a habit due on days: a weekly amount ("150 min a week")
   // needs a period of its own, which is not built yet.
   const quitting = kind === 'quit';
-  const measuring = !quitting && measureKind !== 'times' && cadence !== 'weekly';
+  const measuring = !quitting && measureKind !== 'times' && !isSpanCadence(cadence);
   const measureValue = Number(measureTarget.replace(',', '.'));
   const measureValid =
     !measuring ||
@@ -147,7 +150,16 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       // ordinary habit never touches a field a database before 0051 lacks.
       ...((measure || habit?.measure) && { measure }),
       scheduleDays: cadence === 'specificDays' ? scheduleDays : undefined,
-      intervalDays: cadence === 'interval' ? intervalDays : undefined,
+      intervalDays:
+        cadence === 'interval' ? intervalDays : cadence === 'perDays' ? spanDays : undefined,
+      // Stretches run from the day the habit takes this schedule, the way
+      // weeks run from Monday; an edit that keeps it keeps its anchor.
+      ...(cadence === 'perDays' && {
+        intervalStartDate:
+          habit?.cadence === 'perDays' && habit.intervalStartDate
+            ? habit.intervalStartDate
+            : todayISO(),
+      }),
       monthDay: cadence === 'monthly' ? monthDay : undefined,
       nthWeek: cadence === 'nthWeekday' ? nthWeek : undefined,
       nthWeekday: cadence === 'nthWeekday' ? nthWeekday : undefined,
@@ -343,13 +355,25 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                       selected={cadence === 'interval'}
                       onPress={() => setCadence('interval')}
                     />
+                    {/* "Per …" is a target across a span, any of its days; "Day of
+                        month" is one fixed day. Both used to be "…ly". */}
                     <Chip
-                      label="Weekly"
+                      label="Per week"
                       selected={cadence === 'weekly'}
                       onPress={() => setCadence('weekly')}
                     />
                     <Chip
-                      label="Monthly"
+                      label="Per month"
+                      selected={cadence === 'perMonth'}
+                      onPress={() => setCadence('perMonth')}
+                    />
+                    <Chip
+                      label={`In ${spanDays} days`}
+                      selected={cadence === 'perDays'}
+                      onPress={() => setCadence('perDays')}
+                    />
+                    <Chip
+                      label="Day of month"
                       selected={cadence === 'monthly'}
                       onPress={() => setCadence('monthly')}
                     />
@@ -391,6 +415,25 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                           label={`${n} days`}
                           selected={intervalDays === n}
                           onPress={() => setIntervalDays(n)}
+                        />
+                      ))}
+                    </View>
+                  </Field>
+                )}
+
+                {cadence === 'perDays' && (
+                  <Field label="Stretch length">
+                    <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.sm }}>
+                      Counted in back-to-back stretches from the day you start, the way a week
+                      counts from Monday. Any day in a stretch will do.
+                    </Text>
+                    <View style={styles.chips}>
+                      {[5, 7, 10, 14, 21, 28].map((n) => (
+                        <Chip
+                          key={n}
+                          label={`${n} days`}
+                          selected={spanDays === n}
+                          onPress={() => setSpanDays(n)}
                         />
                       ))}
                     </View>
@@ -447,7 +490,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                   </Field>
                 )}
 
-                {cadence !== 'weekly' && (
+                {!isSpanCadence(cadence) && (
                   <Field label="Measured in">
                     <View style={styles.chips}>
                       {(
@@ -512,15 +555,19 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
 
                 {!measuring && (
                   <Field
-                    // A target is counted per period: the week for a weekly habit, the
-                    // day for a daily one, and each due day for the rest — a monthly
-                    // "3" means three on its one day, never three across the month.
+                    // A target is counted per period: the span for a span habit, the
+                    // day for a daily one, and each due day for the rest — a "day of
+                    // month" 3 means three on its one day, never three across it.
                     label={`Target · ${target}${unit ? ` ${unit}` : '×'} ${
                       cadence === 'weekly'
                         ? 'per week'
-                        : cadence === 'daily'
-                          ? 'per day'
-                          : 'each due day'
+                        : cadence === 'perMonth'
+                          ? 'per month'
+                          : cadence === 'perDays'
+                            ? `in each ${spanDays} days`
+                            : cadence === 'daily'
+                              ? 'per day'
+                              : 'each due day'
                     }`}
                   >
                     <View style={styles.stepperRow}>
@@ -624,7 +671,9 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                             // browser yet, and a switch that does nothing is a lie.
                             Platform.OS === 'web'
                             ? 'Saved for the phone app — the web app can’t send reminders yet'
-                            : 'A nudge on the days it’s due, until it’s done'}
+                            : cadence === 'perMonth' || cadence === 'perDays'
+                              ? 'A nudge near the end, only while it’s short'
+                              : 'A nudge on the days it’s due, until it’s done'}
                     </Text>
                   </View>
                   <Switch

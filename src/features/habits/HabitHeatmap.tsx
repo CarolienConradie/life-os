@@ -15,6 +15,7 @@ import {
   isPausedOn,
   isQuitHabit,
   isScheduledOn,
+  isSpanCadence,
   localDayOf,
   skipOn,
   slipsOn,
@@ -54,7 +55,7 @@ function cellKind(habit: Habit, date: ISODateString, today: ISODateString): Cell
   if (completionsOn(habit, date) > 0) return 'logged';
   if (skipOn(habit, date)) return 'skipped';
   if (isPausedOn(habit, date)) return 'paused';
-  if (habit.cadence !== 'weekly' && !isScheduledOn(habit, date)) return 'notDue';
+  if (!isSpanCadence(habit.cadence) && !isScheduledOn(habit, date)) return 'notDue';
   return 'blank';
 }
 

@@ -49,7 +49,7 @@ export interface ResearchExportBundle {
   caveats: string[];
   rows: DailyObservation[];
   /**
-   * One row per scheduled habit occurrence (schema 4) — the missingness
+   * One row per scheduled habit occurrence (schema 4; `period_end` from 6) — the missingness
    * dataset. JSON only: a CSV holds one table, and the day grain is that table.
    */
   occurrence_columns: string[];
@@ -64,6 +64,11 @@ export interface ResearchExportBundle {
 }
 
 /**
+ * 6 — occurrences gain `period_end`, and `period` two values: 'month' for a
+ *     habit counted per calendar month and 'stretch' for one counted per
+ *     stretch of N days (`period_end` says how long it ran). The day-grain
+ *     `rows` are unchanged; a span habit counts in them as a weekly one always
+ *     has — due every day of its span, done once the span's target is met.
  * 5 — `instrument_changes`: the dated ledger of every change to a question's
  *     wording or scale and to which questions a slot asks
  *     (`constants/instrumentChanges.ts`), one row per affected question. JSON
@@ -87,7 +92,7 @@ export interface ResearchExportBundle {
  *     check-ins genuinely ask them.
  * 1 — initial.
  */
-export const RESEARCH_SCHEMA_VERSION = 5;
+export const RESEARCH_SCHEMA_VERSION = 6;
 
 const CAVEATS = [
   'One row per local calendar day. Empty CSV fields and JSON nulls both mean "not recorded" — never zero.',

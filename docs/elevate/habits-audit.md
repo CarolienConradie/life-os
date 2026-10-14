@@ -93,6 +93,43 @@ before 0055 stays safe; a quit habit does not, so the migration goes first.
 
 ---
 
+## Shipped — item 14, per month and per N days, on pace (no migration)
+
+Two cadences with a target across a span, as weekly has always had across its
+week: `perMonth` (a calendar month) and `perDays` (N days). `streak.ts` now
+knows spans in general (`isSpanCadence`, `spanOf`), and every place that said
+`cadence === 'weekly'` for "the target is across several days" asks that
+instead — the streak (in spans, a set-aside span invisible), the rates
+(whole spans only), the history table, the heatmap, the day sheet, reminders,
+milestones (months get 3, 6, 12, 24).
+
+**Fixed stretches, not "any N days".** A `perDays` habit runs in back-to-back
+stretches from the day it took the schedule, the way weeks run from Monday,
+using the `interval_days` / `interval_start_date` columns `interval` already
+has. A sliding window counts each completion in N windows at once, so neither
+a streak nor a rate of them would mean what it says, and "days left" would
+have no answer. This is a change from the item as written above.
+
+**On pace** is the arithmetic, said where the habit is: "1 of 2 this month · 19
+days left" on the card, the detail screen, Today and Up next. A per-month or
+per-stretch reminder fires only near the end of a span still short — when the
+days left are no more than twice what is needed — so twice a month is not
+thirty nudges. Weekly reminders keep their weekday.
+
+Whole spans in Analytics means a 14- or 28-day window holds no whole month: a
+per-month habit is then named under the plot ("not on the plot yet … a longer
+window will") rather than missing from it. A span ending today is now pending
+until decided, as an unlogged today is — before, a week was counted as missed
+on its Sunday morning. Research export schema 6: occurrences gain `period_end`
+and the periods `month` and `stretch`; the Python loader reads 6 and says what
+5 lacks, with the fixtures regenerated (a stretch habit added to them).
+
+The cadence check constraint went in 0036 and both interval columns exist, so
+nothing to migrate. Demo: "Call Gran" twice a month, "Swim" three in every ten
+days.
+
+---
+
 ## Corrections to the prompt
 
 - **The Plan tab shows no habits at all.** `TimelineScreen.tsx` reads tasks and

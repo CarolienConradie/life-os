@@ -278,7 +278,16 @@ function parsePauses(raw: unknown): HabitPause[] | undefined {
   return valid.length > 0 ? valid : undefined;
 }
 
-const CADENCES = new Set(['daily', 'weekly', 'specificDays', 'interval', 'monthly', 'nthWeekday']);
+const CADENCES = new Set([
+  'daily',
+  'weekly',
+  'specificDays',
+  'interval',
+  'monthly',
+  'nthWeekday',
+  'perMonth',
+  'perDays',
+]);
 
 /** An entry needs a start, a cadence it can be read by, and a target. */
 function parseScheduleLog(raw: unknown): HabitSchedule[] | undefined {

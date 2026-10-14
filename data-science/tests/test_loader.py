@@ -74,7 +74,7 @@ def test_rows_are_sorted_oldest_first():
 
 def test_json_carries_caveats_and_schema_version():
     export = load_json(JSON)
-    assert export.schema_version == 5
+    assert export.schema_version == 6
     assert len(export.caveats) >= 5
     # The two that matter most must be present.
     joined = " ".join(export.caveats).lower()
@@ -227,11 +227,24 @@ def test_a_schema_2_export_warns_about_what_it_lacks():
 def test_occurrences_load_as_their_own_table():
     """Schema 4: one row per scheduled habit occurrence, beside the day rows."""
     occ = load_json(JSON).occurrences
-    assert occ is not None and len(occ) == 18
+    assert occ is not None and len(occ) == 21
     assert set(occ["outcome"]) == {"logged", "partial", "excused", "owned", "silent"}
     assert pd.api.types.is_datetime64_any_dtype(occ["period_start"])
     for flag in ("app_opened", "day_closed", "logged_same_day"):
         assert occ[flag].dtype == "boolean"
+
+
+def test_a_stretch_habit_is_counted_in_whole_stretches():
+    """Schema 6: a span habit's rows carry their end, and only whole spans."""
+    occ = load_json(JSON).occurrences
+    swim = occ[occ["habit_id"] == "h3"]
+    assert list(swim["period"]) == ["stretch"] * 3
+    assert pd.api.types.is_datetime64_any_dtype(occ["period_end"])
+    assert ((swim["period_end"] - swim["period_start"]).dt.days == 3).all()
+    assert list(swim["outcome"]) == ["logged", "partial", "logged"]
+    # A span is not a day: no weekday, and no day-level flags.
+    assert swim["day_of_week"].isna().all()
+    assert swim["app_opened"].isna().all()
 
 
 def test_occurrence_unknowns_stay_unknown():
@@ -300,7 +313,7 @@ def test_load_all_reports_the_version_a_folder_actually_has():
     from analysis import load_all
 
     export = load_all(JSON.parent)
-    assert export.schema_version == 5
+    assert export.schema_version == 6
     # The CSV carries no ledger; the JSON beside it does, and that one wins.
     assert export.instrument_changes is not None
     assert export.occurrences is not None

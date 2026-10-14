@@ -73,12 +73,14 @@ import {
   habitsForDay,
   isPeriodComplete,
   isRoutineStoodDownOn,
+  isSpanCadence,
   isStandingInOn,
   isTaskHandledOn,
   isTaskSetAsideOn,
   periodCompletions,
   setAsideEntryOn,
   skipOn,
+  spanWord,
   standsInFor,
   substituteFor,
   todayISO,
@@ -1039,9 +1041,11 @@ function HabitsBlock({
               const target = Math.max(1, habit.targetPerPeriod);
               const logged = periodCompletions(habit, today);
               const streak = streakOf(habit);
+              // A span habit's count is across its span, and says which.
+              const span = isSpanCadence(habit.cadence) ? ` ${spanWord(habit)}` : '';
               const base =
-                target > 1
-                  ? `${logged}/${target}${habit.unit ? ` ${habit.unit}` : ''}`
+                target > 1 || span
+                  ? `${logged}/${target}${habit.unit ? ` ${habit.unit}` : ''}${span}`
                   : cadenceLabel(habit);
               // Show the slot the habit sits in, so the ordering reads as
               // deliberate rather than arbitrary. `formatTimeLabel` renders

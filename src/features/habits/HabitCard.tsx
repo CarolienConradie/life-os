@@ -18,7 +18,9 @@ import {
   formatTimeLabel,
   isMeasured,
   isScheduledOn,
+  isSpanCadence,
   loggedOn,
+  paceLabel,
   periodCompletions,
   progressLabel,
   todayISO,
@@ -48,12 +50,19 @@ function lastSevenDays(anchor: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(anchor, i - 6));
 }
 
-/** The streak, read next to a flame: `12d`, `4w`, or an invitation at zero.
- *  Short on purpose — the flame already says "streak", so spelling it out again
- *  spent half a metadata row on a word the icon had covered. */
+/** The streak, read next to a flame: `12d`, `4w`, `3mo`, or an invitation at
+ *  zero. Short on purpose — the flame already says "streak", so spelling it
+ *  out again spent half a metadata row on a word the icon had covered. A
+ *  stretch habit's run is in stretches, which have no letter: "3 in a row". */
 function streakLabel(habit: Habit, streak: number): string {
-  if (streak === 0) return habit.cadence === 'weekly' ? 'Start this week' : 'Start today';
-  return `${streak}${habit.cadence === 'weekly' ? 'w' : 'd'}`;
+  if (streak === 0) {
+    if (habit.cadence === 'weekly') return 'Start this week';
+    if (habit.cadence === 'perMonth') return 'Start this month';
+    return habit.cadence === 'perDays' ? 'Start this stretch' : 'Start today';
+  }
+  if (habit.cadence === 'weekly') return `${streak}w`;
+  if (habit.cadence === 'perMonth') return `${streak}mo`;
+  return habit.cadence === 'perDays' ? `${streak} in a row` : `${streak}d`;
 }
 
 function HabitCardImpl({
@@ -112,7 +121,7 @@ function HabitCardImpl({
                 </Text>
               </View>
             )}
-            {habit.cadence === 'weekly' ? (
+            {isSpanCadence(habit.cadence) ? (
               <>
                 <View style={styles.metaItem}>
                   <Ionicons name="flame-outline" size={13} color={theme.colors.textMuted} />
@@ -120,12 +129,16 @@ function HabitCardImpl({
                     {streakLabel(habit, streak)}
                   </Text>
                 </View>
-                {multi && (
-                  <Text variant="caption" color="textFaint" numberOfLines={1}>
-                    {done}/{target}
-                    {unitLabel}
-                  </Text>
-                )}
+                {/* Where the span stands, and how long it has left: the whole
+                    of "on pace", said as arithmetic — two pieces, so the row
+                    wraps between them rather than cutting the days off. */}
+                {paceLabel(habit, viewDate)
+                  .split(' · ')
+                  .map((part) => (
+                    <Text key={part} variant="caption" color="textFaint" numberOfLines={1}>
+                      {part}
+                    </Text>
+                  ))}
               </>
             ) : (
               <>
@@ -179,10 +192,10 @@ function HabitCardImpl({
           const filled = loggedOn(habit, d);
           // A day the habit wasn't asked for draws as an outline: not a miss,
           // and it used to look exactly like one.
-          const asked = habit.cadence === 'weekly' || isScheduledOn(habit, d);
+          const asked = isSpanCadence(habit.cadence) || isScheduledOn(habit, d);
           // Opacity scales gently with how much of the day's target was met.
           const intensity =
-            multi && habit.cadence !== 'weekly' ? Math.min(1, count / target) : filled ? 1 : 0;
+            multi && !isSpanCadence(habit.cadence) ? Math.min(1, count / target) : filled ? 1 : 0;
           return (
             <View
               key={d}

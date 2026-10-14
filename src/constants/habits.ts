@@ -1,4 +1,5 @@
 import type { HabitCadence, HabitCategory } from '@/types';
+import { isSpanCadence } from '@/utils/streak';
 
 /**
  * Habit taxonomy and reminder presets. Colour + icon per category keep habit
@@ -117,6 +118,19 @@ export function cadenceLabel(habit: {
       if (habit.unit) return `${target} ${habit.unit} a week`;
       return target === 1 ? 'Once a week' : `${target}× a week`;
     }
+    case 'perMonth': {
+      const target = Math.max(1, habit.targetPerPeriod ?? 1);
+      if (habit.unit) return `${target} ${habit.unit} a month`;
+      return target === 1 ? 'Once a month' : `${target}× a month`;
+    }
+    case 'perDays': {
+      // "in every", not "every": any day of each stretch will do, which is
+      // what sets it apart from the interval cadence's one fixed day.
+      const target = Math.max(1, habit.targetPerPeriod ?? 1);
+      const n = habit.intervalDays ?? 7;
+      if (habit.unit) return `${target} ${habit.unit} in every ${n} days`;
+      return `${target === 1 ? 'Once' : `${target}×`} in every ${n} days`;
+    }
     case 'monthly':
       return `Monthly, on the ${ordinal(habit.monthDay ?? 1)}`;
     case 'nthWeekday': {
@@ -145,8 +159,8 @@ export function cadenceLabel(habit: {
 
 /**
  * How many times a due day asks for, when it is more than once — "8 glasses a
- * day", "3× each time". Null for a once-a-day habit and for a weekly one, whose
- * target is already in `cadenceLabel`.
+ * day", "3× each time". Null for a once-a-day habit and for a span one (a
+ * week, a month, N days), whose target is already in `cadenceLabel`.
  *
  * "Each time" rather than "a day" for the cadences that skip days: a monthly
  * habit with a target of 3 needs three on its one due day, which "3× per month"
@@ -164,7 +178,7 @@ export function timesLabel(habit: {
     return `${amount} ${habit.cadence === 'daily' ? 'a day' : 'each time'}`;
   }
   const target = Math.max(1, habit.targetPerPeriod);
-  if (habit.cadence === 'weekly' || target === 1) return null;
+  if (isSpanCadence(habit.cadence) || target === 1) return null;
   const amount = habit.unit ? `${target} ${habit.unit}` : `${target}×`;
   return `${amount} ${habit.cadence === 'daily' ? 'a day' : 'each time'}`;
 }

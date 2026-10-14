@@ -1,8 +1,18 @@
 import type { Habit, ISODateString } from '@/types';
 
-import { addDays, localDayOf } from './date';
+import { addDays, daysBetween, localDayOf, todayISO } from './date';
 import { isPausedOn } from './habitPause';
-import { isHabitDueOn, isPeriodComplete, periodCompletions, skipOn, weekStartISO } from './streak';
+import { habitAsOf } from './habitSchedule';
+import {
+  type HabitSpan,
+  isHabitDueOn,
+  isPeriodComplete,
+  isSpanCadence,
+  periodCompletions,
+  skipOn,
+  spanOf,
+  weekStartISO,
+} from './streak';
 
 /**
  * Which habits a day holds, and what became of each — the one answer every
@@ -101,10 +111,9 @@ export function dayCount(day: HabitDay): { done: number; of: number; skipped: nu
  */
 export function weekProgress(habit: Habit, date: ISODateString): { done: number; due: number } {
   const start = weekStartISO(date);
-  if (habit.cadence === 'weekly') {
-    const target = Math.max(1, habit.targetPerPeriod);
-    return { done: Math.min(periodCompletions(habit, start), target), due: target };
-  }
+  // A span habit's own span, not the calendar week: its target is across it.
+  const progress = spanProgress(habit, date);
+  if (progress) return { done: Math.min(progress.done, progress.target), due: progress.target };
   let done = 0;
   let due = 0;
   for (let i = 0; i < 7; i += 1) {
@@ -114,4 +123,66 @@ export function weekProgress(habit: Habit, date: ISODateString): { done: number;
     if (isPeriodComplete(habit, day)) done += 1;
   }
   return { done, due };
+}
+
+export interface SpanProgress {
+  span: HabitSpan;
+  done: number;
+  target: number;
+  /** Days left in the span, today included; null when the span is not the
+   *  current one. */
+  daysLeft: number | null;
+}
+
+/**
+ * Where a span habit stands in the span containing `date` — the arithmetic
+ * behind "1 of 3 this month · 12 days left". Null for a day-by-day habit.
+ */
+export function spanProgress(
+  habit: Habit,
+  date: ISODateString,
+  today: ISODateString = todayISO(),
+): SpanProgress | null {
+  const span = spanOf(habit, date);
+  if (!span) return null;
+  const current = span.start <= today && today <= span.end;
+  return {
+    span,
+    done: periodCompletions(habit, date),
+    target: Math.max(1, habitAsOf(habit, date).targetPerPeriod),
+    daysLeft: current ? daysBetween(today, span.end) + 1 : null,
+  };
+}
+
+/** "this week", "this month", "these 10 days" — or "that …" for a span that
+ *  is over. Empty for a day-by-day habit. */
+export function spanWord(habit: Habit, current = true): string {
+  const h = habitAsOf(habit, todayISO());
+  if (!isSpanCadence(h.cadence)) return '';
+  if (h.cadence === 'weekly') return current ? 'this week' : 'that week';
+  if (h.cadence === 'perMonth') return current ? 'this month' : 'that month';
+  const n = h.intervalDays ?? 7;
+  return current ? `these ${n} days` : `those ${n} days`;
+}
+
+/**
+ * The span in a phrase: "1 of 3 this month · 12 days left", "Done this week",
+ * "2 of 3 that week". Plain arithmetic, and nothing about whether that is
+ * enough: a pace is what you make of it.
+ */
+export function paceLabel(
+  habit: Habit,
+  date: ISODateString,
+  today: ISODateString = todayISO(),
+): string {
+  const p = spanProgress(habit, date, today);
+  if (!p) return '';
+  const word = spanWord(habit, p.daysLeft !== null);
+  const unit = habit.unit ? ` ${habit.unit}` : '';
+  if (p.done >= p.target) {
+    return p.target > 1 ? `${p.target} of ${p.target}${unit} ${word} — done` : `Done ${word}`;
+  }
+  const left =
+    p.daysLeft === null ? '' : ` · ${p.daysLeft} ${p.daysLeft === 1 ? 'day' : 'days'} left`;
+  return `${p.done} of ${p.target}${unit} ${word}${left}`;
 }

@@ -169,8 +169,25 @@ export interface Task {
 // Habits
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * How a habit is scheduled. Two kinds:
+ *
+ *   • day by day — `daily`, `specificDays`, `interval`, `monthly`,
+ *     `nthWeekday`: each due day owes `targetPerPeriod`;
+ *   • across a span — `weekly` (a Mon–Sun week), `perMonth` (a calendar
+ *     month), `perDays` (back-to-back stretches of `intervalDays` days from
+ *     `intervalStartDate`): the span owes `targetPerPeriod`, on any of its days.
+ *     `isSpanCadence` tells them apart.
+ */
 export type HabitCadence =
-  'daily' | 'weekly' | 'specificDays' | 'interval' | 'monthly' | 'nthWeekday';
+  | 'daily'
+  | 'weekly'
+  | 'specificDays'
+  | 'interval'
+  | 'monthly'
+  | 'nthWeekday'
+  | 'perMonth'
+  | 'perDays';
 
 export type HabitCategory =
   | 'health'
@@ -350,9 +367,10 @@ export interface Habit {
   slipLog?: HabitSlip[];
   /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
   scheduleDays?: number[];
-  /** When `cadence === 'interval'`: repeat every N days. */
+  /** When `cadence === 'interval'`: repeat every N days. When `perDays`: the
+   *  length of each stretch. Same grid of N-day steps either way. */
   intervalDays?: number;
-  /** Anchor date for interval calculation. */
+  /** Anchor date for `interval` and `perDays`: where the steps start. */
   intervalStartDate?: ISODateString;
   /** When `cadence === 'monthly'`: day-of-month (1-31). */
   monthDay?: number;

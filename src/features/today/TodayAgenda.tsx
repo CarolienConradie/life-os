@@ -12,7 +12,15 @@ import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useTheme } from '@/hooks/useTheme';
 import { routineTotalMinutes } from '@/store/routinesStore';
 import type { Habit, Task } from '@/types';
-import { dayAmount, formatTimeLabel, isMeasured, periodCompletions, progressLabel } from '@/utils';
+import {
+  dayAmount,
+  formatTimeLabel,
+  isMeasured,
+  isSpanCadence,
+  periodCompletions,
+  progressLabel,
+  spanWord,
+} from '@/utils';
 
 import { HabitStepper } from '../habits/HabitStepper';
 import type { AgendaItem } from './agenda';
@@ -292,9 +300,11 @@ function AgendaRow({
         <Text variant="caption" color="textMuted">
           {isMeasured(habit)
             ? `${progressLabel(dayAmount(habit, today), habit.measure)} today`
-            : target > 1
-              ? `${done}/${target}${unit} ${habit.cadence === 'weekly' ? 'this week' : 'today'}`
-              : 'Tap the ring to complete'}
+            : isSpanCadence(habit.cadence)
+              ? `${done}/${target}${unit} ${spanWord(habit)}`
+              : target > 1
+                ? `${done}/${target}${unit} today`
+                : 'Tap the ring to complete'}
         </Text>
       </View>
       {skipButton(() => onSkipHabit(habit), `Skip ${habit.name} today`, false)}

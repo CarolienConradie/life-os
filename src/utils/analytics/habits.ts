@@ -3,7 +3,14 @@ import type { Habit, HabitSkip, HabitSkipReason, ISODateString } from '@/types';
 import { addDays, formatDate, localDayOf, todayISO } from '../date';
 import { pausedDaysBetween } from '../habitPause';
 import { habitAsOf, scheduleChangesWithin } from '../habitSchedule';
-import { completionsInWeek, completionsOn, isHabitDueOn, weekStartISO } from '../streak';
+import {
+  completionsBetween,
+  completionsOn,
+  type HabitSpan,
+  isHabitDueOn,
+  isSpanCadence,
+  spanOf,
+} from '../streak';
 import {
   effectiveNOfSequence,
   expectedLongestRun,
@@ -50,7 +57,9 @@ import { EVIDENCE_GATES, type Finding, finding } from './gate';
  *    is not due seven days a week, and counting it that way reported a week
  *    where every planned session happened as 43%. Its period is the week, and
  *    the window holds whole weeks only — a leading half-week would charge it
- *    for sessions its window never contained.
+ *    for sessions its window never contained. The same for a month, or a
+ *    stretch of N days: a 30-day window may hold no whole month at all, and
+ *    then there is nothing to say yet.
  */
 
 /** Why a planned occurrence did not happen. */
@@ -63,12 +72,14 @@ export type HabitMiss =
   | 'unrecorded';
 
 /**
- * One period of one habit: a day for most cadences, a Mon–Sun week for a weekly
- * one.
+ * One period of one habit: a day for a day-by-day cadence, its span — a
+ * Mon–Sun week, a month, a stretch of N days — for a span one.
  */
 export interface HabitPeriod {
-  /** The day, or the Monday of the week. */
+  /** The day, or the first day of the span. */
   start: ISODateString;
+  /** The same day, or the last day of the span. */
+  end: ISODateString;
   /** Completions the habit's cadence called for here. */
   planned: number;
   /** Completions logged, credited no further than `planned`. */
@@ -92,9 +103,9 @@ export interface HabitRollUp {
   bornInsideWindow: boolean;
 }
 
-/** The grain a habit is counted in. */
-function isWeekly(habit: Habit): boolean {
-  return habit.cadence === 'weekly';
+/** The grain a habit is counted in: its span, or the day. */
+function isSpan(habit: Habit): boolean {
+  return isSpanCadence(habit.cadence);
 }
 
 function plannedPer(habit: Habit): number {
@@ -134,7 +145,7 @@ export function buildHabitPeriods(
   const born = localDayOf(habit.createdAt);
   const start = from > born ? from : born;
   if (start > today) return [];
-  return isWeekly(habit) ? weeklyPeriods(habit, start, today) : dailyPeriods(habit, start, today);
+  return isSpan(habit) ? spanPeriods(habit, start, today) : dailyPeriods(habit, start, today);
 }
 
 function dailyPeriods(habit: Habit, start: ISODateString, today: ISODateString): HabitPeriod[] {
@@ -149,6 +160,7 @@ function dailyPeriods(habit: Habit, start: ISODateString, today: ISODateString):
     if (date === today && credited < planned && !skip) continue;
     periods.push({
       start: date,
+      end: date,
       planned,
       credited,
       ...(credited < planned && { miss: missFor(skip) }),
@@ -158,26 +170,35 @@ function dailyPeriods(habit: Habit, start: ISODateString, today: ISODateString):
 }
 
 /**
- * Whole Mon–Sun weeks only.
+ * Whole spans only — whole Mon–Sun weeks, whole months, whole stretches.
  *
- * A week part-way inside the window is dropped at the front and, unless it is
+ * A span part-way inside the window is dropped at the front and, unless it is
  * already decided, at the back: charging a habit for three sessions in a window
  * that only contains two of its days is the same manufactured miss that
  * counting days before its creation was.
+ *
+ * The spans are laid out in the habit's current kind (`habitSchedule.ts` says
+ * why); the target each one owed is the one in force when it began.
  */
-function weeklyPeriods(habit: Habit, start: ISODateString, today: ISODateString): HabitPeriod[] {
+function spanPeriods(habit: Habit, start: ISODateString, today: ISODateString): HabitPeriod[] {
+  const shape = { ...habit, scheduleLog: undefined };
   const periods: HabitPeriod[] = [];
-  for (let monday = weekStartISO(start); monday <= today; monday = addDays(monday, 7)) {
-    if (monday < start) continue;
-    const planned = plannedPer(habitAsOf(habit, monday));
-    const sunday = addDays(monday, 6);
-    // A week with any paused day in it was not a week the target applied to.
-    if (pausedDaysBetween(habit, monday, sunday) > 0) continue;
-    const credited = Math.min(completionsInWeek(habit, monday), planned);
-    const skip = skipIn(habit, monday, sunday);
-    if (sunday > today && credited < planned && !skip) continue;
+  let span: HabitSpan | null = spanOf(shape, start);
+  for (let i = 0; span && span.start <= today && i < 2000; i += 1) {
+    const { start: first, end: last } = span;
+    span = spanOf(shape, addDays(last, 1));
+    if (first < start) continue;
+    const planned = plannedPer(habitAsOf(habit, first));
+    // A span with any paused day in it was not a span the target applied to.
+    if (pausedDaysBetween(habit, first, last) > 0) continue;
+    const credited = Math.min(completionsBetween(habit, first, last), planned);
+    const skip = skipIn(habit, first, last);
+    // Still running — today included, its last day not over — and not
+    // decided: pending, as an unlogged today is for a daily habit.
+    if (last >= today && credited < planned && !skip) continue;
     periods.push({
-      start: monday,
+      start: first,
+      end: last,
       planned,
       credited,
       ...(credited < planned && { miss: missFor(skip) }),
@@ -228,6 +249,26 @@ export function rankedHabits(
     .filter((h) => !h.archived && h.kind !== 'quit')
     .map((habit) => buildHabitRollUp(habit, windowDays, today))
     .filter((r) => r.planned > 0);
+}
+
+/**
+ * Span habits the window holds no whole span of — one counted per month, in a
+ * four-week window — so it has no rate here and no row on the plot. Named
+ * beside the plot rather than dropped from it in silence.
+ */
+export function habitsWithoutWholeSpan(
+  habits: Habit[],
+  windowDays: number,
+  today: ISODateString = todayISO(),
+): Habit[] {
+  return habits.filter(
+    (h) =>
+      !h.archived &&
+      h.kind !== 'quit' &&
+      isSpan(h) &&
+      localDayOf(h.createdAt) <= today &&
+      buildHabitPeriods(h, windowDays, today).length === 0,
+  );
 }
 
 /**
@@ -354,8 +395,8 @@ function precisionFor(row: HabitRollUp): string {
     nEff >= row.planned * 0.9
       ? ''
       : plannedPer(row.habit) > 1
-        ? ` These ${row.planned} planned times are worth about ${rounded} independent ones, because times ${isWeekly(row.habit) ? 'in the same week' : 'on the same day'} go together.`
-        : ` These ${periodNoun(row.habit)}s carry about ${worth(row.habit, rounded)} worth of independent evidence, because the logged ${periodNoun(row.habit)}s cluster rather than falling where they like.`;
+        ? ` These ${row.planned} planned times are worth about ${rounded} independent ones, because times ${isSpan(row.habit) ? `in the same ${periodNoun(row.habit)}` : 'on the same day'} go together.`
+        : ` These ${periodNouns(row.habit)} carry about ${worth(row.habit, rounded)} worth of independent evidence, because the logged ${periodNouns(row.habit)} cluster rather than falling where they like.`;
   return `Consistent with a rate anywhere from ${band}.${carryOver}`;
 }
 
@@ -435,7 +476,7 @@ function countShape(row: HabitRollUp): string {
   const full = row.periods.filter((p) => p.credited >= p.planned).length;
   const none = row.periods.filter((p) => p.credited === 0).length;
   const part = row.periods.length - full - none;
-  const on = isWeekly(row.habit) ? 'in' : 'on';
+  const on = isSpan(row.habit) ? 'in' : 'on';
   const what = row.habit.unit ? `${target} ${row.habit.unit}` : `${target}`;
   const parts = [`all ${what} ${on} ${full}`];
   if (part > 0) parts.push(`some ${on} ${part}`);
@@ -477,7 +518,7 @@ const WEEKDAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'F
  * app finding a pattern because it went looking.
  */
 function lapseWeekday(row: HabitRollUp): string | null {
-  if (isWeekly(row.habit)) return null;
+  if (isSpan(row.habit)) return null;
   const byWeekday = new Map<number, { n: number; missed: number }>();
   for (const p of row.periods) {
     const weekday = new Date(`${p.start}T00:00:00`).getDay();
@@ -499,19 +540,28 @@ function lapseWeekday(row: HabitRollUp): string | null {
 
 /** What `n` counts, in words — the habit's own grain, not the calendar's. */
 function unitWord(habit: Habit): string {
-  return isWeekly(habit) ? 'scheduled weeks' : 'scheduled days';
+  return isSpan(habit) ? `scheduled ${periodNouns(habit)}` : 'scheduled days';
 }
 
 /** One of the habit's periods: a day, a week, or — on a schedule that skips
  *  days — a scheduled day, since a run of those is not a run of days. */
 function periodNoun(habit: Habit): string {
-  if (isWeekly(habit)) return 'week';
+  if (habit.cadence === 'weekly') return 'week';
+  if (habit.cadence === 'perMonth') return 'month';
+  // The length is in the habit's own label; "1 10-day stretch" read as a typo.
+  if (habit.cadence === 'perDays') return 'stretch';
   return habit.cadence === 'daily' ? 'day' : 'scheduled day';
 }
 
 /** "1 week", "12 scheduled days". */
+/** "weeks", "scheduled days", "stretches". */
+function periodNouns(habit: Habit): string {
+  const noun = periodNoun(habit);
+  return noun === 'stretch' ? 'stretches' : `${noun}s`;
+}
+
 function periodWord(habit: Habit, n: number): string {
-  return `${n} ${periodNoun(habit)}${n === 1 ? '' : 's'}`;
+  return `${n} ${n === 1 ? periodNoun(habit) : periodNouns(habit)}`;
 }
 
 /** "12 days'", "1 day's" — for "… worth of evidence". */
@@ -523,7 +573,7 @@ function worth(habit: Habit, n: number): string {
  *  when what is being counted is the sessions themselves. */
 function loggedWord(habit: Habit): string {
   if (plannedPer(habit) > 1) return 'Logged';
-  return isWeekly(habit) ? 'Logged in' : 'Logged on';
+  return isSpan(habit) ? 'Logged in' : 'Logged on';
 }
 
 /**

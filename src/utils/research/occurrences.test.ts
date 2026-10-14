@@ -31,6 +31,15 @@ describe('the occurrence dataset', () => {
     expect(rows([habit()])).toHaveLength(13);
   });
 
+  it('carries a per-month habit in whole months, with their ends', () => {
+    // Created 1 August; September closes today, still undecided.
+    const monthly = rows([habit({ cadence: 'perMonth', targetPerPeriod: 2 })], 90);
+    expect(monthly.map((r) => [r.period, r.period_start, r.period_end])).toEqual([
+      ['month', '2026-08-01', '2026-08-31'],
+    ]);
+    expect(monthly[0]!.day_of_week).toBeNull();
+  });
+
   it('has no rows for a habit being broken: nothing was ever owed', () => {
     expect(rows([habit({ kind: 'quit', slipLog: [{ date: day(3), at: null }] })])).toEqual([]);
   });

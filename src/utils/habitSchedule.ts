@@ -75,6 +75,7 @@ function sameSchedule(a: Habit, b: Habit): boolean {
     case 'specificDays':
       return days(a) === days(b);
     case 'interval':
+    case 'perDays':
       return a.intervalDays === b.intervalDays && a.intervalStartDate === b.intervalStartDate;
     case 'monthly':
       return a.monthDay === b.monthDay;

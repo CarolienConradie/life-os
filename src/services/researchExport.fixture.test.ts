@@ -205,6 +205,24 @@ function fixtureInput(): ResearchDatasetInput {
       createdAt: noon(day(10)),
       updatedAt: noon(TODAY),
     } as Habit,
+    {
+      id: 'h3',
+      userId: 'subject-a',
+      name: 'Swim',
+      icon: 'water-outline',
+      color: '#000',
+      category: 'health',
+      // Twice in every four days, in stretches from day 0: days 0–3 met,
+      // 4–7 one of two, 8–11 met, and 12–15 still running, so not a row yet.
+      cadence: 'perDays',
+      intervalDays: 4,
+      intervalStartDate: day(0),
+      targetPerPeriod: 2,
+      completedDates: [1, 2, 5, 9, 10].map(day),
+      archived: false,
+      createdAt: noon(day(0)),
+      updatedAt: noon(TODAY),
+    } as Habit,
   ];
 
   // The open log begins on day 7: `app_opened` is null before it, never false.
