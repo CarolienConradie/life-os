@@ -14,9 +14,9 @@ change and the migration for each. The next free migration number today is
 
 ## Where it stands — 14 October 2026
 
-Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`; item 5 is built and
-uncommitted. None needs a migration or a function redeploy. `npm run verify` is
-green (1,630 tests).
+Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`, item 5 in `79057c7`;
+item 6 is built and uncommitted. None needs a migration or a function
+redeploy. `npm run verify` is green (1,643 tests).
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
 
@@ -25,6 +25,33 @@ including the midnight case from B1 with the page clock moved forward a day.
 | 1   | One honest "today" for every routine         | `utils/routineDay.ts`: `routineDayState` (not started / in progress / stopped / done / skipped / replaced, due, counts) and `tallyRoutineDays`. The Routines tab card, the player, Today's routines, Up next and `useDailyOverview` all read it. Every store mutation reads through the daily reset, `selectRoutineById` applies it, and a write that opens a new day sends the cleared state to the server (B1). Skip and swap no longer tick every step (B2). The Routines tab folds routines not due today under **Not today** (B7). |
 | 2   | Rough days recorded as they happened         | **Stop here** once a run has begun (`stopToday`, recorded as `stoppedAt` on the day's start entry). A skip or swap keeps the steps already done, and **Undo skip / Undo swap / Pick back up** puts the day back as it was (`unskipToday`, `unswapToday`, `unstopToday`), from the card, the player or a toast. **Start over** can be undone. The card's Plan B records the swap (B3, B4).                                                                                                                                               |
 | 3   | Routine reminders on their days, at the plan | `routineReminderPlan`: dated reminders on the routine's own days, at `routinePlannedTime` (the second defaults table is gone, B5), left out today once started, skipped, swapped or stopped. Each carries `/?routine=<id>`; the service worker hands it to an open window and `useReminderLinks` opens the player (B6). On the phone's native path, the nearest 64 are kept.                                                                                                                                                            |
+
+**Item 6, the timed player:**
+
+- **Start** starts the clock. Ticking step 1 without it still works, but the
+  start is then marked `inferred` — it is the end of step 1, not the run's
+  beginning.
+- **The countdown** is `routineClock` (`utils/routineClock.ts`), a pure
+  function of timestamps already on the record: a step began when the step
+  before it was decided, the same rule Analytics times steps by. It survives a
+  reload, a locked phone and a second device. The player shows "4:32 left", a
+  thin bar, and **"Ends 7:10 PM · Essentials 6:52 PM"**; a step without a
+  length counts up, and the projection says "no sooner than".
+- **Over time** reads "+2:10 over" in a quiet colour. A step open for over two
+  hours — the line Analytics already draws for "left and come back to" — shows
+  no countdown at all, only when the run ends from here.
+- **Pause / Resume, +1 min, +5 min** are kept on the day's start entry
+  (`pauses`, `extendMs`), so a pause on the phone is a pause on the laptop. A
+  tick or skip ends an open pause.
+- **At time-up**, while the player is on screen: the existing `notify` cue and a
+  haptic (`stepTimeUp`). **Auto-advance** (a device setting, off by default)
+  ticks the step then. A step that ran out while nobody was looking gets no late
+  chime and no tick nobody saw.
+- **Analytics:** `runTiming` leaves paused time out of a step's minutes and the
+  run's length (`utils/analytics/routines.ts`, one helper, with a test).
+- **Not in this slice:** a chime on a locked phone. The page can't play sound
+  once iOS suspends it; keeping the screen awake is item 7, and a push at the
+  step's end could be a backup later.
 
 **Item 5, steps that count toward a habit (habit stacking):**
 

@@ -5,7 +5,14 @@ jest.mock('@/utils/completionFeedback', () => ({
   fireCompletionFeedback: (event: string) => mockFeedback(event),
 }));
 import type { Habit, Routine, RoutineStep } from '@/types';
-import { routineDayState, routinePlannedTime, startOn, swapOn, todayISO } from '@/utils';
+import {
+  isRunPaused,
+  routineDayState,
+  routinePlannedTime,
+  startOn,
+  swapOn,
+  todayISO,
+} from '@/utils';
 
 import { useHabitsStore } from './habitsStore';
 import {
@@ -870,5 +877,47 @@ describe('steps that count toward a habit', () => {
     expect(habitNow().completedDates).toEqual([]);
     await useRoutinesStore.getState().restoreDay('r1', snapshot);
     expect(habitNow().completedDates).toEqual([today]);
+  });
+});
+
+describe('the run clock', () => {
+  const today = todayISO();
+  const startOf = () => startOn(useRoutinesStore.getState().routines[0]!.startLog, today)!;
+
+  it('a pressed start is a start; one taken from the first tick says it was inferred', async () => {
+    useRoutinesStore.setState({ routines: [mk({ id: 'r1' }), mk({ id: 'r2' })], loaded: true });
+    await useRoutinesStore.getState().setStartTime('r1', new Date().toISOString());
+    expect(startOf().inferred).toBeUndefined();
+    await useRoutinesStore.getState().toggleStep('r2', 's1');
+    const r2 = useRoutinesStore.getState().routines[1]!;
+    expect(startOn(r2.startLog, today)?.inferred).toBe(true);
+  });
+
+  it('pauses and resumes, once each, and a tick carries on from a pause', async () => {
+    useRoutinesStore.setState({ routines: [mk({ id: 'r1' })], loaded: true });
+    await useRoutinesStore.getState().setStartTime('r1', new Date().toISOString());
+    await useRoutinesStore.getState().pauseRun('r1');
+    await useRoutinesStore.getState().pauseRun('r1');
+    expect(startOf().pauses).toHaveLength(1);
+    expect(isRunPaused(startOf())).toBe(true);
+
+    await useRoutinesStore.getState().resumeRun('r1');
+    expect(isRunPaused(startOf())).toBe(false);
+
+    await useRoutinesStore.getState().pauseRun('r1');
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    expect(startOf().pauses).toHaveLength(2);
+    expect(isRunPaused(startOf())).toBe(false);
+  });
+
+  it('adds minutes to a step, and keeps them through a start-time correction', async () => {
+    useRoutinesStore.setState({ routines: [mk({ id: 'r1' })], loaded: true });
+    await useRoutinesStore.getState().setStartTime('r1', new Date().toISOString());
+    await useRoutinesStore.getState().extendStep('r1', 's1', 1);
+    await useRoutinesStore.getState().extendStep('r1', 's1', 5);
+    expect(startOf().extendMs).toEqual({ s1: 6 * 60_000 });
+    const earlier = new Date(Date.now() - 10 * 60_000).toISOString();
+    await useRoutinesStore.getState().setStartTime('r1', earlier);
+    expect(startOf().extendMs).toEqual({ s1: 6 * 60_000 });
   });
 });

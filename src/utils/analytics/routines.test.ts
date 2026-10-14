@@ -342,6 +342,30 @@ describe('how long a run takes', () => {
     expect(runTiming(r, '2026-09-30').steps).toEqual([{ stepId: 's2', minutes: 10 }]);
   });
 
+  it('leaves a pause in the player out of a step’s minutes and the run’s length', () => {
+    const run = timedRun('2026-09-30', '07:00', [
+      ['s1', '07:05', 'completed'],
+      ['s2', '07:27', 'completed'],
+    ]);
+    const r = mk({
+      ...run,
+      startLog: [
+        {
+          ...run.startLog[0]!,
+          pauses: [{ from: at('2026-09-30', '07:10'), to: at('2026-09-30', '07:20') }],
+        },
+      ],
+      completedDates: ['2026-09-30'],
+      steps: steps(2),
+    });
+    const t = runTiming(r, '2026-09-30');
+    expect(t.steps).toEqual([
+      { stepId: 's1', minutes: 5 },
+      { stepId: 's2', minutes: 12 },
+    ]);
+    expect(t.totalMinutes).toBe(17);
+  });
+
   it('gives no total for a run that was not finished', () => {
     const r = mk({
       ...timedRun('2026-09-30', '07:00', [['s1', '07:05', 'completed']]),

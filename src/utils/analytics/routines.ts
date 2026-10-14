@@ -1,6 +1,7 @@
 import type { ID, ISODateString, Routine, RoutineStepEvent } from '@/types';
 
 import { addDays, localDayOf, todayISO } from '../date';
+import { pausedWithin } from '../routineClock';
 import { startOn, swapOn } from '../routineHistory';
 import { isRoutineSkippedOn, routinePlannedTime } from '../routineStatus';
 import { effectiveNOfSequence, medianInterval, percentRange, rateEstimate } from './estimate';
@@ -528,6 +529,11 @@ export function runTiming(routine: Routine, date: ISODateString): RunTiming {
     .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   const minutesBetween = (a: string, b: string) =>
     (new Date(b).getTime() - new Date(a).getTime()) / 60000;
+  // Time the run was paused in the player is time nobody was doing a step, so
+  // a step's minutes and the run's length leave it out.
+  const activeMinutesBetween = (a: string, b: string) =>
+    minutesBetween(a, b) -
+    pausedWithin(start, new Date(a).getTime(), new Date(b).getTime()) / 60000;
 
   // A decision belongs to a batch when it sits within seconds of its neighbour
   // on either side. Both sides matter: the *first* tick of a batch carries all
@@ -544,7 +550,7 @@ export function runTiming(routine: Routine, date: ISODateString): RunTiming {
   decisions.forEach((decision, i) => {
     const previous = i === 0 ? start?.at : decisions[i - 1]!.at;
     if (!previous || inBatch[i]) return;
-    const gap = minutesBetween(previous, decision.at);
+    const gap = activeMinutesBetween(previous, decision.at);
     if (decision.status !== 'completed' || gap > STEP_LEFT_MINUTES || gap <= 0) return;
     steps.push({ stepId: decision.stepId, minutes: gap });
   });
@@ -552,7 +558,7 @@ export function runTiming(routine: Routine, date: ISODateString): RunTiming {
 
   const finished = (routine.completedDates ?? []).includes(date);
   const last = decisions[decisions.length - 1];
-  const total = finished && start && last ? minutesBetween(start.at, last.at) : undefined;
+  const total = finished && start && last ? activeMinutesBetween(start.at, last.at) : undefined;
   return {
     ...(total !== undefined && total > 0 && total <= RUN_LEFT_MINUTES && { totalMinutes: total }),
     steps,

@@ -241,6 +241,9 @@ interface Settings {
   taskPrefs: TaskPrefs;
   savedTaskFilters: SavedTaskFilter[];
   routineDensity: RoutineDensity;
+  /** The routine player ticks a timed step when its time is up and moves on —
+   *  only while the player is on screen. Off by default; this device only. */
+  routineAutoAdvance: boolean;
   /**
    * Whether Analytics may send its *already-computed, already-gated* sentences
    * to the `phrase-findings` function for a plain-language summary.
@@ -264,6 +267,7 @@ interface SettingsState extends Settings {
   setDateTimePrefs: (patch: Partial<DateTimePrefs>) => void;
   setTaskPrefs: (patch: Partial<TaskPrefs>) => void;
   setRoutineDensity: (density: RoutineDensity) => void;
+  setRoutineAutoAdvance: (on: boolean) => void;
   addSavedTaskFilter: (filter: SavedTaskFilter) => void;
   removeSavedTaskFilter: (id: string) => void;
   toggleModule: (id: AppModule) => void;
@@ -322,6 +326,7 @@ const DEFAULTS: Settings = {
   plainLanguageSummaries: false,
   savedTaskFilters: [],
   routineDensity: DEFAULT_ROUTINE_DENSITY,
+  routineAutoAdvance: false,
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -370,6 +375,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       },
       taskPrefs: { ...DEFAULT_TASK_PREFS, ...(stored?.taskPrefs ?? {}) },
       routineDensity: stored?.routineDensity ?? DEFAULT_ROUTINE_DENSITY,
+      routineAutoAdvance: stored?.routineAutoAdvance ?? false,
       einkPreview: einkFromUrl ?? stored?.einkPreview ?? false,
       dashboardSections: mergedSections,
       hydrated: true,
@@ -421,6 +427,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setRoutineDensity(density) {
     set({ routineDensity: density });
+    persist(get());
+  },
+
+  setRoutineAutoAdvance(on) {
+    set({ routineAutoAdvance: on });
     persist(get());
   },
 
@@ -573,6 +584,7 @@ function persist(s: SettingsState) {
     taskPrefs: s.taskPrefs,
     savedTaskFilters: s.savedTaskFilters,
     routineDensity: s.routineDensity,
+    routineAutoAdvance: s.routineAutoAdvance,
     plainLanguageSummaries: s.plainLanguageSummaries,
   });
 }

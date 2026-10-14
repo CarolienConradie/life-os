@@ -20,6 +20,7 @@ import {
   createId,
   fireCompletionFeedback,
   isRoutineSkippedOn,
+  isRunPaused,
   localDayOf,
   logStart,
   logStepEvent,
@@ -101,6 +102,11 @@ interface RoutinesState {
   stopToday: (id: string) => Promise<void>;
   /** Pick a stopped run back up. */
   unstopToday: (id: string) => Promise<void>;
+  /** Pause today's run clock; `resumeRun` restarts it. */
+  pauseRun: (id: string) => Promise<void>;
+  resumeRun: (id: string) => Promise<void>;
+  /** Give a step more time (+1 / +5) for today's run. */
+  extendStep: (id: string, stepId: string, minutes: number) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /** Drop a routine the server has already deleted (a realtime DELETE). Local only. */
   forget: (id: string) => void;
@@ -177,6 +183,19 @@ function stepsFromLog(
     completedStepIds: events.filter((e) => e.status === 'completed').map((e) => e.stepId),
     skippedStepIds: events.filter((e) => e.status === 'skipped').map((e) => e.stepId),
   };
+}
+
+/** Today's start log with an open pause closed at `at`. A tick or a skip is
+ *  someone carrying on, so the clock runs again. */
+function withPauseClosed(
+  log: Routine['startLog'],
+  date: ISODateString,
+  at: string,
+): Routine['startLog'] {
+  const start = startOn(log, date);
+  if (!start || !isRunPaused(start)) return log;
+  const pauses = start.pauses!.map((p, i, all) => (i === all.length - 1 ? { ...p, to: at } : p));
+  return logStart(log, { ...start, pauses });
 }
 
 /** Today's start entry without its stop: ticking a step on a stopped run picks
@@ -448,8 +467,16 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
         at,
         plannedTime: routinePlannedTime(routine),
         insteadOfRoutineId: standingInForId(get().routines, routine, today),
+        // Nobody pressed Start: this is the end of the first step, not the
+        // beginning of the run.
+        inferred: true,
       });
     }
+    patch.startLog = withPauseClosed(
+      patch.startLog ?? routine.startLog,
+      today,
+      new Date().toISOString(),
+    );
     const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(routineId, patch);
@@ -485,6 +512,8 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
             plannedTime: existing?.plannedTime ?? routinePlannedTime(routine),
             insteadOfRoutineId: standingInForId(get().routines, routine, today),
             stoppedAt: existing?.stoppedAt,
+            pauses: existing?.pauses,
+            extendMs: existing?.extendMs,
           })
         : clearStartFor(routine.startLog, today);
     }
@@ -548,6 +577,11 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
         : logStepEvent(routine.stepLog, { stepId, status: 'skipped' }),
     };
     if (stoppedAtOn(routine, today)) patch.startLog = withoutStop(routine, today);
+    patch.startLog = withPauseClosed(
+      patch.startLog ?? routine.startLog,
+      today,
+      new Date().toISOString(),
+    );
     const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(routineId, patch);
@@ -780,6 +814,42 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const today = todayISO();
     if (!routine || !stoppedAtOn(routine, today)) return;
     await get().update(id, { lastCompletedOn: today, startLog: withoutStop(routine, today) });
+  },
+
+  async pauseRun(id) {
+    const routine = current(get().routines, id);
+    const today = todayISO();
+    const start = routine && startOn(routine.startLog, today);
+    if (!routine || !start || isRunPaused(start)) return;
+    const pauses = [...(start.pauses ?? []), { from: new Date().toISOString() }];
+    await get().update(id, {
+      lastCompletedOn: today,
+      startLog: logStart(routine.startLog, { ...start, pauses }),
+    });
+  },
+
+  async resumeRun(id) {
+    const routine = current(get().routines, id);
+    if (!routine) return;
+    const today = todayISO();
+    const startLog = withPauseClosed(routine.startLog, today, new Date().toISOString());
+    if (startLog === routine.startLog) return;
+    await get().update(id, { lastCompletedOn: today, startLog });
+  },
+
+  async extendStep(id, stepId, minutes) {
+    const routine = current(get().routines, id);
+    const today = todayISO();
+    const start = routine && startOn(routine.startLog, today);
+    if (!routine || !start || !(minutes > 0)) return;
+    const extendMs = {
+      ...start.extendMs,
+      [stepId]: (start.extendMs?.[stepId] ?? 0) + minutes * 60_000,
+    };
+    await get().update(id, {
+      lastCompletedOn: today,
+      startLog: logStart(routine.startLog, { ...start, extendMs }),
+    });
   },
 
   forget(id) {

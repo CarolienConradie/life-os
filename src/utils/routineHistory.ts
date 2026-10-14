@@ -45,6 +45,9 @@ export function logStart(
   if (!next.plannedTime) delete next.plannedTime;
   if (!next.insteadOfRoutineId) delete next.insteadOfRoutineId;
   if (!next.stoppedAt) delete next.stoppedAt;
+  if (!next.pauses?.length) delete next.pauses;
+  if (!next.extendMs || Object.keys(next.extendMs).length === 0) delete next.extendMs;
+  if (!next.inferred) delete next.inferred;
   return [...kept, next];
 }
 

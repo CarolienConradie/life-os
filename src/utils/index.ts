@@ -47,6 +47,7 @@ export * from './research/dayShape';
 export * from './research/descriptives';
 export * from './resolver';
 export * from './ritualHistory';
+export * from './routineClock';
 export * from './routineDay';
 export * from './routineHistory';
 export * from './routineStatus';

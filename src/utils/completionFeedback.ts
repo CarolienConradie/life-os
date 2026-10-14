@@ -16,7 +16,9 @@ export type FeedbackEvent =
   /** Any of the three state check-ins — morning, midday, evening. One event so
    *  the three prompts cannot end up feeling different from each other. */
   | 'checkInComplete'
-  | 'skipped';
+  | 'skipped'
+  /** A timed routine step's time is up — a nudge, not a verdict. */
+  | 'stepTimeUp';
 
 /**
  * Completion feedback (haptic + sound), callable from anywhere.
@@ -38,6 +40,7 @@ export async function fireCompletionFeedback(event: FeedbackEvent): Promise<void
       switch (event) {
         case 'routineFinished':
         case 'streakMilestone':
+        case 'stepTimeUp':
           haptic.medium();
           break;
         // Skipping is a deliberate choice, not an achievement — acknowledge it
@@ -66,6 +69,7 @@ export async function fireCompletionFeedback(event: FeedbackEvent): Promise<void
         playCue('celebrate');
         break;
       case 'streakMilestone':
+      case 'stepTimeUp':
         playCue('notify');
         break;
       case 'morningComplete':

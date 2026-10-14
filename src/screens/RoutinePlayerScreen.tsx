@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -15,6 +15,7 @@ import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { radius, spacing } from '@/constants/theme';
+import { StepClock } from '@/features/routines/StepClock';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -30,9 +31,10 @@ import {
   startedTimeToday,
   useRoutinesStore,
 } from '@/store/routinesStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { useToday } from '@/store/todayStore';
 import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
-import { animateLayout, formatClock, haptic, routineDayState } from '@/utils';
+import { animateLayout, formatClock, haptic, isRunPaused, routineDayState, startOn } from '@/utils';
 
 type PlayerRoute = RouteProp<AppStackParamList, 'RoutinePlayer'>;
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -57,8 +59,26 @@ export function RoutinePlayerScreen() {
   const unswapToday = useRoutinesStore((s) => s.unswapToday);
   const stopToday = useRoutinesStore((s) => s.stopToday);
   const unstopToday = useRoutinesStore((s) => s.unstopToday);
+  const pauseRun = useRoutinesStore((s) => s.pauseRun);
+  const resumeRun = useRoutinesStore((s) => s.resumeRun);
+  const extendStep = useRoutinesStore((s) => s.extendStep);
+  const autoAdvance = useSettingsStore((s) => s.routineAutoAdvance);
+  const setAutoAdvance = useSettingsStore((s) => s.setRoutineAutoAdvance);
   const pushUndo = useUndoStore((s) => s.push);
   const meta = useRoutineTypeMeta(routine?.type);
+  // A step's time is up while the player is on screen: with auto-advance on,
+  // tick it — read fresh from the store, so a step ticked by hand a moment
+  // earlier is never un-ticked by the timer.
+  const autoAdvanceStep = useCallback(
+    (stepId: string) => {
+      if (!autoAdvance) return;
+      const fresh = selectRoutineById(route.params.routineId)(useRoutinesStore.getState());
+      if (!fresh || fresh.completedStepIds.includes(stepId)) return;
+      if ((fresh.skippedStepIds ?? []).includes(stepId)) return;
+      void toggleStep(fresh.id, stepId);
+    },
+    [autoAdvance, route.params.routineId, toggleStep],
+  );
   const habits = useHabitsStore((s) => s.habits);
   const habitsById = useMemo(() => new Map(habits.map((h) => [h.id, h])), [habits]);
 
@@ -88,6 +108,7 @@ export function RoutinePlayerScreen() {
   const standsDown = status === 'skipped' || status === 'replaced';
   const open = status === 'notStarted' || status === 'inProgress';
   const current = open ? nextStep(routine) : null;
+  const running = { paused: isRunPaused(startOn(routine.startLog, today)) };
   const totalMinutes = routineTotalMinutes(routine);
   const startedTime = startedTimeToday(routine);
   const backup = routine.backupRoutineId
@@ -396,6 +417,9 @@ export function RoutinePlayerScreen() {
                   ) : null}
                 </View>
               )}
+              {status === 'inProgress' && (
+                <StepClock routine={routine} accent={accent} onTimeUp={autoAdvanceStep} />
+              )}
             </>
           ) : null}
         </View>
@@ -421,6 +445,27 @@ export function RoutinePlayerScreen() {
           onPress={() => navigation.goBack()}
           style={styles.cta}
         />
+      ) : status === 'notStarted' ? (
+        <>
+          {/* Start starts the clock. Ticking the first step without it still
+              works, but the run then begins at the end of step 1. */}
+          <Button
+            label="Start"
+            icon="play"
+            onPress={() => {
+              haptic.light();
+              void setStartTime(routine.id, new Date().toISOString());
+            }}
+            style={styles.cta}
+          />
+          <Button
+            label="Mark done & continue"
+            icon="checkmark"
+            variant="ghost"
+            onPress={markCurrent}
+            style={styles.skipCta}
+          />
+        </>
       ) : (
         <>
           <Button
@@ -429,13 +474,37 @@ export function RoutinePlayerScreen() {
             onPress={markCurrent}
             style={styles.cta}
           />
-          <Button
-            label="Skip this step"
-            icon="play-skip-forward-outline"
-            variant="ghost"
-            onPress={skipCurrent}
-            style={styles.skipCta}
-          />
+          <View style={styles.clockControls}>
+            <ControlPill
+              icon={running.paused ? 'play' : 'pause'}
+              label={running.paused ? 'Resume' : 'Pause'}
+              onPress={() => void (running.paused ? resumeRun(routine.id) : pauseRun(routine.id))}
+            />
+            {current?.durationMinutes ? (
+              <>
+                <ControlPill
+                  icon="add"
+                  label="1 min"
+                  accessibilityLabel="One more minute"
+                  onPress={() => void extendStep(routine.id, current.id, 1)}
+                />
+                <ControlPill
+                  icon="add"
+                  label="5 min"
+                  accessibilityLabel="Five more minutes"
+                  onPress={() => void extendStep(routine.id, current.id, 5)}
+                />
+              </>
+            ) : null}
+            <ControlPill icon="play-skip-forward-outline" label="Skip step" onPress={skipCurrent} />
+            <ControlPill
+              icon={autoAdvance ? 'checkbox' : 'square-outline'}
+              label="Auto-advance"
+              accessibilityLabel="Move on when a step's time is up"
+              selected={autoAdvance}
+              onPress={() => setAutoAdvance(!autoAdvance)}
+            />
+          </View>
         </>
       )}
 
@@ -544,7 +613,52 @@ export function RoutinePlayerScreen() {
   );
 }
 
+/** A small control under the main button: pause, more time, skip, auto. */
+function ControlPill({
+  icon,
+  label,
+  onPress,
+  accessibilityLabel,
+  selected,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  selected?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      style={({ pressed }) => [
+        styles.pill,
+        {
+          borderColor: selected ? theme.colors.accent : theme.colors.border,
+          backgroundColor: theme.colors.surface,
+        },
+        pressed && { opacity: theme.interaction.pressedOpacity },
+      ]}
+    >
+      <Ionicons name={icon} size={14} color={theme.colors.textMuted} />
+      <Text variant="caption" color="textSecondary">
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  clockControls: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

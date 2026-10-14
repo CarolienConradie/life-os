@@ -488,6 +488,19 @@ export interface RoutineStart {
    * for a run that began; JSONB, so no column.
    */
   stoppedAt?: ISODateTimeString;
+  /**
+   * The run's clock (the timed player): stretches it was paused, so a step's
+   * time and the run's length leave them out, and minutes added to a step with
+   * +1 / +5, by step id. On the day's start entry so a pause on the phone is a
+   * pause on the laptop, and a reload loses nothing. JSONB.
+   */
+  pauses?: { from: ISODateTimeString; to?: ISODateTimeString }[];
+  extendMs?: Record<ID, number>;
+  /**
+   * The start was not pressed but taken from the first tick — which is the end
+   * of step 1, not its beginning. Step 1 then has no time of its own.
+   */
+  inferred?: boolean;
 }
 
 /**
