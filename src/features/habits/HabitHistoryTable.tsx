@@ -105,8 +105,19 @@ function HabitRow({ row }: { row: HabitHistoryRow }) {
   const theme = useTheme();
   const { habit, cells, adherence, completed, scheduled, streak } = row;
 
+  const notes = cells.filter((c) => c.noted).length;
+  // The grid is drawn for the eye; a screen reader gets the row in a sentence.
+  const spoken = [
+    habit.name,
+    adherence == null ? `${completed} days logged` : `${completed} of ${scheduled} scheduled days`,
+    streak > 0 ? `a run of ${streak}` : null,
+    notes > 0 ? `${notes} ${notes === 1 ? 'note' : 'notes'}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return (
-    <View style={styles.row}>
+    <View style={styles.row} accessible accessibilityLabel={`${spoken}, last 14 days`}>
       <View style={styles.labelColumn}>
         <HabitIcon icon={habit.icon} size={13} color={theme.colors.textMuted} />
         <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ flex: 1 }}>

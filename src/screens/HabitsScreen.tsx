@@ -8,6 +8,7 @@ import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
+import { SkeletonList } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import {
@@ -61,6 +62,7 @@ export function HabitsScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const allHabits = useHabitsStore(selectActiveHabits);
+  const loaded = useHabitsStore((s) => s.loaded);
   const increment = useHabitsStore((s) => s.increment);
   const decrement = useHabitsStore((s) => s.decrement);
   const clearSkip = useHabitsStore((s) => s.clearSkip);
@@ -339,7 +341,10 @@ export function HabitsScreen() {
         </View>
       )}
 
-      {allHabits.length === 0 ? (
+      {allHabits.length === 0 && !loaded ? (
+        // "No habits yet" is the wrong thing to read while they are loading.
+        <SkeletonList count={3} />
+      ) : allHabits.length === 0 ? (
         <EmptyState
           icon="repeat-outline"
           title="No habits yet"

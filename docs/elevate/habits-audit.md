@@ -11,6 +11,65 @@ change and the migration for each. The next free migration number today is
 
 ---
 
+## Where it stands — 14 October 2026
+
+Every item on the ranked list is built and live except 20, which waits for the
+routines work. Each was applied to production only after your yes, migration
+first, then pushed.
+
+| #      | What                                      | Commit    | Migration                  |
+| ------ | ----------------------------------------- | --------- | -------------------------- |
+| 1–7    | Due today everywhere, honest labels, more | `5b29ada` | —                          |
+| B10…   | The three small bugs the audit left open  | `e35545d` | —                          |
+| 8      | Habits you measure                        | `b928aff` | 0051                       |
+| —      | Any icon or emoji, more colours           | `d9ec9b5` | —                          |
+| 10     | Parts of the day, your own order          | `0408e70` | 0052                       |
+| 11     | Pause one habit, or all for a holiday     | `739804a` | 0053                       |
+| 12     | A schedule's history                      | `4a7c7c1` | 0054                       |
+| 13     | Quit habits                               | `ea7e677` | 0055                       |
+| 14     | Per month, in N days, on pace             | `2f3dd98` | —                          |
+| 15     | Timed habits                              | `c970efc` | 0056                       |
+| 16     | Notes on a day                            | `82eb5b3` | 0057                       |
+| 9      | Reminders that reach a closed phone       | `cf77cf3` | 0058 + function + schedule |
+| 17     | Start date and challenges                 | `18f2ba2` | 0059                       |
+| 18     | Starters in the composer                  | `440c171` | —                          |
+| 19     | A count on the app icon                   | `90d0b70` | 0060 + function redeploy   |
+| Polish | Phase 3, below                            | (next)    | —                          |
+
+**Left, and why:**
+
+- **20, habit stacking** — needs routine steps to know which habit they tick
+  (`habitId` on a step), which belongs to `docs/elevate/routines.md`.
+- **`goal` on a challenge** — not built on purpose: the description already
+  says what a habit is for, and a number beside the rate would be a second
+  definition of success.
+- **The badge between reminders** shows the count as of the last time the app
+  or a reminder set it; a web app cannot change its icon on its own.
+- **Push is proven up to the phone's push service.** Delivery to the phone is
+  the one step only a real device can show; the first reminder is due at 11:24.
+
+## Phase 3 — polish
+
+- **Reminders ran out after a week of no habit edits.** They are laid down a
+  week ahead and were only rebuilt when a habit or a preference changed — a
+  comment said "and on foreground", and nothing did. Now the first open of each
+  new day rebuilds them too (`useReminderSync`), on the phone and in the push
+  plan, without rescheduling on every return to the app.
+- **Loading:** the Habits tab showed "No habits yet" while a signed-in
+  account's habits were still loading; it now holds a skeleton, as the
+  Dashboard does.
+- **Undo:** archiving a habit offers Undo, as deleting already did.
+- **Screen readers:** a heatmap day says when it has a note; each row of
+  History's habit table is read as one sentence ("Read, 13 of 13 scheduled
+  days, a run of 14, 2 notes, last 14 days") instead of fourteen silent cells.
+- **Offline:** the push plan is not uploaded, and no error reported, while the
+  device is offline; the next change or the next day sends it.
+- Checked and already right: reduced motion (every layout animation and the
+  check's own animation stand down), dark mode on every new surface, empty
+  states (each new section is absent rather than empty).
+
+---
+
 ## Shipped — items 1–7 (13 October 2026, uncommitted)
 
 All seven built end to end, no migration. `npm run verify` green (1,336 tests);
@@ -21,7 +80,7 @@ checked in the demo at 375px dark and 1280px light.
 | 1   | One "due today" selector everywhere       | `utils/habitDay.ts` (`habitsForDay`, `dayCount`, `isScheduledOn`); Habits screen, Dashboard and Up next all call it. Habits now reads "4 of 6 today", like the Dashboard, with a collapsed **Not today** section and skips named. A habit is never due before it existed.                                                                                                                                     |
 | 2   | Schedule-honest labels and numbers        | `cadenceLabel` / `timesLabel` (`constants/habits.ts`): "Mon, Wed, Fri", "3 walks a week", "8 glasses a day". `weekProgress` replaces `n/7`. Up next says "this week" for weekly progress; the card says "today" only on today. The composer's monthly target says "each due day". The schedule-blind `completionRate` and `completeDaysInWeek` are gone. The demo logs Mon/Wed/Fri habits only on those days. |
 | 3   | An honest second number beside the streak | **Last 30 days** on the detail screen: "9 of 13 scheduled days" with its range, from the Analytics roll-up — one engine, one rate. Not a strength score (see I3). Hidden for archived habits, whose days since archiving would read as missed.                                                                                                                                                                |
-| 4   | Reminders only on due days, not once done | `habitReminderPlan` (`reminderScheduler.ts`): one-off reminders on due dates a week ahead, nearest 40, dropping today once done or skipped; rebuilt on every change and on foreground. Copy: "When you're ready." The composer says, on the web, that nothing fires there yet.                                                                                                                                |
+| 4   | Reminders only on due days, not once done | `habitReminderPlan` (`reminderScheduler.ts`): one-off reminders on due dates a week ahead, nearest 40, dropping today once done or skipped; rebuilt on every change and, since the polish pass, on each new day. Copy: "When you're ready." The composer says, on the web, that nothing fires there yet.                                                                                                      |
 | 5   | Archived list with restore                | **Archived (n)** at the foot of Habits → `ArchivedHabitsSheet`; `unarchive` in the store; Restore on an archived habit's detail screen; History keeps archived habits' recent days, labelled. Demo has one ("No phone in bed").                                                                                                                                                                               |
 | 6   | Milestones, wired                         | `utils/milestones.ts` + `MilestoneToast`: 7 / 30 / 66 / 100 days (4 / 12 / 26 / 52 weeks), at the streak the screens show (grace window included), once per habit per day. Demo: log Journal for the seven-day one.                                                                                                                                                                                           |
 | 7   | Edit any past day from the heatmap        | Heatmap cells open `HabitDaySheet` (log, take one off, all-of-target, skip, clear); paged 13 weeks at a time back to the habit's first day; skip and not-due days drawn distinctly.                                                                                                                                                                                                                           |
@@ -38,12 +97,10 @@ checked in the demo at 375px dark and 1280px light.
 - The card's meta line wraps by whole pieces at phone width (B11, first item).
 - The card's 7-day strip draws a not-due day as an outline, not as a miss.
 
-**Left, and why:** everything from 8 down is untouched and needs your call (most
-need a migration). B8 (schedule edits rewrite the past) is item 12. B10 (weekly
-streaks and excused weeks), the monthly 29th–31st case and the long-press-only
-"take one off" were fixed straight after, in `e35545d`. The JavaScript bundle
-is 0.5% under its budget after this batch, so the next feature will likely need
-the budget raised or something trimmed.
+**Left, at the time:** everything from 8 down (all since built — see the
+table at the top). B10 (weekly streaks and excused weeks), the monthly
+29th–31st case and the long-press-only "take one off" were fixed straight
+after, in `e35545d`.
 
 ---
 
@@ -63,6 +120,24 @@ quit-habit territory (item 13). Not for weekly habits yet: "150 min a week"
 needs a period of its own. An ordinary habit never names the new columns, so a
 database before 0051 is safe to sync against — but a measured habit is not, so
 the migration goes first.
+
+---
+
+## Shipped — items 10, 11 and 12 (migrations 0052, 0053, 0054)
+
+- **10. Parts of the day and your own order** (`0408e70`, `sort_index`): the
+  Habits tab groups by Morning, Afternoon, Evening and Anytime from each
+  habit's time, and within a part keeps the order you set with Reorder (drag on
+  touch, arrows on desktop and keyboard). The category filter became a
+  dropdown, with categories of your own.
+- **11. Pause** (`739804a`, `pauses`): one habit, or all of them for a holiday,
+  from a day, for a week, two, to a date or until resumed. A paused day is not
+  due anywhere — list, streak, rates, Analytics, reminders — and reads as
+  paused, not as a run of skips.
+- **12. A schedule's history** (`4a7c7c1`, `schedule_log`): an edit to a
+  habit's schedule applies from the day of the edit; the days before are read
+  by the schedule they had (B8). The detail screen says when it changed and
+  what it was before.
 
 ---
 
@@ -670,11 +745,21 @@ this week, 3 days left". Migration: the cadence check constraint, two fields.
 
 ## Things that must stay true — checked
 
-- **Absent ≠ missed, excused ≠ owned, unknown time ≠ midnight:** held everywhere
-  read, except weekly streaks and excused skips (B10).
-- **`currentStreak` stays strict:** nothing above redefines it; (3) sits beside
-  it.
-- **Skip reasons a closed list; no reason ≠ `other`:** held.
-- **Logging a past day never rewrites other days:** held for logging; broken by
-  schedule edits (B8).
-- **Every surface agrees on due / done / skipped:** broken by B1, B2 and B4.
+As found in the audit, and as they stand after the build.
+
+- **Absent ≠ missed, excused ≠ owned, unknown time ≠ midnight:** held. The one
+  exception the audit found — a weekly streak broken by an excused week (B10) —
+  was fixed in `e35545d`, and the same rule now covers months and stretches.
+  Quit habits say _recorded_ everywhere: an empty day is all the app knows.
+- **`currentStreak` stays strict:** held. The forgiving numbers (Last 30 days,
+  a challenge's "kept") sit beside it and never redefine it.
+- **Skip reasons a closed list; no reason ≠ `other`:** held; nothing added
+  touches them.
+- **Logging a past day never rewrites other days:** held, and the case the
+  audit found broken — editing a schedule (B8) — is item 12. A timer that runs
+  past midnight credits the day it began, not the day it stopped.
+- **Every surface agrees on due / done / skipped:** held. B1, B2 and B4 were
+  item 1: the Habits tab, Dashboard, Up next, History and Analytics all read
+  `habitsForDay` and the same periods; start dates, ends, pauses, quit habits
+  and span cadences were each added there once, not per surface. Plan still
+  shows no habits, so it cannot disagree.

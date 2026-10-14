@@ -184,7 +184,11 @@ export function HabitDetailScreen() {
       confirmLabel: 'Archive',
     });
     if (!ok) return;
-    archive(habit!.id);
+    const { id, name } = habit!;
+    archive(id);
+    pushUndo(`Archived "${name}"`, () => {
+      void unarchive(id);
+    });
     navigation.goBack();
   }
 

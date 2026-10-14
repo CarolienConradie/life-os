@@ -11,6 +11,7 @@ import { useReflectionStore } from '@/store/reflectionStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
+import { useToday } from '@/store/todayStore';
 import { localTimezone } from '@/utils';
 
 /**
@@ -35,6 +36,10 @@ export function useReminderSync() {
   const routines = useRoutinesStore((s) => s.routines);
   const tasks = useTasksStore((s) => s.tasks);
   const [timezone, setTimezone] = useState(localTimezone);
+  // A new day rebuilds the plan too. Reminders are laid down a week ahead, and
+  // without this nothing extended that week for someone who opened the app
+  // daily but changed no habit: a week on, the reminders simply ran out.
+  const today = useToday();
 
   useEffect(() => {
     // Setting the same zone again does not re-render, so an ordinary return to
@@ -68,5 +73,5 @@ export function useReminderSync() {
       }
     }, 1200);
     return () => clearTimeout(timer);
-  }, [status, hydrated, prefs, habits, routines, tasks, timezone]);
+  }, [status, hydrated, prefs, habits, routines, tasks, timezone, today]);
 }

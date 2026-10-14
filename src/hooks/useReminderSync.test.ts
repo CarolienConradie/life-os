@@ -17,6 +17,7 @@ jest.mock('@/utils', () => ({
 
 import { useAuthStore } from '@/store/authStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useTodayStore } from '@/store/todayStore';
 
 import { useReminderSync } from './useReminderSync';
 
@@ -56,4 +57,16 @@ it('does not reschedule on every return to the app', () => {
   act(() => jest.advanceTimersByTime(1_500));
 
   expect(mockSync).toHaveBeenCalledTimes(1);
+});
+
+it('rebuilds once on a new day, so the week of reminders keeps rolling forward', () => {
+  useTodayStore.setState({ date: '2026-10-14' });
+  renderHook(() => useReminderSync());
+  act(() => jest.advanceTimersByTime(1_500));
+  expect(mockSync).toHaveBeenCalledTimes(1);
+
+  // Opened the next morning, nothing else changed.
+  act(() => useTodayStore.setState({ date: '2026-10-15' }));
+  act(() => jest.advanceTimersByTime(1_500));
+  expect(mockSync).toHaveBeenCalledTimes(2);
 });

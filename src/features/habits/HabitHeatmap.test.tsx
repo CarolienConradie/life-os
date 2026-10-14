@@ -38,6 +38,17 @@ describe('HabitHeatmap', () => {
     expect(onDayPress).toHaveBeenCalledWith(lastWeek);
   });
 
+  it('tells a screen reader a day has a note, which its look does not show', () => {
+    const lastWeek = addDays(today, -7);
+    render(
+      <HabitHeatmap
+        habit={habit({ completedDates: [lastWeek], notes: { [lastWeek]: 'Rain, still went' } })}
+        onDayPress={jest.fn()}
+      />,
+    );
+    expect(screen.getByLabelText(`${formatDate(lastWeek)}: logged, with a note`)).toBeTruthy();
+  });
+
   it('says a day the habit is not scheduled on is not due, not blank', () => {
     // Today's weekday only, so yesterday is never due.
     const weekday = new Date(`${today}T00:00:00`).getDay();

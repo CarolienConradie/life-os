@@ -146,6 +146,9 @@ export const pushService = {
    */
   async uploadPlan(items: PushReminder[]): Promise<void> {
     if (!isSupabaseConfigured) return;
+    // Offline: nothing to report, and nothing marked as sent — the next change
+    // or the next day uploads it.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     const body = JSON.stringify(items);
     if (body === lastUploaded) return;
     lastUploaded = null;

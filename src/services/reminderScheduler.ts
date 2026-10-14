@@ -79,9 +79,10 @@ export function routineTime(routine: Routine): string {
 }
 
 /** How far ahead habit reminders are laid down. The set is rebuilt whenever a
- *  habit changes and whenever the app comes to the foreground, so a week is
- *  ample — and a person who hasn't opened the app in a week stops being
- *  nudged, which is the right way for a reminder to fail. */
+ *  habit or a preference changes and on the first open of each new day
+ *  (`useReminderSync`), so a week is ample — and a person who hasn't opened
+ *  the app in a week stops being nudged, which is the right way for a
+ *  reminder to fail. */
 export const HABIT_REMINDER_DAYS = 7;
 
 /** iOS keeps at most 64 pending notifications per app. Habits get the nearest

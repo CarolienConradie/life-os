@@ -71,8 +71,14 @@ const KIND_WORDS: Record<CellKind, string> = {
   within: 'within the allowance',
 };
 
-/** What a cell says to a screen reader. A quit habit's day is its slips. */
+/** What a cell says to a screen reader — a quit habit's day is its slips —
+ *  and that there is a note, which the cell's look does not show. */
 function cellWords(habit: Habit, date: ISODateString, kind: CellKind): string {
+  const words = cellState(habit, date, kind);
+  return habit.notes?.[date] ? `${words}, with a note` : words;
+}
+
+function cellState(habit: Habit, date: ISODateString, kind: CellKind): string {
   if (!isQuitHabit(habit) || kind === 'before' || kind === 'future') return KIND_WORDS[kind];
   const n = slipsOn(habit, date);
   if (n === 0) return 'no slip recorded';
