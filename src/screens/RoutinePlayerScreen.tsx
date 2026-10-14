@@ -20,6 +20,7 @@ import type { AppStackParamList } from '@/navigation/types';
 import {
   daySnapshot,
   hasEssentialSubset,
+  isEssentialsOnly,
   nextStep,
   routineTotalMinutes,
   selectActiveRoutines,
@@ -88,10 +89,7 @@ export function RoutinePlayerScreen() {
   const backup = routine.backupRoutineId
     ? (routines.find((r) => r.id === routine.backupRoutineId) ?? null)
     : null;
-  const nonEssential = routine.steps.filter((s) => !s.essential);
-  const inLite =
-    hasEssentialSubset(routine) &&
-    nonEssential.every((s) => (routine.skippedStepIds ?? []).includes(s.id));
+  const inLite = isEssentialsOnly(routine);
 
   function onSetStart(hhmm: string | undefined) {
     if (!hhmm) return void setStartTime(routine!.id, undefined);
@@ -101,9 +99,10 @@ export function RoutinePlayerScreen() {
     void setStartTime(routine!.id, d.toISOString());
   }
 
+  // The store sends the haptic and sound for a step; firing one here as well
+  // buzzed twice for every tap.
   function markCurrent() {
     if (!current) return;
-    haptic.success();
     animateLayout();
     toggleStep(routine!.id, current.id);
   }
@@ -115,7 +114,6 @@ export function RoutinePlayerScreen() {
 
   function skipCurrent() {
     if (!current) return;
-    haptic.light();
     animateLayout();
     skipStep(routine!.id, current.id);
   }
@@ -270,7 +268,6 @@ export function RoutinePlayerScreen() {
         {status === 'notStarted' && (
           <Pressable
             onPress={() => {
-              haptic.light();
               animateLayout();
               void skipToday(routine.id);
             }}
@@ -352,13 +349,15 @@ export function RoutinePlayerScreen() {
             <>
               <Text variant="heading">Routine complete</Text>
               <Text variant="body" color="textMuted">
-                Beautifully done. Every step honoured.
+                {day.skipped > 0
+                  ? `Done. ${day.completed} ${day.completed === 1 ? 'step' : 'steps'}, ${day.skipped} set aside.`
+                  : 'Beautifully done. Every step honoured.'}
               </Text>
             </>
           ) : current ? (
             <>
               <Text variant="label" color="textMuted">
-                Up next
+                Now
               </Text>
               <Text variant="heading" numberOfLines={2}>
                 {current.title}

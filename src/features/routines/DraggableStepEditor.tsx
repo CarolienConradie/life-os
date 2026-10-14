@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import {
   PanGestureHandler,
@@ -28,16 +28,29 @@ interface DraggableStepEditorProps {
   onEditTitle: (key: string, title: string) => void;
   onSetTime: (key: string) => void;
   onDelete: (key: string) => void;
-  /** Adjust a step's duration by `delta` minutes (floored at 0). */
-  onAdjustDuration: (key: string, delta: number) => void;
+  /** One press of − (−1) or + (1) on a step's length. */
+  onAdjustDuration: (key: string, direction: 1 | -1) => void;
   /** Toggle whether a step is essential (kept in "essentials only" mode). */
   onToggleEssential: (key: string) => void;
+  /** Enter in a step's title: the parent adds or moves to the next step. */
+  onSubmitTitle?: (key: string) => void;
+  /** Move a step one place up (-1) or down (1) — the path for a keyboard or a
+   *  screen reader, which can't drag. */
+  onMove: (key: string, direction: 1 | -1) => void;
+  /** Show the move buttons. Screen readers get the moves as actions anyway;
+   *  on a wide screen they are buttons too, for the keyboard. */
+  showMoveButtons?: boolean;
+  /** The step whose title should take focus, once. */
+  focusKey?: string | null;
   /** Notifies the parent so it can disable outer scrolling mid-drag. */
   onDraggingChange?: (dragging: boolean) => void;
 }
 
 const ROW_H = 96;
-const DURATION_STEP = 5;
+
+function minutesLabel(minutes: number | undefined): string {
+  return minutes ? `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : 'no length set';
+}
 
 function move<T>(arr: T[], from: number, to: number): T[] {
   const copy = arr.slice();
@@ -61,6 +74,10 @@ export function DraggableStepEditor({
   onDelete,
   onAdjustDuration,
   onToggleEssential,
+  onSubmitTitle,
+  onMove,
+  showMoveButtons = false,
+  focusKey,
   onDraggingChange,
 }: DraggableStepEditorProps) {
   // `applyShifts` is a plain function called from gesture handlers, not a
@@ -74,6 +91,11 @@ export function DraggableStepEditor({
   const shifts = useRef<Record<string, Animated.Value>>({}).current;
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
+
+  const inputs = useRef<Record<string, TextInput | null>>({}).current;
+  useEffect(() => {
+    if (focusKey) inputs[focusKey]?.focus();
+  }, [focusKey, inputs]);
 
   const activeKeyRef = useRef<string | null>(null);
   const activeIndexRef = useRef(0);
@@ -154,9 +176,20 @@ export function DraggableStepEditor({
       {steps.map((row, index) => {
         const active = row.key === activeKey;
         const translateY = active ? dragY : shiftFor(row.key);
+        const name = row.title.trim() || `Step ${index + 1}`;
+        const first = index === 0;
+        const last = index === steps.length - 1;
         return (
           <Animated.View
             key={row.key}
+            accessibilityActions={[
+              ...(first ? [] : [{ name: 'moveUp', label: `Move ${name} up` }]),
+              ...(last ? [] : [{ name: 'moveDown', label: `Move ${name} down` }]),
+            ]}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === 'moveUp') onMove(row.key, -1);
+              if (e.nativeEvent.actionName === 'moveDown') onMove(row.key, 1);
+            }}
             style={[
               styles.row,
               {
@@ -182,14 +215,28 @@ export function DraggableStepEditor({
             <View style={styles.rowBody}>
               <View style={styles.rowTop}>
                 <TextInput
+                  ref={(el) => {
+                    inputs[row.key] = el;
+                  }}
                   value={row.title}
                   onChangeText={(t) => onEditTitle(row.key, t)}
+                  // Enter goes on to the next step, so a routine can be typed
+                  // as a list rather than one "Add step" tap per line.
+                  onSubmitEditing={() => onSubmitTitle?.(row.key)}
+                  blurOnSubmit={false}
+                  returnKeyType="next"
                   placeholder={`Step ${index + 1}`}
                   placeholderTextColor={theme.colors.textFaint}
                   editable={!active}
                   style={[styles.input, { color: theme.colors.text }]}
                 />
-                <Pressable onPress={() => onDelete(row.key)} hitSlop={6} style={styles.deleteBtn}>
+                <Pressable
+                  onPress={() => onDelete(row.key)}
+                  hitSlop={6}
+                  style={styles.deleteBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${name}`}
+                >
                   <Ionicons name="close" size={18} color={theme.colors.textFaint} />
                 </Pressable>
               </View>
@@ -200,7 +247,7 @@ export function DraggableStepEditor({
                   onPress={() => onToggleEssential(row.key)}
                   hitSlop={6}
                   accessibilityRole="button"
-                  accessibilityLabel={row.essential ? 'Unmark essential' : 'Mark essential'}
+                  accessibilityLabel={`Essential: ${name}`}
                   accessibilityState={{ selected: !!row.essential }}
                   style={styles.metaChip}
                 >
@@ -216,7 +263,12 @@ export function DraggableStepEditor({
                   onPress={() => onSetTime(row.key)}
                   hitSlop={6}
                   style={styles.metaChip}
-                  accessibilityLabel="Set time"
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    row.timeBlock
+                      ? `Time for ${name}: ${formatClock(row.timeBlock)}`
+                      : `Set a time for ${name}`
+                  }
                 >
                   {row.timeBlock ? (
                     <Text variant="caption" color="accentDeep" style={{ fontWeight: '600' }}>
@@ -230,9 +282,10 @@ export function DraggableStepEditor({
                 {/* Duration ± */}
                 <View style={styles.durationGroup}>
                   <Pressable
-                    onPress={() => onAdjustDuration(row.key, -DURATION_STEP)}
+                    onPress={() => onAdjustDuration(row.key, -1)}
                     hitSlop={6}
-                    accessibilityLabel="Decrease duration"
+                    accessibilityRole="button"
+                    accessibilityLabel={`Shorter: ${name}, ${minutesLabel(row.durationMinutes)}`}
                     style={styles.durBtn}
                   >
                     <Ionicons name="remove" size={15} color={theme.colors.textSecondary} />
@@ -241,14 +294,42 @@ export function DraggableStepEditor({
                     {row.durationMinutes ? `${row.durationMinutes}m` : '–'}
                   </Text>
                   <Pressable
-                    onPress={() => onAdjustDuration(row.key, DURATION_STEP)}
+                    onPress={() => onAdjustDuration(row.key, 1)}
                     hitSlop={6}
-                    accessibilityLabel="Increase duration"
+                    accessibilityRole="button"
+                    accessibilityLabel={`Longer: ${name}, ${minutesLabel(row.durationMinutes)}`}
                     style={styles.durBtn}
                   >
                     <Ionicons name="add" size={15} color={theme.colors.textSecondary} />
                   </Pressable>
                 </View>
+
+                {showMoveButtons && (
+                  <View style={styles.moveGroup}>
+                    <Pressable
+                      onPress={() => onMove(row.key, -1)}
+                      disabled={first}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Move ${name} up`}
+                      accessibilityState={{ disabled: first }}
+                      style={[styles.durBtn, first && styles.moveOff]}
+                    >
+                      <Ionicons name="chevron-up" size={15} color={theme.colors.textSecondary} />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => onMove(row.key, 1)}
+                      disabled={last}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Move ${name} down`}
+                      accessibilityState={{ disabled: last }}
+                      style={[styles.durBtn, last && styles.moveOff]}
+                    >
+                      <Ionicons name="chevron-down" size={15} color={theme.colors.textSecondary} />
+                    </Pressable>
+                  </View>
+                )}
               </View>
             </View>
           </Animated.View>
@@ -296,6 +377,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   durValue: { minWidth: 30, textAlign: 'center' },
+  moveGroup: { flexDirection: 'row', marginLeft: 'auto' },
+  moveOff: { opacity: 0.3 },
   deleteBtn: {
     width: 28,
     height: 28,

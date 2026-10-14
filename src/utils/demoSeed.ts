@@ -800,11 +800,12 @@ demoHabits.forEach((habit, h) => {
 
 // ── Routines ─────────────────────────────────────────────────────────────────
 
-function steps(items: [string, number][]): RoutineStep[] {
-  return items.map(([title, dur]) => ({
+function steps(items: [string, number, 'essential'?][]): RoutineStep[] {
+  return items.map(([title, dur, essential]) => ({
     id: createId('step'),
     title,
     durationMinutes: dur,
+    ...(essential && { essential: true }),
   }));
 }
 
@@ -852,10 +853,12 @@ export const demoRoutines: Routine[] = [
     type: 'morning',
     days: [],
     steps: steps([
-      ['Wake up + make bed', 3],
+      // Two essentials, so a rough morning's "Essentials" has something to
+      // keep — with none marked, Lite mode never appeared in the demo.
+      ['Wake up + make bed', 3, 'essential'],
       ['Meditation', 10],
       ['Stretch & movement', 15],
-      ['Shower + get ready', 15],
+      ['Shower + get ready', 15, 'essential'],
       ['Healthy breakfast', 15],
       ["Review today's tasks", 5],
     ]),

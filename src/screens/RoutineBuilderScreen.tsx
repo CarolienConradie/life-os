@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { Text } from '@/components/Text';
 import { activeRoutineType, ROUTINE_TYPES } from '@/constants/routines';
 import { radius, spacing } from '@/constants/theme';
 import { type DraftStepRow, DraggableStepEditor, TimeBlockSheet } from '@/features';
+import { nudgeStepMinutes } from '@/features/routines/stepMinutes';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -21,20 +22,43 @@ import { selectActiveRoutines, selectRoutineById, useRoutinesStore } from '@/sto
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Routine, RoutineType } from '@/types';
 import { createId } from '@/utils';
+import { confirmDialog } from '@/utils/confirm';
 
 type BuilderRoute = RouteProp<AppStackParamList, 'RoutineBuilder'>;
 
 const DAY_OPTIONS = [
-  { label: 'Mon', value: 1 },
-  { label: 'Tue', value: 2 },
-  { label: 'Wed', value: 3 },
-  { label: 'Thu', value: 4 },
-  { label: 'Fri', value: 5 },
-  { label: 'Sat', value: 6 },
-  { label: 'Sun', value: 0 },
+  { label: 'Mon', name: 'Monday', value: 1 },
+  { label: 'Tue', name: 'Tuesday', value: 2 },
+  { label: 'Wed', name: 'Wednesday', value: 3 },
+  { label: 'Thu', name: 'Thursday', value: 4 },
+  { label: 'Fri', name: 'Friday', value: 5 },
+  { label: 'Sat', name: 'Saturday', value: 6 },
+  { label: 'Sun', name: 'Sunday', value: 0 },
 ];
 
 const newRow = (): DraftStepRow => ({ key: createId('step'), title: '' });
+
+/** What the builder would save, as one comparable string — so leaving can tell
+ *  an edited routine from an untouched one. Blank rows don't count. */
+function draftKey(draft: {
+  name: string;
+  type: RoutineType;
+  days: number[];
+  steps: DraftStepRow[];
+  duration?: number;
+  backupRoutineId?: string;
+}): string {
+  return JSON.stringify([
+    draft.name.trim(),
+    draft.type,
+    [...draft.days].sort(),
+    draft.steps
+      .filter((s) => s.title.trim())
+      .map((s) => [s.key, s.title.trim(), s.timeBlock, s.durationMinutes, !!s.essential]),
+    draft.duration,
+    draft.backupRoutineId,
+  ]);
+}
 
 export function RoutineBuilderScreen() {
   const theme = useTheme();
@@ -74,7 +98,33 @@ export function RoutineBuilderScreen() {
   );
   const [dragging, setDragging] = useState(false);
   const [timeForKey, setTimeForKey] = useState<string | null>(null);
+  const [focusKey, setFocusKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Leaving with unsaved edits asks first. Every way out — ✕, a swipe, the
+  // back gesture — goes through `beforeRemove`; a save marks itself so it
+  // leaves without asking.
+  const draft = draftKey({ name, type, days, steps, duration, backupRoutineId });
+  const [initialDraft] = useState(draft);
+  const dirty = draft !== initialDraft;
+  const saved = useRef(false);
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', (e) => {
+        if (!dirty || saved.current) return;
+        e.preventDefault();
+        void confirmDialog({
+          title: editing ? 'Discard your changes?' : 'Discard this routine?',
+          message: 'What you changed here won’t be saved.',
+          confirmLabel: 'Discard',
+          cancelLabel: 'Keep editing',
+          destructive: true,
+        }).then((discard) => {
+          if (discard) navigation.dispatch(e.data.action);
+        });
+      }),
+    [navigation, dirty, editing],
+  );
 
   function editTitle(key: string, title: string) {
     setSteps((prev) => prev.map((s) => (s.key === key ? { ...s, title } : s)));
@@ -87,14 +137,38 @@ export function RoutineBuilderScreen() {
     if (!timeForKey) return;
     setSteps((prev) => prev.map((s) => (s.key === timeForKey ? { ...s, timeBlock: time } : s)));
   }
-  function adjustDuration(key: string, delta: number) {
+  function adjustDuration(key: string, direction: 1 | -1) {
     setSteps((prev) =>
       prev.map((s) =>
         s.key === key
-          ? { ...s, durationMinutes: Math.max(0, (s.durationMinutes ?? 0) + delta) || undefined }
+          ? { ...s, durationMinutes: nudgeStepMinutes(s.durationMinutes, direction) }
           : s,
       ),
     );
+  }
+  /** Enter in a step's title: on to the next step — the empty one below if
+   *  there is one, else a new one. A blank title stays where it is. */
+  function submitTitle(key: string) {
+    const index = steps.findIndex((s) => s.key === key);
+    if (index < 0 || !steps[index]!.title.trim()) return;
+    const below = steps[index + 1];
+    if (below && !below.title.trim()) {
+      setFocusKey(below.key);
+      return;
+    }
+    const row = newRow();
+    setSteps((prev) => [...prev.slice(0, index + 1), row, ...prev.slice(index + 1)]);
+    setFocusKey(row.key);
+  }
+  function moveStep(key: string, direction: 1 | -1) {
+    setSteps((prev) => {
+      const from = prev.findIndex((s) => s.key === key);
+      const to = from + direction;
+      if (from < 0 || to < 0 || to >= prev.length) return prev;
+      const next = prev.slice();
+      [next[from], next[to]] = [next[to]!, next[from]!];
+      return next;
+    });
   }
   function toggleEssential(key: string) {
     setSteps((prev) => prev.map((s) => (s.key === key ? { ...s, essential: !s.essential } : s)));
@@ -114,6 +188,7 @@ export function RoutineBuilderScreen() {
       setError('Add at least one step');
       return;
     }
+    saved.current = true;
     if (editing && routine) {
       await update(routine.id, {
         name: name.trim(),
@@ -266,6 +341,9 @@ export function RoutineBuilderScreen() {
                           : [...prev, d.value],
                       )
                     }
+                    accessibilityRole="button"
+                    accessibilityLabel={d.name}
+                    accessibilityState={{ selected }}
                     style={[
                       styles.dayChip,
                       { borderColor: selected ? theme.colors.primary : theme.colors.border },
@@ -299,7 +377,7 @@ export function RoutineBuilderScreen() {
             </View>
             <Text variant="caption" color="textFaint" style={styles.stepsHint}>
               ★ marks an essential step (kept on a rough day). Use ± to set how long each step
-              takes.
+              takes. Enter goes on to the next step.
             </Text>
             <DraggableStepEditor
               steps={steps}
@@ -309,11 +387,20 @@ export function RoutineBuilderScreen() {
               onDelete={deleteRow}
               onAdjustDuration={adjustDuration}
               onToggleEssential={toggleEssential}
+              onSubmitTitle={submitTitle}
+              onMove={moveStep}
+              showMoveButtons={isWide}
+              focusKey={focusKey}
               onDraggingChange={setDragging}
             />
             <Pressable
-              onPress={() => setSteps((prev) => [...prev, newRow()])}
+              onPress={() => {
+                const row = newRow();
+                setSteps((prev) => [...prev, row]);
+                setFocusKey(row.key);
+              }}
               style={styles.addStep}
+              accessibilityRole="button"
             >
               <Ionicons name="add" size={18} color={theme.colors.accentDeep} />
               <Text variant="bodyStrong" color="accentDeep">
@@ -445,9 +532,11 @@ const styles = StyleSheet.create({
   durStepValue: { minWidth: 56, textAlign: 'center' },
   durResetBtn: { paddingHorizontal: spacing['sm+'], paddingVertical: spacing['xs+'] },
   error: { marginLeft: spacing['2xs'] },
-  dayChips: { flexDirection: 'row', gap: spacing.sm },
+  // Seven chips sharing the row, so they fit a 375px phone: at a fixed 42px
+  // with 8px gaps they needed 342px of a 335px column.
+  dayChips: { flexDirection: 'row', gap: spacing['xs+'] },
   dayChip: {
-    width: 42,
+    flex: 1,
     height: 36,
     borderRadius: radius.sm,
     borderWidth: 1.5,

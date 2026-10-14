@@ -353,11 +353,24 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   },
 
   async saveSteps(id, steps) {
-    // Prune completion ids that no longer exist after an edit.
     const routine = current(get().routines, id);
+    // Prune decisions about steps that no longer exist after an edit — skips
+    // too, or Up next counted a deleted step's skip ("7/6 steps").
     const valid = new Set(steps.map((s) => s.id));
-    const completedStepIds = (routine?.completedStepIds ?? []).filter((sid) => valid.has(sid));
-    await get().update(id, { steps, completedStepIds });
+    const patch: Partial<Routine> = {
+      steps,
+      completedStepIds: (routine?.completedStepIds ?? []).filter((sid) => valid.has(sid)),
+      skippedStepIds: (routine?.skippedStepIds ?? []).filter((sid) => valid.has(sid)),
+    };
+    // An edit can finish the day or unfinish it: delete the last open step
+    // mid-run and the routine is done; add one to a finished routine and it is
+    // not. History reads `completedDates`, so it has to follow, or the player
+    // and History disagree about the same morning.
+    if (routine) {
+      const completedDates = nextCompletedDates({ ...routine, ...patch }, todayISO());
+      if (completedDates !== undefined) patch.completedDates = completedDates;
+    }
+    await get().update(id, patch);
   },
 
   async reorderSteps(id, orderedStepIds) {
@@ -409,11 +422,13 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(routineId, patch);
-    // Un-ticking is a correction, not a win. Finishing the last step gets the
-    // bigger celebration.
+    // Un-ticking is a correction, not a win. The decision that finishes the
+    // routine gets the bigger celebration — every step handled, skips
+    // included, so a morning run in Lite mode gets its finish too. It used to
+    // need every step *completed*, so one skipped step meant no finish at all.
     if (!has) {
-      const done = completedStepIds.length >= routine.steps.length;
-      void fireCompletionFeedback(done ? 'routineFinished' : 'routineStepDone');
+      const finished = isRoutineHandled({ ...routine, ...patch } as Routine);
+      void fireCompletionFeedback(finished ? 'routineFinished' : 'routineStepDone');
     }
   },
 
@@ -449,32 +464,31 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     if (!routine || settledAsWhole(routine)) return;
     const nonEssential = routine.steps.filter((s) => !s.essential);
     if (nonEssential.length === 0 || nonEssential.length === routine.steps.length) return;
+    const done = new Set(routine.completedStepIds);
     const skipped = new Set(routine.skippedStepIds ?? []);
-    // In lite mode already when every non-essential step is skipped → restore.
-    const inLite = nonEssential.every((s) => skipped.has(s.id));
-    let skippedStepIds: string[];
-    if (inLite) {
-      const nonEssentialIds = new Set(nonEssential.map((s) => s.id));
-      skippedStepIds = (routine.skippedStepIds ?? []).filter((sid) => !nonEssentialIds.has(sid));
-    } else {
-      for (const s of nonEssential) skipped.add(s.id);
-      skippedStepIds = [...skipped];
-    }
-    // Skipping and completing are mutually exclusive.
-    const completedStepIds = routine.completedStepIds.filter(
-      (sid) => !skippedStepIds.includes(sid),
+    const leaving = isEssentialsOnly(routine);
+    // Lite sets aside the non-essential steps not yet decided, and leaving it
+    // takes back only those skips. It used to skip every non-essential step,
+    // done or not — so a Meditation already done this morning was re-filed as
+    // skipped, its "completed" entry in the step log overwritten. What was done
+    // stays done either way.
+    const affected = nonEssential.filter((s) =>
+      leaving ? skipped.has(s.id) : !done.has(s.id) && !skipped.has(s.id),
     );
+    const ids = new Set(affected.map((s) => s.id));
+    const skippedStepIds = leaving
+      ? [...skipped].filter((sid) => !ids.has(sid))
+      : [...skipped, ...ids];
     const patch: Partial<Routine> = {
       skippedStepIds,
-      completedStepIds,
       lastCompletedOn: todayISO(),
       // Entering lite mode is a batch of real skip decisions; leaving it
       // withdraws them.
-      stepLog: inLite
-        ? nonEssential.reduce((log, st) => unlogStepEvent(log, st.id), routine.stepLog ?? [])
+      stepLog: leaving
+        ? affected.reduce((log, st) => unlogStepEvent(log, st.id), routine.stepLog ?? [])
         : logStepEvents(
             routine.stepLog,
-            nonEssential.map((st) => ({ stepId: st.id, status: 'skipped' as const })),
+            affected.map((st) => ({ stepId: st.id, status: 'skipped' as const })),
           ),
     };
     const completedDates = nextCompletedDates({ ...routine, ...patch }, todayISO());
@@ -505,8 +519,12 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(routineId, patch);
-    // Only the skip is acknowledged; un-skipping is a correction.
-    if (!has) void fireCompletionFeedback('skipped');
+    // Only the skip is acknowledged; un-skipping is a correction. A skip that
+    // settles the last open step finishes the routine, and says so.
+    if (!has) {
+      const finished = isRoutineHandled({ ...routine, ...patch } as Routine);
+      void fireCompletionFeedback(finished ? 'routineFinished' : 'skipped');
+    }
   },
 
   async resetCompletion(id) {
@@ -836,6 +854,22 @@ export function routineTotalMinutes(routine: Routine): number {
 export function hasEssentialSubset(routine: Routine): boolean {
   const essential = routine.steps.filter((s) => s.essential).length;
   return essential > 0 && essential < routine.steps.length;
+}
+
+/**
+ * In "essentials only" (Lite) mode: every non-essential step is decided, and
+ * at least one of them was set aside. A non-essential step done before Lite
+ * was turned on stays done, so "all of them skipped" — the old test — would
+ * read a morning in Lite as not in it.
+ */
+export function isEssentialsOnly(routine: Routine): boolean {
+  if (!hasEssentialSubset(routine)) return false;
+  const nonEssential = routine.steps.filter((s) => !s.essential);
+  const skipped = new Set(routine.skippedStepIds ?? []);
+  return (
+    nonEssential.every((s) => skipped.has(s.id) || routine.completedStepIds.includes(s.id)) &&
+    nonEssential.some((s) => skipped.has(s.id))
+  );
 }
 
 /** A step is "handled" if it's completed OR skipped. */

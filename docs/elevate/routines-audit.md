@@ -14,16 +14,39 @@ change and the migration for each. The next free migration number today is
 
 ## Where it stands — 14 October 2026
 
-Items 1–3 are built, uncommitted, with no migration and no function redeploy.
-`npm run verify` is green (1,604 tests). Checked in the demo at 375px (dark and
-light) and 1280px (light and dark), including the midnight case from B1 with
-the page clock moved forward a day.
+Items 1–3 shipped in `6c14362`; item 4 is built and uncommitted. Neither needs
+a migration or a function redeploy. `npm run verify` is green (1,614 tests).
+Checked in the demo at 375px (dark and light) and 1280px (light and dark),
+including the midnight case from B1 with the page clock moved forward a day.
 
 | #   | What                                         | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | One honest "today" for every routine         | `utils/routineDay.ts`: `routineDayState` (not started / in progress / stopped / done / skipped / replaced, due, counts) and `tallyRoutineDays`. The Routines tab card, the player, Today's routines, Up next and `useDailyOverview` all read it. Every store mutation reads through the daily reset, `selectRoutineById` applies it, and a write that opens a new day sends the cleared state to the server (B1). Skip and swap no longer tick every step (B2). The Routines tab folds routines not due today under **Not today** (B7). |
 | 2   | Rough days recorded as they happened         | **Stop here** once a run has begun (`stopToday`, recorded as `stoppedAt` on the day's start entry). A skip or swap keeps the steps already done, and **Undo skip / Undo swap / Pick back up** puts the day back as it was (`unskipToday`, `unswapToday`, `unstopToday`), from the card, the player or a toast. **Start over** can be undone. The card's Plan B records the swap (B3, B4).                                                                                                                                               |
 | 3   | Routine reminders on their days, at the plan | `routineReminderPlan`: dated reminders on the routine's own days, at `routinePlannedTime` (the second defaults table is gone, B5), left out today once started, skipped, swapped or stopped. Each carries `/?routine=<id>`; the service worker hands it to an open window and `useReminderLinks` opens the player (B6). On the phone's native path, the nearest 64 are kept.                                                                                                                                                            |
+
+**Item 4, the small ones:**
+
+- **The finish** fires on the decision that settles the last step, skips
+  included, and says what happened: "Done. 4 steps, 2 set aside." The double
+  haptic on Mark done and Skip is gone (B8).
+- **Editing the steps re-decides the day**: deleting the last open step
+  finishes it, adding one to a finished routine takes the completion back, and
+  skips on deleted steps go with them (B9).
+- **Step lengths** go by the minute up to ten, then by five, so − then + puts a
+  three-minute step back at three (`features/routines/stepMinutes.ts`).
+- **Enter** in a step title goes on to the next step. **✕ with unsaved
+  edits** asks first (any way out of the builder, not only ✕).
+- **Accessibility:** each step control is a named button ("Shorter: Wake up +
+  make bed, 3 minutes"); the days have roles and their full names; steps move
+  up and down by screen-reader action, and by buttons on a wide screen.
+- **The day chips** share the row and fit a 375px phone. The player says
+  **Now** for the current step.
+- **Found on the way:** turning on Essentials after a non-essential step was
+  done re-filed it as skipped and overwrote its "completed" entry in the step
+  log. Lite now sets aside only steps not yet decided, and leaving it takes
+  back only those (`isEssentialsOnly`).
+- **Demo:** Morning flow has two essential steps, so Lite mode can be seen.
 
 **Changed on the way:**
 

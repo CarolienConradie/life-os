@@ -1,10 +1,16 @@
 import { appliesToday } from '@/features/today/agenda';
+
+const mockFeedback = jest.fn();
+jest.mock('@/utils/completionFeedback', () => ({
+  fireCompletionFeedback: (event: string) => mockFeedback(event),
+}));
 import type { Routine, RoutineStep } from '@/types';
 import { routineDayState, routinePlannedTime, startOn, swapOn, todayISO } from '@/utils';
 
 import {
   daySnapshot,
   hasEssentialSubset,
+  isEssentialsOnly,
   nextStep,
   routineProgress,
   routineTotalMinutes,
@@ -171,6 +177,31 @@ describe('routine mutations', () => {
     await useRoutinesStore.getState().toggleEssentialsOnly('r1');
     after = useRoutinesStore.getState().routines[0]!;
     expect(after.skippedStepIds ?? []).toEqual([]);
+  });
+
+  it('Lite keeps a non-essential step already done, and leaving it keeps it too', async () => {
+    // Turning on Essentials after Meditation was done used to re-file it as
+    // skipped and overwrite its "completed" entry in the step log.
+    const r = mk({
+      id: 'r1',
+      steps: [step('s1', 'Core', { essential: true }), step('s2', 'Meditate'), step('s3', 'Bonus')],
+    });
+    useRoutinesStore.setState({ routines: [r], loaded: true });
+    await useRoutinesStore.getState().toggleStep('r1', 's2');
+
+    await useRoutinesStore.getState().toggleEssentialsOnly('r1');
+    let after = useRoutinesStore.getState().routines[0]!;
+    expect(after.completedStepIds).toEqual(['s2']);
+    expect(after.skippedStepIds).toEqual(['s3']);
+    expect(isEssentialsOnly(after)).toBe(true);
+    const meditate = (after.stepLog ?? []).find((e) => e.stepId === 's2');
+    expect(meditate?.status).toBe('completed');
+
+    await useRoutinesStore.getState().toggleEssentialsOnly('r1');
+    after = useRoutinesStore.getState().routines[0]!;
+    expect(after.completedStepIds).toEqual(['s2']);
+    expect(after.skippedStepIds ?? []).toEqual([]);
+    expect(isEssentialsOnly(after)).toBe(false);
   });
 
   it('toggleEssentialsOnly is a no-op when no step is marked essential', async () => {
@@ -713,4 +744,56 @@ describe('rough days, recorded as they happened', () => {
     (useRoutinesStore.getState().routines.find((r) => r.id === id)!.stepLog ?? []).filter(
       (e) => e.date === today,
     );
+});
+
+describe('the finish, and edits that change it', () => {
+  const today = todayISO();
+  beforeEach(() => mockFeedback.mockClear());
+
+  it('celebrates the decision that settles the last step, skips included', async () => {
+    useRoutinesStore.setState({
+      routines: [mk({ id: 'r1', completedStepIds: ['s1'], skippedStepIds: ['s2'] })],
+      loaded: true,
+    });
+    await useRoutinesStore.getState().toggleStep('r1', 's3');
+    expect(mockFeedback).toHaveBeenLastCalledWith('routineFinished');
+
+    useRoutinesStore.setState({
+      routines: [mk({ id: 'r2', completedStepIds: ['s1', 's2'] })],
+      loaded: true,
+    });
+    await useRoutinesStore.getState().skipStep('r2', 's3');
+    expect(mockFeedback).toHaveBeenLastCalledWith('routineFinished');
+  });
+
+  it('an ordinary step or skip is not the finish', async () => {
+    useRoutinesStore.setState({ routines: [mk({ id: 'r1' })], loaded: true });
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    expect(mockFeedback).toHaveBeenLastCalledWith('routineStepDone');
+    await useRoutinesStore.getState().skipStep('r1', 's2');
+    expect(mockFeedback).toHaveBeenLastCalledWith('skipped');
+  });
+
+  it('deleting the last open step mid-run finishes the day, for History too', async () => {
+    useRoutinesStore.setState({
+      routines: [mk({ id: 'r1', completedStepIds: ['s1', 's2'], skippedStepIds: ['gone'] })],
+      loaded: true,
+    });
+    await useRoutinesStore.getState().saveSteps('r1', [step('s1'), step('s2')]);
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(after.completedDates).toEqual([today]);
+    // A skip on a step that no longer exists is pruned with it.
+    expect(after.skippedStepIds).toEqual([]);
+  });
+
+  it('adding a step to a finished routine takes the day’s completion back', async () => {
+    useRoutinesStore.setState({
+      routines: [mk({ id: 'r1', completedStepIds: ['s1', 's2', 's3'], completedDates: [today] })],
+      loaded: true,
+    });
+    await useRoutinesStore
+      .getState()
+      .saveSteps('r1', [step('s1'), step('s2'), step('s3'), step('s4')]);
+    expect(useRoutinesStore.getState().routines[0]!.completedDates ?? []).toEqual([]);
+  });
 });

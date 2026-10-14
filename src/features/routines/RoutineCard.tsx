@@ -10,7 +10,12 @@ import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
-import { hasEssentialSubset, routineTotalMinutes, startedTimeToday } from '@/store/routinesStore';
+import {
+  hasEssentialSubset,
+  isEssentialsOnly,
+  routineTotalMinutes,
+  startedTimeToday,
+} from '@/store/routinesStore';
 import type { Routine } from '@/types';
 import { formatClock, type RoutineDayState } from '@/utils';
 
@@ -89,10 +94,7 @@ function RoutineCardImpl({
   const accent = meta.color;
   const totalMinutes = routineTotalMinutes(routine);
   const startedTime = startedTimeToday(routine);
-  const nonEssential = routine.steps.filter((s) => !s.essential);
-  const inLite =
-    hasEssentialSubset(routine) &&
-    nonEssential.every((s) => (routine.skippedStepIds ?? []).includes(s.id));
+  const inLite = isEssentialsOnly(routine);
   // Skipped and replaced are decisions about the whole routine: its steps wait
   // on the decision rather than being ticked under it, so they are not offered.
   const standsDown = day.status === 'skipped' || day.status === 'replaced';
