@@ -924,6 +924,11 @@ const resetRoutine: Routine = {
 demoRoutines.push(resetRoutine);
 morningRoutine.backupRoutineId = resetRoutine.id;
 
+// Habit stacking: the morning's Meditation step counts toward the Morning
+// meditation habit, so ticking one logs the other.
+const meditationStep = morningRoutine.steps.find((s) => s.title === 'Meditation')!;
+meditationStep.habit = { id: demoHabits.find((h) => h.name === 'Morning meditation')!.id };
+
 // Four rough mornings where the short routine took over. Recorded as
 // substitutions, not skips — the slot was used.
 const swapDays = [daysAgo(6), daysAgo(13), daysAgo(24), daysAgo(38)];
@@ -1115,7 +1120,14 @@ eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === '
       log.push({ date, value: 4 + Math.round((noise(99, i) + 1) * 2), at: null });
     }
   }
-  log.push({ date: today, value: 12, at: atTime(0, 7, 12) });
+  // This morning's sit was the Meditation step in Morning flow — the habit's
+  // card says so.
+  log.push({
+    date: today,
+    value: 12,
+    at: atTime(0, 7, 12),
+    via: { routineId: morningRoutine.id, stepId: meditationStep.id },
+  });
   meditation.amountLog = log;
 }
 

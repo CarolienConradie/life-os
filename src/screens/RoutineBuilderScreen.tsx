@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,10 +14,12 @@ import { Text } from '@/components/Text';
 import { activeRoutineType, ROUTINE_TYPES } from '@/constants/routines';
 import { radius, spacing } from '@/constants/theme';
 import { type DraftStepRow, DraggableStepEditor, TimeBlockSheet } from '@/features';
+import { StepHabitSheet } from '@/features/routines/StepHabitSheet';
 import { nudgeStepMinutes } from '@/features/routines/stepMinutes';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
 import { selectActiveRoutines, selectRoutineById, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Routine, RoutineType } from '@/types';
@@ -54,7 +56,15 @@ function draftKey(draft: {
     [...draft.days].sort(),
     draft.steps
       .filter((s) => s.title.trim())
-      .map((s) => [s.key, s.title.trim(), s.timeBlock, s.durationMinutes, !!s.essential]),
+      .map((s) => [
+        s.key,
+        s.title.trim(),
+        s.timeBlock,
+        s.durationMinutes,
+        !!s.essential,
+        s.habit?.id,
+        s.habit?.amount,
+      ]),
     draft.duration,
     draft.backupRoutineId,
   ]);
@@ -75,6 +85,12 @@ export function RoutineBuilderScreen() {
   const customTypes = useSettingsStore((s) => s.customRoutineTypes);
   const addCustomType = useSettingsStore((s) => s.addRoutineType);
   const removeCustomType = useSettingsStore((s) => s.removeRoutineType);
+  const habits = useHabitsStore(selectActiveHabits);
+  const allHabits = useHabitsStore((s) => s.habits);
+  const habitsById = useMemo(
+    () => Object.fromEntries(allHabits.map((h) => [h.id, h])),
+    [allHabits],
+  );
   const [showAddType, setShowAddType] = useState(false);
   const editing = !!routineId && !!routine;
 
@@ -89,6 +105,7 @@ export function RoutineBuilderScreen() {
           timeBlock: s.timeBlock,
           durationMinutes: s.durationMinutes,
           essential: s.essential,
+          habit: s.habit,
         }))
       : [newRow(), newRow()],
   );
@@ -98,6 +115,7 @@ export function RoutineBuilderScreen() {
   );
   const [dragging, setDragging] = useState(false);
   const [timeForKey, setTimeForKey] = useState<string | null>(null);
+  const [habitForKey, setHabitForKey] = useState<string | null>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -197,15 +215,23 @@ export function RoutineBuilderScreen() {
         durationMinutes: duration,
         backupRoutineId,
       } as Partial<Routine>);
+      // Each step keeps whatever the builder doesn't edit: rebuilding steps
+      // field by field would quietly drop anything a newer version added.
+      const before = new Map(routine.steps.map((s) => [s.id, s]));
       await saveSteps(
         routine.id,
-        cleaned.map((s) => ({
-          id: s.key,
-          title: s.title.trim(),
-          timeBlock: s.timeBlock,
-          durationMinutes: s.durationMinutes,
-          essential: s.essential,
-        })),
+        cleaned.map((s) => {
+          const { habit: _old, ...kept } = before.get(s.key) ?? {};
+          return {
+            ...kept,
+            id: s.key,
+            title: s.title.trim(),
+            timeBlock: s.timeBlock,
+            durationMinutes: s.durationMinutes,
+            essential: s.essential,
+            ...(s.habit && { habit: s.habit }),
+          };
+        }),
       );
     } else {
       await add({
@@ -219,6 +245,7 @@ export function RoutineBuilderScreen() {
           timeBlock: s.timeBlock,
           durationMinutes: s.durationMinutes,
           essential: s.essential,
+          habit: s.habit,
         })),
       });
     }
@@ -226,6 +253,7 @@ export function RoutineBuilderScreen() {
   }
 
   const currentTime = steps.find((s) => s.key === timeForKey)?.timeBlock;
+  const habitStep = steps.find((s) => s.key === habitForKey) ?? null;
 
   return (
     <SafeAreaView
@@ -384,6 +412,8 @@ export function RoutineBuilderScreen() {
               onReorder={setSteps}
               onEditTitle={editTitle}
               onSetTime={(key) => setTimeForKey(key)}
+              onSetHabit={(key) => setHabitForKey(key)}
+              habitsById={habitsById}
               onDelete={deleteRow}
               onAdjustDuration={adjustDuration}
               onToggleEssential={toggleEssential}
@@ -463,6 +493,14 @@ export function RoutineBuilderScreen() {
           <Button label={editing ? 'Save changes' : 'Create routine'} onPress={save} />
         </View>
 
+        <StepHabitSheet
+          step={habitStep}
+          habits={habits}
+          onPick={(link) =>
+            setSteps((prev) => prev.map((s) => (s.key === habitForKey ? { ...s, habit: link } : s)))
+          }
+          onClose={() => setHabitForKey(null)}
+        />
         <TimeBlockSheet
           visible={timeForKey !== null}
           current={currentTime}

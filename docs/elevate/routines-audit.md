@@ -14,8 +14,9 @@ change and the migration for each. The next free migration number today is
 
 ## Where it stands — 14 October 2026
 
-Items 1–3 shipped in `6c14362`; item 4 is built and uncommitted. Neither needs
-a migration or a function redeploy. `npm run verify` is green (1,614 tests).
+Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`; item 5 is built and
+uncommitted. None needs a migration or a function redeploy. `npm run verify` is
+green (1,630 tests).
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
 
@@ -24,6 +25,27 @@ including the midnight case from B1 with the page clock moved forward a day.
 | 1   | One honest "today" for every routine         | `utils/routineDay.ts`: `routineDayState` (not started / in progress / stopped / done / skipped / replaced, due, counts) and `tallyRoutineDays`. The Routines tab card, the player, Today's routines, Up next and `useDailyOverview` all read it. Every store mutation reads through the daily reset, `selectRoutineById` applies it, and a write that opens a new day sends the cleared state to the server (B1). Skip and swap no longer tick every step (B2). The Routines tab folds routines not due today under **Not today** (B7). |
 | 2   | Rough days recorded as they happened         | **Stop here** once a run has begun (`stopToday`, recorded as `stoppedAt` on the day's start entry). A skip or swap keeps the steps already done, and **Undo skip / Undo swap / Pick back up** puts the day back as it was (`unskipToday`, `unswapToday`, `unstopToday`), from the card, the player or a toast. **Start over** can be undone. The card's Plan B records the swap (B3, B4).                                                                                                                                               |
 | 3   | Routine reminders on their days, at the plan | `routineReminderPlan`: dated reminders on the routine's own days, at `routinePlannedTime` (the second defaults table is gone, B5), left out today once started, skipped, swapped or stopped. Each carries `/?routine=<id>`; the service worker hands it to an open window and `useReminderLinks` opens the player (B6). On the phone's native path, the nearest 64 are kept.                                                                                                                                                            |
+
+**Item 5, steps that count toward a habit (habit stacking):**
+
+- **Linking:** each step in the builder has a habit control; the picker says
+  what a tick is worth — "Counts as done for the day", "Counts one of 8",
+  "Counts this step's 10 min" — and asks once how much for a habit measured in
+  an amount (`StepHabitSheet`). Quit and archived habits aren't offered.
+- **Ticking** the step logs the habit for today, through the same patch shapes
+  the habit's own logging uses, and tags the log with the routine and step
+  (`via`). **Un-ticking**, a skip over a done step, and Start over take back
+  exactly that log; undoing Start over puts it back. A habit already logged by
+  hand isn't logged twice and keeps its own entry. **Skipping** the step leaves
+  the habit alone (`utils/habitStack.ts`, `syncStackedHabits` in the store).
+- **Shown:** the habit card says **"Done in Morning flow"**; the player says
+  "Counts toward Morning meditation" on the step, then "Logged for…" once
+  ticked; the Routines-tab card shows the habit's icon on the step.
+- **Data:** `RoutineStep.habit`, `HabitCompletion.via` and `HabitAmount.via`,
+  all inside existing JSONB, so no migration. The builder now keeps any step
+  field it doesn't edit, so an older device can't drop a link on save.
+- **Demo:** Morning flow's Meditation step counts toward Morning meditation,
+  and this morning's sit says it was done there.
 
 **Item 4, the small ones:**
 

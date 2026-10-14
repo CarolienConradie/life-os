@@ -240,6 +240,15 @@ export interface HabitCompletion {
   date: ISODateString;
   /** When complete was tapped. */
   at: ISODateTimeString;
+  /** Set when a routine step logged it (habit stacking) — so the habit can say
+   *  where it was done, and un-ticking the step takes back exactly this. */
+  via?: RoutineStepRef;
+}
+
+/** One step of one routine — where a habit-stacked log came from. */
+export interface RoutineStepRef {
+  routineId: ID;
+  stepId: ID;
 }
 
 /**
@@ -262,6 +271,8 @@ export interface HabitAmount {
   /** When it was logged; null when back-dated to an earlier day — done, with
    *  no claim about when. */
   at: ISODateTimeString | null;
+  /** Set when a routine step logged it. See `HabitCompletion.via`. */
+  via?: RoutineStepRef;
 }
 
 /** Why a habit was paused. Optional; closed, like skip reasons. */
@@ -424,6 +435,14 @@ export interface RoutineStep {
   durationMinutes?: number;
   /** Marked as a core step, kept in "essentials only" (Lite) mode on a rough day. */
   essential?: boolean;
+  /**
+   * The habit this step counts toward (habit stacking): ticking the step logs
+   * the habit for the day, un-ticking takes that log back, skipping leaves the
+   * habit alone. `amount` is what one tick is worth for a habit measured in an
+   * amount ("1 glass = 250 ml"); a habit in minutes counts the step's length
+   * unless `amount` says otherwise. Steps are JSONB, so no column.
+   */
+  habit?: { id: ID; amount?: number };
 }
 
 /**

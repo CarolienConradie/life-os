@@ -39,7 +39,7 @@ export function logAmount(
   today: ISODateString = todayISO(),
 ): MeasurePatch {
   const entry: HabitAmount = { date, value, at: date === today ? now.toISOString() : null };
-  return withLog(habit, [...(habit.amountLog ?? []), entry], date, now, today);
+  return withAmountLog(habit, [...(habit.amountLog ?? []), entry], date, now, today);
 }
 
 /** The patch that takes off the last amount logged on `date`. */
@@ -57,8 +57,8 @@ export function removeLastAmount(
       break;
     }
   }
-  if (last === -1) return withLog(habit, log, date, now, today);
-  return withLog(habit, [...log.slice(0, last), ...log.slice(last + 1)], date, now, today);
+  if (last === -1) return withAmountLog(habit, log, date, now, today);
+  return withAmountLog(habit, [...log.slice(0, last), ...log.slice(last + 1)], date, now, today);
 }
 
 /**
@@ -67,7 +67,7 @@ export function removeLastAmount(
  * un-complete any day done before the habit was measured, which has a
  * completion and no amounts.
  */
-function withLog(
+export function withAmountLog(
   habit: Habit & { measure: HabitMeasure },
   amountLog: HabitAmount[],
   date: ISODateString,

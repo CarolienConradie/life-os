@@ -4,9 +4,10 @@ const mockFeedback = jest.fn();
 jest.mock('@/utils/completionFeedback', () => ({
   fireCompletionFeedback: (event: string) => mockFeedback(event),
 }));
-import type { Routine, RoutineStep } from '@/types';
+import type { Habit, Routine, RoutineStep } from '@/types';
 import { routineDayState, routinePlannedTime, startOn, swapOn, todayISO } from '@/utils';
 
+import { useHabitsStore } from './habitsStore';
 import {
   daySnapshot,
   hasEssentialSubset,
@@ -795,5 +796,79 @@ describe('the finish, and edits that change it', () => {
       .getState()
       .saveSteps('r1', [step('s1'), step('s2'), step('s3'), step('s4')]);
     expect(useRoutinesStore.getState().routines[0]!.completedDates ?? []).toEqual([]);
+  });
+});
+
+describe('steps that count toward a habit', () => {
+  const today = todayISO();
+  const meditate = (patch: Partial<Habit> = {}): Habit =>
+    ({
+      id: 'h1',
+      userId: 'local',
+      name: 'Meditate',
+      icon: 'leaf-outline',
+      color: '#7E9B8A',
+      category: 'wellness',
+      cadence: 'daily',
+      targetPerPeriod: 1,
+      completedDates: [],
+      archived: false,
+      createdAt: '2026-01-01T06:00:00.000Z',
+      updatedAt: '2026-01-01T06:00:00.000Z',
+      ...patch,
+    }) as Habit;
+  const linked = () =>
+    mk({
+      id: 'r1',
+      steps: [step('s1'), step('s2', 'Meditation', { habit: { id: 'h1' } }), step('s3')],
+    });
+  const habitNow = () => useHabitsStore.getState().habits[0]!;
+
+  beforeEach(() => {
+    useHabitsStore.setState({ habits: [meditate()], loaded: true });
+    useRoutinesStore.setState({ routines: [linked()], loaded: true });
+  });
+
+  it('ticking the step logs the habit, and says it came from the routine', async () => {
+    await useRoutinesStore.getState().toggleStep('r1', 's2');
+    expect(habitNow().completedDates).toEqual([today]);
+    expect(habitNow().completionLog?.[0]?.via).toEqual({ routineId: 'r1', stepId: 's2' });
+  });
+
+  it('un-ticking takes back exactly that log', async () => {
+    await useRoutinesStore.getState().toggleStep('r1', 's2');
+    await useRoutinesStore.getState().toggleStep('r1', 's2');
+    expect(habitNow().completedDates).toEqual([]);
+  });
+
+  it('skipping the step leaves the habit alone', async () => {
+    await useRoutinesStore.getState().skipStep('r1', 's2');
+    expect(habitNow().completedDates).toEqual([]);
+    expect(habitNow().skips ?? []).toEqual([]);
+  });
+
+  it('a habit already logged by hand is not logged twice, and keeps its log', async () => {
+    useHabitsStore.setState({
+      habits: [
+        meditate({
+          completedDates: [today],
+          completionLog: [{ date: today, at: `${today}T06:00:00.000Z` }],
+        }),
+      ],
+      loaded: true,
+    });
+    await useRoutinesStore.getState().toggleStep('r1', 's2');
+    await useRoutinesStore.getState().toggleStep('r1', 's2');
+    expect(habitNow().completedDates).toEqual([today]);
+    expect(habitNow().completionLog).toEqual([{ date: today, at: `${today}T06:00:00.000Z` }]);
+  });
+
+  it('Start over takes the log back, and undoing Start over puts it back', async () => {
+    await useRoutinesStore.getState().toggleStep('r1', 's2');
+    const snapshot = daySnapshot(useRoutinesStore.getState().routines[0]!);
+    await useRoutinesStore.getState().resetCompletion('r1');
+    expect(habitNow().completedDates).toEqual([]);
+    await useRoutinesStore.getState().restoreDay('r1', snapshot);
+    expect(habitNow().completedDates).toEqual([today]);
   });
 });

@@ -13,7 +13,7 @@ change and the migration for each. The next free migration number today is
 
 ## Where it stands — 14 October 2026
 
-Every item on the ranked list is built and live except 20, which waits for the
+Every item on the ranked list is built; 20, habit stacking, came with the
 routines work. Each was applied to production only after your yes, migration
 first, then pushed.
 
@@ -38,8 +38,9 @@ first, then pushed.
 
 **Left, and why:**
 
-- **20, habit stacking** — needs routine steps to know which habit they tick
-  (`habitId` on a step), which belongs to `docs/elevate/routines.md`.
+- **20, habit stacking** — built with the routines work (item 5 of
+  `docs/elevate/routines-audit.md`): a step can count toward a habit, and the
+  habit card says "Done in Morning flow".
 - **`goal` on a challenge** — not built on purpose: the description already
   says what a habit is for, and a number beside the rate would be a second
   definition of success.

@@ -32,6 +32,8 @@ import {
   routinePlannedTime,
   routineStartedTimeOn,
   splitPending,
+  stackAmount,
+  stackedBy,
   standsInFor,
   startOn,
   stepEventsOn,
@@ -45,6 +47,7 @@ import {
 
 import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
+import { useHabitsStore } from './habitsStore';
 import { memoSelectorByDay } from './selectorCache';
 
 export interface DraftStep {
@@ -52,6 +55,7 @@ export interface DraftStep {
   timeBlock?: string;
   durationMinutes?: number;
   essential?: boolean;
+  habit?: RoutineStep['habit'];
 }
 
 export interface NewRoutineInput {
@@ -183,6 +187,31 @@ function withoutStop(routine: Routine, date: ISODateString): Routine['startLog']
   return logStart(routine.startLog, { ...start, stoppedAt: undefined });
 }
 
+/**
+ * Keep the habits a routine's steps count toward in step with today's ticks
+ * (habit stacking): a linked step completed today has its habit logged, and
+ * one no longer completed has the log it made taken back. Run after every
+ * change to the day's steps — a tick, an un-tick, a skip over a done step,
+ * Start over and its undo — so the habit can never disagree with the routine.
+ * A step that was only skipped logs nothing on the habit.
+ */
+async function syncStackedHabits(routineId: string): Promise<void> {
+  const routine = current(useRoutinesStore.getState().routines, routineId);
+  if (!routine) return;
+  const habitsStore = useHabitsStore.getState();
+  const today = todayISO();
+  for (const step of routine.steps) {
+    if (!step.habit) continue;
+    const habit = useHabitsStore.getState().habits.find((h) => h.id === step.habit!.id);
+    if (!habit) continue;
+    const via = { routineId: routine.id, stepId: step.id };
+    const done = routine.completedStepIds.includes(step.id);
+    const logged = stackedBy(habit, today, via);
+    if (done && !logged) await habitsStore.logFromStep(habit.id, via, stackAmount(habit, step));
+    else if (!done && logged) await habitsStore.unlogFromStep(habit.id, via);
+  }
+}
+
 /** Whether every step is handled (completed or skipped) — the app's definition
  *  of a routine being "done" for the day. */
 function isRoutineHandled(routine: Routine): boolean {
@@ -226,6 +255,7 @@ function toSteps(drafts: DraftStep[]): RoutineStep[] {
       timeBlock: s.timeBlock,
       durationMinutes: s.durationMinutes,
       essential: s.essential,
+      ...(s.habit && { habit: s.habit }),
     }));
 }
 
@@ -371,6 +401,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       if (completedDates !== undefined) patch.completedDates = completedDates;
     }
     await get().update(id, patch);
+    await syncStackedHabits(id);
   },
 
   async reorderSteps(id, orderedStepIds) {
@@ -422,6 +453,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(routineId, patch);
+    await syncStackedHabits(routineId);
     // Un-ticking is a correction, not a win. The decision that finishes the
     // routine gets the bigger celebration — every step handled, skips
     // included, so a morning run in Lite mode gets its finish too. It used to
@@ -519,6 +551,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(routineId, patch);
+    await syncStackedHabits(routineId);
     // Only the skip is acknowledged; un-skipping is a correction. A skip that
     // settles the last open step finishes the routine, and says so.
     if (!has) {
@@ -552,10 +585,12 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       if (completedDates !== undefined) patch.completedDates = completedDates;
     }
     await get().update(id, patch);
+    await syncStackedHabits(id);
   },
 
   async restoreDay(id, snapshot) {
     await get().update(id, { ...snapshot, lastCompletedOn: todayISO() });
+    await syncStackedHabits(id);
   },
 
   /**
@@ -599,6 +634,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(id, patch);
+    await syncStackedHabits(id);
   },
 
   /**
@@ -679,6 +715,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedDates = nextCompletedDates({ ...routine, ...back }, today);
     if (completedDates !== undefined) back.completedDates = completedDates;
     await get().update(routine.id, back);
+    await syncStackedHabits(routine.id);
 
     const substitute = current(get().routines, swap.withRoutineId);
     const start = substitute && startOn(substitute.startLog, today);

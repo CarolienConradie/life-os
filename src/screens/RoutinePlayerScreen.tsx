@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
+import { HabitIcon } from '@/components/HabitIcon';
 import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
@@ -17,6 +18,7 @@ import { radius, spacing } from '@/constants/theme';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
+import { useHabitsStore } from '@/store/habitsStore';
 import {
   daySnapshot,
   hasEssentialSubset,
@@ -57,6 +59,8 @@ export function RoutinePlayerScreen() {
   const unstopToday = useRoutinesStore((s) => s.unstopToday);
   const pushUndo = useUndoStore((s) => s.push);
   const meta = useRoutineTypeMeta(routine?.type);
+  const habits = useHabitsStore((s) => s.habits);
+  const habitsById = useMemo(() => new Map(habits.map((h) => [h.id, h])), [habits]);
 
   if (!routine) {
     return (
@@ -362,6 +366,19 @@ export function RoutinePlayerScreen() {
               <Text variant="heading" numberOfLines={2}>
                 {current.title}
               </Text>
+              {/* The habit this step counts toward: ticking it logs that too. */}
+              {current.habit && habitsById.get(current.habit.id) && (
+                <View style={styles.metaItem}>
+                  <HabitIcon
+                    icon={habitsById.get(current.habit.id)!.icon}
+                    size={13}
+                    color={theme.colors.textMuted}
+                  />
+                  <Text variant="caption" color="textMuted" numberOfLines={1}>
+                    Counts toward {habitsById.get(current.habit.id)!.name}
+                  </Text>
+                </View>
+              )}
               {(current.timeBlock || current.durationMinutes) && (
                 <View style={styles.currentMeta}>
                   {current.timeBlock && (
@@ -494,6 +511,11 @@ export function RoutinePlayerScreen() {
                     {step.title}
                   </Text>
                 </View>
+                {step.habit && habitsById.get(step.habit.id) && !stepSkipped && (
+                  <Text variant="caption" color="textFaint" numberOfLines={1}>
+                    {done ? 'Logged for' : 'Counts toward'} {habitsById.get(step.habit.id)!.name}
+                  </Text>
+                )}
                 {stepSkipped && (
                   <Text variant="caption" color="textFaint">
                     Skipped

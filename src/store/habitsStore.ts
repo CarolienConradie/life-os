@@ -21,6 +21,7 @@ import type {
   HabitPauseReason,
   HabitSkip,
   HabitSkipReason,
+  RoutineStepRef,
 } from '@/types';
 import {
   addCompletion,
@@ -49,12 +50,14 @@ import {
   resumeToday,
   shouldCelebrate,
   splitPending,
+  stackLogPatch,
   streakUnits,
   timerDay,
   timerElapsedMs,
   timerMinutes,
   todayISO,
   unlogCompletion,
+  unstackLogPatch,
   withNote,
   withScheduleChange,
 } from '@/utils';
@@ -114,6 +117,11 @@ interface HabitsState {
   clearDate: (id: string, date: string) => Promise<void>;
   /** Log an amount toward a measured habit's day. */
   logAmount: (id: string, date: string, value: number) => Promise<void>;
+  /** Log a routine step's tick toward this habit, today (habit stacking).
+   *  `amount` is what the tick is worth for a measured habit. */
+  logFromStep: (id: string, via: RoutineStepRef, amount?: number) => Promise<void>;
+  /** Take back exactly what a routine step logged toward this habit today. */
+  unlogFromStep: (id: string, via: RoutineStepRef) => Promise<void>;
   /** Minutes habits: start a timer now. */
   startTimer: (id: string) => Promise<void>;
   /** Stop the running timer and log its minutes — or `minutes`, when the
@@ -439,6 +447,30 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       before,
       get().habits.find((h) => h.id === id),
     );
+  },
+
+  async logFromStep(id, via, amount) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    const patch = stackLogPatch(habit, todayISO(), via, amount);
+    if (!patch) return;
+    const before = shownStreak(habit);
+    await get().update(id, patch);
+    // The step already made its sound; the habit speaks up only for a
+    // milestone, which the step can't know it crossed.
+    const updated = get().habits.find((h) => h.id === id);
+    const mark = updated ? milestoneCrossed(updated, before, shownStreak(updated)) : null;
+    if (mark !== null && shouldCelebrate(habit.id, mark, todayISO())) {
+      void fireCompletionFeedback('streakMilestone');
+      useMilestoneStore.getState().show({ habitName: habit.name, mark, unit: streakUnits(habit) });
+    }
+  },
+
+  async unlogFromStep(id, via) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    const patch = unstackLogPatch(habit, todayISO(), via);
+    if (patch) await get().update(id, patch);
   },
 
   async startTimer(id) {

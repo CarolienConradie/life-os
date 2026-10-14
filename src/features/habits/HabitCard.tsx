@@ -9,6 +9,7 @@ import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { radius, spacing } from '@/constants/theme';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
+import { useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit } from '@/types';
 import {
@@ -26,6 +27,7 @@ import {
   paceLabel,
   periodCompletions,
   progressLabel,
+  stackedOn,
   todayISO,
   unresolvedCategoryLabel,
   weekProgress,
@@ -103,6 +105,10 @@ function HabitCardImpl({
   // now shows a "+" rather than the number.
   const multi = target > 1;
   const unitLabel = habit.unit ? ` ${habit.unit}` : '';
+  const stackedFrom = stackedOn(habit, viewDate);
+  const stackedRoutine = useRoutinesStore((s) =>
+    stackedFrom ? s.routines.find((r) => r.id === stackedFrom.routineId)?.name : undefined,
+  );
 
   return (
     <Card onPress={onPress} onLongPress={onLongPress} padding={16}>
@@ -170,6 +176,16 @@ function HabitCardImpl({
                   </Text>
                 )}
               </>
+            )}
+            {/* Logged by a routine step: where it was done, so a habit ticked
+                inside Morning flow doesn't look like a tap nobody made. */}
+            {stackedFrom && (
+              <View style={styles.metaItem}>
+                <Ionicons name="link-outline" size={12} color={theme.colors.textMuted} />
+                <Text variant="caption" color="textMuted" numberOfLines={1}>
+                  {`Done in ${stackedRoutine ?? 'a routine'}`}
+                </Text>
+              </View>
             )}
             {/* A challenge says where it is: "Day 12 of 30". */}
             {challenge && (

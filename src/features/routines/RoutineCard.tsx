@@ -1,15 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
+import { HabitIcon } from '@/components/HabitIcon';
 import { ProgressBar } from '@/components/ProgressBar';
 import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
+import { useHabitsStore } from '@/store/habitsStore';
 import {
   hasEssentialSubset,
   isEssentialsOnly,
@@ -91,6 +93,8 @@ function RoutineCardImpl({
 }: RoutineCardProps) {
   const theme = useTheme();
   const meta = useRoutineTypeMeta(routine.type);
+  const habits = useHabitsStore((s) => s.habits);
+  const habitsById = useMemo(() => new Map(habits.map((h) => [h.id, h])), [habits]);
   const accent = meta.color;
   const totalMinutes = routineTotalMinutes(routine);
   const startedTime = startedTimeToday(routine);
@@ -191,6 +195,13 @@ function RoutineCardImpl({
                   />
                 )}
                 {step.essential && <Ionicons name="star" size={11} color={theme.colors.warning} />}
+                {step.habit && habitsById.get(step.habit.id) && (
+                  <HabitIcon
+                    icon={habitsById.get(step.habit.id)!.icon}
+                    size={12}
+                    color={theme.colors.textMuted}
+                  />
+                )}
                 <Text
                   variant="body"
                   style={[

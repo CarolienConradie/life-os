@@ -31,6 +31,7 @@ export * from './habitNotes';
 export * from './habitPause';
 export * from './habitQuit';
 export * from './habitSchedule';
+export * from './habitStack';
 export * from './habitTimer';
 export * from './haptics';
 export * from './id';

@@ -8,10 +8,12 @@ import {
   State,
 } from 'react-native-gesture-handler';
 
+import { HabitIcon } from '@/components/HabitIcon';
 import { Text } from '@/components/Text';
 import { motion, radius, spacing } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
+import type { Habit, RoutineStep } from '@/types';
 import { formatClock, haptic } from '@/utils';
 
 export interface DraftStepRow {
@@ -20,6 +22,8 @@ export interface DraftStepRow {
   timeBlock?: string;
   durationMinutes?: number;
   essential?: boolean;
+  /** The habit this step counts toward. */
+  habit?: RoutineStep['habit'];
 }
 
 interface DraggableStepEditorProps {
@@ -27,6 +31,10 @@ interface DraggableStepEditorProps {
   onReorder: (steps: DraftStepRow[]) => void;
   onEditTitle: (key: string, title: string) => void;
   onSetTime: (key: string) => void;
+  /** Open the "counts toward a habit" picker for a step. */
+  onSetHabit: (key: string) => void;
+  /** Habits by id, to show a linked step's habit. */
+  habitsById: Record<string, Habit>;
   onDelete: (key: string) => void;
   /** One press of − (−1) or + (1) on a step's length. */
   onAdjustDuration: (key: string, direction: 1 | -1) => void;
@@ -71,6 +79,8 @@ export function DraggableStepEditor({
   onReorder,
   onEditTitle,
   onSetTime,
+  onSetHabit,
+  habitsById,
   onDelete,
   onAdjustDuration,
   onToggleEssential,
@@ -276,6 +286,33 @@ export function DraggableStepEditor({
                     </Text>
                   ) : (
                     <Ionicons name="time-outline" size={16} color={theme.colors.textMuted} />
+                  )}
+                </Pressable>
+
+                {/* The habit it counts toward — its icon once linked. */}
+                <Pressable
+                  onPress={() => onSetHabit(row.key)}
+                  hitSlop={6}
+                  style={styles.metaChip}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    row.habit
+                      ? `${name} counts toward ${habitsById[row.habit.id]?.name ?? 'a habit no longer here'}`
+                      : `Count ${name} toward a habit`
+                  }
+                >
+                  {row.habit && habitsById[row.habit.id] ? (
+                    <HabitIcon
+                      icon={habitsById[row.habit.id]!.icon}
+                      size={16}
+                      color={habitsById[row.habit.id]!.color || theme.colors.accentDeep}
+                    />
+                  ) : (
+                    <Ionicons
+                      name={row.habit ? 'alert-circle-outline' : 'link-outline'}
+                      size={16}
+                      color={theme.colors.textMuted}
+                    />
                   )}
                 </Pressable>
 
