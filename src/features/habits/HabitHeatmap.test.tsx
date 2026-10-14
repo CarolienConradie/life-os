@@ -74,6 +74,6 @@ describe('HabitHeatmap', () => {
 
   it('is read-only without a handler', () => {
     render(<HabitHeatmap habit={habit()} />);
-    expect(screen.queryByText('Tap a day to log it, skip it or clear it.')).toBeNull();
+    expect(screen.queryByText(/^Tap a day/)).toBeNull();
   });
 });

@@ -39,6 +39,7 @@ import {
   logSlip as slipPatch,
   mergeByUpdatedAt,
   milestoneCrossed,
+  noteOn,
   pauseAround,
   periodCompletions,
   rekeyLegacyIds,
@@ -54,6 +55,7 @@ import {
   timerMinutes,
   todayISO,
   unlogCompletion,
+  withNote,
   withScheduleChange,
 } from '@/utils';
 
@@ -116,6 +118,8 @@ interface HabitsState {
   stopTimer: (id: string, minutes?: number) => Promise<void>;
   /** Stop the running timer and log nothing. */
   discardTimer: (id: string) => Promise<void>;
+  /** Set `date`'s note; blank removes it. */
+  setNote: (id: string, date: string, text: string) => Promise<void>;
   /**
    * Persist a hand-chosen order: every id in `orderedIds` gets its position as
    * a dense `sortIndex`. Habits outside the list keep theirs. Only the habits
@@ -457,6 +461,15 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       before,
       get().habits.find((h) => h.id === id),
     );
+  },
+
+  async setNote(id, date, text) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    const patch = withNote(habit, date, text);
+    // Nothing changed: no write, and no sync of an identical row.
+    if ((patch.notes?.[date] ?? '') === noteOn(habit, date)) return;
+    await get().update(id, patch);
   },
 
   async discardTimer(id) {

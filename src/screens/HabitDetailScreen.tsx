@@ -23,6 +23,7 @@ import {
   HabitComposer,
   HabitDaySheet,
   HabitHeatmap,
+  HabitNotesList,
   HabitPauseSheet,
   HabitSkipSheet,
   HabitTimer,
@@ -413,6 +414,8 @@ export function HabitDetailScreen() {
             </Card>
           </View>
 
+          <HabitNotesList habit={habit} onOpenDay={setOpenDay} />
+
           {/* Reminder */}
           <View style={styles.section}>
             <Text variant="label" color="textMuted" style={styles.sectionLabel}>
@@ -652,6 +655,8 @@ function QuitBody({
           <HabitHeatmap habit={habit} onDayPress={onDayPress} />
         </Card>
       </View>
+
+      <HabitNotesList habit={habit} onOpenDay={onDayPress} />
     </>
   );
 }

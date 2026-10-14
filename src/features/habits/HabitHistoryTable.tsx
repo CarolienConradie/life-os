@@ -88,6 +88,14 @@ export function HabitHistoryTable({ habits, today }: HabitHistoryTableProps) {
         />
         <LegendSwatch label="Missed" tone={{ backgroundColor: theme.colors.backgroundDim }} />
         <LegendSwatch label="Not scheduled" tone={{}} />
+        {rows.some((r) => r.cells.some((c) => c.noted)) && (
+          <View style={styles.legendItem}>
+            <View style={[styles.legendNote, { backgroundColor: theme.colors.text }]} />
+            <Text variant="caption" color="textFaint">
+              Note
+            </Text>
+          </View>
+        )}
       </View>
     </Card>
   );
@@ -113,7 +121,18 @@ function HabitRow({ row }: { row: HabitHistoryRow }) {
 
       <View style={styles.track}>
         {cells.map((cell) => (
-          <DayCell key={cell.date} cell={cell} color={habit.color} />
+          <View key={cell.date} style={styles.cellWrap}>
+            <DayCell cell={cell} color={habit.color} />
+            {/* A note on the day: its text is in the day cards below. */}
+            {cell.noted && (
+              <View
+                style={[
+                  styles.noteMark,
+                  { backgroundColor: theme.colors.text, borderColor: theme.colors.surface },
+                ]}
+              />
+            )}
+          </View>
         ))}
       </View>
 
@@ -197,8 +216,20 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   track: { flex: 1, flexDirection: 'row', gap: spacing['2xs'] },
+  cellWrap: { flex: 1 },
+  noteMark: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    borderWidth: 1,
+  },
+  legendNote: { width: 6, height: 6, borderRadius: 3 },
+  // Fills its wrapper, which takes the column's share of the track.
   cell: {
-    flex: 1,
+    width: '100%',
     height: 18,
     borderRadius: radius.xs,
     overflow: 'hidden',

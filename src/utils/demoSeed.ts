@@ -694,6 +694,21 @@ demoHabits.push(
   );
 }
 
+/** A few notes on the days, so the day sheet, History and the detail screen
+ *  have some to show (migration 0057). */
+{
+  const note = (name: string, notes: [number, string][]) => {
+    const habit = demoHabits.find((h) => h.name === name)!;
+    habit.notes = Object.fromEntries(notes.map(([i, text]) => [daysAgo(i), text]));
+  };
+  note('Read', [
+    [2, 'Finished the chapter on the train.'],
+    [9, 'Too tired — two pages and lights out.'],
+  ]);
+  note('Morning meditation', [[5, 'Restless. Counting breaths helped by the end.']]);
+  note('No phone in bed', [[4, 'A late call, then scrolling.']]);
+}
+
 /** Journal used to be a weekday habit and has been every day for the last
  *  month — so the detail screen shows a schedule that changed, and the days
  *  before it are still read as weekdays. */

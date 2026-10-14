@@ -198,6 +198,7 @@ export function mapHabit(row: HabitRow): Habit {
       allowance: row.allowance ?? 0,
       slipLog: parseSlipLog(row.slip_log),
     }),
+    notes: parseNotes(row.notes),
     ...(typeof row.timer_started_at === 'string' &&
       !Number.isNaN(Date.parse(row.timer_started_at)) && {
         timerStartedAt: row.timer_started_at,
@@ -306,6 +307,16 @@ function parseScheduleLog(raw: unknown): HabitSchedule[] | undefined {
       typeof (e as HabitSchedule).targetPerPeriod === 'number',
   );
   return valid.length > 0 ? [...valid].sort((a, b) => a.from.localeCompare(b.from)) : undefined;
+}
+
+/** Day → note, keeping only real days with text; none at all reads as absent. */
+function parseNotes(raw: unknown): Record<string, string> | undefined {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined;
+  const notes: Record<string, string> = {};
+  for (const [day, text] of Object.entries(raw)) {
+    if (ISO_DAY.test(day) && typeof text === 'string' && text.trim()) notes[day] = text;
+  }
+  return Object.keys(notes).length > 0 ? notes : undefined;
 }
 
 function parseSlipLog(raw: unknown): HabitSlip[] | undefined {

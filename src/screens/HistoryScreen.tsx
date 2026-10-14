@@ -84,6 +84,8 @@ interface DaySection {
   completedHabits: string[];
   /** Habit skips: "Habit — excused" / "Habit — missed". */
   habitSkips: string[];
+  /** Notes written about the day: "Habit: the note". */
+  habitNotes: string[];
   /** Task titles with their completion status, from the task log. */
   taskEntries: { title: string; status: TaskLogEntry['status'] }[];
 }
@@ -176,6 +178,7 @@ export function HistoryScreen() {
           completedRoutines: [],
           completedHabits: [],
           habitSkips: [],
+          habitNotes: [],
           taskEntries: [],
         };
         byDate.set(date, s);
@@ -205,6 +208,9 @@ export function HistoryScreen() {
         upsert(skip.date).habitSkips.push(
           `${habit.name} — ${skip.keepStreak ? 'excused' : 'missed'}`,
         );
+      }
+      for (const [date, text] of Object.entries(habit.notes ?? {})) {
+        upsert(date).habitNotes.push(`${habit.name}: ${text}`);
       }
     }
     // Task history: one entry per logged occurrence (recurring) plus a synthetic
@@ -241,7 +247,7 @@ export function HistoryScreen() {
       case 'evening':
         return s.reflection != null;
       case 'habits':
-        return s.completedHabits.length > 0 || s.habitSkips.length > 0;
+        return s.completedHabits.length > 0 || s.habitSkips.length > 0 || s.habitNotes.length > 0;
       case 'tasks':
         return s.taskEntries.length > 0;
       case 'routine':
@@ -260,6 +266,7 @@ export function HistoryScreen() {
           s.completedRoutines.length > 0 ||
           s.completedHabits.length > 0 ||
           s.habitSkips.length > 0 ||
+          s.habitNotes.length > 0 ||
           s.taskEntries.length > 0
         );
     }
@@ -405,6 +412,8 @@ export function HistoryScreen() {
             (filter === 'all' || filter === 'habits') && section.completedHabits.length > 0;
           const showHabitSkips =
             (filter === 'all' || filter === 'habits') && section.habitSkips.length > 0;
+          const showHabitNotes =
+            (filter === 'all' || filter === 'habits') && section.habitNotes.length > 0;
           const showTasks =
             (filter === 'all' || filter === 'tasks') && section.taskEntries.length > 0;
           const showCompletedRoutines =
@@ -512,6 +521,17 @@ export function HistoryScreen() {
                     tone={theme.colors.textMuted}
                     title="Habit skipped"
                     detail={section.habitSkips.join(', ')}
+                  />
+                </Card>
+              )}
+
+              {showHabitNotes && (
+                <Card padding={16} style={styles.card}>
+                  <CardRow
+                    icon="document-text-outline"
+                    tone={theme.colors.textMuted}
+                    title={section.habitNotes.length === 1 ? 'Habit note' : 'Habit notes'}
+                    detail={section.habitNotes.join('\n')}
                   />
                 </Card>
               )}

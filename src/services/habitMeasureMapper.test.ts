@@ -80,3 +80,29 @@ describe('mapHabit: measures and amounts', () => {
     expect(h.amountLog).toEqual([{ date: '2026-10-13', value: 250, at: null }]);
   });
 });
+
+describe('mapHabit: notes and the timer', () => {
+  it('keeps notes on real days with text, and drops the rest', () => {
+    const h = mapHabit(
+      row({
+        notes: {
+          '2026-10-13': 'On the train',
+          '2026-10-14': '   ',
+          'not-a-day': 'x',
+          '2026-10-12': 7,
+        },
+      }),
+    );
+    expect(h.notes).toEqual({ '2026-10-13': 'On the train' });
+    expect(mapHabit(row({ notes: {} })).notes).toBeUndefined();
+    expect(mapHabit(row({ notes: ['On the train'] })).notes).toBeUndefined();
+  });
+
+  it('reads a running timer, and ignores a start that is not a time', () => {
+    expect(mapHabit(row({ timer_started_at: '2026-10-14T07:00:00+00:00' })).timerStartedAt).toBe(
+      '2026-10-14T07:00:00+00:00',
+    );
+    expect(mapHabit(row({ timer_started_at: 'soon' })).timerStartedAt).toBeUndefined();
+    expect(mapHabit(row({ timer_started_at: null })).timerStartedAt).toBeUndefined();
+  });
+});

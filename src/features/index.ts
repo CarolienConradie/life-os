@@ -16,6 +16,7 @@ export { HabitComposer } from './habits/HabitComposer';
 export { HabitDaySheet } from './habits/HabitDaySheet';
 export { HabitHeatmap } from './habits/HabitHeatmap';
 export { HabitHistoryTable } from './habits/HabitHistoryTable';
+export { HabitNotesList } from './habits/HabitNotesList';
 export { HabitPauseSheet } from './habits/HabitPauseSheet';
 export { HabitReorderList } from './habits/HabitReorderList';
 export { HabitSkipSheet } from './habits/HabitSkipSheet';

@@ -150,6 +150,23 @@ before 0056 is safe; starting a timer is not, so the migration goes first.
 
 ---
 
+## Shipped — item 16, notes on a day (needs migration 0057)
+
+One note a day per habit, up to 500 characters, as `notes` on the habit row
+(`0057_habit_notes.sql`, `utils/habitNotes.ts`). Written in the day sheet —
+quit habits' included — and saved when the field is left or the sheet closes;
+a blank note removes the day. Read on the detail screen (the latest five, each
+opening its day), in History (a dot on the day's cell in the table, the text in
+the day's card) and in the person's own history CSV. Never in the research
+export, which carries no free text: a test writes a marked note into the
+export's own fixture input and checks no trace of it comes out. The heatmap's
+hint now says notes are there.
+
+Ordinary habits never name the new column; a note does, so the migration goes
+first.
+
+---
+
 ## Corrections to the prompt
 
 - **The Plan tab shows no habits at all.** `TimelineScreen.tsx` reads tasks and

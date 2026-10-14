@@ -261,6 +261,19 @@ function generate() {
   };
 }
 
+describe('notes stay out of the research export', () => {
+  it('carries no word of a note written on a habit day', () => {
+    const input = fixtureInput();
+    input.habits = input.habits.map((h) => ({
+      ...h,
+      notes: { [day(8)]: 'PRIVATE-NOTE-TEXT about the knee' },
+    }));
+    const bundle = buildResearchExport(input, { days: 14, today: TODAY });
+    expect(JSON.stringify(bundle)).not.toContain('PRIVATE-NOTE-TEXT');
+    expect(toResearchCSV(bundle.rows)).not.toContain('PRIVATE-NOTE-TEXT');
+  });
+});
+
 describe('the research fixtures the Python loader is tested against', () => {
   const { json, csv } = generate();
 

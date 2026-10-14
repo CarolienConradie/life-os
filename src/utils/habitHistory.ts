@@ -54,6 +54,8 @@ export interface HabitDayCell {
   count: number;
   /** The daily target, for reading `count` against. */
   target: number;
+  /** A note was written about this day (migration 0057). */
+  noted: boolean;
 }
 
 export interface HabitHistoryRow {
@@ -126,6 +128,7 @@ export function buildHabitHistory(
       status: statusFor(habit, date, today),
       count: completionsOn(habit, date),
       target: Math.max(1, habit.targetPerPeriod),
+      noted: !!habit.notes?.[date],
     }));
 
     const logged = cells.filter((c) => c.status === 'done' || c.status === 'partial');

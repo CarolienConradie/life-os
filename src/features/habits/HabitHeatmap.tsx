@@ -267,8 +267,8 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
       {onDayPress && (
         <Text variant="caption" color="textFaint">
           {quit
-            ? 'Tap a day to record a slip or take one off.'
-            : 'Tap a day to log it, skip it or clear it.'}
+            ? 'Tap a day to record a slip, take one off or add a note.'
+            : 'Tap a day to log it, skip it, clear it or add a note.'}
         </Text>
       )}
     </View>

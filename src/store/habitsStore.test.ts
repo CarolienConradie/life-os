@@ -643,3 +643,14 @@ describe('timing a minutes habit', () => {
     expect(after.amountLog ?? []).toEqual([]);
   });
 });
+
+describe('notes', () => {
+  it('sets a day’s note, and a blank one removes it', async () => {
+    const h = mk();
+    useHabitsStore.setState({ habits: [h] });
+    await useHabitsStore.getState().setNote(h.id, todayISO(), '  Short one today ');
+    expect(useHabitsStore.getState().habits[0]!.notes).toEqual({ [todayISO()]: 'Short one today' });
+    await useHabitsStore.getState().setNote(h.id, todayISO(), '');
+    expect(useHabitsStore.getState().habits[0]!.notes).toEqual({});
+  });
+});

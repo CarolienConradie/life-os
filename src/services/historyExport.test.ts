@@ -189,6 +189,32 @@ describe('buildHistoryCSV', () => {
     ]);
   });
 
+  it('lists the person’s own notes, which are theirs to export', () => {
+    const csv = buildHistoryCSV(
+      makeData({
+        habits: [
+          {
+            ...base,
+            id: 'r',
+            name: 'Read',
+            icon: 'book-outline',
+            color: '#000',
+            category: 'learning',
+            cadence: 'daily',
+            targetPerPeriod: 1,
+            completedDates: [],
+            reminderEnabled: false,
+            archived: false,
+            notes: { '2026-08-04': 'On the train, chapter 3' },
+          },
+        ],
+      }),
+    );
+    expect(csv.split('\n')[1]).toBe(
+      '2026-08-04,habit,Read,note,,learning,"On the train, chapter 3",',
+    );
+  });
+
   it('sorts rows chronologically by date', () => {
     const data = makeData({
       checkIns: [

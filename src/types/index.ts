@@ -371,6 +371,11 @@ export interface Habit {
    * `habitTimer.ts`.
    */
   timerStartedAt?: ISODateTimeString;
+  /**
+   * A note on a day, keyed by that day (migration 0057): one each, at most
+   * `NOTE_MAX` characters. Free text, so never in the research export.
+   */
+  notes?: Record<ISODateString, string>;
   /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
   scheduleDays?: number[];
   /** When `cadence === 'interval'`: repeat every N days. When `perDays`: the

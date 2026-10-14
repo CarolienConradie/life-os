@@ -141,6 +141,20 @@ export function buildHistoryCSV(data: HistoryExportData): string {
         }),
       );
     }
+    // The person's own notes, in their own export (never the research one).
+    for (const [date, text] of Object.entries(habit.notes ?? {})) {
+      rows.push(
+        toRow(date, {
+          artifact: 'habit',
+          name: habit.name,
+          status: 'note',
+          value: '',
+          category: habit.category,
+          note: text,
+          createdAt: '',
+        }),
+      );
+    }
     // A habit being broken: one row per day with slips, the count as its value.
     const slipsByDate = new Map<ISODateString, number>();
     for (const slip of habit.slipLog ?? []) {

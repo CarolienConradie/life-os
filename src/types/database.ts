@@ -97,6 +97,8 @@ export interface HabitRow {
   slip_log?: unknown; // jsonb
   /** When a running timer began — migration 0056. */
   timer_started_at?: string | null;
+  /** JSONB object of day → note — migration 0057. */
+  notes?: unknown; // jsonb
   schedule_days: number[] | null;
   interval_days: number | null;
   interval_start_date: string | null;

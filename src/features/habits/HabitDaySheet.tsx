@@ -26,6 +26,8 @@ import {
   todayISO,
 } from '@/utils';
 
+import { HabitNoteField } from './HabitNoteField';
+
 interface HabitDaySheetProps {
   habit: Habit | null;
   date: ISODateString | null;
@@ -182,6 +184,7 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
             </View>
           )}
         </View>
+        <HabitNoteField habit={live} date={date} />
       </View>
     </SheetOrModal>
   );
@@ -237,6 +240,7 @@ function QuitDay({
             accessibilityLabel={`Record a slip on ${title}`}
           />
         </View>
+        <HabitNoteField habit={habit} date={date} />
       </View>
     </SheetOrModal>
   );
