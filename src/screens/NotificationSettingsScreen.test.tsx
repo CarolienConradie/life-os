@@ -1,5 +1,6 @@
 jest.mock('@/services/supabase', () => ({ isSupabaseConfigured: false, supabase: {} }));
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ goBack: jest.fn() }) }));
+jest.mock('@/services/sentry', () => ({ captureException: jest.fn() }));
 
 let mockSupported = true;
 jest.mock('@/services/notifications', () => ({
@@ -10,25 +11,62 @@ jest.mock('@/services/notifications', () => ({
   },
 }));
 
+let mockPushState = 'off';
+jest.mock('@/services/pushService', () => ({
+  pushService: {
+    state: jest.fn(async () => mockPushState),
+    enable: jest.fn(async () => 'on'),
+    disable: jest.fn(async () => 'off'),
+  },
+}));
+
 import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 
+import { useAuthStore } from '@/store/authStore';
+
 import { NotificationSettingsScreen } from './NotificationSettingsScreen';
 
+const signIn = (yes: boolean) =>
+  useAuthStore.setState({ session: yes ? ({ user: { id: 'u' } } as never) : null });
+
 describe('NotificationSettingsScreen', () => {
-  it('says plainly that reminders need the phone app, instead of offering switches that do nothing', () => {
+  it('on the web, offers this browser for reminders, beside the account’s switches', async () => {
     mockSupported = false;
+    mockPushState = 'off';
+    signIn(true);
     render(<NotificationSettingsScreen />);
 
-    expect(screen.getByText(/Reminders need the LifeOS app on your phone/)).toBeTruthy();
-    expect(screen.queryByText('All reminders')).toBeNull();
+    expect(await screen.findByText('Get reminders on this device')).toBeTruthy();
+    expect(screen.getByText('Turn on')).toBeTruthy();
+    expect(screen.getByText('All reminders')).toBeTruthy();
   });
 
-  it('shows the reminder settings where notifications can be scheduled', () => {
+  it('says what an iPhone browser tab needs first, and offers no button that cannot work', async () => {
+    mockSupported = false;
+    mockPushState = 'install-first';
+    signIn(true);
+    render(<NotificationSettingsScreen />);
+
+    expect(await screen.findByText('Add LifeOS to your Home Screen first')).toBeTruthy();
+    expect(screen.queryByText('Turn on')).toBeNull();
+  });
+
+  it('asks for an account before offering push', async () => {
+    mockSupported = false;
+    mockPushState = 'off';
+    signIn(false);
+    render(<NotificationSettingsScreen />);
+
+    expect(await screen.findByText('Reminders need an account')).toBeTruthy();
+    expect(screen.queryByText('Turn on')).toBeNull();
+  });
+
+  it('shows the reminder settings, and no device card, where notifications are local', () => {
     mockSupported = true;
     render(<NotificationSettingsScreen />);
 
     expect(screen.getByText('All reminders')).toBeTruthy();
-    expect(screen.queryByText(/Reminders need the LifeOS app on your phone/)).toBeNull();
+    expect(screen.queryByText('Get reminders on this device')).toBeNull();
   });
 });

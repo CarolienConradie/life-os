@@ -13,6 +13,9 @@ import { REMINDER_TIME_PRESETS } from '@/constants/reminders';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { notifications, type PermissionStatus, reminderScheduler } from '@/services';
+import { pushService, type PushState } from '@/services/pushService';
+import { captureException } from '@/services/sentry';
+import { useAuthStore } from '@/store/authStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -27,13 +30,15 @@ export function NotificationSettingsScreen() {
   const reflections = useReflectionStore((s) => s.reflections);
 
   const [perm, setPerm] = useState<PermissionStatus>('undetermined');
+  const native = notifications.isSupported();
+  const signedIn = useAuthStore((s) => !!s.session);
 
   useEffect(() => {
-    void notifications.getPermissionStatus().then(setPerm);
-  }, []);
+    if (native) void notifications.getPermissionStatus().then(setPerm);
+  }, [native]);
 
   async function toggleMaster(value: boolean) {
-    if (value) {
+    if (value && native) {
       const granted = await notifications.ensurePermission();
       setPerm(granted ? 'granted' : await notifications.getPermissionStatus());
     }
@@ -42,7 +47,7 @@ export function NotificationSettingsScreen() {
 
   const checkinTime = reminderScheduler.resolveCheckinTime(prefs, checkIns);
   const reflectionTime = reminderScheduler.resolveReflectionTime(prefs, reflections);
-  const showPermissionWarning = prefs.enabled && perm !== 'granted';
+  const showPermissionWarning = native && prefs.enabled && perm !== 'granted';
 
   const header = (
     <View style={styles.header}>
@@ -58,23 +63,6 @@ export function NotificationSettingsScreen() {
     </View>
   );
 
-  // The web app cannot schedule local notifications. Offering the switches
-  // anyway looked like reminders were set up when none would ever fire.
-  if (!notifications.isSupported()) {
-    return (
-      <Screen scroll>
-        {header}
-        <Card padding={16} style={styles.card}>
-          <Text variant="bodyStrong">Reminders need the LifeOS app on your phone</Text>
-          <Text variant="caption" color="textMuted">
-            Browsers can’t schedule notifications for LifeOS, so reminders can’t be set up here.
-            Open LifeOS on your phone to turn them on.
-          </Text>
-        </Card>
-      </Screen>
-    );
-  }
-
   return (
     <Screen scroll>
       {header}
@@ -82,6 +70,17 @@ export function NotificationSettingsScreen() {
       <Text variant="body" color="textMuted" style={styles.intro}>
         Gentle nudges, on your terms. Turn on what helps and ignore the rest.
       </Text>
+
+      {/* The web app: reminders arrive by push, browser by browser. The
+          switches below are the account's and apply to every device. */}
+      {!native && (
+        <ThisDevice
+          signedIn={signedIn}
+          onTurnedOn={() => {
+            if (!prefs.enabled) setReminders({ enabled: true });
+          }}
+        />
+      )}
 
       {/* Master */}
       <Card padding={16} style={styles.card}>
@@ -197,10 +196,118 @@ export function NotificationSettingsScreen() {
         </>
       )}
 
-      <Text variant="caption" color="textFaint" center style={styles.footer}>
-        Local notifications are limited in Expo Go — a development build delivers them fully.
-      </Text>
+      {native && (
+        <Text variant="caption" color="textFaint" center style={styles.footer}>
+          Local notifications are limited in Expo Go — a development build delivers them fully.
+        </Text>
+      )}
     </Screen>
+  );
+}
+
+const DEVICE_WORDS: Record<PushState, { title: string; detail: string }> = {
+  on: {
+    title: 'Reminders come to this device',
+    detail: 'Even with LifeOS closed. Which ones, and when, is set below for all your devices.',
+  },
+  off: {
+    title: 'Get reminders on this device',
+    detail: 'Your browser will ask first. They arrive even with LifeOS closed.',
+  },
+  blocked: {
+    title: 'Notifications are blocked here',
+    detail:
+      'This browser was told not to show notifications from LifeOS. Allow them in its site settings, then come back.',
+  },
+  'install-first': {
+    title: 'Add LifeOS to your Home Screen first',
+    detail:
+      'On iPhone and iPad, reminders only reach the Home Screen app: tap Share, then “Add to Home Screen”, and open LifeOS from there.',
+  },
+  unsupported: {
+    title: 'This browser can’t receive reminders',
+    detail:
+      'Use LifeOS from your phone’s Home Screen, or a current Chrome, Edge, Firefox or Safari.',
+  },
+};
+
+/** Push on this browser: its state in words, and the tap that changes it. */
+function ThisDevice({ signedIn, onTurnedOn }: { signedIn: boolean; onTurnedOn: () => void }) {
+  const theme = useTheme();
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    void pushService.state().then(setState);
+  }, []);
+
+  if (state === null) return null;
+  const words = signedIn
+    ? DEVICE_WORDS[state]
+    : { title: 'Reminders need an account', detail: 'Sign in, and they can reach your devices.' };
+  const canToggle = signedIn && (state === 'on' || state === 'off');
+
+  const toggle = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      // Straight from the tap: the browser only asks in answer to one.
+      const next = state === 'on' ? await pushService.disable() : await pushService.enable();
+      setState(next);
+      if (next === 'on') onTurnedOn();
+    } catch (err) {
+      setFailed(true);
+      captureException(err, { where: 'push subscription' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card padding={16} style={styles.card}>
+      <View style={styles.masterRow}>
+        <View style={[styles.icon, { backgroundColor: theme.colors.accentSoft }]}>
+          <Ionicons
+            name={state === 'on' && signedIn ? 'notifications' : 'phone-portrait-outline'}
+            size={18}
+            color={theme.colors.accentDeep}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text variant="bodyStrong">{words.title}</Text>
+          <Text variant="caption" color="textMuted">
+            {words.detail}
+          </Text>
+        </View>
+      </View>
+      {canToggle && (
+        <Pressable
+          onPress={() => void toggle()}
+          disabled={busy}
+          accessibilityRole="button"
+          style={[
+            styles.deviceButton,
+            {
+              backgroundColor: state === 'on' ? theme.colors.backgroundDim : theme.colors.primary,
+              opacity: busy ? 0.6 : 1,
+            },
+          ]}
+        >
+          <Text
+            variant="bodyStrong"
+            style={{ color: state === 'on' ? theme.colors.text : theme.colors.onPrimary }}
+          >
+            {state === 'on' ? 'Stop on this device' : 'Turn on'}
+          </Text>
+        </Pressable>
+      )}
+      {failed && (
+        <Text variant="caption" color="textSecondary">
+          That didn’t work — check your connection and try again.
+        </Text>
+      )}
+    </Card>
   );
 }
 
@@ -270,6 +377,13 @@ function ReminderCategory({
 }
 
 const styles = StyleSheet.create({
+  deviceButton: {
+    marginTop: spacing.md,
+    minHeight: 44,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

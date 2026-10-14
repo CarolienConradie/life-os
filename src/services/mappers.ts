@@ -97,6 +97,12 @@ export function mapProfile(row: ProfileRow): UserProfile {
     customAffirmations: row.custom_affirmations ?? [],
     favoriteAffirmations: row.favorite_affirmations ?? [],
     customCategories: mapCustomCategories(row.custom_categories),
+    reminderPrefs:
+      row.reminder_prefs &&
+      typeof row.reminder_prefs === 'object' &&
+      !Array.isArray(row.reminder_prefs)
+        ? row.reminder_prefs
+        : null,
     onboardingComplete: row.onboarding_complete,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -120,6 +126,7 @@ export function profileToRow(profile: Partial<UserProfile>): Partial<ProfileRow>
     row.favorite_affirmations = profile.favoriteAffirmations;
   if (profile.customCategories !== undefined)
     row.custom_categories = profile.customCategories as unknown as Record<string, unknown>;
+  if (profile.reminderPrefs !== undefined) row.reminder_prefs = profile.reminderPrefs;
   if (profile.onboardingComplete !== undefined)
     row.onboarding_complete = profile.onboardingComplete;
   row.updated_at = new Date().toISOString();

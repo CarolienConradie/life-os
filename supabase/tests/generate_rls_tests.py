@@ -44,11 +44,17 @@ RETIRED = {
     'period_entries': ('start_date', "'2026-09-15'"),
     'journal_entries': ('date', "'2026-09-15'"),
 }
+# Owned by the user and written by the app, but never streamed: what a device
+# needs for push (migration 0058) has no business on another device's socket.
+PRIVATE = {
+    'push_subscriptions': ('endpoint, p256dh, auth', "'https://push.test/2026-09-15', 'k', 'a'"),
+    'push_plan': ('id, fire_at, title', "'r-2026-09-15', '2026-09-15T09:00:00Z', 't'"),
+}
 # Server-only: no policies, no grants to anon or authenticated.
 SERVER_ONLY = ['phrasing_usage']
 REALTIME = list(SYNCED)
 
-ALL_OWNER_TABLES = {**SYNCED, **RETIRED}
+ALL_OWNER_TABLES = {**SYNCED, **RETIRED, **PRIVATE}
 ALL_TABLES = sorted([*ALL_OWNER_TABLES, 'profiles', *SERVER_ONLY])
 
 
@@ -88,7 +94,7 @@ t(
     "select is_empty($$select tablename from pg_tables where schemaname = 'public' and not rowsecurity$$, "
     "'row-level security is enabled on every public table');"
 )
-for table in [*SYNCED, 'profiles']:
+for table in [*SYNCED, *PRIVATE, 'profiles']:
     t(
         f"select ok(has_table_privilege('authenticated', 'public.{table}', 'SELECT, INSERT, UPDATE, DELETE'), "
         f"'{table}: signed-in users have the privileges the app needs');"
@@ -114,6 +120,18 @@ t(
     "and not has_function_privilege('anon', 'public.claim_phrasing_request(uuid, int)', 'EXECUTE'), "
     "'claim_phrasing_request: only the server may count a request');"
 )
+for fn in ['claim_due_pushes(int)', 'check_send_reminders_token(text)']:
+    t(
+        f"select ok(not has_function_privilege('authenticated', 'public.{fn}', 'EXECUTE') "
+        f"and not has_function_privilege('anon', 'public.{fn}', 'EXECUTE'), "
+        f"'{fn.split('(')[0]}: only the push sender may call it');"
+    )
+for fn in ['replace_push_plan(jsonb)', 'save_push_subscription(text, text, text, text)']:
+    t(
+        f"select ok(has_function_privilege('authenticated', 'public.{fn}', 'EXECUTE') "
+        f"and not has_function_privilege('anon', 'public.{fn}', 'EXECUTE'), "
+        f"'{fn.split('(')[0]}: signed-in users, not the anon key');"
+    )
 t(
     "select set_eq($$select tablename::text from pg_publication_tables where pubname = 'supabase_realtime' "
     "and schemaname = 'public'$$, "
@@ -183,6 +201,56 @@ for table in sorted(ALL_OWNER_TABLES):
         f"'42501', null, '{table}: anon cannot insert');"
     )
     body.append('reset role;')
+
+body.append('')
+body.append('-- replace_push_plan replaces the caller\'s own plan, and nobody else\'s')
+plan_item = (
+    "jsonb_build_array(jsonb_build_object('id', 'x', 'fire_at', now() + interval '1 day', "
+    "'title', 't'))"
+)
+body.append(claims(A))
+t(f"select lives_ok($$select public.replace_push_plan({plan_item})$$, 'push_plan: a user uploads a plan');")
+t(
+    f"select results_eq($$select id from public.push_plan where user_id = '{A}'$$, $$values ('x')$$, "
+    "'push_plan: the upload replaced what was unsent');"
+)
+body.append('reset role;')
+body.append(claims(B))
+t("select lives_ok($$select public.replace_push_plan('[]'::jsonb)$$, 'push_plan: another user clears theirs');")
+body.append('reset role;')
+body.append(claims(A))
+t(
+    f"select results_eq($$select count(*)::int from public.push_plan where user_id = '{A}'$$, "
+    "$$values (1)$$, 'push_plan: clearing one plan leaves the other alone');"
+)
+body.append('reset role;')
+
+body.append('')
+body.append('-- claim_due_pushes: what is due goes once; what is stale is dropped, not sent late')
+body.append(
+    "insert into public.push_plan (user_id, id, fire_at, title) values "
+    f"('{A}', 'due', now() - interval '1 minute', 't'), "
+    f"('{A}', 'stale', now() - interval '30 minutes', 't'), "
+    f"('{A}', 'later', now() + interval '1 hour', 't');"
+)
+body.append('set local role service_role;')
+t(
+    "select results_eq($$select id from public.claim_due_pushes(500)$$, $$values ('due')$$, "
+    "'claim_due_pushes: claims what has come due');"
+)
+t(
+    "select is_empty($$select id from public.claim_due_pushes(500)$$, "
+    "'claim_due_pushes: and never the same one twice');"
+)
+body.append('reset role;')
+t(
+    f"select is_empty($$select 1 from public.push_plan where user_id = '{A}' and id = 'stale'$$, "
+    "'claim_due_pushes: a reminder fifteen minutes late is dropped');"
+)
+t(
+    f"select results_eq($$select sent_at is null from public.push_plan where user_id = '{A}' and id = 'later'$$, "
+    "$$values (true)$$, 'claim_due_pushes: what is not yet due waits');"
+)
 
 body.append('')
 body.append('-- profiles are keyed by id')

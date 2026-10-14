@@ -6,7 +6,7 @@
 -- scripts/db-test.sh (CI: .github/workflows/db.yml).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(219);
+select plan(255);
 
 -- Two users, and one row per table owned by the first.
 insert into auth.users (id, email, aud, role, instance_id) values ('11111111-1111-4111-8111-111111111111', 'a@rls.test', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'), ('22222222-2222-4222-8222-222222222222', 'b@rls.test', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
@@ -21,6 +21,8 @@ insert into public.journal_entries (user_id, date) values ('11111111-1111-4111-8
 insert into public.mood_check_ins (user_id, date, mood) values ('11111111-1111-4111-8111-111111111111', '2026-09-15', 3);
 insert into public.morning_entries (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15');
 insert into public.period_entries (user_id, start_date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15');
+insert into public.push_plan (user_id, id, fire_at, title) values ('11111111-1111-4111-8111-111111111111', 'r-2026-09-15', '2026-09-15T09:00:00Z', 't');
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('11111111-1111-4111-8111-111111111111', 'https://push.test/2026-09-15', 'k', 'a');
 insert into public.reflections (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15');
 insert into public.ritual_skips (user_id, date, ritual) values ('11111111-1111-4111-8111-111111111111', '2026-09-15', 'morning');
 insert into public.routines (user_id, name) values ('11111111-1111-4111-8111-111111111111', 'r');
@@ -29,7 +31,7 @@ insert into public.tasks (user_id, title) values ('11111111-1111-4111-8111-11111
 insert into public.wellness_checkins (user_id, date, mood, energy, stress) values ('11111111-1111-4111-8111-111111111111', '2026-09-15', 5, 5, 5);
 
 -- Privileges exactly as the migrations leave them.
-select set_eq($$select tablename::text from pg_tables where schemaname = 'public'$$, ARRAY['app_days', 'core_values', 'daily_state_checkins', 'day_context', 'goals', 'habits', 'journal_entries', 'mood_check_ins', 'morning_entries', 'period_entries', 'phrasing_usage', 'profiles', 'reflections', 'ritual_skips', 'routines', 'sync_conflicts', 'tasks', 'wellness_checkins'], 'every public table is covered by this suite — regenerate it after adding one');
+select set_eq($$select tablename::text from pg_tables where schemaname = 'public'$$, ARRAY['app_days', 'core_values', 'daily_state_checkins', 'day_context', 'goals', 'habits', 'journal_entries', 'mood_check_ins', 'morning_entries', 'period_entries', 'phrasing_usage', 'profiles', 'push_plan', 'push_subscriptions', 'reflections', 'ritual_skips', 'routines', 'sync_conflicts', 'tasks', 'wellness_checkins'], 'every public table is covered by this suite — regenerate it after adding one');
 select is_empty($$select tablename from pg_tables where schemaname = 'public' and not rowsecurity$$, 'row-level security is enabled on every public table');
 select ok(has_table_privilege('authenticated', 'public.tasks', 'SELECT, INSERT, UPDATE, DELETE'), 'tasks: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.habits', 'SELECT, INSERT, UPDATE, DELETE'), 'habits: signed-in users have the privileges the app needs');
@@ -42,6 +44,8 @@ select ok(has_table_privilege('authenticated', 'public.ritual_skips', 'SELECT, I
 select ok(has_table_privilege('authenticated', 'public.day_context', 'SELECT, INSERT, UPDATE, DELETE'), 'day_context: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.app_days', 'SELECT, INSERT, UPDATE, DELETE'), 'app_days: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.sync_conflicts', 'SELECT, INSERT, UPDATE, DELETE'), 'sync_conflicts: signed-in users have the privileges the app needs');
+select ok(has_table_privilege('authenticated', 'public.push_subscriptions', 'SELECT, INSERT, UPDATE, DELETE'), 'push_subscriptions: signed-in users have the privileges the app needs');
+select ok(has_table_privilege('authenticated', 'public.push_plan', 'SELECT, INSERT, UPDATE, DELETE'), 'push_plan: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.profiles', 'SELECT, INSERT, UPDATE, DELETE'), 'profiles: signed-in users have the privileges the app needs');
 select ok(not has_table_privilege('anon', 'public.app_days', 'SELECT') and not has_table_privilege('anon', 'public.app_days', 'INSERT'), 'app_days: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.core_values', 'SELECT') and not has_table_privilege('anon', 'public.core_values', 'INSERT'), 'core_values: the anon key has no table access at all');
@@ -55,6 +59,8 @@ select ok(not has_table_privilege('anon', 'public.morning_entries', 'SELECT') an
 select ok(not has_table_privilege('anon', 'public.period_entries', 'SELECT') and not has_table_privilege('anon', 'public.period_entries', 'INSERT'), 'period_entries: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.phrasing_usage', 'SELECT') and not has_table_privilege('anon', 'public.phrasing_usage', 'INSERT'), 'phrasing_usage: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.profiles', 'SELECT') and not has_table_privilege('anon', 'public.profiles', 'INSERT'), 'profiles: the anon key has no table access at all');
+select ok(not has_table_privilege('anon', 'public.push_plan', 'SELECT') and not has_table_privilege('anon', 'public.push_plan', 'INSERT'), 'push_plan: the anon key has no table access at all');
+select ok(not has_table_privilege('anon', 'public.push_subscriptions', 'SELECT') and not has_table_privilege('anon', 'public.push_subscriptions', 'INSERT'), 'push_subscriptions: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.reflections', 'SELECT') and not has_table_privilege('anon', 'public.reflections', 'INSERT'), 'reflections: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.ritual_skips', 'SELECT') and not has_table_privilege('anon', 'public.ritual_skips', 'INSERT'), 'ritual_skips: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.routines', 'SELECT') and not has_table_privilege('anon', 'public.routines', 'INSERT'), 'routines: the anon key has no table access at all');
@@ -68,6 +74,10 @@ select ok(not has_table_privilege('authenticated', 'public.period_entries', 'INS
 select ok(not has_table_privilege('authenticated', 'public.journal_entries', 'INSERT') and not has_table_privilege('authenticated', 'public.journal_entries', 'UPDATE'), 'journal_entries: retired, so closed to writes');
 select ok(not has_table_privilege('authenticated', 'public.phrasing_usage', 'SELECT'), 'phrasing_usage: not readable by users');
 select ok(not has_function_privilege('authenticated', 'public.claim_phrasing_request(uuid, int)', 'EXECUTE') and not has_function_privilege('anon', 'public.claim_phrasing_request(uuid, int)', 'EXECUTE'), 'claim_phrasing_request: only the server may count a request');
+select ok(not has_function_privilege('authenticated', 'public.claim_due_pushes(int)', 'EXECUTE') and not has_function_privilege('anon', 'public.claim_due_pushes(int)', 'EXECUTE'), 'claim_due_pushes: only the push sender may call it');
+select ok(not has_function_privilege('authenticated', 'public.check_send_reminders_token(text)', 'EXECUTE') and not has_function_privilege('anon', 'public.check_send_reminders_token(text)', 'EXECUTE'), 'check_send_reminders_token: only the push sender may call it');
+select ok(has_function_privilege('authenticated', 'public.replace_push_plan(jsonb)', 'EXECUTE') and not has_function_privilege('anon', 'public.replace_push_plan(jsonb)', 'EXECUTE'), 'replace_push_plan: signed-in users, not the anon key');
+select ok(has_function_privilege('authenticated', 'public.save_push_subscription(text, text, text, text)', 'EXECUTE') and not has_function_privilege('anon', 'public.save_push_subscription(text, text, text, text)', 'EXECUTE'), 'save_push_subscription: signed-in users, not the anon key');
 select set_eq($$select tablename::text from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'$$, ARRAY['tasks', 'habits', 'routines', 'morning_entries', 'reflections', 'mood_check_ins', 'daily_state_checkins', 'ritual_skips', 'day_context', 'app_days', 'sync_conflicts'], 'realtime streams exactly the tables the app subscribes to');
 select is((select relreplident::text from pg_class where oid = 'public.tasks'::regclass), 'f', 'tasks: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.habits'::regclass), 'f', 'habits: replica identity full, so a DELETE carries its owner');
@@ -266,6 +276,42 @@ select is_empty($$select 1 from public.period_entries$$, 'period_entries: anon r
 select throws_ok($$insert into public.period_entries (user_id, start_date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15')$$, '42501', null, 'period_entries: anon cannot insert');
 reset role;
 
+-- push_plan
+set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select isnt_empty($$select 1 from public.push_plan where user_id = '11111111-1111-4111-8111-111111111111'$$, 'push_plan: the owner can read their row');
+select results_eq($$with u as (update public.push_plan set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (1)$$, 'push_plan: the owner can update their row');
+reset role;
+set local role authenticated; set local request.jwt.claims to '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
+select is_empty($$select 1 from public.push_plan where user_id = '11111111-1111-4111-8111-111111111111'$$, 'push_plan: another user cannot read it');
+select results_eq($$with u as (update public.push_plan set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (0)$$, 'push_plan: another user cannot update it');
+select results_eq($$with d as (delete from public.push_plan where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from d$$, $$values (0)$$, 'push_plan: another user cannot delete it');
+select throws_ok($$insert into public.push_plan (user_id, id, fire_at, title) values ('11111111-1111-4111-8111-111111111111', 'r-2026-09-16', '2026-09-16T09:00:00Z', 't')$$, '42501', null, 'push_plan: another user cannot insert a row in the owner''s name');
+select lives_ok($$insert into public.push_plan (user_id, id, fire_at, title) values ('22222222-2222-4222-8222-222222222222', 'r-2026-09-16', '2026-09-16T09:00:00Z', 't')$$, 'push_plan: that user can insert their own row');
+select throws_ok($$update public.push_plan set user_id = '11111111-1111-4111-8111-111111111111' where user_id = '22222222-2222-4222-8222-222222222222'$$, '42501', null, 'push_plan: a user cannot hand a row to someone else');
+reset role;
+set local role anon; set local request.jwt.claims to '{"role":"anon"}';
+select is_empty($$select 1 from public.push_plan$$, 'push_plan: anon reads nothing');
+select throws_ok($$insert into public.push_plan (user_id, id, fire_at, title) values ('11111111-1111-4111-8111-111111111111', 'r-2026-09-15', '2026-09-15T09:00:00Z', 't')$$, '42501', null, 'push_plan: anon cannot insert');
+reset role;
+
+-- push_subscriptions
+set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select isnt_empty($$select 1 from public.push_subscriptions where user_id = '11111111-1111-4111-8111-111111111111'$$, 'push_subscriptions: the owner can read their row');
+select results_eq($$with u as (update public.push_subscriptions set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (1)$$, 'push_subscriptions: the owner can update their row');
+reset role;
+set local role authenticated; set local request.jwt.claims to '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
+select is_empty($$select 1 from public.push_subscriptions where user_id = '11111111-1111-4111-8111-111111111111'$$, 'push_subscriptions: another user cannot read it');
+select results_eq($$with u as (update public.push_subscriptions set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (0)$$, 'push_subscriptions: another user cannot update it');
+select results_eq($$with d as (delete from public.push_subscriptions where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from d$$, $$values (0)$$, 'push_subscriptions: another user cannot delete it');
+select throws_ok($$insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('11111111-1111-4111-8111-111111111111', 'https://push.test/2026-09-16', 'k', 'a')$$, '42501', null, 'push_subscriptions: another user cannot insert a row in the owner''s name');
+select lives_ok($$insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('22222222-2222-4222-8222-222222222222', 'https://push.test/2026-09-16', 'k', 'a')$$, 'push_subscriptions: that user can insert their own row');
+select throws_ok($$update public.push_subscriptions set user_id = '11111111-1111-4111-8111-111111111111' where user_id = '22222222-2222-4222-8222-222222222222'$$, '42501', null, 'push_subscriptions: a user cannot hand a row to someone else');
+reset role;
+set local role anon; set local request.jwt.claims to '{"role":"anon"}';
+select is_empty($$select 1 from public.push_subscriptions$$, 'push_subscriptions: anon reads nothing');
+select throws_ok($$insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ('11111111-1111-4111-8111-111111111111', 'https://push.test/2026-09-15', 'k', 'a')$$, '42501', null, 'push_subscriptions: anon cannot insert');
+reset role;
+
 -- reflections
 set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
 select isnt_empty($$select 1 from public.reflections where user_id = '11111111-1111-4111-8111-111111111111'$$, 'reflections: the owner can read their row');
@@ -373,6 +419,27 @@ set local role anon; set local request.jwt.claims to '{"role":"anon"}';
 select is_empty($$select 1 from public.wellness_checkins$$, 'wellness_checkins: anon reads nothing');
 select throws_ok($$insert into public.wellness_checkins (user_id, date, mood, energy, stress) values ('11111111-1111-4111-8111-111111111111', '2026-09-15', 5, 5, 5)$$, '42501', null, 'wellness_checkins: anon cannot insert');
 reset role;
+
+-- replace_push_plan replaces the caller's own plan, and nobody else's
+set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select lives_ok($$select public.replace_push_plan(jsonb_build_array(jsonb_build_object('id', 'x', 'fire_at', now() + interval '1 day', 'title', 't')))$$, 'push_plan: a user uploads a plan');
+select results_eq($$select id from public.push_plan where user_id = '11111111-1111-4111-8111-111111111111'$$, $$values ('x')$$, 'push_plan: the upload replaced what was unsent');
+reset role;
+set local role authenticated; set local request.jwt.claims to '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
+select lives_ok($$select public.replace_push_plan('[]'::jsonb)$$, 'push_plan: another user clears theirs');
+reset role;
+set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select results_eq($$select count(*)::int from public.push_plan where user_id = '11111111-1111-4111-8111-111111111111'$$, $$values (1)$$, 'push_plan: clearing one plan leaves the other alone');
+reset role;
+
+-- claim_due_pushes: what is due goes once; what is stale is dropped, not sent late
+insert into public.push_plan (user_id, id, fire_at, title) values ('11111111-1111-4111-8111-111111111111', 'due', now() - interval '1 minute', 't'), ('11111111-1111-4111-8111-111111111111', 'stale', now() - interval '30 minutes', 't'), ('11111111-1111-4111-8111-111111111111', 'later', now() + interval '1 hour', 't');
+set local role service_role;
+select results_eq($$select id from public.claim_due_pushes(500)$$, $$values ('due')$$, 'claim_due_pushes: claims what has come due');
+select is_empty($$select id from public.claim_due_pushes(500)$$, 'claim_due_pushes: and never the same one twice');
+reset role;
+select is_empty($$select 1 from public.push_plan where user_id = '11111111-1111-4111-8111-111111111111' and id = 'stale'$$, 'claim_due_pushes: a reminder fifteen minutes late is dropped');
+select results_eq($$select sent_at is null from public.push_plan where user_id = '11111111-1111-4111-8111-111111111111' and id = 'later'$$, $$values (true)$$, 'claim_due_pushes: what is not yet due waits');
 
 -- profiles are keyed by id
 set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';

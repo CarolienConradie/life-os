@@ -106,6 +106,11 @@ export const config = {
     url: bothPresent ? rawUrl : '',
     anonKey: bothPresent ? rawKey : '',
   },
+  /** The VAPID public key a browser subscribes to push with (its private half
+   *  is a Supabase secret). Empty: push is off and the app says so. */
+  push: {
+    vapidPublicKey: process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? '',
+  },
   app: {
     name: 'LifeOS',
     tagline: 'A personal operating system for intentional living.',

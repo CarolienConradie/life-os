@@ -1,5 +1,5 @@
 import { type ReminderPrefs, ROUTINE_DEFAULT_TIME } from '@/constants/reminders';
-import type { Habit, MoodCheckIn, Reflection, Routine, Task } from '@/types';
+import type { Habit, ISODateString, MoodCheckIn, Reflection, Routine, Task } from '@/types';
 import {
   addDays,
   dayAmount,
@@ -216,6 +216,156 @@ export const reminderScheduler = {
 let latestSync = 0;
 let syncing: Promise<void> = Promise.resolve();
 
+/**
+ * One reminder the app should have, as either platform can lay it down: an
+ * instant, or a time every day. Built by `reminderPlan`, the single answer to
+ * "what should fire when" — the phone's local notifications read it, and so
+ * does the web push plan (`pushPlan`), so the two cannot disagree.
+ */
+export type PlanItem =
+  | { kind: 'at'; id: string; when: Date; title: string; body: string }
+  | {
+      kind: 'daily';
+      id: string;
+      hour: number;
+      minute: number;
+      title: string;
+      body: string;
+      /** Days already handled — today's check-in made, a routine done. A
+       *  repeating local notification cannot skip a day; a dated push can. */
+      skip: ISODateString[];
+    };
+
+export function reminderPlan(s: ReminderSnapshot, now: Date = new Date()): PlanItem[] {
+  const p = s.prefs;
+  if (!p.enabled) return [];
+  const today = toISODate(now);
+  const items: PlanItem[] = [];
+
+  if (p.habits) {
+    for (const r of habitReminderPlan(s.habits, now)) items.push({ kind: 'at', ...r });
+  }
+
+  if (p.routines) {
+    for (const r of s.routines) {
+      if (!r.active || r.steps.length === 0) continue;
+      const { hour, minute } = parseTime(routineTime(r));
+      const handled =
+        r.completedDates?.includes(today) ||
+        r.skippedDates?.includes(today) ||
+        r.skippedOn === today;
+      items.push({
+        kind: 'daily',
+        id: `routine-${r.id}`,
+        hour,
+        minute,
+        title: r.name,
+        body: 'Time for your routine — one step at a time.',
+        skip: handled ? [today] : [],
+      });
+    }
+  }
+
+  if (p.tasks) {
+    const { hour, minute } = parseTime(p.taskTime);
+    items.push({
+      kind: 'daily',
+      id: 'tasks',
+      hour,
+      minute,
+      title: 'Today’s tasks',
+      body: 'A quiet moment to plan what matters today.',
+      skip: [],
+    });
+
+    // Per-task one-off reminders: fire once at the exact due date+time when
+    // the user has opted in. Skip completed tasks and anything without a
+    // concrete time (a date alone isn't specific enough to nudge).
+    for (const t of s.tasks) {
+      if (t.completed || !t.reminderEnabled || !t.dueDate || !t.dueTime) continue;
+      if (isDayPart(t.dueTime)) continue;
+      const { hour: h, minute: m } = parseTime(t.dueTime);
+      const when = new Date(`${t.dueDate}T${pad(h)}:${pad(m)}:00`);
+      if (Number.isNaN(when.getTime()) || when <= now) continue;
+      items.push({
+        kind: 'at',
+        id: `task-${t.id}`,
+        when,
+        title: t.title,
+        body: t.description || 'Task reminder',
+      });
+    }
+  }
+
+  if (p.checkin) {
+    const { hour, minute } = parseTime(reminderScheduler.resolveCheckinTime(p, s.checkIns));
+    items.push({
+      kind: 'daily',
+      id: 'checkin',
+      hour,
+      minute,
+      title: 'Daily check-in',
+      body: 'How are you, really? Take a breath and notice.',
+      skip: s.checkIns.some((c) => c.date === today) ? [today] : [],
+    });
+  }
+
+  if (p.reflection) {
+    const { hour, minute } = parseTime(reminderScheduler.resolveReflectionTime(p, s.reflections));
+    items.push({
+      kind: 'daily',
+      id: 'reflection',
+      hour,
+      minute,
+      title: 'Daily reflection',
+      body: 'Close the day with intention.',
+      skip: s.reflections.some((r) => r.date === today) ? [today] : [],
+    });
+  }
+
+  return items;
+}
+
+export interface PushReminder {
+  id: string;
+  fire_at: string;
+  title: string;
+  body: string;
+  url: string;
+}
+
+/**
+ * The plan as the push server takes it: every reminder in the next week as an
+ * instant, nearest first. A daily one becomes one per day, its handled days
+ * left out; its id carries the date, so a reminder already sent is never sent
+ * again when the plan is uploaded afresh.
+ */
+export function pushPlan(s: ReminderSnapshot, now: Date = new Date()): PushReminder[] {
+  const today = toISODate(now);
+  const horizon = new Date(now.getTime() + HABIT_REMINDER_DAYS * 86_400_000);
+  const out: PushReminder[] = [];
+  const add = (id: string, when: Date, title: string, body: string) => {
+    if (Number.isNaN(when.getTime()) || when <= now || when > horizon) return;
+    out.push({ id, fire_at: when.toISOString(), title, body, url: '/' });
+  };
+  for (const item of reminderPlan(s, now)) {
+    if (item.kind === 'at') {
+      add(item.id, item.when, item.title, item.body);
+      continue;
+    }
+    for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
+      const date = addDays(today, i);
+      if (item.skip.includes(date)) continue;
+      const when = new Date(`${date}T${pad(item.hour)}:${pad(item.minute)}:00`);
+      add(`${item.id}-${date}`, when, item.title, item.body);
+    }
+  }
+  return out.sort((a, b) => a.fire_at.localeCompare(b.fire_at)).slice(0, PUSH_PLAN_CAP);
+}
+
+/** What the server accepts in one plan (migration 0058). */
+export const PUSH_PLAN_CAP = 300;
+
 async function reconcile(s: ReminderSnapshot, superseded: () => boolean): Promise<void> {
   // Nothing to schedule with — and nothing to cancel — on the web app.
   if (!notifications.isSupported()) return;
@@ -227,78 +377,10 @@ async function reconcile(s: ReminderSnapshot, superseded: () => boolean): Promis
   if (!s.prefs.enabled || status !== 'granted' || superseded()) return;
   await notifications.ensureAndroidChannel();
 
-  const p = s.prefs;
-  const jobs: (() => Promise<void>)[] = [];
-
-  if (p.habits) {
-    for (const r of habitReminderPlan(s.habits)) {
-      jobs.push(() => notifications.scheduleAt(r.id, r.when, { title: r.title, body: r.body }));
-    }
-  }
-
-  if (p.routines) {
-    for (const r of s.routines) {
-      if (!r.active || r.steps.length === 0) continue;
-      const { hour, minute } = parseTime(routineTime(r));
-      jobs.push(() =>
-        notifications.scheduleDaily(`routine-${r.id}`, hour, minute, {
-          title: r.name,
-          body: 'Time for your routine — one step at a time.',
-        }),
-      );
-    }
-  }
-
-  if (p.tasks) {
-    const { hour, minute } = parseTime(p.taskTime);
-    jobs.push(() =>
-      notifications.scheduleDaily('tasks', hour, minute, {
-        title: 'Today’s tasks',
-        body: 'A quiet moment to plan what matters today.',
-      }),
-    );
-
-    // Per-task one-off reminders: fire once at the exact due date+time when
-    // the user has opted in. Skip completed tasks and anything without a
-    // concrete time (a date alone isn't specific enough to nudge).
-    const now = new Date();
-    for (const t of s.tasks) {
-      if (t.completed || !t.reminderEnabled || !t.dueDate || !t.dueTime) continue;
-      if (isDayPart(t.dueTime)) continue;
-      const { hour: h, minute: m } = parseTime(t.dueTime);
-      const when = new Date(`${t.dueDate}T${pad(h)}:${pad(m)}:00`);
-      if (Number.isNaN(when.getTime()) || when <= now) continue;
-      jobs.push(() =>
-        notifications.scheduleAt(`task-${t.id}`, when, {
-          title: t.title,
-          body: t.description || 'Task reminder',
-        }),
-      );
-    }
-  }
-
-  if (p.checkin) {
-    const { hour, minute } = parseTime(reminderScheduler.resolveCheckinTime(p, s.checkIns));
-    jobs.push(() =>
-      notifications.scheduleDaily('checkin', hour, minute, {
-        title: 'Daily check-in',
-        body: 'How are you, really? Take a breath and notice.',
-      }),
-    );
-  }
-
-  if (p.reflection) {
-    const { hour, minute } = parseTime(reminderScheduler.resolveReflectionTime(p, s.reflections));
-    jobs.push(() =>
-      notifications.scheduleDaily('reflection', hour, minute, {
-        title: 'Daily reflection',
-        body: 'Close the day with intention.',
-      }),
-    );
-  }
-
-  for (const job of jobs) {
+  for (const item of reminderPlan(s)) {
     if (superseded()) return;
-    await job();
+    const content = { title: item.title, body: item.body };
+    if (item.kind === 'at') await notifications.scheduleAt(item.id, item.when, content);
+    else await notifications.scheduleDaily(item.id, item.hour, item.minute, content);
   }
 }

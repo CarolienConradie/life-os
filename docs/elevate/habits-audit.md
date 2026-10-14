@@ -167,6 +167,42 @@ first.
 
 ---
 
+## Shipped — item 9, reminders that reach the phone (needs migration 0058, a function deploy and a schedule)
+
+Built once, for habits, routines, tasks, the check-in and the reflection.
+
+**The app still decides; the server only sends.** `reminderScheduler.ts` now
+builds one plan (`reminderPlan`): the phone's local notifications read it, and
+`pushPlan` turns the same plan into a week of instants for the server — a daily
+nudge becomes one per day, today's left out once it is done. Every signed-in
+device uploads it after a change (debounced, skipped when unchanged), so a habit
+done on the laptop takes its reminder off the phone. The server knows nothing
+of habits, timezones or preferences and so cannot disagree with the app.
+Because any device may upload it, reminder preferences moved to the account
+(`profiles.reminder_prefs`), newer winning at sign-in.
+
+**Server** (`0058_push_reminders.sql`): `push_subscriptions` and `push_plan`,
+owner-only under RLS and never on realtime; `replace_push_plan` and
+`save_push_subscription` for the app; `claim_due_pushes` and
+`check_send_reminders_token` for the sender only. The `send-reminders` edge
+function runs every minute from pg_cron with a token made inside Postgres and
+kept in Vault — it never leaves the database. What is due is claimed once and
+sent once; more than fifteen minutes late, it is dropped rather than sent; a
+subscription its push service calls gone is forgotten. The Web Push crypto is
+written on WebCrypto (`_shared/webPush.ts`) and reproduces RFC 8291's worked
+example byte for byte. pgTAP: 255 tests, the new tables and functions included,
+and the claim's once-only and staleness rules.
+
+**On the phone:** Settings → Reminders → "Get reminders on this device", which
+asks from the tap. iPhone and iPad only allow it to the Home Screen app, and
+the card says so instead of offering a button that cannot work. The service
+worker shows the reminder and opens the app on a tap.
+
+**Cost:** nothing. Web Push is free; one function call a minute is ~43,000 a
+month against Supabase's 500,000 free.
+
+---
+
 ## Corrections to the prompt
 
 - **The Plan tab shows no habits at all.** `TimelineScreen.tsx` reads tasks and

@@ -12,7 +12,11 @@ import { clearSyncLedger } from '@/services/syncLedger';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { CustomCategories, UserProfile } from '@/types';
 
-import { registerCustomCategoriesSync, useSettingsStore } from './settingsStore';
+import {
+  registerCustomCategoriesSync,
+  registerReminderPrefsSync,
+  useSettingsStore,
+} from './settingsStore';
 
 export type AuthStatus = 'initializing' | 'unauthenticated' | 'authenticated';
 
@@ -131,6 +135,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         .mergeRemoteCustomCategories(
           profile.customCategories ?? { task: [], habit: [], routine: [] },
         );
+      // And reminders, so every device plans the same ones (see ReminderPrefs).
+      useSettingsStore.getState().mergeRemoteReminderPrefs(profile.reminderPrefs);
     } catch (err) {
       // Offline or transient: trust the cached profile if we have one.
       const cached = get().profile;
@@ -231,4 +237,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 registerCustomCategoriesSync((categories: CustomCategories) => {
   if (!useAuthStore.getState().session) return;
   void useAuthStore.getState().updateProfile({ customCategories: categories });
+});
+
+registerReminderPrefsSync((prefs) => {
+  if (!useAuthStore.getState().session) return;
+  void useAuthStore
+    .getState()
+    .updateProfile({ reminderPrefs: prefs as unknown as Record<string, unknown> });
 });

@@ -42,6 +42,10 @@ export interface UserProfile {
   /** User-defined categories/types. Account-scoped so a category created on one
    *  device resolves on every other one (see migration 0035). */
   customCategories: CustomCategories;
+  /** Reminder preferences, kept on the account (migration 0058). The shape is
+   *  `ReminderPrefs` (constants/reminders); unknown here to keep this module
+   *  free of constants. */
+  reminderPrefs?: Record<string, unknown> | null;
   onboardingComplete: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;

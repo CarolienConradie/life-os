@@ -23,6 +23,8 @@ export interface ProfileRow {
   favorite_affirmations: string[];
   /** `{ task: CustomCategory[]; habit: CustomCategory[]; routine: CustomCategory[] }` */
   custom_categories: Record<string, unknown> | null;
+  /** Reminder preferences — migration 0058. */
+  reminder_prefs?: Record<string, unknown> | null;
   onboarding_complete: boolean;
   created_at: string;
   updated_at: string;

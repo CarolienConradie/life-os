@@ -25,6 +25,14 @@ export function registerCustomCategoriesSync(push: CustomCategoriesPusher) {
   pushCustomCategories = push;
 }
 
+/** Pushes reminder preferences to the account, as the categories are pushed. */
+type ReminderPrefsPusher = (prefs: ReminderPrefs) => void;
+let pushReminderPrefs: ReminderPrefsPusher | null = null;
+
+export function registerReminderPrefsSync(push: ReminderPrefsPusher) {
+  pushReminderPrefs = push;
+}
+
 /** Union of two category lists; the local entry wins when both hold an id
  *  (a rename made here shouldn't be undone by a staler remote copy). */
 function unionCategories(local: CustomCategory[], remote: CustomCategory[]): CustomCategory[] {
@@ -271,6 +279,9 @@ interface SettingsState extends Settings {
   /** Fold the categories stored on the account into the local set. Called when a
    *  profile arrives so categories created on another device resolve here. */
   mergeRemoteCustomCategories: (remote: CustomCategories) => void;
+  /** At sign-in: the newer of this device's reminder preferences and the
+   *  account's wins; a newer local copy is pushed up. */
+  mergeRemoteReminderPrefs: (remote: Record<string, unknown> | null | undefined) => void;
   toggleDashboardSection: (id: DashboardSectionId) => void;
   reorderDashboardSection: (id: DashboardSectionId, direction: 'up' | 'down') => void;
   /** Move a section to a specific position in the enabled + disabled ordering. */
@@ -375,8 +386,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   setReminders(patch) {
-    set({ reminders: { ...get().reminders, ...patch } });
+    set({ reminders: { ...get().reminders, ...patch, updatedAt: new Date().toISOString() } });
     persist(get());
+    pushReminderPrefs?.(get().reminders);
+  },
+
+  mergeRemoteReminderPrefs(remote) {
+    const local = get().reminders;
+    const remoteAt = typeof remote?.updatedAt === 'string' ? remote.updatedAt : null;
+    if (remote && remoteAt && (!local.updatedAt || remoteAt > local.updatedAt)) {
+      // The account's copy is newer: take it, over the defaults.
+      set({ reminders: { ...DEFAULT_REMINDER_PREFS, ...(remote as Partial<ReminderPrefs>) } });
+      persist(get());
+    } else if (local.updatedAt && local.updatedAt !== remoteAt) {
+      // This device changed them since: the account catches up.
+      pushReminderPrefs?.(local);
+    }
   },
 
   setFeedback(patch) {

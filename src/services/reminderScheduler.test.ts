@@ -34,7 +34,12 @@ jest.mock('./notifications', () => ({
   },
 }));
 
-import { HABIT_REMINDER_CAP, habitReminderPlan, reminderScheduler } from './reminderScheduler';
+import {
+  HABIT_REMINDER_CAP,
+  habitReminderPlan,
+  pushPlan,
+  reminderScheduler,
+} from './reminderScheduler';
 
 const habit = (id: string, reminderEnabled = true, over: Partial<Habit> = {}) =>
   ({
@@ -203,5 +208,66 @@ describe('which habit reminders fire, and when', () => {
     expect(planned).toHaveLength(HABIT_REMINDER_CAP);
     const times = planned.map((r) => r.when.getTime());
     expect(times).toEqual([...times].sort((a, b) => a - b));
+  });
+});
+
+describe('the push plan: the same reminders, as instants', () => {
+  // Tuesday 13 October 2026, 06:00 local.
+  const NOW = new Date(2026, 9, 13, 6, 0);
+  const prefs = (over: Partial<typeof DEFAULT_REMINDER_PREFS> = {}) => ({
+    ...DEFAULT_REMINDER_PREFS,
+    enabled: true,
+    habits: true,
+    routines: false,
+    tasks: false,
+    checkin: true,
+    reflection: false,
+    adaptive: false,
+    checkinTime: '20:00',
+    ...over,
+  });
+  const snap = (over: Partial<ReturnType<typeof snapshot>> = {}, p = prefs()) => ({
+    ...snapshot([]),
+    prefs: p,
+    ...over,
+  });
+
+  it('turns a daily nudge into one per day for a week, dated in its id', () => {
+    const plan = pushPlan(snap(), NOW);
+    expect(plan.map((r) => r.id)).toEqual([
+      'checkin-2026-10-13',
+      'checkin-2026-10-14',
+      'checkin-2026-10-15',
+      'checkin-2026-10-16',
+      'checkin-2026-10-17',
+      'checkin-2026-10-18',
+      'checkin-2026-10-19',
+    ]);
+    expect(new Date(plan[0]!.fire_at)).toEqual(new Date(2026, 9, 13, 20, 0));
+  });
+
+  it('leaves out today’s check-in once it is made', () => {
+    const done = snap({
+      checkIns: [{ date: '2026-10-13', timestamp: NOW.toISOString() }] as never,
+    });
+    expect(pushPlan(done, NOW)[0]!.id).toBe('checkin-2026-10-14');
+  });
+
+  it('carries the habit reminders the phone would schedule, by the same ids', () => {
+    const plan = pushPlan(snap({ habits: [habit('walk')] }, prefs({ checkin: false })), NOW);
+    expect(plan.map((r) => r.id)).toEqual(habitReminderPlan([habit('walk')], NOW).map((r) => r.id));
+  });
+
+  it('is empty when reminders are off, so uploading it clears the server’s', () => {
+    expect(pushPlan(snap({ habits: [habit('walk')] }, prefs({ enabled: false })), NOW)).toEqual([]);
+  });
+
+  it('is in time order, and holds nothing past the week', () => {
+    const plan = pushPlan(snap({ habits: [habit('walk')] }), NOW);
+    const times = plan.map((r) => r.fire_at);
+    expect(times).toEqual([...times].sort());
+    expect(new Date(times[times.length - 1]!).getTime()).toBeLessThanOrEqual(
+      NOW.getTime() + 7 * 86_400_000,
+    );
   });
 });

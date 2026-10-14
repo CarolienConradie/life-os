@@ -92,6 +92,14 @@ describe('the service worker', () => {
     expect(source).toContain('caches.delete(n)');
   });
 
+  it('shows a pushed reminder, tagged by its id, and opens the app on a tap', () => {
+    expect(source).toContain("addEventListener('push'");
+    expect(source).toContain('showNotification(');
+    expect(source).toContain('tag: message.tag');
+    expect(source).toContain("addEventListener('notificationclick'");
+    expect(source).toContain('openWindow(');
+  });
+
   it('serves hashed assets from the cache without asking the network', () => {
     expect(source).toMatch(/IMMUTABLE\s*=\s*\/\^\\\/\(_expo\\\/static\|assets\)/);
   });

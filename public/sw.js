@@ -66,3 +66,42 @@ self.addEventListener('fetch', (event) => {
     })(),
   );
 });
+
+// ── Reminders (Web Push) ─────────────────────────────────────────────────────
+// The server sends `{ title, body, url, tag }`, encrypted to this browser
+// (supabase/functions/send-reminders). The tag is the reminder's own id, so a
+// reminder that somehow arrives twice replaces itself rather than stacking.
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'LifeOS', {
+      body: message.body || '',
+      tag: message.tag,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      data: { url: message.url || '/' },
+    }),
+  );
+});
+
+// A tap opens the app — the window already open if there is one.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const open = windows.find((w) => new URL(w.url).origin === target.origin);
+      if (open) {
+        await open.focus();
+        return;
+      }
+      await self.clients.openWindow(target.href);
+    })(),
+  );
+});

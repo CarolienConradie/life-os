@@ -16,6 +16,13 @@ export interface ReminderPrefs {
   checkinTime: string;
   reflection: boolean;
   reflectionTime: string;
+  /**
+   * When these were last changed, on any device. The account keeps a copy
+   * (migration 0058) and the newer one wins at sign-in, so every device plans
+   * the same reminders — which the push plan depends on: any of them may
+   * upload it. Absent until the person first changes something.
+   */
+  updatedAt?: string;
 }
 
 export const DEFAULT_REMINDER_PREFS: ReminderPrefs = {
