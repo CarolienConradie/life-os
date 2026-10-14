@@ -11,7 +11,14 @@ import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
-import { HABIT_CATEGORIES, HABIT_UNITS, REMINDER_TIMES, WEEKDAYS } from '@/constants/habits';
+import {
+  HABIT_CATEGORIES,
+  HABIT_CATEGORY_BY_ID,
+  HABIT_UNITS,
+  REMINDER_TIMES,
+  WEEKDAYS,
+} from '@/constants/habits';
+import { HABIT_TEMPLATES, type HabitTemplate } from '@/constants/habitTemplates';
 import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -85,6 +92,9 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   // When it starts counting, and for a challenge how many days it runs
   // (migration 0059). Null: no end.
   const [startDate, setStartDate] = useState(todayISO());
+  // The starter the form was last filled from, if any — only to say why its
+  // schedule is what it is.
+  const [templateId, setTemplateId] = useState<string | null>(null);
   const [challengeDays, setChallengeDays] = useState<number | null>(null);
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
@@ -114,6 +124,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setReminderWeekday(habit?.reminderWeekday ?? 1);
     setKind(habit?.kind ?? 'build');
     setAllowance(habit?.allowance ?? 0);
+    setTemplateId(null);
     const start = habit ? habitStart(habit) : todayISO();
     setStartDate(start);
     setChallengeDays(habit?.endDate ? daysBetween(start, habit.endDate) + 1 : null);
@@ -130,6 +141,25 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     (Number.isFinite(measureValue) &&
       measureValue > 0 &&
       (measureKind === 'minutes' || measureUnit.trim().length > 0));
+
+  /** Fill the form from a starter; everything stays editable. */
+  function applyTemplate(t: HabitTemplate) {
+    reset({ name: t.name, description: '' });
+    setIcon(t.icon);
+    setCategory(t.category);
+    setColor(HABIT_CATEGORY_BY_ID[t.category]?.color ?? HABIT_COLORS[0]!);
+    setKind(t.kind ?? 'build');
+    setAllowance(t.allowance ?? 0);
+    setCadence(t.cadence);
+    setTarget(t.targetPerPeriod);
+    setUnit(undefined);
+    setMeasureKind(t.measure?.kind ?? 'times');
+    setMeasureTarget(t.measure ? String(t.measure.target) : '');
+    setMeasureUnit(t.measure?.kind === 'amount' ? t.measure.unit : 'ml');
+    if (t.scheduleDays) setScheduleDays(t.scheduleDays);
+    setReminderTime(t.reminderTime);
+    setTemplateId(t.id);
+  }
 
   /** The start and end fields, as a patch: only what this habit does not
    *  already have, so an edit that leaves them alone writes neither. */
@@ -238,6 +268,36 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
           style={{ maxHeight: 560 }}
         >
           <View style={styles.form}>
+            {/* Starters, for a new habit only: a tap fills the form below. */}
+            {!editing && (
+              <View>
+                <Text variant="label" color="textMuted" style={{ marginBottom: spacing.sm }}>
+                  Start from
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.templates}
+                >
+                  {HABIT_TEMPLATES.map((t) => (
+                    <Chip
+                      key={t.id}
+                      label={t.name}
+                      icon={t.icon as keyof typeof Ionicons.glyphMap}
+                      tone={HABIT_CATEGORY_BY_ID[t.category]?.color}
+                      selected={templateId === t.id}
+                      onPress={() => applyTemplate(t)}
+                    />
+                  ))}
+                </ScrollView>
+                {templateId && (
+                  <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
+                    {HABIT_TEMPLATES.find((t) => t.id === templateId)?.why} Change anything below.
+                  </Text>
+                )}
+              </View>
+            )}
+
             <Controller
               control={control}
               name="name"
@@ -853,6 +913,7 @@ const styles = StyleSheet.create({
   colorRow: { flexDirection: 'row', gap: spacing.md },
   swatch: { width: 34, height: 34, borderRadius: radius.full, borderWidth: 2 },
   customTimeRow: { marginTop: spacing['sm+'], flexDirection: 'row' },
+  templates: { gap: spacing.sm, paddingRight: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
   stepBtn: {

@@ -230,6 +230,20 @@ Demo: "Cold shower", a 30-day challenge eleven days in.
 
 ---
 
+## Shipped — item 18, starters in the composer (no migration)
+
+"Start from", above the name of a new habit: Drink water (2,000 ml a day),
+Read (20 pages, evenings), Meditate (10 minutes, mornings — timeable), Long
+walk (three a week), Strength session (Monday, Wednesday, Friday at 17:30),
+Call someone I love (twice a month) and No phone in bed (a habit to break). A
+tap fills the form and says in a line what the schedule means; nothing is
+created until "Create habit", and everything stays editable. Each shows a
+different way a habit can be kept, so the row doubles as a tour of the
+composer. A test holds every template to a real icon, category and schedule,
+and creates each one through the store (`constants/habitTemplates.ts`).
+
+---
+
 ## Corrections to the prompt
 
 - **The Plan tab shows no habits at all.** `TimelineScreen.tsx` reads tasks and
