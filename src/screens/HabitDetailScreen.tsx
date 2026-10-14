@@ -25,6 +25,7 @@ import {
   HabitHeatmap,
   HabitPauseSheet,
   HabitSkipSheet,
+  HabitTimer,
 } from '@/features';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
@@ -296,7 +297,8 @@ export function HabitDetailScreen() {
               }
               caption={
                 isMeasured(habit)
-                  ? `of ${formatAmount(habit.measure.target, habit.measure)} ${periodLabel}`
+                  ? // Short enough for the ring; the screen is already today's.
+                    `of ${formatAmount(habit.measure.target, habit.measure)}`
                   : periodLabel
               }
             />
@@ -340,6 +342,8 @@ export function HabitDetailScreen() {
                 accessibilityLabel={isMeasured(habit) ? 'Log an amount' : 'Add one completion'}
               />
             </View>
+            {/* Minutes habits only; renders nothing for the rest. */}
+            <HabitTimer habit={habit} variant="button" />
           </Card>
 
           {/* Streak stats */}

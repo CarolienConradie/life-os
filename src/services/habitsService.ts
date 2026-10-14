@@ -94,6 +94,8 @@ export const habitsService = {
     if ('kind' in patch) payload.kind = patch.kind ?? 'build';
     if ('allowance' in patch) payload.allowance = patch.allowance ?? null;
     if ('slipLog' in patch) payload.slip_log = patch.slipLog ?? [];
+    // Only a start or a stop names the 0056 column.
+    if ('timerStartedAt' in patch) payload.timer_started_at = patch.timerStartedAt ?? null;
     if ('scheduleDays' in patch) payload.schedule_days = patch.scheduleDays ?? null;
     if ('intervalDays' in patch) payload.interval_days = patch.intervalDays ?? null;
     if ('intervalStartDate' in patch) payload.interval_start_date = patch.intervalStartDate ?? null;

@@ -365,6 +365,12 @@ export interface Habit {
   allowance?: number;
   /** Quit habits: the slips logged. See `HabitSlip`. */
   slipLog?: HabitSlip[];
+  /**
+   * Minutes habits: when a running timer began (migration 0056); absent when
+   * none is running. Stopping it logs the minutes as an amount. See
+   * `habitTimer.ts`.
+   */
+  timerStartedAt?: ISODateTimeString;
   /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
   scheduleDays?: number[];
   /** When `cadence === 'interval'`: repeat every N days. When `perDays`: the

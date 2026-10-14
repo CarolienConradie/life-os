@@ -198,6 +198,10 @@ export function mapHabit(row: HabitRow): Habit {
       allowance: row.allowance ?? 0,
       slipLog: parseSlipLog(row.slip_log),
     }),
+    ...(typeof row.timer_started_at === 'string' &&
+      !Number.isNaN(Date.parse(row.timer_started_at)) && {
+        timerStartedAt: row.timer_started_at,
+      }),
     scheduleDays: row.schedule_days ?? undefined,
     intervalDays: row.interval_days ?? undefined,
     intervalStartDate: row.interval_start_date ?? undefined,

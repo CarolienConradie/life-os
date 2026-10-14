@@ -130,6 +130,26 @@ days.
 
 ---
 
+## Shipped — item 15, timed habits (needs migration 0056)
+
+A habit measured in minutes can be timed: Start on its card (on today's view)
+or its detail screen, Stop to log. Only the start is stored, as
+`timer_started_at` on the habit row (`0056_habit_timer.sql`); the minutes are
+worked out from it when it stops (`utils/habitTimer.ts`), so closing, reloading
+or backgrounding the app loses nothing, and a timer started on one device can
+be stopped on another. The minutes go into `amount_log` like any amount, so
+the streak, rates and export need nothing new — against the day the session
+began, so a sit from 23:50 belongs to that evening. Under half a minute logs
+nothing (a tap, not a session); over three times the target, and never under
+three hours, Stop asks for the minutes first, prefilled, with Discard beside
+it. The display ticks once a second and only the timer redraws. The demo's
+"Morning meditation" is now in minutes.
+
+Ordinary habits never name the new column, so syncing against a database
+before 0056 is safe; starting a timer is not, so the migration goes first.
+
+---
+
 ## Corrections to the prompt
 
 - **The Plan tab shows no habits at all.** `TimelineScreen.tsx` reads tasks and

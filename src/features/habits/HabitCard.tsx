@@ -13,12 +13,14 @@ import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit } from '@/types';
 import {
   addDays,
+  canTime,
   completionsOn,
   dayAmount,
   formatTimeLabel,
   isMeasured,
   isScheduledOn,
   isSpanCadence,
+  isTiming,
   loggedOn,
   paceLabel,
   periodCompletions,
@@ -29,6 +31,7 @@ import {
 } from '@/utils';
 
 import { HabitStepper } from './HabitStepper';
+import { HabitTimer } from './HabitTimer';
 
 interface HabitCardProps {
   habit: Habit;
@@ -160,6 +163,11 @@ function HabitCardImpl({
                         : 'A fresh week'}
                 </Text>
               </>
+            )}
+            {/* A minutes habit can be timed — started only on today's view, but
+                a running one shows on any day so it is never lost track of. */}
+            {canTime(habit) && (isViewingToday || isTiming(habit)) && (
+              <HabitTimer habit={habit} variant="chip" />
             )}
           </View>
         </View>

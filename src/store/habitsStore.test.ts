@@ -585,3 +585,61 @@ describe('editing a schedule', () => {
     expect(useHabitsStore.getState().habits[0]!.scheduleLog).toBeUndefined();
   });
 });
+
+describe('timing a minutes habit', () => {
+  const minutesHabit = (patch: Partial<Habit> = {}) =>
+    mk({ measure: { kind: 'minutes', target: 20, unit: 'min' }, ...patch });
+  const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+
+  it('logs the minutes from the start time when it stops, and clears the timer', async () => {
+    const h = minutesHabit({ timerStartedAt: minutesAgo(25) });
+    useHabitsStore.setState({ habits: [h] });
+    await useHabitsStore.getState().stopTimer(h.id);
+    const after = useHabitsStore.getState().habits[0]!;
+    expect(dayAmount(after, todayISO())).toBe(25);
+    expect(after.timerStartedAt).toBeUndefined();
+    expect(isPeriodComplete(after, todayISO())).toBe(true);
+  });
+
+  it('credits the day the session began, whatever day it stops on', async () => {
+    const yesterday = addDays(todayISO(), -1);
+    const h = minutesHabit({ timerStartedAt: `${yesterday}T12:00:00` });
+    useHabitsStore.setState({ habits: [h] });
+    // A long one, corrected to what actually happened.
+    await useHabitsStore.getState().stopTimer(h.id, 18);
+    const after = useHabitsStore.getState().habits[0]!;
+    expect(dayAmount(after, yesterday)).toBe(18);
+    expect(dayAmount(after, todayISO())).toBe(0);
+  });
+
+  it('logs nothing for a tap that never became a session', async () => {
+    const h = minutesHabit({ timerStartedAt: new Date(Date.now() - 10_000).toISOString() });
+    useHabitsStore.setState({ habits: [h] });
+    await useHabitsStore.getState().stopTimer(h.id);
+    const after = useHabitsStore.getState().habits[0]!;
+    expect(after.amountLog ?? []).toEqual([]);
+    expect(after.timerStartedAt).toBeUndefined();
+  });
+
+  it('starts only on a minutes habit, and only once', async () => {
+    const counted = mk();
+    const timed = minutesHabit();
+    useHabitsStore.setState({ habits: [counted, timed] });
+    await useHabitsStore.getState().startTimer(counted.id);
+    await useHabitsStore.getState().startTimer(timed.id);
+    const started = useHabitsStore.getState().habits[1]!.timerStartedAt;
+    await useHabitsStore.getState().startTimer(timed.id);
+    expect(useHabitsStore.getState().habits[0]!.timerStartedAt).toBeUndefined();
+    expect(started).toBeDefined();
+    expect(useHabitsStore.getState().habits[1]!.timerStartedAt).toBe(started);
+  });
+
+  it('discards a timer without logging', async () => {
+    const h = minutesHabit({ timerStartedAt: minutesAgo(40) });
+    useHabitsStore.setState({ habits: [h] });
+    await useHabitsStore.getState().discardTimer(h.id);
+    const after = useHabitsStore.getState().habits[0]!;
+    expect(after.timerStartedAt).toBeUndefined();
+    expect(after.amountLog ?? []).toEqual([]);
+  });
+});

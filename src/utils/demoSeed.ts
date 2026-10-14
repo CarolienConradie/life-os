@@ -423,6 +423,8 @@ export const demoHabits: Habit[] = [
     userId: DEMO_USER_ID,
     name: 'Morning meditation',
     description: '10 minutes of calm',
+    // In minutes, so it can be timed (migration 0056).
+    measure: { kind: 'minutes', target: 10, unit: 'min' },
     // An emoji, not a bundled icon: any emoji works as a habit's icon.
     icon: '🧘',
     color: '#7E9B8A',
@@ -1026,6 +1028,24 @@ eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === '
   }
   log.push({ date: today, value: 12, at: `${today}T07:45:00.000Z` });
   reading.amountLog = log;
+}
+
+/** The minutes behind the meditation: ten to fifteen on each day it was done,
+ *  a few short sits on days it was not, and this morning's twelve. */
+{
+  const meditation = demoHabits.find((h) => h.name === 'Morning meditation')!;
+  const done = new Set(meditation.completedDates);
+  const log: HabitAmount[] = [];
+  for (let i = HISTORY_DAYS - 1; i >= 1; i--) {
+    const date = daysAgo(i);
+    if (done.has(date)) {
+      log.push({ date, value: 10 + Math.round((noise(97, i) + 1) * 2.5), at: null });
+    } else if (noise(98, i) > 0.5) {
+      log.push({ date, value: 4 + Math.round((noise(99, i) + 1) * 2), at: null });
+    }
+  }
+  log.push({ date: today, value: 12, at: atTime(0, 7, 12) });
+  meditation.amountLog = log;
 }
 
 // ── Morning mindset ──────────────────────────────────────────────────────────

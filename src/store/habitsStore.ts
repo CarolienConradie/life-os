@@ -25,6 +25,7 @@ import type {
 import {
   addCompletion,
   addPause,
+  canTime,
   createId,
   currentStreak,
   dayAmount,
@@ -32,6 +33,7 @@ import {
   isMeasured,
   isPeriodComplete,
   isQuitHabit,
+  isTiming,
   logAmount as logAmountPatch,
   logCompletionAt,
   logSlip as slipPatch,
@@ -47,6 +49,9 @@ import {
   shouldCelebrate,
   splitPending,
   streakUnits,
+  timerDay,
+  timerElapsedMs,
+  timerMinutes,
   todayISO,
   unlogCompletion,
   withScheduleChange,
@@ -104,6 +109,13 @@ interface HabitsState {
   clearDate: (id: string, date: string) => Promise<void>;
   /** Log an amount toward a measured habit's day. */
   logAmount: (id: string, date: string, value: number) => Promise<void>;
+  /** Minutes habits: start a timer now. */
+  startTimer: (id: string) => Promise<void>;
+  /** Stop the running timer and log its minutes — or `minutes`, when the
+   *  person corrected them — against the day it began. */
+  stopTimer: (id: string, minutes?: number) => Promise<void>;
+  /** Stop the running timer and log nothing. */
+  discardTimer: (id: string) => Promise<void>;
   /**
    * Persist a hand-chosen order: every id in `orderedIds` gets its position as
    * a dense `sortIndex`. Habits outside the list keep theirs. Only the habits
@@ -415,6 +427,42 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       before,
       get().habits.find((h) => h.id === id),
     );
+  },
+
+  async startTimer(id) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit || !canTime(habit) || isTiming(habit)) return;
+    await get().update(id, { timerStartedAt: new Date().toISOString() });
+  },
+
+  async stopTimer(id, minutes) {
+    const habit = get().habits.find((h) => h.id === id);
+    const day = habit ? timerDay(habit) : null;
+    if (!habit || !day) return;
+    // No longer in minutes (edited while it ran): nothing to log it as.
+    if (!canTime(habit)) return get().discardTimer(id);
+    const now = new Date();
+    const value = minutes ?? timerMinutes(timerElapsedMs(habit, now));
+    if (!(value > 0)) return get().discardTimer(id);
+    const before = shownStreak(habit);
+    // One write: the minutes in, the timer cleared. Logged as live on the day
+    // it began — it was timed, not back-dated — even when it ran past midnight.
+    await get().update(id, {
+      ...logAmountPatch(habit, day, value, now, day),
+      ...clearSkipPatch(true, habit, day),
+      timerStartedAt: undefined,
+    });
+    feedbackAfterLog(
+      habit,
+      before,
+      get().habits.find((h) => h.id === id),
+    );
+  },
+
+  async discardTimer(id) {
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit || !isTiming(habit)) return;
+    await get().update(id, { timerStartedAt: undefined });
   },
 
   async fillDate(id, date) {

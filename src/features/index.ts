@@ -20,6 +20,7 @@ export { HabitPauseSheet } from './habits/HabitPauseSheet';
 export { HabitReorderList } from './habits/HabitReorderList';
 export { HabitSkipSheet } from './habits/HabitSkipSheet';
 export { HabitStepper } from './habits/HabitStepper';
+export { HabitTimer } from './habits/HabitTimer';
 export { QuitHabitCard } from './habits/QuitHabitCard';
 export { MorningReviewCard } from './reflection/MorningReviewCard';
 export { DayShapeCard } from './research/DayShapeCard';
