@@ -380,6 +380,11 @@ export interface Habit {
    * `NOTE_MAX` characters. Free text, so never in the research export.
    */
   notes?: Record<ISODateString, string>;
+  /** The first day the habit counts (migration 0059); absent = the day it was
+   *  made. See `habitLife.ts`. */
+  startDate?: ISODateString;
+  /** A challenge's last day; absent = no end. */
+  endDate?: ISODateString;
   /** When `cadence === 'specificDays'`: JS day numbers (0=Sun … 6=Sat). */
   scheduleDays?: number[];
   /** When `cadence === 'interval'`: repeat every N days. When `perDays`: the

@@ -14,6 +14,7 @@ import type { Habit } from '@/types';
 import {
   addDays,
   canTime,
+  challengeLabel,
   completionsOn,
   dayAmount,
   formatTimeLabel,
@@ -91,6 +92,8 @@ function HabitCardImpl({
   const streak = useGraceStreak()(habit);
   const target = Math.max(1, habit.targetPerPeriod);
   const done = periodCompletions(habit, viewDate);
+  const challenge = challengeLabel(habit, todayISO());
+  const ended = !!habit.endDate && todayISO() > habit.endDate;
   // This week out of the days it is scheduled — a Mon/Wed/Fri habit kept on
   // all three is "3 of 3", not "3/7".
   const week = weekProgress(habit, viewDate);
@@ -153,16 +156,29 @@ function HabitCardImpl({
                     </Text>
                   </View>
                 )}
-                <Text variant="caption" color="textMuted" numberOfLines={1}>
-                  {isMeasured(habit)
-                    ? `${progressLabel(dayAmount(habit, viewDate), habit.measure)}${isViewingToday ? ' today' : ''}`
-                    : multi
-                      ? `${done}/${target}${unitLabel}${isViewingToday ? ' today' : ''}`
-                      : week.done > 0
-                        ? `${week.done} of ${week.due} this week`
-                        : 'A fresh week'}
-                </Text>
+                {/* Nothing to say about this week once a challenge is over:
+                    its result, below, is the whole story. */}
+                {!ended && (
+                  <Text variant="caption" color="textMuted" numberOfLines={1}>
+                    {isMeasured(habit)
+                      ? `${progressLabel(dayAmount(habit, viewDate), habit.measure)}${isViewingToday ? ' today' : ''}`
+                      : multi
+                        ? `${done}/${target}${unitLabel}${isViewingToday ? ' today' : ''}`
+                        : week.done > 0
+                          ? `${week.done} of ${week.due} this week`
+                          : 'A fresh week'}
+                  </Text>
+                )}
               </>
+            )}
+            {/* A challenge says where it is: "Day 12 of 30". */}
+            {challenge && (
+              <View style={styles.metaItem}>
+                <Ionicons name="flag-outline" size={12} color={theme.colors.textMuted} />
+                <Text variant="caption" color="textMuted" numberOfLines={1}>
+                  {challenge}
+                </Text>
+              </View>
             )}
             {/* A minutes habit can be timed — started only on today's view, but
                 a running one shows on any day so it is never lost track of. */}

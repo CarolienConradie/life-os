@@ -271,3 +271,21 @@ describe('the push plan: the same reminders, as instants', () => {
     );
   });
 });
+
+describe('reminders keep to a habit’s life', () => {
+  const NOW = new Date(2026, 9, 13, 6, 0);
+  it('does not remind before a start still ahead, or after a challenge ends', () => {
+    const later = habit('later', true, { startDate: '2026-10-16' });
+    expect(habitReminderPlan([later], NOW).map((r) => r.id.slice(-10))).toEqual([
+      '2026-10-16',
+      '2026-10-17',
+      '2026-10-18',
+      '2026-10-19',
+    ]);
+    const ending = habit('ending', true, { endDate: '2026-10-14' });
+    expect(habitReminderPlan([ending], NOW).map((r) => r.id.slice(-10))).toEqual([
+      '2026-10-13',
+      '2026-10-14',
+    ]);
+  });
+});

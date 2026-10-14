@@ -1,6 +1,6 @@
 import type { Habit, HabitSchedule, ISODateString } from '@/types';
 
-import { localDayOf } from './date';
+import { habitStart } from './habitLife';
 
 /**
  * A habit's schedule as it was on a day (migration 0054).
@@ -100,7 +100,7 @@ export function withScheduleChange(
   if (!SCHEDULE_KEYS.some((k) => k in patch)) return {};
   const next = { ...habit, ...patch };
   if (sameSchedule(habit, next)) return {};
-  const born = localDayOf(habit.createdAt);
+  const born = habitStart(habit);
   const log =
     habit.scheduleLog && habit.scheduleLog.length > 0
       ? habit.scheduleLog

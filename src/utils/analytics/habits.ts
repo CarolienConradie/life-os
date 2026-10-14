@@ -1,6 +1,7 @@
 import type { Habit, HabitSkip, HabitSkipReason, ISODateString } from '@/types';
 
-import { addDays, formatDate, localDayOf, todayISO } from '../date';
+import { addDays, formatDate, todayISO } from '../date';
+import { habitStart } from '../habitLife';
 import { pausedDaysBetween } from '../habitPause';
 import { habitAsOf, scheduleChangesWithin } from '../habitSchedule';
 import {
@@ -142,7 +143,7 @@ export function buildHabitPeriods(
   today: ISODateString = todayISO(),
 ): HabitPeriod[] {
   const from = addDays(today, -(windowDays - 1));
-  const born = localDayOf(habit.createdAt);
+  const born = habitStart(habit);
   const start = from > born ? from : born;
   if (start > today) return [];
   return isSpan(habit) ? spanPeriods(habit, start, today) : dailyPeriods(habit, start, today);
@@ -189,8 +190,10 @@ function spanPeriods(habit: Habit, start: ISODateString, today: ISODateString): 
     span = spanOf(shape, addDays(last, 1));
     if (first < start) continue;
     const planned = plannedPer(habitAsOf(habit, first));
-    // A span with any paused day in it was not a span the target applied to.
+    // A span with any paused day in it was not a span the target applied to;
+    // nor was one running past a challenge's last day.
     if (pausedDaysBetween(habit, first, last) > 0) continue;
+    if (habit.endDate && last > habit.endDate) continue;
     const credited = Math.min(completionsBetween(habit, first, last), planned);
     const skip = skipIn(habit, first, last);
     // Still running — today included, its last day not over — and not
@@ -224,7 +227,7 @@ export function buildHabitRollUp(
     excused: lost('excused'),
     owned: lost('owned'),
     unrecorded: lost('unrecorded'),
-    bornInsideWindow: localDayOf(habit.createdAt) > addDays(today, -(windowDays - 1)),
+    bornInsideWindow: habitStart(habit) > addDays(today, -(windowDays - 1)),
   };
 }
 
@@ -266,7 +269,7 @@ export function habitsWithoutWholeSpan(
       !h.archived &&
       h.kind !== 'quit' &&
       isSpan(h) &&
-      localDayOf(h.createdAt) <= today &&
+      habitStart(h) <= today &&
       buildHabitPeriods(h, windowDays, today).length === 0,
   );
 }
@@ -617,7 +620,7 @@ function youngerThanWindow(row: HabitRollUp, windowDays: number, today: ISODateS
 }
 
 function ageInDays(habit: Habit, today: ISODateString): number {
-  const born = new Date(`${localDayOf(habit.createdAt)}T00:00:00`).getTime();
+  const born = new Date(`${habitStart(habit)}T00:00:00`).getTime();
   const now = new Date(`${today}T00:00:00`).getTime();
   return Math.max(0, Math.round((now - born) / 86400000));
 }

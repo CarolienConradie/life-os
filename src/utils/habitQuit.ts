@@ -1,6 +1,7 @@
 import type { Habit, HabitSlip, ISODateString } from '@/types';
 
-import { addDays, daysBetween, localDayOf, todayISO, toISODate } from './date';
+import { addDays, daysBetween, todayISO, toISODate } from './date';
+import { habitStart } from './habitLife';
 
 /**
  * Quit habits: the ones being broken rather than built (migration 0055).
@@ -56,8 +57,10 @@ export interface QuitRun {
  * one today is "0". `best` is the highest the counter has ever shown — the
  * morning of each day a slip later came, and today.
  */
-export function quitRun(habit: Habit, today: ISODateString = todayISO()): QuitRun {
-  const born = localDayOf(habit.createdAt);
+export function quitRun(habit: Habit, asOf: ISODateString = todayISO()): QuitRun {
+  // A finished challenge's counter stops on its last day.
+  const today = habit.endDate && habit.endDate < asOf ? habit.endDate : asOf;
+  const born = habitStart(habit);
   const over = overDays(habit, today);
   let best = 0;
   let prev = born;
@@ -75,7 +78,7 @@ export function slipsWithin(
   n: number,
   today: ISODateString = todayISO(),
 ): { slips: number; overDays: number; days: number } {
-  const born = localDayOf(habit.createdAt);
+  const born = habitStart(habit);
   const start = addDays(today, -(n - 1));
   const from = start > born ? start : born;
   const slips = (habit.slipLog ?? []).filter((s) => s.date >= from && s.date <= today);

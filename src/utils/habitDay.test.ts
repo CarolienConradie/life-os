@@ -74,6 +74,7 @@ describe('which habits a day holds', () => {
       open: [],
       paused: [],
       quit: [],
+      ended: [],
     });
     expect(habitsForDay([young], TUESDAY).due).toHaveLength(1);
   });

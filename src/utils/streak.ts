@@ -1,6 +1,7 @@
 import { Habit, HabitCadence, ISODateString } from '@/types';
 
-import { addDays, daysBetween, localDayOf, todayISO } from './date';
+import { addDays, daysBetween, todayISO } from './date';
+import { habitStart } from './habitLife';
 import { isPausedOn } from './habitPause';
 import { habitAsOf } from './habitSchedule';
 
@@ -67,7 +68,7 @@ export function spanOf(habit: Habit, date: ISODateString): HabitSpan | null {
     }
     case 'perDays': {
       const n = Math.max(MIN_SPAN_DAYS, h.intervalDays ?? 7);
-      const anchor = h.intervalStartDate ?? localDayOf(habit.createdAt);
+      const anchor = h.intervalStartDate ?? habitStart(habit);
       const start = addDays(anchor, Math.floor(daysBetween(anchor, date) / n) * n);
       return { start, end: addDays(start, n - 1) };
     }
@@ -116,6 +117,8 @@ export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
   // A habit being broken is never owed: its good day is the empty one.
   if (habit.kind === 'quit') return false;
   if (isPausedOn(habit, date)) return false;
+  // A challenge that has ended owes nothing more (migration 0059).
+  if (habit.endDate && date > habit.endDate) return false;
   // The schedule the habit had on that day, not the one it has now.
   habit = habitAsOf(habit, date);
   switch (habit.cadence) {
@@ -132,7 +135,7 @@ export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
     }
     case 'interval': {
       const interval = habit.intervalDays ?? 1;
-      const anchor = habit.intervalStartDate ?? localDayOf(habit.createdAt);
+      const anchor = habit.intervalStartDate ?? habitStart(habit);
       const diff = daysBetween(anchor, date);
       return diff >= 0 && diff % interval === 0;
     }

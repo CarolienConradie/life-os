@@ -101,6 +101,9 @@ export interface HabitRow {
   timer_started_at?: string | null;
   /** JSONB object of day → note — migration 0057. */
   notes?: unknown; // jsonb
+  /** Migration 0059. */
+  start_date?: string | null;
+  end_date?: string | null;
   schedule_days: number[] | null;
   interval_days: number | null;
   interval_start_date: string | null;

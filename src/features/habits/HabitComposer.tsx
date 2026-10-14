@@ -6,6 +6,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { DatePicker } from '@/components/DatePicker';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
@@ -17,7 +18,17 @@ import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit, HabitCadence, HabitCategory } from '@/types';
-import { habitSchema, isDayPart, isSpanCadence, todayISO, zodResolver } from '@/utils';
+import {
+  addDays,
+  daysBetween,
+  formatDate,
+  habitSchema,
+  habitStart,
+  isDayPart,
+  isSpanCadence,
+  todayISO,
+  zodResolver,
+} from '@/utils';
 
 import { HabitColorPicker, HabitIconPicker } from './HabitIconPicker';
 
@@ -71,6 +82,10 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   // history means opposite things in the two, so an edit doesn't switch it.
   const [kind, setKind] = useState<'build' | 'quit'>('build');
   const [allowance, setAllowance] = useState(0);
+  // When it starts counting, and for a challenge how many days it runs
+  // (migration 0059). Null: no end.
+  const [startDate, setStartDate] = useState(todayISO());
+  const [challengeDays, setChallengeDays] = useState<number | null>(null);
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     resolver: zodResolver(habitSchema.pick({ name: true, description: true })),
@@ -99,6 +114,9 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
     setReminderWeekday(habit?.reminderWeekday ?? 1);
     setKind(habit?.kind ?? 'build');
     setAllowance(habit?.allowance ?? 0);
+    const start = habit ? habitStart(habit) : todayISO();
+    setStartDate(start);
+    setChallengeDays(habit?.endDate ? daysBetween(start, habit.endDate) + 1 : null);
     reset({ name: habit?.name ?? '', description: habit?.description ?? '' });
   }, [visible, habit, reset]);
 
@@ -113,6 +131,22 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       measureValue > 0 &&
       (measureKind === 'minutes' || measureUnit.trim().length > 0));
 
+  /** The start and end fields, as a patch: only what this habit does not
+   *  already have, so an edit that leaves them alone writes neither. */
+  function lifePatch(): { startDate?: string; endDate?: string } {
+    const endDate = challengeDays ? addDays(startDate, challengeDays - 1) : undefined;
+    if (!editing || !habit) {
+      return {
+        ...(startDate !== todayISO() && { startDate }),
+        ...(endDate && { endDate }),
+      };
+    }
+    return {
+      ...(startDate !== habitStart(habit) && { startDate }),
+      ...(endDate !== habit.endDate && { endDate }),
+    };
+  }
+
   async function onSubmit(values: FormValues) {
     if (!measureValid) return;
     if (quitting) {
@@ -124,6 +158,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
         color,
         category,
         allowance,
+        ...lifePatch(),
       };
       onClose();
       if (editing && habit) void update(habit.id, quit);
@@ -143,6 +178,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       icon,
       color,
       category,
+      ...lifePatch(),
       cadence,
       targetPerPeriod: measure ? 1 : target,
       unit: !measure && target > 1 ? unit : undefined,
@@ -158,7 +194,9 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
         intervalStartDate:
           habit?.cadence === 'perDays' && habit.intervalStartDate
             ? habit.intervalStartDate
-            : todayISO(),
+            : startDate > todayISO()
+              ? startDate
+              : todayISO(),
       }),
       monthDay: cadence === 'monthly' ? monthDay : undefined,
       nthWeek: cadence === 'nthWeekday' ? nthWeek : undefined,
@@ -290,6 +328,65 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
 
             <Field label="Colour">
               <HabitColorPicker color={color} onChange={setColor} />
+            </Field>
+
+            <Field label="Starts">
+              <View style={styles.chips}>
+                <Chip
+                  label="Today"
+                  selected={startDate === todayISO()}
+                  onPress={() => setStartDate(todayISO())}
+                />
+                <Chip
+                  label="Tomorrow"
+                  selected={startDate === addDays(todayISO(), 1)}
+                  onPress={() => setStartDate(addDays(todayISO(), 1))}
+                />
+                <Chip
+                  label="Next Monday"
+                  selected={startDate === nextMonday()}
+                  onPress={() => setStartDate(nextMonday())}
+                />
+              </View>
+              <View style={styles.customTimeRow}>
+                <DatePicker
+                  value={startDate}
+                  onChange={(v) => v && setStartDate(v)}
+                  label="Or another day"
+                />
+              </View>
+              {startDate !== todayISO() && (
+                <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
+                  {startDate > todayISO()
+                    ? `Nothing is due before ${formatDate(startDate)}.`
+                    : `Days from ${formatDate(startDate)} count. Log the ones you kept from its calendar.`}
+                </Text>
+              )}
+            </Field>
+
+            <Field label="Length">
+              <View style={styles.chips}>
+                <Chip
+                  label="No end"
+                  selected={challengeDays === null}
+                  onPress={() => setChallengeDays(null)}
+                />
+                {[...new Set([7, 14, 21, 30, 66, 100, ...(challengeDays ? [challengeDays] : [])])]
+                  .sort((a, b) => a - b)
+                  .map((n) => (
+                    <Chip
+                      key={n}
+                      label={`${n} days`}
+                      selected={challengeDays === n}
+                      onPress={() => setChallengeDays(n)}
+                    />
+                  ))}
+              </View>
+              {challengeDays !== null && (
+                <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
+                  {`A challenge: it ends ${formatDate(addDays(startDate, challengeDays - 1))}, then stops being due. You can carry on from there.`}
+                </Text>
+              )}
             </Field>
 
             {quitting && (
@@ -717,6 +814,13 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       />
     </>
   );
+}
+
+/** The Monday after today — "start the week fresh". */
+function nextMonday(): string {
+  const today = todayISO();
+  const dow = new Date(`${today}T00:00:00`).getDay();
+  return addDays(today, (8 - dow) % 7 || 7);
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

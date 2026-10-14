@@ -11,10 +11,11 @@ import { useTheme } from '@/hooks/useTheme';
 import type { Habit, ISODateString } from '@/types';
 import {
   addDays,
+  challengeLabel,
   daysWord,
   formatDate,
+  habitStart,
   isOverOn,
-  localDayOf,
   quitRun,
   slipsOn,
   slipsWord,
@@ -37,7 +38,7 @@ export function quitRunLabel(habit: Habit, today: ISODateString = todayISO()): s
   if (run.since && run.days === 0) return 'Starting again today';
   if (run.since) return `${daysWord(run.days)} since ${over}`;
   if (run.days === 0) return 'Started today';
-  return `None recorded since ${formatDate(localDayOf(habit.createdAt))}`;
+  return `None recorded since ${formatDate(habitStart(habit))}`;
 }
 
 /**
@@ -54,7 +55,8 @@ function QuitHabitCardImpl({ habit, date, onLogSlip, onRemoveSlip, onPress }: Qu
   const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || theme.colors.accent;
   const allowance = habit.allowance ?? 0;
   const slips = slipsOn(habit, viewDate);
-  const born = localDayOf(habit.createdAt);
+  const challenge = challengeLabel(habit, today);
+  const born = habitStart(habit);
   const days = Array.from({ length: 7 }, (_, i) => addDays(viewDate, i - 6));
   const dayWord = isViewingToday ? 'today' : 'that day';
   const slipLine =
@@ -78,6 +80,11 @@ function QuitHabitCardImpl({ habit, date, onLogSlip, onRemoveSlip, onPress }: Qu
           <Text variant="caption" color="textMuted">
             {slipLine}
           </Text>
+          {challenge && (
+            <Text variant="caption" color="textMuted">
+              {challenge}
+            </Text>
+          )}
         </View>
         {slips > 0 && (
           <Pressable

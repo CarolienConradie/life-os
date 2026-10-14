@@ -79,6 +79,9 @@ export interface NewHabitInput {
    *  reminded, with `allowance` slips a day that are fine. */
   kind?: 'build' | 'quit';
   allowance?: number;
+  /** The first day it counts, when not today; a challenge's last day. */
+  startDate?: string;
+  endDate?: string;
   scheduleDays?: number[];
   intervalDays?: number;
   intervalStartDate?: string;
@@ -296,7 +299,10 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       // One grid of N-day steps from an anchor: an interval habit is due on
       // its steps, a per-days one owes its target within each.
       intervalDays: stepped ? input.intervalDays : undefined,
-      intervalStartDate: stepped ? (input.intervalStartDate ?? todayISO()) : undefined,
+      // Steps run from the day it starts, which need not be today.
+      intervalStartDate: stepped
+        ? (input.intervalStartDate ?? input.startDate ?? todayISO())
+        : undefined,
       monthDay: input.cadence === 'monthly' ? input.monthDay : undefined,
       nthWeek: input.cadence === 'nthWeekday' ? input.nthWeek : undefined,
       nthWeekday: input.cadence === 'nthWeekday' ? input.nthWeekday : undefined,
@@ -304,6 +310,8 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       reminderEnabled: input.reminderEnabled ?? false,
       reminderTime: input.reminderTime,
       reminderWeekday: input.reminderWeekday,
+      ...(input.startDate && { startDate: input.startDate }),
+      ...(input.endDate && { endDate: input.endDate }),
       archived: false,
       createdAt: now,
       updatedAt: now,

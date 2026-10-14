@@ -106,3 +106,12 @@ describe('mapHabit: notes and the timer', () => {
     expect(mapHabit(row({ timer_started_at: null })).timerStartedAt).toBeUndefined();
   });
 });
+
+describe('mapHabit: start and end', () => {
+  it('reads a start and an end that are days, and nothing else', () => {
+    const h = mapHabit(row({ start_date: '2026-10-19', end_date: '2026-11-17' }));
+    expect([h.startDate, h.endDate]).toEqual(['2026-10-19', '2026-11-17']);
+    const none = mapHabit(row({ start_date: null, end_date: 'soon' }));
+    expect([none.startDate, none.endDate]).toEqual([undefined, undefined]);
+  });
+});

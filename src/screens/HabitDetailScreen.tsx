@@ -19,6 +19,7 @@ import {
 } from '@/constants/habits';
 import { radius, spacing } from '@/constants/theme';
 import {
+  ChallengeCard,
   HabitAmountSheet,
   HabitComposer,
   HabitDaySheet,
@@ -80,6 +81,7 @@ export function HabitDetailScreen() {
   const undoComplete = useHabitsStore((s) => s.undoComplete);
   const setReminder = useHabitsStore((s) => s.setReminder);
   const archive = useHabitsStore((s) => s.archive);
+  const updateHabit = useHabitsStore((s) => s.update);
   const unarchive = useHabitsStore((s) => s.unarchive);
   const pauseHabit = useHabitsStore((s) => s.pause);
   const resumeHabit = useHabitsStore((s) => s.resume);
@@ -275,6 +277,12 @@ export function HabitDetailScreen() {
           </Text>
         ) : null}
       </View>
+
+      <ChallengeCard
+        habit={habit}
+        onKeepGoing={() => void updateHabit(habit.id, { endDate: undefined })}
+        onArchive={() => void confirmArchive()}
+      />
 
       {quitting ? (
         <QuitBody habit={habit} accent={accent} onDayPress={setOpenDay} />

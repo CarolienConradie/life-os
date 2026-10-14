@@ -22,6 +22,7 @@ import type {
 } from '@/types';
 
 import { addDays, isWeekend, localDayOf, todayISO, toISODate } from '../date';
+import { habitStart } from '../habitLife';
 import { startOn, swapOn } from '../routineHistory';
 import { routinePlannedTime } from '../routineStatus';
 import { isHabitDueOn, isPeriodComplete, skipOn } from '../streak';
@@ -422,9 +423,7 @@ export function buildResearchDataset(
     // created on the last day of the window contributed a scheduled miss to
     // every earlier row — the same manufactured miss the analytics roll-up
     // refuses (`utils/analytics/habits.ts`), in the file the notebook reads.
-    const scheduled = activeHabits.filter(
-      (h) => localDayOf(h.createdAt) <= date && isHabitDueOn(h, date),
-    );
+    const scheduled = activeHabits.filter((h) => habitStart(h) <= date && isHabitDueOn(h, date));
     const completed = scheduled.filter((h) => isPeriodComplete(h, date));
     const excused = scheduled.filter((h) => skipOn(h, date) === 'excused');
     const owned = scheduled.filter((h) => skipOn(h, date) === 'miss');

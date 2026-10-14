@@ -11,12 +11,12 @@ import {
   addDays,
   completionsOn,
   formatDate,
+  habitStart,
   isOverOn,
   isPausedOn,
   isQuitHabit,
   isScheduledOn,
   isSpanCadence,
-  localDayOf,
   skipOn,
   slipsOn,
   slipsWord,
@@ -47,7 +47,7 @@ type CellKind =
  *  blank day, and used to look exactly like one. */
 function cellKind(habit: Habit, date: ISODateString, today: ISODateString): CellKind {
   if (date > today) return 'future';
-  if (date < localDayOf(habit.createdAt)) return 'before';
+  if (date < habitStart(habit)) return 'before';
   if (isQuitHabit(habit)) {
     if (isOverOn(habit, date)) return 'over';
     return slipsOn(habit, date) > 0 ? 'within' : 'blank';
@@ -99,7 +99,7 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
   const accent = habit.color || HABIT_CATEGORY_BY_ID[habit.category]?.color || theme.colors.accent;
   const target = Math.max(1, habit.targetPerPeriod);
   const today = todayISO();
-  const born = localDayOf(habit.createdAt);
+  const born = habitStart(habit);
   const [page, setPage] = useState(0);
 
   const columns = useMemo(() => {

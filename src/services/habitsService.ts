@@ -45,6 +45,9 @@ export const habitsService = {
         ...(input.scheduleLog?.length && { schedule_log: input.scheduleLog }),
         // Only a quit habit names the 0055 columns; a build habit's defaults
         // are the database's own.
+        // Only a habit with its own start or end names the 0059 columns.
+        ...(input.startDate && { start_date: input.startDate }),
+        ...(input.endDate && { end_date: input.endDate }),
         ...(input.kind === 'quit' && {
           kind: 'quit',
           allowance: input.allowance ?? 0,
@@ -97,6 +100,8 @@ export const habitsService = {
     // Only a start or a stop names the 0056 column.
     if ('timerStartedAt' in patch) payload.timer_started_at = patch.timerStartedAt ?? null;
     if ('notes' in patch) payload.notes = patch.notes ?? {};
+    if ('startDate' in patch) payload.start_date = patch.startDate ?? null;
+    if ('endDate' in patch) payload.end_date = patch.endDate ?? null;
     if ('scheduleDays' in patch) payload.schedule_days = patch.scheduleDays ?? null;
     if ('intervalDays' in patch) payload.interval_days = patch.intervalDays ?? null;
     if ('intervalStartDate' in patch) payload.interval_start_date = patch.intervalStartDate ?? null;

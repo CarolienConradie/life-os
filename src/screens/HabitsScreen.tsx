@@ -74,6 +74,7 @@ export function HabitsScreen() {
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [showPaused, setShowPaused] = useState(false);
+  const [showEnded, setShowEnded] = useState(false);
   const [pausingAll, setPausingAll] = useState(false);
   const pauseAll = useHabitsStore((s) => s.pauseAll);
   const resumeAll = useHabitsStore((s) => s.resumeAll);
@@ -105,6 +106,7 @@ export function HabitsScreen() {
   const notDue = byDay(day.notDue);
   const paused = byDay(day.paused);
   const quitting = byDay(day.quit);
+  const ended = byDay(day.ended);
   // Every active habit paused on the day: a holiday, said once at the top.
   const allPaused = day.paused.length > 0 && day.due.length === 0 && day.notDue.length === 0;
   const holiday = allPaused ? pauseAround(day.paused[0]!, selectedDate) : null;
@@ -416,6 +418,44 @@ export function HabitsScreen() {
             </Pressable>
           )}
           {(showPaused || allPaused) && paused.map(renderCard)}
+          {/* Challenges past their last day: owed nothing, kept for their
+              result — and to carry on with, from the habit itself. */}
+          {ended.length > 0 && (
+            <Pressable
+              onPress={() => {
+                animateLayout();
+                setShowEnded((v) => !v);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showEnded }}
+              style={styles.notDueToggle}
+            >
+              <Ionicons name="flag-outline" size={14} color={theme.colors.textMuted} />
+              <Text variant="caption" color="textMuted">
+                {`Finished challenges (${ended.length})`}
+              </Text>
+              <Ionicons
+                name={showEnded ? 'chevron-up' : 'chevron-down'}
+                size={14}
+                color={theme.colors.textMuted}
+              />
+            </Pressable>
+          )}
+          {showEnded &&
+            ended.map((habit) =>
+              habit.kind === 'quit' ? (
+                <QuitHabitCard
+                  key={habit.id}
+                  habit={habit}
+                  date={selectedDate}
+                  onLogSlip={() => void logSlip(habit.id, selectedDate)}
+                  onRemoveSlip={() => void removeSlip(habit.id, selectedDate)}
+                  onPress={() => navigation.navigate('HabitDetail', { habitId: habit.id })}
+                />
+              ) : (
+                renderCard(habit)
+              ),
+            )}
           {/* Habits being broken: their own section, because nothing in the
               list above — the count, the ring, "done" — means the same for them. */}
           {quitting.length > 0 && (

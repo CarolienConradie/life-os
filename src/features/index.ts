@@ -8,6 +8,7 @@ export { RoutineRunCard } from './analytics/RoutineRunCard';
 export { ForestPlot, type ForestRow } from './analytics/viz/ForestPlot';
 export { WritingThemesCard } from './analytics/WritingThemesCard';
 export { ArchivedHabitsSheet } from './habits/ArchivedHabitsSheet';
+export { ChallengeCard } from './habits/ChallengeCard';
 export { GraceBanner } from './habits/GraceBanner';
 export { HabitAmountSheet } from './habits/HabitAmountSheet';
 export { HabitCard } from './habits/HabitCard';

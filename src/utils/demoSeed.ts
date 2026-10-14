@@ -694,6 +694,29 @@ demoHabits.push(
   );
 }
 
+/** A thirty-day challenge eleven days in (migration 0059): made today-ish,
+ *  counting from when it started, one day missed — so the card says "Day 12
+ *  of 30" and the detail screen "10 of 11 kept so far". */
+demoHabits.push({
+  id: createId('hab'),
+  userId: DEMO_USER_ID,
+  name: 'Cold shower',
+  description: 'Thirty seconds at the end',
+  icon: 'snow-outline',
+  color: '#5E8FA8',
+  category: 'health',
+  cadence: 'daily',
+  targetPerPeriod: 1,
+  completedDates: [1, 2, 3, 4, 6, 7, 8, 9, 10, 11].map(daysAgo),
+  reminderEnabled: false,
+  reminderTime: 'morning',
+  startDate: daysAgo(11),
+  endDate: daysAgo(11 - 29),
+  archived: false,
+  createdAt: `${daysAgo(11)}T06:00:00.000Z`,
+  updatedAt: now,
+});
+
 /** A few notes on the days, so the day sheet, History and the detail screen
  *  have some to show (migration 0057). */
 {

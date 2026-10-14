@@ -206,6 +206,8 @@ export function mapHabit(row: HabitRow): Habit {
       slipLog: parseSlipLog(row.slip_log),
     }),
     notes: parseNotes(row.notes),
+    ...(row.start_date && ISO_DAY.test(row.start_date) && { startDate: row.start_date }),
+    ...(row.end_date && ISO_DAY.test(row.end_date) && { endDate: row.end_date }),
     ...(typeof row.timer_started_at === 'string' &&
       !Number.isNaN(Date.parse(row.timer_started_at)) && {
         timerStartedAt: row.timer_started_at,

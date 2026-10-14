@@ -203,6 +203,33 @@ month against Supabase's 500,000 free.
 
 ---
 
+## Shipped — item 17, a start date and challenges (needs migration 0059)
+
+`start_date` and `end_date` on the habit (`0059_habit_start_and_end.sql`,
+`utils/habitLife.ts`). A habit can start on a later day (set up now for
+Monday: nothing is due or reminded before it) or an earlier one (carried over
+from somewhere else: its days count from then, to be logged from its
+calendar). Every rule that read "nothing before the habit existed" from
+`createdAt` — the day's list, the streak's anchors, the rates and Analytics,
+the research dataset, the heatmap, the quit counter, the first schedule-log
+entry — reads `habitStart` instead, and stepped schedules anchor on the start.
+
+A challenge is a length: 7, 14, 21, 30, 66 or 100 days from the start.
+`isHabitDueOn` stops at its last day, so it leaves the day's list, the rates
+and the reminders at once; the Habits tab keeps it under "Finished
+challenges". The card says "Day 12 of 30"; the detail screen "10 of 11 kept so
+far · ends 1 Nov" and, when it is over, the result with Keep it going (the end
+goes, the days counted stay) or Archive. The score is counted from the same
+periods as the rates (`habitChallenge.ts`), so the two cannot disagree; a quit
+habit's challenge counts the days nothing over its allowance was recorded.
+
+**Not built: `goal`.** The description already holds what a habit is for, and
+a numeric goal beside the rate would be a second definition of success.
+
+Demo: "Cold shower", a 30-day challenge eleven days in.
+
+---
+
 ## Corrections to the prompt
 
 - **The Plan tab shows no habits at all.** `TimelineScreen.tsx` reads tasks and

@@ -1,6 +1,7 @@
 import type { Habit, ISODateString } from '@/types';
 
-import { addDays, daysBetween, localDayOf, todayISO } from './date';
+import { addDays, daysBetween, todayISO } from './date';
+import { habitStart } from './habitLife';
 import { isPausedOn } from './habitPause';
 import { habitAsOf } from './habitSchedule';
 import {
@@ -39,7 +40,7 @@ import {
  * business: their past was scheduled, and the detail screen still reads it.
  */
 export function isScheduledOn(habit: Habit, date: ISODateString): boolean {
-  return localDayOf(habit.createdAt) <= date && isHabitDueOn(habit, date);
+  return habitStart(habit) <= date && isHabitDueOn(habit, date);
 }
 
 export interface HabitDay {
@@ -57,6 +58,8 @@ export interface HabitDay {
   paused: Habit[];
   /** Being broken, not built: never due, never counted. See `habitQuit`. */
   quit: Habit[];
+  /** A challenge past its last day: owed nothing more, kept for its result. */
+  ended: Habit[];
 }
 
 export function habitsForDay(habits: Habit[], date: ISODateString): HabitDay {
@@ -68,9 +71,14 @@ export function habitsForDay(habits: Habit[], date: ISODateString): HabitDay {
     open: [],
     paused: [],
     quit: [],
+    ended: [],
   };
   for (const habit of habits) {
-    if (habit.archived || localDayOf(habit.createdAt) > date) continue;
+    if (habit.archived || habitStart(habit) > date) continue;
+    if (habit.endDate && date > habit.endDate) {
+      day.ended.push(habit);
+      continue;
+    }
     if (habit.kind === 'quit') {
       day.quit.push(habit);
       continue;
