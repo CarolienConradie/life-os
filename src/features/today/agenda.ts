@@ -1,9 +1,8 @@
 import type { Habit, ISODateString, Routine, Task, TimeOfDay } from '@/types';
 import {
   habitsForDay,
-  isRoutineStoodDownOn,
-  isStandingInOn,
   localDayOf,
+  routineDayState,
   routinePlannedTime,
   routineStartedTimeOn,
   timeSortKey,
@@ -51,14 +50,6 @@ export function appliesToday(routine: Routine, date: Date): boolean {
   return routine.days.length === 0 || routine.days.includes(date.getDay());
 }
 
-/** True while the routine still has a step that is neither completed nor skipped. */
-function hasUnhandledStep(routine: Routine): boolean {
-  const skipped = routine.skippedStepIds ?? [];
-  return routine.steps.some(
-    (s) => !routine.completedStepIds.includes(s.id) && !skipped.includes(s.id),
-  );
-}
-
 const KIND_RANK: Record<AgendaItem['kind'], number> = {
   morning: 0,
   routine: 1,
@@ -100,25 +91,21 @@ export function buildAgenda({
   linger,
 }: BuildAgendaInput): AgendaItem[] {
   const items: AgendaItem[] = [];
-  const now = new Date();
 
   if (!morningDone && !morningSkipped && phase === 'morning') {
     items.push({ key: 'ritual-morning', kind: 'morning', time: '06:30' });
   }
 
-  // Routines that apply today and still have an unhandled step.
+  // Routines due today that are still asking: not started, or under way.
   for (const r of routines) {
     if (!r.active || r.steps.length === 0) continue;
-    // A stand-in earns its place in the day from the slot it took over, not
-    // from its own schedule — "run the Saturday reset instead" on a Tuesday is
-    // a Tuesday routine for exactly one Tuesday.
-    if (!appliesToday(r, now) && !isStandingInOn(routines, r, today)) continue;
-    // Settled without being run — skipped outright, or replaced by something
-    // else — so it is gone from the queue whatever its steps say. `skipToday`
-    // and `swapToday` both mark every step handled, but this doesn't depend on
-    // that. Shared with the planner so the two views can't disagree.
-    if (isRoutineStoodDownOn(r, today)) continue;
-    if (!hasUnhandledStep(r)) continue;
+    // Due on its own days, or standing in: a stand-in earns its place in the
+    // day from the slot it took over, not from its own schedule — "run the
+    // Saturday reset instead" on a Tuesday is a Tuesday routine for exactly one
+    // Tuesday. Settled — finished, skipped, swapped out or stopped early — is
+    // gone from the queue. One reading, shared with every routine surface.
+    const day = routineDayState(r, routines, today);
+    if (!day.due || day.settled) continue;
     items.push({
       key: `routine-${r.id}`,
       kind: 'routine',

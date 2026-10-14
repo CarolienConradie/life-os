@@ -1,5 +1,3 @@
-import type { RoutineType } from '@/types';
-
 /**
  * Reminder preference shape + defaults. A master switch gates everything; each
  * category can be toggled, and `adaptive` lets the engine learn check-in /
@@ -39,14 +37,6 @@ export const DEFAULT_REMINDER_PREFS: ReminderPrefs = {
   reflection: true,
   reflectionTime: '21:00',
   badge: false, // a number on the icon is opt-in, never a default
-};
-
-/** Fallback reminder time per routine context when no step has a time block. */
-export const ROUTINE_DEFAULT_TIME: Record<RoutineType, string> = {
-  morning: '07:30',
-  workday: '09:00',
-  evening: '18:30',
-  weekend: '09:30',
 };
 
 export const REMINDER_TIME_PRESETS: string[] = [

@@ -1,4 +1,4 @@
-import { type ReminderPrefs, ROUTINE_DEFAULT_TIME } from '@/constants/reminders';
+import type { ReminderPrefs } from '@/constants/reminders';
 import type { Habit, ISODateString, MoodCheckIn, Reflection, Routine, Task } from '@/types';
 import {
   addDays,
@@ -7,11 +7,14 @@ import {
   isMeasured,
   isPausedOn,
   isPeriodComplete,
+  isRoutineScheduledOn,
   isScheduledOn,
   isSpanCadence,
   openCount,
   periodCompletions,
   progressLabel,
+  routineDayState,
+  routinePlannedTime,
   skipOn,
   spanProgress,
   spanWord,
@@ -66,18 +69,6 @@ export function learnedTime(timestamps: string[], fallback: string): string {
   return `${pad(Math.floor(median / 60))}:${pad(median % 60)}`;
 }
 
-/** Reminder time for a routine: its earliest step time block, else a default. */
-export function routineTime(routine: Routine): string {
-  const times = routine.steps
-    .map((s) => s.timeBlock)
-    .filter((t): t is string => !!t)
-    .sort();
-  // Custom routine types fall back to 09:00 (a neutral morning default).
-  return (
-    times[0] ?? ROUTINE_DEFAULT_TIME[routine.type as keyof typeof ROUTINE_DEFAULT_TIME] ?? '09:00'
-  );
-}
-
 /** How far ahead habit reminders are laid down. The set is rebuilt whenever a
  *  habit or a preference changes and on the first open of each new day
  *  (`useReminderSync`), so a week is ample — and a person who hasn't opened
@@ -94,6 +85,79 @@ export interface PlannedReminder {
   when: Date;
   title: string;
   body: string;
+  /** Where a tap opens, when not Today. */
+  url?: string;
+}
+
+/** Where a routine's reminder opens: its player, not Today. Read back by
+ *  `reminderLink`. */
+export function routineReminderUrl(routineId: string): string {
+  return `/?routine=${encodeURIComponent(routineId)}`;
+}
+
+/** "6 steps, about 63 min. Short on time? Essentials take 18 min, or Ten-minute
+ *  reset." — the short ways through, named where the nudge is read. */
+function routineReminderBody(routine: Routine, routines: Routine[]): string {
+  const n = routine.steps.length;
+  const sum = (steps: Routine['steps']) => steps.reduce((t, s) => t + (s.durationMinutes ?? 0), 0);
+  const minutes = routine.durationMinutes || sum(routine.steps);
+  const essential = routine.steps.filter((s) => s.essential);
+  const essentialMinutes = essential.length > 0 && essential.length < n ? sum(essential) : 0;
+  const backup = routine.backupRoutineId
+    ? routines.find((r) => r.active && r.id === routine.backupRoutineId)
+    : undefined;
+  const shorter = [
+    essentialMinutes > 0 ? `essentials take ${essentialMinutes} min` : null,
+    backup ? backup.name : null,
+  ].filter((x): x is string => !!x);
+  const lead = `${n} ${n === 1 ? 'step' : 'steps'}${minutes > 0 ? `, about ${minutes} min` : ''}.`;
+  if (shorter.length === 0) return lead;
+  const offer = shorter.join(', or ');
+  return `${lead} Short on time? ${offer.charAt(0).toUpperCase()}${offer.slice(1)}.`;
+}
+
+/**
+ * Every routine reminder that should fire in the next week, nearest first.
+ *
+ * One-off reminders on the routine's own days, the way habits have them. A
+ * routine used to be one repeating daily alarm: it fired at the weekend for a
+ * Monday–Friday routine, after the morning had been swapped for its Plan B, and
+ * at a time of its own (`routineTime`, with a second table of type defaults)
+ * rather than the time the day plans and measures the routine against. Now the
+ * time is `routinePlannedTime`, the one every other surface reads, and today's
+ * reminder is left out as soon as the routine is under way or settled —
+ * started, finished, skipped, swapped or stopped.
+ *
+ * A routine with no planned time — a custom type whose steps carry no times —
+ * has nothing to fire at, and is not given an invented one.
+ */
+export function routineReminderPlan(
+  routines: Routine[],
+  now: Date = new Date(),
+): PlannedReminder[] {
+  const today = toISODate(now);
+  const planned: PlannedReminder[] = [];
+  for (const r of routines) {
+    if (!r.active || r.steps.length === 0) continue;
+    const time = routinePlannedTime(r);
+    if (!time) continue;
+    const { hour, minute } = parseTime(time);
+    for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
+      const date = addDays(today, i);
+      if (!isRoutineScheduledOn(r, date)) continue;
+      if (date === today && routineDayState(r, routines, today).status !== 'notStarted') continue;
+      const when = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);
+      if (Number.isNaN(when.getTime()) || when <= now) continue;
+      planned.push({
+        id: `routine-${r.id}-${date}`,
+        when,
+        title: r.name,
+        body: routineReminderBody(r, routines),
+        url: routineReminderUrl(r.id),
+      });
+    }
+  }
+  return planned.sort((a, b) => a.when.getTime() - b.when.getTime());
 }
 
 /**
@@ -225,7 +289,7 @@ let syncing: Promise<void> = Promise.resolve();
  * does the web push plan (`pushPlan`), so the two cannot disagree.
  */
 export type PlanItem =
-  | { kind: 'at'; id: string; when: Date; title: string; body: string }
+  | { kind: 'at'; id: string; when: Date; title: string; body: string; url?: string }
   | {
       kind: 'daily';
       id: string;
@@ -249,23 +313,7 @@ export function reminderPlan(s: ReminderSnapshot, now: Date = new Date()): PlanI
   }
 
   if (p.routines) {
-    for (const r of s.routines) {
-      if (!r.active || r.steps.length === 0) continue;
-      const { hour, minute } = parseTime(routineTime(r));
-      const handled =
-        r.completedDates?.includes(today) ||
-        r.skippedDates?.includes(today) ||
-        r.skippedOn === today;
-      items.push({
-        kind: 'daily',
-        id: `routine-${r.id}`,
-        hour,
-        minute,
-        title: r.name,
-        body: 'Time for your routine — one step at a time.',
-        skip: handled ? [today] : [],
-      });
-    }
+    for (const r of routineReminderPlan(s.routines, now)) items.push({ kind: 'at', ...r });
   }
 
   if (p.tasks) {
@@ -354,20 +402,20 @@ export function pushPlan(s: ReminderSnapshot, now: Date = new Date()): PushRemin
     if (!badgeOn.has(date)) badgeOn.set(date, openCount(s.habits, date));
     return badgeOn.get(date)!;
   };
-  const add = (id: string, when: Date, title: string, body: string) => {
+  const add = (id: string, when: Date, title: string, body: string, url = '/') => {
     if (Number.isNaN(when.getTime()) || when <= now || when > horizon) return;
     out.push({
       id,
       fire_at: when.toISOString(),
       title,
       body,
-      url: '/',
+      url,
       ...(s.prefs.badge && { badge: badgeFor(toISODate(when)) }),
     });
   };
   for (const item of reminderPlan(s, now)) {
     if (item.kind === 'at') {
-      add(item.id, item.when, item.title, item.body);
+      add(item.id, item.when, item.title, item.body, item.url);
       continue;
     }
     for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
@@ -383,6 +431,9 @@ export function pushPlan(s: ReminderSnapshot, now: Date = new Date()): PushRemin
 /** What the server accepts in one plan (migration 0058). */
 export const PUSH_PLAN_CAP = 300;
 
+/** What iOS keeps pending for one app. */
+const NATIVE_PENDING_CAP = 64;
+
 async function reconcile(s: ReminderSnapshot, superseded: () => boolean): Promise<void> {
   // Nothing to schedule with — and nothing to cancel — on the web app.
   if (!notifications.isSupported()) return;
@@ -394,7 +445,17 @@ async function reconcile(s: ReminderSnapshot, superseded: () => boolean): Promis
   if (!s.prefs.enabled || status !== 'granted' || superseded()) return;
   await notifications.ensureAndroidChannel();
 
-  for (const item of reminderPlan(s)) {
+  // iOS holds at most 64 pending notifications and silently drops the rest.
+  // Routines now take one per due day, as habits do, so keep the repeating
+  // ones and the nearest dated ones up to that limit. The set is rebuilt every
+  // day, so the furthest are laid down as they come within reach.
+  const plan = reminderPlan(s);
+  const daily = plan.filter((i) => i.kind === 'daily');
+  const dated = plan
+    .filter((i): i is Extract<PlanItem, { kind: 'at' }> => i.kind === 'at')
+    .sort((a, b) => a.when.getTime() - b.when.getTime())
+    .slice(0, Math.max(0, NATIVE_PENDING_CAP - daily.length));
+  for (const item of [...daily, ...dated]) {
     if (superseded()) return;
     const content = { title: item.title, body: item.body };
     if (item.kind === 'at') await notifications.scheduleAt(item.id, item.when, content);

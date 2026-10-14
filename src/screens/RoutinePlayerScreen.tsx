@@ -18,15 +18,18 @@ import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import {
+  daySnapshot,
   hasEssentialSubset,
   nextStep,
-  routineProgress,
   routineTotalMinutes,
+  selectActiveRoutines,
   selectRoutineById,
   startedTimeToday,
   useRoutinesStore,
 } from '@/store/routinesStore';
-import { animateLayout, formatClock, haptic, standsInFor, substituteFor, todayISO } from '@/utils';
+import { useToday } from '@/store/todayStore';
+import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
+import { animateLayout, formatClock, haptic, routineDayState } from '@/utils';
 
 type PlayerRoute = RouteProp<AppStackParamList, 'RoutinePlayer'>;
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -35,15 +38,23 @@ export function RoutinePlayerScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const route = useRoute<PlayerRoute>();
+  // The day, so the player redraws at midnight with the daily reset applied.
+  const today = useToday();
   const routine = useRoutinesStore(selectRoutineById(route.params.routineId));
-  const routines = useRoutinesStore((s) => s.routines);
+  const routines = useRoutinesStore(selectActiveRoutines);
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
   const skipStep = useRoutinesStore((s) => s.skipStep);
   const setStartTime = useRoutinesStore((s) => s.setStartTime);
   const toggleEssentialsOnly = useRoutinesStore((s) => s.toggleEssentialsOnly);
   const resetCompletion = useRoutinesStore((s) => s.resetCompletion);
+  const restoreDay = useRoutinesStore((s) => s.restoreDay);
   const skipToday = useRoutinesStore((s) => s.skipToday);
+  const unskipToday = useRoutinesStore((s) => s.unskipToday);
   const swapToday = useRoutinesStore((s) => s.swapToday);
+  const unswapToday = useRoutinesStore((s) => s.unswapToday);
+  const stopToday = useRoutinesStore((s) => s.stopToday);
+  const unstopToday = useRoutinesStore((s) => s.unstopToday);
+  const pushUndo = useUndoStore((s) => s.push);
   const meta = useRoutineTypeMeta(routine?.type);
 
   if (!routine) {
@@ -64,18 +75,14 @@ export function RoutinePlayerScreen() {
   }
 
   const accent = meta.color;
-  const progress = routineProgress(routine);
-  const completedCount = routine.completedStepIds.length;
-  const total = routine.steps.length;
-  const current = nextStep(routine);
-  const complete = !current;
-  const skipped = routine.skippedOn === todayISO();
-  // Replaced is its own state, not a skip: the slot was used, by the routine
-  // named here. It is read *before* completion below, because `swapToday` marks
-  // every step handled to stop the routine asking — bookkeeping, not a finish,
-  // and "Routine complete" for something that never ran would be a lie.
-  const replacedBy = substituteFor(routines, routine, todayISO());
-  const standsIn = standsInFor(routines, routine, todayISO())[0];
+  // One reading of the day, shared with every other surface. Replaced and
+  // skipped are decisions about the whole routine and are read before its
+  // steps: a swap is not a finish, whatever its steps say.
+  const day = routineDayState(routine, routines, today);
+  const { status, replacedBy, standingInFor } = day;
+  const standsDown = status === 'skipped' || status === 'replaced';
+  const open = status === 'notStarted' || status === 'inProgress';
+  const current = open ? nextStep(routine) : null;
   const totalMinutes = routineTotalMinutes(routine);
   const startedTime = startedTimeToday(routine);
   const backup = routine.backupRoutineId
@@ -118,6 +125,44 @@ export function RoutinePlayerScreen() {
     skipStep(routine!.id, stepId);
   }
 
+  /** Start over wipes the day, so it can be taken back: a stray tap on this at
+   *  6am used to cost the whole morning's record. */
+  function startOver() {
+    const before = daySnapshot(routine!);
+    haptic.light();
+    animateLayout();
+    void resetCompletion(routine!.id);
+    pushUndo(
+      `Started ${routine!.name} over`,
+      () => void restoreDay(routine!.id, before),
+      undefined,
+      DAY_UNDO_ICON,
+    );
+  }
+
+  /** "That's all of it today": the steps left stay undecided, and the routine
+   *  stops asking. Recorded as a run that began — not as a skip. */
+  function stopHere() {
+    const { handled, total } = day;
+    haptic.light();
+    void stopToday(routine!.id);
+    pushUndo(
+      `Stopped ${routine!.name} at ${handled} of ${total}`,
+      () => void unstopToday(routine!.id),
+      undefined,
+      DAY_UNDO_ICON,
+    );
+    navigation.goBack();
+  }
+
+  function undoDay() {
+    haptic.light();
+    animateLayout();
+    if (status === 'skipped') void unskipToday(routine!.id);
+    else if (status === 'replaced') void unswapToday(routine!.id);
+    else if (status === 'stopped') void unstopToday(routine!.id);
+  }
+
   return (
     <Screen scroll>
       <View style={styles.header}>
@@ -139,11 +184,7 @@ export function RoutinePlayerScreen() {
             tone="surface"
             size={18}
             accessibilityLabel="Start over"
-            onPress={() => {
-              haptic.light();
-              animateLayout();
-              resetCompletion(routine.id);
-            }}
+            onPress={startOver}
           />
         </View>
       </View>
@@ -158,23 +199,25 @@ export function RoutinePlayerScreen() {
           {meta.label}
           {totalMinutes > 0 ? ` · ~${totalMinutes} min` : ` · ${meta.window}`}
         </Text>
-        {standsIn && (
+        {standingInFor && (
           // Why this routine is on today's plan at all when its own schedule
           // does not call for it.
           <Text variant="caption" color="textFaint">
-            Running instead of {standsIn.name}
+            Running instead of {standingInFor.name}
           </Text>
         )}
       </View>
 
       {/* Start time + rough-day actions */}
       <View style={styles.controlRow}>
-        <TimePicker
-          value={startedTime}
-          onChange={onSetStart}
-          label={startedTime ? undefined : 'Log start time'}
-        />
-        {hasEssentialSubset(routine) && (
+        {!standsDown && (
+          <TimePicker
+            value={startedTime}
+            onChange={onSetStart}
+            label={startedTime ? undefined : 'Log start time'}
+          />
+        )}
+        {open && hasEssentialSubset(routine) && (
           <Pressable
             onPress={() => {
               haptic.light();
@@ -197,16 +240,22 @@ export function RoutinePlayerScreen() {
             </Text>
           </Pressable>
         )}
-        {backup && !skipped && (
+        {backup && open && (
           <Pressable
             // Plan B is a substitution like any other: the routine you walked
             // away from stands down as replaced and Plan B takes over its slot.
             // Navigating alone left the day's plan claiming this one was still
             // waiting while you ran something else.
             onPress={() => {
-              void swapToday(routine.id, backup.id).then(() =>
-                navigation.replace('RoutinePlayer', { routineId: backup.id }),
-              );
+              void swapToday(routine.id, backup.id).then(() => {
+                navigation.replace('RoutinePlayer', { routineId: backup.id });
+                pushUndo(
+                  `Running ${backup.name} instead of ${routine.name}`,
+                  () => void unswapToday(routine.id),
+                  undefined,
+                  DAY_UNDO_ICON,
+                );
+              });
             }}
             accessibilityRole="button"
             accessibilityLabel={`Switch to ${backup.name}`}
@@ -218,7 +267,7 @@ export function RoutinePlayerScreen() {
             </Text>
           </Pressable>
         )}
-        {!skipped && !complete && !replacedBy && (
+        {status === 'notStarted' && (
           <Pressable
             onPress={() => {
               haptic.light();
@@ -235,46 +284,78 @@ export function RoutinePlayerScreen() {
             </Text>
           </Pressable>
         )}
+        {status === 'inProgress' && (
+          // Once begun, the way out is to stop, not to skip: skipping filed a
+          // morning that happened as one that didn't.
+          <Pressable
+            onPress={stopHere}
+            accessibilityRole="button"
+            accessibilityLabel="Stop here, and set the rest aside for today"
+            style={[styles.pill, { borderColor: theme.colors.border }]}
+          >
+            <Ionicons name="stop-circle-outline" size={13} color={theme.colors.textMuted} />
+            <Text variant="caption" color="textSecondary">
+              Stop here
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       <Card padding={20} style={styles.progressCard}>
         <ProgressRing
-          progress={progress}
+          progress={standsDown || day.total === 0 ? 0 : day.handled / day.total}
           size={96}
           strokeWidth={9}
           color={
-            skipped || replacedBy
+            standsDown || status === 'stopped'
               ? theme.colors.textFaint
-              : complete
+              : status === 'done'
                 ? theme.colors.success
                 : accent
           }
-          label={skipped || replacedBy ? '—' : `${completedCount}/${total}`}
-          caption={replacedBy ? 'replaced' : skipped ? 'skipped' : 'steps'}
+          label={standsDown ? '—' : `${day.handled}/${day.total}`}
+          caption={
+            status === 'replaced'
+              ? 'replaced'
+              : status === 'skipped'
+                ? 'skipped'
+                : status === 'stopped'
+                  ? 'stopped'
+                  : 'steps'
+          }
         />
         <View style={styles.progressText}>
-          {replacedBy ? (
+          {status === 'replaced' ? (
             <>
-              <Text variant="heading">{replacedBy.name} instead</Text>
+              <Text variant="heading">{replacedBy?.name ?? 'Another routine'} instead</Text>
               <Text variant="body" color="textMuted">
                 It took this slot today. Undo to pick this one back up.
               </Text>
             </>
-          ) : skipped ? (
+          ) : status === 'skipped' ? (
             <>
               <Text variant="heading">Skipped for today</Text>
               <Text variant="body" color="textMuted">
                 Undo to pick it back up later.
               </Text>
             </>
-          ) : complete ? (
+          ) : status === 'stopped' ? (
+            <>
+              <Text variant="heading">
+                Stopped at {day.handled} of {day.total}
+              </Text>
+              <Text variant="body" color="textMuted">
+                The rest is set aside for today. Pick it back up to carry on.
+              </Text>
+            </>
+          ) : status === 'done' ? (
             <>
               <Text variant="heading">Routine complete</Text>
               <Text variant="body" color="textMuted">
                 Beautifully done. Every step honoured.
               </Text>
             </>
-          ) : (
+          ) : current ? (
             <>
               <Text variant="label" color="textMuted">
                 Up next
@@ -300,22 +381,24 @@ export function RoutinePlayerScreen() {
                 </View>
               )}
             </>
-          )}
+          ) : null}
         </View>
       </Card>
 
-      {skipped ? (
+      {status === 'skipped' || status === 'replaced' || status === 'stopped' ? (
         <Button
-          label="Undo skip"
-          icon="refresh"
-          onPress={() => {
-            haptic.light();
-            animateLayout();
-            void resetCompletion(routine.id);
-          }}
+          label={
+            status === 'skipped'
+              ? 'Undo skip'
+              : status === 'replaced'
+                ? 'Undo swap'
+                : 'Pick it back up'
+          }
+          icon="arrow-undo-outline"
+          onPress={undoDay}
           style={styles.cta}
         />
-      ) : complete ? (
+      ) : status === 'done' ? (
         <Button
           label="Done"
           icon="checkmark"
@@ -349,6 +432,23 @@ export function RoutinePlayerScreen() {
           const done = routine.completedStepIds.includes(step.id);
           const stepSkipped = (routine.skippedStepIds ?? []).includes(step.id);
           const isCurrent = current?.id === step.id;
+          // A skipped or replaced routine's steps wait on that decision: shown,
+          // so the routine is still recognisable, but not offered.
+          if (standsDown) {
+            return (
+              <View key={step.id} style={styles.stepRow}>
+                <View style={[styles.restingDot, { borderColor: theme.colors.border }]} />
+                <View style={styles.stepBody}>
+                  <Text variant="body" color="textFaint" numberOfLines={2}>
+                    {step.title}
+                  </Text>
+                </View>
+                <Text variant="caption" color="textFaint" style={styles.stepIndex}>
+                  {i + 1}
+                </Text>
+              </View>
+            );
+          }
           return (
             <Pressable
               key={step.id}
@@ -406,7 +506,7 @@ export function RoutinePlayerScreen() {
                   {formatClock(step.timeBlock)}
                 </Text>
               )}
-              {!done && !stepSkipped ? (
+              {!done && !stepSkipped && open ? (
                 <View style={styles.stepSkipBtn}>
                   <SkipButton onSkip={() => skip(step.id)} label={`Skip ${step.title}`} size={24} />
                 </View>
@@ -484,6 +584,12 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  restingDot: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.full,
+    borderWidth: 1.5,
   },
   stepSkipBtn: { padding: spacing.xs, width: 24, alignItems: 'center' },
   stepRow: {

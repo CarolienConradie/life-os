@@ -1,8 +1,15 @@
 import { create } from 'zustand';
 
+/** The toast's icon for undoing a decision about the day rather than a deletion. */
+export const DAY_UNDO_ICON = 'arrow-undo-outline';
+
 interface UndoEntry {
   id: string;
   message: string;
+  /** An Ionicons name for what is being undone. A deletion shows the bin; a
+   *  decision about the day (a skip, a swap, a stop) shows an undo arrow, so it
+   *  doesn't read as something thrown away. */
+  icon: string;
   /** Called when the user taps "Undo". */
   onUndo: () => void;
   /** ms until the toast auto-dismisses. */
@@ -11,7 +18,7 @@ interface UndoEntry {
 
 interface UndoState {
   entry: UndoEntry | null;
-  push: (message: string, onUndo: () => void, timeoutMs?: number) => void;
+  push: (message: string, onUndo: () => void, timeoutMs?: number, icon?: string) => void;
   dismiss: () => void;
   undo: () => void;
 }
@@ -43,11 +50,11 @@ function clearDismissTimer() {
 export const useUndoStore = create<UndoState>((set, get) => ({
   entry: null,
 
-  push(message, onUndo, timeoutMs = 5000) {
+  push(message, onUndo, timeoutMs = 5000, icon = 'trash-outline') {
     clearDismissTimer();
     const id = `undo-${Date.now()}-${++seq}`;
     const expiresAt = Date.now() + timeoutMs;
-    set({ entry: { id, message, onUndo, expiresAt } });
+    set({ entry: { id, message, icon, onUndo, expiresAt } });
     dismissTimer = setTimeout(() => {
       dismissTimer = null;
       // Guard on id as well: a replacement toast must not be cleared by the

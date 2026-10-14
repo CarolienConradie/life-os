@@ -19,6 +19,7 @@ import {
   isSpanCadence,
   periodCompletions,
   progressLabel,
+  routineDayState,
   spanWord,
 } from '@/utils';
 
@@ -195,8 +196,9 @@ function AgendaRow({
 
   if (item.kind === 'routine') {
     const { routine } = item;
-    const total = routine.steps.length;
-    const done = routine.completedStepIds.length + (routine.skippedStepIds?.length ?? 0);
+    // Counted against the steps it has now, so ids left over from an edited
+    // step can't read "7/6".
+    const { handled: done, total } = routineDayState(routine, [routine], today);
     const minutes = routineTotalMinutes(routine);
     return (
       <Pressable

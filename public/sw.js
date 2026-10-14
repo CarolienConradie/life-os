@@ -96,7 +96,9 @@ self.addEventListener('push', (event) => {
   );
 });
 
-// A tap opens the app — the window already open if there is one.
+// A tap opens the app at what the reminder is about — a routine's reminder
+// carries `/?routine=<id>`. A window already open is focused and handed the
+// link (useReminderLinks), rather than reloaded; otherwise the app opens at it.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const target = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
@@ -106,6 +108,7 @@ self.addEventListener('notificationclick', (event) => {
       const open = windows.find((w) => new URL(w.url).origin === target.origin);
       if (open) {
         await open.focus();
+        open.postMessage({ type: 'lifeos:open', url: target.href });
         return;
       }
       await self.clients.openWindow(target.href);

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
@@ -20,9 +20,9 @@ import type { AppStackParamList } from '@/navigation/types';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useToday } from '@/store/todayStore';
-import { useUndoStore } from '@/store/undoStore';
+import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
 import type { Routine, RoutineType } from '@/types';
-import { animateLayout } from '@/utils';
+import { animateLayout, type RoutineDayState, routineDayState } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -31,12 +31,16 @@ export function RoutinesScreen() {
   const navigation = useNavigation<Nav>();
   // Subscribe to the calendar day so the routine list re-renders at midnight and
   // `selectActiveRoutines` re-applies its daily reset.
-  useToday();
+  const today = useToday();
   const routines = useRoutinesStore(selectActiveRoutines);
   const toggleStep = useRoutinesStore((s) => s.toggleStep);
   const skipStep = useRoutinesStore((s) => s.skipStep);
   const toggleEssentialsOnly = useRoutinesStore((s) => s.toggleEssentialsOnly);
   const skipToday = useRoutinesStore((s) => s.skipToday);
+  const unskipToday = useRoutinesStore((s) => s.unskipToday);
+  const swapToday = useRoutinesStore((s) => s.swapToday);
+  const unswapToday = useRoutinesStore((s) => s.unswapToday);
+  const unstopToday = useRoutinesStore((s) => s.unstopToday);
   const remove = useRoutinesStore((s) => s.remove);
   const restore = useRoutinesStore((s) => s.restore);
   const pushUndo = useUndoStore((s) => s.push);
@@ -44,16 +48,29 @@ export function RoutinesScreen() {
   const routineDensity = useSettingsStore((s) => s.routineDensity);
   const setRoutineDensity = useSettingsStore((s) => s.setRoutineDensity);
   const compact = routineDensity === 'compact';
+  const [showNotToday, setShowNotToday] = useState(false);
+
+  const days = useMemo(() => {
+    const map = new Map<string, RoutineDayState>();
+    for (const r of routines) map.set(r.id, routineDayState(r, routines, today));
+    return map;
+  }, [routines, today]);
+
+  // Today's routines lead, grouped by type. A routine whose days don't include
+  // today is folded away below: it used to sit among them offering "Skip
+  // today", and skipping a day it was never due wrote a skip into its history.
+  const notToday = useMemo(() => routines.filter((r) => !days.get(r.id)?.due), [routines, days]);
 
   const byType = useMemo(() => {
     const map = new Map<RoutineType, Routine[]>();
     for (const r of routines) {
+      if (!days.get(r.id)?.due) continue;
       const list = map.get(r.type) ?? [];
       list.push(r);
       map.set(r.type, list);
     }
     return map;
-  }, [routines]);
+  }, [routines, days]);
 
   /**
    * Every type that needs a group header: the built-ins, the user's custom
@@ -92,6 +109,77 @@ export function RoutinesScreen() {
       void restore(routine);
     });
   }
+
+  function skip(routine: Routine) {
+    void skipToday(routine.id);
+    pushUndo(
+      `Skipped ${routine.name} for today`,
+      () => void unskipToday(routine.id),
+      undefined,
+      DAY_UNDO_ICON,
+    );
+  }
+
+  /** Plan B from the card: recorded as a swap before the player opens, the same
+   *  as from the player or Today — navigating alone left the day's plan
+   *  showing this routine still waiting while the other one ran. */
+  function swapForBackup(routine: Routine, backup: Routine) {
+    void swapToday(routine.id, backup.id).then(() => {
+      navigation.navigate('RoutinePlayer', { routineId: backup.id });
+      pushUndo(
+        `Running ${backup.name} instead of ${routine.name}`,
+        () => void unswapToday(routine.id),
+        undefined,
+        DAY_UNDO_ICON,
+      );
+    });
+  }
+
+  function undoDay(routine: Routine, day: RoutineDayState) {
+    animateLayout();
+    if (day.status === 'skipped') void unskipToday(routine.id);
+    else if (day.status === 'replaced') void unswapToday(routine.id);
+    else if (day.status === 'stopped') void unstopToday(routine.id);
+  }
+
+  function renderCard(routine: Routine, opts: { offDay?: boolean } = {}) {
+    const day = days.get(routine.id) ?? routineDayState(routine, routines, today);
+    const backup = routine.backupRoutineId
+      ? routines.find((r) => r.id === routine.backupRoutineId)
+      : undefined;
+    return (
+      <RoutineCard
+        key={routine.id}
+        routine={routine}
+        day={day}
+        onToggleStep={(stepId) => {
+          animateLayout();
+          toggleStep(routine.id, stepId);
+        }}
+        onSkipStep={(stepId) => {
+          animateLayout();
+          skipStep(routine.id, stepId);
+        }}
+        onToggleEssentials={
+          opts.offDay
+            ? undefined
+            : () => {
+                animateLayout();
+                toggleEssentialsOnly(routine.id);
+              }
+        }
+        backupName={opts.offDay ? undefined : backup?.name}
+        onSwapBackup={!opts.offDay && backup ? () => swapForBackup(routine, backup) : undefined}
+        onUndoDay={() => undoDay(routine, day)}
+        onOpen={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
+        onEdit={() => navigation.navigate('RoutineBuilder', { routineId: routine.id })}
+        onSkip={opts.offDay ? undefined : () => skip(routine)}
+        onDelete={() => confirmDelete(routine)}
+        compact={compact || opts.offDay}
+      />
+    );
+  }
+
   const nowType = activeRoutineType();
 
   return (
@@ -169,49 +257,42 @@ export function RoutinesScreen() {
                   </Text>
                 </View>
 
-                <View style={styles.groupItems}>
-                  {items.map((routine) => (
-                    <RoutineCard
-                      key={routine.id}
-                      routine={routine}
-                      onToggleStep={(stepId) => {
-                        animateLayout();
-                        toggleStep(routine.id, stepId);
-                      }}
-                      onSkipStep={(stepId) => {
-                        animateLayout();
-                        skipStep(routine.id, stepId);
-                      }}
-                      onToggleEssentials={() => {
-                        animateLayout();
-                        toggleEssentialsOnly(routine.id);
-                      }}
-                      backupName={
-                        routine.backupRoutineId
-                          ? routines.find((r) => r.id === routine.backupRoutineId)?.name
-                          : undefined
-                      }
-                      onSwapBackup={
-                        routine.backupRoutineId
-                          ? () =>
-                              navigation.navigate('RoutinePlayer', {
-                                routineId: routine.backupRoutineId!,
-                              })
-                          : undefined
-                      }
-                      onOpen={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
-                      onEdit={() =>
-                        navigation.navigate('RoutineBuilder', { routineId: routine.id })
-                      }
-                      onSkip={() => skipToday(routine.id)}
-                      onDelete={() => confirmDelete(routine)}
-                      compact={compact}
-                    />
-                  ))}
-                </View>
+                <View style={styles.groupItems}>{items.map((routine) => renderCard(routine))}</View>
               </View>
             );
           })}
+          {byType.size === 0 && (
+            <Text variant="body" color="textMuted">
+              Nothing scheduled today.
+            </Text>
+          )}
+          {notToday.length > 0 && (
+            <View style={styles.group}>
+              <Pressable
+                onPress={() => {
+                  animateLayout();
+                  setShowNotToday((v) => !v);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showNotToday }}
+                style={styles.notTodayToggle}
+              >
+                <Text variant="caption" color="textMuted">
+                  {`Not today (${notToday.length})`}
+                </Text>
+                <Ionicons
+                  name={showNotToday ? 'chevron-up' : 'chevron-down'}
+                  size={14}
+                  color={theme.colors.textMuted}
+                />
+              </Pressable>
+              {showNotToday && (
+                <View style={styles.groupItems}>
+                  {notToday.map((routine) => renderCard(routine, { offDay: true }))}
+                </View>
+              )}
+            </View>
+          )}
         </View>
       )}
     </Screen>
@@ -249,5 +330,11 @@ const styles = StyleSheet.create({
   },
   nowText: { fontWeight: '700', fontSize: 10 },
   groupItems: { gap: spacing.md },
-  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
+  notTodayToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+    marginLeft: spacing['2xs'],
+  },
 });

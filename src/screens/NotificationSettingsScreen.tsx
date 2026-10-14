@@ -188,7 +188,7 @@ export function NotificationSettingsScreen() {
           <ReminderCategory
             icon="time-outline"
             title="Routines"
-            subtitle="Timed to each routine’s first step"
+            subtitle="At each routine’s start, on its days"
             enabled={prefs.routines}
             onToggle={(v) => setReminders({ routines: v })}
           />

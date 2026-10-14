@@ -1045,6 +1045,36 @@ eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === '
 });
 
 /**
+ * This morning, under way: begun at 07:05 (or half an hour ago, this early),
+ * three steps done. The three used to be ticked with no start and no step log
+ * behind them, so the player asked for a start time over a run it showed in
+ * progress — and "Stop here" had no run to stop.
+ */
+{
+  const midnight = new Date(`${today}T00:00:00`).getTime();
+  const sevenOhFive = midnight + (7 * 60 + 5) * 60000;
+  const begun = new Date(Math.max(midnight, Math.min(sevenOhFive, Date.now() - 30 * 60000)));
+  morningRoutine.startedAt = begun.toISOString();
+  morningRoutine.startLog = [
+    ...(morningRoutine.startLog ?? []),
+    { date: today, at: begun.toISOString(), plannedTime: '07:00' },
+  ];
+  let clock = begun.getTime();
+  morningRoutine.stepLog = [
+    ...(morningRoutine.stepLog ?? []),
+    ...morningRoutine.steps.slice(0, 3).map((step) => {
+      clock += (step.durationMinutes ?? 2) * 60000;
+      return {
+        date: today,
+        stepId: step.id,
+        status: 'completed' as const,
+        at: new Date(clock).toISOString(),
+      };
+    }),
+  ];
+}
+
+/**
  * The pages behind the demo's measured habit: each completed day made of one
  * or two sittings that reach twenty, a few days read part-way and left short,
  * and today begun — twelve pages so far — so the ring shows a day in progress.

@@ -66,7 +66,11 @@ export function UndoToast() {
           },
         ]}
       >
-        <Ionicons name="trash-outline" size={16} color={theme.colors.background} />
+        <Ionicons
+          name={entry.icon as keyof typeof Ionicons.glyphMap}
+          size={16}
+          color={theme.colors.background}
+        />
         <Text variant="body" numberOfLines={1} style={{ flex: 1, color: theme.colors.background }}>
           {entry.message}
         </Text>

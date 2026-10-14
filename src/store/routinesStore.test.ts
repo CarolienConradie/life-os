@@ -1,8 +1,9 @@
 import { appliesToday } from '@/features/today/agenda';
 import type { Routine, RoutineStep } from '@/types';
-import { routinePlannedTime, startOn, swapOn, todayISO } from '@/utils';
+import { routineDayState, routinePlannedTime, startOn, swapOn, todayISO } from '@/utils';
 
 import {
+  daySnapshot,
   hasEssentialSubset,
   nextStep,
   routineProgress,
@@ -27,6 +28,9 @@ function mk(patch: Partial<Routine> = {}): Routine {
     days: [],
     steps: [step('s1'), step('s2'), step('s3')],
     completedStepIds: [],
+    // Today's live state is stamped with its day, as every write stamps it; a
+    // record without one is yesterday's as far as the daily reset knows.
+    lastCompletedOn: todayISO(),
     active: true,
     createdAt: now,
     updatedAt: now,
@@ -192,13 +196,14 @@ describe('routine mutations', () => {
     expect(after.skippedDates).toEqual([]);
   });
 
-  it('skipToday marks every step done, stamps skippedOn and logs the date', async () => {
-    const r = mk({ id: 'r1' });
+  it('skipToday stamps skippedOn and logs the date, leaving the steps as they were', async () => {
+    const r = mk({ id: 'r1', completedStepIds: ['s1'] });
     useRoutinesStore.setState({ routines: [r], loaded: true });
 
     await useRoutinesStore.getState().skipToday('r1');
     let after = useRoutinesStore.getState().routines[0]!;
-    expect(after.completedStepIds.sort()).toEqual(['s1', 's2', 's3']);
+    // Not every step ticked as bookkeeping: a skip is read from `skippedOn`.
+    expect(after.completedStepIds).toEqual(['s1']);
     expect(after.skippedOn).toBe(todayISO());
     expect(after.skippedDates).toEqual([todayISO()]);
 
@@ -424,22 +429,35 @@ describe('step log — the history the daily reset used to destroy', () => {
     const log = logOf(r.id);
     expect(log.filter((e) => e.date === yesterday)).toHaveLength(2);
     expect(log.filter((e) => e.date === today)).toHaveLength(1);
+    // …and yesterday's ticks stay yesterday's. The first tap of the day used
+    // to decide from yesterday's list, so s1 and s2 became today's too.
+    const after = useRoutinesStore.getState().routines.find((x) => x.id === r.id)!;
+    expect(after.completedStepIds).toEqual(['s3']);
+    expect(after.skippedStepIds).toEqual([]);
   });
 
-  it('a whole-routine skip records no step decisions', async () => {
-    // Skipping the routine is one decision about the routine. Writing it down
-    // as "every step skipped" would make a day it never started look like a
-    // day it stopped at the end.
+  it('a skip after starting keeps the steps that were done', async () => {
+    // Skipping used to clear the day's step log, so a routine skipped after two
+    // steps lost them from the record — and undoing the skip then blanked the
+    // whole morning. The skip is one decision about the routine; what was done
+    // before it stays done.
     const r = mk();
     useRoutinesStore.setState({ routines: [r], loaded: true });
 
     await useRoutinesStore.getState().toggleStep(r.id, 's1');
     await useRoutinesStore.getState().skipToday(r.id);
 
-    expect(logOf(r.id)).toEqual([]);
+    expect(logOf(r.id).map((e) => [e.stepId, e.status])).toEqual([['s1', 'completed']]);
     expect(useRoutinesStore.getState().routines.find((x) => x.id === r.id)!.skippedDates).toContain(
       today,
     );
+
+    await useRoutinesStore.getState().unskipToday(r.id);
+    const back = useRoutinesStore.getState().routines.find((x) => x.id === r.id)!;
+    expect(back.completedStepIds).toEqual(['s1']);
+    expect(back.skippedOn).toBeUndefined();
+    expect(back.skippedDates ?? []).not.toContain(today);
+    expect(startOn(back.startLog, today)).toBeDefined();
   });
 });
 
@@ -457,10 +475,11 @@ describe('swapToday', () => {
     expect(swapOn(after!, today)?.withRoutineId).toBe('r2');
     expect(after!.skippedOn).toBeUndefined();
     expect(after!.skippedDates ?? []).not.toContain(today);
-    // …and never as a completion, despite every step being marked handled so it
-    // stops asking.
+    // …and never as a completion. Its steps are left as they were rather than
+    // all ticked as bookkeeping, so nothing can read the swap as a finish.
     expect(after!.completedDates ?? []).not.toContain(today);
-    expect(routineProgress(after!)).toBe(1);
+    expect(after!.completedStepIds).toEqual([]);
+    expect(routineDayState(after!, [after!, stand!]).status).toBe('replaced');
 
     // The substitute took over the slot, with the time it actually began.
     expect(startedTimeToday(stand!)).toBeTruthy();
@@ -491,4 +510,207 @@ describe('swapToday', () => {
     expect(startOn(b!.startLog, today)).toBeUndefined();
     expect(b!.startedAt).toBeUndefined();
   });
+});
+
+describe('a new day, read the same everywhere', () => {
+  const today = todayISO();
+  const yesterday = '2026-08-01';
+  const stale = () =>
+    mk({
+      id: 'r1',
+      lastCompletedOn: yesterday,
+      completedStepIds: ['s1', 's2'],
+      startedAt: `${yesterday}T06:05:00.000Z`,
+    });
+
+  it('selectRoutineById applies the daily reset, and returns the same object between reads', () => {
+    useRoutinesStore.setState({ routines: [stale()], loaded: true });
+    const read = selectRoutineById('r1');
+    const first = read(useRoutinesStore.getState())!;
+    expect(first.completedStepIds).toEqual([]);
+    expect(first.startedAt).toBeUndefined();
+    expect(read(useRoutinesStore.getState())).toBe(first);
+  });
+
+  it('a write that opens the day clears yesterday on the record, not only on screen', async () => {
+    useRoutinesStore.setState({ routines: [stale()], loaded: true });
+    // A start time logged on a new morning names no steps at all — it used to
+    // leave yesterday's two ticks on the record under today's date.
+    await useRoutinesStore.getState().setStartTime('r1', new Date().toISOString());
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(after.lastCompletedOn).toBe(today);
+    expect(after.completedStepIds).toEqual([]);
+    expect(after.skippedStepIds).toEqual([]);
+  });
+
+  it('un-ticking yesterday’s step on a new day ticks it for today instead', async () => {
+    useRoutinesStore.setState({ routines: [stale()], loaded: true });
+    // s1 was ticked yesterday; on screen today it is open, so a tap means "done".
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    expect(useRoutinesStore.getState().routines[0]!.completedStepIds).toEqual(['s1']);
+  });
+});
+
+describe('rough days, recorded as they happened', () => {
+  const today = todayISO();
+  const state = (id: string) => {
+    const all = useRoutinesStore.getState().routines;
+    return routineDayState(
+      all.find((r) => r.id === id)!,
+      all,
+    );
+  };
+
+  it('a skipped or swapped-out routine’s steps wait on the decision', async () => {
+    useRoutinesStore.setState({
+      routines: [mk({ id: 'r1' }), mk({ id: 'r2' }), mk({ id: 'r3' })],
+      loaded: true,
+    });
+    await useRoutinesStore.getState().skipToday('r1');
+    await useRoutinesStore.getState().swapToday('r2', 'r3');
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    await useRoutinesStore.getState().skipStep('r2', 's1');
+    const [a, b] = useRoutinesStore.getState().routines;
+    expect(a!.completedStepIds).toEqual([]);
+    expect(b!.skippedStepIds ?? []).toEqual([]);
+  });
+
+  it('a finished routine can’t be swapped — Plan B after a finish used to erase it', async () => {
+    useRoutinesStore.setState({
+      routines: [mk({ id: 'r1', completedStepIds: ['s1', 's2'] }), mk({ id: 'r2' })],
+      loaded: true,
+    });
+    await useRoutinesStore.getState().toggleStep('r1', 's3');
+    await useRoutinesStore.getState().swapToday('r1', 'r2');
+    const after = useRoutinesStore.getState().routines[0]!;
+    expect(swapOn(after, today)).toBeUndefined();
+    expect(after.completedDates).toEqual([today]);
+  });
+
+  it('a swap keeps what the original had done, and undoing it gives it back', async () => {
+    useRoutinesStore.setState({ routines: [mk({ id: 'r1' }), mk({ id: 'r2' })], loaded: true });
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    await useRoutinesStore.getState().swapToday('r1', 'r2');
+    expect(state('r1').status).toBe('replaced');
+    expect(state('r2').standingInFor?.id).toBe('r1');
+
+    await useRoutinesStore.getState().unswapToday('r1');
+    const [a, b] = useRoutinesStore.getState().routines;
+    expect(swapOn(a!, today)).toBeUndefined();
+    expect(a!.completedStepIds).toEqual(['s1']);
+    expect(state('r1').status).toBe('inProgress');
+    // Nothing of the substitute was run: the start the swap stamped goes too.
+    expect(startOn(b!.startLog, today)).toBeUndefined();
+    expect(b!.startedAt).toBeUndefined();
+  });
+
+  it('undoing a skip or swap made before this version doesn’t read as a finish', async () => {
+    // The old skip and swap ticked every step as bookkeeping and cleared the
+    // step log. Undone after the update, the routine must come back as it was
+    // — one step done — not as finished, and not logged as a completion.
+    const legacy = (id: string, extra: Partial<Routine>) =>
+      mk({
+        id,
+        completedStepIds: ['s1', 's2', 's3'],
+        stepLog: [{ date: today, stepId: 's1', status: 'completed', at: `${today}T07:05:00.000Z` }],
+        ...extra,
+      });
+    useRoutinesStore.setState({
+      routines: [
+        legacy('r1', { skippedOn: today, skippedDates: [today] }),
+        legacy('r2', { swapLog: [{ date: today, withRoutineId: 'r3', at: `${today}T07:10:00Z` }] }),
+        mk({ id: 'r3' }),
+      ],
+      loaded: true,
+    });
+    await useRoutinesStore.getState().unskipToday('r1');
+    await useRoutinesStore.getState().unswapToday('r2');
+    for (const id of ['r1', 'r2']) {
+      const r = useRoutinesStore.getState().routines.find((x) => x.id === id)!;
+      expect(r.completedStepIds).toEqual(['s1']);
+      expect(r.completedDates ?? []).not.toContain(today);
+      expect(state(id).status).toBe('inProgress');
+    }
+  });
+
+  it('undoing a swap leaves a substitute that did run with its own start and plan', async () => {
+    useRoutinesStore.setState({
+      routines: [mk({ id: 'r1' }), mk({ id: 'r2', type: 'evening' })],
+      loaded: true,
+    });
+    await useRoutinesStore.getState().swapToday('r1', 'r2');
+    await useRoutinesStore.getState().toggleStep('r2', 's1');
+    await useRoutinesStore.getState().unswapToday('r1');
+    const sub = useRoutinesStore.getState().routines[1]!;
+    const start = startOn(sub.startLog, today);
+    expect(start).toBeDefined();
+    expect(start?.insteadOfRoutineId).toBeUndefined();
+    expect(start?.plannedTime).toBe(routinePlannedTime(sub));
+  });
+
+  it('Stop here ends a run without skipping it, and a tick picks it back up', async () => {
+    useRoutinesStore.setState({ routines: [mk({ id: 'r1' })], loaded: true });
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    await useRoutinesStore.getState().stopToday('r1');
+
+    const stopped = useRoutinesStore.getState().routines[0]!;
+    expect(state('r1').status).toBe('stopped');
+    expect(startOn(stopped.startLog, today)?.stoppedAt).toBeDefined();
+    // Not a skip, and the steps left are undecided — not skipped either.
+    expect(stopped.skippedDates ?? []).not.toContain(today);
+    expect(logOf('r1')).toHaveLength(1);
+
+    await useRoutinesStore.getState().toggleStep('r1', 's2');
+    expect(state('r1').status).toBe('inProgress');
+    expect(startOn(useRoutinesStore.getState().routines[0]!.startLog, today)?.stoppedAt).toBe(
+      undefined,
+    );
+  });
+
+  it('unstopToday picks a stopped run back up; a run not begun can’t be stopped', async () => {
+    useRoutinesStore.setState({ routines: [mk({ id: 'r1' }), mk({ id: 'r2' })], loaded: true });
+    await useRoutinesStore.getState().stopToday('r2');
+    expect(state('r2').status).toBe('notStarted');
+
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    await useRoutinesStore.getState().stopToday('r1');
+    await useRoutinesStore.getState().unstopToday('r1');
+    expect(state('r1').status).toBe('inProgress');
+  });
+
+  it('correcting a stopped run’s start keeps the stop and the plan it was measured against', async () => {
+    useRoutinesStore.setState({ routines: [mk({ id: 'r1' })], loaded: true });
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    await useRoutinesStore.getState().stopToday('r1');
+    const before = startOn(useRoutinesStore.getState().routines[0]!.startLog, today)!;
+    const at = new Date();
+    at.setHours(6, 40, 0, 0);
+    await useRoutinesStore.getState().setStartTime('r1', at.toISOString());
+    const after = startOn(useRoutinesStore.getState().routines[0]!.startLog, today)!;
+    expect(after.at).toBe(at.toISOString());
+    expect(after.stoppedAt).toBe(before.stoppedAt);
+    expect(after.plannedTime).toBe(before.plannedTime);
+  });
+
+  it('Start over can be undone from a snapshot of the day', async () => {
+    useRoutinesStore.setState({ routines: [mk({ id: 'r1' })], loaded: true });
+    await useRoutinesStore.getState().toggleStep('r1', 's1');
+    await useRoutinesStore.getState().skipStep('r1', 's2');
+    const snapshot = daySnapshot(useRoutinesStore.getState().routines[0]!);
+
+    await useRoutinesStore.getState().resetCompletion('r1');
+    expect(state('r1').status).toBe('notStarted');
+
+    await useRoutinesStore.getState().restoreDay('r1', snapshot);
+    const back = useRoutinesStore.getState().routines[0]!;
+    expect(back.completedStepIds).toEqual(['s1']);
+    expect(back.skippedStepIds).toEqual(['s2']);
+    expect(logOf('r1')).toHaveLength(2);
+    expect(startOn(back.startLog, today)).toBeDefined();
+  });
+
+  const logOf = (id: string) =>
+    (useRoutinesStore.getState().routines.find((r) => r.id === id)!.stepLog ?? []).filter(
+      (e) => e.date === today,
+    );
 });

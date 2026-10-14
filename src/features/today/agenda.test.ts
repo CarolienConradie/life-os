@@ -156,7 +156,12 @@ describe('buildAgenda', () => {
   it('excludes completed tasks, done/skipped habits, and fully-handled routines', () => {
     const items = buildAgenda({
       routines: [
-        routine({ id: 'done', steps: [{ id: 's1', title: 'a' }], completedStepIds: ['s1'] }),
+        routine({
+          id: 'done',
+          steps: [{ id: 's1', title: 'a' }],
+          completedStepIds: ['s1'],
+          lastCompletedOn: BASE,
+        }),
       ],
       tasks: [task({ id: 'done', completed: true, dueDate: BASE })],
       habits: [habit({ id: 'done', completedDates: [BASE] })],
@@ -166,6 +171,51 @@ describe('buildAgenda', () => {
       reflectionDone: true,
     });
     expect(items).toHaveLength(0);
+  });
+
+  it('drops a routine stopped early or skipped after starting, and keeps one under way', () => {
+    const at = `${BASE}T07:00:00.000Z`;
+    const items = buildAgenda({
+      routines: [
+        routine({
+          id: 'stopped',
+          steps: [
+            { id: 's1', title: 'a' },
+            { id: 's2', title: 'b' },
+          ],
+          completedStepIds: ['s1'],
+          lastCompletedOn: BASE,
+          startLog: [{ date: BASE, at, stoppedAt: `${BASE}T07:20:00.000Z` }],
+        }),
+        routine({
+          id: 'skipped',
+          steps: [
+            { id: 's1', title: 'a' },
+            { id: 's2', title: 'b' },
+          ],
+          completedStepIds: ['s1'],
+          lastCompletedOn: BASE,
+          skippedOn: BASE,
+          skippedDates: [BASE],
+        }),
+        routine({
+          id: 'going',
+          steps: [
+            { id: 's1', title: 'a' },
+            { id: 's2', title: 'b' },
+          ],
+          completedStepIds: ['s1'],
+          lastCompletedOn: BASE,
+        }),
+      ],
+      tasks: [],
+      habits: [],
+      today: BASE,
+      phase: 'midday',
+      morningDone: true,
+      reflectionDone: true,
+    });
+    expect(items.map((i) => i.key)).toEqual(['routine-going']);
   });
 
   describe('linger', () => {

@@ -462,6 +462,13 @@ export interface RoutineStart {
   plannedTime?: string;
   /** Set when this run stood in for another routine — see `RoutineSwap`. */
   insteadOfRoutineId?: ID;
+  /**
+   * When the run was ended early on purpose ("Stop here"). The steps left are
+   * undecided — an absence, not a skip — and the routine stops asking for the
+   * rest of the day. Held on the day's start entry because a stop only exists
+   * for a run that began; JSONB, so no column.
+   */
+  stoppedAt?: ISODateTimeString;
 }
 
 /**

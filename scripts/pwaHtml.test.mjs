@@ -100,6 +100,11 @@ describe('the service worker', () => {
     expect(source).toContain('openWindow(');
   });
 
+  it('hands an open window the reminder’s link instead of reloading it', () => {
+    // useReminderLinks listens for exactly this message.
+    expect(source).toContain("postMessage({ type: 'lifeos:open', url: target.href })");
+  });
+
   it('sets the app-icon count a reminder carries, and clears it at zero', () => {
     expect(source).toContain('setAppBadge(message.badge)');
     expect(source).toContain('clearAppBadge()');

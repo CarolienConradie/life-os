@@ -44,6 +44,7 @@ export function logStart(
   // nulls; drop them so an absent plan reads as absent.
   if (!next.plannedTime) delete next.plannedTime;
   if (!next.insteadOfRoutineId) delete next.insteadOfRoutineId;
+  if (!next.stoppedAt) delete next.stoppedAt;
   return [...kept, next];
 }
 

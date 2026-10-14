@@ -5,6 +5,7 @@ import { PixelRatio } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing } from '@/constants/theme';
+import { useReminderLinks } from '@/hooks/useReminderLinks';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import { DashboardScreen } from '@/screens/DashboardScreen';
@@ -30,6 +31,8 @@ export function MainTabs() {
   const theme = useTheme();
   const { isWide } = useResponsive();
   const insets = useSafeAreaInsets();
+  // A tapped reminder opens what it is about — a routine opens its player.
+  useReminderLinks();
   // Tasks due today or overdue — an ambient "needs attention" count so the load
   // is visible from any tab, not only on the Tasks screen.
   const dueCount = useTasksStore(selectDueOrOverdue).length;

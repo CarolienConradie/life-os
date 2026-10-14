@@ -1,5 +1,6 @@
 import { DEFAULT_REMINDER_PREFS } from '@/constants/reminders';
-import type { Habit } from '@/types';
+import type { Habit, Routine } from '@/types';
+import { reminderLink } from '@/utils/reminderLink';
 
 /**
  * Reminder reconciliation: cancel everything, then schedule the desired set.
@@ -39,6 +40,7 @@ import {
   habitReminderPlan,
   pushPlan,
   reminderScheduler,
+  routineReminderPlan,
 } from './reminderScheduler';
 
 const habit = (id: string, reminderEnabled = true, over: Partial<Habit> = {}) =>
@@ -299,5 +301,121 @@ describe('reminders keep to a habit’s life', () => {
       '2026-10-13',
       '2026-10-14',
     ]);
+  });
+});
+
+describe('which routine reminders fire, and when', () => {
+  // Tuesday 13 October 2026, 06:00 local.
+  const NOW = new Date(2026, 9, 13, 6, 0);
+  const TODAY = '2026-10-13';
+  const routine = (id: string, over: Partial<Routine> = {}): Routine =>
+    ({
+      id,
+      userId: 'local',
+      name: `Routine ${id}`,
+      type: 'morning',
+      days: [],
+      steps: [
+        { id: 's1', title: 'Wake', durationMinutes: 5 },
+        { id: 's2', title: 'Stretch', durationMinutes: 15 },
+      ],
+      completedStepIds: [],
+      lastCompletedOn: TODAY,
+      active: true,
+      createdAt: '2026-01-01T06:00:00.000Z',
+      updatedAt: '2026-01-01T06:00:00.000Z',
+      ...over,
+    }) as Routine;
+  const dates = (routines: Routine[]) =>
+    routineReminderPlan(routines, NOW).map((r) => r.id.slice(-10));
+
+  it('fires only on the routine’s own days — a weekday routine is quiet at the weekend', () => {
+    expect(dates([routine('r', { days: [1, 2, 3, 4, 5] })])).toEqual([
+      '2026-10-13',
+      '2026-10-14',
+      '2026-10-15',
+      '2026-10-16',
+      '2026-10-19',
+    ]);
+  });
+
+  it('fires at the time the day plans the routine for, for every built-in type', () => {
+    const at = (type: string) =>
+      routineReminderPlan([routine('r', { type })], NOW)[0]!
+        .when.toTimeString()
+        .slice(0, 5);
+    // The same table Up next, Plan and every recorded start read
+    // (`routinePlannedTime`) — reminders used to keep a second one, so an
+    // evening routine was nudged at 18:30 and measured against 20:00.
+    expect(at('morning')).toBe('07:00');
+    expect(at('workday')).toBe('09:00');
+    expect(at('evening')).toBe('20:00');
+    expect(at('weekend')).toBe('10:00');
+    const timed = routine('t', { steps: [{ id: 'a', title: 'a', timeBlock: '06:40' }] });
+    expect(routineReminderPlan([timed], NOW)[0]!.when).toEqual(new Date(2026, 9, 13, 6, 40));
+  });
+
+  it('leaves today out once the routine is started, skipped, swapped or finished', () => {
+    const started = routine('a', { completedStepIds: ['s1'] });
+    const skipped = routine('b', { skippedOn: TODAY, skippedDates: [TODAY] });
+    const swapped = routine('c', {
+      swapLog: [{ date: TODAY, withRoutineId: 'plan-b', at: NOW.toISOString() }],
+    });
+    const finished = routine('d', { completedStepIds: ['s1', 's2'] });
+    const planB = routine('plan-b', { days: [0] });
+    for (const r of [started, skipped, swapped, finished]) {
+      const own = routineReminderPlan([r, planB], NOW).filter((x) =>
+        x.id.startsWith(`routine-${r.id}-`),
+      );
+      expect(own[0]!.id.slice(-10)).toBe('2026-10-14');
+    }
+  });
+
+  it('has nothing to fire at for a routine with no planned time, and invents none', () => {
+    expect(routineReminderPlan([routine('c', { type: 'b3f1a2c4-custom' })], NOW)).toEqual([]);
+  });
+
+  it('opens the routine’s player when tapped, not Today', () => {
+    const [first] = routineReminderPlan([routine('r-1')], NOW);
+    expect(reminderLink(first!.url!)).toEqual({ kind: 'routine', routineId: 'r-1' });
+  });
+
+  it('names the short ways through: essentials and Plan B', () => {
+    const reset = routine('reset', { name: 'Ten-minute reset' });
+    const morning = routine('m', {
+      backupRoutineId: 'reset',
+      steps: [
+        { id: 's1', title: 'Wake', durationMinutes: 5, essential: true },
+        { id: 's2', title: 'Stretch', durationMinutes: 15 },
+      ],
+    });
+    expect(routineReminderPlan([morning, reset], NOW)[0]!.body).toBe(
+      '2 steps, about 20 min. Short on time? Essentials take 5 min, or Ten-minute reset.',
+    );
+    expect(routineReminderPlan([routine('plain')], NOW)[0]!.body).toBe('2 steps, about 20 min.');
+  });
+
+  it('reaches the push plan with its link', () => {
+    const plan = pushPlan(
+      {
+        ...snapshot([]),
+        prefs: { ...DEFAULT_REMINDER_PREFS, enabled: true, routines: true, checkin: false },
+        routines: [routine('r')],
+      },
+      NOW,
+    );
+    expect(plan.map((r) => r.id)).toContain('routine-r-2026-10-13');
+    expect(plan.find((r) => r.id === 'routine-r-2026-10-13')!.url).toBe('/?routine=r');
+  });
+
+  it('keeps the phone within the 64 notifications it holds', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => routine(`r${i}`));
+    await reminderScheduler.sync({
+      ...snapshot([]),
+      prefs: { ...DEFAULT_REMINDER_PREFS, enabled: true, routines: true },
+      routines: many,
+    });
+    expect(mockScheduled.size).toBeLessThanOrEqual(64);
+    expect(mockScheduled.size).toBeGreaterThan(40);
   });
 });

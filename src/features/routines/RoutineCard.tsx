@@ -7,8 +7,12 @@ import { Checkbox } from '@/components/Checkbox';
 import { ProgressBar } from '@/components/ProgressBar';
 import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
+import { radius, spacing } from '@/constants/theme';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
+import { hasEssentialSubset, routineTotalMinutes, startedTimeToday } from '@/store/routinesStore';
+import type { Routine } from '@/types';
+import { formatClock, type RoutineDayState } from '@/utils';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function formatDays(days: number[]): string {
@@ -18,18 +22,33 @@ function formatDays(days: number[]): string {
     .map((d) => DAY_LABELS[d])
     .join(' · ');
 }
-import { radius, spacing } from '@/constants/theme';
-import {
-  hasEssentialSubset,
-  routineProgress,
-  routineTotalMinutes,
-  startedTimeToday,
-} from '@/store/routinesStore';
-import type { Routine } from '@/types';
-import { formatClock, todayISO } from '@/utils';
+
+/** What the card says the routine is doing today, from its day state. */
+function statusLine(day: RoutineDayState): string {
+  switch (day.status) {
+    case 'replaced':
+      return `${day.replacedBy?.name ?? 'Another routine'} instead`;
+    case 'skipped':
+      return 'Skipped today';
+    case 'stopped':
+      return `Stopped at ${day.handled} of ${day.total}`;
+    case 'done':
+      return 'Done';
+    default:
+      return `${day.handled}/${day.total} steps`;
+  }
+}
+
+const UNDO_LABEL: Partial<Record<RoutineDayState['status'], string>> = {
+  skipped: 'Undo skip',
+  replaced: 'Undo swap',
+  stopped: 'Pick back up',
+};
 
 interface RoutineCardProps {
   routine: Routine;
+  /** Today's state, from `routineDayState` — the same reading every surface takes. */
+  day: RoutineDayState;
   onToggleStep: (stepId: string) => void;
   /** Toggle a single step's skipped state. */
   onSkipStep?: (stepId: string) => void;
@@ -39,6 +58,8 @@ interface RoutineCardProps {
   backupName?: string;
   /** Swap to the linked Plan-B routine. */
   onSwapBackup?: () => void;
+  /** Withdraw today's skip, swap or stop. */
+  onUndoDay?: () => void;
   onOpen?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -50,11 +71,13 @@ interface RoutineCardProps {
 
 function RoutineCardImpl({
   routine,
+  day,
   onToggleStep,
   onSkipStep,
   onToggleEssentials,
   backupName,
   onSwapBackup,
+  onUndoDay,
   onOpen,
   onEdit,
   onDelete,
@@ -64,15 +87,26 @@ function RoutineCardImpl({
   const theme = useTheme();
   const meta = useRoutineTypeMeta(routine.type);
   const accent = meta.color;
-  const progress = routineProgress(routine);
-  const completed = routine.completedStepIds.length;
-  const skipped = routine.skippedOn === todayISO();
   const totalMinutes = routineTotalMinutes(routine);
   const startedTime = startedTimeToday(routine);
   const nonEssential = routine.steps.filter((s) => !s.essential);
   const inLite =
     hasEssentialSubset(routine) &&
     nonEssential.every((s) => (routine.skippedStepIds ?? []).includes(s.id));
+  // Skipped and replaced are decisions about the whole routine: its steps wait
+  // on the decision rather than being ticked under it, so they are not offered.
+  const standsDown = day.status === 'skipped' || day.status === 'replaced';
+  const open = day.status === 'notStarted' || day.status === 'inProgress';
+  const progress = standsDown || day.total === 0 ? 0 : day.handled / day.total;
+  const barColor =
+    day.status === 'done'
+      ? theme.colors.success
+      : day.status === 'stopped'
+        ? theme.colors.textFaint
+        : accent;
+  const undoLabel = UNDO_LABEL[day.status];
+  const showEssentials = open && !!onToggleEssentials && hasEssentialSubset(routine);
+  const showBackup = open && !!backupName && !!onSwapBackup;
 
   return (
     <Card padding={compact ? 12 : 18}>
@@ -84,17 +118,17 @@ function RoutineCardImpl({
           <View style={styles.headTitles}>
             <Text variant="bodyStrong">{routine.name}</Text>
             <Text variant="caption" color="textMuted">
-              {meta.label} ·{' '}
-              {skipped ? 'Skipped today' : `${completed}/${routine.steps.length} done`}
+              {meta.label} · {statusLine(day)}
               {totalMinutes > 0 ? ` · ~${totalMinutes}m` : ''}
             </Text>
             <Text variant="caption" color="textFaint">
-              {startedTime ? `Started ${formatClock(startedTime)} · ` : ''}
+              {day.standingInFor ? `Instead of ${day.standingInFor.name} · ` : ''}
+              {startedTime && !standsDown ? `Started ${formatClock(startedTime)} · ` : ''}
               {formatDays(routine.days ?? [])}
             </Text>
           </View>
           <View style={styles.actions}>
-            {onSkip && !skipped && (
+            {onSkip && day.status === 'notStarted' && (
               <SkipButton onSkip={onSkip} label={`Skip ${routine.name} today`} size={28} />
             )}
             {onEdit && (
@@ -123,11 +157,11 @@ function RoutineCardImpl({
         </View>
 
         <View style={styles.progress}>
-          <ProgressBar progress={progress} color={progress >= 1 ? theme.colors.success : accent} />
+          <ProgressBar progress={progress} color={barColor} />
         </View>
       </Pressable>
 
-      {compact ? null : (
+      {compact || standsDown ? null : (
         <View style={styles.steps}>
           {routine.steps.map((step) => {
             const done = routine.completedStepIds.includes(step.id);
@@ -173,7 +207,7 @@ function RoutineCardImpl({
                     {formatClock(step.timeBlock)}
                   </Text>
                 ) : null}
-                {onSkipStep && !done && !stepSkipped && (
+                {onSkipStep && open && !done && !stepSkipped && (
                   <View style={styles.stepSkipBtn}>
                     <SkipButton
                       onSkip={() => onSkipStep(step.id)}
@@ -188,10 +222,22 @@ function RoutineCardImpl({
         </View>
       )}
 
-      {compact ? null : (onToggleEssentials && hasEssentialSubset(routine)) ||
-        (backupName && onSwapBackup) ? (
+      {compact ? null : showEssentials || showBackup || (undoLabel && onUndoDay) ? (
         <View style={styles.controlRow}>
-          {onToggleEssentials && hasEssentialSubset(routine) && (
+          {undoLabel && onUndoDay && (
+            <Pressable
+              onPress={onUndoDay}
+              accessibilityRole="button"
+              accessibilityLabel={`${undoLabel}: ${routine.name}`}
+              style={[styles.pill, { borderColor: theme.colors.border }]}
+            >
+              <Ionicons name="arrow-undo-outline" size={12} color={theme.colors.textMuted} />
+              <Text variant="caption" color="textSecondary">
+                {undoLabel}
+              </Text>
+            </Pressable>
+          )}
+          {showEssentials && (
             <Pressable
               onPress={onToggleEssentials}
               accessibilityRole="button"
@@ -210,7 +256,7 @@ function RoutineCardImpl({
               </Text>
             </Pressable>
           )}
-          {backupName && onSwapBackup && (
+          {showBackup && (
             <Pressable
               onPress={onSwapBackup}
               accessibilityRole="button"
