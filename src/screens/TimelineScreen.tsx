@@ -19,14 +19,14 @@ import { TimePicker } from '@/components/TimePicker';
 import { CATEGORY_BY_ID } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { type RecurrenceScope, RecurrenceScopeSheet } from '@/features';
-import { routineAgendaTime } from '@/features/today/agenda';
+import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList, MainTabParamList } from '@/navigation/types';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
-import type { Routine, Task, TaskOverride } from '@/types';
+import type { Task, TaskOverride } from '@/types';
 import {
   addDays,
   buildDayTimeline,
@@ -37,14 +37,11 @@ import {
   haptic,
   type Interval,
   isRecurring,
-  isRoutineSkippedOn,
   MIN_BLOCK_MINUTES,
-  minutesOfDay,
-  standsInFor,
-  substituteFor,
   type TimelineBlock,
   timeOfMinutes,
 } from '@/utils';
+import { routineBands as buildRoutineBands } from '@/utils/routineBands';
 
 type TimelineRoute = RouteProp<MainTabParamList, 'Timeline'>;
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -67,22 +64,10 @@ const GUTTER_PCT = 14;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const snapTo = (minutes: number) => Math.round(minutes / SNAP) * SNAP;
 
-interface RoutineBand {
-  routine: Routine;
-  startMinutes: number;
-  durationMinutes: number;
-  /** The routine that took this one's slot — set only on a band the day
-   *  replaced. The band stays on the grid, dimmed, saying what happened to it. */
-  replacedBy?: Routine;
-  /** True when this band is only here because it stood in for another routine. */
-  standingInFor?: Routine;
-}
-
-function routineDuration(r: Routine): number {
-  if (r.durationMinutes) return r.durationMinutes;
-  const stepSum = r.steps.reduce((s, step) => s + (step.durationMinutes ?? 0), 0);
-  return stepSum > 0 ? stepSum : 45;
-}
+/** A band tall enough, per step, to draw its steps inside it. */
+const SEGMENT_MIN_PX = 14;
+/** A band tall enough for its name and its caption on two lines. */
+const TWO_LINE_PX = 40;
 
 export function TimelineScreen() {
   const theme = useTheme();
@@ -117,37 +102,15 @@ export function TimelineScreen() {
     label: string;
   } | null>(null);
 
-  const routineBands = useMemo<RoutineBand[]>(() => {
-    const weekday = new Date(`${date}T00:00:00`).getDay();
-    const bands: RoutineBand[] = [];
-    for (const r of routines) {
-      if (r.steps.length === 0) continue;
-      const standingInFor = standsInFor(routines, r, date)[0];
-      // Scheduled for this weekday, or standing in for something that was: a
-      // substitute inherits the day it was run on, for that day only. An
-      // on-demand routine has no weekday of its own.
-      const scheduled = !r.onDemand && (r.days.length === 0 || r.days.includes(weekday));
-      if (!scheduled && !standingInFor) continue;
-      // Skipped outright: gone from the plan. `skippedDates` is the durable
-      // per-day log, which is what a date-addressable view needs — `skippedOn`
-      // only describes today and resets at midnight.
-      if (isRoutineSkippedOn(r, date)) continue;
-      // Replaced, by contrast, stays on the grid. The slot was used, and a plan
-      // that simply deleted the original would lose the whole shape of the
-      // decision — what was meant to happen, and what happened instead.
-      const replacedBy = substituteFor(routines, r, date);
-      const start = minutesOfDay(routineAgendaTime(r, date));
-      if (start === null) continue;
-      bands.push({
-        routine: r,
-        startMinutes: start,
-        durationMinutes: routineDuration(r),
-        replacedBy,
-        standingInFor,
-      });
-    }
-    return bands;
-  }, [routines, date]);
+  // Each routine on the day: its plan, or — once run — the run itself, read
+  // off its logs (`utils/routineBands.ts`). Skipped is gone from the plan;
+  // replaced stays, as a trace of what was meant to happen. Redrawn each
+  // minute so a run under way grows toward its end.
+  const nowMs = useNow(60_000);
+  const routineBands = useMemo(
+    () => buildRoutineBands(routines, date, nowMs, todayStr),
+    [routines, date, nowMs, todayStr],
+  );
 
   const { startHour, endHour } = useMemo(() => {
     // Baseline the visible grid on the planning window (padded by an hour each
@@ -391,45 +354,92 @@ export function TimelineScreen() {
               </View>
             ))}
 
-            {routineBands.map((band) => (
-              <View
-                key={`routine-${band.routine.id}`}
-                style={[
-                  styles.routineBand,
-                  {
-                    top: topFor(band.startMinutes),
-                    height: Math.max(MIN_RENDER_MIN, band.durationMinutes) * PX_PER_MIN,
-                    // A replaced band reads as a trace of the plan rather than
-                    // part of it: no fill, a dashed edge, the name struck
-                    // through. It is still legible at a glance as "this was
-                    // going to happen and didn't".
-                    backgroundColor: band.replacedBy ? 'transparent' : theme.colors.accentSoft,
-                    borderColor: band.replacedBy ? theme.colors.border : theme.colors.accent,
-                    borderStyle: band.replacedBy ? 'dashed' : 'solid',
-                  },
-                ]}
-                pointerEvents="none"
-              >
-                <Text
-                  variant="caption"
-                  color={band.replacedBy ? 'textFaint' : 'accentDeep'}
-                  numberOfLines={1}
-                  style={[
-                    { fontWeight: '600' },
-                    band.replacedBy && { textDecorationLine: 'line-through' },
+            {routineBands.map((band) => {
+              const height = Math.max(MIN_RENDER_MIN, band.durationMinutes) * PX_PER_MIN;
+              const planned = band.segments.reduce((t, s) => t + s.minutes, 0);
+              // Steps inside the band when each has room, after the name.
+              const showSteps = planned > 0 && height - 34 >= band.segments.length * SEGMENT_MIN_PX;
+              return (
+                <Pressable
+                  key={`routine-${band.routine.id}`}
+                  // Today's band opens the routine to run; another day's, its
+                  // page, with that day among its runs.
+                  onPress={() =>
+                    isToday
+                      ? nav.navigate('RoutinePlayer', { routineId: band.routine.id })
+                      : nav.navigate('RoutineDetail', { routineId: band.routine.id })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`${band.routine.name}${band.caption ? `, ${band.caption}` : ''}`}
+                  style={({ pressed }) => [
+                    styles.routineBand,
+                    {
+                      top: topFor(band.startMinutes),
+                      height,
+                      // A replaced band reads as a trace of the plan rather
+                      // than part of it: no fill, a dashed edge, the name
+                      // struck through. A band with no length is dashed too:
+                      // its height is a placeholder, not a claim.
+                      backgroundColor: band.replacedBy ? 'transparent' : theme.colors.accentSoft,
+                      borderColor: band.replacedBy ? theme.colors.border : theme.colors.accent,
+                      borderStyle: band.replacedBy || band.lengthUnknown ? 'dashed' : 'solid',
+                      justifyContent: showSteps ? 'flex-start' : 'center',
+                    },
+                    pressed && { opacity: theme.interaction.pressedOpacity },
                   ]}
                 >
-                  {band.routine.name}
-                </Text>
-                {(band.replacedBy || band.standingInFor) && (
-                  <Text variant="caption" color="textFaint" numberOfLines={1}>
-                    {band.replacedBy
-                      ? `${band.replacedBy.name} instead`
-                      : `instead of ${band.standingInFor?.name}`}
+                  <Text
+                    variant="caption"
+                    color={band.replacedBy ? 'textFaint' : 'accentDeep'}
+                    numberOfLines={1}
+                    style={[
+                      { fontWeight: '600' },
+                      band.replacedBy && { textDecorationLine: 'line-through' },
+                    ]}
+                  >
+                    {band.routine.name}
+                    {/* Too short for two lines: the caption joins the name. */}
+                    {band.caption && height < TWO_LINE_PX ? (
+                      <Text variant="caption" color="textFaint" style={{ fontWeight: '400' }}>
+                        {` · ${band.caption}`}
+                      </Text>
+                    ) : null}
                   </Text>
-                )}
-              </View>
-            ))}
+                  {band.caption && height >= TWO_LINE_PX && (
+                    <Text variant="caption" color="textFaint" numberOfLines={1}>
+                      {band.caption}
+                    </Text>
+                  )}
+                  {showSteps && (
+                    <View style={styles.bandSteps}>
+                      {band.segments.map((seg) => (
+                        <View
+                          key={seg.stepId}
+                          style={[
+                            styles.bandStep,
+                            {
+                              flexGrow: seg.minutes,
+                              borderTopColor: theme.colors.accent + '33',
+                            },
+                          ]}
+                        >
+                          <Text
+                            variant="caption"
+                            color={seg.state === 'open' ? 'textMuted' : 'textFaint'}
+                            numberOfLines={1}
+                            style={seg.state === 'done' && { textDecorationLine: 'line-through' }}
+                          >
+                            {seg.emoji ? `${seg.emoji} ` : ''}
+                            {seg.title}
+                            {seg.state === 'skipped' ? ' · set aside' : ''}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
 
             {showNow && (
               <View style={[styles.nowLine, { top: topFor(nowMinutes) }]} pointerEvents="none">
@@ -790,6 +800,13 @@ const styles = StyleSheet.create({
   hourRow: { position: 'absolute', left: 0, right: 0, height: HOUR_PX, flexDirection: 'row' },
   hourLabel: { width: GUTTER, marginTop: -6, textAlign: 'right', paddingRight: spacing.sm },
   hourLine: { flex: 1, height: StyleSheet.hairlineWidth },
+  bandSteps: { flex: 1, marginTop: spacing['2xs'] },
+  bandStep: {
+    flexBasis: 0,
+    minHeight: SEGMENT_MIN_PX,
+    justifyContent: 'center',
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   routineBand: {
     position: 'absolute',
     left: `${GUTTER_PCT}%`,

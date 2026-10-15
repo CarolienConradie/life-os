@@ -19,12 +19,31 @@ item 6 in `1fd0e82`, item 7 in `f74c49a` — none of them needed a migration.
 Item 8 shipped in `957d93c`, after migration 0061 was applied to production.
 Item 9 shipped in `a1c34e9`, item 10 in `5da14fd`, item 11 in `cb337ff`,
 item 12 in `797e610`, item 13 in `61aee1c` after migration 0062 was applied to
-production, item 14 in `b42928b`. Item 15 ships with migration 0063, applied
-to production first.
+production, item 14 in `b42928b`, item 15 in `8dfe39d` after migration 0063.
+Item 16 is built and uncommitted, and needs no migration.
 `npm run verify` is green; `npm run test:db` applies every migration twice on
 a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
+
+**Item 16, the Plan tab (no migration):**
+
+- **A band opens its routine:** today's to run it, another day's to its page.
+- **Once run, the band is the run** (`routineBands` in `utils/routineBands.ts`):
+  its recorded start, on any day, and its real length — a finished run's own,
+  a begun one's to its last step decided, one under way today to where the
+  clock says it ends. A run left hours ago today ends at its last step rather
+  than stretching across the afternoon. Before it runs, it is that day's plan:
+  its start, and the length of the steps that day asks for.
+- **No 45-minute guess:** with nothing to give a length, the band is short,
+  dashed and labelled "length not set".
+- **Its steps inside it** once the band is tall enough — each sized by its
+  minutes, done ones struck through, set-aside ones saying so, emoji shown.
+- **Says how it went:** "Done · 54 min", "Started 7:05 AM", "Begun, not
+  finished", "instead of Morning flow" — on one line beside the name when the
+  band is short.
+- **An on-demand Plan B standing in** takes the replaced routine's slot, on
+  the Plan tab and in Up next, until it starts.
 
 **Item 15, a routine's own reminder (migration 0063, applied 15 Oct):**
 

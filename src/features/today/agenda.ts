@@ -111,7 +111,11 @@ export function buildAgenda({
     items.push({
       key: `routine-${r.id}`,
       kind: 'routine',
-      time: routineAgendaTime(r, today),
+      // A stand-in with no time of its own (an on-demand Plan B) takes the
+      // slot of the routine it stands in for.
+      time:
+        routineAgendaTime(r, today) ??
+        (day.standingInFor ? routinePlannedTime(day.standingInFor, today) : undefined),
       routine: r,
     });
   }
