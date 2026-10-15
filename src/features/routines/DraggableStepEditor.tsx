@@ -24,6 +24,11 @@ export interface DraftStepRow {
   essential?: boolean;
   /** The habit this step counts toward. */
   habit?: RoutineStep['habit'];
+  note?: string;
+  url?: string;
+  optional?: boolean;
+  days?: number[];
+  emoji?: string;
 }
 
 interface DraggableStepEditorProps {
@@ -33,6 +38,8 @@ interface DraggableStepEditorProps {
   onSetTime: (key: string) => void;
   /** Open the "counts toward a habit" picker for a step. */
   onSetHabit: (key: string) => void;
+  /** Open a step's details: emoji, note, link, optional, its own days. */
+  onMore: (key: string) => void;
   /** Habits by id, to show a linked step's habit. */
   habitsById: Record<string, Habit>;
   onDelete: (key: string) => void;
@@ -60,6 +67,21 @@ function minutesLabel(minutes: number | undefined): string {
   return minutes ? `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}` : 'no length set';
 }
 
+function hasDetails(row: DraftStepRow): boolean {
+  return !!(row.note || row.url || row.optional || row.days?.length);
+}
+
+/** What a step's details hold, for a screen reader: ", optional, has a note". */
+function detailsLabel(row: DraftStepRow): string {
+  const parts = [
+    row.optional && 'optional',
+    row.days?.length && 'on some days only',
+    row.note && 'has a note',
+    row.url && 'has a link',
+  ].filter(Boolean);
+  return parts.length ? `: ${parts.join(', ')}` : '';
+}
+
 function move<T>(arr: T[], from: number, to: number): T[] {
   const copy = arr.slice();
   const [item] = copy.splice(from, 1);
@@ -80,6 +102,7 @@ export function DraggableStepEditor({
   onEditTitle,
   onSetTime,
   onSetHabit,
+  onMore,
   habitsById,
   onDelete,
   onAdjustDuration,
@@ -312,6 +335,27 @@ export function DraggableStepEditor({
                       name={row.habit ? 'alert-circle-outline' : 'link-outline'}
                       size={16}
                       color={theme.colors.textMuted}
+                    />
+                  )}
+                </Pressable>
+
+                {/* Details: emoji, note, link, optional, its own days. Shows
+                    the emoji once there is one, and a filled dot once any of
+                    the rest is set. */}
+                <Pressable
+                  onPress={() => onMore(row.key)}
+                  hitSlop={6}
+                  style={styles.metaChip}
+                  accessibilityRole="button"
+                  accessibilityLabel={`More about ${name}${detailsLabel(row)}`}
+                >
+                  {row.emoji ? (
+                    <Text variant="body">{row.emoji}</Text>
+                  ) : (
+                    <Ionicons
+                      name={hasDetails(row) ? 'ellipsis-horizontal-circle' : 'ellipsis-horizontal'}
+                      size={16}
+                      color={hasDetails(row) ? theme.colors.accentDeep : theme.colors.textMuted}
                     />
                   )}
                 </Pressable>

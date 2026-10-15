@@ -933,6 +933,17 @@ morningRoutine.backupRoutineId = resetRoutine.id;
 // meditation habit, so ticking one logs the other.
 const meditationStep = morningRoutine.steps.find((s) => s.title === 'Meditation')!;
 meditationStep.habit = { id: demoHabits.find((h) => h.name === 'Morning meditation')!.id };
+// A step's details, so the demo shows each: an emoji, a note and a link on the
+// meditation, a stretch on Mondays, Wednesdays and Fridays only, and a review
+// that is optional — done most mornings, never asked for.
+Object.assign(meditationStep, {
+  emoji: '🧘',
+  note: 'Ten slow breaths before anything else.',
+  url: 'https://www.youtube.com/results?search_query=10+minute+guided+meditation',
+});
+morningRoutine.steps.find((s) => s.title === 'Shower + get ready')!.emoji = '🚿';
+morningRoutine.steps.find((s) => s.title === 'Stretch & movement')!.days = [1, 3, 5];
+morningRoutine.steps.find((s) => s.title === "Review today's tasks")!.optional = true;
 
 // Four rough mornings where the short routine took over. Recorded as
 // substitutions, not skips — the slot was used.

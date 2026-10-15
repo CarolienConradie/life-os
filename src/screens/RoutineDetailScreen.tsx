@@ -13,6 +13,7 @@ import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { RoutineRunCard } from '@/features/analytics/RoutineRunCard';
 import type { ForestRow } from '@/features/analytics/viz/ForestPlot';
+import { StepExtras } from '@/features/routines/StepExtras';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -26,10 +27,12 @@ import {
   describePlan,
   type Finding,
   formatClock,
+  routineDaysLabel,
   routineLengthMinutes,
   type RoutineOutcome,
   routinePlan,
   routineScheduleLabel,
+  stepLabel,
   stepRates,
   stepTimes,
   waitingLabel,
@@ -202,11 +205,21 @@ export function RoutineDetailScreen() {
                       />
                     )}
                     <Text variant="body" numberOfLines={2} style={styles.flex}>
-                      {step.title}
+                      {stepLabel(step)}
                     </Text>
                   </View>
-                  {(habit || step.timeBlock) && (
+                  {(habit || step.timeBlock || step.optional || step.days?.length) && (
                     <View style={styles.stepMeta}>
+                      {step.optional && (
+                        <Text variant="caption" color="textMuted">
+                          Optional
+                        </Text>
+                      )}
+                      {step.days?.length ? (
+                        <Text variant="caption" color="textMuted">
+                          {routineDaysLabel(step.days)} only
+                        </Text>
+                      ) : null}
                       {step.timeBlock && (
                         <Text variant="caption" color="textMuted">
                           {formatClock(step.timeBlock)}
@@ -222,6 +235,7 @@ export function RoutineDetailScreen() {
                       )}
                     </View>
                   )}
+                  <StepExtras step={step} />
                 </View>
                 <Text variant="caption" color="textMuted">
                   {step.durationMinutes ? `${step.durationMinutes} min` : '—'}

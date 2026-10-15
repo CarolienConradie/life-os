@@ -22,11 +22,19 @@ import { useTheme } from '@/hooks/useTheme';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Routine } from '@/types';
-import { formatClock, formatClockMs, routineClock, type RoutineDayState } from '@/utils';
+import {
+  formatClock,
+  formatClockMs,
+  requiredStepsFor,
+  routineClock,
+  type RoutineDayState,
+  stepLabel,
+} from '@/utils';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
 import { finishLine, runFinish } from '@/utils/routineFinish';
 
 import { type FocusAction, focusKeyAction } from './focusKeys';
+import { StepExtras } from './StepExtras';
 
 const DONE_ID = 'routine-focus-done';
 
@@ -130,9 +138,12 @@ export function RoutineFocus({
   }, [visible, finished, onDone, onSkip, onTogglePause, onMore, onClose]);
 
   const step = clock?.step;
-  const index = step ? routine.steps.findIndex((s) => s.id === step.id) : -1;
+  // The steps today asks for: "Step 3 of 5" counts those, and "Then" is the
+  // next of them — an optional step or one on other days is never next.
+  const required = requiredStepsFor(routine);
+  const index = step ? required.findIndex((s) => s.id === step.id) : -1;
   const handled = new Set([...routine.completedStepIds, ...(routine.skippedStepIds ?? [])]);
-  const next = step ? routine.steps.slice(index + 1).find((s) => !handled.has(s.id)) : undefined;
+  const next = step ? required.slice(index + 1).find((s) => !handled.has(s.id)) : undefined;
   const ring = Math.min(260, width - spacing['5xl'] * 2, height * 0.32);
   const remaining = clock?.remainingMs ?? null;
   const over = remaining !== null && remaining < 0;
@@ -153,7 +164,7 @@ export function RoutineFocus({
               {routine.name}
             </Text>
             <Text variant="caption" color="textMuted">
-              {finished ? 'Done' : step ? `Step ${index + 1} of ${routine.steps.length}` : ''}
+              {finished ? 'Done' : step ? `Step ${index + 1} of ${required.length}` : ''}
             </Text>
           </View>
           <View style={styles.topSpacer} />
@@ -214,10 +225,11 @@ export function RoutineFocus({
                 duration={reduced ? 0 : 400}
               />
               <Text variant="title" center numberOfLines={3} style={styles.stepTitle}>
-                {step.title}
+                {stepLabel(step)}
               </Text>
+              <StepExtras step={step} center />
               <Text variant="body" color="textMuted" center>
-                {next ? `Then: ${next.title}` : 'Last step'}
+                {next ? `Then: ${stepLabel(next)}` : 'Last step'}
                 {clock
                   ? ` · ends ${clock.untimed > 0 ? 'no sooner than ' : ''}${formatClock(hhmm(clock.endsAt))}`
                   : ''}

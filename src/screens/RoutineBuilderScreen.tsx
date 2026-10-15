@@ -21,13 +21,19 @@ import {
   draftFromTemplate,
   type TimeMode,
 } from '@/features/routines/routineDraft';
+import { StepDetailsSheet } from '@/features/routines/StepDetailsSheet';
 import { StepHabitSheet } from '@/features/routines/StepHabitSheet';
 import { nudgeStepMinutes } from '@/features/routines/stepMinutes';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
-import { selectActiveRoutines, selectRoutineById, useRoutinesStore } from '@/store/routinesStore';
+import {
+  selectActiveRoutines,
+  selectRoutineById,
+  stepExtras,
+  useRoutinesStore,
+} from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Routine, RoutineType } from '@/types';
 import { createId, describePlan, routinePlan } from '@/utils';
@@ -83,6 +89,11 @@ function draftKey(draft: {
         !!s.essential,
         s.habit?.id,
         s.habit?.amount,
+        s.note,
+        s.url,
+        !!s.optional,
+        s.days,
+        s.emoji,
       ]),
     draft.duration,
     draft.backupRoutineId,
@@ -142,6 +153,7 @@ export function RoutineBuilderScreen() {
   const [dragging, setDragging] = useState(false);
   const [timeForKey, setTimeForKey] = useState<string | null>(null);
   const [habitForKey, setHabitForKey] = useState<string | null>(null);
+  const [detailsForKey, setDetailsForKey] = useState<string | null>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -275,7 +287,17 @@ export function RoutineBuilderScreen() {
       await saveSteps(
         routine.id,
         cleaned.map((s) => {
-          const { habit: _old, ...kept } = before.get(s.key) ?? {};
+          // What the builder edits is set from the row, so a cleared note or
+          // link is cleared rather than kept from before.
+          const {
+            habit: _habit,
+            note: _note,
+            url: _url,
+            optional: _optional,
+            days: _days,
+            emoji: _emoji,
+            ...kept
+          } = before.get(s.key) ?? {};
           return {
             ...kept,
             id: s.key,
@@ -284,6 +306,7 @@ export function RoutineBuilderScreen() {
             durationMinutes: s.durationMinutes,
             essential: s.essential,
             ...(s.habit && { habit: s.habit }),
+            ...stepExtras(s),
           };
         }),
       );
@@ -303,6 +326,7 @@ export function RoutineBuilderScreen() {
           durationMinutes: s.durationMinutes,
           essential: s.essential,
           habit: s.habit,
+          ...stepExtras(s),
         })),
       });
     }
@@ -540,6 +564,7 @@ export function RoutineBuilderScreen() {
               onEditTitle={editTitle}
               onSetTime={(key) => setTimeForKey(key)}
               onSetHabit={(key) => setHabitForKey(key)}
+              onMore={(key) => setDetailsForKey(key)}
               habitsById={habitsById}
               onDelete={deleteRow}
               onAdjustDuration={adjustDuration}
@@ -661,6 +686,17 @@ export function RoutineBuilderScreen() {
             setSteps((prev) => prev.map((s) => (s.key === habitForKey ? { ...s, habit: link } : s)))
           }
           onClose={() => setHabitForKey(null)}
+        />
+        <StepDetailsSheet
+          // Keyed by step, so it opens on that step's details.
+          key={detailsForKey ?? 'closed'}
+          step={steps.find((s) => s.key === detailsForKey) ?? null}
+          onSave={(details) =>
+            setSteps((prev) =>
+              prev.map((s) => (s.key === detailsForKey ? { ...s, ...details } : s)),
+            )
+          }
+          onClose={() => setDetailsForKey(null)}
         />
         <TimeBlockSheet
           visible={timeForKey !== null}

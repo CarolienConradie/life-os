@@ -13,6 +13,7 @@ import {
   openCount,
   periodCompletions,
   progressLabel,
+  requiredStepsFor,
   routineDayState,
   routinePlannedTime,
   skipOn,
@@ -97,11 +98,13 @@ export function routineReminderUrl(routineId: string): string {
 
 /** "6 steps, about 63 min. Short on time? Essentials take 18 min, or Ten-minute
  *  reset." — the short ways through, named where the nudge is read. */
-function routineReminderBody(routine: Routine, routines: Routine[]): string {
-  const n = routine.steps.length;
-  const sum = (steps: Routine['steps']) => steps.reduce((t, s) => t + (s.durationMinutes ?? 0), 0);
-  const minutes = routine.durationMinutes || sum(routine.steps);
-  const essential = routine.steps.filter((s) => s.essential);
+function routineReminderBody(routine: Routine, routines: Routine[], date: ISODateString): string {
+  // That day's steps the run asks for: one on other days, or optional, isn't.
+  const steps = requiredStepsFor(routine, date);
+  const n = steps.length;
+  const sum = (list: Routine['steps']) => list.reduce((t, s) => t + (s.durationMinutes ?? 0), 0);
+  const minutes = routine.durationMinutes || sum(steps);
+  const essential = steps.filter((s) => s.essential);
   const essentialMinutes = essential.length > 0 && essential.length < n ? sum(essential) : 0;
   const backup = routine.backupRoutineId
     ? routines.find((r) => r.active && r.id === routine.backupRoutineId)
@@ -139,12 +142,14 @@ export function routineReminderPlan(
   const planned: PlannedReminder[] = [];
   for (const r of routines) {
     if (!r.active || r.steps.length === 0) continue;
-    const time = routinePlannedTime(r);
-    if (!time) continue;
-    const { hour, minute } = parseTime(time);
     for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
       const date = addDays(today, i);
       if (!isRoutineScheduledOn(r, date)) continue;
+      // The plan of that day: a step on some days only changes its length, and
+      // so the start a done-by works back to.
+      const time = routinePlannedTime(r, date);
+      if (!time) continue;
+      const { hour, minute } = parseTime(time);
       if (date === today && routineDayState(r, routines, today).status !== 'notStarted') continue;
       const when = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);
       if (Number.isNaN(when.getTime()) || when <= now) continue;
@@ -152,7 +157,7 @@ export function routineReminderPlan(
         id: `routine-${r.id}-${date}`,
         when,
         title: r.name,
-        body: routineReminderBody(r, routines),
+        body: routineReminderBody(r, routines, date),
         url: routineReminderUrl(r.id),
       });
     }

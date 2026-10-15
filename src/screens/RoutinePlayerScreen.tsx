@@ -18,6 +18,7 @@ import { radius, spacing } from '@/constants/theme';
 import { RoughDayOfferCard } from '@/features/routines/RoughDayOfferCard';
 import { RoutineFocus } from '@/features/routines/RoutineFocus';
 import { StepClock } from '@/features/routines/StepClock';
+import { StepExtras } from '@/features/routines/StepExtras';
 import { useNow } from '@/hooks/useNow';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
@@ -46,6 +47,8 @@ import {
   planLine,
   routineDayState,
   startOn,
+  stepLabel,
+  stepsFor,
 } from '@/utils';
 import { roughDayOffer } from '@/utils/roughDayOffer';
 import { finishLine, runFinish } from '@/utils/routineFinish';
@@ -485,8 +488,9 @@ export function RoutinePlayerScreen() {
                 Now
               </Text>
               <Text variant="heading" numberOfLines={2}>
-                {current.title}
+                {stepLabel(current)}
               </Text>
+              <StepExtras step={current} />
               {/* The habit this step counts toward: ticking it logs that too. */}
               {current.habit && habitsById.get(current.habit.id) && (
                 <View style={styles.metaItem}>
@@ -615,7 +619,8 @@ export function RoutinePlayerScreen() {
         All steps
       </Text>
       <Card padding={8}>
-        {routine.steps.map((step, i) => {
+        {/* Today's steps: one with days of its own isn't here on the others. */}
+        {stepsFor(routine, today).map((step, i) => {
           const done = routine.completedStepIds.includes(step.id);
           const stepSkipped = (routine.skippedStepIds ?? []).includes(step.id);
           const isCurrent = current?.id === step.id;
@@ -627,7 +632,7 @@ export function RoutinePlayerScreen() {
                 <View style={[styles.restingDot, { borderColor: theme.colors.border }]} />
                 <View style={styles.stepBody}>
                   <Text variant="body" color="textFaint" numberOfLines={2}>
-                    {step.title}
+                    {stepLabel(step)}
                   </Text>
                 </View>
                 <Text variant="caption" color="textFaint" style={styles.stepIndex}>
@@ -679,9 +684,14 @@ export function RoutinePlayerScreen() {
                     ]}
                     numberOfLines={2}
                   >
-                    {step.title}
+                    {stepLabel(step)}
                   </Text>
                 </View>
+                {step.optional && !done && !stepSkipped && (
+                  <Text variant="caption" color="textFaint">
+                    Optional
+                  </Text>
+                )}
                 {step.habit && habitsById.get(step.habit.id) && !stepSkipped && (
                   <Text variant="caption" color="textFaint" numberOfLines={1}>
                     {done ? 'Logged for' : 'Counts toward'} {habitsById.get(step.habit.id)!.name}
@@ -698,7 +708,9 @@ export function RoutinePlayerScreen() {
                   {formatClock(step.timeBlock)}
                 </Text>
               )}
-              {!done && !stepSkipped && open ? (
+              {/* An optional step is never asked for, so there is nothing to
+                  set aside: no Skip. */}
+              {!done && !stepSkipped && open && !step.optional ? (
                 <View style={styles.stepSkipBtn}>
                   <SkipButton onSkip={() => skip(step.id)} label={`Skip ${step.title}`} size={24} />
                 </View>

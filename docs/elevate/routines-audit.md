@@ -18,12 +18,35 @@ Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`, item 5 in `79057c7`,
 item 6 in `1fd0e82`, item 7 in `f74c49a` — none of them needed a migration.
 Item 8 shipped in `957d93c`, after migration 0061 was applied to production.
 Item 9 shipped in `a1c34e9`, item 10 in `5da14fd`, item 11 in `cb337ff`,
-item 12 in `797e610`. Item 13 is built and uncommitted, and **needs migration
-0062 applied first**.
+item 12 in `797e610`, item 13 in `61aee1c` after migration 0062 was applied to
+production. Item 14 is built and uncommitted, and needs no migration.
 `npm run verify` is green; `npm run test:db` applies every migration twice on
 a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
+
+**Item 14, richer steps (no migration):**
+
+- **Behind each step's ⋯** in the builder, so the row stays one line: an
+  emoji (ten to pick from, or any), a note (≤ 280 characters), a link
+  (http or https only — anything else is refused), **Optional**, and days of
+  its own (`StepDetailsSheet`). The ⋯ shows the emoji once there is one.
+- **Shown where you run it:** the emoji before the title everywhere; the note
+  and an **Open link** under the step you're on, in the player and in focus
+  mode, and on the routine's page (`StepExtras`).
+- **One rule for which steps a day has** (`utils/routineSteps.ts`):
+  `stepsFor(routine, date)` drops a step on the days that aren't its own;
+  `requiredStepsFor` drops the optional ones too, unless every step that day
+  is optional. The day's state, the finish, the next step, essentials only, the
+  clock, the plan's length (so a done-by's start), reminders, focus mode's
+  "Step 3 of 5", and Analytics' step rates and stopping point all read it. An
+  optional step is never the next step, has no Skip, and a run finishes
+  without it; done, it counts.
+- **Analytics (two conditions, agreed 15 Oct):** a step's done rate counts runs on its
+  own days only, and where a run stopped is the first step the day asked for
+  and didn't get.
+- **Demo:** the meditation has 🧘, a note and a link; the shower 🚿; the stretch
+  is Monday, Wednesday and Friday only; the review is optional.
 
 **Item 13, on-demand routines (needs migration 0062):**
 

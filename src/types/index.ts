@@ -443,6 +443,17 @@ export interface RoutineStep {
    * unless `amount` says otherwise. Steps are JSONB, so no column.
    */
   habit?: { id: ID; amount?: number };
+  /** A line of detail, shown under the step in the player (≤ 280 characters). */
+  note?: string;
+  /** A link opened from the step — a playlist, a guided meditation. http(s) only. */
+  url?: string;
+  /** Shown and can be done, but never asked for: a run finishes without it. */
+  optional?: boolean;
+  /** Its own days, 0 = Sunday … 6 = Saturday; absent or empty is every day the
+   *  routine runs. On other days it is not there. */
+  days?: number[];
+  /** Shown before its title. */
+  emoji?: string;
 }
 
 /**

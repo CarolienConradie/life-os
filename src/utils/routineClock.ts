@@ -4,6 +4,7 @@ import { stepEventsOn } from './completionLog';
 import { formatClock, todayISO } from './date';
 import { startOn } from './routineHistory';
 import { routineLengthMinutes, routinePlan } from './routineStatus';
+import { requiredStepsFor } from './routineSteps';
 
 /**
  * The clock behind the timed player, read entirely off timestamps already on
@@ -80,7 +81,10 @@ export function routineClock(
   const start = startOn(routine.startLog, date);
   if (!start) return null;
   const handled = new Set([...routine.completedStepIds, ...(routine.skippedStepIds ?? [])]);
-  const open = routine.steps.filter((s) => !handled.has(s.id));
+  // The steps the run asks for today: an optional step or one on other days
+  // has no turn on the clock.
+  const required = requiredStepsFor(routine, date);
+  const open = required.filter((s) => !handled.has(s.id));
   const step = open[0];
   if (!step) return null;
 
@@ -102,8 +106,7 @@ export function routineClock(
   const rest = open.slice(1);
   const left = (steps: RoutineStep[]) => steps.reduce((t, s) => t + (stepMs(s, start) ?? 0), 0);
   const current = Math.max(0, remainingMs ?? 0);
-  const essentials =
-    routine.steps.some((s) => s.essential) && routine.steps.some((s) => !s.essential);
+  const essentials = required.some((s) => s.essential) && required.some((s) => !s.essential);
 
   return {
     step,
@@ -179,7 +182,7 @@ export function planLine(
   now: number,
   date: ISODateString = todayISO(),
 ): string | null {
-  const plan = routinePlan(routine);
+  const plan = routinePlan(routine, date);
   if (!plan.start) return null;
   const doneBy = routine.doneBy ? formatClock(routine.doneBy) : null;
   if (now <= atOn(date, plan.start)) {
@@ -187,13 +190,14 @@ export function planLine(
       ? `Start by ${formatClock(plan.start)} to be done by ${doneBy}`
       : `Starts ${formatClock(plan.start)}`;
   }
-  const length = routineLengthMinutes(routine);
+  const length = routineLengthMinutes(routine, date);
   if (length <= 0) return doneBy ? `To be done by ${doneBy}` : null;
   const finishAt = now + length * 60_000;
   const past = minutesPastDoneBy(routine, finishAt, date);
-  const essential = routine.steps.filter((s) => s.essential);
+  const required = requiredStepsFor(routine, date);
+  const essential = required.filter((s) => s.essential);
   const essentialsMin =
-    essential.length > 0 && essential.length < routine.steps.length
+    essential.length > 0 && essential.length < required.length
       ? essential.reduce((t, s) => t + (s.durationMinutes ?? 0), 0)
       : 0;
   const against = doneByPhrase(routine, past);

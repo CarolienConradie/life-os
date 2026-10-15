@@ -29,6 +29,7 @@ import {
   mergeByUpdatedAt,
   NEW_DAY,
   rekeyLegacyIds,
+  requiredStepsFor,
   routineDayState,
   routineLengthMinutes,
   routinePlannedTime,
@@ -38,6 +39,7 @@ import {
   stackedBy,
   standsInFor,
   startOn,
+  STEP_NOTE_MAX,
   stepEventsOn,
   stoppedAtOn,
   swapOn,
@@ -58,6 +60,11 @@ export interface DraftStep {
   durationMinutes?: number;
   essential?: boolean;
   habit?: RoutineStep['habit'];
+  note?: string;
+  url?: string;
+  optional?: boolean;
+  days?: number[];
+  emoji?: string;
 }
 
 export interface NewRoutineInput {
@@ -238,8 +245,10 @@ async function syncStackedHabits(routineId: string): Promise<void> {
 /** Whether every step is handled (completed or skipped) — the app's definition
  *  of a routine being "done" for the day. */
 function isRoutineHandled(routine: Routine): boolean {
-  if (routine.steps.length === 0) return false;
-  return routine.steps.every(
+  // Today's steps the run asks for: one on other days, or optional, isn't.
+  const required = requiredStepsFor(routine);
+  if (required.length === 0) return false;
+  return required.every(
     (s) => routine.completedStepIds.includes(s.id) || (routine.skippedStepIds ?? []).includes(s.id),
   );
 }
@@ -279,7 +288,22 @@ function toSteps(drafts: DraftStep[]): RoutineStep[] {
       durationMinutes: s.durationMinutes,
       essential: s.essential,
       ...(s.habit && { habit: s.habit }),
+      ...stepExtras(s),
     }));
+}
+
+/** The optional details a step may carry, only where set: a note, a link,
+ *  optional, its own days, an emoji. */
+export function stepExtras(
+  s: Pick<RoutineStep, 'note' | 'url' | 'optional' | 'days' | 'emoji'>,
+): Partial<RoutineStep> {
+  return {
+    ...(s.note?.trim() && { note: s.note.trim().slice(0, STEP_NOTE_MAX) }),
+    ...(s.url?.trim() && { url: s.url.trim() }),
+    ...(s.optional && { optional: true }),
+    ...(s.days?.length && { days: [...s.days].sort((a, b) => a - b) }),
+    ...(s.emoji?.trim() && { emoji: s.emoji.trim() }),
+  };
 }
 
 export const useRoutinesStore = create<RoutinesState>((set, get) => ({
@@ -530,8 +554,11 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   async toggleEssentialsOnly(id) {
     const routine = current(get().routines, id);
     if (!routine || settledAsWhole(routine)) return;
-    const nonEssential = routine.steps.filter((s) => !s.essential);
-    if (nonEssential.length === 0 || nonEssential.length === routine.steps.length) return;
+    // Today's steps the run asks for: Lite leaves an optional step alone — it
+    // was never asked for — and a step on other days isn't there.
+    const required = requiredStepsFor(routine);
+    const nonEssential = required.filter((s) => !s.essential);
+    if (nonEssential.length === 0 || nonEssential.length === required.length) return;
     const done = new Set(routine.completedStepIds);
     const skipped = new Set(routine.skippedStepIds ?? []);
     const leaving = isEssentialsOnly(routine);
@@ -965,8 +992,9 @@ export function routineTotalMinutes(routine: Routine): number {
 /** True when at least one (but not every) step is marked essential — the
  *  condition under which "essentials only" mode is meaningful. */
 export function hasEssentialSubset(routine: Routine): boolean {
-  const essential = routine.steps.filter((s) => s.essential).length;
-  return essential > 0 && essential < routine.steps.length;
+  const required = requiredStepsFor(routine);
+  const essential = required.filter((s) => s.essential).length;
+  return essential > 0 && essential < required.length;
 }
 
 /**
@@ -977,7 +1005,7 @@ export function hasEssentialSubset(routine: Routine): boolean {
  */
 export function isEssentialsOnly(routine: Routine): boolean {
   if (!hasEssentialSubset(routine)) return false;
-  const nonEssential = routine.steps.filter((s) => !s.essential);
+  const nonEssential = requiredStepsFor(routine).filter((s) => !s.essential);
   const skipped = new Set(routine.skippedStepIds ?? []);
   return (
     nonEssential.every((s) => skipped.has(s.id) || routine.completedStepIds.includes(s.id)) &&
@@ -993,14 +1021,16 @@ export function isStepHandled(routine: Routine, stepId: string): boolean {
 }
 
 export function routineProgress(routine: Routine): number {
-  if (routine.steps.length === 0) return 0;
+  const required = requiredStepsFor(routine);
+  if (required.length === 0) return 0;
   // Skipped steps count as handled so the routine can still reach 100% / "done".
-  const handled = routine.steps.filter((s) => isStepHandled(routine, s.id)).length;
-  return handled / routine.steps.length;
+  const handled = required.filter((s) => isStepHandled(routine, s.id)).length;
+  return handled / required.length;
 }
 
 /** Next not-yet-handled step (for execution + dashboard). Skipped steps are
- *  handled, so the player advances past them. */
+ *  handled, so the player advances past them; an optional step is never asked
+ *  for, and one on other days isn't there. */
 export function nextStep(routine: Routine): RoutineStep | null {
-  return routine.steps.find((s) => !isStepHandled(routine, s.id)) ?? null;
+  return requiredStepsFor(routine).find((s) => !isStepHandled(routine, s.id)) ?? null;
 }

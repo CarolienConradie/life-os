@@ -19,7 +19,13 @@ import {
   startedTimeToday,
 } from '@/store/routinesStore';
 import type { Routine } from '@/types';
-import { formatClock, type RoutineDayState, routineScheduleLabel } from '@/utils';
+import {
+  formatClock,
+  type RoutineDayState,
+  routineScheduleLabel,
+  stepLabel,
+  stepsFor,
+} from '@/utils';
 import { type RunFinish, runFinish, runMinutesLabel } from '@/utils/routineFinish';
 
 /** What the card says the routine is doing today, from its day state. */
@@ -198,7 +204,7 @@ function RoutineCardImpl({
 
       {compact || standsDown ? null : (
         <View style={styles.steps}>
-          {routine.steps.map((step) => {
+          {stepsFor(routine).map((step) => {
             const done = routine.completedStepIds.includes(step.id);
             const stepSkipped = (routine.skippedStepIds ?? []).includes(step.id);
             return (
@@ -242,14 +248,19 @@ function RoutineCardImpl({
                   ]}
                   numberOfLines={1}
                 >
-                  {step.title}
+                  {stepLabel(step)}
                 </Text>
+                {step.optional && !done && !stepSkipped ? (
+                  <Text variant="caption" color="textFaint">
+                    optional
+                  </Text>
+                ) : null}
                 {step.timeBlock ? (
                   <Text variant="caption" color="textFaint">
                     {formatClock(step.timeBlock)}
                   </Text>
                 ) : null}
-                {onSkipStep && open && !done && !stepSkipped && (
+                {onSkipStep && open && !done && !stepSkipped && !step.optional && (
                   <View style={styles.stepSkipBtn}>
                     <SkipButton
                       onSkip={() => onSkipStep(step.id)}

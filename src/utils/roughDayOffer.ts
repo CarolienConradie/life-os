@@ -12,6 +12,7 @@ import {
 } from './routineClock';
 import { startOn } from './routineHistory';
 import { routinePlan } from './routineStatus';
+import { requiredStepsFor } from './routineSteps';
 
 /**
  * The rough-day offer: the way through, offered at the moment it is needed
@@ -68,7 +69,7 @@ function whyOffer(
   now: number,
   date: ISODateString,
 ): Pick<RoughDayOffer, 'reason' | 'headline'> | null {
-  const plan = routinePlan(routine);
+  const plan = routinePlan(routine, date);
   const chosen = plan.from !== 'type' && plan.from !== 'none';
   const start = startOn(routine.startLog, date);
 
@@ -132,9 +133,10 @@ function essentialsOnOffer(
   date: ISODateString,
 ): RoughDayOffer['essentials'] {
   const handled = new Set([...routine.completedStepIds, ...(routine.skippedStepIds ?? [])]);
-  const essentialLeft = routine.steps.filter((s) => s.essential && !handled.has(s.id));
+  const required = requiredStepsFor(routine, date);
+  const essentialLeft = required.filter((s) => s.essential && !handled.has(s.id));
   if (essentialLeft.length === 0) return null;
-  if (!routine.steps.some((s) => !s.essential && !handled.has(s.id))) return null;
+  if (!required.some((s) => !s.essential && !handled.has(s.id))) return null;
   const clock = routineClock(routine, now, date);
   const minutes =
     clock?.essentialsEndsAt != null

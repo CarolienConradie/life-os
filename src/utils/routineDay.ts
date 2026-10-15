@@ -3,6 +3,7 @@ import type { ISODateString, Routine } from '@/types';
 import { todayISO } from './date';
 import { standsInFor, startOn, substituteFor, wasReplacedOn } from './routineHistory';
 import { isRoutineSkippedOn } from './routineStatus';
+import { requiredStepsFor, stepsFor } from './routineSteps';
 
 /**
  * Where one routine stands today, as every surface should read it.
@@ -105,11 +106,15 @@ export function routineDayState(
   date: ISODateString = todayISO(),
 ): RoutineDayState {
   const r = withDailyReset(routine, date);
-  const ids = new Set(r.steps.map((s) => s.id));
+  // The day's steps: a step on other days isn't there. Of those, the optional
+  // ones count when done but aren't asked for, so `handled` and `total` are
+  // the steps the run needs.
+  const ids = new Set(stepsFor(r, date).map((s) => s.id));
   const done = new Set(r.completedStepIds.filter((id) => ids.has(id)));
   const skipped = new Set((r.skippedStepIds ?? []).filter((id) => ids.has(id) && !done.has(id)));
-  const total = r.steps.length;
-  const handled = done.size + skipped.size;
+  const required = requiredStepsFor(r, date);
+  const total = required.length;
+  const handled = required.filter((s) => done.has(s.id) || skipped.has(s.id)).length;
   const standingInFor = standsInFor(routines, r, date)[0];
   const started = !!startOn(r.startLog, date) || r.startedAt !== undefined;
 

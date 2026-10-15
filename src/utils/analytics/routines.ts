@@ -4,6 +4,7 @@ import { addDays, localDayOf, todayISO } from '../date';
 import { pausedWithin } from '../routineClock';
 import { startOn, swapOn } from '../routineHistory';
 import { isRoutineSkippedOn, routinePlannedTime } from '../routineStatus';
+import { isStepOn } from '../routineSteps';
 import { effectiveNOfSequence, medianInterval, percentRange, rateEstimate } from './estimate';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
 
@@ -217,7 +218,11 @@ function dayFor(
     const decided = new Set(
       (routine.stepLog ?? []).filter((e) => e.date === date).map((e) => e.stepId),
     );
-    const idx = routine.steps.findIndex((s) => !decided.has(s.id));
+    // The first step the day asked for and didn't get: an optional step, or
+    // one on other days, is not where a run stops.
+    const idx = routine.steps.findIndex(
+      (s) => isStepOn(s, date) && !s.optional && !decided.has(s.id),
+    );
     if (idx > 0) day.stoppedAtStep = idx + 1;
   }
   return day;
@@ -726,7 +731,10 @@ export function stepRates(run: RoutineRun): Finding[] {
       (min, e) => (min === null || e.date < min ? e.date : min),
       null,
     );
-    const runs = firstSeen === null ? [] : began.filter((d) => d.date >= firstSeen);
+    // Only runs on the step's own days: "Pack gym bag" on Mondays and
+    // Wednesdays is not undone on a Friday.
+    const runs =
+      firstSeen === null ? [] : began.filter((d) => d.date >= firstSeen && isStepOn(step, d.date));
     const earlier = began.length - runs.length;
     const status = new Map<ISODateString, RoutineStepEvent['status']>(
       own.map((e) => [e.date, e.status]),

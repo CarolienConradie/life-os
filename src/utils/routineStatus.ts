@@ -1,6 +1,7 @@
 import type { ISODateString, Routine } from '@/types';
 
-import { formatClock, localDayOf } from './date';
+import { formatClock, localDayOf, todayISO } from './date';
+import { requiredStepsFor, stepsFor } from './routineSteps';
 
 /**
  * Whether a routine was deliberately skipped for a given day.
@@ -48,11 +49,12 @@ const TYPE_TIME: Record<string, string> = {
   evening: '20:00',
 };
 
-/** A routine's length: its own figure if set, else its steps' minutes. 0 when
- *  neither says. */
-export function routineLengthMinutes(routine: Routine): number {
+/** A routine's length on `date`: its own figure if set, else the minutes of
+ *  the steps that day asks for — a step on other days, or an optional one, is
+ *  not part of the plan. 0 when neither says. */
+export function routineLengthMinutes(routine: Routine, date: ISODateString = todayISO()): number {
   if (routine.durationMinutes && routine.durationMinutes > 0) return routine.durationMinutes;
-  return routine.steps.reduce((sum, s) => sum + (s.durationMinutes ?? 0), 0);
+  return requiredStepsFor(routine, date).reduce((sum, s) => sum + (s.durationMinutes ?? 0), 0);
 }
 
 const toMinutes = (hhmm: string) => {
@@ -88,12 +90,12 @@ export interface RoutinePlan {
  * genuinely no planned time to report, and inventing one would make every run
  * of it "on time" by construction.
  */
-export function routinePlan(routine: Routine): RoutinePlan {
+export function routinePlan(routine: Routine, date: ISODateString = todayISO()): RoutinePlan {
   // No day of its own, so no time of its own: an on-demand routine is placed
   // by being chosen, and a time it was never meant to keep would be one its
   // runs were measured against.
   if (routine.onDemand) return { from: 'none' };
-  const length = routineLengthMinutes(routine);
+  const length = routineLengthMinutes(routine, date);
   const after = (start: string) => (length > 0 ? toHHmm(toMinutes(start) + length) : undefined);
   if (routine.startTime) {
     return { start: routine.startTime, end: after(routine.startTime), from: 'startTime' };
@@ -105,7 +107,9 @@ export function routinePlan(routine: Routine): RoutinePlan {
       from: 'doneBy',
     };
   }
-  const times = routine.steps.map((s) => s.timeBlock).filter((t): t is string => !!t);
+  const times = stepsFor(routine, date)
+    .map((s) => s.timeBlock)
+    .filter((t): t is string => !!t);
   if (times.length > 0) {
     const start = [...times].sort()[0]!;
     return { start, end: after(start), from: 'steps' };
@@ -120,8 +124,11 @@ export function routinePlan(routine: Routine): RoutinePlan {
  * start recorded since migration 0045, which captures it at the time of the
  * run.
  */
-export function routinePlannedTime(routine: Routine): string | undefined {
-  return routinePlan(routine).start;
+export function routinePlannedTime(
+  routine: Routine,
+  date: ISODateString = todayISO(),
+): string | undefined {
+  return routinePlan(routine, date).start;
 }
 
 /** What a plan works out to, in a line: "Starts 6:57 AM to be done by 8:00

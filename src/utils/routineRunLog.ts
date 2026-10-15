@@ -3,6 +3,7 @@ import type { ISODateString, Routine } from '@/types';
 import { buildRoutineRuns, type RoutineDay, runTiming } from './analytics/routines';
 import { addDays, todayISO } from './date';
 import { startOn } from './routineHistory';
+import { isStepOn } from './routineSteps';
 
 /**
  * A routine's own page reads Analytics rather than counting for itself, so the
@@ -74,7 +75,9 @@ function chosenDays(
         const decided = new Set(
           (routine.stepLog ?? []).filter((e) => e.date === date).map((e) => e.stepId),
         );
-        const idx = routine.steps.findIndex((s) => !decided.has(s.id));
+        const idx = routine.steps.findIndex(
+          (s) => isStepOn(s, date) && !s.optional && !decided.has(s.id),
+        );
         if (idx > 0) day.stoppedAtStep = idx + 1;
       }
       return day;
