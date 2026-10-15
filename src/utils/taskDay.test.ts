@@ -135,6 +135,59 @@ describe('a decision about an overdue occurrence', () => {
   });
 });
 
+describe('done outranks set aside', () => {
+  const daily = { ...base, recurrence: 'daily' as const };
+
+  it('reads a task finished after skipping yesterday’s as done, not skipped', () => {
+    // Skipped yesterday's at 08:15, which rolled onto today; finished today's
+    // at noon, which rolled onto tomorrow. The skip was a decision made today,
+    // but it was about yesterday — today's row is the finish.
+    const task: Task = {
+      ...daily,
+      dueDate: '2026-09-03',
+      completionLog: [
+        { date: '2026-09-01', status: 'skipped', completedAt: local('2026-09-02', 8, 15) },
+        { date: '2026-09-02', status: 'completed', completedAt: local('2026-09-02', 12) },
+      ],
+    };
+    expect(isTaskDoneOn(task, '2026-09-02')).toBe(true);
+    expect(setAsideEntryOn(task, '2026-09-02')).toBeUndefined();
+    const buckets = bucketTasksForDay([task], '2026-09-02');
+    expect(buckets.done).toHaveLength(1);
+    expect(buckets.skipped).toHaveLength(0);
+  });
+
+  it('does not take the misses a catch-up wrote for a decision', () => {
+    // A weekly task two weeks behind, ticked today: its own week completed, the
+    // week after missed, both stamped the same moment by the same roll.
+    const at = local('2026-09-16', 9);
+    const task: Task = {
+      ...base,
+      dueDate: '2026-09-22',
+      completionLog: [
+        { date: '2026-09-01', status: 'completed', completedAt: at },
+        { date: '2026-09-08', status: 'missed', completedAt: at },
+        { date: '2026-09-15', status: 'missed', completedAt: at },
+      ],
+    };
+    expect(isTaskSetAsideOn(task, '2026-09-16')).toBe(false);
+    expect(bucketTasksForDay([task], '2026-09-16').skipped).toHaveLength(0);
+  });
+
+  it('still shows the skip that a catch-up skip wrote, not its misses', () => {
+    const at = local('2026-09-16', 9);
+    const task: Task = {
+      ...base,
+      dueDate: '2026-09-22',
+      completionLog: [
+        { date: '2026-09-08', status: 'missed', completedAt: at },
+        { date: '2026-09-01', status: 'skipped', completedAt: at },
+      ],
+    };
+    expect(setAsideEntryOn(task, '2026-09-16')?.date).toBe('2026-09-01');
+  });
+});
+
 describe('done on a day', () => {
   it('files a one-off ticked late under the day it was due', () => {
     const task: Task = {

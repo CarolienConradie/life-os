@@ -768,7 +768,12 @@ function TasksBlock({
                   // the decision actually belongs to.
                   occurrenceDate={setAsideEntryOn(task, today)?.date}
                   occurrenceLog={setAsideEntryOn(task, today)}
-                  onToggle={() => complete(task.id, () => onToggle(task))}
+                  // Un-ticking has no check to play, so no grace to wait out.
+                  onToggle={() =>
+                    isCompletedToday(task)
+                      ? onToggle(task)
+                      : complete(task.id, () => onToggle(task))
+                  }
                   pendingComplete={isCompleting(task.id)}
                   onPress={() => onOpen(task)}
                   onEdit={() => onOpen(task)}

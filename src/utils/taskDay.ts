@@ -1,4 +1,4 @@
-import type { ISODateString, Task } from '@/types';
+import type { ISODateString, Task, TaskLogEntry } from '@/types';
 
 import { localDayOf, todayISO, toISODate } from './date';
 
@@ -44,20 +44,7 @@ export interface TaskDayBuckets {
  * occurrence that had just rolled onto today behind the row it had settled.
  */
 export function isTaskDoneOn(task: Task, date: ISODateString = todayISO()): boolean {
-  if (task.completionLog?.some((e) => e.date === date && e.status === 'completed')) return true;
-  // Ticked on `date` for an occurrence scheduled later — done ahead of time, and
-  // it is `date` that holds the doing. An entry dated *earlier* is a catch-up
-  // and belongs to its own day.
-  if (
-    task.completionLog?.some(
-      (e) =>
-        e.status === 'completed' &&
-        e.date > date &&
-        !!e.completedAt &&
-        toISODate(new Date(e.completedAt)) === date,
-    )
-  )
-    return true;
+  if (doneEntryOn(task, date)) return true;
   if (!task.completed || !task.completedAt) return false;
   // A one-off has no occurrence log to file itself under, so apply the rule
   // history applies (`buildLogByDate`): it counts for the day it was due when it
@@ -65,6 +52,44 @@ export function isTaskDoneOn(task: Task, date: ISODateString = todayISO()): bool
   const tickedOn = toISODate(new Date(task.completedAt));
   const due = task.dueDate;
   return (due && due < tickedOn ? due : tickedOn) === date;
+}
+
+/**
+ * The occurrence-log entry that makes a repeating task done on `date` — the
+ * one an un-tick on `date` has to clear.
+ */
+export function doneEntryOn(
+  task: Task,
+  date: ISODateString = todayISO(),
+): TaskLogEntry | undefined {
+  const onTheDay = task.completionLog?.find((e) => e.date === date && e.status === 'completed');
+  if (onTheDay) return onTheDay;
+  // Ticked on `date` for an occurrence scheduled later — done ahead of time, and
+  // it is `date` that holds the doing. An entry dated *earlier* is a catch-up
+  // and belongs to its own day.
+  return task.completionLog?.find(
+    (e) =>
+      e.status === 'completed' &&
+      e.date > date &&
+      !!e.completedAt &&
+      toISODate(new Date(e.completedAt)) === date,
+  );
+}
+
+/**
+ * A miss the roll-forward wrote while settling another occurrence: same moment,
+ * a different day. Settling a weekly task that is two weeks behind files the
+ * week in between as missed, timestamped now. That is bookkeeping, not a
+ * decision made today, and reading it as one put a task just ticked off into
+ * "set aside today".
+ */
+function isRollMiss(task: Task, entry: TaskLogEntry): boolean {
+  return (
+    entry.status === 'missed' &&
+    !!task.completionLog?.some(
+      (e) => e.status !== 'missed' && e.date !== entry.date && e.completedAt === entry.completedAt,
+    )
+  );
 }
 
 /**
@@ -85,8 +110,15 @@ export function isTaskDoneOn(task: Task, date: ISODateString = todayISO()): bool
  *
  * The decision clause is likewise limited to occurrences due on or before
  * `date`: a future occurrence you skip in advance belongs to its own day.
+ *
+ * And a task done on `date` is done, whatever else was decided that day. Skip
+ * yesterday's daily task in the morning, finish today's at lunch: the roll moved
+ * the due date to tomorrow, so the clause above found the morning's skip again,
+ * and the row you had just ticked read "Skipped" with an empty box. The buckets
+ * already put done first; this keeps set aside and done from both claiming it.
  */
 export function setAsideEntryOn(task: Task, date: ISODateString = todayISO()) {
+  if (isTaskDoneOn(task, date)) return undefined;
   const onTheDay = task.completionLog?.find(
     (e) => (e.status === 'skipped' || e.status === 'missed') && e.date === date,
   );
@@ -98,7 +130,8 @@ export function setAsideEntryOn(task: Task, date: ISODateString = todayISO()) {
       (e.status === 'skipped' || e.status === 'missed') &&
       e.date < date &&
       !!e.completedAt &&
-      localDayOf(e.completedAt) === date,
+      localDayOf(e.completedAt) === date &&
+      !isRollMiss(task, e),
   );
 }
 

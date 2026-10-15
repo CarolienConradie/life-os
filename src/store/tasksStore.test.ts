@@ -1,5 +1,5 @@
 import type { Task } from '@/types';
-import { addDays, todayISO } from '@/utils';
+import { addDays, setAsideEntryOn, todayISO } from '@/utils';
 import { resolveOccurrence } from '@/utils/recurrence';
 
 import {
@@ -399,6 +399,68 @@ describe('reorder', () => {
 
     // Same array reference proves no state churn / no redundant writes.
     expect(useTasksStore.getState().tasks).toBe(before);
+  });
+});
+
+describe('finishing a repeating task after skipping yesterday’s', () => {
+  // The morning of 14 Oct, as it happened: yesterday's occurrence skipped at
+  // 08:00, which rolled the daily task onto today; today's ticked at lunch.
+  const today = todayISO();
+  const yesterday = addDays(today, -1);
+  function skippedThenDone(): Task {
+    const morning = new Date();
+    morning.setHours(8, 0, 0, 0);
+    const lunch = new Date();
+    lunch.setHours(12, 0, 0, 0);
+    return mk({
+      id: 'cortex',
+      dueDate: addDays(today, 1),
+      recurrence: 'daily',
+      completionLog: [
+        { date: yesterday, status: 'skipped', completedAt: morning.toISOString() },
+        { date: today, status: 'completed', completedAt: lunch.toISOString() },
+      ],
+    });
+  }
+
+  it('lists it as done, not as skipped', () => {
+    useTasksStore.setState({ tasks: [skippedThenDone()], loaded: true });
+    const [shown] = selectDashboardTasks(useTasksStore.getState());
+    expect(isCompletedToday(shown!)).toBe(true);
+    expect(setAsideEntryOn(shown!, today)).toBeUndefined();
+  });
+
+  it('un-ticks today’s when the ticked box is tapped, rather than doing tomorrow’s', async () => {
+    useTasksStore.setState({ tasks: [skippedThenDone()], loaded: true });
+    await useTasksStore.getState().toggle('cortex');
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.completionLog!.some((e) => e.date === addDays(today, 1))).toBe(false);
+    expect(after.completionLog!.some((e) => e.date === today)).toBe(false);
+    expect(after.dueDate).toBe(today);
+    // Yesterday's skip is a separate day's decision and stays.
+    expect(after.completionLog!.find((e) => e.date === yesterday)?.status).toBe('skipped');
+  });
+
+  it('is left alone by a batch complete', async () => {
+    useTasksStore.setState({ tasks: [skippedThenDone()], loaded: true });
+    await useTasksStore.getState().completeMany(['cortex']);
+    expect(useTasksStore.getState().tasks[0]!.completionLog).toHaveLength(2);
+  });
+});
+
+describe('catching up a weekly task two weeks behind', () => {
+  it('does not file the roll’s missed week as set aside today', async () => {
+    const today = todayISO();
+    const due = addDays(today, -8);
+    const t = mk({ id: 'plants', dueDate: due, recurrence: 'weekly' });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore.getState().toggle('plants');
+    const after = useTasksStore.getState().tasks[0]!;
+    // The week in between was written as missed, timestamped now...
+    expect(after.completionLog!.find((e) => e.date === addDays(due, 7))?.status).toBe('missed');
+    // ...but nobody decided anything today: it is not on today's list as skipped.
+    expect(setAsideEntryOn(after, today)).toBeUndefined();
+    expect(selectDashboardTasks(useTasksStore.getState())).toHaveLength(0);
   });
 });
 

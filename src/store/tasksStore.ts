@@ -27,6 +27,7 @@ import {
   anchorDayFor,
   bucketTasksForDay,
   createId,
+  doneEntryOn,
   fireCompletionFeedback,
   isRecurring,
   isTaskDoneOn,
@@ -340,6 +341,15 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // far behind it is.
     if (!task.completed && isRecurring(task.recurrence)) {
       const today = todayISO();
+      // Done today, so the row shows a ticked box (`isCompletedToday`), and a
+      // tap on a ticked box is an un-tick. It used to complete the *next*
+      // occurrence instead — the due date had already rolled to tomorrow — so
+      // tapping a finished task quietly did tomorrow's too.
+      const doneToday = doneEntryOn(task, today);
+      if (doneToday) {
+        await get().clearOccurrence(id, doneToday.date);
+        return;
+      }
       const due = task.dueDate ?? today;
       if (logForDate(task, due)) return; // this occurrence is already actioned
 
@@ -574,7 +584,8 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // roll forward correctly; only act on tasks that are still open.
     for (const id of ids) {
       const task = get().tasks.find((t) => t.id === id);
-      if (task && !task.completed) await get().toggle(id);
+      // Already done today is not open: toggling it would un-tick it.
+      if (task && !task.completed && !isTaskDoneOn(task)) await get().toggle(id);
     }
   },
 
