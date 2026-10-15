@@ -275,6 +275,13 @@ export function RoutinePlayerScreen() {
               the routine, finding it again and opening the builder is three
               moves for a one-word edit. */}
           <IconButton
+            icon="stats-chart-outline"
+            tone="surface"
+            size={18}
+            accessibilityLabel={`${routine.name}: plan and last runs`}
+            onPress={() => navigation.navigate('RoutineDetail', { routineId: routine.id })}
+          />
+          <IconButton
             icon="create-outline"
             tone="surface"
             size={18}

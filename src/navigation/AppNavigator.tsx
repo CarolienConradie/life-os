@@ -17,6 +17,7 @@ import { ProfileScreen } from '@/screens/ProfileScreen';
 import { QuickMoodScreen } from '@/screens/QuickMoodScreen';
 import { ReflectionScreen } from '@/screens/ReflectionScreen';
 import { RoutineBuilderScreen } from '@/screens/RoutineBuilderScreen';
+import { RoutineDetailScreen } from '@/screens/RoutineDetailScreen';
 import { RoutinePlayerScreen } from '@/screens/RoutinePlayerScreen';
 import { SettingsScreen } from '@/screens/SettingsScreen';
 import { ShowcaseScreen } from '@/screens/ShowcaseScreen';
@@ -70,6 +71,7 @@ export function AppNavigator() {
       <Stack.Screen name="HabitDetail" component={HabitDetailScreen} />
       <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
       <Stack.Screen name="RoutinePlayer" component={RoutinePlayerScreen} />
+      <Stack.Screen name="RoutineDetail" component={RoutineDetailScreen} />
       <Stack.Screen name="TaskHistory" component={TaskHistoryScreen} />
       <Stack.Screen name="History" component={HistoryScreen} />
       <Stack.Screen name="Analytics" component={AnalyticsScreen} />

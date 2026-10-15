@@ -17,12 +17,34 @@ change and the migration for each. The next free migration number today is
 Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`, item 5 in `79057c7`,
 item 6 in `1fd0e82`, item 7 in `f74c49a` — none of them needed a migration.
 Item 8 shipped in `957d93c`, after migration 0061 was applied to production.
-Item 9 shipped in `a1c34e9`, item 10 in `5da14fd`. Item 11 is built and
-uncommitted, and needs no migration.
+Item 9 shipped in `a1c34e9`, item 10 in `5da14fd`, item 11 in `cb337ff`.
+Item 12 is built and uncommitted, and needs no migration.
 `npm run verify` is green; `npm run test:db` applies every migration twice on
 a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
+
+**Item 12, a routine's page (no migration):**
+
+- **Where:** a routine's name on its card (with a ›; the rest of the card
+  still opens the player), and the chart icon in the player's header
+  (`RoutineDetailScreen`).
+- **The plan:** type, days, length, what its time works out to, Plan B, and
+  its steps with their lengths, essentials, step times and habit links.
+- **The last four weeks, as Analytics reads them:** the same
+  `RoutineRunCard`, fed `buildRoutineRuns`, `buildRoutineFindings`,
+  `stepTimes` and `stepRates` over Analytics' default window (28 days), with
+  Analytics' gates and wording. `buildRoutineFindings` speaks for the six
+  busiest routines; the page hands it the routine and the routines its days
+  involve (`routinesFor`), and a test holds its findings equal to Analytics'.
+- **The last runs:** its last 14 days, newest first — "Done in 54 min ·
+  Started 7:40 AM (planned 7:00 AM) · Set aside: Stretch & movement",
+  "Stopped at step 3", "Ten-minute reset instead", "Skipped", and "Nothing
+  recorded" for the days nothing was (`routineRunLog`). The dot beside each is
+  the strip's weight for that outcome: one hue, never green and red.
+- The analytics module is read, not changed. `describePlan` and
+  `routineDaysLabel` moved to `utils/routineStatus.ts`, shared by the builder,
+  the card and the page.
 
 **Item 11, a finish summary (no migration):**
 

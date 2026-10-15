@@ -1,6 +1,6 @@
 import type { ISODateString, Routine } from '@/types';
 
-import { localDayOf } from './date';
+import { formatClock, localDayOf } from './date';
 
 /**
  * Whether a routine was deliberately skipped for a given day.
@@ -118,4 +118,27 @@ export function routinePlan(routine: Routine): RoutinePlan {
  */
 export function routinePlannedTime(routine: Routine): string | undefined {
   return routinePlan(routine).start;
+}
+
+/** What a plan works out to, in a line: "Starts 6:57 AM to be done by 8:00
+ *  AM", "7:00 AM – 8:03 AM", "Starts 7:00 AM". Null when nothing places it. */
+export function describePlan(plan: RoutinePlan): string | null {
+  if (!plan.start) return null;
+  if (plan.from === 'doneBy') {
+    return `Starts ${formatClock(plan.start)} to be done by ${formatClock(plan.end!)}`;
+  }
+  return plan.end
+    ? `${formatClock(plan.start)} – ${formatClock(plan.end)}`
+    : `Starts ${formatClock(plan.start)}`;
+}
+
+const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** "Every day", or the days Monday first: "Mon · Wed · Fri". */
+export function routineDaysLabel(days: number[]): string {
+  if (days.length === 0) return 'Every day';
+  return [...days]
+    .sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b))
+    .map((d) => DAY_LABELS[d])
+    .join(' · ');
 }

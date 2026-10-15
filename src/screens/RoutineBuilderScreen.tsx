@@ -30,7 +30,7 @@ import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
 import { selectActiveRoutines, selectRoutineById, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Routine, RoutineType } from '@/types';
-import { createId, formatClock, routinePlan } from '@/utils';
+import { createId, describePlan, routinePlan } from '@/utils';
 import { confirmDialog } from '@/utils/confirm';
 
 type BuilderRoute = RouteProp<AppStackParamList, 'RoutineBuilder'>;
@@ -320,13 +320,8 @@ export function RoutineBuilderScreen() {
   const planSummary =
     timeMode !== 'auto' && !timeValue
       ? null
-      : plan.start
-        ? plan.from === 'doneBy'
-          ? `Starts ${formatClock(plan.start)} to be done by ${formatClock(plan.end!)}`
-          : plan.end
-            ? `${formatClock(plan.start)} – ${formatClock(plan.end)}`
-            : `Starts ${formatClock(plan.start)}`
-        : 'No time of its own: give it one, or a step a time, to be reminded.';
+      : (describePlan(plan) ??
+        'No time of its own: give it one, or a step a time, to be reminded.');
   const habitStep = steps.find((s) => s.key === habitForKey) ?? null;
 
   return (

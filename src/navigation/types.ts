@@ -60,6 +60,8 @@ export type AppStackParamList = {
   Tabs: NavigatorScreenParams<MainTabParamList>;
   Profile: undefined;
   HabitDetail: { habitId: string };
+  /** A routine's page: its plan, its last four weeks and its last runs. */
+  RoutineDetail: { routineId: string };
   /** `duplicateOf`: a new routine, filled in from that one. */
   RoutineBuilder: { routineId?: string; duplicateOf?: string } | undefined;
   RoutinePlayer: {

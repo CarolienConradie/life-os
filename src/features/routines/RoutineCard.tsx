@@ -19,17 +19,8 @@ import {
   startedTimeToday,
 } from '@/store/routinesStore';
 import type { Routine } from '@/types';
-import { formatClock, type RoutineDayState } from '@/utils';
+import { formatClock, routineDaysLabel, type RoutineDayState } from '@/utils';
 import { type RunFinish, runFinish, runMinutesLabel } from '@/utils/routineFinish';
-
-const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-function formatDays(days: number[]): string {
-  if (days.length === 0) return 'Every day';
-  return [...days]
-    .sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b))
-    .map((d) => DAY_LABELS[d])
-    .join(' · ');
-}
 
 /** What the card says the routine is doing today, from its day state. */
 function statusLine(day: RoutineDayState, finish: RunFinish | null): string {
@@ -70,6 +61,8 @@ interface RoutineCardProps {
   onUndoDay?: () => void;
   onOpen?: () => void;
   onEdit?: () => void;
+  /** Opens the routine's page — its plan and its last runs — from its name. */
+  onOpenDetail?: () => void;
   /** Opens the builder with a copy of this routine, to change before saving. */
   onDuplicate?: () => void;
   onDelete?: () => void;
@@ -90,6 +83,7 @@ function RoutineCardImpl({
   onUndoDay,
   onOpen,
   onEdit,
+  onOpenDetail,
   onDuplicate,
   onDelete,
   onSkip,
@@ -127,7 +121,24 @@ function RoutineCardImpl({
             <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={18} color={accent} />
           </View>
           <View style={styles.headTitles}>
-            <Text variant="bodyStrong">{routine.name}</Text>
+            {onOpenDetail ? (
+              // The name opens the routine's page; the rest of the card still
+              // opens the player, which is what a tap on a routine is for.
+              <Pressable
+                onPress={onOpenDetail}
+                hitSlop={6}
+                accessibilityRole="link"
+                accessibilityLabel={`${routine.name}: plan and last runs`}
+                style={styles.nameLink}
+              >
+                <Text variant="bodyStrong" style={styles.nameText}>
+                  {routine.name}
+                </Text>
+                <Ionicons name="chevron-forward" size={14} color={theme.colors.textFaint} />
+              </Pressable>
+            ) : (
+              <Text variant="bodyStrong">{routine.name}</Text>
+            )}
             <Text variant="caption" color="textMuted">
               {meta.label} · {statusLine(day, finish)}
               {/* The plan's length beside how long it took would read as two
@@ -137,7 +148,7 @@ function RoutineCardImpl({
             <Text variant="caption" color="textFaint">
               {day.standingInFor ? `Instead of ${day.standingInFor.name} · ` : ''}
               {startedTime && !standsDown ? `Started ${formatClock(startedTime)} · ` : ''}
-              {formatDays(routine.days ?? [])}
+              {routineDaysLabel(routine.days ?? [])}
             </Text>
           </View>
           <View style={styles.actions}>
@@ -309,6 +320,13 @@ function RoutineCardImpl({
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   actions: { flexDirection: 'row', gap: spacing.xs },
+  nameLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing['2xs'],
+    alignSelf: 'flex-start',
+  },
+  nameText: { flexShrink: 1 },
   actionBtn: { padding: spacing.xs },
   timeIcon: {
     width: 38,
