@@ -13,6 +13,18 @@ import { currentStreak, isHabitDueOn } from './streak';
 
 const TODAY = '2026-10-13';
 const day = (n: number) => addDays(TODAY, -n);
+
+// The streak reads the real clock; these cases are written for TODAY. Without
+// this they passed on the 13th and 14th and broke every push from the 15th.
+beforeAll(() => {
+  jest.useFakeTimers({
+    now: new Date(`${TODAY}T12:00:00`),
+    doNotFake: ['nextTick', 'setImmediate'],
+  });
+});
+afterAll(() => {
+  jest.useRealTimers();
+});
 const pause = (from: string, until: string | null, over: Partial<HabitPause> = {}): HabitPause => ({
   from,
   until,

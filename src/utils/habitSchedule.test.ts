@@ -11,6 +11,18 @@ import { currentStreak, isHabitDueOn, isPeriodComplete } from './streak';
  */
 
 const TODAY = '2026-10-13'; // a Tuesday
+
+// The streak reads the real clock; these cases are written for TODAY. Without
+// this they passed on the 13th and 14th and broke every push from the 15th.
+beforeAll(() => {
+  jest.useFakeTimers({
+    now: new Date(`${TODAY}T12:00:00`),
+    doNotFake: ['nextTick', 'setImmediate'],
+  });
+});
+afterAll(() => {
+  jest.useRealTimers();
+});
 const day = (n: number) => addDays(TODAY, -n);
 const LAST_TUESDAY = day(7);
 

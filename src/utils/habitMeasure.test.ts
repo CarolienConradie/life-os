@@ -16,6 +16,18 @@ import { currentStreak, isPeriodComplete, periodCompletions } from './streak';
  */
 
 const TODAY = '2026-10-13';
+
+// The streak reads the real clock; these cases are written for TODAY. Without
+// this they passed on the 13th and 14th and broke every push from the 15th.
+beforeAll(() => {
+  jest.useFakeTimers({
+    now: new Date(`${TODAY}T12:00:00`),
+    doNotFake: ['nextTick', 'setImmediate'],
+  });
+});
+afterAll(() => {
+  jest.useRealTimers();
+});
 const YESTERDAY = '2026-10-12';
 const NOW = new Date('2026-10-13T07:30:00.000Z');
 const water: HabitMeasure = { kind: 'amount', target: 2000, unit: 'ml' };
