@@ -15,6 +15,7 @@ import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { radius, spacing } from '@/constants/theme';
+import { RoughDayOfferCard } from '@/features/routines/RoughDayOfferCard';
 import { RoutineFocus } from '@/features/routines/RoutineFocus';
 import { StepClock } from '@/features/routines/StepClock';
 import { useNow } from '@/hooks/useNow';
@@ -46,6 +47,7 @@ import {
   routineDayState,
   startOn,
 } from '@/utils';
+import { roughDayOffer } from '@/utils/roughDayOffer';
 
 type PlayerRoute = RouteProp<AppStackParamList, 'RoutinePlayer'>;
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -75,6 +77,13 @@ export function RoutinePlayerScreen() {
   const extendStep = useRoutinesStore((s) => s.extendStep);
   const autoAdvance = useSettingsStore((s) => s.routineAutoAdvance);
   const setAutoAdvance = useSettingsStore((s) => s.setRoutineAutoAdvance);
+  const offerAnswered = useSettingsStore(
+    (s) => !!routine && s.routineOfferAnsweredOn[routine.id] === today,
+  );
+  const answerRoutineOffer = useSettingsStore((s) => s.answerRoutineOffer);
+  // Redrawn each half minute, so the rough-day offer turns up on its own when
+  // the clock passes the plan.
+  const now = useNow(30_000);
   const pushUndo = useUndoStore((s) => s.push);
   // Focus mode: the player full screen, screen kept on, big controls.
   const focus = !!route.params.focus;
@@ -132,6 +141,52 @@ export function RoutinePlayerScreen() {
     ? (routines.find((r) => r.id === routine.backupRoutineId) ?? null)
     : null;
   const inLite = isEssentialsOnly(routine);
+  // The way through on a rough day, offered once a run. Not for a routine
+  // standing in for another: that is already the way through.
+  const offer =
+    open && day.due && !standingInFor && !offerAnswered
+      ? roughDayOffer(routine, { now, date: today, planB: !!backup })
+      : null;
+
+  /** Carrying on past the offer answers it, the same as Keep going: it was
+   *  there, and the run went on. */
+  function settleOffer() {
+    if (offer) answerRoutineOffer(routine!.id, today);
+  }
+
+  function essentialsFromOffer() {
+    const id = routine!.id;
+    haptic.light();
+    animateLayout();
+    settleOffer();
+    void toggleEssentialsOnly(id);
+    pushUndo(
+      `Essentials only for ${routine!.name}`,
+      () => void toggleEssentialsOnly(id),
+      undefined,
+      DAY_UNDO_ICON,
+    );
+  }
+
+  // Plan B is a substitution like any other: the routine you walked away from
+  // stands down as replaced and Plan B takes over its slot. Navigating alone
+  // left the day's plan claiming this one was still waiting while you ran
+  // something else.
+  function switchToPlanB() {
+    if (!backup) return;
+    const id = routine!.id;
+    const name = routine!.name;
+    settleOffer();
+    void swapToday(id, backup.id).then(() => {
+      navigation.replace('RoutinePlayer', { routineId: backup.id });
+      pushUndo(
+        `Running ${backup.name} instead of ${name}`,
+        () => void unswapToday(id),
+        undefined,
+        DAY_UNDO_ICON,
+      );
+    });
+  }
 
   function onSetStart(hhmm: string | undefined) {
     if (!hhmm) return void setStartTime(routine!.id, undefined);
@@ -145,22 +200,26 @@ export function RoutinePlayerScreen() {
   // buzzed twice for every tap.
   function markCurrent() {
     if (!current) return;
+    settleOffer();
     animateLayout();
     toggleStep(routine!.id, current.id);
   }
 
   function toggle(stepId: string) {
+    settleOffer();
     animateLayout();
     toggleStep(routine!.id, stepId);
   }
 
   function skipCurrent() {
     if (!current) return;
+    settleOffer();
     animateLayout();
     skipStep(routine!.id, current.id);
   }
 
   function skip(stepId: string) {
+    settleOffer();
     animateLayout();
     skipStep(routine!.id, stepId);
   }
@@ -272,6 +331,7 @@ export function RoutinePlayerScreen() {
             onPress={() => {
               haptic.light();
               animateLayout();
+              settleOffer();
               toggleEssentialsOnly(routine.id);
             }}
             accessibilityRole="button"
@@ -292,21 +352,7 @@ export function RoutinePlayerScreen() {
         )}
         {backup && open && (
           <Pressable
-            // Plan B is a substitution like any other: the routine you walked
-            // away from stands down as replaced and Plan B takes over its slot.
-            // Navigating alone left the day's plan claiming this one was still
-            // waiting while you ran something else.
-            onPress={() => {
-              void swapToday(routine.id, backup.id).then(() => {
-                navigation.replace('RoutinePlayer', { routineId: backup.id });
-                pushUndo(
-                  `Running ${backup.name} instead of ${routine.name}`,
-                  () => void unswapToday(routine.id),
-                  undefined,
-                  DAY_UNDO_ICON,
-                );
-              });
-            }}
+            onPress={switchToPlanB}
             accessibilityRole="button"
             accessibilityLabel={`Switch to ${backup.name}`}
             style={[styles.pill, { borderColor: theme.colors.border }]}
@@ -349,6 +395,21 @@ export function RoutinePlayerScreen() {
           </Pressable>
         )}
       </View>
+
+      {offer && (
+        <RoughDayOfferCard
+          offer={offer}
+          planB={backup}
+          accent={accent}
+          onEssentials={essentialsFromOffer}
+          onPlanB={switchToPlanB}
+          onKeepGoing={() => {
+            haptic.light();
+            animateLayout();
+            settleOffer();
+          }}
+        />
+      )}
 
       <Card padding={20} style={styles.progressCard}>
         <ProgressRing
@@ -481,6 +542,7 @@ export function RoutinePlayerScreen() {
             icon="play"
             onPress={() => {
               haptic.light();
+              settleOffer();
               void setStartTime(routine.id, new Date().toISOString());
               setFocus(true);
             }}
@@ -650,6 +712,21 @@ export function RoutinePlayerScreen() {
           if (current?.durationMinutes) void extendStep(routine.id, current.id, 1);
         }}
         onClose={() => setFocus(false)}
+        notice={
+          offer && (
+            <RoughDayOfferCard
+              offer={offer}
+              planB={backup}
+              accent={accent}
+              onEssentials={essentialsFromOffer}
+              onPlanB={switchToPlanB}
+              onKeepGoing={() => {
+                haptic.light();
+                settleOffer();
+              }}
+            />
+          )
+        }
       />
     </Screen>
   );

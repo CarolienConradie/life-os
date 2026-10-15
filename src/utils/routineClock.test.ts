@@ -69,6 +69,31 @@ describe('routineClock', () => {
     expect(routineClock(resumed, t('07:10'), DAY)!.elapsedMs).toBe(2 * MIN);
   });
 
+  it('does not restart the step you are on when a later one is set aside', () => {
+    // On Stretch since Wake was done at 07:04; essentials only sets Stretch's
+    // neighbour aside at 07:10 — here, Shower made optional and skipped ahead.
+    const r = routine(
+      {},
+      {
+        steps: [
+          { id: 'wake', title: 'Wake', durationMinutes: 3, essential: true },
+          { id: 'stretch', title: 'Stretch', durationMinutes: 15, essential: true },
+          { id: 'shower', title: 'Shower', durationMinutes: 15 },
+        ],
+        completedStepIds: ['wake'],
+        skippedStepIds: ['shower'],
+        stepLog: [
+          { date: DAY, stepId: 'wake', status: 'completed', at: at('07:04') },
+          { date: DAY, stepId: 'shower', status: 'skipped', at: at('07:10') },
+        ],
+      },
+    );
+    const clock = routineClock(r, t('07:12'), DAY)!;
+    expect(clock.step.id).toBe('stretch');
+    expect(clock.elapsedMs).toBe(8 * MIN);
+    expect(clock.endsAt).toBe(t('07:19'));
+  });
+
   it('adds minutes given with +1 / +5 to the step', () => {
     const clock = routineClock(routine({ extendMs: { wake: 5 * MIN } }), t('07:02'), DAY)!;
     expect(clock.plannedMs).toBe(8 * MIN);

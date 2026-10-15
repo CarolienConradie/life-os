@@ -244,6 +244,10 @@ interface Settings {
   /** The routine player ticks a timed step when its time is up and moves on —
    *  only while the player is on screen. Off by default; this device only. */
   routineAutoAdvance: boolean;
+  /** Routine id → the day its rough-day offer was answered (an option taken,
+   *  Keep going, or the run carried on past it). The offer shows once a run;
+   *  this device only, and only today's are kept. */
+  routineOfferAnsweredOn: Record<string, string>;
   /**
    * Whether Analytics may send its *already-computed, already-gated* sentences
    * to the `phrase-findings` function for a plain-language summary.
@@ -268,6 +272,7 @@ interface SettingsState extends Settings {
   setTaskPrefs: (patch: Partial<TaskPrefs>) => void;
   setRoutineDensity: (density: RoutineDensity) => void;
   setRoutineAutoAdvance: (on: boolean) => void;
+  answerRoutineOffer: (routineId: string, date?: string) => void;
   addSavedTaskFilter: (filter: SavedTaskFilter) => void;
   removeSavedTaskFilter: (id: string) => void;
   toggleModule: (id: AppModule) => void;
@@ -327,6 +332,7 @@ const DEFAULTS: Settings = {
   savedTaskFilters: [],
   routineDensity: DEFAULT_ROUTINE_DENSITY,
   routineAutoAdvance: false,
+  routineOfferAnsweredOn: {},
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -376,6 +382,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       taskPrefs: { ...DEFAULT_TASK_PREFS, ...(stored?.taskPrefs ?? {}) },
       routineDensity: stored?.routineDensity ?? DEFAULT_ROUTINE_DENSITY,
       routineAutoAdvance: stored?.routineAutoAdvance ?? false,
+      routineOfferAnsweredOn: stored?.routineOfferAnsweredOn ?? {},
       einkPreview: einkFromUrl ?? stored?.einkPreview ?? false,
       dashboardSections: mergedSections,
       hydrated: true,
@@ -432,6 +439,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setRoutineAutoAdvance(on) {
     set({ routineAutoAdvance: on });
+    persist(get());
+  },
+
+  answerRoutineOffer(routineId, date = todayISO()) {
+    if (get().routineOfferAnsweredOn[routineId] === date) return;
+    // Only the day being answered is worth keeping; older days drop off here.
+    const kept = Object.fromEntries(
+      Object.entries(get().routineOfferAnsweredOn).filter(([, d]) => d === date),
+    );
+    set({ routineOfferAnsweredOn: { ...kept, [routineId]: date } });
     persist(get());
   },
 
@@ -585,6 +602,7 @@ function persist(s: SettingsState) {
     savedTaskFilters: s.savedTaskFilters,
     routineDensity: s.routineDensity,
     routineAutoAdvance: s.routineAutoAdvance,
+    routineOfferAnsweredOn: s.routineOfferAnsweredOn,
     plainLanguageSummaries: s.plainLanguageSummaries,
   });
 }

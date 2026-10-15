@@ -12,15 +12,39 @@ change and the migration for each. The next free migration number today is
 
 ---
 
-## Where it stands — 14 October 2026
+## Where it stands — 15 October 2026
 
 Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`, item 5 in `79057c7`,
 item 6 in `1fd0e82`, item 7 in `f74c49a` — none of them needed a migration.
-Item 8 is built and uncommitted, and **needs migration 0061 applied first**.
-`npm run verify` is green (1,659 tests); `npm run test:db` applies every
-migration twice on a local stack and passes all 256 pgTAP tests.
+Item 8 shipped in `957d93c`, after migration 0061 was applied to production.
+Item 9 is built and uncommitted, and needs no migration.
+`npm run verify` is green; `npm run test:db` applies every migration twice on
+a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
+
+**Item 9, the rough-day offer (no migration):**
+
+- **When:** opening a routine 15 minutes or more past its start
+  (`ON_TIME_MINUTES`), or any minute past it when it has a done-by; a run under
+  way heading past its done-by, or 15 minutes past its plan without one; two
+  steps set aside in a row. Only a time you chose counts — a start, a done-by
+  or a step's time, never the type's default — and nothing hours away from the
+  plan, while paused, or on a run long since walked away from.
+- **What:** one quiet card above the step, in the player and in focus mode:
+  "Finishing 8 min past 8:00 AM · Essentials only · 5 min · Ten-minute reset ·
+  Keep going" (`roughDayOffer` in `utils/roughDayOffer.ts`,
+  `RoughDayOfferCard`). No card when the only answer would be Keep going.
+  Essentials only from the card can be undone from its toast.
+- **Once a run:** an option, Keep going, or carrying on (Start, a step done or
+  set aside) answers it for the day — kept on this device
+  (`routineOfferAnsweredOn` in settings), so a reload doesn't bring it back.
+- **Fixed on the way:** setting a later step aside — essentials only does it to
+  every non-essential step at once — restarted the countdown of the step you
+  were on and pushed the finish out with it. The clock now ignores skips of
+  steps further down (`routineClock`).
+- **Not built:** a reason on a skip. It needs `skip_log` on `routines` (one
+  JSONB column), so it waits for a yes on the migration.
 
 | #   | What                                         | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -32,6 +32,8 @@ interface RoutineFocusProps {
   paused: boolean;
   onDone: () => void;
   onSkip: () => void;
+  /** Shown above the controls — the rough-day offer, when there is one. */
+  notice?: React.ReactNode;
   onTogglePause: () => void;
   onMore: () => void;
   onClose: () => void;
@@ -58,6 +60,7 @@ export function RoutineFocus({
   paused,
   onDone,
   onSkip,
+  notice,
   onTogglePause,
   onMore,
   onClose,
@@ -210,6 +213,7 @@ export function RoutineFocus({
         </View>
 
         <View style={styles.bottom}>
+          {!finished && notice}
           {finished ? (
             <Button
               label="Done"

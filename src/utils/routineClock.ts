@@ -84,7 +84,15 @@ export function routineClock(
   const step = open[0];
   if (!step) return null;
 
-  const decisions = stepEventsOn(routine.stepLog, date);
+  // Setting aside a step further down takes no time — essentials only does it
+  // to every non-essential step at once — so it does not restart the step
+  // you are on. It did: entering Lite put a step with six minutes left back
+  // to its full fifteen, and pushed the finish out with it.
+  const order = new Map(routine.steps.map((s, i) => [s.id, i]));
+  const position = order.get(step.id)!;
+  const decisions = stepEventsOn(routine.stepLog, date).filter(
+    (e) => e.status !== 'skipped' || (order.get(e.stepId) ?? -1) < position,
+  );
   const lastDecision = decisions[decisions.length - 1];
   const stepBeganAt = Math.max(ms(start.at), lastDecision ? ms(lastDecision.at) : -Infinity);
   const elapsedMs = Math.max(0, now - stepBeganAt - pausedWithin(start, stepBeganAt, now));
@@ -123,7 +131,7 @@ export function formatClockMs(value: number): string {
 }
 
 /** 'HH:mm' on `date`, in ms. */
-function atOn(date: ISODateString, hhmm: string): number {
+export function atOn(date: ISODateString, hhmm: string): number {
   return new Date(`${date}T${hhmm}:00`).getTime();
 }
 
@@ -148,7 +156,7 @@ export function minutesPastDoneBy(
 /** How far from a done-by still means something to say. Hours past it — a
  *  morning routine's 08:00 looked at in the evening — the comparison is gone,
  *  and "655 min past 8:00" would be noise. */
-const DONE_BY_WINDOW_MIN = 120;
+export const DONE_BY_WINDOW_MIN = 120;
 
 /** ", 6 min past 8:00 AM" / ", 4 min to spare" — or nothing, without a done-by
  *  or once it is hours away either side. */
