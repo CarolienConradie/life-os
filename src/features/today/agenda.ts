@@ -45,8 +45,10 @@ export function routineAgendaTime(routine: Routine, date?: ISODateString): strin
   return routinePlannedTime(routine);
 }
 
-/** Whether a routine's day schedule includes today (empty = every day). */
+/** Whether a routine's day schedule includes today (empty = every day; never
+ *  for an on-demand routine). */
 export function appliesToday(routine: Routine, date: Date): boolean {
+  if (routine.onDemand) return false;
   return routine.days.length === 0 || routine.days.includes(date.getDay());
 }
 

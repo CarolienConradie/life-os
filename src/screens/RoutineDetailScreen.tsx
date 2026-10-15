@@ -26,10 +26,10 @@ import {
   describePlan,
   type Finding,
   formatClock,
-  routineDaysLabel,
   routineLengthMinutes,
   type RoutineOutcome,
   routinePlan,
+  routineScheduleLabel,
   stepRates,
   stepTimes,
   waitingLabel,
@@ -106,7 +106,17 @@ export function RoutineDetailScreen() {
     ? routines.find((r) => r.id === routine.backupRoutineId)
     : undefined;
   const habitsById = new Map(habits.map((h) => [h.id, h]));
-  const planText = describePlan(routinePlan(routine));
+  const plan = routinePlan(routine);
+  const planText = routine.onDemand
+    ? 'Runs when you choose it, or as a Plan B'
+    : (describePlan(plan) ?? 'No time of its own');
+  // Where the time comes from, when the routine doesn't set one itself.
+  const planFrom =
+    plan.from === 'steps'
+      ? ' · from its steps'
+      : plan.from === 'type'
+        ? ` · the usual ${meta.label.toLowerCase()} time`
+        : '';
   const rates = window ? stepRates(window.run) : [];
 
   return (
@@ -135,13 +145,13 @@ export function RoutineDetailScreen() {
           {routine.name}
         </Text>
         <Text variant="caption" color="textMuted" center>
-          {[meta.label, routineDaysLabel(routine.days ?? []), length > 0 && `~${length} min`]
+          {[meta.label, routineScheduleLabel(routine), length > 0 && `~${length} min`]
             .filter(Boolean)
             .join(' · ')}
         </Text>
         <Text variant="caption" color="textMuted" center>
-          {planText ?? 'No time of its own'}
-          {routine.startTime || routine.doneBy || !planText ? '' : ' · from its steps'}
+          {planText}
+          {planFrom}
         </Text>
         {backup && (
           <Text variant="caption" color="textFaint" center>
@@ -223,7 +233,15 @@ export function RoutineDetailScreen() {
       </View>
 
       {/* The last four weeks, as Analytics reads them. */}
-      {window && (
+      {routine.onDemand && (
+        // A run rate needs days it was due, and an on-demand routine has none:
+        // the record is the runs themselves, below.
+        <Text variant="caption" color="textMuted" style={styles.onDemandNote}>
+          No days of its own, so no run rate: its runs, chosen or standing in, are below.
+        </Text>
+      )}
+
+      {window && !routine.onDemand && (
         <View style={styles.section}>
           <RoutineRunCard
             name="Last 4 weeks"
@@ -247,7 +265,9 @@ export function RoutineDetailScreen() {
         <Card padding={4}>
           {log.length === 0 ? (
             <Text variant="body" color="textMuted" style={styles.empty}>
-              Nothing yet: its days start counting from when it was made.
+              {routine.onDemand
+                ? 'Not run yet: open it when you need it, or make it a routine’s Plan B.'
+                : 'Nothing yet: its days start counting from when it was made.'}
             </Text>
           ) : (
             log.map((row, i) => <RunRow key={row.date} row={row} today={today} divider={i > 0} />)
@@ -414,4 +434,5 @@ const styles = StyleSheet.create({
   runDay: { width: 84, marginTop: 2 },
   flex: { flex: 1 },
   empty: { padding: spacing.md },
+  onDemandNote: { marginBottom: spacing.xl, marginHorizontal: spacing.xs },
 });

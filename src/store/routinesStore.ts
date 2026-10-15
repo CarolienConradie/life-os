@@ -69,6 +69,7 @@ export interface NewRoutineInput {
   durationMinutes?: number;
   startTime?: string;
   doneBy?: string;
+  onDemand?: boolean;
 }
 
 interface RoutinesState {
@@ -345,6 +346,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       durationMinutes: input.durationMinutes,
       ...(input.startTime && { startTime: input.startTime }),
       ...(input.doneBy && { doneBy: input.doneBy }),
+      ...(input.onDemand && { onDemand: true }),
       active: true,
       createdAt: now,
       updatedAt: now,

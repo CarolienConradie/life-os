@@ -46,6 +46,8 @@ export const routinesService = {
         // a database before migration 0061, one with a time needs it.
         ...(input.startTime && { start_time: input.startTime }),
         ...(input.doneBy && { done_by: input.doneBy }),
+        // The same for on demand (0062): named only when it is.
+        ...(input.onDemand && { on_demand: true }),
         active: input.active,
         created_at: input.createdAt,
         updated_at: input.updatedAt,
@@ -80,6 +82,7 @@ export const routinesService = {
     if ('durationMinutes' in patch) payload.duration_minutes = patch.durationMinutes ?? null;
     if ('startTime' in patch) payload.start_time = patch.startTime ?? null;
     if ('doneBy' in patch) payload.done_by = patch.doneBy ?? null;
+    if ('onDemand' in patch) payload.on_demand = !!patch.onDemand;
     if ('active' in patch) payload.active = patch.active;
 
     const { row } = await updateIfNotStale<RoutineRow>(TABLE, id, payload, editedAt, {

@@ -64,8 +64,10 @@ function draftKey(draft: {
   backupRoutineId?: string;
   startTime?: string;
   doneBy?: string;
+  onDemand?: boolean;
 }): string {
   return JSON.stringify([
+    !!draft.onDemand,
     draft.startTime,
     draft.doneBy,
     draft.name.trim(),
@@ -122,6 +124,7 @@ export function RoutineBuilderScreen() {
   const [name, setName] = useState(initial?.name ?? '');
   const [type, setType] = useState<RoutineType>(initial?.type ?? activeRoutineType());
   const [days, setDays] = useState<number[]>(initial?.days ?? []);
+  const [onDemand, setOnDemand] = useState(!!initial?.onDemand);
   const [steps, setSteps] = useState<DraftStepRow[]>(() =>
     initial?.steps.length ? initial.steps : [newRow(), newRow()],
   );
@@ -154,6 +157,7 @@ export function RoutineBuilderScreen() {
     backupRoutineId,
     startTime,
     doneBy,
+    onDemand,
   });
   const [initialDraft] = useState(draft);
   const dirty = draft !== initialDraft;
@@ -182,6 +186,7 @@ export function RoutineBuilderScreen() {
     setName(d.name);
     setType(d.type);
     setDays(d.days);
+    setOnDemand(false);
     setSteps(d.steps);
     setTemplateId(t.id);
     setError(null);
@@ -261,6 +266,8 @@ export function RoutineBuilderScreen() {
         // touches the columns migration 0061 adds.
         ...(startTime !== routine.startTime && { startTime }),
         ...(doneBy !== routine.doneBy && { doneBy }),
+        // The same for on demand (0062): only a routine that is, or was, names it.
+        ...(onDemand !== !!routine.onDemand && { onDemand }),
       } as Partial<Routine>);
       // Each step keeps whatever the builder doesn't edit: rebuilding steps
       // field by field would quietly drop anything a newer version added.
@@ -289,6 +296,7 @@ export function RoutineBuilderScreen() {
         backupRoutineId,
         startTime,
         doneBy,
+        onDemand,
         steps: cleaned.map((s) => ({
           title: s.title,
           timeBlock: s.timeBlock,
@@ -454,22 +462,28 @@ export function RoutineBuilderScreen() {
             <Text variant="label" color="textMuted" style={styles.fieldLabel}>
               Which days?{' '}
               <Text variant="caption" color="textFaint">
-                {days.length === 0 ? '(every day)' : ''}
+                {onDemand ? '(none of its own)' : days.length === 0 ? '(every day)' : ''}
               </Text>
             </Text>
             <View style={styles.dayChips}>
               {DAY_OPTIONS.map((d) => {
-                const selected = days.includes(d.value);
+                const selected = !onDemand && days.includes(d.value);
                 return (
                   <Pressable
                     key={d.value}
-                    onPress={() =>
+                    onPress={() => {
+                      // A day of its own makes it a scheduled routine again.
+                      if (onDemand) {
+                        setOnDemand(false);
+                        setDays([d.value]);
+                        return;
+                      }
                       setDays((prev) =>
                         prev.includes(d.value)
                           ? prev.filter((v) => v !== d.value)
                           : [...prev, d.value],
-                      )
-                    }
+                      );
+                    }}
                     accessibilityRole="button"
                     accessibilityLabel={d.name}
                     accessibilityState={{ selected }}
@@ -491,6 +505,18 @@ export function RoutineBuilderScreen() {
                   </Pressable>
                 );
               })}
+            </View>
+            {/* No day of its own: a Plan B, or a routine for when it's needed. */}
+            <View style={[styles.chips, styles.onDemandRow]}>
+              <Chip
+                label="Only when I choose"
+                icon="hand-left-outline"
+                selected={onDemand}
+                onPress={() => {
+                  setOnDemand((v) => !v);
+                  setDays([]);
+                }}
+              />
             </View>
           </View>
 
@@ -556,37 +582,39 @@ export function RoutineBuilderScreen() {
             />
           </View>
 
-          {/* The routine's own time */}
-          <View style={styles.field}>
-            <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-              When?
-            </Text>
-            <View style={styles.chips}>
-              {TIME_MODES.map((m) => (
-                <Chip
-                  key={m.id}
-                  label={m.label}
-                  selected={timeMode === m.id}
-                  onPress={() => setTimeMode(m.id)}
-                />
-              ))}
-            </View>
-            {timeMode !== 'auto' && (
-              <View style={styles.timeRow}>
-                <TimePicker
-                  value={timeValue}
-                  onChange={setTimeValue}
-                  label={timeMode === 'doneBy' ? 'Done by…' : 'Starts at…'}
-                  allowClear={false}
-                />
-              </View>
-            )}
-            {planSummary && (
-              <Text variant="caption" color="textFaint" style={styles.planSummary}>
-                {planSummary}
+          {/* The routine's own time — none for one with no day of its own. */}
+          {!onDemand && (
+            <View style={styles.field}>
+              <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+                When?
               </Text>
-            )}
-          </View>
+              <View style={styles.chips}>
+                {TIME_MODES.map((m) => (
+                  <Chip
+                    key={m.id}
+                    label={m.label}
+                    selected={timeMode === m.id}
+                    onPress={() => setTimeMode(m.id)}
+                  />
+                ))}
+              </View>
+              {timeMode !== 'auto' && (
+                <View style={styles.timeRow}>
+                  <TimePicker
+                    value={timeValue}
+                    onChange={setTimeValue}
+                    label={timeMode === 'doneBy' ? 'Done by…' : 'Starts at…'}
+                    allowClear={false}
+                  />
+                </View>
+              )}
+              {planSummary && (
+                <Text variant="caption" color="textFaint" style={styles.planSummary}>
+                  {planSummary}
+                </Text>
+              )}
+            </View>
+          )}
 
           {/* Backup / Plan B routine */}
           {backupOptions.length > 0 && (
@@ -710,6 +738,7 @@ const styles = StyleSheet.create({
   // Seven chips sharing the row, so they fit a 375px phone: at a fixed 42px
   // with 8px gaps they needed 342px of a 335px column.
   dayChips: { flexDirection: 'row', gap: spacing['xs+'] },
+  onDemandRow: { marginTop: spacing.sm },
   dayChip: {
     flex: 1,
     height: 36,

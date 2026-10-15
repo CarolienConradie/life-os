@@ -13,6 +13,8 @@ export interface RoutineDraft {
   name: string;
   type: RoutineType;
   days: number[];
+  /** No day of its own (migration 0062). */
+  onDemand?: boolean;
   steps: DraftStepRow[];
   duration?: number;
   backupRoutineId?: string;
@@ -33,6 +35,7 @@ export function draftFromRoutine(routine: Routine, { copy = false } = {}): Routi
     name: copy ? `${routine.name} (copy)` : routine.name,
     type: routine.type,
     days: [...(routine.days ?? [])],
+    onDemand: !!routine.onDemand,
     steps: routine.steps.map((s) => ({
       key: copy ? createId('step') : s.id,
       title: s.title,

@@ -82,6 +82,20 @@ describe('a routine’s own time', () => {
     expect(mockInserted[1]).toMatchObject({ done_by: '08:00' });
   });
 
+  it('reads on demand (0062), and names it on a write only when it is or was', async () => {
+    expect(mapRoutine(mockBaseRow({ on_demand: true })).onDemand).toBe(true);
+    expect(mapRoutine(mockBaseRow({ on_demand: false })).onDemand).toBeUndefined();
+    expect(mapRoutine(mockBaseRow()).onDemand).toBeUndefined();
+    await routinesService.create(mapRoutine(mockBaseRow()) as Routine);
+    expect(mockInserted[0]).not.toHaveProperty('on_demand');
+    await routinesService.create({ ...mapRoutine(mockBaseRow()), onDemand: true });
+    expect(mockInserted[1]).toMatchObject({ on_demand: true });
+    await routinesService.update('r1', { name: 'Renamed' });
+    expect(mockUpdated[0]).not.toHaveProperty('on_demand');
+    await routinesService.update('r1', { onDemand: false });
+    expect(mockUpdated[1]).toMatchObject({ on_demand: false });
+  });
+
   it('names them on an update only when the edit sets or clears one', async () => {
     await routinesService.update('r1', { name: 'Renamed' });
     expect(mockUpdated[0]).not.toHaveProperty('start_time');

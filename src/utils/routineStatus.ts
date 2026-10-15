@@ -89,6 +89,10 @@ export interface RoutinePlan {
  * of it "on time" by construction.
  */
 export function routinePlan(routine: Routine): RoutinePlan {
+  // No day of its own, so no time of its own: an on-demand routine is placed
+  // by being chosen, and a time it was never meant to keep would be one its
+  // runs were measured against.
+  if (routine.onDemand) return { from: 'none' };
   const length = routineLengthMinutes(routine);
   const after = (start: string) => (length > 0 ? toHHmm(toMinutes(start) + length) : undefined);
   if (routine.startTime) {
@@ -133,6 +137,11 @@ export function describePlan(plan: RoutinePlan): string | null {
 }
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** "Only when chosen", else `routineDaysLabel`. */
+export function routineScheduleLabel(routine: Routine): string {
+  return routine.onDemand ? 'Only when chosen' : routineDaysLabel(routine.days ?? []);
+}
 
 /** "Every day", or the days Monday first: "Mon · Wed · Fri". */
 export function routineDaysLabel(days: number[]): string {

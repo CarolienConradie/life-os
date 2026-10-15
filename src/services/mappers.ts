@@ -418,6 +418,7 @@ export function mapRoutine(row: RoutineRow): Routine {
     durationMinutes: row.duration_minutes ?? undefined,
     startTime: row.start_time ?? undefined,
     doneBy: row.done_by ?? undefined,
+    ...(row.on_demand && { onDemand: true }),
     active: row.active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

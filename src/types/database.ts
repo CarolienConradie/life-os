@@ -143,6 +143,8 @@ export interface RoutineRow {
   /** 'HH:mm', migration 0061. Absent on a database before it. */
   start_time?: string | null;
   done_by?: string | null;
+  /** Migration 0062. Absent on a database before it. */
+  on_demand?: boolean | null;
   active: boolean;
   created_at: string;
   updated_at: string;

@@ -47,8 +47,11 @@ export function withDailyReset(routine: Routine, today: ISODateString = todayISO
   return stale ? { ...routine, ...NEW_DAY } : routine;
 }
 
-/** Whether the routine's own days include `date` (no days = every day). */
+/** Whether the routine's own days include `date` (no days = every day). An
+ *  on-demand routine has no days of its own: it is never scheduled, only
+ *  chosen or standing in. */
 export function isRoutineScheduledOn(routine: Routine, date: ISODateString): boolean {
+  if (routine.onDemand) return false;
   return routine.days.length === 0 || routine.days.includes(new Date(`${date}T00:00:00`).getDay());
 }
 

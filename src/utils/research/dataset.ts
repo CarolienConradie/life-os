@@ -431,7 +431,10 @@ export function buildResearchDataset(
     // ── routines ────────────────────────────────────────────────────────────
     const jsDay = new Date(`${date}T00:00:00`).getDay();
     const routinesDue = activeRoutines.filter(
-      (r) => localDayOf(r.createdAt) <= date && (r.days.length === 0 || r.days.includes(jsDay)),
+      (r) =>
+        localDayOf(r.createdAt) <= date &&
+        !r.onDemand &&
+        (r.days.length === 0 || r.days.includes(jsDay)),
     );
     const routinesDone = routinesDue.filter((r) => (r.completedDates ?? []).includes(date));
     const routinesSkipped = routinesDue.filter((r) => (r.skippedDates ?? []).includes(date));

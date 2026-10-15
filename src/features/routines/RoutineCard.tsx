@@ -19,7 +19,7 @@ import {
   startedTimeToday,
 } from '@/store/routinesStore';
 import type { Routine } from '@/types';
-import { formatClock, routineDaysLabel, type RoutineDayState } from '@/utils';
+import { formatClock, type RoutineDayState, routineScheduleLabel } from '@/utils';
 import { type RunFinish, runFinish, runMinutesLabel } from '@/utils/routineFinish';
 
 /** What the card says the routine is doing today, from its day state. */
@@ -148,7 +148,7 @@ function RoutineCardImpl({
             <Text variant="caption" color="textFaint">
               {day.standingInFor ? `Instead of ${day.standingInFor.name} · ` : ''}
               {startedTime && !standsDown ? `Started ${formatClock(startedTime)} · ` : ''}
-              {routineDaysLabel(routine.days ?? [])}
+              {routineScheduleLabel(routine)}
             </Text>
           </View>
           <View style={styles.actions}>

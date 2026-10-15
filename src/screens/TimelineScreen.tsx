@@ -124,8 +124,10 @@ export function TimelineScreen() {
       if (r.steps.length === 0) continue;
       const standingInFor = standsInFor(routines, r, date)[0];
       // Scheduled for this weekday, or standing in for something that was: a
-      // substitute inherits the day it was run on, for that day only.
-      if (r.days.length > 0 && !r.days.includes(weekday) && !standingInFor) continue;
+      // substitute inherits the day it was run on, for that day only. An
+      // on-demand routine has no weekday of its own.
+      const scheduled = !r.onDemand && (r.days.length === 0 || r.days.includes(weekday));
+      if (!scheduled && !standingInFor) continue;
       // Skipped outright: gone from the plan. `skippedDates` is the durable
       // per-day log, which is what a date-addressable view needs — `skippedOn`
       // only describes today and resets at midnight.

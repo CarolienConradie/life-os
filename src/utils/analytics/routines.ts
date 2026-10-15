@@ -110,8 +110,11 @@ function weekdayOf(date: ISODateString): number {
   return new Date(`${date}T00:00:00`).getDay();
 }
 
-/** Whether the routine's own schedule calls for `date` (empty days = daily). */
+/** Whether the routine's own schedule calls for `date` (empty days = daily).
+ *  Never for an on-demand routine (migration 0062): it has no days to miss, and
+ *  its rows are the days it stood in for another. */
 function isScheduledOn(routine: Routine, date: ISODateString): boolean {
+  if (routine.onDemand) return false;
   return routine.days.length === 0 || routine.days.includes(weekdayOf(date));
 }
 

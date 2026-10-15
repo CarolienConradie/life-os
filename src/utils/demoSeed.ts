@@ -911,8 +911,10 @@ const resetRoutine: Routine = {
   userId: DEMO_USER_ID,
   name: 'Ten-minute reset',
   type: 'morning',
-  // Scheduled for no day of its own: it appears when it stands in for something.
-  days: [0],
+  // No day of its own (migration 0062): it appears when it stands in for
+  // something, or when it is chosen. It used to borrow Sundays for want of it.
+  days: [],
+  onDemand: true,
   steps: steps([
     ['Make the bed', 2],
     ['Two minutes of breathing', 2],

@@ -1,7 +1,8 @@
 import type { ISODateString, Routine } from '@/types';
 
 import { buildRoutineRuns, type RoutineDay, runTiming } from './analytics/routines';
-import { todayISO } from './date';
+import { addDays, todayISO } from './date';
+import { startOn } from './routineHistory';
 
 /**
  * A routine's own page reads Analytics rather than counting for itself, so the
@@ -35,6 +36,51 @@ export interface RunLogRow extends RoutineDay {
 /** How far back the list looks for its runs. */
 const LOOKBACK_DAYS = 91;
 
+const clockOf = (iso: string) => {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
+/**
+ * The days an on-demand routine was run because it was chosen. Analytics reads
+ * a routine's due days and the days it stood in; one with no days of its own is
+ * mostly run on neither, and its page would otherwise list only the times it
+ * was a Plan B. No planned time: it had none to keep.
+ */
+function chosenDays(
+  routine: Routine,
+  known: RoutineDay[],
+  from: ISODateString,
+  today: ISODateString,
+): RoutineDay[] {
+  const have = new Set(known.map((d) => d.date));
+  const dates = new Set([
+    ...(routine.startLog ?? []).map((e) => e.date),
+    ...(routine.completedDates ?? []),
+  ]);
+  return [...dates]
+    .filter((date) => date >= from && date <= today && !have.has(date))
+    .map((date) => {
+      const start = startOn(routine.startLog, date);
+      const finished = (routine.completedDates ?? []).includes(date);
+      const day: RoutineDay = {
+        date,
+        outcome: finished ? 'finished' : 'started',
+        scheduled: false,
+        standIn: false,
+        ...(start && { startedTime: clockOf(start.at) }),
+      };
+      if (!finished) {
+        const decided = new Set(
+          (routine.stepLog ?? []).filter((e) => e.date === date).map((e) => e.stepId),
+        );
+        const idx = routine.steps.findIndex((s) => !decided.has(s.id));
+        if (idx > 0) day.stoppedAtStep = idx + 1;
+      }
+      return day;
+    });
+}
+
 /**
  * The routine's last `count` days — each one it was due or ran, newest first.
  * Days nothing was recorded on are in it, saying so: a list of only the good
@@ -52,7 +98,13 @@ export function routineRunLog(
   if (!run) return [];
   const names = new Map(routines.map((r) => [r.id, r.name]));
   const titles = new Map(routine.steps.map((s) => [s.id, s.title]));
-  return run.days
+  const days = routine.onDemand
+    ? [
+        ...run.days,
+        ...chosenDays(routine, run.days, addDays(today, -(LOOKBACK_DAYS - 1)), today),
+      ].sort((a, b) => (a.date < b.date ? -1 : 1))
+    : run.days;
+  return days
     .slice(-count)
     .reverse()
     .map((day) => {

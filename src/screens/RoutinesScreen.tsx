@@ -59,7 +59,16 @@ export function RoutinesScreen() {
   // Today's routines lead, grouped by type. A routine whose days don't include
   // today is folded away below: it used to sit among them offering "Skip
   // today", and skipping a day it was never due wrote a skip into its history.
-  const notToday = useMemo(() => routines.filter((r) => !days.get(r.id)?.due), [routines, days]);
+  const notToday = useMemo(
+    () => routines.filter((r) => !days.get(r.id)?.due && !r.onDemand),
+    [routines, days],
+  );
+  // No day of their own: always to hand, since being chosen is how they run.
+  // One standing in today is due, and sits with today's.
+  const onDemand = useMemo(
+    () => routines.filter((r) => !days.get(r.id)?.due && r.onDemand),
+    [routines, days],
+  );
 
   const byType = useMemo(() => {
     const map = new Map<RoutineType, Routine[]>();
@@ -268,6 +277,22 @@ export function RoutinesScreen() {
               Nothing scheduled today.
             </Text>
           )}
+          {onDemand.length > 0 && (
+            <View style={styles.group}>
+              <View style={styles.onDemandHead}>
+                <Ionicons name="hand-left-outline" size={14} color={theme.colors.textMuted} />
+                <Text variant="label" color="textMuted">
+                  On demand
+                </Text>
+                <Text variant="caption" color="textFaint" style={styles.onDemandHint}>
+                  when you choose, or as a Plan B
+                </Text>
+              </View>
+              <View style={styles.groupItems}>
+                {onDemand.map((routine) => renderCard(routine, { offDay: true }))}
+              </View>
+            </View>
+          )}
           {notToday.length > 0 && (
             <View style={styles.group}>
               <Pressable
@@ -332,6 +357,8 @@ const styles = StyleSheet.create({
   },
   nowText: { fontWeight: '700', fontSize: 10 },
   groupItems: { gap: spacing.md },
+  onDemandHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  onDemandHint: { flexShrink: 1 },
   notTodayToggle: {
     flexDirection: 'row',
     alignItems: 'center',

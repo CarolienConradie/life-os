@@ -570,6 +570,13 @@ export interface Routine {
    */
   startTime?: string;
   doneBy?: string;
+  /**
+   * No day of its own (migration 0062): it runs when chosen, or standing in
+   * for another, and is never due — so never on today's list, never reminded,
+   * never missed. `days` is ignored while it is set; an empty `days` already
+   * means every day, which is why this is its own field.
+   */
+  onDemand?: boolean;
   active: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;

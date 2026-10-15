@@ -17,12 +17,35 @@ change and the migration for each. The next free migration number today is
 Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`, item 5 in `79057c7`,
 item 6 in `1fd0e82`, item 7 in `f74c49a` — none of them needed a migration.
 Item 8 shipped in `957d93c`, after migration 0061 was applied to production.
-Item 9 shipped in `a1c34e9`, item 10 in `5da14fd`, item 11 in `cb337ff`.
-Item 12 is built and uncommitted, and needs no migration.
+Item 9 shipped in `a1c34e9`, item 10 in `5da14fd`, item 11 in `cb337ff`,
+item 12 in `797e610`. Item 13 is built and uncommitted, and **needs migration
+0062 applied first**.
 `npm run verify` is green; `npm run test:db` applies every migration twice on
 a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
+
+**Item 13, on-demand routines (needs migration 0062):**
+
+- **No day of its own:** the builder's days row adds **Only when I choose**;
+  a day chip makes it a scheduled routine again. While it's on demand the
+  "When?" section is hidden — it has no time of its own (`routinePlan` gives
+  none).
+- **Never due:** `isRoutineScheduledOn` is false for it, so it is never on
+  Today's list or Up next, never reminded, never on the Plan tab and never a
+  miss — unless it stands in for another that day, when it takes that slot.
+  The same rule in Analytics (`isScheduledOn`: its rows are the days it stood
+  in) and the research dataset (not counted among the day's routines due).
+- **Where it lives:** its own **On demand** section on the Routines tab, open,
+  and in the swap sheet, as every routine already was. Cards and its page say
+  "Only when chosen".
+- **Its page:** no run rate, since a rate needs days it was due; the last runs
+  list both the runs it was chosen for and the days it stood in.
+- **Data:** `on_demand boolean not null default false` on `routines`
+  (`0062_routine_on_demand.sql`). Named on a write only when it is or was, so
+  a routine that isn't on demand syncs against a database before 0062.
+- **Demo:** Ten-minute reset is on demand; it used to borrow Sundays for want
+  of it.
 
 **Item 12, a routine's page (no migration):**
 
