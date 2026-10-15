@@ -2,6 +2,7 @@ import { PRIORITY_BY_ID, type TaskSortKey } from '@/constants/tasks';
 import type { Task, TaskCategory } from '@/types';
 import {
   dayHeading,
+  doneEntryOn,
   isTaskOpenOn,
   setAsideEntryOn,
   timeSortKey,
@@ -11,7 +12,6 @@ import {
 import {
   futureOccurrences,
   isRecurring,
-  logForDate,
   resolveOccurrence,
   type TaskOccurrence,
 } from '@/utils/recurrence';
@@ -215,31 +215,44 @@ export function buildSections(
         },
       ];
     });
-    // One-time tasks completed today, plus recurring occurrences logged as
-    // completed today. Without the recurring half, completing a repeating task
-    // from Today made it vanish (its due date rolls forward, and `completed`
-    // stays false) with no confirmation it had been done.
+    // One-time tasks completed today, plus repeating ones done today. Without
+    // the repeating half, completing one from Today made it vanish (its due
+    // date rolls forward, and `completed` stays false) with no confirmation.
+    //
+    // "Done today" is `doneEntryOn`, the reading the Today card takes: the
+    // day's own tick, or a later day ticked ahead today. Asking only about the
+    // day's own left a task done ahead in no section here while Today showed
+    // it done — the two pages disagreeing about one task.
     const doneOneTime: SectionItem[] = scoped.filter((t) => completedOnDate(t, today));
-    const doneRecurring: SectionItem[] = scoped
-      .filter((t) => isRecurring(t.recurrence) && logForDate(t, today)?.status === 'completed')
-      .map((t) => ({
-        task: resolveOccurrence(t, today),
-        date: today,
-        log: logForDate(t, today),
-        key: `${t.id}-${today}`,
-      }));
+    const doneRecurring: SectionItem[] = scoped.flatMap((t) => {
+      const entry = isRecurring(t.recurrence) ? doneEntryOn(t, today) : undefined;
+      if (!entry) return [];
+      return [
+        {
+          task: resolveOccurrence(t, entry.date),
+          date: entry.date,
+          log: entry,
+          key: `${t.id}-${entry.date}`,
+          doneToday: true,
+        },
+      ];
+    });
     const done: SectionItem[] = [...doneOneTime, ...doneRecurring].sort((a, b) =>
       (doneTs(b) ?? '').localeCompare(doneTs(a) ?? ''),
     );
 
+    // Still owed, the way Today reads it: a task settled today for an earlier
+    // occurrence is not overdue as well.
+    const overdueToday = overdue.filter((i) => !('task' in i) && isTaskOpenOn(i, today));
+
     const sections: TaskSection[] = [];
-    if (overdue.length) {
+    if (overdueToday.length) {
       sections.push({
         key: 'overdue',
         title: 'Overdue',
-        subtitle: `${overdue.length}`,
+        subtitle: `${overdueToday.length}`,
         accent: 'danger',
-        data: overdue,
+        data: overdueToday,
       });
     }
     sections.push({ key: 'today', title: 'Today', subtitle: `${dueToday.length}`, data: dueToday });

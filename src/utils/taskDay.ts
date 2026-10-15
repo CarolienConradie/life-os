@@ -55,25 +55,35 @@ export function isTaskDoneOn(task: Task, date: ISODateString = todayISO()): bool
 }
 
 /**
- * The occurrence-log entry that makes a repeating task done on `date` — the
- * one an un-tick on `date` has to clear.
+ * Every occurrence-log entry that makes a repeating task done on `date`: the
+ * day's own, and any later occurrence ticked ahead on it. All of them are what
+ * an un-tick on `date` clears.
+ *
+ * All, not the first. A ticked row whose tap ticked the *next* day instead of
+ * un-ticking (fixed on 15 Oct) left a task with five future days ticked that
+ * morning; clearing one per tap left it ticked through four more taps — a box
+ * that would not uncheck.
  */
+export function doneEntriesOn(task: Task, date: ISODateString = todayISO()): TaskLogEntry[] {
+  return (task.completionLog ?? [])
+    .filter(
+      (e) =>
+        e.status === 'completed' &&
+        (e.date === date ||
+          // Ticked on `date` for an occurrence scheduled later — done ahead of
+          // time, and it is `date` that holds the doing. An entry dated
+          // *earlier* is a catch-up and belongs to its own day.
+          (e.date > date && !!e.completedAt && toISODate(new Date(e.completedAt)) === date)),
+    )
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+/** The entry that makes a repeating task done on `date`, the day's own first. */
 export function doneEntryOn(
   task: Task,
   date: ISODateString = todayISO(),
 ): TaskLogEntry | undefined {
-  const onTheDay = task.completionLog?.find((e) => e.date === date && e.status === 'completed');
-  if (onTheDay) return onTheDay;
-  // Ticked on `date` for an occurrence scheduled later — done ahead of time, and
-  // it is `date` that holds the doing. An entry dated *earlier* is a catch-up
-  // and belongs to its own day.
-  return task.completionLog?.find(
-    (e) =>
-      e.status === 'completed' &&
-      e.date > date &&
-      !!e.completedAt &&
-      toISODate(new Date(e.completedAt)) === date,
-  );
+  return doneEntriesOn(task, date)[0];
 }
 
 /**

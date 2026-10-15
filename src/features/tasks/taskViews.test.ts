@@ -1,4 +1,5 @@
 import type { Task } from '@/types';
+import { bucketTasksForDay } from '@/utils';
 import { addDays, todayISO } from '@/utils/date';
 
 import { buildSections, makeComparator } from './taskViews';
@@ -158,5 +159,53 @@ describe('buildSections — catching up on overdue work', () => {
     const sections = buildSections([daily], 'today', 'all', 'due');
     expect(sections.find((s) => s.key === 'today')?.data).toHaveLength(1);
     expect(sections.find((s) => s.key === 'skipped')).toBeUndefined();
+  });
+});
+
+describe('the Tasks tab’s Today and the Today card agree', () => {
+  const today = todayISO();
+  const now = new Date().toISOString();
+  const tasks: Task[] = [
+    mk({ id: 'open', dueDate: today }),
+    mk({ id: 'overdue', dueDate: addDays(today, -2) }),
+    mk({ id: 'oneOffDone', dueDate: today, completed: true, completedAt: now }),
+    mk({
+      id: 'dailyDone',
+      recurrence: 'daily',
+      dueDate: addDays(today, 1),
+      completionLog: [{ date: today, status: 'completed', completedAt: now }],
+    }),
+    // Ticked ahead today: tomorrow's occurrence, its due date still today.
+    mk({
+      id: 'doneAhead',
+      recurrence: 'daily',
+      dueDate: today,
+      completionLog: [{ date: addDays(today, 1), status: 'completed', completedAt: now }],
+    }),
+    mk({
+      id: 'skipped',
+      recurrence: 'weekly',
+      dueDate: addDays(today, 6),
+      completionLog: [{ date: addDays(today, -1), status: 'skipped', completedAt: now }],
+    }),
+  ];
+
+  it('lists the same tasks, done ahead included', () => {
+    const sections = buildSections(tasks, 'today', 'all', 'due');
+    const ids = (key: string) =>
+      (sections.find((s) => s.key === key)?.data ?? []).map((i) =>
+        'task' in i ? i.task.id : i.id,
+      );
+    const card = bucketTasksForDay(tasks, today);
+    expect([...ids('overdue'), ...ids('today')].sort()).toEqual(card.open.map((t) => t.id).sort());
+    expect(ids('skipped')).toEqual(card.skipped.map((t) => t.id));
+    expect(ids('done').sort()).toEqual(card.done.map((t) => t.id).sort());
+    expect(ids('done')).toContain('doneAhead');
+  });
+
+  it('marks a repeating task’s done row as today’s, so a tap un-ticks the day', () => {
+    const done = buildSections(tasks, 'today', 'all', 'due').find((s) => s.key === 'done')!;
+    const ahead = done.data.find((i) => 'task' in i && i.task.id === 'doneAhead');
+    expect(ahead).toMatchObject({ doneToday: true, date: addDays(today, 1) });
   });
 });

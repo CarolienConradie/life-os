@@ -448,6 +448,36 @@ describe('finishing a repeating task after skipping yesterday’s', () => {
   });
 });
 
+describe('a repeating task with days ticked ahead by mistake', () => {
+  it('unchecks in one tap, every day it ticked ahead today with it', async () => {
+    // Brain Cortex on the morning of 15 Oct: the old tap on a ticked row ticked
+    // the next day instead of un-ticking, five times over.
+    const today = todayISO();
+    const now = new Date().toISOString();
+    const t = mk({
+      id: 'cortex2',
+      recurrence: 'daily',
+      dueDate: today,
+      completionLog: [
+        { date: addDays(today, -1), status: 'completed', completedAt: now },
+        ...[1, 2, 3, 4, 5].map((n) => ({
+          date: addDays(today, n),
+          status: 'completed' as const,
+          completedAt: now,
+        })),
+      ],
+    });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    expect(isCompletedToday(t)).toBe(true);
+    await useTasksStore.getState().toggle('cortex2');
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(isCompletedToday(after)).toBe(false);
+    expect(after.completionLog!.map((e) => e.date)).toEqual([addDays(today, -1)]);
+    expect(after.dueDate).toBe(today);
+    expect(selectDueOrOverdue(useTasksStore.getState()).map((x) => x.id)).toEqual(['cortex2']);
+  });
+});
+
 describe('catching up a weekly task two weeks behind', () => {
   it('does not file the roll’s missed week as set aside today', async () => {
     const today = todayISO();

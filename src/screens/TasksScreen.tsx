@@ -58,6 +58,7 @@ export function TasksScreen() {
   const toggle = useTasksStore((s) => s.toggle);
   const logOccurrence = useTasksStore((s) => s.logOccurrence);
   const clearOccurrence = useTasksStore((s) => s.clearOccurrence);
+  const untickDay = useTasksStore((s) => s.untickDay);
   const remove = useTasksStore((s) => s.remove);
   const reschedule = useTasksStore((s) => s.reschedule);
   const reorder = useTasksStore((s) => s.reorder);
@@ -208,9 +209,12 @@ export function TasksScreen() {
     if ('task' in item) {
       const id = item.task.id;
       // An occurrence row always re-completed, so a done occurrence could never
-      // be unchecked. Tapping a completed one now clears it instead.
+      // be unchecked. Tapping a completed one now clears it instead — and on
+      // Today's done row, everything that made it done today, as the Today
+      // card's un-tick does.
       if (item.log?.status === 'completed') {
-        void clearOccurrence(id, item.date);
+        if (item.doneToday) void untickDay(id, today);
+        else void clearOccurrence(id, item.date);
         return;
       }
       complete(id, () => void logOccurrence(id, item.date, 'completed'));

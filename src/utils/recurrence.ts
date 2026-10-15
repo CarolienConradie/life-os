@@ -105,6 +105,9 @@ export interface TaskOccurrence {
   log?: TaskLogEntry;
   /** Unique key for rendering, e.g. "task-{id}-{date}" */
   key: string;
+  /** Today's done row on the Tasks tab: a tap un-ticks the day, everything
+   *  that made it done today, not only this one occurrence. */
+  doneToday?: boolean;
 }
 
 /** Safety cap on occurrence expansion — a daily task across a multi-year window,

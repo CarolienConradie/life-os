@@ -27,7 +27,7 @@ import {
   anchorDayFor,
   bucketTasksForDay,
   createId,
-  doneEntryOn,
+  doneEntriesOn,
   fireCompletionFeedback,
   isRecurring,
   isTaskDoneOn,
@@ -87,6 +87,9 @@ interface TasksState {
    * could only be re-completed, never unchecked.
    */
   clearOccurrence: (id: string, date: ISODateString) => Promise<void>;
+  /** Un-tick a repeating task for `date`: every entry that makes it done that
+   *  day — its own and any ticked ahead — cleared at once. */
+  untickDay: (id: string, date: ISODateString) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
   /**
    * Persist a hand-chosen order. `orderedIds` is the full visible list after the
@@ -344,10 +347,11 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       // Done today, so the row shows a ticked box (`isCompletedToday`), and a
       // tap on a ticked box is an un-tick. It used to complete the *next*
       // occurrence instead — the due date had already rolled to tomorrow — so
-      // tapping a finished task quietly did tomorrow's too.
-      const doneToday = doneEntryOn(task, today);
-      if (doneToday) {
-        await get().clearOccurrence(id, doneToday.date);
+      // tapping a finished task quietly did tomorrow's too. An un-tick clears
+      // everything that makes it done today, so one tap always unchecks it.
+      const doneToday = doneEntriesOn(task, today);
+      if (doneToday.length > 0) {
+        await get().untickDay(id, today);
         return;
       }
       const due = task.dueDate ?? today;
@@ -462,6 +466,22 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     if (Object.keys(merged).length === 0) delete next[date];
     else next[date] = merged;
     await get().update(id, { overrides: next });
+  },
+
+  async untickDay(id, date) {
+    const task = get().tasks.find((t) => t.id === id);
+    if (!task) return;
+    const cleared = new Set(doneEntriesOn(task, date).map((e) => e.date));
+    if (cleared.size === 0) return;
+    const patch: Partial<Task> = {
+      completionLog: (task.completionLog ?? []).filter((e) => !cleared.has(e.date)),
+    };
+    // Pending again from the earliest of them, as `clearOccurrence` does for one.
+    const earliest = [...cleared].sort()[0]!;
+    if (isRecurring(task.recurrence) && (!task.dueDate || earliest < task.dueDate)) {
+      patch.dueDate = earliest;
+    }
+    await get().update(id, patch);
   },
 
   async clearOccurrence(id, date) {
