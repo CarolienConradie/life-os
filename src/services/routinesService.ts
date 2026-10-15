@@ -48,6 +48,8 @@ export const routinesService = {
         ...(input.doneBy && { done_by: input.doneBy }),
         // The same for on demand (0062): named only when it is.
         ...(input.onDemand && { on_demand: true }),
+        // And its reminder (0063): named only when it has one of its own.
+        ...(input.reminder && { reminder: input.reminder }),
         active: input.active,
         created_at: input.createdAt,
         updated_at: input.updatedAt,
@@ -83,6 +85,7 @@ export const routinesService = {
     if ('startTime' in patch) payload.start_time = patch.startTime ?? null;
     if ('doneBy' in patch) payload.done_by = patch.doneBy ?? null;
     if ('onDemand' in patch) payload.on_demand = !!patch.onDemand;
+    if ('reminder' in patch) payload.reminder = patch.reminder ?? null;
     if ('active' in patch) payload.active = patch.active;
 
     const { row } = await updateIfNotStale<RoutineRow>(TABLE, id, payload, editedAt, {

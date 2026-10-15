@@ -532,6 +532,16 @@ export interface RoutineSwap {
   at: ISODateTimeString;
 }
 
+/** A routine's own reminder settings — see `utils/routineReminder.ts`. */
+export interface RoutineReminder {
+  /** Off silences this routine alone; the account switch still covers all. */
+  enabled: boolean;
+  /** Minutes before its start; 0 is at the start. */
+  leadMinutes: number;
+  /** A nudge this many minutes after the start, if it hasn't been started. */
+  followUpMinutes?: number;
+}
+
 export interface Routine {
   id: ID;
   userId: ID;
@@ -588,6 +598,8 @@ export interface Routine {
    * means every day, which is why this is its own field.
    */
   onDemand?: boolean;
+  /** Its own reminder (migration 0063). Absent: on, at the start, no nudge. */
+  reminder?: RoutineReminder;
   active: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;

@@ -52,6 +52,7 @@ import type {
   RoutineRow,
   TaskRow,
 } from '@/types/database';
+import { parseRoutineReminder } from '@/utils/routineReminder';
 
 /**
  * Row → domain mappers. Each one is the single place a snake_case database row
@@ -397,6 +398,7 @@ function parseSwapLog(raw: unknown): RoutineSwap[] | undefined {
 }
 
 export function mapRoutine(row: RoutineRow): Routine {
+  const reminder = parseRoutineReminder(row.reminder);
   return {
     id: row.id,
     userId: row.user_id,
@@ -419,6 +421,7 @@ export function mapRoutine(row: RoutineRow): Routine {
     startTime: row.start_time ?? undefined,
     doneBy: row.done_by ?? undefined,
     ...(row.on_demand && { onDemand: true }),
+    ...(reminder && { reminder }),
     active: row.active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

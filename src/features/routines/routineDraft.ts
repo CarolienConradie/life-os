@@ -1,5 +1,5 @@
 import type { RoutineTemplate } from '@/constants/routineTemplates';
-import type { Routine, RoutineType } from '@/types';
+import type { Routine, RoutineReminder, RoutineType } from '@/types';
 import { createId } from '@/utils';
 
 import type { DraftStepRow } from './DraggableStepEditor';
@@ -15,6 +15,8 @@ export interface RoutineDraft {
   days: number[];
   /** No day of its own (migration 0062). */
   onDemand?: boolean;
+  /** Its own reminder (migration 0063). */
+  reminder?: RoutineReminder;
   steps: DraftStepRow[];
   duration?: number;
   backupRoutineId?: string;
@@ -36,6 +38,7 @@ export function draftFromRoutine(routine: Routine, { copy = false } = {}): Routi
     type: routine.type,
     days: [...(routine.days ?? [])],
     onDemand: !!routine.onDemand,
+    reminder: routine.reminder,
     steps: routine.steps.map((s) => ({
       key: copy ? createId('step') : s.id,
       title: s.title,

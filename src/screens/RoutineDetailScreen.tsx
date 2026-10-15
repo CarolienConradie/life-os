@@ -25,6 +25,7 @@ import {
   buildRoutineFindings,
   buildRoutineRuns,
   describePlan,
+  describeReminder,
   type Finding,
   formatClock,
   routineDaysLabel,
@@ -156,6 +157,11 @@ export function RoutineDetailScreen() {
           {planText}
           {planFrom}
         </Text>
+        {!routine.onDemand && plan.start && (
+          <Text variant="caption" color="textFaint" center>
+            Reminder: {describeReminder(routine.reminder)}
+          </Text>
+        )}
         {backup && (
           <Text variant="caption" color="textFaint" center>
             Plan B: {backup.name}

@@ -50,6 +50,7 @@ export * from './ritualHistory';
 export * from './routineClock';
 export * from './routineDay';
 export * from './routineHistory';
+export * from './routineReminder';
 export * from './routineStatus';
 export * from './routineSteps';
 export * from './streak';

@@ -944,6 +944,9 @@ Object.assign(meditationStep, {
 morningRoutine.steps.find((s) => s.title === 'Shower + get ready')!.emoji = '🚿';
 morningRoutine.steps.find((s) => s.title === 'Stretch & movement')!.days = [1, 3, 5];
 morningRoutine.steps.find((s) => s.title === "Review today's tasks")!.optional = true;
+// Its own reminder: ten minutes before the start, and a nudge a quarter of an
+// hour after it if it hasn't begun.
+morningRoutine.reminder = { enabled: true, leadMinutes: 10, followUpMinutes: 15 };
 
 // Four rough mornings where the short routine took over. Recorded as
 // substitutions, not skips — the slot was used.

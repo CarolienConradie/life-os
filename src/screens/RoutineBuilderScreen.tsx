@@ -35,8 +35,16 @@ import {
   useRoutinesStore,
 } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
-import type { Routine, RoutineType } from '@/types';
-import { createId, describePlan, routinePlan } from '@/utils';
+import type { Routine, RoutineReminder, RoutineType } from '@/types';
+import {
+  createId,
+  describePlan,
+  describeReminder,
+  REMINDER_FOLLOW_UP_OPTIONS,
+  REMINDER_LEAD_OPTIONS,
+  routinePlan,
+  sameReminder,
+} from '@/utils';
 import { confirmDialog } from '@/utils/confirm';
 
 type BuilderRoute = RouteProp<AppStackParamList, 'RoutineBuilder'>;
@@ -71,8 +79,10 @@ function draftKey(draft: {
   startTime?: string;
   doneBy?: string;
   onDemand?: boolean;
+  reminder?: RoutineReminder;
 }): string {
   return JSON.stringify([
+    describeReminder(draft.reminder),
     !!draft.onDemand,
     draft.startTime,
     draft.doneBy,
@@ -136,6 +146,9 @@ export function RoutineBuilderScreen() {
   const [type, setType] = useState<RoutineType>(initial?.type ?? activeRoutineType());
   const [days, setDays] = useState<number[]>(initial?.days ?? []);
   const [onDemand, setOnDemand] = useState(!!initial?.onDemand);
+  // Its own reminder (0063); undefined is the default — on, at the start.
+  const [reminder, setReminder] = useState<RoutineReminder | undefined>(initial?.reminder);
+  const remindersOn = useSettingsStore((s) => s.reminders.routines);
   const [steps, setSteps] = useState<DraftStepRow[]>(() =>
     initial?.steps.length ? initial.steps : [newRow(), newRow()],
   );
@@ -170,6 +183,7 @@ export function RoutineBuilderScreen() {
     startTime,
     doneBy,
     onDemand,
+    reminder,
   });
   const [initialDraft] = useState(draft);
   const dirty = draft !== initialDraft;
@@ -280,6 +294,8 @@ export function RoutineBuilderScreen() {
         ...(doneBy !== routine.doneBy && { doneBy }),
         // The same for on demand (0062): only a routine that is, or was, names it.
         ...(onDemand !== !!routine.onDemand && { onDemand }),
+        // And its reminder (0063): written only when changed.
+        ...(!sameReminder(reminder, routine.reminder) && { reminder }),
       } as Partial<Routine>);
       // Each step keeps whatever the builder doesn't edit: rebuilding steps
       // field by field would quietly drop anything a newer version added.
@@ -320,6 +336,7 @@ export function RoutineBuilderScreen() {
         startTime,
         doneBy,
         onDemand,
+        reminder,
         steps: cleaned.map((s) => ({
           title: s.title,
           timeBlock: s.timeBlock,
@@ -334,7 +351,9 @@ export function RoutineBuilderScreen() {
   }
 
   const currentTime = steps.find((s) => s.key === timeForKey)?.timeBlock;
-  // What the chosen time works out to, from the steps and length as drafted.
+  // What the chosen time works out to today, from the steps and length as
+  // drafted — the same plan the player and Today read, so a step on other days
+  // or an optional one is left out of it here too.
   const plan = routinePlan({
     type,
     durationMinutes: duration,
@@ -347,6 +366,8 @@ export function RoutineBuilderScreen() {
         title: s.title,
         timeBlock: s.timeBlock,
         durationMinutes: s.durationMinutes,
+        optional: s.optional,
+        days: s.days,
       })),
   } as Routine);
   const planSummary =
@@ -641,6 +662,78 @@ export function RoutineBuilderScreen() {
             </View>
           )}
 
+          {/* Its reminder — none for a routine with no day of its own. */}
+          {!onDemand && (
+            <View style={styles.field}>
+              <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+                Reminder
+              </Text>
+              <View style={styles.chips}>
+                <Chip
+                  label="Off"
+                  selected={reminder?.enabled === false}
+                  onPress={() =>
+                    setReminder({ enabled: false, leadMinutes: reminder?.leadMinutes ?? 0 })
+                  }
+                />
+                {REMINDER_LEAD_OPTIONS.map((lead) => (
+                  <Chip
+                    key={lead}
+                    label={lead === 0 ? 'At the start' : `${lead} min before`}
+                    selected={reminder?.enabled !== false && (reminder?.leadMinutes ?? 0) === lead}
+                    onPress={() =>
+                      setReminder({
+                        enabled: true,
+                        leadMinutes: lead,
+                        ...(reminder?.followUpMinutes && {
+                          followUpMinutes: reminder.followUpMinutes,
+                        }),
+                      })
+                    }
+                  />
+                ))}
+              </View>
+              {reminder?.enabled !== false && (
+                <>
+                  <Text variant="caption" color="textMuted" style={styles.reminderSub}>
+                    If it hasn’t started
+                  </Text>
+                  <View style={styles.chips}>
+                    <Chip
+                      label="No nudge"
+                      selected={!reminder?.followUpMinutes}
+                      onPress={() =>
+                        setReminder({ enabled: true, leadMinutes: reminder?.leadMinutes ?? 0 })
+                      }
+                    />
+                    {REMINDER_FOLLOW_UP_OPTIONS.map((after) => (
+                      <Chip
+                        key={after}
+                        label={`${after} min after`}
+                        selected={reminder?.followUpMinutes === after}
+                        onPress={() =>
+                          setReminder({
+                            enabled: true,
+                            leadMinutes: reminder?.leadMinutes ?? 0,
+                            followUpMinutes: after,
+                          })
+                        }
+                      />
+                    ))}
+                  </View>
+                </>
+              )}
+              {/* Why a reminder this routine asks for may still not come. */}
+              {reminder?.enabled !== false && (!remindersOn || !plan.start) && (
+                <Text variant="caption" color="textFaint" style={styles.planSummary}>
+                  {!remindersOn
+                    ? 'Routine reminders are off for every routine in Settings → Notifications.'
+                    : 'No time of its own to remind at: give it one under When?, or a step a time.'}
+                </Text>
+              )}
+            </View>
+          )}
+
           {/* Backup / Plan B routine */}
           {backupOptions.length > 0 && (
             <View style={styles.field}>
@@ -775,6 +868,7 @@ const styles = StyleSheet.create({
   // with 8px gaps they needed 342px of a 335px column.
   dayChips: { flexDirection: 'row', gap: spacing['xs+'] },
   onDemandRow: { marginTop: spacing.sm },
+  reminderSub: { marginTop: spacing.md, marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
   dayChip: {
     flex: 1,
     height: 36,

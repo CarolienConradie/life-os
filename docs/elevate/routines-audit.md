@@ -19,11 +19,31 @@ item 6 in `1fd0e82`, item 7 in `f74c49a` — none of them needed a migration.
 Item 8 shipped in `957d93c`, after migration 0061 was applied to production.
 Item 9 shipped in `a1c34e9`, item 10 in `5da14fd`, item 11 in `cb337ff`,
 item 12 in `797e610`, item 13 in `61aee1c` after migration 0062 was applied to
-production. Item 14 is built and uncommitted, and needs no migration.
+production, item 14 in `b42928b`. Item 15 ships with migration 0063, applied
+to production first.
 `npm run verify` is green; `npm run test:db` applies every migration twice on
 a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
+
+**Item 15, a routine's own reminder (migration 0063, applied 15 Oct):**
+
+- **In the builder's Reminder:** Off, At the start, or 5 / 10 / 15 min
+  before; and, opt-in, **If it hasn't started**: a nudge 10 / 15 / 30 min
+  after the start. Hidden for an on-demand routine; says why when a reminder
+  can't come (routine reminders off in Settings, or no time to remind at).
+- **In the plan** (`routineReminderPlan`): the reminder moves earlier by its
+  lead ("Morning flow in 10 min"); off leaves this routine out; the nudge is
+  its own dated item — "Not started yet. Essentials take 18 min, or Ten-minute
+  reset." Starting the routine rebuilds the plan, and today's nudge goes with
+  today's reminder. The account switch in Settings still covers them all.
+- **Data:** `reminder jsonb` on `routines`, `{enabled, leadMinutes,
+followUpMinutes?}`, checked to be an object (`0063_routine_reminder.sql`).
+  Read back defensively (`parseRoutineReminder`: anything malformed falls back
+  to on, at the start), and named on a write only when set or changed.
+- **The routine's page** says it: "Reminder: 10 min before · a nudge 15 min
+  after if not started". **Demo:** Morning flow, 10 before and a 15-minute
+  nudge. The builder's plan line now reads today's steps, like every other.
 
 **Item 14, richer steps (no migration):**
 

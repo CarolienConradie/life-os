@@ -77,6 +77,7 @@ export interface NewRoutineInput {
   startTime?: string;
   doneBy?: string;
   onDemand?: boolean;
+  reminder?: Routine['reminder'];
 }
 
 interface RoutinesState {
@@ -371,6 +372,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       ...(input.startTime && { startTime: input.startTime }),
       ...(input.doneBy && { doneBy: input.doneBy }),
       ...(input.onDemand && { onDemand: true }),
+      ...(input.reminder && { reminder: input.reminder }),
       active: true,
       createdAt: now,
       updatedAt: now,

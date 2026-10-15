@@ -96,16 +96,15 @@ export function routineReminderUrl(routineId: string): string {
   return `/?routine=${encodeURIComponent(routineId)}`;
 }
 
-/** "6 steps, about 63 min. Short on time? Essentials take 18 min, or Ten-minute
- *  reset." — the short ways through, named where the nudge is read. */
-function routineReminderBody(routine: Routine, routines: Routine[], date: ISODateString): string {
+/** The day's steps the run asks for, its length, and the short ways through:
+ *  essentials and Plan B. */
+function routineDayShape(routine: Routine, routines: Routine[], date: ISODateString) {
   // That day's steps the run asks for: one on other days, or optional, isn't.
   const steps = requiredStepsFor(routine, date);
-  const n = steps.length;
   const sum = (list: Routine['steps']) => list.reduce((t, s) => t + (s.durationMinutes ?? 0), 0);
-  const minutes = routine.durationMinutes || sum(steps);
   const essential = steps.filter((s) => s.essential);
-  const essentialMinutes = essential.length > 0 && essential.length < n ? sum(essential) : 0;
+  const essentialMinutes =
+    essential.length > 0 && essential.length < steps.length ? sum(essential) : 0;
   const backup = routine.backupRoutineId
     ? routines.find((r) => r.active && r.id === routine.backupRoutineId)
     : undefined;
@@ -113,10 +112,26 @@ function routineReminderBody(routine: Routine, routines: Routine[], date: ISODat
     essentialMinutes > 0 ? `essentials take ${essentialMinutes} min` : null,
     backup ? backup.name : null,
   ].filter((x): x is string => !!x);
+  return { n: steps.length, minutes: routine.durationMinutes || sum(steps), shorter };
+}
+
+const capitalised = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+
+/** "6 steps, about 63 min. Short on time? Essentials take 18 min, or Ten-minute
+ *  reset." — the short ways through, named where the nudge is read. */
+function routineReminderBody(routine: Routine, routines: Routine[], date: ISODateString): string {
+  const { n, minutes, shorter } = routineDayShape(routine, routines, date);
   const lead = `${n} ${n === 1 ? 'step' : 'steps'}${minutes > 0 ? `, about ${minutes} min` : ''}.`;
   if (shorter.length === 0) return lead;
-  const offer = shorter.join(', or ');
-  return `${lead} Short on time? ${offer.charAt(0).toUpperCase()}${offer.slice(1)}.`;
+  return `${lead} Short on time? ${capitalised(shorter.join(', or '))}.`;
+}
+
+/** The nudge after the start: "Not started yet. Essentials take 18 min, or
+ *  Ten-minute reset." A fact and the ways through; never "you're late". */
+function routineFollowUpBody(routine: Routine, routines: Routine[], date: ISODateString): string {
+  const { minutes, shorter } = routineDayShape(routine, routines, date);
+  if (shorter.length > 0) return `Not started yet. ${capitalised(shorter.join(', or '))}.`;
+  return minutes > 0 ? `Not started yet. It takes about ${minutes} min.` : 'Not started yet.';
 }
 
 /**
@@ -142,6 +157,8 @@ export function routineReminderPlan(
   const planned: PlannedReminder[] = [];
   for (const r of routines) {
     if (!r.active || r.steps.length === 0) continue;
+    // Off for this routine alone; the account switch covers them all.
+    if (r.reminder && !r.reminder.enabled) continue;
     for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
       const date = addDays(today, i);
       if (!isRoutineScheduledOn(r, date)) continue;
@@ -151,15 +168,35 @@ export function routineReminderPlan(
       if (!time) continue;
       const { hour, minute } = parseTime(time);
       if (date === today && routineDayState(r, routines, today).status !== 'notStarted') continue;
-      const when = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);
-      if (Number.isNaN(when.getTime()) || when <= now) continue;
-      planned.push({
-        id: `routine-${r.id}-${date}`,
-        when,
-        title: r.name,
-        body: routineReminderBody(r, routines, date),
-        url: routineReminderUrl(r.id),
-      });
+      const start = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);
+      if (Number.isNaN(start.getTime())) continue;
+      // Its own settings (0063): a lead time before the start, and an opt-in
+      // nudge after it. Starting the routine rebuilds the plan, and today's
+      // nudge goes with the reminder — the line above.
+      const lead = r.reminder?.leadMinutes ?? 0;
+      const when = new Date(start.getTime() - lead * 60_000);
+      if (when > now) {
+        planned.push({
+          id: `routine-${r.id}-${date}`,
+          when,
+          title: lead > 0 ? `${r.name} in ${lead} min` : r.name,
+          body: routineReminderBody(r, routines, date),
+          url: routineReminderUrl(r.id),
+        });
+      }
+      const followUp = r.reminder?.followUpMinutes;
+      if (followUp) {
+        const nudgeAt = new Date(start.getTime() + followUp * 60_000);
+        if (nudgeAt > now) {
+          planned.push({
+            id: `routine-nudge-${r.id}-${date}`,
+            when: nudgeAt,
+            title: r.name,
+            body: routineFollowUpBody(r, routines, date),
+            url: routineReminderUrl(r.id),
+          });
+        }
+      }
     }
   }
   return planned.sort((a, b) => a.when.getTime() - b.when.getTime());

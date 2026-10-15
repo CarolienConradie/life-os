@@ -96,6 +96,19 @@ describe('a routine’s own time', () => {
     expect(mockUpdated[1]).toMatchObject({ on_demand: false });
   });
 
+  it('reads its reminder (0063), and names it on a write only when it has one', async () => {
+    expect(
+      mapRoutine(mockBaseRow({ reminder: { enabled: true, leadMinutes: 10 } })).reminder,
+    ).toEqual({ enabled: true, leadMinutes: 10 });
+    expect(mapRoutine(mockBaseRow()).reminder).toBeUndefined();
+    await routinesService.create(mapRoutine(mockBaseRow()) as Routine);
+    expect(mockInserted[0]).not.toHaveProperty('reminder');
+    await routinesService.update('r1', { name: 'Renamed' });
+    expect(mockUpdated[0]).not.toHaveProperty('reminder');
+    await routinesService.update('r1', { reminder: { enabled: false, leadMinutes: 0 } });
+    expect(mockUpdated[1]).toMatchObject({ reminder: { enabled: false, leadMinutes: 0 } });
+  });
+
   it('names them on an update only when the edit sets or clears one', async () => {
     await routinesService.update('r1', { name: 'Renamed' });
     expect(mockUpdated[0]).not.toHaveProperty('start_time');
