@@ -20,6 +20,7 @@ import {
 } from '@/store/routinesStore';
 import type { Routine } from '@/types';
 import { formatClock, type RoutineDayState } from '@/utils';
+import { type RunFinish, runFinish, runMinutesLabel } from '@/utils/routineFinish';
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function formatDays(days: number[]): string {
@@ -31,7 +32,7 @@ function formatDays(days: number[]): string {
 }
 
 /** What the card says the routine is doing today, from its day state. */
-function statusLine(day: RoutineDayState): string {
+function statusLine(day: RoutineDayState, finish: RunFinish | null): string {
   switch (day.status) {
     case 'replaced':
       return `${day.replacedBy?.name ?? 'Another routine'} instead`;
@@ -40,7 +41,7 @@ function statusLine(day: RoutineDayState): string {
     case 'stopped':
       return `Stopped at ${day.handled} of ${day.total}`;
     case 'done':
-      return 'Done';
+      return finish ? `Done in ${runMinutesLabel(finish.minutes)}` : 'Done';
     default:
       return `${day.handled}/${day.total} steps`;
   }
@@ -101,6 +102,7 @@ function RoutineCardImpl({
   const accent = meta.color;
   const totalMinutes = routineTotalMinutes(routine);
   const startedTime = startedTimeToday(routine);
+  const finish = day.status === 'done' ? runFinish(routine) : null;
   const inLite = isEssentialsOnly(routine);
   // Skipped and replaced are decisions about the whole routine: its steps wait
   // on the decision rather than being ticked under it, so they are not offered.
@@ -127,8 +129,10 @@ function RoutineCardImpl({
           <View style={styles.headTitles}>
             <Text variant="bodyStrong">{routine.name}</Text>
             <Text variant="caption" color="textMuted">
-              {meta.label} · {statusLine(day)}
-              {totalMinutes > 0 ? ` · ~${totalMinutes}m` : ''}
+              {meta.label} · {statusLine(day, finish)}
+              {/* The plan's length beside how long it took would read as two
+                  answers to one question. */}
+              {totalMinutes > 0 && !finish ? ` · ~${totalMinutes}m` : ''}
             </Text>
             <Text variant="caption" color="textFaint">
               {day.standingInFor ? `Instead of ${day.standingInFor.name} · ` : ''}

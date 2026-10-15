@@ -17,12 +17,31 @@ change and the migration for each. The next free migration number today is
 Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`, item 5 in `79057c7`,
 item 6 in `1fd0e82`, item 7 in `f74c49a` — none of them needed a migration.
 Item 8 shipped in `957d93c`, after migration 0061 was applied to production.
-Item 9 shipped in `a1c34e9`. Item 10 is built and uncommitted, and needs no
-migration.
+Item 9 shipped in `a1c34e9`, item 10 in `5da14fd`. Item 11 is built and
+uncommitted, and needs no migration.
 `npm run verify` is green; `npm run test:db` applies every migration twice on
 a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
+
+**Item 11, a finish summary (no migration):**
+
+- **On the last decision,** the player and focus mode say how the run went:
+  "Done in 29 min, 4 min under plan · 1 step set aside" (`runFinish` and
+  `finishLine` in `utils/routineFinish.ts`), and the card says "Done in 29
+  min" for the rest of the day.
+- **The length is Analytics' own** (`runTiming`): start to last decision,
+  pauses left out. Steps ticked in a batch with no start, a run left for
+  hours, no start at all — no length, so the summary says nothing and the old
+  line stands.
+- **The plan is the steps done.** Essentials only is measured against the
+  steps it kept, not called 13 minutes under the whole routine. With a step
+  done that has no length, there is no plan to measure against, and it says
+  only how long it took. Over and under are printed in the same quiet colour.
+- **The cue:** the chime and haptic were already the store's (Sounds and
+  Haptics settings). The finish check in focus mode now springs in — further
+  on Celebrations: Full — and stays still with reduced motion, animations
+  off, Celebrations off or the e-ink preview.
 
 **Item 10, templates and duplicate (no migration):**
 

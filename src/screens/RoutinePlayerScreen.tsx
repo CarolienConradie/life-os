@@ -48,6 +48,7 @@ import {
   startOn,
 } from '@/utils';
 import { roughDayOffer } from '@/utils/roughDayOffer';
+import { finishLine, runFinish } from '@/utils/routineFinish';
 
 type PlayerRoute = RouteProp<AppStackParamList, 'RoutinePlayer'>;
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -141,6 +142,8 @@ export function RoutinePlayerScreen() {
     ? (routines.find((r) => r.id === routine.backupRoutineId) ?? null)
     : null;
   const inLite = isEssentialsOnly(routine);
+  // How the run went, once it is done — nothing when there is no honest length.
+  const finish = status === 'done' ? runFinish(routine, today) : null;
   // The way through on a rough day, offered once a run. Not for a routine
   // standing in for another: that is already the way through.
   const offer =
@@ -462,9 +465,11 @@ export function RoutinePlayerScreen() {
             <>
               <Text variant="heading">Routine complete</Text>
               <Text variant="body" color="textMuted">
-                {day.skipped > 0
-                  ? `Done. ${day.completed} ${day.completed === 1 ? 'step' : 'steps'}, ${day.skipped} set aside.`
-                  : 'Beautifully done. Every step honoured.'}
+                {finish
+                  ? finishLine(finish)
+                  : day.skipped > 0
+                    ? `Done. ${day.completed} ${day.completed === 1 ? 'step' : 'steps'}, ${day.skipped} set aside.`
+                    : 'Beautifully done. Every step honoured.'}
               </Text>
             </>
           ) : current ? (

@@ -1,6 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useEffect } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import {
+  Animated,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -12,8 +20,11 @@ import { useNow } from '@/hooks/useNow';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { useWakeLock } from '@/hooks/useWakeLock';
+import { useSettingsStore } from '@/store/settingsStore';
 import type { Routine } from '@/types';
 import { formatClock, formatClockMs, routineClock, type RoutineDayState } from '@/utils';
+import { USE_NATIVE_DRIVER } from '@/utils/animation';
+import { finishLine, runFinish } from '@/utils/routineFinish';
 
 import { type FocusAction, focusKeyAction } from './focusKeys';
 
@@ -72,6 +83,7 @@ export function RoutineFocus({
   const wake = useWakeLock(visible);
   const clock = visible ? routineClock(routine, now) : null;
   const finished = day.status === 'done';
+  const finish = finished ? runFinish(routine) : null;
 
   // Opened with the keyboard on Done, so Space and Enter press it straight
   // away and keep pressing it step after step. Left to itself, the browser put
@@ -155,14 +167,16 @@ export function RoutineFocus({
         <View style={styles.middle}>
           {finished ? (
             <>
-              <Ionicons name="checkmark-circle" size={72} color={theme.colors.success} />
+              <FinishMark color={theme.colors.success} />
               <Text variant="title" center>
                 Routine complete
               </Text>
               <Text variant="body" color="textMuted" center>
-                {day.skipped > 0
-                  ? `Done. ${day.completed} ${day.completed === 1 ? 'step' : 'steps'}, ${day.skipped} set aside.`
-                  : 'Beautifully done. Every step honoured.'}
+                {finish
+                  ? finishLine(finish)
+                  : day.skipped > 0
+                    ? `Done. ${day.completed} ${day.completed === 1 ? 'step' : 'steps'}, ${day.skipped} set aside.`
+                    : 'Beautifully done. Every step honoured.'}
               </Text>
             </>
           ) : step ? (
@@ -255,6 +269,36 @@ export function RoutineFocus({
         </View>
       </SafeAreaView>
     </Modal>
+  );
+}
+
+/**
+ * The finish check. It springs in — further with Celebrations on Full — and
+ * stays still with reduced motion, animations off, Celebrations off or the
+ * e-ink preview, as every celebration in the app should. The chime and the
+ * haptic are the store's, under the Sounds and Haptics settings.
+ */
+function FinishMark({ color }: { color: string }) {
+  const reduced = useReducedMotion();
+  const animate = useSettingsStore(
+    (s) => s.feedback.animations && s.feedback.celebrationIntensity !== 'off' && !s.einkPreview,
+  );
+  const full = useSettingsStore((s) => s.feedback.celebrationIntensity === 'full');
+  const still = reduced || !animate;
+  const scale = useRef(new Animated.Value(still ? 1 : 0.4)).current;
+  useEffect(() => {
+    if (still) return;
+    Animated.spring(scale, {
+      toValue: 1,
+      friction: full ? 3 : 6,
+      tension: 80,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    }).start();
+  }, [scale, still, full]);
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Ionicons name="checkmark-circle" size={72} color={color} />
+    </Animated.View>
   );
 }
 
