@@ -416,6 +416,8 @@ export function mapRoutine(row: RoutineRow): Routine {
     swapLog: parseSwapLog(row.swap_log),
     backupRoutineId: row.backup_routine_id ?? undefined,
     durationMinutes: row.duration_minutes ?? undefined,
+    startTime: row.start_time ?? undefined,
+    doneBy: row.done_by ?? undefined,
     active: row.active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

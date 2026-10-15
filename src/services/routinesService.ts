@@ -42,6 +42,10 @@ export const routinesService = {
         started_at: input.startedAt ?? null,
         backup_routine_id: input.backupRoutineId ?? null,
         duration_minutes: input.durationMinutes ?? null,
+        // Named only when set: a routine with no time of its own syncs against
+        // a database before migration 0061, one with a time needs it.
+        ...(input.startTime && { start_time: input.startTime }),
+        ...(input.doneBy && { done_by: input.doneBy }),
         active: input.active,
         created_at: input.createdAt,
         updated_at: input.updatedAt,
@@ -74,6 +78,8 @@ export const routinesService = {
     if ('startedAt' in patch) payload.started_at = patch.startedAt ?? null;
     if ('backupRoutineId' in patch) payload.backup_routine_id = patch.backupRoutineId ?? null;
     if ('durationMinutes' in patch) payload.duration_minutes = patch.durationMinutes ?? null;
+    if ('startTime' in patch) payload.start_time = patch.startTime ?? null;
+    if ('doneBy' in patch) payload.done_by = patch.doneBy ?? null;
     if ('active' in patch) payload.active = patch.active;
 
     const { row } = await updateIfNotStale<RoutineRow>(TABLE, id, payload, editedAt, {

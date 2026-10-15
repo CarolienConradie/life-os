@@ -562,6 +562,14 @@ export interface Routine {
   /** Whole-routine duration in minutes (user-set). When undefined, callers fall
    *  back to the sum of step durations. */
   durationMinutes?: number;
+  /**
+   * The routine's own time, 'HH:mm' — one of the two at most (migration 0061).
+   * `startTime`: when it starts. `doneBy`: when it has to be finished, the
+   * start worked back from its length. Neither: the earliest step time, else
+   * the type's default. See `routinePlan`.
+   */
+  startTime?: string;
+  doneBy?: string;
   active: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;

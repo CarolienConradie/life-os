@@ -851,6 +851,8 @@ export const demoRoutines: Routine[] = [
     userId: DEMO_USER_ID,
     name: 'Morning flow',
     type: 'morning',
+    // "Out the door at eight": the start is worked back from its length.
+    doneBy: '08:00',
     days: [],
     steps: steps([
       // Two essentials, so a rough morning's "Essentials" has something to
@@ -877,6 +879,7 @@ export const demoRoutines: Routine[] = [
     userId: DEMO_USER_ID,
     name: 'Wind-down',
     type: 'evening',
+    startTime: '21:00',
     days: [],
     steps: steps([
       ['Put phone away', 1],

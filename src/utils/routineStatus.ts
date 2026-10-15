@@ -48,14 +48,74 @@ const TYPE_TIME: Record<string, string> = {
   evening: '20:00',
 };
 
+/** A routine's length: its own figure if set, else its steps' minutes. 0 when
+ *  neither says. */
+export function routineLengthMinutes(routine: Routine): number {
+  if (routine.durationMinutes && routine.durationMinutes > 0) return routine.durationMinutes;
+  return routine.steps.reduce((sum, s) => sum + (s.durationMinutes ?? 0), 0);
+}
+
+const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h ?? 0) * 60 + (m ?? 0);
+};
+const toHHmm = (minutes: number) => {
+  // Kept inside the day: a done-by of 00:30 for an hour's routine starts at
+  // midnight, not on the day before.
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(minutes)));
+  return `${String(Math.floor(clamped / 60)).padStart(2, '0')}:${String(clamped % 60).padStart(2, '0')}`;
+};
+
+export interface RoutinePlan {
+  /** 'HH:mm' the plan starts, or undefined when nothing places it. */
+  start?: string;
+  /** 'HH:mm' it ends: the done-by, or the start plus the routine's length. */
+  end?: string;
+  /** What decided the start. */
+  from: 'startTime' | 'doneBy' | 'steps' | 'type' | 'none';
+}
+
 /**
- * The clock time ('HH:mm') the plan calls for: the earliest time assigned to any
- * step, else the routine type's default. Undefined only for a custom type whose
- * steps carry no times — there is genuinely no planned time to report, and
- * inventing one would make every run of it "on time" by construction.
+ * When the routine is planned, in the order the routine itself says it:
+ *
+ *   1. its own start time (migration 0061);
+ *   2. its done-by, the start worked back from its length — "I leave at 08:00"
+ *      on an hour's routine plans a 07:00 start;
+ *   3. the earliest time on a step;
+ *   4. the routine type's default.
+ *
+ * Undefined only for a custom type with nothing to place it — there is
+ * genuinely no planned time to report, and inventing one would make every run
+ * of it "on time" by construction.
+ */
+export function routinePlan(routine: Routine): RoutinePlan {
+  const length = routineLengthMinutes(routine);
+  const after = (start: string) => (length > 0 ? toHHmm(toMinutes(start) + length) : undefined);
+  if (routine.startTime) {
+    return { start: routine.startTime, end: after(routine.startTime), from: 'startTime' };
+  }
+  if (routine.doneBy) {
+    return {
+      start: toHHmm(toMinutes(routine.doneBy) - length),
+      end: routine.doneBy,
+      from: 'doneBy',
+    };
+  }
+  const times = routine.steps.map((s) => s.timeBlock).filter((t): t is string => !!t);
+  if (times.length > 0) {
+    const start = [...times].sort()[0]!;
+    return { start, end: after(start), from: 'steps' };
+  }
+  const start = TYPE_TIME[routine.type];
+  return start ? { start, end: after(start), from: 'type' } : { from: 'none' };
+}
+
+/**
+ * The clock time ('HH:mm') the plan calls for — `routinePlan`'s start. The one
+ * reading every surface takes: reminders, Up next, the Plan tab, and every
+ * start recorded since migration 0045, which captures it at the time of the
+ * run.
  */
 export function routinePlannedTime(routine: Routine): string | undefined {
-  const times = routine.steps.map((s) => s.timeBlock).filter((t): t is string => !!t);
-  if (times.length > 0) return [...times].sort()[0];
-  return TYPE_TIME[routine.type];
+  return routinePlan(routine).start;
 }

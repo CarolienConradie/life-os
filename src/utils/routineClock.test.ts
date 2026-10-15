@@ -1,6 +1,7 @@
 import type { Routine, RoutineStart } from '@/types';
 
-import { formatClockMs, routineClock } from './routineClock';
+import { formatClockMs, planLine, routineClock } from './routineClock';
+import { routinePlan } from './routineStatus';
 
 const DAY = '2026-10-14';
 const at = (hhmm: string) => new Date(`${DAY}T${hhmm}:00`).toISOString();
@@ -98,5 +99,50 @@ describe('formatClockMs', () => {
     expect(formatClockMs(272_000)).toBe('4:32');
     expect(formatClockMs(-130_000)).toBe('2:10');
     expect(formatClockMs(3_730_000)).toBe('1:02:10');
+  });
+});
+
+describe('routinePlan and planLine: a routine’s own time', () => {
+  const r = (patch: Partial<Routine>) => routine(null, patch);
+
+  it('works a done-by back to a start from the routine’s length', () => {
+    // 3 + 15 + 15 = 33 minutes.
+    expect(routinePlan(r({ doneBy: '08:00' }))).toEqual({
+      start: '07:27',
+      end: '08:00',
+      from: 'doneBy',
+    });
+  });
+
+  it('prefers the routine’s own start time to its steps’ and its type’s', () => {
+    const timed = r({
+      startTime: '06:45',
+      steps: [{ id: 'a', title: 'a', timeBlock: '07:30', durationMinutes: 10 }],
+    });
+    expect(routinePlan(timed)).toEqual({ start: '06:45', end: '06:55', from: 'startTime' });
+    expect(routinePlan(r({})).from).toBe('type');
+  });
+
+  it('says when to start while there is time', () => {
+    expect(planLine(r({ doneBy: '08:00' }), t('07:00'), DAY)).toBe(
+      'Start by 7:27 AM to be done by 8:00 AM',
+    );
+    expect(planLine(r({ startTime: '07:15' }), t('07:00'), DAY)).toBe('Starts 7:15 AM');
+  });
+
+  it('once the start has passed, says when starting now finishes — and against the done-by', () => {
+    expect(planLine(r({ doneBy: '08:00' }), t('07:33'), DAY)).toBe(
+      'Starting now finishes 8:06 AM, 6 min past 8:00 AM · Essentials 7:51 AM',
+    );
+    expect(planLine(r({ doneBy: '08:00' }), t('07:28'), DAY)).toBe(
+      'Starting now finishes 8:01 AM, 1 min past 8:00 AM · Essentials 7:46 AM',
+    );
+    expect(planLine(r({ startTime: '07:00' }), t('07:10'), DAY)).toBe(
+      'Starting now finishes 7:43 AM',
+    );
+  });
+
+  it('drops the done-by once it is hours gone — no "655 min past 8:00"', () => {
+    expect(planLine(r({ doneBy: '08:00' }), t('18:30'), DAY)).toBe('Starting now finishes 7:03 PM');
   });
 });

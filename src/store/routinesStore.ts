@@ -30,6 +30,7 @@ import {
   NEW_DAY,
   rekeyLegacyIds,
   routineDayState,
+  routineLengthMinutes,
   routinePlannedTime,
   routineStartedTimeOn,
   splitPending,
@@ -66,6 +67,8 @@ export interface NewRoutineInput {
   steps: DraftStep[];
   backupRoutineId?: string;
   durationMinutes?: number;
+  startTime?: string;
+  doneBy?: string;
 }
 
 interface RoutinesState {
@@ -340,6 +343,8 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       skippedStepIds: [],
       backupRoutineId: input.backupRoutineId,
       durationMinutes: input.durationMinutes,
+      ...(input.startTime && { startTime: input.startTime }),
+      ...(input.doneBy && { doneBy: input.doneBy }),
       active: true,
       createdAt: now,
       updatedAt: now,
@@ -952,8 +957,7 @@ export function startedTimeToday(routine: Routine): string | undefined {
 /** Estimated routine length: the user-set whole-routine duration, else the sum
  *  of step durations. 0 when neither is available. */
 export function routineTotalMinutes(routine: Routine): number {
-  if (routine.durationMinutes && routine.durationMinutes > 0) return routine.durationMinutes;
-  return routine.steps.reduce((sum, s) => sum + (s.durationMinutes ?? 0), 0);
+  return routineLengthMinutes(routine);
 }
 
 /** True when at least one (but not every) step is marked essential — the

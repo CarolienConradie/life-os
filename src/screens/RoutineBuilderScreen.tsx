@@ -11,6 +11,7 @@ import { DurationPicker } from '@/components/DurationPicker';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
+import { TimePicker } from '@/components/TimePicker';
 import { activeRoutineType, ROUTINE_TYPES } from '@/constants/routines';
 import { radius, spacing } from '@/constants/theme';
 import { type DraftStepRow, DraggableStepEditor, TimeBlockSheet } from '@/features';
@@ -23,7 +24,7 @@ import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
 import { selectActiveRoutines, selectRoutineById, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import type { Routine, RoutineType } from '@/types';
-import { createId } from '@/utils';
+import { createId, formatClock, routinePlan } from '@/utils';
 import { confirmDialog } from '@/utils/confirm';
 
 type BuilderRoute = RouteProp<AppStackParamList, 'RoutineBuilder'>;
@@ -40,6 +41,13 @@ const DAY_OPTIONS = [
 
 const newRow = (): DraftStepRow => ({ key: createId('step'), title: '' });
 
+type TimeMode = 'auto' | 'start' | 'doneBy';
+const TIME_MODES: { id: TimeMode; label: string }[] = [
+  { id: 'auto', label: 'From its steps' },
+  { id: 'start', label: 'Start at' },
+  { id: 'doneBy', label: 'Done by' },
+];
+
 /** What the builder would save, as one comparable string — so leaving can tell
  *  an edited routine from an untouched one. Blank rows don't count. */
 function draftKey(draft: {
@@ -49,8 +57,12 @@ function draftKey(draft: {
   steps: DraftStepRow[];
   duration?: number;
   backupRoutineId?: string;
+  startTime?: string;
+  doneBy?: string;
 }): string {
   return JSON.stringify([
+    draft.startTime,
+    draft.doneBy,
     draft.name.trim(),
     draft.type,
     [...draft.days].sort(),
@@ -110,6 +122,16 @@ export function RoutineBuilderScreen() {
       : [newRow(), newRow()],
   );
   const [duration, setDuration] = useState<number | undefined>(routine?.durationMinutes);
+  // The routine's own time: none (its steps' earliest, else the type's), a
+  // start, or a done-by — one at most.
+  const [timeMode, setTimeMode] = useState<TimeMode>(
+    routine?.doneBy ? 'doneBy' : routine?.startTime ? 'start' : 'auto',
+  );
+  const [timeValue, setTimeValue] = useState<string | undefined>(
+    routine?.doneBy ?? routine?.startTime,
+  );
+  const startTime = timeMode === 'start' ? timeValue : undefined;
+  const doneBy = timeMode === 'doneBy' ? timeValue : undefined;
   const [backupRoutineId, setBackupRoutineId] = useState<string | undefined>(
     routine?.backupRoutineId,
   );
@@ -122,7 +144,16 @@ export function RoutineBuilderScreen() {
   // Leaving with unsaved edits asks first. Every way out — ✕, a swipe, the
   // back gesture — goes through `beforeRemove`; a save marks itself so it
   // leaves without asking.
-  const draft = draftKey({ name, type, days, steps, duration, backupRoutineId });
+  const draft = draftKey({
+    name,
+    type,
+    days,
+    steps,
+    duration,
+    backupRoutineId,
+    startTime,
+    doneBy,
+  });
   const [initialDraft] = useState(draft);
   const dirty = draft !== initialDraft;
   const saved = useRef(false);
@@ -214,6 +245,10 @@ export function RoutineBuilderScreen() {
         days,
         durationMinutes: duration,
         backupRoutineId,
+        // Named only when changed: an edit that leaves the time alone never
+        // touches the columns migration 0061 adds.
+        ...(startTime !== routine.startTime && { startTime }),
+        ...(doneBy !== routine.doneBy && { doneBy }),
       } as Partial<Routine>);
       // Each step keeps whatever the builder doesn't edit: rebuilding steps
       // field by field would quietly drop anything a newer version added.
@@ -240,6 +275,8 @@ export function RoutineBuilderScreen() {
         days,
         durationMinutes: duration,
         backupRoutineId,
+        startTime,
+        doneBy,
         steps: cleaned.map((s) => ({
           title: s.title,
           timeBlock: s.timeBlock,
@@ -253,6 +290,31 @@ export function RoutineBuilderScreen() {
   }
 
   const currentTime = steps.find((s) => s.key === timeForKey)?.timeBlock;
+  // What the chosen time works out to, from the steps and length as drafted.
+  const plan = routinePlan({
+    type,
+    durationMinutes: duration,
+    startTime,
+    doneBy,
+    steps: steps
+      .filter((s) => s.title.trim())
+      .map((s) => ({
+        id: s.key,
+        title: s.title,
+        timeBlock: s.timeBlock,
+        durationMinutes: s.durationMinutes,
+      })),
+  } as Routine);
+  const planSummary =
+    timeMode !== 'auto' && !timeValue
+      ? null
+      : plan.start
+        ? plan.from === 'doneBy'
+          ? `Starts ${formatClock(plan.start)} to be done by ${formatClock(plan.end!)}`
+          : plan.end
+            ? `${formatClock(plan.start)} – ${formatClock(plan.end)}`
+            : `Starts ${formatClock(plan.start)}`
+        : 'No time of its own: give it one, or a step a time, to be reminded.';
   const habitStep = steps.find((s) => s.key === habitForKey) ?? null;
 
   return (
@@ -455,6 +517,38 @@ export function RoutineBuilderScreen() {
             />
           </View>
 
+          {/* The routine's own time */}
+          <View style={styles.field}>
+            <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+              When?
+            </Text>
+            <View style={styles.chips}>
+              {TIME_MODES.map((m) => (
+                <Chip
+                  key={m.id}
+                  label={m.label}
+                  selected={timeMode === m.id}
+                  onPress={() => setTimeMode(m.id)}
+                />
+              ))}
+            </View>
+            {timeMode !== 'auto' && (
+              <View style={styles.timeRow}>
+                <TimePicker
+                  value={timeValue}
+                  onChange={setTimeValue}
+                  label={timeMode === 'doneBy' ? 'Done by…' : 'Starts at…'}
+                  allowClear={false}
+                />
+              </View>
+            )}
+            {planSummary && (
+              <Text variant="caption" color="textFaint" style={styles.planSummary}>
+                {planSummary}
+              </Text>
+            )}
+          </View>
+
           {/* Backup / Plan B routine */}
           {backupOptions.length > 0 && (
             <View style={styles.field}>
@@ -559,6 +653,8 @@ const styles = StyleSheet.create({
     marginLeft: spacing['2xs'],
   },
   stepsHint: { marginBottom: spacing.md, marginLeft: spacing['2xs'] },
+  timeRow: { flexDirection: 'row', marginTop: spacing.sm },
+  planSummary: { marginTop: spacing.sm, marginLeft: spacing['2xs'] },
   durationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   durStepBtn: {
     width: 44,

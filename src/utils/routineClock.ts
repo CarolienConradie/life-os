@@ -1,8 +1,9 @@
 import type { ISODateString, Routine, RoutineStart, RoutineStep } from '@/types';
 
 import { stepEventsOn } from './completionLog';
-import { todayISO } from './date';
+import { formatClock, todayISO } from './date';
 import { startOn } from './routineHistory';
+import { routineLengthMinutes, routinePlan } from './routineStatus';
 
 /**
  * The clock behind the timed player, read entirely off timestamps already on
@@ -119,4 +120,78 @@ export function formatClockMs(value: number): string {
   const m = Math.floor((total % 3600) / 60);
   const s = String(total % 60).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+/** 'HH:mm' on `date`, in ms. */
+function atOn(date: ISODateString, hhmm: string): number {
+  return new Date(`${date}T${hhmm}:00`).getTime();
+}
+
+const clockOfMs = (ms: number) => {
+  const d = new Date(ms);
+  return formatClock(
+    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`,
+  );
+};
+
+/** Against the routine's done-by, in whole minutes: positive past it, negative
+ *  to spare. Undefined without a done-by. */
+export function minutesPastDoneBy(
+  routine: Routine,
+  finishAt: number,
+  date: ISODateString = todayISO(),
+): number | undefined {
+  if (!routine.doneBy) return undefined;
+  return Math.round((finishAt - atOn(date, routine.doneBy)) / 60_000);
+}
+
+/** How far from a done-by still means something to say. Hours past it — a
+ *  morning routine's 08:00 looked at in the evening — the comparison is gone,
+ *  and "655 min past 8:00" would be noise. */
+const DONE_BY_WINDOW_MIN = 120;
+
+/** ", 6 min past 8:00 AM" / ", 4 min to spare" — or nothing, without a done-by
+ *  or once it is hours away either side. */
+export function doneByPhrase(routine: Routine, past: number | undefined): string {
+  if (past === undefined || !routine.doneBy || Math.abs(past) > DONE_BY_WINDOW_MIN) return '';
+  return past > 0 ? `, ${past} min past ${formatClock(routine.doneBy)}` : `, ${-past} min to spare`;
+}
+
+/**
+ * What the day's plan says about a routine not yet started: when to start, or —
+ * once that has passed — when starting now would finish, and against a
+ * done-by, by how much. "Starting now finishes 8:06 AM, 6 min past 8:00 AM ·
+ * Essentials 7:52 AM". Null when nothing places the routine in the day.
+ *
+ * A fact about the clock, said the same way on the player and on Today; it
+ * never calls the person late.
+ */
+export function planLine(
+  routine: Routine,
+  now: number,
+  date: ISODateString = todayISO(),
+): string | null {
+  const plan = routinePlan(routine);
+  if (!plan.start) return null;
+  const doneBy = routine.doneBy ? formatClock(routine.doneBy) : null;
+  if (now <= atOn(date, plan.start)) {
+    return doneBy
+      ? `Start by ${formatClock(plan.start)} to be done by ${doneBy}`
+      : `Starts ${formatClock(plan.start)}`;
+  }
+  const length = routineLengthMinutes(routine);
+  if (length <= 0) return doneBy ? `To be done by ${doneBy}` : null;
+  const finishAt = now + length * 60_000;
+  const past = minutesPastDoneBy(routine, finishAt, date);
+  const essential = routine.steps.filter((s) => s.essential);
+  const essentialsMin =
+    essential.length > 0 && essential.length < routine.steps.length
+      ? essential.reduce((t, s) => t + (s.durationMinutes ?? 0), 0)
+      : 0;
+  const against = doneByPhrase(routine, past);
+  const essentials =
+    past !== undefined && past > 0 && past <= DONE_BY_WINDOW_MIN && essentialsMin > 0
+      ? ` · Essentials ${clockOfMs(now + essentialsMin * 60_000)}`
+      : '';
+  return `Starting now finishes ${clockOfMs(finishAt)}${against}${essentials}`;
 }

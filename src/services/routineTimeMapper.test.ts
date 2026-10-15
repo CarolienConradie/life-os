@@ -1,0 +1,91 @@
+import type { Routine } from '@/types';
+import type { RoutineRow } from '@/types/database';
+
+import { mapRoutine } from './mappers';
+import { routinesService } from './routinesService';
+
+/**
+ * A routine's own time (migration 0061): read when there, and — the part that
+ * keeps a client ahead of its migration safe — never named on a write that
+ * doesn't set one.
+ */
+
+const mockInserted: Record<string, unknown>[] = [];
+const mockUpdated: Record<string, unknown>[] = [];
+
+jest.mock('./supabase', () => ({
+  supabase: {
+    from: () => ({
+      insert: (payload: Record<string, unknown>) => {
+        mockInserted.push(payload);
+        return {
+          select: () => ({ single: async () => ({ data: { ...payload }, error: null }) }),
+        };
+      },
+    }),
+  },
+}));
+
+jest.mock('./conditionalUpdate', () => ({
+  updateIfNotStale: async (_table: string, _id: string, payload: Record<string, unknown>) => {
+    mockUpdated.push(payload);
+    return { row: { ...mockBaseRow(), ...payload }, applied: true };
+  },
+}));
+
+function mockBaseRow(over: Partial<RoutineRow> = {}): RoutineRow {
+  return {
+    id: 'r1',
+    user_id: 'u',
+    name: 'Morning flow',
+    type: 'morning',
+    days: [],
+    steps: [],
+    completed_step_ids: [],
+    skipped_step_ids: [],
+    step_log: [],
+    start_log: [],
+    swap_log: [],
+    last_completed_on: null,
+    skipped_on: null,
+    skipped_dates: [],
+    completed_dates: [],
+    started_at: null,
+    backup_routine_id: null,
+    duration_minutes: null,
+    active: true,
+    created_at: '2026-10-01T08:00:00.000Z',
+    updated_at: '2026-10-01T08:00:00.000Z',
+    ...over,
+  };
+}
+
+beforeEach(() => {
+  mockInserted.length = 0;
+  mockUpdated.length = 0;
+});
+
+describe('a routine’s own time', () => {
+  it('reads a start time and a done-by, and a row from before 0061 as having neither', () => {
+    expect(mapRoutine(mockBaseRow({ start_time: '06:45' })).startTime).toBe('06:45');
+    expect(mapRoutine(mockBaseRow({ done_by: '08:00' })).doneBy).toBe('08:00');
+    const before = mapRoutine(mockBaseRow());
+    expect(before.startTime).toBeUndefined();
+    expect(before.doneBy).toBeUndefined();
+  });
+
+  it('creates a routine with no time without naming the new columns', async () => {
+    await routinesService.create(mapRoutine(mockBaseRow()) as Routine);
+    expect(mockInserted[0]).not.toHaveProperty('start_time');
+    expect(mockInserted[0]).not.toHaveProperty('done_by');
+    await routinesService.create({ ...mapRoutine(mockBaseRow()), doneBy: '08:00' });
+    expect(mockInserted[1]).toMatchObject({ done_by: '08:00' });
+  });
+
+  it('names them on an update only when the edit sets or clears one', async () => {
+    await routinesService.update('r1', { name: 'Renamed' });
+    expect(mockUpdated[0]).not.toHaveProperty('start_time');
+    await routinesService.update('r1', { startTime: undefined, doneBy: '08:00' });
+    expect(mockUpdated[1]).toMatchObject({ start_time: null, done_by: '08:00' });
+  });
+});

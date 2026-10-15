@@ -7,7 +7,14 @@ import { spacing } from '@/constants/theme';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import type { Routine } from '@/types';
-import { fireCompletionFeedback, formatClock, formatClockMs, routineClock } from '@/utils';
+import {
+  doneByPhrase,
+  fireCompletionFeedback,
+  formatClock,
+  formatClockMs,
+  minutesPastDoneBy,
+  routineClock,
+} from '@/utils';
 
 /** How late a step's end can be noticed and still count as seen live. Past
  *  this — the screen was off, the app away — there is no chime and no tick. */
@@ -62,9 +69,13 @@ export function StepClock({ routine, accent, onTimeUp }: StepClockProps) {
   }, [key, remaining, paused, onTimeUp]);
 
   if (!clock) return null;
+  // Against the routine's done-by, when it has one: by how much it lands past
+  // it, or what is to spare. A fact about the clock, not a verdict.
+  const past = minutesPastDoneBy(routine, clock.endsAt);
   const ends = (
     <Text variant="caption" color="textFaint">
       {`Ends ${clock.untimed > 0 ? 'no sooner than ' : ''}${formatClock(hhmm(clock.endsAt))}`}
+      {doneByPhrase(routine, past)}
       {clock.essentialsEndsAt !== null
         ? ` · Essentials ${formatClock(hhmm(clock.essentialsEndsAt))}`
         : ''}

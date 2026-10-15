@@ -9,15 +9,17 @@ import { Text } from '@/components/Text';
 import { CATEGORY_BY_ID } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
+import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { routineTotalMinutes } from '@/store/routinesStore';
-import type { Habit, Task } from '@/types';
+import type { Habit, Routine, Task } from '@/types';
 import {
   dayAmount,
   formatTimeLabel,
   isMeasured,
   isSpanCadence,
   periodCompletions,
+  planLine,
   progressLabel,
   routineDayState,
   spanWord,
@@ -198,7 +200,7 @@ function AgendaRow({
     const { routine } = item;
     // Counted against the steps it has now, so ids left over from an edited
     // step can't read "7/6".
-    const { handled: done, total } = routineDayState(routine, [routine], today);
+    const { handled: done, total, status } = routineDayState(routine, [routine], today);
     const minutes = routineTotalMinutes(routine);
     return (
       <Pressable
@@ -218,9 +220,16 @@ function AgendaRow({
           <Text variant="bodyStrong" numberOfLines={1}>
             {routine.name}
           </Text>
-          <Text variant="caption" color="textMuted">
-            {done}/{total} steps{minutes > 0 ? ` · ~${minutes} min` : ''}
-          </Text>
+          {status === 'notStarted' ? (
+            <RoutinePlanCaption
+              routine={routine}
+              fallback={`${total} steps${minutes > 0 ? ` · ~${minutes} min` : ''}`}
+            />
+          ) : (
+            <Text variant="caption" color="textMuted">
+              {done}/{total} steps{minutes > 0 ? ` · ~${minutes} min` : ''}
+            </Text>
+          )}
         </View>
         <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
       </Pressable>
@@ -345,3 +354,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
+/**
+ * A routine not yet started, once its planned start has passed: when starting
+ * now would finish, and against its done-by — the same sentence the player
+ * says. Before that, its length; the gutter already says when.
+ */
+function RoutinePlanCaption({ routine, fallback }: { routine: Routine; fallback: string }) {
+  const now = useNow(60_000);
+  const line = planLine(routine, now);
+  return (
+    <Text variant="caption" color="textMuted" numberOfLines={2}>
+      {line?.startsWith('Starting now') ? line : fallback}
+    </Text>
+  );
+}

@@ -140,6 +140,9 @@ export interface RoutineRow {
   started_at: string | null;
   backup_routine_id: string | null;
   duration_minutes: number | null;
+  /** 'HH:mm', migration 0061. Absent on a database before it. */
+  start_time?: string | null;
+  done_by?: string | null;
   active: boolean;
   created_at: string;
   updated_at: string;

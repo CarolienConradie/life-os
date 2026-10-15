@@ -15,8 +15,10 @@ change and the migration for each. The next free migration number today is
 ## Where it stands — 14 October 2026
 
 Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`, item 5 in `79057c7`,
-item 6 in `1fd0e82`; item 7 is built and uncommitted. None needs a migration
-or a function redeploy. `npm run verify` is green (1,651 tests).
+item 6 in `1fd0e82`, item 7 in `f74c49a` — none of them needed a migration.
+Item 8 is built and uncommitted, and **needs migration 0061 applied first**.
+`npm run verify` is green (1,659 tests); `npm run test:db` applies every
+migration twice on a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
 
@@ -25,6 +27,28 @@ including the midnight case from B1 with the page clock moved forward a day.
 | 1   | One honest "today" for every routine         | `utils/routineDay.ts`: `routineDayState` (not started / in progress / stopped / done / skipped / replaced, due, counts) and `tallyRoutineDays`. The Routines tab card, the player, Today's routines, Up next and `useDailyOverview` all read it. Every store mutation reads through the daily reset, `selectRoutineById` applies it, and a write that opens a new day sends the cleared state to the server (B1). Skip and swap no longer tick every step (B2). The Routines tab folds routines not due today under **Not today** (B7). |
 | 2   | Rough days recorded as they happened         | **Stop here** once a run has begun (`stopToday`, recorded as `stoppedAt` on the day's start entry). A skip or swap keeps the steps already done, and **Undo skip / Undo swap / Pick back up** puts the day back as it was (`unskipToday`, `unswapToday`, `unstopToday`), from the card, the player or a toast. **Start over** can be undone. The card's Plan B records the swap (B3, B4).                                                                                                                                               |
 | 3   | Routine reminders on their days, at the plan | `routineReminderPlan`: dated reminders on the routine's own days, at `routinePlannedTime` (the second defaults table is gone, B5), left out today once started, skipped, swapped or stopped. Each carries `/?routine=<id>`; the service worker hands it to an open window and `useReminderLinks` opens the player (B6). On the phone's native path, the nearest 64 are kept.                                                                                                                                                            |
+
+**Item 8, start at or be done by (needs migration 0061):**
+
+- **A routine's own time:** the builder's **When?** — From its steps, Start
+  at, or Done by — and a line saying what it works out to: "Starts 6:57 AM to
+  be done by 8:00 AM" for an hour's routine done by eight.
+- **One plan:** `routinePlan` (`utils/routineStatus.ts`) — its own start,
+  else its done-by worked back from its length, else the earliest step time,
+  else the type's default. `routinePlannedTime` reads it, so reminders, Up
+  next, the Plan tab and every start recorded since 0045 move with it.
+- **How late you're running:** before the run, the player says "Start by 6:57
+  AM to be done by 8:00 AM"; once that has passed, the player and Up next say
+  "Starting now finishes 8:06 AM, 6 min past 8:00 AM · Essentials 7:51 AM"
+  (`planLine`). During the run, the clock's "Ends" line adds "6 min past 8:00
+  AM" or "4 min to spare". Never "late"; and hours either side of a done-by —
+  a morning's 8:00 seen in the evening — the comparison is left out.
+- **Data:** `start_time` and `done_by` on `routines`, `HH:mm` checks
+  (`0061_routine_start_and_done_by.sql`). Named on a write only when a time is
+  set or changed, so a routine without one syncs against a database before
+  0061 — tested (`routineTimeMapper.test.ts`). Setting a time is not safe
+  before it, so the migration goes first.
+- **Demo:** Morning flow is done by 8:00; Wind-down starts at 9:00 PM.
 
 **Item 7, focus mode:**
 

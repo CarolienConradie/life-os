@@ -17,6 +17,7 @@ import { TimePicker } from '@/components/TimePicker';
 import { radius, spacing } from '@/constants/theme';
 import { RoutineFocus } from '@/features/routines/RoutineFocus';
 import { StepClock } from '@/features/routines/StepClock';
+import { useNow } from '@/hooks/useNow';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -35,7 +36,16 @@ import {
 import { useSettingsStore } from '@/store/settingsStore';
 import { useToday } from '@/store/todayStore';
 import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
-import { animateLayout, formatClock, haptic, isRunPaused, routineDayState, startOn } from '@/utils';
+import type { Routine } from '@/types';
+import {
+  animateLayout,
+  formatClock,
+  haptic,
+  isRunPaused,
+  planLine,
+  routineDayState,
+  startOn,
+} from '@/utils';
 
 type PlayerRoute = RouteProp<AppStackParamList, 'RoutinePlayer'>;
 type Nav = NativeStackNavigationProp<AppStackParamList>;
@@ -245,6 +255,7 @@ export function RoutinePlayerScreen() {
             Running instead of {standingInFor.name}
           </Text>
         )}
+        {status === 'notStarted' && day.due && <PlanLine routine={routine} />}
       </View>
 
       {/* Start time + rough-day actions */}
@@ -641,6 +652,20 @@ export function RoutinePlayerScreen() {
         onClose={() => setFocus(false)}
       />
     </Screen>
+  );
+}
+
+/** When to start, or how starting now lands against the routine's time —
+ *  redrawn each minute, so "Start by 7:27" turns into "Starting now finishes
+ *  8:06, 6 min past 8:00" on its own. */
+function PlanLine({ routine }: { routine: Routine }) {
+  const now = useNow(30_000);
+  const line = planLine(routine, now);
+  if (!line) return null;
+  return (
+    <Text variant="caption" color="textMuted" center>
+      {line}
+    </Text>
   );
 }
 
