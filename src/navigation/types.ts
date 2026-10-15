@@ -60,7 +60,8 @@ export type AppStackParamList = {
   Tabs: NavigatorScreenParams<MainTabParamList>;
   Profile: undefined;
   HabitDetail: { habitId: string };
-  RoutineBuilder: { routineId?: string } | undefined;
+  /** `duplicateOf`: a new routine, filled in from that one. */
+  RoutineBuilder: { routineId?: string; duplicateOf?: string } | undefined;
   RoutinePlayer: {
     routineId: string;
     /** Focus mode is open. A param rather than screen state, so it survives

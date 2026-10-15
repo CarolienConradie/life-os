@@ -173,6 +173,7 @@ export function RoutinesScreen() {
         onUndoDay={() => undoDay(routine, day)}
         onOpen={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
         onEdit={() => navigation.navigate('RoutineBuilder', { routineId: routine.id })}
+        onDuplicate={() => navigation.navigate('RoutineBuilder', { duplicateOf: routine.id })}
         onSkip={opts.offDay ? undefined : () => skip(routine)}
         onDelete={() => confirmDelete(routine)}
         compact={compact || opts.offDay}

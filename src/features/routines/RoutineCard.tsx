@@ -69,6 +69,8 @@ interface RoutineCardProps {
   onUndoDay?: () => void;
   onOpen?: () => void;
   onEdit?: () => void;
+  /** Opens the builder with a copy of this routine, to change before saving. */
+  onDuplicate?: () => void;
   onDelete?: () => void;
   onSkip?: () => void;
   /** Collapse to the header + progress bar, hiding the step list and footer.
@@ -87,6 +89,7 @@ function RoutineCardImpl({
   onUndoDay,
   onOpen,
   onEdit,
+  onDuplicate,
   onDelete,
   onSkip,
   compact = false,
@@ -146,6 +149,17 @@ function RoutineCardImpl({
                 accessibilityLabel={`Edit ${routine.name}`}
               >
                 <Ionicons name="pencil-outline" size={16} color={theme.colors.textMuted} />
+              </Pressable>
+            )}
+            {onDuplicate && (
+              <Pressable
+                onPress={onDuplicate}
+                hitSlop={8}
+                style={styles.actionBtn}
+                accessibilityRole="button"
+                accessibilityLabel={`Duplicate ${routine.name}`}
+              >
+                <Ionicons name="copy-outline" size={16} color={theme.colors.textMuted} />
               </Pressable>
             )}
             {onDelete && (

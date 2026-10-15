@@ -13,8 +13,14 @@ import { Input } from '@/components/Input';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { activeRoutineType, ROUTINE_TYPES } from '@/constants/routines';
+import { ROUTINE_TEMPLATES, type RoutineTemplate } from '@/constants/routineTemplates';
 import { radius, spacing } from '@/constants/theme';
 import { type DraftStepRow, DraggableStepEditor, TimeBlockSheet } from '@/features';
+import {
+  draftFromRoutine,
+  draftFromTemplate,
+  type TimeMode,
+} from '@/features/routines/routineDraft';
 import { StepHabitSheet } from '@/features/routines/StepHabitSheet';
 import { nudgeStepMinutes } from '@/features/routines/stepMinutes';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -41,7 +47,6 @@ const DAY_OPTIONS = [
 
 const newRow = (): DraftStepRow => ({ key: createId('step'), title: '' });
 
-type TimeMode = 'auto' | 'start' | 'doneBy';
 const TIME_MODES: { id: TimeMode; label: string }[] = [
   { id: 'auto', label: 'From its steps' },
   { id: 'start', label: 'Start at' },
@@ -90,6 +95,9 @@ export function RoutineBuilderScreen() {
   const routineId = route.params?.routineId;
 
   const routine = useRoutinesStore(selectRoutineById(routineId ?? ''));
+  // Duplicate: a new routine, filled in from this one. Nothing is made until
+  // Save, so backing out of a copy you didn't want leaves nothing behind.
+  const source = useRoutinesStore(selectRoutineById(route.params?.duplicateOf ?? ''));
   const allRoutines = useRoutinesStore(selectActiveRoutines);
   const add = useRoutinesStore((s) => s.add);
   const update = useRoutinesStore((s) => s.update);
@@ -106,35 +114,28 @@ export function RoutineBuilderScreen() {
   const [showAddType, setShowAddType] = useState(false);
   const editing = !!routineId && !!routine;
 
-  const [name, setName] = useState(routine?.name ?? '');
-  const [type, setType] = useState<RoutineType>(routine?.type ?? activeRoutineType());
-  const [days, setDays] = useState<number[]>(routine?.days ?? []);
-  const [steps, setSteps] = useState<DraftStepRow[]>(() =>
-    routine && routine.steps.length
-      ? routine.steps.map((s) => ({
-          key: s.id,
-          title: s.title,
-          timeBlock: s.timeBlock,
-          durationMinutes: s.durationMinutes,
-          essential: s.essential,
-          habit: s.habit,
-        }))
-      : [newRow(), newRow()],
+  const [initial] = useState(() =>
+    routine ? draftFromRoutine(routine) : source ? draftFromRoutine(source, { copy: true }) : null,
   );
-  const [duration, setDuration] = useState<number | undefined>(routine?.durationMinutes);
+  const copying = !editing && !!initial;
+
+  const [name, setName] = useState(initial?.name ?? '');
+  const [type, setType] = useState<RoutineType>(initial?.type ?? activeRoutineType());
+  const [days, setDays] = useState<number[]>(initial?.days ?? []);
+  const [steps, setSteps] = useState<DraftStepRow[]>(() =>
+    initial?.steps.length ? initial.steps : [newRow(), newRow()],
+  );
+  const [duration, setDuration] = useState<number | undefined>(initial?.duration);
   // The routine's own time: none (its steps' earliest, else the type's), a
   // start, or a done-by — one at most.
-  const [timeMode, setTimeMode] = useState<TimeMode>(
-    routine?.doneBy ? 'doneBy' : routine?.startTime ? 'start' : 'auto',
-  );
-  const [timeValue, setTimeValue] = useState<string | undefined>(
-    routine?.doneBy ?? routine?.startTime,
-  );
+  const [timeMode, setTimeMode] = useState<TimeMode>(initial?.timeMode ?? 'auto');
+  const [timeValue, setTimeValue] = useState<string | undefined>(initial?.timeValue);
   const startTime = timeMode === 'start' ? timeValue : undefined;
   const doneBy = timeMode === 'doneBy' ? timeValue : undefined;
   const [backupRoutineId, setBackupRoutineId] = useState<string | undefined>(
-    routine?.backupRoutineId,
+    initial?.backupRoutineId,
   );
+  const [templateId, setTemplateId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [timeForKey, setTimeForKey] = useState<string | null>(null);
   const [habitForKey, setHabitForKey] = useState<string | null>(null);
@@ -174,6 +175,17 @@ export function RoutineBuilderScreen() {
       }),
     [navigation, dirty, editing],
   );
+
+  /** A starter fills in the name, type, days and steps, to change from there. */
+  function applyTemplate(t: RoutineTemplate) {
+    const d = draftFromTemplate(t);
+    setName(d.name);
+    setType(d.type);
+    setDays(d.days);
+    setSteps(d.steps);
+    setTemplateId(t.id);
+    setError(null);
+  }
 
   function editTitle(key: string, title: string) {
     setSteps((prev) => prev.map((s) => (s.key === key ? { ...s, title } : s)));
@@ -350,7 +362,9 @@ export function RoutineBuilderScreen() {
       >
         <View style={styles.header}>
           <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
-          <Text variant="heading">{editing ? 'Edit routine' : 'New routine'}</Text>
+          <Text variant="heading">
+            {editing ? 'Edit routine' : copying ? 'Duplicate routine' : 'New routine'}
+          </Text>
           <View style={{ width: 40 }} />
         </View>
 
@@ -360,6 +374,36 @@ export function RoutineBuilderScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          {/* Starters, for a new routine only: a tap fills in the form below. */}
+          {!editing && !copying && (
+            <View style={styles.field}>
+              <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+                Start from
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.templates}
+                keyboardShouldPersistTaps="handled"
+              >
+                {ROUTINE_TEMPLATES.map((t) => (
+                  <Chip
+                    key={t.id}
+                    label={t.name}
+                    icon={t.icon as keyof typeof Ionicons.glyphMap}
+                    selected={templateId === t.id}
+                    onPress={() => applyTemplate(t)}
+                  />
+                ))}
+              </ScrollView>
+              {templateId && (
+                <Text variant="caption" color="textMuted" style={styles.templateWhy}>
+                  {ROUTINE_TEMPLATES.find((t) => t.id === templateId)?.why} Change anything below.
+                </Text>
+              )}
+            </View>
+          )}
+
           <Input
             label="Name"
             placeholder="e.g. Morning reset"
@@ -627,6 +671,8 @@ const styles = StyleSheet.create({
   field: { marginBottom: spacing['2xl'] },
   fieldLabel: { marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
+  templates: { gap: spacing.sm, paddingRight: spacing.md },
+  templateWhy: { marginTop: spacing.sm, marginLeft: spacing['2xs'] },
   customChipWrap: { position: 'relative' },
   removeBtn: {
     position: 'absolute',

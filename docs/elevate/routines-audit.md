@@ -17,11 +17,27 @@ change and the migration for each. The next free migration number today is
 Items 1–3 shipped in `6c14362`, item 4 in `c64c6d4`, item 5 in `79057c7`,
 item 6 in `1fd0e82`, item 7 in `f74c49a` — none of them needed a migration.
 Item 8 shipped in `957d93c`, after migration 0061 was applied to production.
-Item 9 is built and uncommitted, and needs no migration.
+Item 9 shipped in `a1c34e9`. Item 10 is built and uncommitted, and needs no
+migration.
 `npm run verify` is green; `npm run test:db` applies every migration twice on
 a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
+
+**Item 10, templates and duplicate (no migration):**
+
+- **Start from**, at the top of a new routine: Morning reset, Wind-down,
+  Workday start-up, Workday shut-down, Weekly reset
+  (`constants/routineTemplates.ts`). A tap fills in the name, type, days and
+  steps, with a line on what it is. Every step has a real length and two or
+  three are essential; no template sets a time, since when a routine starts
+  is yours to say. A test holds each to that and creates each through the
+  store.
+- **Duplicate**, the copy icon on a routine's card, opens the builder as
+  "Duplicate routine" with "Morning flow (copy)" and everything filled in —
+  steps, lengths, essentials, habit links, days, its time, its Plan B — and a
+  fresh id on every step. Nothing is made until Save, so backing out leaves
+  nothing behind (`draftFromRoutine` in `features/routines/routineDraft.ts`).
 
 **Item 9, the rough-day offer (no migration):**
 
