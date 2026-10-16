@@ -5,6 +5,8 @@ import { buildOccurrenceDataset } from './occurrences';
 
 const TODAY = '2026-09-30'; // a Wednesday
 const day = (n: number) => addDays(TODAY, -n);
+/** A stored instant for a local wall-clock time, so its local day is the same in every zone. */
+const at = (dateTime: string) => new Date(dateTime).toISOString();
 
 function habit(over: Partial<Habit> = {}): Habit {
   return {
@@ -18,7 +20,7 @@ function habit(over: Partial<Habit> = {}): Habit {
     targetPerPeriod: 1,
     completedDates: [],
     archived: false,
-    createdAt: `${day(60)}T12:00:00.000Z`,
+    createdAt: at(`${day(60)}T12:00:00`),
     updatedAt: `${TODAY}T12:00:00.000Z`,
     ...over,
   } as Habit;

@@ -9,6 +9,8 @@ import { HabitHeatmap } from './HabitHeatmap';
 /** The heatmap as the way into a past day: what opens, and what each day says. */
 
 const today = todayISO();
+/** A stored instant for a local wall-clock time, so its local day is the same in every zone. */
+const at = (dateTime: string) => new Date(dateTime).toISOString();
 
 function habit(over: Partial<Habit> = {}): Habit {
   return {
@@ -23,7 +25,7 @@ function habit(over: Partial<Habit> = {}): Habit {
     completedDates: [],
     reminderEnabled: false,
     archived: false,
-    createdAt: `${addDays(today, -40)}T08:00:00.000Z`,
+    createdAt: at(`${addDays(today, -40)}T08:00:00`),
     updatedAt: `${today}T08:00:00.000Z`,
     ...over,
   } as Habit;
@@ -73,7 +75,7 @@ describe('HabitHeatmap', () => {
   });
 
   it('pages back to earlier weeks only while the habit existed', () => {
-    render(<HabitHeatmap habit={habit({ createdAt: `${addDays(today, -200)}T08:00:00.000Z` })} />);
+    render(<HabitHeatmap habit={habit({ createdAt: at(`${addDays(today, -200)}T08:00:00`) })} />);
     const earlier = screen.getByLabelText('Earlier weeks');
     fireEvent.press(earlier);
     fireEvent.press(earlier);

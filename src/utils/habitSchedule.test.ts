@@ -25,6 +25,8 @@ afterAll(() => {
 });
 const day = (n: number) => addDays(TODAY, -n);
 const LAST_TUESDAY = day(7);
+/** A stored instant for a local wall-clock time, so its local day is the same in every zone. */
+const at = (dateTime: string) => new Date(dateTime).toISOString();
 
 function habit(over: Partial<Habit> = {}): Habit {
   return {
@@ -39,7 +41,7 @@ function habit(over: Partial<Habit> = {}): Habit {
     completedDates: [],
     reminderEnabled: false,
     archived: false,
-    createdAt: `${day(60)}T08:00:00.000Z`,
+    createdAt: at(`${day(60)}T08:00:00`),
     updatedAt: `${day(60)}T08:00:00.000Z`,
     ...over,
   } as Habit;

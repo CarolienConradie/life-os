@@ -10,6 +10,8 @@ import { isHabitDueOn } from './streak';
 
 const TODAY = '2026-10-14';
 const day = (n: number) => addDays(TODAY, -n);
+/** A stored instant for a local wall-clock time, so its local day is the same in every zone. */
+const at = (dateTime: string) => new Date(dateTime).toISOString();
 
 function habit(over: Partial<Habit> = {}): Habit {
   return {
@@ -24,7 +26,7 @@ function habit(over: Partial<Habit> = {}): Habit {
     completedDates: [],
     reminderEnabled: false,
     archived: false,
-    createdAt: `${day(40)}T08:00:00.000Z`,
+    createdAt: at(`${day(40)}T08:00:00`),
     updatedAt: `${TODAY}T08:00:00.000Z`,
     ...over,
   } as Habit;

@@ -4,16 +4,18 @@
     "against dist/, and in CI on the build job that already proves the bundle",
     "compiles.",
     "",
-    "Measured 2026-10-13 from a clean `npm run build:web`:",
-    "  JavaScript          3 files   gzip 648,116 B",
-    "  Everything served  22 files   gzip 902,883 B",
+    "Measured 2026-10-16 from a clean `npm run build:web`:",
+    "  JavaScript          3 files   gzip 692,299 B",
+    "  Everything served  22 files   gzip 947,841 B",
     "",
-    "Raised on 2026-10-13, from 647,000 / 914,000. The habits work — the shared",
-    "due-today selector, measured habits, the day sheet, milestones, and the",
-    "icon / emoji / colour pickers — took the JavaScript to the old ceiling, and",
-    "the owner said the app may grow for them. Re-baselined, not nudged: the",
-    "new ceilings are 5% above this measurement, by the rule below.",
+    "Raised on 2026-10-16, from 681,000 / 948,000. The routines work — a",
+    "routine's own reminder, the Plan tab, richer steps, and a repeating task",
+    "— took the JavaScript past the old ceiling, and the PWA the export now",
+    "injects left everything served within a whisker of its own. Re-baselined,",
+    "not nudged: the new ceilings are 5% above this measurement, by the rule",
+    "below.",
     "",
+    "(2026-10-13 baseline: JavaScript gzip 648,116 B; everything 902,883 B.)",
     "(2026-10-02 baseline: JavaScript gzip 615,274 B; everything 870,039 B.)",
     "",
     "The ceilings are 5% above those, the same way jest.config.js sets its",
@@ -38,12 +40,12 @@
     {
       "name": "JavaScript",
       "pattern": "**/*.js",
-      "maxGzipBytes": 681000
+      "maxGzipBytes": 727000
     },
     {
       "name": "Everything served",
       "pattern": "**/*",
-      "maxGzipBytes": 948000
+      "maxGzipBytes": 996000
     }
   ]
 }

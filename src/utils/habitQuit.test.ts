@@ -4,6 +4,9 @@ import { habitsForDay } from './habitDay';
 import { isOverOn, logSlip, quitRun, removeLastSlip, slipsOn, slipsWithin } from './habitQuit';
 import { isHabitDueOn } from './streak';
 
+/** A stored instant for a local wall-clock time, so its local day is the same in every zone. */
+const at = (dateTime: string) => new Date(dateTime).toISOString();
+
 const habit = (over: Partial<Habit> = {}): Habit =>
   ({
     id: 'q',
@@ -20,7 +23,7 @@ const habit = (over: Partial<Habit> = {}): Habit =>
     kind: 'quit',
     allowance: 0,
     slipLog: [],
-    createdAt: '2026-10-01T08:00:00.000Z',
+    createdAt: at('2026-10-01T08:00:00'),
     updatedAt: '2026-10-01T08:00:00.000Z',
     ...over,
   }) as Habit;

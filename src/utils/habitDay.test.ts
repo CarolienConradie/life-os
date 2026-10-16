@@ -11,6 +11,8 @@ import { dayCount, habitsForDay, isScheduledOn, openCount, weekProgress } from '
 
 const TUESDAY = '2026-10-13';
 const MONDAY = '2026-10-12';
+/** A stored instant for a local wall-clock time, so its local day is the same in every zone. */
+const at = (dateTime: string) => new Date(dateTime).toISOString();
 
 function habit(id: string, overrides: Partial<Habit> = {}): Habit {
   return {
@@ -25,7 +27,7 @@ function habit(id: string, overrides: Partial<Habit> = {}): Habit {
     completedDates: [],
     reminderEnabled: false,
     archived: false,
-    createdAt: '2026-01-01T08:00:00.000Z',
+    createdAt: at('2026-01-01T08:00:00'),
     updatedAt: '2026-01-01T08:00:00.000Z',
     ...overrides,
   } as Habit;
@@ -64,7 +66,7 @@ describe('which habits a day holds', () => {
   });
 
   it('holds nothing from before a habit existed, and nothing archived', () => {
-    const young = habit('young', { createdAt: `${TUESDAY}T08:00:00.000Z` });
+    const young = habit('young', { createdAt: at(`${TUESDAY}T08:00:00`) });
     const archived = habit('old', { archived: true });
     expect(habitsForDay([young, archived], MONDAY)).toEqual({
       due: [],
@@ -133,7 +135,7 @@ describe('this week, in the habit own terms', () => {
   });
 
   it('counts a habit only from the day it was made', () => {
-    const young = habit('y', { createdAt: `${TUESDAY}T08:00:00.000Z` });
+    const young = habit('y', { createdAt: at(`${TUESDAY}T08:00:00`) });
     // Tuesday to Sunday: six days, not seven.
     expect(weekProgress(young, TUESDAY).due).toBe(6);
   });

@@ -34,16 +34,26 @@ import { buildResearchExport } from './researchExport';
  * then run the Python suite (`cd data-science && python -m pytest`), which is
  * the half of the check that knows what the loader does with each column.
  *
- * Every instant is at noon UTC, so each lands on the same local calendar day in
- * any zone from UTC−11 to UTC+11 and the fixture is identical on a laptop in
- * Johannesburg and on a CI runner in UTC.
+ * Instants that the exporter copies through verbatim are built from a fixed
+ * wall-clock string (`noon`), so the fixture is byte-identical on a laptop and a
+ * CI runner. Where the exporter instead derives a *local day* from an instant —
+ * a habit's start, an entry's lag — the fixture pins it explicitly (an explicit
+ * `startDate`, a `localNoon`), because a single UTC instant cannot land on the
+ * same local day across every zone the CI runs in (UTC−11 to UTC+14).
  */
 
 const FIXTURES = path.resolve(__dirname, '../../data-science/tests/fixtures');
 const TODAY = '2026-09-14';
 /** Day `i` of the fourteen, oldest first. */
 const day = (i: number) => addDays(TODAY, i - 13);
+/** A literal noon-UTC instant. Exported as-is, so it reads the same in every zone. */
 const noon = (date: string) => `${date}T12:00:00.000Z`;
+/**
+ * The instant for local noon on `date`. Used only where the exporter turns an
+ * instant back into a calendar day, so that day is `date` in every zone; never
+ * for a value the export copies through.
+ */
+const localNoon = (date: string) => new Date(`${date}T12:00:00`).toISOString();
 
 function state(i: number, slot: 'morning' | 'evening', patch: Partial<DailyStateCheckIn>) {
   const date = day(i);
@@ -146,7 +156,7 @@ function fixtureInput(): ResearchDatasetInput {
     id: `r${i}`,
     userId: 'subject-a',
     date: day(i),
-    recordedAt: noon(day(i)),
+    recordedAt: localNoon(day(i)),
     intentionLived: 'yes',
     wentWell: 'a walk',
     challenged: 'the inbox',
@@ -166,6 +176,9 @@ function fixtureInput(): ResearchDatasetInput {
     },
   ] as DayContext[];
 
+  // `startDate` pins the day each habit was born, so `habitStart` — which reads
+  // the *local* day of `createdAt` — resolves the same in every zone. Without it
+  // the export is not identical at the CI extremes (UTC+14 and UTC−11).
   const habits: Habit[] = [
     {
       id: 'h1',
@@ -186,6 +199,7 @@ function fixtureInput(): ResearchDatasetInput {
       completionLog: [8, 11, 13].map((i) => ({ date: day(i), at: noon(day(i)) })),
       archived: false,
       createdAt: noon(addDays(TODAY, -60)),
+      startDate: addDays(TODAY, -60),
       updatedAt: noon(TODAY),
     } as Habit,
     {
@@ -203,6 +217,7 @@ function fixtureInput(): ResearchDatasetInput {
       completionLog: [10, 10, 11, 11, 12, 13, 13].map((i) => ({ date: day(i), at: noon(day(i)) })),
       archived: false,
       createdAt: noon(day(10)),
+      startDate: day(10),
       updatedAt: noon(TODAY),
     } as Habit,
     {
@@ -221,6 +236,7 @@ function fixtureInput(): ResearchDatasetInput {
       completedDates: [1, 2, 5, 9, 10].map(day),
       archived: false,
       createdAt: noon(day(0)),
+      startDate: day(0),
       updatedAt: noon(TODAY),
     } as Habit,
   ];

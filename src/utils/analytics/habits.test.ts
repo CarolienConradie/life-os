@@ -21,6 +21,8 @@ import {
 
 const TODAY = '2026-08-31'; // a Monday
 const day = (offset: number) => addDays(TODAY, -offset);
+/** A stored instant for a local wall-clock time, so its local day is the same in every zone. */
+const at = (dateTime: string) => new Date(dateTime).toISOString();
 
 function habit(over: Partial<Habit> = {}): Habit {
   return {
@@ -34,7 +36,7 @@ function habit(over: Partial<Habit> = {}): Habit {
     targetPerPeriod: 1,
     completedDates: [],
     archived: false,
-    createdAt: `${day(90)}T08:00:00.000Z`,
+    createdAt: at(`${day(90)}T08:00:00`),
     updatedAt: `${TODAY}T08:00:00.000Z`,
     ...over,
   } as Habit;
@@ -152,14 +154,14 @@ describe('a day still in progress is not a miss', () => {
 
 describe('a habit cannot have missed a day before it existed', () => {
   it('opens the window on its creation, not on the window start', () => {
-    const young = habit({ createdAt: `${day(6)}T08:00:00.000Z`, completedDates: [day(5), day(4)] });
+    const young = habit({ createdAt: at(`${day(6)}T08:00:00`), completedDates: [day(5), day(4)] });
     const f = only(young);
     expect(f.n).toBe(6); // day(6) through day(1); today is undecided
     expect(f.ready).toBe(false);
   });
 
   it('says how much of the window predates it rather than only how long the wait is', () => {
-    const young = habit({ createdAt: `${day(6)}T08:00:00.000Z` });
+    const young = habit({ createdAt: at(`${day(6)}T08:00:00`) });
     expect(only(young).gap).toBe(
       'The habit is 6 days old, so this window holds 6 scheduled days rather than a full 30 days.',
     );
@@ -169,7 +171,7 @@ describe('a habit cannot have missed a day before it existed', () => {
     // Twelve days old in a thirty-day window: stated, and "of 12" still needs
     // its reason or it reads as eighteen missing days.
     const young = habit({
-      createdAt: `${day(12)}T08:00:00.000Z`,
+      createdAt: at(`${day(12)}T08:00:00`),
       completedDates: Array.from({ length: 10 }, (_, i) => day(i + 1)),
     });
     const f = only(young);
@@ -339,7 +341,7 @@ describe('the weekday a habit lapses on', () => {
     const dates = Array.from({ length: 90 }, (_, i) => day(i + 1)).filter(
       (d) => !weekdays.includes(new Date(`${d}T00:00:00`).getDay()) && !extraMisses.includes(d),
     );
-    return habit({ completedDates: dates, createdAt: `${day(100)}T08:00:00.000Z` });
+    return habit({ completedDates: dates, createdAt: at(`${day(100)}T08:00:00`) });
   }
 
   it('names a weekday that is missed far more than any other', () => {
@@ -492,7 +494,7 @@ describe('a habit counted several times a day', () => {
   function water(counts: number[], over: Partial<Habit> = {}) {
     return habit({
       targetPerPeriod: 8,
-      createdAt: `${day(counts.length)}T08:00:00.000Z`,
+      createdAt: at(`${day(counts.length)}T08:00:00`),
       completedDates: counts.flatMap((c, i) => Array<string>(c).fill(day(i + 1))),
       ...over,
     });
@@ -536,7 +538,7 @@ describe('a habit counted several times a day', () => {
     // behaviour. The same pattern on a once-a-day habit is the same evidence.
     const alternating = Array.from({ length: 28 }, (_, i) => (i % 2 === 0 ? 8 : 0));
     const once = habit({
-      createdAt: `${day(28)}T08:00:00.000Z`,
+      createdAt: at(`${day(28)}T08:00:00`),
       completedDates: alternating.flatMap((c, i) => (c > 0 ? [day(i + 1)] : [])),
     });
     expect(width(only(water(alternating)))).toBeCloseTo(width(only(once)), 2);

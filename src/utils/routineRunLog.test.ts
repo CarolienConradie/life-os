@@ -26,7 +26,7 @@ function routine(id: string, patch: Partial<Routine> = {}): Routine {
     ],
     completedStepIds: [],
     active: true,
-    createdAt: '2026-10-08T05:00:00.000Z',
+    createdAt: at('2026-10-08', '05:00'),
     updatedAt: '2026-10-08T05:00:00.000Z',
     ...patch,
   } as Routine;
