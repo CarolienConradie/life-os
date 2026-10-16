@@ -62,9 +62,9 @@ ships as one JS chunk with no route-level splitting, so every byte above is on
 the critical path for the first screen — the budget is what gives that work a
 before and an after.
 
-**1,132 tests across 100 suites**, 41.7% statement coverage over all of `src`,
+**1,754 tests across 152 suites**, 49.0% statement coverage over all of `src`,
 with per-folder floors rather than one blended number. Alongside them: a
-219-assertion pgTAP suite over row-level security, a WCAG contrast guard, a
+256-assertion pgTAP suite over row-level security, a WCAG contrast guard, a
 custom ESLint rule that rejects raw spacing and radius literals, and three
 Maestro flows on an Android emulator.
 
@@ -172,12 +172,12 @@ untested service, which is how the gap below opened in the first place.
 
 | Folder                                    | Statements | Floor |
 | ----------------------------------------- | ---------: | ----: |
-| `utils/`                                  |      80.8% |    78 |
-| `store/`                                  |      68.6% |    65 |
-| `constants/`                              |      58.1% |    55 |
-| `services/`                               |      53.5% |    47 |
-| screens, components, features, hooks, nav |       8.6% |     7 |
-| **all of `src`**                          |  **40.1%** |     — |
+| `utils/`                                  |      84.5% |    78 |
+| `store/`                                  |      71.7% |    65 |
+| `constants/`                              |      76.8% |    55 |
+| `services/`                               |      60.4% |    47 |
+| screens, components, features, hooks, nav |      14.9% |     7 |
+| **all of `src`**                          |  **49.0%** |     — |
 
 The UI layer is the thin one and its floor says so. It is not nothing: it stops
 the untested surface growing faster than the tests for it.
