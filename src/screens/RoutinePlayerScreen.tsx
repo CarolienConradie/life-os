@@ -17,6 +17,7 @@ import { TimePicker } from '@/components/TimePicker';
 import { radius, spacing } from '@/constants/theme';
 import { RoughDayOfferCard } from '@/features/routines/RoughDayOfferCard';
 import { RoutineFocus } from '@/features/routines/RoutineFocus';
+import { RoutineSkipWhy } from '@/features/routines/RoutineSkipWhy';
 import { StepClock } from '@/features/routines/StepClock';
 import { StepExtras } from '@/features/routines/StepExtras';
 import { speechAvailable } from '@/features/routines/stepSpeech';
@@ -532,6 +533,9 @@ export function RoutinePlayerScreen() {
           ) : null}
         </View>
       </Card>
+
+      {/* Why it was let go, asked after the skip so skipping stays one tap. */}
+      {status === 'skipped' && <RoutineSkipWhy routine={routine} date={today} />}
 
       {status === 'skipped' || status === 'replaced' || status === 'stopped' ? (
         <Button

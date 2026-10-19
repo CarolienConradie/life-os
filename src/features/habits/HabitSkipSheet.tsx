@@ -7,29 +7,13 @@ import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { SKIP_REASONS } from '@/constants/skipReasons';
 import { radius, spacing } from '@/constants/theme';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
 import type { Habit, HabitSkipReason } from '@/types';
 import { completionsOn, formatDate, isPeriodComplete, skipOn, todayISO } from '@/utils';
-
-/**
- * The reasons on offer, in the order a person reaches for them.
- *
- * Optional, and never preselected: a default reason would be the one the app
- * chose, recorded as though the person had. "Forgot" and "Chose not to" sit
- * next to each other on purpose — they are the pair the skip record most
- * needs to tell apart, and the one a free-text note never could.
- */
-const REASONS: { value: HabitSkipReason; label: string }[] = [
-  { value: 'ill', label: 'Ill' },
-  { value: 'travelling', label: 'Travelling' },
-  { value: 'no_time', label: 'No time' },
-  { value: 'forgot', label: 'Forgot' },
-  { value: 'chose_not_to', label: 'Chose not to' },
-  { value: 'other', label: 'Other' },
-];
 
 interface HabitSkipSheetProps {
   habit: Habit | null;
@@ -167,7 +151,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
           Why? (optional)
         </Text>
         <View style={styles.reasons}>
-          {REASONS.map((r) => (
+          {SKIP_REASONS.map((r) => (
             <Chip
               key={r.value}
               label={r.label}

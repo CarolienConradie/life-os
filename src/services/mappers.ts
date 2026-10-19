@@ -53,6 +53,7 @@ import type {
   TaskRow,
 } from '@/types/database';
 import { parseRoutineReminder } from '@/utils/routineReminder';
+import { parseSkipLog } from '@/utils/routineSkip';
 
 /**
  * Row → domain mappers. Each one is the single place a snake_case database row
@@ -399,6 +400,7 @@ function parseSwapLog(raw: unknown): RoutineSwap[] | undefined {
 
 export function mapRoutine(row: RoutineRow): Routine {
   const reminder = parseRoutineReminder(row.reminder);
+  const skipLog = parseSkipLog(row.skip_log);
   return {
     id: row.id,
     userId: row.user_id,
@@ -422,6 +424,7 @@ export function mapRoutine(row: RoutineRow): Routine {
     doneBy: row.done_by ?? undefined,
     ...(row.on_demand && { onDemand: true }),
     ...(reminder && { reminder }),
+    ...(skipLog && { skipLog }),
     active: row.active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

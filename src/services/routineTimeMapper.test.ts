@@ -109,6 +109,19 @@ describe('a routine’s own time', () => {
     expect(mockUpdated[1]).toMatchObject({ reminder: { enabled: false, leadMinutes: 0 } });
   });
 
+  it('reads why it was skipped (0064), and names it on a write only when there is one', async () => {
+    expect(
+      mapRoutine(mockBaseRow({ skip_log: [{ date: '2026-10-12', reason: 'ill' }] })).skipLog,
+    ).toEqual([{ date: '2026-10-12', reason: 'ill' }]);
+    expect(mapRoutine(mockBaseRow()).skipLog).toBeUndefined();
+    await routinesService.create(mapRoutine(mockBaseRow()) as Routine);
+    expect(mockInserted[0]).not.toHaveProperty('skip_log');
+    await routinesService.update('r1', { name: 'Renamed' });
+    expect(mockUpdated[0]).not.toHaveProperty('skip_log');
+    await routinesService.update('r1', { skipLog: [] });
+    expect(mockUpdated[1]).toMatchObject({ skip_log: null });
+  });
+
   it('names them on an update only when the edit sets or clears one', async () => {
     await routinesService.update('r1', { name: 'Renamed' });
     expect(mockUpdated[0]).not.toHaveProperty('start_time');

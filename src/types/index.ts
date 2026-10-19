@@ -542,6 +542,14 @@ export interface RoutineReminder {
   followUpMinutes?: number;
 }
 
+/** Why a routine was skipped on a day (migration 0064) — the habits' closed
+ *  list, and an optional note. Only for a day it was skipped. */
+export interface RoutineSkipNote {
+  date: ISODateString;
+  reason?: HabitSkipReason;
+  note?: string;
+}
+
 export interface Routine {
   id: ID;
   userId: ID;
@@ -600,6 +608,8 @@ export interface Routine {
   onDemand?: boolean;
   /** Its own reminder (migration 0063). Absent: on, at the start, no nudge. */
   reminder?: RoutineReminder;
+  /** Why it was skipped, on the days that say (migration 0064). */
+  skipLog?: RoutineSkipNote[];
   active: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;

@@ -12,7 +12,7 @@ import {
   reconcileDeletions,
 } from '@/services/syncLedger';
 import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
-import type { ISODateString, Routine, RoutineStep, RoutineType } from '@/types';
+import type { ISODateString, Routine, RoutineSkipNote, RoutineStep, RoutineType } from '@/types';
 import {
   clearStartFor,
   clearStepLogFor,
@@ -34,6 +34,7 @@ import {
   routineLengthMinutes,
   routinePlannedTime,
   routineStartedTimeOn,
+  skipNoteOn,
   splitPending,
   stackAmount,
   stackedBy,
@@ -47,6 +48,7 @@ import {
   unlogStepEvent,
   wasReplacedOn,
   withDailyReset,
+  withSkipNote,
 } from '@/utils';
 
 import { commitWrite } from './commitWrite';
@@ -104,6 +106,13 @@ interface RoutinesState {
   skipToday: (id: string) => Promise<void>;
   /** Withdraw today's skip; the steps already decided stay as they were. */
   unskipToday: (id: string) => Promise<void>;
+  /** Say why it was skipped on `date` (0064) — a reason from the closed list
+   *  and/or a note. Neither clears it. Only for a day it was skipped. */
+  setSkipReason: (
+    id: string,
+    date: ISODateString,
+    why: { reason?: RoutineSkipNote['reason']; note?: string },
+  ) => Promise<void>;
   /** Run `substituteId` in `id`'s place today: the original stands down as
    *  replaced (not skipped), and the substitute takes over its slot in the plan. */
   swapToday: (id: string, substituteId: string) => Promise<void>;
@@ -700,11 +709,19 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       lastCompletedOn: today,
       skippedOn: undefined,
       skippedDates: (routine.skippedDates ?? []).filter((d) => d !== today),
+      // A day no longer skipped has no reason for being skipped.
+      ...(skipNoteOn(routine, today) && { skipLog: withSkipNote(routine.skipLog, today, {}) }),
     };
     const completedDates = nextCompletedDates({ ...routine, ...patch }, today);
     if (completedDates !== undefined) patch.completedDates = completedDates;
     await get().update(id, patch);
     await syncStackedHabits(id);
+  },
+
+  async setSkipReason(id, date, why) {
+    const routine = current(get().routines, id);
+    if (!routine || !isRoutineSkippedOn(routine, date)) return;
+    await get().update(id, { skipLog: withSkipNote(routine.skipLog, date, why) });
   },
 
   /**

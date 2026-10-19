@@ -20,8 +20,8 @@ Item 8 shipped in `957d93c`, after migration 0061 was applied to production.
 Item 9 shipped in `a1c34e9`, item 10 in `5da14fd`, item 11 in `cb337ff`,
 item 12 in `797e610`, item 13 in `61aee1c` after migration 0062 was applied to
 production, item 14 in `b42928b`, item 15 in `8dfe39d` after migration 0063,
-item 16 in `cc24bf2`. Item 17 is built and uncommitted, and needs no
-migration — the last of the list.
+item 16 in `cc24bf2`, item 17 in `cae5d63` — the last of the list. Item 9's
+reason on a skip followed, with migration 0064 applied to production first.
 `npm run verify` is green; `npm run test:db` applies every migration twice on
 a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
@@ -200,8 +200,16 @@ followUpMinutes?}`, checked to be an object (`0063_routine_reminder.sql`).
   every non-essential step at once — restarted the countdown of the step you
   were on and pushed the finish out with it. The clock now ignores skips of
   steps further down (`routineClock`).
-- **Not built:** a reason on a skip. It needs `skip_log` on `routines` (one
-  JSONB column), so it waits for a yes on the migration.
+- **A reason on a skip** (built after item 17, migration 0064): once a routine
+  is skipped, the player's "Skipped for today" card asks **Why? (optional)** —
+  the habits' closed list (Ill, Travelling, No time, Forgot, Chose not to,
+  Other, `constants/skipReasons.ts`, now shared) and a note. Asked after the
+  skip, so skipping stays one tap; never preselected; tapping the chosen
+  reason clears it. Undo skip takes the reason with it. The routine's page
+  shows it in its last runs: "Skipped · No time · “Late night at work”".
+  Stored as `skip_log` jsonb on `routines`, `[{date, reason?, note?}]`, read
+  back defensively (`parseSkipLog`) and named on a write only when there is
+  one. Analytics doesn't read it yet.
 
 | #   | What                                         | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

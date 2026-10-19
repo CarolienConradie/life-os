@@ -51,6 +51,7 @@ export * from './routineClock';
 export * from './routineDay';
 export * from './routineHistory';
 export * from './routineReminder';
+export * from './routineSkip';
 export * from './routineStatus';
 export * from './routineSteps';
 export * from './streak';

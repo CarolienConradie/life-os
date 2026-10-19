@@ -947,6 +947,12 @@ morningRoutine.steps.find((s) => s.title === "Review today's tasks")!.optional =
 // Its own reminder: ten minutes before the start, and a nudge a quarter of an
 // hour after it if it hasn't begun.
 morningRoutine.reminder = { enabled: true, leadMinutes: 10, followUpMinutes: 15 };
+// Why two of its skipped mornings were let go (migration 0064); the third was
+// skipped without a word, which is a record too.
+morningRoutine.skipLog = [
+  { date: daysAgo(31), reason: 'travelling' },
+  { date: daysAgo(4), reason: 'ill', note: 'Slept through, head cold.' },
+] satisfies Routine['skipLog'];
 
 // Four rough mornings where the short routine took over. Recorded as
 // substitutions, not skips — the slot was used.

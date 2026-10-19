@@ -50,6 +50,8 @@ export const routinesService = {
         ...(input.onDemand && { on_demand: true }),
         // And its reminder (0063): named only when it has one of its own.
         ...(input.reminder && { reminder: input.reminder }),
+        // And why it was skipped (0064): named only when there is a reason.
+        ...(input.skipLog?.length && { skip_log: input.skipLog }),
         active: input.active,
         created_at: input.createdAt,
         updated_at: input.updatedAt,
@@ -86,6 +88,7 @@ export const routinesService = {
     if ('doneBy' in patch) payload.done_by = patch.doneBy ?? null;
     if ('onDemand' in patch) payload.on_demand = !!patch.onDemand;
     if ('reminder' in patch) payload.reminder = patch.reminder ?? null;
+    if ('skipLog' in patch) payload.skip_log = patch.skipLog?.length ? patch.skipLog : null;
     if ('active' in patch) payload.active = patch.active;
 
     const { row } = await updateIfNotStale<RoutineRow>(TABLE, id, payload, editedAt, {

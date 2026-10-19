@@ -10,6 +10,7 @@ import { HabitIcon } from '@/components/HabitIcon';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { SKIP_REASON_LABEL } from '@/constants/skipReasons';
 import { radius, spacing } from '@/constants/theme';
 import { RoutineRunCard } from '@/features/analytics/RoutineRunCard';
 import type { ForestRow } from '@/features/analytics/viz/ForestPlot';
@@ -337,6 +338,8 @@ function runDetail(row: RunLogRow): string {
           : ''
       }`,
     row.setAside.length > 0 && `Set aside: ${row.setAside.join(', ')}`,
+    row.skipNote?.reason && SKIP_REASON_LABEL[row.skipNote.reason],
+    row.skipNote?.note && `“${row.skipNote.note}”`,
   ]
     .filter(Boolean)
     .join(' · ');

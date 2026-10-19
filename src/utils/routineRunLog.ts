@@ -1,8 +1,9 @@
-import type { ISODateString, Routine } from '@/types';
+import type { ISODateString, Routine, RoutineSkipNote } from '@/types';
 
 import { buildRoutineRuns, type RoutineDay, runTiming } from './analytics/routines';
 import { addDays, todayISO } from './date';
 import { startOn } from './routineHistory';
+import { skipNoteOn } from './routineSkip';
 import { isStepOn } from './routineSteps';
 
 /**
@@ -32,6 +33,8 @@ export interface RunLogRow extends RoutineDay {
   substituteName?: string;
   /** What it ran in place of, on a stand-in day. */
   standingInForName?: string;
+  /** Why it was skipped, on a skipped day that says (0064). */
+  skipNote?: RoutineSkipNote;
 }
 
 /** How far back the list looks for its runs. */
@@ -131,6 +134,8 @@ export function routineRunLog(
         setAside,
         ...(day.substituteId && { substituteName: names.get(day.substituteId) }),
         ...(standingInFor && { standingInForName: standingInFor.name }),
+        ...(day.outcome === 'skipped' &&
+          skipNoteOn(routine, day.date) && { skipNote: skipNoteOn(routine, day.date) }),
       };
     });
 }

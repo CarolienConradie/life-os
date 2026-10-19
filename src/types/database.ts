@@ -147,6 +147,8 @@ export interface RoutineRow {
   on_demand?: boolean | null;
   /** Migration 0063, jsonb. Absent on a database before it. */
   reminder?: unknown;
+  /** Migration 0064, jsonb array. Absent on a database before it. */
+  skip_log?: unknown;
   active: boolean;
   created_at: string;
   updated_at: string;
