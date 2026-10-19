@@ -248,6 +248,9 @@ interface Settings {
    *  Keep going, or the run carried on past it). The offer shows once a run;
    *  this device only, and only today's are kept. */
   routineOfferAnsweredOn: Record<string, string>;
+  /** Spoken step names in focus mode, this device only: each step's name and
+   *  length as it comes up, and "Five minutes left" if wanted. Off by default. */
+  routineSpeech: { steps: boolean; fiveMinutes: boolean };
   /**
    * Whether Analytics may send its *already-computed, already-gated* sentences
    * to the `phrase-findings` function for a plain-language summary.
@@ -273,6 +276,7 @@ interface SettingsState extends Settings {
   setRoutineDensity: (density: RoutineDensity) => void;
   setRoutineAutoAdvance: (on: boolean) => void;
   answerRoutineOffer: (routineId: string, date?: string) => void;
+  setRoutineSpeech: (patch: Partial<SettingsState['routineSpeech']>) => void;
   addSavedTaskFilter: (filter: SavedTaskFilter) => void;
   removeSavedTaskFilter: (id: string) => void;
   toggleModule: (id: AppModule) => void;
@@ -333,6 +337,7 @@ const DEFAULTS: Settings = {
   routineDensity: DEFAULT_ROUTINE_DENSITY,
   routineAutoAdvance: false,
   routineOfferAnsweredOn: {},
+  routineSpeech: { steps: false, fiveMinutes: false },
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -383,6 +388,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       routineDensity: stored?.routineDensity ?? DEFAULT_ROUTINE_DENSITY,
       routineAutoAdvance: stored?.routineAutoAdvance ?? false,
       routineOfferAnsweredOn: stored?.routineOfferAnsweredOn ?? {},
+      routineSpeech: { steps: false, fiveMinutes: false, ...(stored?.routineSpeech ?? {}) },
       einkPreview: einkFromUrl ?? stored?.einkPreview ?? false,
       dashboardSections: mergedSections,
       hydrated: true,
@@ -439,6 +445,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setRoutineAutoAdvance(on) {
     set({ routineAutoAdvance: on });
+    persist(get());
+  },
+
+  setRoutineSpeech(patch) {
+    set({ routineSpeech: { ...get().routineSpeech, ...patch } });
     persist(get());
   },
 
@@ -603,6 +614,7 @@ function persist(s: SettingsState) {
     routineDensity: s.routineDensity,
     routineAutoAdvance: s.routineAutoAdvance,
     routineOfferAnsweredOn: s.routineOfferAnsweredOn,
+    routineSpeech: s.routineSpeech,
     plainLanguageSummaries: s.plainLanguageSummaries,
   });
 }

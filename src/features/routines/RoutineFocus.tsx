@@ -35,6 +35,7 @@ import { finishLine, runFinish } from '@/utils/routineFinish';
 
 import { type FocusAction, focusKeyAction } from './focusKeys';
 import { StepExtras } from './StepExtras';
+import { useStepSpeech } from './useStepSpeech';
 
 const DONE_ID = 'routine-focus-done';
 
@@ -91,6 +92,8 @@ export function RoutineFocus({
   const wake = useWakeLock(visible);
   const clock = visible ? routineClock(routine, now) : null;
   const finished = day.status === 'done';
+  // Each step said aloud, where this device has it on.
+  useStepSpeech(visible && !finished, clock?.step, clock);
   const finish = finished ? runFinish(routine) : null;
 
   // Opened with the keyboard on Done, so Space and Enter press it straight

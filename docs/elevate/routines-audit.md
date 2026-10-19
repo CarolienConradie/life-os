@@ -19,12 +19,27 @@ item 6 in `1fd0e82`, item 7 in `f74c49a` — none of them needed a migration.
 Item 8 shipped in `957d93c`, after migration 0061 was applied to production.
 Item 9 shipped in `a1c34e9`, item 10 in `5da14fd`, item 11 in `cb337ff`,
 item 12 in `797e610`, item 13 in `61aee1c` after migration 0062 was applied to
-production, item 14 in `b42928b`, item 15 in `8dfe39d` after migration 0063.
-Item 16 is built and uncommitted, and needs no migration.
+production, item 14 in `b42928b`, item 15 in `8dfe39d` after migration 0063,
+item 16 in `cc24bf2`. Item 17 is built and uncommitted, and needs no
+migration — the last of the list.
 `npm run verify` is green; `npm run test:db` applies every migration twice on
 a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark),
 including the midnight case from B1 with the page clock moved forward a day.
+
+**Item 17, spoken step names (no migration):**
+
+- **Opt-in, this device only:** **Speak steps** in the player's controls, and
+  once it's on, **Say "5 min left"** (`routineSpeech` in settings). Offered
+  only where the browser can speak (`speechSynthesis`); the phone's speech
+  stays on the phone.
+- **In focus mode:** each step as it comes up — the first as focus opens —
+  "Shower and get ready, 15 minutes": no emoji, "+" and "&" as "and". "Five
+  minutes left" once per step as its countdown passes five minutes, seen live;
+  not while paused, and not on a run left long ago. Nothing when the run is
+  done, and speech stops as focus closes (`useStepSpeech`, `stepSpeech.ts`).
+- **Once:** the same announcement isn't made twice within 30 seconds, whatever
+  re-renders or remounts in between.
 
 **Item 16, the Plan tab (no migration):**
 

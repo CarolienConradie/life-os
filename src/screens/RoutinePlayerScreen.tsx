@@ -19,6 +19,7 @@ import { RoughDayOfferCard } from '@/features/routines/RoughDayOfferCard';
 import { RoutineFocus } from '@/features/routines/RoutineFocus';
 import { StepClock } from '@/features/routines/StepClock';
 import { StepExtras } from '@/features/routines/StepExtras';
+import { speechAvailable } from '@/features/routines/stepSpeech';
 import { useNow } from '@/hooks/useNow';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
 import { useTheme } from '@/hooks/useTheme';
@@ -81,6 +82,9 @@ export function RoutinePlayerScreen() {
   const extendStep = useRoutinesStore((s) => s.extendStep);
   const autoAdvance = useSettingsStore((s) => s.routineAutoAdvance);
   const setAutoAdvance = useSettingsStore((s) => s.setRoutineAutoAdvance);
+  const speech = useSettingsStore((s) => s.routineSpeech);
+  const setSpeech = useSettingsStore((s) => s.setRoutineSpeech);
+  const canSpeak = speechAvailable();
   const offerAnswered = useSettingsStore(
     (s) => !!routine && s.routineOfferAnsweredOn[routine.id] === today,
   );
@@ -610,6 +614,26 @@ export function RoutinePlayerScreen() {
               selected={autoAdvance}
               onPress={() => setAutoAdvance(!autoAdvance)}
             />
+            {/* Spoken step names in focus mode — offered only where this
+                device can speak. */}
+            {canSpeak && (
+              <ControlPill
+                icon={speech.steps ? 'checkbox' : 'square-outline'}
+                label="Speak steps"
+                accessibilityLabel="Say each step's name aloud in focus mode"
+                selected={speech.steps}
+                onPress={() => setSpeech({ steps: !speech.steps })}
+              />
+            )}
+            {canSpeak && speech.steps && (
+              <ControlPill
+                icon={speech.fiveMinutes ? 'checkbox' : 'square-outline'}
+                label="Say “5 min left”"
+                accessibilityLabel="Say when five minutes are left of a step"
+                selected={speech.fiveMinutes}
+                onPress={() => setSpeech({ fiveMinutes: !speech.fiveMinutes })}
+              />
+            )}
           </View>
         </>
       )}
