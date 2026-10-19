@@ -631,7 +631,8 @@ function dayWord(n: number): string {
 
 // ── Why skips happened ───────────────────────────────────────────────────────
 
-const REASON_WORD: Record<HabitSkipReason, string> = {
+/** A skip reason as it reads inside a sentence — shared with routines'. */
+export const REASON_WORD: Record<HabitSkipReason, string> = {
   ill: 'ill',
   travelling: 'travelling',
   no_time: 'no time',

@@ -209,7 +209,11 @@ followUpMinutes?}`, checked to be an object (`0063_routine_reminder.sql`).
   shows it in its last runs: "Skipped · No time · “Late night at work”".
   Stored as `skip_log` jsonb on `routines`, `[{date, reason?, note?}]`, read
   back defensively (`parseSkipLog`) and named on a write only when there is
-  one. Analytics doesn't read it yet.
+  one. **In Analytics** (asked for 19 Oct): a "Why it was skipped" row on the
+  routine's card, there and on its page, for a routine skipped in the window —
+  "Of 3 skips with a reason: 2 ill, 1 travelling", how many gave none, and the
+  habits' caveat that untouched days carry no reason. Counts, never a winner;
+  the note is never counted (`skipReasons` in `utils/analytics/routines.ts`).
 
 | #   | What                                         | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

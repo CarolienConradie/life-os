@@ -169,6 +169,7 @@ const ROW_LABELS: [string, string][] = [
   ['routine-stop', 'Where it stops'],
   ['routine-length', 'How long it takes'],
   ['routine-swaps', 'What runs instead'],
+  ['routine-skipreasons', 'Why it was skipped'],
 ];
 
 function rowLabel(id: string, fallback: string): string {

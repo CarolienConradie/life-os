@@ -1,4 +1,4 @@
-import type { ID, ISODateString, Routine, RoutineStepEvent } from '@/types';
+import type { HabitSkipReason, ID, ISODateString, Routine, RoutineStepEvent } from '@/types';
 
 import { addDays, localDayOf, todayISO } from '../date';
 import { pausedWithin } from '../routineClock';
@@ -7,6 +7,7 @@ import { isRoutineSkippedOn, routinePlannedTime } from '../routineStatus';
 import { isStepOn } from '../routineSteps';
 import { effectiveNOfSequence, medianInterval, percentRange, rateEstimate } from './estimate';
 import { EVIDENCE_GATES, type Finding, finding } from './gate';
+import { REASON_WORD } from './habits';
 
 /**
  * What routines actually did, day by day.
@@ -251,6 +252,9 @@ export function buildRoutineFindings(
     stopPoint(run),
     runLength(run),
     substitutions(run, routines),
+    // Only for a routine skipped in the window: a "why" row on every routine
+    // that was never skipped would be a question nobody asked.
+    ...(run.days.some((d) => d.outcome === 'skipped') ? [skipReasons(run)] : []),
   ]);
 }
 
@@ -436,6 +440,46 @@ function stopPoint(run: RoutineRun): Finding {
       return `When it doesn't finish, it most often stops at step ${step} (${count} of ${stops.length} unfinished runs).`;
     },
     detail: () => `Median stopping point: step ${median(stops)} of ${routine.steps.length}.`,
+  });
+}
+
+/**
+ * Why it was skipped, from the reasons given (migration 0064), as counts.
+ *
+ * The habits' finding, for one routine, with the habits' caveat: a reason
+ * exists only on a skip someone recorded and stopped to explain. The days it
+ * went untouched carry none, so the tally describes the explained skips, not
+ * the missed days — and the detail line says so. Counts, never a rate and
+ * never a winner; a self-reported cause is "recorded as forgot", not "forgot".
+ * A skip with no reason given is not `other`. The note stays out: it is the
+ * person's own writing, and nothing here counts it.
+ */
+function skipReasons(run: RoutineRun): Finding {
+  const { routine, days } = run;
+  const skipped = days.filter((d) => d.outcome === 'skipped');
+  const why = new Map((routine.skipLog ?? []).map((e) => [e.date, e.reason]));
+  const reasons = skipped.map((d) => why.get(d.date)).filter((r): r is HabitSkipReason => !!r);
+  const counts = new Map<HabitSkipReason, number>();
+  for (const r of reasons) counts.set(r, (counts.get(r) ?? 0) + 1);
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const unexplained = skipped.length - reasons.length;
+  const skips = (n: number) => `${n} skip${n === 1 ? '' : 's'}`;
+
+  return finding({
+    id: `routine-skipreasons-${routine.id}`,
+    title: `${routine.name} — why it was skipped`,
+    n: reasons.length,
+    // One recorded reason is one recorded reason. Nothing is being estimated.
+    gate: 1,
+    unit: 'skips with a reason',
+    gap: () => `${skips(skipped.length)} in this window, none with a reason given.`,
+    figure: () => `${reasons.length} of ${skipped.length}`,
+    statement: () =>
+      `Of ${skips(reasons.length)} with a reason: ${ranked
+        .map(([reason, count]) => `${count} ${REASON_WORD[reason]}`)
+        .join(', ')}.`,
+    detail: () =>
+      `${unexplained > 0 ? `${unexplained} more gave no reason. ` : ''}These are the days it was skipped and someone said why; days it went untouched carry no reason, so its missed days as a whole may look quite different.`,
   });
 }
 
