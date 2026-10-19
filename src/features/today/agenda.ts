@@ -1,14 +1,14 @@
 import type { Habit, ISODateString, Routine, Task, TimeOfDay } from '@/types';
 import {
   habitsForDay,
-  localDayOf,
+  isTaskOpenOn,
   routineDayState,
   routinePlannedTime,
   routineStartedTimeOn,
+  taskAsOn,
   timeSortKey,
   todayISO,
 } from '@/utils';
-import { resolveOccurrence } from '@/utils/recurrence';
 
 /**
  * Pure builder for the Today "Up next" agenda — a single time-ordered queue that
@@ -120,16 +120,15 @@ export function buildAgenda({
     });
   }
 
-  // Open tasks due today or earlier.
+  // Tasks still waiting today, from the same rule the Today card, the Tasks tab
+  // and the Plan tab read (`isTaskOpenOn`). This had a filter of its own that
+  // dropped a task once anything about it was settled today — so catching up
+  // yesterday's daily task took today's off the queue while every other
+  // surface still showed it owed.
   for (const t of tasks) {
-    if (t.completed || !t.dueDate || t.dueDate > today) continue;
-    if (t.completionLog?.some((e) => e.date === today)) continue;
-    // Caught up today (its occurrence was logged against an earlier date but
-    // actioned now) — don't ask for it again this day.
-    if (t.completionLog?.some((e) => !!e.completedAt && localDayOf(e.completedAt) === today))
-      continue;
-    // Today's view of a recurring task may diverge from the series.
-    const resolved = resolveOccurrence(t, today);
+    if (!isTaskOpenOn(t, today)) continue;
+    // The occurrence that is owed, read through its own override.
+    const resolved = taskAsOn(t, today);
     items.push({ key: `task-${t.id}`, kind: 'task', time: resolved.dueTime, task: resolved });
   }
 

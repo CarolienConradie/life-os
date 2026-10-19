@@ -2,23 +2,30 @@ import type { ReminderPrefs } from '@/constants/reminders';
 import type { Habit, ISODateString, MoodCheckIn, Reflection, Routine, Task } from '@/types';
 import {
   addDays,
+  bucketTasksForDay,
   dayAmount,
   isDayPart,
   isMeasured,
   isPausedOn,
   isPeriodComplete,
+  isRecurring,
   isRoutineScheduledOn,
   isScheduledOn,
   isSpanCadence,
+  isTaskOpenOn,
+  logForDate,
+  occursOn,
   openCount,
   periodCompletions,
   progressLabel,
   requiredStepsFor,
+  resolveOccurrence,
   routineDayState,
   routinePlannedTime,
   skipOn,
   spanProgress,
   spanWord,
+  taskAsOn,
   toISODate,
 } from '@/utils';
 
@@ -271,6 +278,120 @@ export function habitReminderPlan(habits: Habit[], now: Date = new Date()): Plan
   return planned.sort((a, b) => a.when.getTime() - b.when.getTime()).slice(0, HABIT_REMINDER_CAP);
 }
 
+/** Where a task's reminder opens: the task, not Today. Read back by
+ *  `reminderLink`. */
+export function taskReminderUrl(taskId: string): string {
+  return `/?task=${encodeURIComponent(taskId)}`;
+}
+
+/**
+ * Whether `task` has an occurrence still owed on `date`, as far as can be known
+ * ahead of the day: one-offs due then, and a repeat's occurrences from its next
+ * due date on, minus any decided ahead.
+ */
+function owedOn(task: Task, date: ISODateString): boolean {
+  if (task.completed || !task.dueDate) return false;
+  if (!isRecurring(task.recurrence)) return task.dueDate === date;
+  if (logForDate(task, date)) return false;
+  return occursOn(task, date);
+}
+
+/**
+ * Every task reminder that should fire in the next week, nearest first: one
+ * per occurrence, at that occurrence's own time.
+ *
+ * The id carries the date, as habits' and routines' do. It didn't, and the
+ * server sends an id only once (`replace_push_plan` ignores an id it already
+ * holds, and keeps a sent one for two days) — so once a repeating task's
+ * reminder had gone, the next occurrence's was dropped, and a one-off moved
+ * after its reminder fired was never reminded again.
+ *
+ * A week ahead rather than the next occurrence only, so a daily reminder no
+ * longer depends on the app being opened to plan the next one. A loose time of
+ * day ("Morning") has no moment to fire at.
+ */
+export function taskReminderPlan(tasks: Task[], now: Date = new Date()): PlannedReminder[] {
+  const today = toISODate(now);
+  const planned: PlannedReminder[] = [];
+  for (const t of tasks) {
+    if (t.completed || !t.reminderEnabled || !t.dueDate) continue;
+    for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
+      const date = addDays(today, i);
+      if (!owedOn(t, date)) continue;
+      // Done or set aside today, whichever way it was recorded: nothing to nudge.
+      if (date === today && !isTaskOpenOn(t, today)) continue;
+      // The occurrence as it reads that day: moved to 18:00, it fires at 18:00.
+      const occurrence = resolveOccurrence(t, date);
+      const time = occurrence.dueTime;
+      if (!time || isDayPart(time)) continue;
+      const { hour, minute } = parseTime(time);
+      const when = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);
+      if (Number.isNaN(when.getTime()) || when <= now) continue;
+      planned.push({
+        id: `task-${t.id}-${date}`,
+        when,
+        title: occurrence.title,
+        body: occurrence.description || 'When you’re ready.',
+        url: taskReminderUrl(t.id),
+      });
+    }
+  }
+  return planned.sort((a, b) => a.when.getTime() - b.when.getTime());
+}
+
+/** "Water the plants, Review project proposal and 2 more" — enough to know
+ *  what the day holds without opening it. */
+function namesOf(tasks: Task[]): string {
+  const titles = tasks.map((t) => t.title.trim()).filter(Boolean);
+  if (titles.length <= 2) return titles.join(' and ');
+  return `${titles.slice(0, 2).join(', ')} and ${titles.length - 2} more`;
+}
+
+/**
+ * The daily summary, as one dated reminder per day of the coming week: what is
+ * due that day, named. Quiet on a day with nothing due, and today's goes once
+ * today's list is done.
+ *
+ * It used to be one repeating "A quiet moment to plan what matters today",
+ * every day — on empty days, on finished ones — and a repeating notification
+ * cannot know either. A day ahead can only count what is due on it; today also
+ * counts what is still waiting from earlier.
+ */
+export function taskDigestPlan(
+  tasks: Task[],
+  time: string,
+  now: Date = new Date(),
+): PlannedReminder[] {
+  const today = toISODate(now);
+  const { hour, minute } = parseTime(time);
+  const planned: PlannedReminder[] = [];
+  for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
+    const date = addDays(today, i);
+    const when = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);
+    if (Number.isNaN(when.getTime()) || when <= now) continue;
+    const due =
+      date === today
+        ? bucketTasksForDay(tasks, today).open.map((t) => taskAsOn(t, today))
+        : tasks.filter((t) => owedOn(t, date)).map((t) => resolveOccurrence(t, date));
+    if (due.length === 0) continue;
+    // Waiting from earlier first, then by time: the order the day reads in.
+    const ordered = [...due].sort(
+      (a, b) =>
+        (a.dueDate ?? date).localeCompare(b.dueDate ?? date) ||
+        (a.dueTime ?? '99').localeCompare(b.dueTime ?? '99'),
+    );
+    const earlier = ordered.filter((t) => !!t.dueDate && t.dueDate < date).length;
+    const count = `${ordered.length} ${ordered.length === 1 ? 'task' : 'tasks'}`;
+    planned.push({
+      id: `tasks-${date}`,
+      when,
+      title: 'Today’s tasks',
+      body: `${count}${earlier > 0 ? `, ${earlier} from earlier` : ''}: ${namesOf(ordered)}.`,
+    });
+  }
+  return planned;
+}
+
 export interface ReminderSnapshot {
   prefs: ReminderPrefs;
   habits: Habit[];
@@ -358,35 +479,13 @@ export function reminderPlan(s: ReminderSnapshot, now: Date = new Date()): PlanI
     for (const r of routineReminderPlan(s.routines, now)) items.push({ kind: 'at', ...r });
   }
 
+  // The daily summary and the reminders set on tasks are two switches: turning
+  // the summary off used to silence every task's own reminder with it.
   if (p.tasks) {
-    const { hour, minute } = parseTime(p.taskTime);
-    items.push({
-      kind: 'daily',
-      id: 'tasks',
-      hour,
-      minute,
-      title: 'Today’s tasks',
-      body: 'A quiet moment to plan what matters today.',
-      skip: [],
-    });
-
-    // Per-task one-off reminders: fire once at the exact due date+time when
-    // the user has opted in. Skip completed tasks and anything without a
-    // concrete time (a date alone isn't specific enough to nudge).
-    for (const t of s.tasks) {
-      if (t.completed || !t.reminderEnabled || !t.dueDate || !t.dueTime) continue;
-      if (isDayPart(t.dueTime)) continue;
-      const { hour: h, minute: m } = parseTime(t.dueTime);
-      const when = new Date(`${t.dueDate}T${pad(h)}:${pad(m)}:00`);
-      if (Number.isNaN(when.getTime()) || when <= now) continue;
-      items.push({
-        kind: 'at',
-        id: `task-${t.id}`,
-        when,
-        title: t.title,
-        body: t.description || 'Task reminder',
-      });
-    }
+    for (const r of taskDigestPlan(s.tasks, p.taskTime, now)) items.push({ kind: 'at', ...r });
+  }
+  if (p.taskReminders !== false) {
+    for (const r of taskReminderPlan(s.tasks, now)) items.push({ kind: 'at', ...r });
   }
 
   if (p.checkin) {

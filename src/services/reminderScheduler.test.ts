@@ -1,5 +1,5 @@
 import { DEFAULT_REMINDER_PREFS } from '@/constants/reminders';
-import type { Habit, Routine } from '@/types';
+import type { Habit, Routine, Task } from '@/types';
 import { reminderLink } from '@/utils/reminderLink';
 
 /**
@@ -39,8 +39,11 @@ import {
   HABIT_REMINDER_CAP,
   habitReminderPlan,
   pushPlan,
+  reminderPlan,
   reminderScheduler,
   routineReminderPlan,
+  taskDigestPlan,
+  taskReminderPlan,
 } from './reminderScheduler';
 
 const habit = (id: string, reminderEnabled = true, over: Partial<Habit> = {}) =>
@@ -417,5 +420,153 @@ describe('which routine reminders fire, and when', () => {
     });
     expect(mockScheduled.size).toBeLessThanOrEqual(64);
     expect(mockScheduled.size).toBeGreaterThan(40);
+  });
+});
+
+describe('which task reminders fire, and when', () => {
+  // Monday 19 October 2026, 06:00 local. Every function here takes `now`.
+  const NOW = new Date(2026, 9, 19, 6, 0);
+  const at = (h: number, m = 0) => new Date(2026, 9, 19, h, m).toISOString();
+  const task = (over: Partial<Task> = {}) =>
+    ({
+      id: 'pills',
+      title: 'Take pills',
+      category: 'health',
+      priority: 'none',
+      recurrence: 'daily',
+      dueDate: '2026-10-19',
+      dueTime: '21:00',
+      reminderEnabled: true,
+      completed: false,
+      completedAt: null,
+      createdAt: '2026-10-01T08:00:00.000Z',
+      updatedAt: '2026-10-01T08:00:00.000Z',
+      ...over,
+    }) as Task;
+  const ids = (tasks: Task[]) => taskReminderPlan(tasks, NOW).map((r) => r.id);
+
+  it('fires every occurrence of the week, the date in each id', () => {
+    // The id was `task-pills` for every occurrence, and the server sends an id
+    // only once: after tonight's, tomorrow's was dropped.
+    expect(ids([task()])).toEqual([
+      'task-pills-2026-10-19',
+      'task-pills-2026-10-20',
+      'task-pills-2026-10-21',
+      'task-pills-2026-10-22',
+      'task-pills-2026-10-23',
+      'task-pills-2026-10-24',
+      'task-pills-2026-10-25',
+    ]);
+    expect(taskReminderPlan([task()], NOW)[0]!.when).toEqual(new Date(2026, 9, 19, 21, 0));
+  });
+
+  it('leaves out today once it is done, and a day decided ahead', () => {
+    const done = task({
+      dueDate: '2026-10-20',
+      completionLog: [
+        { date: '2026-10-19', status: 'completed', completedAt: at(7) },
+        { date: '2026-10-22', status: 'skipped', completedAt: at(7) },
+      ],
+    });
+    expect(ids([done])).toEqual([
+      'task-pills-2026-10-20',
+      'task-pills-2026-10-21',
+      'task-pills-2026-10-23',
+      'task-pills-2026-10-24',
+      'task-pills-2026-10-25',
+    ]);
+  });
+
+  it('fires an occurrence moved to another time at that time, by its own name', () => {
+    const moved = task({
+      overrides: { '2026-10-20': { dueTime: '08:30', title: 'Pills, early' } },
+    });
+    const tuesday = taskReminderPlan([moved], NOW).find((r) => r.id.endsWith('2026-10-20'))!;
+    expect(tuesday.when).toEqual(new Date(2026, 9, 20, 8, 30));
+    expect(tuesday.title).toBe('Pills, early');
+  });
+
+  it('fires a one-off once, on its day, and opens the task when tapped', () => {
+    const once = task({ id: 'call', recurrence: 'none', dueDate: '2026-10-21', dueTime: '09:00' });
+    const plan = taskReminderPlan([once], NOW);
+    expect(plan.map((r) => r.id)).toEqual(['task-call-2026-10-21']);
+    expect(reminderLink(plan[0]!.url!)).toEqual({ kind: 'task', taskId: 'call' });
+  });
+
+  it('never fires a loose time of day, a past time, a finished task or one with it off', () => {
+    expect(ids([task({ dueTime: 'morning' })])).toEqual([]);
+    expect(ids([task({ recurrence: 'none', dueTime: '05:00' })])).toEqual([]);
+    expect(ids([task({ recurrence: 'none', completed: true, completedAt: at(5) })])).toEqual([]);
+    expect(ids([task({ reminderEnabled: false })])).toEqual([]);
+  });
+
+  it('names what is due in the daily summary, from earlier first', () => {
+    const tasks = [
+      task({ id: 'a', title: 'Review project proposal', recurrence: 'none', dueTime: '09:00' }),
+      task({
+        id: 'b',
+        title: 'Water the plants',
+        recurrence: 'weekly',
+        dueDate: '2026-10-14',
+        dueTime: undefined,
+      }),
+      task({ id: 'c', title: 'Read chapter 5', recurrence: 'none', dueTime: undefined }),
+    ];
+    const [today] = taskDigestPlan(tasks, '08:00', NOW);
+    expect(today).toMatchObject({ id: 'tasks-2026-10-19', title: 'Today’s tasks' });
+    expect(today!.body).toBe(
+      '3 tasks, 1 from earlier: Water the plants, Review project proposal and 1 more.',
+    );
+    expect(today!.when).toEqual(new Date(2026, 9, 19, 8, 0));
+  });
+
+  it('keeps the summary quiet on a day with nothing due, and once today is done', () => {
+    const doneToday = task({
+      recurrence: 'none',
+      dueTime: undefined,
+      completed: true,
+      completedAt: at(5),
+    });
+    expect(taskDigestPlan([doneToday], '08:00', NOW)).toEqual([]);
+    const weekly = task({ recurrence: 'weekly', dueDate: '2026-10-21' });
+    expect(taskDigestPlan([weekly], '08:00', NOW).map((r) => r.id)).toEqual(['tasks-2026-10-21']);
+  });
+
+  it('keeps the summary and a task’s own reminders on separate switches', () => {
+    const prefs = {
+      ...DEFAULT_REMINDER_PREFS,
+      enabled: true,
+      habits: false,
+      routines: false,
+      checkin: false,
+      reflection: false,
+    };
+    const snap = (p: typeof prefs) => ({ ...snapshot([]), prefs: p, tasks: [task()] });
+    const kinds = (p: typeof prefs) =>
+      [...new Set(reminderPlan(snap(p), NOW).map((i) => i.id.split('-')[0]))].sort();
+    expect(kinds({ ...prefs, tasks: false })).toEqual(['task']);
+    expect(kinds({ ...prefs, taskReminders: false })).toEqual(['tasks']);
+    expect(kinds(prefs)).toEqual(['task', 'tasks']);
+  });
+
+  it('reaches the push plan with the same ids, so each occurrence is sent once', () => {
+    const plan = pushPlan(
+      {
+        ...snapshot([]),
+        prefs: {
+          ...DEFAULT_REMINDER_PREFS,
+          enabled: true,
+          habits: false,
+          routines: false,
+          checkin: false,
+          reflection: false,
+          tasks: false,
+        },
+        tasks: [task()],
+      },
+      NOW,
+    );
+    expect(plan.map((r) => r.id)).toEqual(ids([task()]));
+    expect(plan[0]!.url).toBe('/?task=pills');
   });
 });

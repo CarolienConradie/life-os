@@ -48,14 +48,19 @@ it('a skip decided at the boundary about an earlier occurrence shows on today', 
   expect(setAsideEntryOn(task, TODAY)).toBeDefined();
 });
 
-it('a catch-up logged at the boundary closes today off', () => {
+it('a decision logged at the boundary closes today off', () => {
   const task = {
     dueDate: TODAY,
     completed: false,
     completionLog: [{ date: TODAY, status: 'missed', completedAt: AT }],
   } as unknown as Task;
   expect(isTaskOpenOn(task, TODAY)).toBe(false);
+});
 
+it('Up next reads a catch-up at the boundary as every surface does: today still owed', () => {
+  // Yesterday's ticked just after midnight. That settles yesterday, not today;
+  // Up next used to drop today's occurrence for it while the Today card and
+  // the Tasks tab still showed it owed.
   const caughtUp = {
     id: 't',
     title: 't',
@@ -64,13 +69,23 @@ it('a catch-up logged at the boundary closes today off', () => {
     recurrence: 'daily',
     completionLog: [{ date: '2026-09-14', status: 'completed', completedAt: AT }],
   } as unknown as Task;
+  // Today's own, ticked at the same moment: done today on the local clock.
+  const doneToday = {
+    id: 'd',
+    title: 'd',
+    dueDate: '2026-09-16',
+    completed: false,
+    recurrence: 'daily',
+    completionLog: [{ date: TODAY, status: 'completed', completedAt: AT }],
+  } as unknown as Task;
   const agenda = buildAgenda({
-    tasks: [caughtUp],
+    tasks: [caughtUp, doneToday],
     habits: [],
     routines: [],
     today: TODAY,
   } as never);
-  expect(agenda.filter((i) => i.kind === 'task')).toEqual([]);
+  expect(agenda.filter((i) => i.kind === 'task').map((i) => i.key)).toEqual(['task-t']);
+  expect(isTaskOpenOn(caughtUp, TODAY)).toBe(true);
 });
 
 it('an interval habit created at the boundary is due on the day it was created', () => {

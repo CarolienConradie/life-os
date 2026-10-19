@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
@@ -17,27 +17,41 @@ import { radius, spacing } from '@/constants/theme';
 import { TagInput } from '@/features/tasks/TagInput';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
-import { selectAllTags, useTasksStore } from '@/store/tasksStore';
-import type { Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
+import { type NewTaskInput, selectAllTags, useTasksStore } from '@/store/tasksStore';
+import { useUndoStore } from '@/store/undoStore';
+import type {
+  CustomCategory,
+  ISODateString,
+  Task,
+  TaskCategory,
+  TaskPriority,
+  TaskRecurrence,
+} from '@/types';
 import {
   addDays,
   anchorDayFor,
-  confirmDialog,
   DAY_PARTS,
   isDayPart,
   isRecurring,
+  occurrenceOnDay,
+  resolveOccurrence,
   taskSchema,
   todayISO,
   zodResolver,
 } from '@/utils';
 
 import { type RecurrenceScope, RecurrenceScopeSheet } from './RecurrenceScopeSheet';
+import { type TaskEditPatches, taskEditPatches } from './taskEdit';
+import { deleteTasksWithUndo, taskCount } from './taskUndo';
 
 interface TaskComposerProps {
   visible: boolean;
   onClose: () => void;
   /** When provided, the composer edits this task instead of creating one. */
   task?: Task | null;
+  /** For a repeating task, the occurrence the edit was opened from — an
+   *  Upcoming row's day. Defaults to the occurrence its row stands for today. */
+  occurrenceDate?: ISODateString;
   /** Default a brand-new task's due date to today (e.g. quick-add from home). */
   defaultDueToday?: boolean;
 }
@@ -48,14 +62,31 @@ interface FormValues {
 }
 
 /** Bottom-sheet composer for creating or editing a task. */
-export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskComposerProps) {
+export function TaskComposer({
+  visible,
+  onClose,
+  task: given,
+  occurrenceDate,
+  defaultDueToday,
+}: TaskComposerProps) {
   const theme = useTheme();
   const add = useTasksStore((s) => s.add);
   const update = useTasksStore((s) => s.update);
   const updateOccurrence = useTasksStore((s) => s.updateOccurrence);
+  // The series as stored. A row may hand over its occurrence's version, with
+  // that day's override applied; edits are measured against the right one.
+  const stored = useTasksStore((s) => (given ? s.tasks.find((t) => t.id === given.id) : undefined));
+  const task = stored ?? given;
+  const repeating = !!task && isRecurring(task.recurrence);
+  // The occurrence an edit to "only this one" is written against.
+  const occurrence = task
+    ? (occurrenceDate ?? occurrenceOnDay(task, todayISO()) ?? todayISO())
+    : todayISO();
+  // What the form opened with, to tell what an edit changed.
+  const openedWith = useRef<NewTaskInput | null>(null);
   // Held while the recurring-scope sheet is open.
-  const [pendingPayload, setPendingPayload] = useState<Parameters<typeof add>[0] | null>(null);
-  const remove = useTasksStore((s) => s.remove);
+  const [pending, setPending] = useState<TaskEditPatches | null>(null);
+  const allTasks = useTasksStore((s) => s.tasks);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
   const addCustomCat = useSettingsStore((s) => s.addTaskCategory);
   const removeCustomCat = useSettingsStore((s) => s.removeTaskCategory);
@@ -95,42 +126,70 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   });
 
   // Re-seed every time the sheet opens (the instance persists between opens).
+  // A repeating task opens on its occurrence: that day's title, time, length
+  // and so on, with the series' date, repeat, tags and reminder.
   useEffect(() => {
     if (!visible) return;
-    setCategory(task?.category ?? 'personal');
-    setPriority(task?.priority ?? 'none');
-    setRecurrence(task?.recurrence ?? 'none');
+    const seed = task && repeating ? resolveOccurrence(task, occurrence) : task;
+    const opened: NewTaskInput = {
+      title: seed?.title ?? '',
+      description: seed?.description?.trim() || undefined,
+      category: seed?.category ?? 'personal',
+      priority: seed?.priority ?? 'none',
+      recurrence: task?.recurrence ?? 'none',
+      recurrenceDays:
+        task?.recurrence === 'custom' ? (task.recurrenceDays ?? [1, 3, 5]) : undefined,
+      recurrenceAnchorDay: anchorDayFor(task?.recurrence ?? 'none', task?.dueDate),
+      dueDate: task ? task.dueDate : todayISO(),
+      dueTime: seed?.dueTime || undefined,
+      reminderEnabled: !!task?.reminderEnabled && !!seed?.dueTime && !isDayPart(seed.dueTime),
+      tags: task?.tags ?? [],
+      estimateMinutes: seed?.estimateMinutes,
+    };
+    openedWith.current = opened;
+    setCategory(opened.category);
+    setPriority(opened.priority);
+    setRecurrence(opened.recurrence);
     setRecurrenceDays(task?.recurrenceDays ?? [1, 3, 5]);
-    setDue(task ? task.dueDate : todayISO());
-    setDueTime(task?.dueTime ?? undefined);
-    setReminderEnabled(!!task?.reminderEnabled);
-    setTags(task?.tags ?? []);
-    setEstimate(task?.estimateMinutes);
-    reset({ title: task?.title ?? '', description: task?.description ?? '' });
-  }, [visible, task, defaultDueToday, reset]);
+    setDue(opened.dueDate);
+    setDueTime(opened.dueTime);
+    setReminderEnabled(!!opened.reminderEnabled);
+    setTags(opened.tags ?? []);
+    setEstimate(opened.estimateMinutes);
+    reset({ title: opened.title, description: seed?.description ?? '' });
+    // Seeded once per open: a sync landing mid-edit must not reset the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, given?.id, occurrenceDate, defaultDueToday, reset]);
 
   function close() {
     onClose();
   }
 
-  function confirmDelete() {
+  // Gone at once, back from the toast — no "This can't be undone" to answer.
+  function deleteNow() {
     if (!task) return;
-    const doDelete = async () => {
-      await remove(task.id);
-      close();
-    };
-    void confirmDialog({
-      title: 'Delete task',
-      message: `Delete "${task.title}"? This can't be undone.`,
-      confirmLabel: 'Delete',
-      destructive: true,
-    }).then((ok) => {
-      if (ok) doDelete();
-    });
+    close();
+    deleteTasksWithUndo([task.id]);
+  }
+
+  // A custom category goes at once, and Undo brings it back. Tasks filed under
+  // it keep it, and read "Custom" until it returns or they're given another.
+  function removeCategory(cat: CustomCategory) {
+    if (category === cat.id) setCategory('personal');
+    removeCustomCat(cat.id);
+    const using = allTasks.filter((t) => t.category === cat.id).length;
+    useUndoStore
+      .getState()
+      .push(
+        using > 0
+          ? `Removed “${cat.label}” · ${taskCount(using)} keep it as Custom`
+          : `Removed “${cat.label}”`,
+        () => addCustomCat(cat),
+      );
   }
 
   function onSubmit(values: FormValues) {
-    const payload = {
+    const payload: NewTaskInput = {
       title: values.title.trim(),
       description: values.description.trim() || undefined,
       category,
@@ -142,7 +201,9 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
       recurrenceAnchorDay: anchorDayFor(recurrence, due),
       dueDate: due,
       dueTime: dueTime || undefined,
-      reminderEnabled,
+      // A day part has no moment to fire at; a switch left on from an exact
+      // time used to stay on, and the row said "Reminder" for one never coming.
+      reminderEnabled: reminderEnabled && hasConcreteTime,
       tags,
       estimateMinutes: estimate,
     };
@@ -151,9 +212,15 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
     // Any Supabase round-trip happens in the background.
     if (editing && task) {
       // Editing a repeating task is ambiguous — ask before writing, since
-      // saving to the task itself rewrites every future occurrence.
-      if (isRecurring(task.recurrence)) {
-        setPendingPayload(payload);
+      // saving to the task itself rewrites every future occurrence. Nothing
+      // changed, nothing to ask.
+      if (repeating && openedWith.current) {
+        const patches = taskEditPatches(openedWith.current, payload);
+        if (Object.keys(patches.changed).length === 0) {
+          close();
+          return;
+        }
+        setPending(patches);
         return;
       }
       close();
@@ -165,22 +232,19 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
   }
 
   function applyScope(scope: RecurrenceScope) {
-    if (!task || !pendingPayload) return;
+    if (!task || !pending) return;
     if (scope === 'series') {
-      void update(task.id, pendingPayload);
+      void update(task.id, pending.changed);
     } else {
-      // Only the fields an occurrence may diverge on; recurrence and due date
-      // belong to the series.
-      void updateOccurrence(task.id, task.dueDate ?? todayISO(), {
-        title: pendingPayload.title,
-        description: pendingPayload.description,
-        dueTime: pendingPayload.dueTime,
-        estimateMinutes: pendingPayload.estimateMinutes,
-        priority: pendingPayload.priority,
-        category: pendingPayload.category,
-      });
+      // The occurrence you opened, not the series' next due date: editing next
+      // Thursday from Upcoming used to change tomorrow's. Its date, repeat,
+      // tags and reminder can only change for the series, so they still do.
+      if (Object.keys(pending.occurrence).length > 0) {
+        void updateOccurrence(task.id, occurrence, pending.occurrence);
+      }
+      if (Object.keys(pending.seriesOnly).length > 0) void update(task.id, pending.seriesOnly);
     }
-    setPendingPayload(null);
+    setPending(null);
     close();
   }
 
@@ -193,7 +257,7 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
         headerRight={
           editing ? (
             <Pressable
-              onPress={confirmDelete}
+              onPress={deleteNow}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Delete task"
@@ -232,6 +296,9 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                   onBlur={onBlur}
                   autoFocus={!editing}
                   error={formState.errors.title?.message}
+                  // Enter adds the task, as it does in the palette.
+                  returnKeyType="done"
+                  onSubmitEditing={handleSubmit(onSubmit)}
                   testID="task-composer-title"
                 />
               )}
@@ -280,10 +347,10 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
                       onPress={() => setCategory(c.id as TaskCategory)}
                     />
                     <Pressable
-                      onPress={() => {
-                        if (category === c.id) setCategory('personal');
-                        removeCustomCat(c.id);
-                      }}
+                      onPress={() => removeCategory(c)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove category ${c.label}`}
+                      hitSlop={6}
                       style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
                     >
                       <Ionicons name="close" size={10} color={theme.colors.textMuted} />
@@ -433,9 +500,10 @@ export function TaskComposer({ visible, onClose, task, defaultDueToday }: TaskCo
         }}
       />
       <RecurrenceScopeSheet
-        date={pendingPayload && task ? (task.dueDate ?? todayISO()) : null}
+        date={pending && task ? occurrence : null}
         title={task ? `Edit “${task.title}”` : undefined}
-        onClose={() => setPendingPayload(null)}
+        seriesChangesToo={!!pending && Object.keys(pending.seriesOnly).length > 0}
+        onClose={() => setPending(null)}
         onPick={applyScope}
       />
     </>

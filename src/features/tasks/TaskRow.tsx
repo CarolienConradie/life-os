@@ -5,7 +5,7 @@ import { Swipeable } from 'react-native-gesture-handler';
 
 import { Checkbox } from '@/components/Checkbox';
 import { Text } from '@/components/Text';
-import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
+import { CATEGORY_BY_ID, PRIORITY_BY_ID, recurrenceLabel } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -14,6 +14,7 @@ import type { ISODateString, Task, TaskLogEntry } from '@/types';
 import {
   formatDuration,
   formatTimeLabel,
+  isDayPart,
   isPast,
   isToday,
   localDayOf,
@@ -84,7 +85,7 @@ function TaskRowImpl({
   // `RECURRENCE_BY_ID` is built from RECURRENCE_OPTIONS, which has no 'custom'
   // entry (the composer offers it via a separate chip) — so a custom-repeat task
   // would otherwise dereference `undefined.label` and crash the row. Fall back.
-  const recurrence = RECURRENCE_BY_ID[task.recurrence] ?? { label: 'Custom', icon: 'repeat' };
+  const repeatLabel = recurrenceLabel(task.recurrence, task.recurrenceDays);
 
   // For occurrence rows, derive completed/overdue from the occurrence log.
   const isOccurrence = !!occurrenceDate;
@@ -148,6 +149,7 @@ function TaskRowImpl({
     <View style={styles.rightActions}>
       {showSkip && (
         <ActionButton
+          label={`Skip ${task.title}`}
           icon="pause-outline"
           bg={theme.colors.accentSoft}
           fg={theme.colors.accent}
@@ -159,6 +161,7 @@ function TaskRowImpl({
       )}
       {showReschedule && (
         <ActionButton
+          label={`Reschedule ${task.title}`}
           icon="time-outline"
           bg={theme.colors.infoSoft}
           fg={theme.colors.info}
@@ -170,6 +173,7 @@ function TaskRowImpl({
       )}
       {onEdit && (
         <ActionButton
+          label={`Edit ${task.title}`}
           icon="create-outline"
           bg={theme.colors.backgroundDim}
           fg={theme.colors.textSecondary}
@@ -181,6 +185,7 @@ function TaskRowImpl({
       )}
       {onDelete && (
         <ActionButton
+          label={`Delete ${task.title}`}
           icon="trash-outline"
           bg={theme.colors.dangerSoft}
           fg={theme.colors.danger}
@@ -217,6 +222,13 @@ function TaskRowImpl({
     >
       <Pressable
         onPress={selectable ? onToggleSelect : onPress}
+        // A named target rather than an unlabeled "generic" one: what a tap on
+        // the row does, for a screen reader and a keyboard.
+        accessibilityRole={selectable || onPress ? 'button' : undefined}
+        accessibilityLabel={
+          selectable ? `Select ${task.title}` : onPress ? `Open ${task.title}` : undefined
+        }
+        accessibilityState={selectable ? { selected } : undefined}
         style={({ pressed }) => [
           styles.row,
           { backgroundColor: selected ? theme.colors.accentSoft : theme.colors.surface },
@@ -294,7 +306,9 @@ function TaskRowImpl({
                 </Text>
               </View>
             )}
-            {task.reminderEnabled && !settled && (
+            {/* Only a reminder that can fire: a day part ("Morning") has no
+                moment to nudge at. */}
+            {task.reminderEnabled && !settled && !!task.dueTime && !isDayPart(task.dueTime) && (
               <View style={styles.metaItem}>
                 <Ionicons name="notifications-outline" size={11} color={theme.colors.textFaint} />
                 <Text variant="caption" color="textFaint">
@@ -310,11 +324,13 @@ function TaskRowImpl({
                 </Text>
               </View>
             )}
+            {/* The roll-forward's record of a day nobody decided about: an
+                absence, as an untouched habit day is — not a verdict in red. */}
             {occurrenceLog?.status === 'missed' && (
               <View style={styles.metaItem}>
-                <Ionicons name="close-circle-outline" size={12} color={theme.colors.danger} />
-                <Text variant="caption" color="danger">
-                  Missed
+                <Ionicons name="ellipse-outline" size={12} color={theme.colors.textFaint} />
+                <Text variant="caption" color="textFaint">
+                  Passed
                 </Text>
               </View>
             )}
@@ -335,11 +351,13 @@ function TaskRowImpl({
                 </Text>
               </View>
             )}
-            {!isOccurrence && task.recurrence !== 'none' && (
+            {/* On an occurrence too, while it's still to come: Upcoming shows a
+                daily task once, and the row has to say it repeats. */}
+            {task.recurrence !== 'none' && !(isOccurrence && settled) && (
               <View style={styles.metaItem}>
                 <Ionicons name="repeat" size={12} color={theme.colors.textFaint} />
                 <Text variant="caption" color="textFaint">
-                  {recurrence.label}
+                  {repeatLabel}
                 </Text>
               </View>
             )}
@@ -391,18 +409,25 @@ function TaskRowImpl({
 }
 
 function ActionButton({
+  label,
   icon,
   bg,
   fg,
   onPress,
 }: {
+  label: string;
   icon: keyof typeof Ionicons.glyphMap;
   bg: string;
   fg: string;
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={[styles.actionBtn, { backgroundColor: bg }]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.actionBtn, { backgroundColor: bg }]}
+    >
       <Ionicons name={icon} size={20} color={fg} />
     </Pressable>
   );

@@ -6,7 +6,7 @@ import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import { relativeDay } from '@/utils';
+import { dayInWords } from '@/utils';
 
 export type RecurrenceScope = 'occurrence' | 'series';
 
@@ -15,6 +15,16 @@ interface RecurrenceScopeSheetProps {
   date: string | null;
   /** What is being changed, for the sheet's title (e.g. "Move Gym session"). */
   title?: string;
+  /** The edit also changes what only the series has — its date, repeat, tags
+   *  or reminder — which apply to the whole series whichever is picked. */
+  seriesChangesToo?: boolean;
+  /** The two rows' words, when the choice isn't an edit — a delete asks
+   *  "skip this one, or delete the series". */
+  occurrenceSubtitle?: string;
+  seriesTitle?: string;
+  seriesSubtitle?: string;
+  /** Prefix for the occurrence row: "Only" by default, "Skip" for a delete. */
+  occurrenceVerb?: string;
   onClose: () => void;
   onPick: (scope: RecurrenceScope) => void;
 }
@@ -28,7 +38,17 @@ interface RecurrenceScopeSheetProps {
  * warning and no way back. This is the fork in the road; picking "this
  * occurrence" writes a per-date override instead of touching the series.
  */
-export function RecurrenceScopeSheet({ date, title, onClose, onPick }: RecurrenceScopeSheetProps) {
+export function RecurrenceScopeSheet({
+  date,
+  title,
+  seriesChangesToo,
+  occurrenceSubtitle,
+  seriesTitle = 'This and all future',
+  seriesSubtitle = 'Changes the repeating task itself',
+  occurrenceVerb = 'Only',
+  onClose,
+  onPick,
+}: RecurrenceScopeSheetProps) {
   const theme = useTheme();
   if (!date) return null;
 
@@ -42,16 +62,21 @@ export function RecurrenceScopeSheet({ date, title, onClose, onPick }: Recurrenc
         <Row
           icon="today-outline"
           iconColor={theme.colors.accent}
-          title={`Only ${relativeDay(date).toLowerCase()}`}
-          subtitle="Just this one time — the rest of the series stays as it is"
+          title={`${occurrenceVerb} ${dayInWords(date)}`}
+          subtitle={
+            occurrenceSubtitle ??
+            (seriesChangesToo
+              ? 'Just this one time — its date, repeat, tags and reminder still change for the whole series'
+              : 'Just this one time — the rest of the series stays as it is')
+          }
           onPress={() => onPick('occurrence')}
         />
 
         <Row
           icon="repeat"
           iconColor={theme.colors.info}
-          title="This and all future"
-          subtitle="Changes the repeating task itself"
+          title={seriesTitle}
+          subtitle={seriesSubtitle}
           onPress={() => onPick('series')}
         />
       </View>

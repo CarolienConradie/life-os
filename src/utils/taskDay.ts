@@ -1,6 +1,7 @@
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
 
 import { localDayOf, todayISO, toISODate } from './date';
+import { resolveOccurrence } from './recurrence';
 
 /**
  * One definition of "what is on today's list", shared by every surface.
@@ -73,9 +74,25 @@ export function doneEntriesOn(task: Task, date: ISODateString = todayISO()): Tas
           // Ticked on `date` for an occurrence scheduled later — done ahead of
           // time, and it is `date` that holds the doing. An entry dated
           // *earlier* is a catch-up and belongs to its own day.
-          (e.date > date && !!e.completedAt && toISODate(new Date(e.completedAt)) === date)),
+          (e.date > date &&
+            !!e.completedAt &&
+            toISODate(new Date(e.completedAt)) === date &&
+            !owesOn(task, date))),
     )
     .sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+/**
+ * Whether an occurrence is still owed on or before `date`: the series' next
+ * pending date has not passed it.
+ *
+ * Work done ahead counts for the day it was done only when that day owed
+ * nothing. Next Thursday ticked on a Monday whose own occurrence is still
+ * waiting is Thursday's, decided early; reading it as Monday's doing would
+ * file Monday as done while Monday's work sat untouched.
+ */
+function owesOn(task: Task, date: ISODateString): boolean {
+  return !!task.dueDate && task.dueDate <= date;
 }
 
 /** The entry that makes a repeating task done on `date`, the day's own first. */
@@ -162,16 +179,17 @@ export function isTaskSetAsideOn(task: Task, date: ISODateString = todayISO()): 
 export function isTaskOpenOn(task: Task, date: ISODateString = todayISO()): boolean {
   if (task.completed) return false;
   if (isTaskDoneOn(task, date) || isTaskSetAsideOn(task, date)) return false;
-  // Only an entry for `date` or later closes the day off. An entry dated
-  // earlier that was written today is a catch-up or a late skip, and settling
-  // yesterday says nothing about the occurrence now standing on today.
+  // Only an entry for `date` closes the day off. An entry dated earlier that
+  // was written today is a catch-up or a late skip, and settling yesterday says
+  // nothing about the occurrence now standing on today; one dated later is a
+  // decision about that later day, made early, and leaves today's standing too.
   if (
     task.completionLog?.some(
-      (e) => e.date >= date && !!e.completedAt && localDayOf(e.completedAt) === date,
+      (e) => e.date === date && !!e.completedAt && localDayOf(e.completedAt) === date,
     )
   )
     return false;
-  return !!task.dueDate && task.dueDate <= date;
+  return owesOn(task, date);
 }
 
 /** Handled either way — done or set aside. What the day-order comparators sink
@@ -189,4 +207,32 @@ export function bucketTasksForDay(tasks: Task[], date: ISODateString = todayISO(
     else if (isTaskOpenOn(task, date)) buckets.open.push(task);
   }
   return buckets;
+}
+
+/**
+ * The occurrence a task's row stands for on `date`: the one done that day, the
+ * one set aside that day, or the one still owed (its due date, which may be an
+ * earlier day it is overdue from). Undefined for a task with none of these.
+ *
+ * Every surface that shows today's version of a task, or edits "only this
+ * one", has to agree on which occurrence that is. Today's card read it as
+ * today, the Tasks tab not at all, and the edit form as the series' next due
+ * date — so an occurrence changed in one place read differently in the next.
+ */
+export function occurrenceOnDay(
+  task: Task,
+  date: ISODateString = todayISO(),
+): ISODateString | undefined {
+  const done = doneEntryOn(task, date);
+  if (done) return done.date;
+  const aside = setAsideEntryOn(task, date);
+  if (aside) return aside.date;
+  return task.dueDate;
+}
+
+/** The task as its row reads on `date`: its occurrence's override, if any,
+ *  applied (`resolveOccurrence`). Same reference when there is none. */
+export function taskAsOn(task: Task, date: ISODateString = todayISO()): Task {
+  const occurrence = occurrenceOnDay(task, date);
+  return occurrence ? resolveOccurrence(task, occurrence) : task;
 }

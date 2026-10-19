@@ -24,6 +24,7 @@ import { render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 import { useAuthStore } from '@/store/authStore';
+import { useSettingsStore } from '@/store/settingsStore';
 
 import { NotificationSettingsScreen } from './NotificationSettingsScreen';
 
@@ -60,6 +61,18 @@ describe('NotificationSettingsScreen', () => {
 
     expect(await screen.findByText('Reminders need an account')).toBeTruthy();
     expect(screen.queryByText('Turn on')).toBeNull();
+  });
+
+  it('keeps the daily summary and the reminders set on tasks as two switches', () => {
+    mockSupported = true;
+    useSettingsStore.setState({
+      reminders: { ...useSettingsStore.getState().reminders, enabled: true },
+    });
+    render(<NotificationSettingsScreen />);
+
+    expect(screen.getByLabelText('Today’s tasks')).toBeTruthy();
+    expect(screen.getByLabelText('Task reminders')).toBeTruthy();
+    expect(screen.queryByText('A daily planning nudge')).toBeNull();
   });
 
   it('shows the reminder settings, and no device card, where notifications are local', () => {

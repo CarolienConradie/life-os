@@ -28,6 +28,7 @@ import {
   MorningArtifacts,
   type QuickActionGroup,
   QuickActionsCard,
+  RescheduleSheet,
   RoutineSwapSheet,
   TaskActionsSheet,
   TaskComposer,
@@ -36,6 +37,7 @@ import {
   TodayAgenda,
   TWO_COLUMN_MIN_WIDTH,
 } from '@/features';
+import { changeTasksWithUndo, deleteTasksWithUndo } from '@/features/tasks/taskUndo';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
@@ -73,20 +75,17 @@ import {
   isTaskHandledOn,
   isTaskSetAsideOn,
   periodCompletions,
+  relativeDay,
   routineDayState,
   routineTallyCaption,
   setAsideEntryOn,
   skipOn,
   spanWord,
   tallyRoutineDays,
+  taskAsOn,
   todayISO,
 } from '@/utils';
-import {
-  isRecurring,
-  logForDate,
-  resolveOccurrence,
-  type TaskOccurrence,
-} from '@/utils/recurrence';
+import { isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -118,6 +117,7 @@ export function DashboardScreen() {
   const [skipHabit, setSkipHabit] = useState<Habit | null>(null);
   const [skipOccurrence, setSkipOccurrence] = useState<TaskOccurrence | null>(null);
   const [actionTask, setActionTask] = useState<TaskType | null>(null);
+  const [rescheduleTask, setRescheduleTask] = useState<TaskType | null>(null);
   const [swapRoutine, setSwapRoutine] = useState<Routine | null>(null);
   const [habitComposerOpen, setHabitComposerOpen] = useState(false);
   // Measured width of the content area, feeding the responsive column count.
@@ -134,8 +134,7 @@ export function DashboardScreen() {
   const dueOrOverdue = useTasksStore(selectDashboardTasks);
   const tasks = useTasksStore((s) => s.tasks);
   const toggleTask = useTasksStore((s) => s.toggle);
-  const removeTask = useTasksStore((s) => s.remove);
-  const restoreTask = useTasksStore((s) => s.restore);
+  const rescheduleTaskTo = useTasksStore((s) => s.reschedule);
   const pushUndo = useUndoStore((s) => s.push);
   const tasksLoaded = useTasksStore((s) => s.loaded);
   const habits = useHabitsStore((s) => s.habits);
@@ -270,13 +269,26 @@ export function DashboardScreen() {
     [navigation],
   );
 
-  const confirmDeleteTask = useCallback(
-    (task: TaskType) => {
-      // Optimistic delete with undo toast — reversible for 5s, so no dialog.
-      void removeTask(task.id);
-      pushUndo(`Deleted "${task.title}"`, () => void restoreTask(task));
+  // Optimistic delete with undo toast — reversible for 5s, so no dialog. The
+  // undo puts back the stored task, not this card's occurrence view of it,
+  // which would have written one day's override into the whole series.
+  const confirmDeleteTask = useCallback((task: TaskType) => deleteTasksWithUndo([task.id]), []);
+
+  // Moved from the card's ⋯, with the toast to move it back. It opened the
+  // whole edit form for this.
+  const onPickReschedule = useCallback(
+    (dueDate?: string) => {
+      if (!rescheduleTask) return;
+      const { id, title } = rescheduleTask;
+      void changeTasksWithUndo(
+        [id],
+        dueDate
+          ? `Moved “${title}” to ${relativeDay(dueDate).toLowerCase()}`
+          : `Took the date off “${title}”`,
+        () => rescheduleTaskTo(id, dueDate),
+      );
     },
-    [removeTask, restoreTask, pushUndo],
+    [rescheduleTask, rescheduleTaskTo],
   );
 
   // Routines scheduled for today (empty `days` = every day). Completed ones stay
@@ -660,11 +672,18 @@ export function DashboardScreen() {
       <TaskActionsSheet
         item={actionTask}
         onClose={() => setActionTask(null)}
-        onOpen={(item) => !('task' in item) && openComposer(item)}
+        onOpen={(item) =>
+          !('task' in item) && navigation.navigate('TaskDetail', { taskId: item.id })
+        }
         onEdit={(item) => !('task' in item) && openComposer(item)}
         onDelete={(item) => !('task' in item) && confirmDeleteTask(item)}
-        onReschedule={(item) => !('task' in item) && openComposer(item)}
+        onReschedule={(item) => !('task' in item) && setRescheduleTask(item)}
         onSkip={(item) => !('task' in item) && onSkipTask(item)}
+      />
+      <RescheduleSheet
+        task={rescheduleTask}
+        onClose={() => setRescheduleTask(null)}
+        onPick={onPickReschedule}
       />
     </View>
   );
@@ -708,8 +727,9 @@ function TasksBlock({
   const ordered = useMemo(
     () =>
       tasks
-        // Today's card shows today's version of a repeating task.
-        .map((t) => resolveOccurrence(t, today))
+        // Today's card shows each row as its occurrence reads — an overdue
+        // one's own override, not today's.
+        .map((t) => taskAsOn(t, today))
         .sort((a, b) => compareTasksForDay(a, b, (t) => isTaskHandledOn(t, today), today)),
     [tasks, today],
   );

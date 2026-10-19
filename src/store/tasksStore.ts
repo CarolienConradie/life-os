@@ -15,6 +15,7 @@ import {
 import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
 import { tasksService } from '@/services/tasksService';
 import type {
+  HabitSkipReason,
   ISODateString,
   Task,
   TaskCategory,
@@ -74,7 +75,13 @@ interface TasksState {
     date: ISODateString,
     status: TaskLogEntry['status'],
     note?: string,
+    reason?: HabitSkipReason,
   ) => Promise<void>;
+  /**
+   * Put a task's day back as `snapshot` had it: done or not, its log and its
+   * due date. The undo of a tick, a skip or a move.
+   */
+  revert: (snapshot: Task) => Promise<void>;
   /**
    * Edit a single occurrence of a recurring task, leaving the rest of the
    * series alone. `date` is the occurrence's scheduled date. Passing an empty
@@ -402,13 +409,14 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     if (completed) void fireCompletionFeedback('taskComplete');
   },
 
-  async logOccurrence(id, date, status, note) {
+  async logOccurrence(id, date, status, note, reason) {
     const task = get().tasks.find((t) => t.id === id);
     if (!task || !isRecurring(task.recurrence)) return;
 
     const now = new Date().toISOString();
     const entry: TaskLogEntry = { date, status, completedAt: now };
     if (note) entry.note = note;
+    if (reason && status === 'skipped') entry.reason = reason;
 
     // Replace existing log for same date, or append.
     const log = task.completionLog ?? [];
@@ -422,23 +430,29 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // day, and it's persisted below so it can't drift further.
     const anchor = task.recurrenceAnchorDay ?? anchorDayFor(task.recurrence, task.dueDate ?? date);
 
-    // Same reconcile-to-the-present roll completing uses — see `advanceToPending`.
-    const cursor = advanceToPending(
-      nextLog,
-      date,
-      task.recurrence,
-      task.recurrenceDays,
-      anchor,
-      todayISO(),
-      now,
-    );
-
     const patch: Partial<Task> = {
       completionLog: nextLog,
-      dueDate: cursor,
       completed: false,
       completedAt: null,
     };
+    // A later occurrence decided ahead of one still owed — next Thursday
+    // skipped from Upcoming while today's is waiting — is recorded on its own
+    // day and moves nothing. Rolling from it used to carry the series past
+    // today and every day in between, so they vanished with no entry at all.
+    // The series steps over the decided day when it gets there:
+    // `advanceToPending` passes dates already in the log.
+    if (!task.dueDate || date <= task.dueDate) {
+      // Same reconcile-to-the-present roll completing uses — see `advanceToPending`.
+      patch.dueDate = advanceToPending(
+        nextLog,
+        date,
+        task.recurrence,
+        task.recurrenceDays,
+        anchor,
+        todayISO(),
+        now,
+      );
+    }
     // Persist a backfilled anchor so it's captured once, not re-derived from a
     // clamped date on the next roll.
     if (task.recurrenceAnchorDay === undefined && anchor !== undefined) {
@@ -495,6 +509,17 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       patch.dueDate = date;
     }
     await get().update(id, patch);
+  },
+
+  async revert(snapshot) {
+    if (!get().tasks.some((t) => t.id === snapshot.id)) return;
+    await get().update(snapshot.id, {
+      completed: snapshot.completed,
+      completedAt: snapshot.completedAt ?? null,
+      completionLog: snapshot.completionLog ?? [],
+      dueDate: snapshot.dueDate,
+      recurrenceAnchorDay: snapshot.recurrenceAnchorDay,
+    });
   },
 
   async reschedule(id, dueDate) {

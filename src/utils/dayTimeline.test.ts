@@ -55,7 +55,7 @@ describe('buildDayTimeline', () => {
     expect(blocks.map((b) => b.task.id)).toEqual(['timed']);
     expect(blocks[0]!.startMinutes).toBe(540);
     expect(blocks[0]!.durationMinutes).toBe(60);
-    expect(unscheduled.map((t) => t.id)).toEqual(['untimed']);
+    expect(unscheduled.map((u) => u.task.id)).toEqual(['untimed']);
   });
 
   it('defaults duration when a timed task has no estimate', () => {
@@ -113,15 +113,16 @@ describe('buildDayTimeline', () => {
     expect(nextDay.blocks.map((b) => b.task.id)).toEqual(['rec']);
   });
 
-  it('excludes a recurring occurrence already completed for the day', () => {
+  it('keeps a recurring occurrence done that day, as done — the way a one-off stays', () => {
     const daily = mk({
       id: 'rec',
       recurrence: 'daily',
-      dueDate: DAY,
+      dueDate: '2026-03-11',
       dueTime: '07:00',
       completionLog: [{ date: DAY, status: 'completed', completedAt: 'x' }],
     });
-    expect(buildDayTimeline([daily], DAY).blocks).toHaveLength(0);
+    const { blocks } = buildDayTimeline([daily], DAY);
+    expect(blocks.map((b) => [b.task.id, b.completed])).toEqual([['rec', true]]);
   });
 
   it('excludes a recurring occurrence skipped for the day', () => {
@@ -177,7 +178,7 @@ describe('buildDayTimeline', () => {
     });
     const open = mk({ id: 'o', dueDate: DAY });
     const { unscheduled } = buildDayTimeline([done, open], DAY);
-    expect(unscheduled.map((t) => t.id)).toEqual(['o']);
+    expect(unscheduled.map((u) => u.task.id)).toEqual(['o']);
   });
 
   it('marks a completed one-time task block as completed', () => {
@@ -195,5 +196,70 @@ describe('buildDayTimeline', () => {
     const t = mk({ dueDate: todayISO(), dueTime: '12:00' });
     expect(buildDayTimeline([t], todayISO()).blocks).toHaveLength(1);
     expect(buildDayTimeline([t], addDays(todayISO(), 1)).blocks).toHaveLength(0);
+  });
+});
+
+describe('today on the plan is what today holds everywhere', () => {
+  const TODAY = '2026-10-19';
+  // These read the real clock for "today"; pinned so they mean the same thing
+  // on any day the suite runs.
+  beforeAll(() => {
+    jest.useFakeTimers({
+      now: new Date(`${TODAY}T10:00:00`),
+      doNotFake: ['nextTick', 'setImmediate'],
+    });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
+
+  it('puts an overdue one-off in the tray, ready to be given a time', () => {
+    const late = mk({ id: 'late', dueDate: '2026-10-16' });
+    expect(buildDayTimeline([late], TODAY).unscheduled.map((u) => u.task.id)).toEqual(['late']);
+  });
+
+  it('keeps a weekly task owed from last week, as the occurrence it is', () => {
+    const plants = mk({ id: 'plants', recurrence: 'weekly', dueDate: '2026-10-14' });
+    const [item] = buildDayTimeline([plants], TODAY).unscheduled;
+    expect(item?.task.id).toBe('plants');
+    expect(item?.occurrenceDate).toBe('2026-10-14');
+  });
+
+  it('leaves an undated task off — it is Anytime, not today', () => {
+    expect(buildDayTimeline([mk({ id: 'anytime' })], TODAY).unscheduled).toHaveLength(0);
+  });
+
+  it('keeps a repeating task ticked today as a done block, as a one-off ticked today', () => {
+    const now = new Date(`${TODAY}T09:30:00`).toISOString();
+    const once = mk({
+      id: 'once',
+      dueDate: TODAY,
+      dueTime: '09:00',
+      completed: true,
+      completedAt: now,
+    });
+    const daily = mk({
+      id: 'daily',
+      recurrence: 'daily',
+      dueDate: '2026-10-20',
+      dueTime: '08:00',
+      completionLog: [{ date: TODAY, status: 'completed', completedAt: now }],
+    });
+    const { blocks } = buildDayTimeline([once, daily], TODAY);
+    expect(blocks.map((b) => [b.task.id, b.completed]).sort()).toEqual([
+      ['daily', true],
+      ['once', true],
+    ]);
+  });
+
+  it('places an overdue occurrence by its own override', () => {
+    const plants = mk({
+      id: 'plants',
+      recurrence: 'weekly',
+      dueDate: '2026-10-14',
+      dueTime: '08:00',
+      overrides: { '2026-10-14': { dueTime: '17:00' } },
+    });
+    expect(buildDayTimeline([plants], TODAY).blocks[0]!.startMinutes).toBe(17 * 60);
   });
 });

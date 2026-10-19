@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -8,14 +9,40 @@ import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { CATEGORY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
+import { SKIP_REASON_LABEL } from '@/constants/skipReasons';
+import { CATEGORY_BY_ID, recurrenceLabel } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
-import type { ISODateString } from '@/types';
-import { buildLogByDate, completionStreak, monthCompletionStats, todayISO } from '@/utils';
+import type { ISODateString, TaskLogEntry } from '@/types';
+import {
+  buildLogByDate,
+  completionStreak,
+  formatLongDate,
+  monthCompletionStats,
+  resolveOccurrence,
+  todayISO,
+  unresolvedCategoryLabel,
+} from '@/utils';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Each status in words, as History says them. "missed" is the roll-forward's
+ *  record of an occurrence nobody decided about: it passed, quietly. */
+const STATUS_WORD: Record<TaskLogEntry['status'], string> = {
+  completed: 'Done',
+  skipped: 'Skipped',
+  missed: 'Passed',
+};
+
+/** "19 October", for a day cell's spoken label. */
+function cellLabel(date: ISODateString): string {
+  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'long',
+  });
+}
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 interface DayEntry {
@@ -26,7 +53,11 @@ interface DayEntry {
 
 export function TaskHistoryScreen() {
   const theme = useTheme();
+  const navigation = useNavigation();
   const tasks = useTasksStore((s) => s.tasks);
+  const customCats = useSettingsStore((s) => s.customTaskCategories);
+  // The week starts where every other calendar in the app starts it.
+  const weekStart = useSettingsStore((s) => s.dateTimePrefs.weekStartDay);
   const today = todayISO();
 
   // Navigate months
@@ -44,8 +75,8 @@ export function TaskHistoryScreen() {
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const days: (ISODateString | null)[] = [];
 
-    // Leading blanks
-    for (let i = 0; i < firstDay; i++) days.push(null);
+    // Leading blanks, up to the first day in the chosen week.
+    for (let i = 0; i < (firstDay - weekStart + 7) % 7; i++) days.push(null);
 
     for (let d = 1; d <= daysInMonth; d++) {
       const y = year;
@@ -54,7 +85,11 @@ export function TaskHistoryScreen() {
       days.push(`${y}-${m}-${day}`);
     }
     return days;
-  }, [year, month]);
+  }, [year, month, weekStart]);
+  const weekdays = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => DAYS[(weekStart + i) % 7]!),
+    [weekStart],
+  );
 
   // Build summary entries for visible days
   const dayEntries = useMemo(() => {
@@ -74,8 +109,8 @@ export function TaskHistoryScreen() {
   }, [logByDate]);
 
   const monthStats = useMemo(
-    () => monthCompletionStats(logByDate, year, month),
-    [logByDate, year, month],
+    () => monthCompletionStats(logByDate, year, month, today),
+    [logByDate, year, month, today],
   );
   const streak = useMemo(() => completionStreak(logByDate, today), [logByDate, today]);
 
@@ -97,8 +132,14 @@ export function TaskHistoryScreen() {
 
   return (
     <Screen scroll>
-      {/* Header */}
+      {/* Header. A pushed screen with no back button was a dead end on the
+          phone: no tab bar, and a home-screen app has no browser back. */}
       <View style={styles.header}>
+        <IconButton
+          icon="chevron-back"
+          onPress={() => navigation.goBack()}
+          accessibilityLabel="Go back"
+        />
         <View style={{ flex: 1 }}>
           <Text variant="title">Task History</Text>
         </View>
@@ -124,7 +165,7 @@ export function TaskHistoryScreen() {
         <View style={styles.statsBlock}>
           <StatItem color={theme.colors.success} label="Done" value={monthStats.completed} />
           <StatItem color={theme.colors.accent} label="Skipped" value={monthStats.skipped} />
-          <StatItem color={theme.colors.danger} label="Missed" value={monthStats.missed} />
+          <StatItem color={theme.colors.textFaint} label="Passed" value={monthStats.missed} />
         </View>
       </Card>
 
@@ -152,7 +193,7 @@ export function TaskHistoryScreen() {
       {/* Calendar grid */}
       <Card padding={12} style={styles.calendarCard}>
         <View style={styles.weekdayRow}>
-          {DAYS.map((d) => (
+          {weekdays.map((d) => (
             <View key={d} style={styles.weekdayCell}>
               <Text variant="caption" color="textFaint" style={{ fontWeight: '600' }}>
                 {d}
@@ -170,6 +211,19 @@ export function TaskHistoryScreen() {
               <Pressable
                 key={date}
                 onPress={() => setSelected(date)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={
+                  entry
+                    ? `${cellLabel(date)}: ${[
+                        entry.byStatus.completed && `${entry.byStatus.completed} done`,
+                        entry.byStatus.skipped && `${entry.byStatus.skipped} skipped`,
+                        entry.byStatus.missed && `${entry.byStatus.missed} passed`,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}`
+                    : `${cellLabel(date)}: nothing logged`
+                }
                 style={[
                   styles.dayCell,
                   isSelected && {
@@ -196,7 +250,7 @@ export function TaskHistoryScreen() {
                       <View style={[styles.dot, { backgroundColor: theme.colors.accent }]} />
                     )}
                     {entry.byStatus.missed > 0 && (
-                      <View style={[styles.dot, { backgroundColor: theme.colors.danger }]} />
+                      <View style={[styles.dot, { backgroundColor: theme.colors.textFaint }]} />
                     )}
                   </View>
                 )}
@@ -209,7 +263,7 @@ export function TaskHistoryScreen() {
       {/* Selected date detail */}
       <View style={styles.detailSection}>
         <Text variant="label" color="textMuted" style={styles.detailTitle}>
-          {selected === today ? 'Today' : selected}
+          {selected === today ? 'Today' : formatLongDate(new Date(`${selected}T00:00:00`))}
         </Text>
         {selectedLogs.length === 0 ? (
           <EmptyState
@@ -219,11 +273,21 @@ export function TaskHistoryScreen() {
           />
         ) : (
           <Card padding={4}>
-            {selectedLogs.map(({ task, log }, i) => {
-              const catMeta = CATEGORY_BY_ID[task.category];
-              const categoryLabel = catMeta?.label ?? task.category;
+            {selectedLogs.map(({ task: series, log }, i) => {
+              // The occurrence as it read that day: its own title, if it had one.
+              const task = resolveOccurrence(series, log.date);
+              const catMeta =
+                CATEGORY_BY_ID[task.category] ?? customCats.find((c) => c.id === task.category);
+              const categoryLabel = catMeta?.label ?? unresolvedCategoryLabel(task.category);
               const catColor = catMeta?.color ?? theme.colors.textMuted;
-              const recurrence = RECURRENCE_BY_ID[task.recurrence];
+              // A repeat says how it repeats; a one-off says nothing ("Once").
+              const recurrence =
+                task.recurrence === 'none'
+                  ? undefined
+                  : { label: recurrenceLabel(task.recurrence, task.recurrenceDays) };
+              const why = [log.reason && SKIP_REASON_LABEL[log.reason], log.note && `“${log.note}”`]
+                .filter(Boolean)
+                .join(' · ');
               return (
                 <View key={`${task.id}-${log.date}`}>
                   {i > 0 && <Divider />}
@@ -237,7 +301,7 @@ export function TaskHistoryScreen() {
                               ? theme.colors.success
                               : log.status === 'skipped'
                                 ? theme.colors.accent
-                                : theme.colors.danger,
+                                : theme.colors.textFaint,
                         },
                       ]}
                     />
@@ -247,7 +311,7 @@ export function TaskHistoryScreen() {
                           {task.title}
                         </Text>
                         <Text variant="caption" color="textFaint">
-                          {log.status}
+                          {STATUS_WORD[log.status]}
                         </Text>
                       </View>
                       <View style={styles.logMeta}>
@@ -266,6 +330,11 @@ export function TaskHistoryScreen() {
                           </>
                         )}
                       </View>
+                      {why ? (
+                        <Text variant="caption" color="textMuted" numberOfLines={2}>
+                          {why}
+                        </Text>
+                      ) : null}
                     </View>
                   </View>
                 </View>
@@ -296,7 +365,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.sm,
     paddingTop: spacing.md,
     marginBottom: spacing.lg,
   },

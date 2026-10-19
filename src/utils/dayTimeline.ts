@@ -1,6 +1,8 @@
 import type { ISODateString, Task } from '@/types';
 
+import { todayISO } from './date';
 import { isRecurring, logForDate, occursOn, resolveOccurrence } from './recurrence';
+import { bucketTasksForDay, occurrenceOnDay } from './taskDay';
 
 /**
  * Pure layout engine for the time-block day view. Given the task list and a
@@ -20,6 +22,9 @@ export const MIN_BLOCK_MINUTES = 20;
 export interface TimelineBlock {
   key: string;
   task: Task;
+  /** The occurrence the block is — for a repeating task owed from an earlier
+   *  day, that day. An edit to "only this one" is written against it. */
+  occurrenceDate: ISODateString;
   /** Minutes from midnight where the block starts (from the task's due time). */
   startMinutes: number;
   /** Estimate, or the default — the block's true length (not the render floor). */
@@ -30,10 +35,16 @@ export interface TimelineBlock {
   completed: boolean;
 }
 
+/** A task on the day with no time-of-day yet, and the occurrence it is. */
+export interface UnscheduledTask {
+  task: Task;
+  occurrenceDate: ISODateString;
+}
+
 export interface DayTimeline {
   blocks: TimelineBlock[];
   /** Tasks that belong to this day but have no time-of-day. */
-  unscheduled: Task[];
+  unscheduled: UnscheduledTask[];
 }
 
 /** Parse 'HH:mm' to minutes from midnight, or null if malformed. */
@@ -54,25 +65,47 @@ export function timeOfMinutes(minutes: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-/**
- * Does this task belong on `date` at all (scheduled or not)?
- *
- * A recurring occurrence that has been *resolved* for the day — completed or
- * deliberately skipped — is no longer part of that day's plan. Skipping said
- * "not today"; leaving it on the timeline just asks the question again.
- * (`missed` stays visible: it's unresolved, not dismissed.)
- */
-function taskOnDate(task: Task, date: ISODateString): boolean {
-  if (isRecurring(task.recurrence)) {
-    const status = logForDate(task, date)?.status;
-    return occursOn(task, date) && status !== 'completed' && status !== 'skipped';
-  }
-  return task.dueDate === date;
+interface DayTask {
+  task: Task;
+  occurrenceDate: ISODateString;
+  completed: boolean;
 }
 
-function isCompletedOnDate(task: Task, date: ISODateString): boolean {
-  if (isRecurring(task.recurrence)) return logForDate(task, date)?.status === 'completed';
-  return !!task.completed;
+/**
+ * The tasks that belong on `date`, each as the occurrence it is.
+ *
+ * Today is the day every surface has to agree on, so it is read from the same
+ * buckets as the Today card, the Tasks tab and Up next: everything still owed
+ * (overdue included — it is today's work now) and everything done today. This
+ * used to ask only "due exactly on this date", so an overdue task was on Today
+ * and Up next but could not be placed on the plan, and a repeating task ticked
+ * today vanished while a one-off ticked today stayed as a done block.
+ *
+ * Any other day is read from its schedule and its log. An occurrence set aside
+ * for the day is no longer part of its plan — skipping said "not today", and
+ * leaving it on the timeline just asks again. One done that day stays, as done.
+ * (`missed` stays visible: it's unresolved, not dismissed.)
+ */
+function tasksOnDay(tasks: Task[], date: ISODateString): DayTask[] {
+  if (date === todayISO()) {
+    const { open, done } = bucketTasksForDay(tasks, date);
+    const on = (task: Task, completed: boolean): DayTask => ({
+      task,
+      occurrenceDate: occurrenceOnDay(task, date) ?? date,
+      completed,
+    });
+    return [...open.map((t) => on(t, false)), ...done.map((t) => on(t, true))];
+  }
+  return tasks.flatMap((task): DayTask[] => {
+    if (isRecurring(task.recurrence)) {
+      const status = logForDate(task, date)?.status;
+      if (status === 'completed') return [{ task, occurrenceDate: date, completed: true }];
+      if (status === 'skipped' || !occursOn(task, date)) return [];
+      return [{ task, occurrenceDate: date, completed: false }];
+    }
+    if (task.dueDate !== date) return [];
+    return [{ task, occurrenceDate: date, completed: !!task.completed }];
+  });
 }
 
 /**
@@ -112,30 +145,31 @@ function assignLanes(blocks: TimelineBlock[]): void {
 }
 
 export function buildDayTimeline(tasks: Task[], date: ISODateString): DayTimeline {
-  // Read each task *as it applies on this day*, so a single occurrence moved to
-  // a different time sits where it was dragged rather than snapping back to the
-  // series' time.
-  const onDay = tasks.filter((t) => taskOnDate(t, date)).map((t) => resolveOccurrence(t, date));
   const blocks: TimelineBlock[] = [];
-  const unscheduled: Task[] = [];
+  const unscheduled: UnscheduledTask[] = [];
 
-  for (const task of onDay) {
+  for (const { task: series, occurrenceDate, completed } of tasksOnDay(tasks, date)) {
+    // Read each task *as it applies on this day*, so a single occurrence moved
+    // to a different time sits where it was dragged rather than snapping back
+    // to the series' time.
+    const task = resolveOccurrence(series, occurrenceDate);
     const start = minutesOfDay(task.dueTime);
     if (start === null) {
       // A finished task with no time isn't something to place — keep it out of
       // the "needs scheduling" tray. (Timed completed tasks still render as a
       // done block, below.)
-      if (!isCompletedOnDate(task, date)) unscheduled.push(task);
+      if (!completed) unscheduled.push({ task, occurrenceDate });
       continue;
     }
     blocks.push({
-      key: `${task.id}-${date}`,
+      key: `${task.id}-${occurrenceDate}`,
       task,
+      occurrenceDate,
       startMinutes: start,
       durationMinutes: task.estimateMinutes ?? DEFAULT_BLOCK_MINUTES,
       lane: 0,
       laneCount: 1,
-      completed: isCompletedOnDate(task, date),
+      completed,
     });
   }
 

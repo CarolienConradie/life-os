@@ -171,12 +171,19 @@ export function NotificationSettingsScreen() {
 
           <ReminderCategory
             icon="checkmark-circle-outline"
-            title="Tasks"
-            subtitle="A daily planning nudge"
+            title="Today’s tasks"
+            subtitle="What’s due, once a day — quiet when nothing is"
             enabled={prefs.tasks}
             onToggle={(v) => setReminders({ tasks: v })}
             time={prefs.tasks ? prefs.taskTime : undefined}
             onPickTime={(t) => setReminders({ taskTime: t })}
+          />
+          <ReminderCategory
+            icon="alarm-outline"
+            title="Task reminders"
+            subtitle="At the time on each task you set one for"
+            enabled={prefs.taskReminders !== false}
+            onToggle={(v) => setReminders({ taskReminders: v })}
           />
           <ReminderCategory
             icon="repeat-outline"
@@ -371,6 +378,7 @@ function ReminderCategory({
           </Text>
         </View>
         <Switch
+          accessibilityLabel={title}
           value={enabled}
           onValueChange={onToggle}
           trackColor={{ true: theme.colors.accent, false: theme.colors.border }}

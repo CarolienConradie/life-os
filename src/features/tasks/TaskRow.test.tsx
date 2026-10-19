@@ -79,7 +79,7 @@ describe('TaskRow — settled rows stop asking', () => {
     expect(screen.getByText('Skipped')).toBeTruthy();
   });
 
-  it('strikes through a missed occurrence', () => {
+  it('strikes through a missed occurrence, and calls it passed — an absence, not a verdict', () => {
     renderRow(
       { recurrence: 'daily' },
       {
@@ -88,7 +88,8 @@ describe('TaskRow — settled rows stop asking', () => {
       },
     );
     expect(titleIsStruck()).toBe(true);
-    expect(screen.getByText('Missed')).toBeTruthy();
+    expect(screen.getByText('Passed')).toBeTruthy();
+    expect(screen.queryByText('Missed')).toBeNull();
   });
 
   it('leaves an open task alone', () => {

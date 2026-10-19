@@ -6,8 +6,12 @@
 export interface ReminderPrefs {
   enabled: boolean; // master switch
   adaptive: boolean; // learn times from behaviour
+  /** The daily summary of what's due, at `taskTime`. */
   tasks: boolean;
   taskTime: string; // 'HH:mm'
+  /** The reminders set on tasks themselves, at each one's time. Its own
+   *  switch: it used to go off with the summary. */
+  taskReminders: boolean;
   habits: boolean; // global gate; each habit also has its own toggle/time
   routines: boolean;
   checkin: boolean;
@@ -30,6 +34,7 @@ export const DEFAULT_REMINDER_PREFS: ReminderPrefs = {
   adaptive: true,
   tasks: true,
   taskTime: '08:00',
+  taskReminders: true,
   habits: true,
   routines: true,
   checkin: true,

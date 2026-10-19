@@ -109,6 +109,24 @@ describe('monthCompletionStats', () => {
     ]);
     expect(monthCompletionStats(map, 2026, 2)).toEqual({ completed: 1, skipped: 1, missed: 1 });
   });
+
+  it('stops at `until`, so a skip decided early for next week is not counted yet', () => {
+    const map = buildLogByDate([
+      mk({
+        id: 'rec',
+        recurrence: 'weekly',
+        completionLog: [
+          { date: '2026-10-12', status: 'completed', completedAt: 'x' },
+          { date: '2026-10-26', status: 'skipped', completedAt: 'x' },
+        ],
+      }),
+    ]);
+    expect(monthCompletionStats(map, 2026, 9, '2026-10-19')).toEqual({
+      completed: 1,
+      skipped: 0,
+      missed: 0,
+    });
+  });
 });
 
 describe('completionStreak', () => {

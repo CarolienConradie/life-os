@@ -18,6 +18,7 @@ const MAX_TASK_COMMANDS = 8;
 export function CommandPaletteHost() {
   const navigation = useNavigation<Nav>();
   const dueOrOverdue = useTasksStore(selectDueOrOverdue);
+  const allTasks = useTasksStore((s) => s.tasks);
   const addTask = useTasksStore((s) => s.add);
   const toggleTask = useTasksStore((s) => s.toggle);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
@@ -69,8 +70,23 @@ export function CommandPaletteHost() {
         onRun: () => navigation.navigate('TaskDetail', { taskId: t.id }),
       });
     }
+    // Any other open task, found by typing its name: the palette could reach
+    // only what was due today.
+    const listed = new Set(dueOrOverdue.map((t) => t.id));
+    for (const t of allTasks) {
+      if (t.completed || listed.has(t.id)) continue;
+      out.push({
+        id: `find-${t.id}`,
+        group: 'Tasks',
+        icon: 'open-outline',
+        label: `Open: ${t.title}`,
+        keywords: ['task', ...(t.tags ?? [])],
+        searchOnly: true,
+        onRun: () => navigation.navigate('TaskDetail', { taskId: t.id }),
+      });
+    }
     return out;
-  }, [dueOrOverdue, toggleTask, navigation]);
+  }, [dueOrOverdue, allTasks, toggleTask, navigation]);
 
   const navCommands: Command[] = [
     {
@@ -88,6 +104,15 @@ export function CommandPaletteHost() {
       icon: 'checkmark-circle-outline',
       label: 'Go to Tasks',
       onRun: () => navigation.navigate('Tabs', { screen: 'Tasks' } as never),
+    },
+    {
+      id: 'go-plan',
+      group: 'Navigate',
+      icon: 'calendar-outline',
+      label: 'Go to Plan',
+      hint: 'The day, hour by hour',
+      keywords: ['timeline', 'schedule', 'day'],
+      onRun: () => navigation.navigate('Tabs', { screen: 'Timeline' } as never),
     },
     {
       id: 'go-habits',
@@ -111,6 +136,14 @@ export function CommandPaletteHost() {
       hint: 'Past days',
       keywords: ['archive', 'past'],
       onRun: () => navigation.navigate('Tabs', { screen: 'History' } as never),
+    },
+    {
+      id: 'go-analytics',
+      group: 'Navigate',
+      icon: 'trending-up-outline',
+      label: 'Go to Analytics',
+      keywords: ['insights', 'patterns', 'stats'],
+      onRun: () => navigation.navigate('Analytics'),
     },
     {
       id: 'morning',

@@ -103,6 +103,9 @@ export interface TaskLogEntry {
   completedAt: ISODateTimeString;
   /** Optional short reason (e.g. "Sick", "Travel"). */
   note?: string;
+  /** Why it was skipped, from the closed list habits and routines share. Only
+   *  ever chosen, never defaulted: absent is not the same as `other`. */
+  reason?: HabitSkipReason;
 }
 
 /**

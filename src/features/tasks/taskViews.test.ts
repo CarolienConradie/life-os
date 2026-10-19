@@ -175,9 +175,18 @@ describe('the Tasks tab’s Today and the Today card agree', () => {
       dueDate: addDays(today, 1),
       completionLog: [{ date: today, status: 'completed', completedAt: now }],
     }),
-    // Ticked ahead today: tomorrow's occurrence, its due date still today.
+    // Ticked ahead today: tomorrow's occurrence was the one owed, so the
+    // series has rolled on to next week's.
     mk({
       id: 'doneAhead',
+      recurrence: 'weekly',
+      dueDate: addDays(today, 8),
+      completionLog: [{ date: addDays(today, 1), status: 'completed', completedAt: now }],
+    }),
+    // Tomorrow decided early while today's is still owed: today is open on
+    // both, not done — nothing was done for today.
+    mk({
+      id: 'decidedAhead',
       recurrence: 'daily',
       dueDate: today,
       completionLog: [{ date: addDays(today, 1), status: 'completed', completedAt: now }],
@@ -201,11 +210,79 @@ describe('the Tasks tab’s Today and the Today card agree', () => {
     expect(ids('skipped')).toEqual(card.skipped.map((t) => t.id));
     expect(ids('done').sort()).toEqual(card.done.map((t) => t.id).sort());
     expect(ids('done')).toContain('doneAhead');
+    expect(ids('today')).toContain('decidedAhead');
   });
 
   it('marks a repeating task’s done row as today’s, so a tap un-ticks the day', () => {
     const done = buildSections(tasks, 'today', 'all', 'due').find((s) => s.key === 'done')!;
     const ahead = done.data.find((i) => 'task' in i && i.task.id === 'doneAhead');
     expect(ahead).toMatchObject({ doneToday: true, date: addDays(today, 1) });
+  });
+});
+
+describe('a row reads as its occurrence does', () => {
+  const TODAY = '2026-10-19';
+  // buildSections reads the real clock for today.
+  beforeAll(() => {
+    jest.useFakeTimers({
+      now: new Date(`${TODAY}T10:00:00`),
+      doNotFake: ['nextTick', 'setImmediate'],
+    });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
+
+  it('shows today’s override on the Tasks tab, as the Today card does', () => {
+    const gym = mk({
+      id: 'gym',
+      title: 'Gym',
+      recurrence: 'daily',
+      dueDate: TODAY,
+      dueTime: '07:00',
+      overrides: { [TODAY]: { title: 'Gym (moved)', dueTime: '18:00' } },
+    });
+    const row = buildSections([gym], 'today', 'all', 'due').find((s) => s.key === 'today')!
+      .data[0] as Task;
+    expect([row.title, row.dueTime]).toEqual(['Gym (moved)', '18:00']);
+  });
+
+  it('shows a daily repeat once in Upcoming, plus the days that differ', () => {
+    const daily = mk({
+      id: 'lang',
+      recurrence: 'daily',
+      dueDate: TODAY,
+      overrides: { '2026-10-24': { title: 'Language practice (Saturday)' } },
+    });
+    const weekly = mk({ id: 'plan', recurrence: 'weekly', dueDate: TODAY });
+    const rows = buildSections([daily, weekly], 'upcoming', 'all', 'due').flatMap((s) =>
+      s.data.map((i) => ('task' in i ? `${i.task.id} ${i.date}` : i.id)),
+    );
+    expect(rows.filter((r) => r.startsWith('lang'))).toEqual([
+      'lang 2026-10-20',
+      'lang 2026-10-24',
+    ]);
+    // Weekly and slower still show every occurrence in the window.
+    expect(rows.filter((r) => r.startsWith('plan'))).toHaveLength(6);
+  });
+
+  it('keeps a day decided ahead on its own day in Upcoming, settled', () => {
+    const daily = mk({
+      id: 'lang',
+      recurrence: 'daily',
+      dueDate: TODAY,
+      completionLog: [
+        { date: '2026-10-22', status: 'completed', completedAt: `${TODAY}T08:00:00.000Z` },
+      ],
+    });
+    const thursday = buildSections([daily], 'upcoming', 'all', 'due').find(
+      (s) => s.key === '2026-10-22',
+    );
+    expect(thursday?.data).toEqual([
+      expect.objectContaining({
+        date: '2026-10-22',
+        log: expect.objectContaining({ status: 'completed' }),
+      }),
+    ]);
   });
 });

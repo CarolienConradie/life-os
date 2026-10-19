@@ -5,6 +5,7 @@ import {
   doneEntryOn,
   isTaskOpenOn,
   setAsideEntryOn,
+  taskAsOn,
   timeSortKey,
   todayISO,
   toISODate,
@@ -188,8 +189,13 @@ export function buildSections(
     // been skipped, missed or already ticked today is not still waiting, and
     // this view used to list it as though it were — which is precisely where it
     // disagreed with the Today card.
+    //
+    // Each row reads as its occurrence does (`taskAsOn`): one occurrence moved
+    // to 18:00 said 18:00 on the Today card and Up next, and the series' 07:00
+    // here.
     const dueToday: SectionItem[] = open
       .filter((t) => t.dueDate === today && isTaskOpenOn(t, today))
+      .map((t) => taskAsOn(t, today))
       .sort(cmp);
     const anytime: SectionItem[] = open.filter((t) => !t.dueDate).sort(cmp);
 
@@ -243,7 +249,9 @@ export function buildSections(
 
     // Still owed, the way Today reads it: a task settled today for an earlier
     // occurrence is not overdue as well.
-    const overdueToday = overdue.filter((i) => !('task' in i) && isTaskOpenOn(i, today));
+    const overdueToday = overdue
+      .filter((i): i is Task => !('task' in i) && isTaskOpenOn(i, today))
+      .map((t) => taskAsOn(t, today));
 
     const sections: TaskSection[] = [];
     if (overdueToday.length) {
@@ -294,16 +302,22 @@ export function buildSections(
     const recurring = open.filter((t) => isRecurring(t.recurrence));
 
     // Expand recurring tasks into individual occurrences within a shared day
-    // window. `futureOccurrences` already yields only dates after today; drop
-    // any occurrence already marked completed.
+    // window. `futureOccurrences` already yields only dates after today. One
+    // decided ahead — done early or skipped — stays on its day as settled, so
+    // it can be seen and taken back; a done one used to vanish from here.
+    //
+    // A daily or weekday repeat shows once, at its next occurrence, plus any
+    // later day that differs from the series — decided ahead, or edited. One
+    // row per day for 45 days buried everything else in Upcoming.
     const occurrences: TaskOccurrence[] = [];
     for (const task of recurring) {
-      for (const occ of futureOccurrences(task, OCCURRENCE_WINDOW_DAYS)) {
+      const everyDay = task.recurrence === 'daily' || task.recurrence === 'weekdays';
+      futureOccurrences(task, OCCURRENCE_WINDOW_DAYS).forEach((occ, i) => {
+        if (everyDay && i > 0 && !occ.log && !task.overrides?.[occ.date]) return;
         // Merge any per-occurrence override so an edited single occurrence
         // shows its own time/title rather than the series'.
-        if (occ.log?.status !== 'completed')
-          occurrences.push({ ...occ, task: resolveOccurrence(occ.task, occ.date) });
-      }
+        occurrences.push({ ...occ, task: resolveOccurrence(occ.task, occ.date) });
+      });
     }
 
     const futureItems: SectionItem[] = [...oneTime, ...occurrences].sort(cmp);

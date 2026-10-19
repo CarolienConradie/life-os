@@ -66,7 +66,9 @@ const TASK_STATUS: Record<
 > = {
   completed: { icon: 'checkmark-circle', label: 'Done' },
   skipped: { icon: 'pause-circle', label: 'Skipped' },
-  missed: { icon: 'close-circle', label: 'Missed' },
+  // Written by the roll-forward for an occurrence nobody decided about — an
+  // absence, as an untouched habit day is, not a verdict in red.
+  missed: { icon: 'ellipse-outline', label: 'Passed' },
 };
 
 interface DaySection {
@@ -614,7 +616,7 @@ function historyDayLabel(date: ISODateString): string {
 function taskStatusColor(theme: ReturnType<typeof useTheme>, status: TaskLogEntry['status']) {
   if (status === 'completed') return theme.colors.success;
   if (status === 'skipped') return theme.colors.accent;
-  return theme.colors.danger;
+  return theme.colors.textFaint;
 }
 
 function CardRow({

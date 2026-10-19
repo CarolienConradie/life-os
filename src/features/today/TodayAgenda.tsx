@@ -12,6 +12,7 @@ import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { routineTotalMinutes } from '@/store/routinesStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit, Routine, Task } from '@/types';
 import {
   dayAmount,
@@ -132,6 +133,7 @@ function AgendaRow({
 }: { item: AgendaItem; today: string } & Omit<TodayAgendaProps, 'items' | 'today'>) {
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
+  const customCats = useSettingsStore((s) => s.customTaskCategories);
 
   /** `defer` false for skips that only open a confirmation sheet — see
    *  `SkipButton`. */
@@ -238,7 +240,10 @@ function AgendaRow({
 
   if (item.kind === 'task') {
     const { task } = item;
-    const category = CATEGORY_BY_ID[task.category];
+    // A custom category by its own name, as the Tasks tab shows it — this read
+    // "Task" for every one of them.
+    const category =
+      CATEGORY_BY_ID[task.category] ?? customCats.find((c) => c.id === task.category);
     const overdue = !!task.dueDate && task.dueDate < today;
     return (
       <Pressable

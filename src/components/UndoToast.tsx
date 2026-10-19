@@ -110,6 +110,9 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 24,
     alignItems: 'center',
+    // Inside the screen's gutters: sized to its message alone, a long one ran
+    // past both edges of a 375px phone.
+    paddingHorizontal: spacing.lg,
     zIndex: 1000,
   },
   toast: {
@@ -119,8 +122,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderRadius: radius.full,
+    width: '100%',
     maxWidth: 480,
-    minWidth: 280,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,

@@ -3,6 +3,7 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DatePicker } from '@/components/DatePicker';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
@@ -91,6 +92,8 @@ export function RescheduleSheet({ task, onClose, onPick }: RescheduleSheetProps)
                   onPick(o.value);
                   onClose();
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={o.sublabel ? `${o.label}, ${o.sublabel}` : o.label}
                 style={({ pressed }) => [
                   styles.option,
                   { borderColor: theme.colors.borderSoft },
@@ -110,6 +113,19 @@ export function RescheduleSheet({ task, onClose, onPick }: RescheduleSheetProps)
                 )}
               </Pressable>
             ))}
+            {/* Any other day. Without it, a date beyond next week meant opening
+                the whole edit form. */}
+            {/* No value shown: it's an action here, not the current date. */}
+            <DatePicker
+              value={undefined}
+              onChange={(date) => {
+                if (!date) return;
+                onPick(date);
+                onClose();
+              }}
+              label="Pick a date…"
+              allowClear={false}
+            />
           </View>
         </View>
       </SafeAreaView>

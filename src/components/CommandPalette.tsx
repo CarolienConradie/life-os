@@ -35,6 +35,9 @@ export interface Command {
   icon: keyof typeof Ionicons.glyphMap;
   group: string;
   keywords?: string[];
+  /** Offered only once something is typed — finding any task by name would
+   *  otherwise bury the short list the empty palette opens on. */
+  searchOnly?: boolean;
   onRun: () => void;
 }
 
@@ -86,7 +89,7 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
     const trimmed = query.trim();
     const q = trimmed.toLowerCase();
     const matches = !q
-      ? commands
+      ? commands.filter((c) => !c.searchOnly)
       : commands.filter((c) => {
           const haystack = [c.label, c.hint, c.group, ...(c.keywords ?? [])]
             .filter(Boolean)

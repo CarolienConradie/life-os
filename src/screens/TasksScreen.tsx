@@ -22,6 +22,8 @@ import {
   buildSections,
   type CategoryFilter,
   makeComparator,
+  type RecurrenceScope,
+  RecurrenceScopeSheet,
   RescheduleSheet,
   TaskActionsSheet,
   TaskComposer,
@@ -29,6 +31,7 @@ import {
   TaskSkipSheet,
   type TaskView,
 } from '@/features';
+import { changeTasksWithUndo, deleteTasksWithUndo, taskCount } from '@/features/tasks/taskUndo';
 import type { SectionItem } from '@/features/tasks/taskViews';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useTheme } from '@/hooks/useTheme';
@@ -36,8 +39,19 @@ import type { AppStackParamList } from '@/navigation/types';
 import { type SavedTaskFilter, useSettingsStore } from '@/store/settingsStore';
 import { selectAllTags, useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
-import type { Task, TaskCategory } from '@/types';
-import { addDays, animateLayout, confirmDialog, createId, formatDuration, todayISO } from '@/utils';
+import type { ISODateString, Task, TaskCategory } from '@/types';
+import {
+  addDays,
+  animateLayout,
+  bucketTasksForDay,
+  createId,
+  dayInWords,
+  formatDuration,
+  isTaskDoneOn,
+  relativeDay,
+  taskAsOn,
+  todayISO,
+} from '@/utils';
 import { isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
 
 const SECTION_TONE: Record<
@@ -59,11 +73,9 @@ export function TasksScreen() {
   const logOccurrence = useTasksStore((s) => s.logOccurrence);
   const clearOccurrence = useTasksStore((s) => s.clearOccurrence);
   const untickDay = useTasksStore((s) => s.untickDay);
-  const remove = useTasksStore((s) => s.remove);
   const reschedule = useTasksStore((s) => s.reschedule);
   const reorder = useTasksStore((s) => s.reorder);
   const completeMany = useTasksStore((s) => s.completeMany);
-  const removeMany = useTasksStore((s) => s.removeMany);
   const rescheduleMany = useTasksStore((s) => s.rescheduleMany);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
   // Subscribe to the calendar day so due/overdue grouping recomputes at midnight
@@ -87,7 +99,12 @@ export function TasksScreen() {
   const addSavedFilter = useSettingsStore((s) => s.addSavedTaskFilter);
   const removeSavedFilter = useSettingsStore((s) => s.removeSavedTaskFilter);
   const [search, setSearch] = useState('');
-  const [composer, setComposer] = useState<{ open: boolean; task: Task | null }>({
+  const [composer, setComposer] = useState<{
+    open: boolean;
+    task: Task | null;
+    /** An Upcoming row's day: the occurrence "only this one" means. */
+    occurrenceDate?: ISODateString;
+  }>({
     open: false,
     task: null,
   });
@@ -100,6 +117,8 @@ export function TasksScreen() {
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [batchRescheduleOpen, setBatchRescheduleOpen] = useState(false);
+  // An Upcoming row's delete, held while it asks: skip that day, or the series?
+  const [deleteOccurrence, setDeleteOccurrence] = useState<TaskOccurrence | null>(null);
 
   const filteredTasks = useMemo(() => {
     let list = tasks;
@@ -138,15 +157,18 @@ export function TasksScreen() {
   }, [manualMode, filteredTasks, category]);
 
   const hasAny = manualMode ? manualTasks.length > 0 : sections.some((s) => s.data.length > 0);
-  const openCount = tasks.filter((t) => !t.completed).length;
 
-  // Rough time on the plate for the Today view: open, undated or due-by-today.
-  const todayEstimateMinutes = useMemo(() => {
-    return tasks.reduce((sum, t) => {
-      if (t.completed || !t.estimateMinutes) return sum;
-      return !t.dueDate || t.dueDate <= today ? sum + t.estimateMinutes : sum;
-    }, 0);
-  }, [tasks, today]);
+  // Today's counts, the ones the tab badge and the Today card show. This said
+  // "8 open" — every task not completed, next week's and every repeating task
+  // included — beside a badge of 4 and a card's "2 of 6 done".
+  const day = useMemo(() => bucketTasksForDay(tasks, today), [tasks, today]);
+  // Rough time on the plate: what is left today, as each occurrence reads.
+  const todayEstimateMinutes = useMemo(
+    () => day.open.reduce((sum, t) => sum + (taskAsOn(t, today).estimateMinutes ?? 0), 0),
+    [day, today],
+  );
+  const leftToday = day.open.length;
+  const doneToday = day.done.length;
 
   // ── Multi-select ─────────────────────────────────────────────────────────────
   // Offered only in the section views (manual drag owns the row gesture there).
@@ -176,29 +198,45 @@ export function TasksScreen() {
     setSelectMode(false);
     setSelectedIds(new Set());
   }
+  // Batch actions happen at once and can be undone from the toast, like a
+  // single delete on the Today card — no "This can't be undone" to answer first.
   async function batchComplete() {
     animateLayout();
-    await completeMany(Array.from(selectedIds));
+    // Only the ones still open: one already done today would be un-ticked.
+    const open = tasks
+      .filter((t) => selectedIds.has(t.id) && !t.completed && !isTaskDoneOn(t))
+      .map((t) => t.id);
+    exitSelect();
+    await changeTasksWithUndo(open, `Completed ${taskCount(open.length)}`, () =>
+      completeMany(open),
+    );
+  }
+  function batchDelete() {
+    animateLayout();
+    deleteTasksWithUndo(Array.from(selectedIds));
     exitSelect();
   }
-  async function batchDelete() {
-    const ids = Array.from(selectedIds);
-    const ok = await confirmDialog({
-      title: `Delete ${ids.length} ${ids.length === 1 ? 'task' : 'tasks'}?`,
-      message: 'This can’t be undone.',
-      confirmLabel: 'Delete',
-      destructive: true,
-    });
-    if (!ok) return;
+  // A repeating task keeps its days: moving one by date carried its whole
+  // series to the new weekday, and the days in between went unrecorded. Skip
+  // its occurrence instead; only one-offs move.
+  const selectedRepeating = tasks.filter(
+    (t) => selectedIds.has(t.id) && isRecurring(t.recurrence),
+  ).length;
+  async function batchReschedule(dueDate: string | undefined, label: string) {
     animateLayout();
-    await removeMany(ids);
-    exitSelect();
-  }
-  async function batchReschedule(dueDate?: string) {
-    animateLayout();
-    await rescheduleMany(Array.from(selectedIds), dueDate);
+    const oneOffs = tasks
+      .filter((t) => selectedIds.has(t.id) && !isRecurring(t.recurrence))
+      .map((t) => t.id);
     setBatchRescheduleOpen(false);
     exitSelect();
+    if (oneOffs.length === 0) return;
+    await changeTasksWithUndo(
+      oneOffs,
+      dueDate
+        ? `Moved ${taskCount(oneOffs.length)} to ${label}`
+        : `Took the date off ${taskCount(oneOffs.length)}`,
+      () => rescheduleMany(oneOffs, dueDate),
+    );
   }
 
   function handleToggle(item: SectionItem) {
@@ -238,16 +276,34 @@ export function TasksScreen() {
     setSkipOccurrence({ task, date, log: logForDate(task, date), key: `${task.id}-${date}` });
   }
 
-  async function confirmDelete(task: Task) {
-    const ok = await confirmDialog({
-      title: 'Delete task',
-      message: `Remove “${task.title}”?`,
-      confirmLabel: 'Delete',
-      destructive: true,
-    });
-    if (!ok) return;
+  // Gone at once, back from the toast's Undo.
+  function deleteTask(task: Task) {
     animateLayout();
-    remove(task.id);
+    deleteTasksWithUndo([task.id]);
+  }
+
+  /**
+   * A row from Upcoming is one day of a repeating task. Deleting from it used
+   * to delete the whole series and its history; now it asks which was meant.
+   */
+  function deleteFromRow(item: SectionItem) {
+    if ('task' in item) setDeleteOccurrence(item);
+    else deleteTask(item);
+  }
+
+  async function resolveDeleteOccurrence(scope: RecurrenceScope) {
+    const occurrence = deleteOccurrence;
+    setDeleteOccurrence(null);
+    if (!occurrence) return;
+    const { task, date } = occurrence;
+    if (scope === 'series') {
+      deleteTask(task);
+      return;
+    }
+    animateLayout();
+    await changeTasksWithUndo([task.id], `Skipped “${task.title}” for ${dayInWords(date)}`, () =>
+      logOccurrence(task.id, date, 'skipped'),
+    );
   }
 
   // Actions-menu (⋯) callbacks — reuse the same handlers the swipe actions do,
@@ -256,10 +312,11 @@ export function TasksScreen() {
     nav.navigate('TaskDetail', { taskId: 'task' in item ? item.task.id : item.id });
   }
   function onActionEdit(item: SectionItem) {
-    setComposer({ open: true, task: 'task' in item ? item.task : item });
+    if ('task' in item) setComposer({ open: true, task: item.task, occurrenceDate: item.date });
+    else setComposer({ open: true, task: item });
   }
   function onActionDelete(item: SectionItem) {
-    confirmDelete('task' in item ? item.task : item);
+    deleteFromRow(item);
   }
   function onActionReschedule(item: SectionItem) {
     if (!('task' in item)) setRescheduleTask(item);
@@ -272,7 +329,14 @@ export function TasksScreen() {
   function onPickReschedule(dueDate?: string) {
     if (!rescheduleTask) return;
     animateLayout();
-    reschedule(rescheduleTask.id, dueDate);
+    const { id, title } = rescheduleTask;
+    void changeTasksWithUndo(
+      [id],
+      dueDate
+        ? `Moved “${title}” to ${relativeDay(dueDate).toLowerCase()}`
+        : `Took the date off “${title}”`,
+      () => reschedule(id, dueDate),
+    );
   }
 
   // NB: this used to be an `Alert.alert` action sheet, which react-native-web
@@ -386,8 +450,13 @@ export function TasksScreen() {
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               <Text variant="title">Tasks</Text>
+              {/* Short enough to stay on one line beside four buttons at 375px. */}
               <Text variant="body" color="textMuted">
-                {openCount === 0 ? 'All clear' : `${openCount} open`}
+                {doneToday === 0
+                  ? leftToday === 0
+                    ? 'Nothing due today'
+                    : `${leftToday} left today`
+                  : `${leftToday === 0 ? 'Nothing' : leftToday} left · ${doneToday} done`}
                 {view === 'today' && todayEstimateMinutes > 0
                   ? ` · ~${formatDuration(todayEstimateMinutes)}`
                   : ''}
@@ -422,7 +491,8 @@ export function TasksScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Task history"
               >
-                <Ionicons name="calendar-outline" size={20} color={theme.colors.textSecondary} />
+                {/* Not a second calendar beside the day plan's. */}
+                <Ionicons name="journal-outline" size={20} color={theme.colors.textSecondary} />
               </Pressable>
               <Pressable
                 onPress={() => setComposer({ open: true, task: null })}
@@ -491,6 +561,8 @@ export function TasksScreen() {
             </View>
             <Pressable
               onPress={openSort}
+              accessibilityRole="button"
+              accessibilityLabel={`Sort: ${currentSortLabel}`}
               style={[
                 styles.sortBtn,
                 { borderColor: theme.colors.border, backgroundColor: theme.colors.background },
@@ -603,7 +675,7 @@ export function TasksScreen() {
                   pendingComplete={isCompleting(task.id)}
                   onPress={() => setComposer({ open: true, task })}
                   onEdit={() => setComposer({ open: true, task })}
-                  onDelete={() => confirmDelete(task)}
+                  onDelete={() => deleteTask(task)}
                   onReschedule={() => setRescheduleTask(task)}
                   onSkip={isRecurring(task.recurrence) ? () => handleTaskSkip(task) : undefined}
                   onMore={() => setActionItem(task)}
@@ -647,9 +719,13 @@ export function TasksScreen() {
                           occurrenceLog={item.log}
                           onToggle={() => handleToggle(item)}
                           pendingComplete={isCompleting(item.task.id)}
-                          onPress={() => setComposer({ open: true, task: item.task })}
-                          onEdit={() => setComposer({ open: true, task: item.task })}
-                          onDelete={() => confirmDelete(item.task)}
+                          onPress={() =>
+                            setComposer({ open: true, task: item.task, occurrenceDate: item.date })
+                          }
+                          onEdit={() =>
+                            setComposer({ open: true, task: item.task, occurrenceDate: item.date })
+                          }
+                          onDelete={() => deleteFromRow(item)}
                           onSkip={() => handleOccurrenceSkip(item)}
                           onMore={() => setActionItem(item)}
                         />
@@ -665,7 +741,7 @@ export function TasksScreen() {
                         pendingComplete={isCompleting(item.id)}
                         onPress={() => setComposer({ open: true, task: item })}
                         onEdit={() => setComposer({ open: true, task: item })}
-                        onDelete={() => confirmDelete(item)}
+                        onDelete={() => deleteTask(item)}
                         onReschedule={() => setRescheduleTask(item)}
                         onSkip={
                           isRecurring(item.recurrence) ? () => handleTaskSkip(item) : undefined
@@ -719,6 +795,7 @@ export function TasksScreen() {
       <TaskComposer
         visible={composer.open}
         task={composer.task}
+        occurrenceDate={composer.occurrenceDate}
         onClose={() => setComposer({ open: false, task: null })}
       />
       <RescheduleSheet
@@ -727,6 +804,16 @@ export function TasksScreen() {
         onPick={onPickReschedule}
       />
       <TaskSkipSheet task={skipOccurrence} onClose={() => setSkipOccurrence(null)} />
+      <RecurrenceScopeSheet
+        date={deleteOccurrence?.date ?? null}
+        title={deleteOccurrence ? `Delete “${deleteOccurrence.task.title}”` : undefined}
+        occurrenceVerb="Skip"
+        occurrenceSubtitle="Just this one — the rest of the series stays as it is"
+        seriesTitle="Delete the whole series"
+        seriesSubtitle="Every occurrence and its history. Undo is in the toast."
+        onClose={() => setDeleteOccurrence(null)}
+        onPick={(scope) => void resolveDeleteOccurrence(scope)}
+      />
       <TaskActionsSheet
         item={actionItem}
         onClose={() => setActionItem(null)}
@@ -764,6 +851,13 @@ export function TasksScreen() {
         title={`Reschedule ${selectedIds.size} ${selectedIds.size === 1 ? 'task' : 'tasks'}`}
       >
         <View style={styles.sortSheet}>
+          {selectedRepeating > 0 && (
+            <Text variant="caption" color="textMuted">
+              {selectedRepeating === 1
+                ? 'The repeating task keeps its days — skip its occurrence instead.'
+                : `The ${selectedRepeating} repeating tasks keep their days — skip their occurrences instead.`}
+            </Text>
+          )}
           {[
             { key: 'today', label: 'Today', value: todayISO() as string | undefined },
             { key: 'tomorrow', label: 'Tomorrow', value: addDays(todayISO(), 1) },
@@ -772,7 +866,7 @@ export function TasksScreen() {
           ].map((o) => (
             <Pressable
               key={o.key}
-              onPress={() => void batchReschedule(o.value)}
+              onPress={() => void batchReschedule(o.value, o.label.toLowerCase())}
               accessibilityRole="button"
               accessibilityLabel={o.label}
               style={({ pressed }) => [

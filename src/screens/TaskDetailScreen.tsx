@@ -7,14 +7,23 @@ import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { CATEGORY_BY_ID, PRIORITY_BY_ID, RECURRENCE_BY_ID } from '@/constants/tasks';
+import { CATEGORY_BY_ID, PRIORITY_BY_ID, recurrenceLabel } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { TaskComposer } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
-import { formatTimeLabel, relativeDay } from '@/utils';
+import { useToday } from '@/store/todayStore';
+import {
+  dayInWords,
+  formatTimeLabel,
+  isRecurring,
+  isTaskDoneOn,
+  isTaskOpenOn,
+  relativeDay,
+  unresolvedCategoryLabel,
+} from '@/utils';
 
 type DetailRoute = RouteProp<AppStackParamList, 'TaskDetail'>;
 
@@ -29,6 +38,7 @@ export function TaskDetailScreen() {
   const customCats = useSettingsStore((s) => s.customTaskCategories);
 
   const [editing, setEditing] = useState(false);
+  const today = useToday();
 
   if (!task) {
     return (
@@ -49,14 +59,36 @@ export function TaskDetailScreen() {
 
   const category = CATEGORY_BY_ID[task.category] ??
     customCats.find((c) => c.id === task.category) ?? {
-      label: task.category,
+      label: unresolvedCategoryLabel(task.category),
       color: theme.colors.textMuted,
       icon: 'ellipse-outline',
     };
   const priority = PRIORITY_BY_ID[task.priority];
   // RECURRENCE_OPTIONS has no 'custom' entry (offered via a separate chip), so
   // guard against an undefined lookup for custom-repeat tasks.
-  const recurrence = RECURRENCE_BY_ID[task.recurrence] ?? { label: 'Custom', icon: 'repeat' };
+  const repeatLabel = recurrenceLabel(task.recurrence, task.recurrenceDays);
+
+  // What the one button does, said plainly. A repeating task is never
+  // `completed`, so this offered "Mark complete" on one already done today —
+  // and the tap un-ticked it.
+  const action: {
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    variant: 'primary' | 'ghost';
+  } = !isRecurring(task.recurrence)
+    ? task.completed
+      ? { label: 'Mark as not done', icon: 'arrow-undo-outline', variant: 'ghost' }
+      : { label: 'Mark complete', icon: 'checkmark-outline', variant: 'primary' }
+    : isTaskDoneOn(task, today)
+      ? { label: 'Done today · Undo', icon: 'arrow-undo-outline', variant: 'ghost' }
+      : isTaskOpenOn(task, today) || !task.dueDate
+        ? { label: 'Mark complete', icon: 'checkmark-outline', variant: 'primary' }
+        : // Nothing owed today: the tap does the next one early.
+          {
+            label: `Mark ${dayInWords(task.dueDate)}’s done`,
+            icon: 'checkmark-outline',
+            variant: 'ghost',
+          };
 
   return (
     <Screen scroll>
@@ -108,7 +140,7 @@ export function TaskDetailScreen() {
           />
         )}
         {task.recurrence !== 'none' && (
-          <MetaChip icon="repeat" label={recurrence.label} tone={theme.colors.accent} />
+          <MetaChip icon="repeat" label={repeatLabel} tone={theme.colors.accent} />
         )}
         {task.reminderEnabled && (
           <MetaChip icon="notifications-outline" label="Reminder on" tone={theme.colors.warning} />
@@ -116,9 +148,9 @@ export function TaskDetailScreen() {
       </View>
 
       <Button
-        label={task.completed ? 'Mark as not done' : 'Mark complete'}
-        icon={task.completed ? 'arrow-undo-outline' : 'checkmark-outline'}
-        variant={task.completed ? 'ghost' : 'primary'}
+        label={action.label}
+        icon={action.icon}
+        variant={action.variant}
         onPress={() => void toggle(task.id)}
         style={styles.completeBtn}
       />

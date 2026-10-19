@@ -45,6 +45,16 @@ function daysFromNow(n: number): string {
 
 const today = daysAgo(0);
 
+/** The first day from today whose weekday (0 = Sunday) is one of `days`. */
+function nextOn(days: number[]): string {
+  for (let n = 0; n < 7; n += 1) {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    if (days.includes(d.getDay())) return toISODate(d);
+  }
+  return today;
+}
+
 /** Days of history the instrument surfaces get. Chosen to clear the widest
  *  evidence gate (`weekdayClaim`: 6 observations per weekday ≈ 6 weeks) with
  *  room for the gaps below. */
@@ -198,6 +208,58 @@ export const demoTasks: Task[] = [
     priority: 'medium',
     recurrence: 'weekly',
     dueDate: today,
+    // Next week's differs from the series: one occurrence edited, so Upcoming
+    // and the Plan tab show an exception without splitting the series.
+    overrides: {
+      [daysFromNow(7)]: { title: 'Prepare meal plan — guests on Saturday', estimateMinutes: 45 },
+    },
+    completed: false,
+    completedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    id: createId('task'),
+    userId: DEMO_USER_ID,
+    title: 'Pack gym bag',
+    category: 'health',
+    priority: 'low',
+    // A repeat on chosen weekdays, from the next of them.
+    recurrence: 'custom',
+    recurrenceDays: [1, 3, 5],
+    dueDate: nextOn([1, 3, 5]),
+    dueTime: 'evening',
+    estimateMinutes: 5,
+    completed: false,
+    completedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    id: createId('task'),
+    userId: DEMO_USER_ID,
+    title: 'Draft Q4 goals',
+    category: 'work',
+    priority: 'medium',
+    recurrence: 'none',
+    dueDate: daysFromNow(3),
+    tags: ['q4', 'planning'],
+    estimateMinutes: 60,
+    completed: false,
+    completedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    id: createId('task'),
+    userId: DEMO_USER_ID,
+    title: 'Frame the holiday photos',
+    category: 'home',
+    priority: 'none',
+    recurrence: 'none',
+    // No date at all: Anytime, which no other seed task is.
+    tags: ['weekend'],
+    estimateMinutes: 45,
     completed: false,
     completedAt: null,
     createdAt: now,
@@ -330,7 +392,10 @@ export const demoTasks: Task[] = [
     dueDate: daysFromNow(1),
     completed: false,
     completedAt: null,
-    completionLog: [{ date: today, status: 'skipped', completedAt: atTime(0, 8, 40) }],
+    completionLog: [
+      // With a reason from the shared list, so Task History can show one.
+      { date: today, status: 'skipped', reason: 'no_time', completedAt: atTime(0, 8, 40) },
+    ],
     createdAt: now,
     updatedAt: now,
   },

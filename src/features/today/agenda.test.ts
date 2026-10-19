@@ -331,3 +331,63 @@ describe('buildAgenda — overdue leads the queue', () => {
     expect(items.map((i) => i.key)).toEqual(['task-early', 'task-late-in-day']);
   });
 });
+
+describe('Up next reads today from the same rule as every other surface', () => {
+  /** An instant on BASE at a local wall-clock time. */
+  const onBase = (hour: number) => {
+    const d = new Date(`${BASE}T00:00:00`);
+    d.setHours(hour, 0, 0, 0);
+    return d.toISOString();
+  };
+  const build = (tasks: Task[]) =>
+    buildAgenda({
+      routines: [],
+      tasks,
+      habits: [],
+      today: BASE,
+      phase: 'midday',
+      morningDone: true,
+      reflectionDone: true,
+    }).filter((i) => i.kind === 'task');
+
+  it('keeps today’s occurrence after yesterday’s is caught up this morning', () => {
+    // Yesterday's ticked at 9am today, late; the roll landed on today, which
+    // is still owed. Up next used to drop it because something about the task
+    // had been settled today.
+    const daily = task({
+      id: 'daily',
+      recurrence: 'daily',
+      dueDate: BASE,
+      completionLog: [{ date: '2026-07-25', status: 'completed', completedAt: onBase(9) }],
+    });
+    expect(build([daily]).map((i) => i.key)).toEqual(['task-daily']);
+  });
+
+  it('leaves a task out once today’s own occurrence is done or set aside', () => {
+    const done = task({
+      id: 'done',
+      recurrence: 'daily',
+      dueDate: '2026-07-27',
+      completionLog: [{ date: BASE, status: 'completed', completedAt: onBase(9) }],
+    });
+    const skipped = task({
+      id: 'skipped',
+      recurrence: 'daily',
+      dueDate: '2026-07-27',
+      completionLog: [{ date: BASE, status: 'skipped', completedAt: onBase(9) }],
+    });
+    expect(build([done, skipped])).toEqual([]);
+  });
+
+  it('shows an overdue occurrence as its own override reads', () => {
+    const plants = task({
+      id: 'plants',
+      recurrence: 'weekly',
+      dueDate: '2026-07-22',
+      dueTime: '08:00',
+      overrides: { '2026-07-22': { title: 'Water the plants (balcony)' } },
+    });
+    const [item] = build([plants]);
+    expect(item?.kind === 'task' && item.task.title).toBe('Water the plants (balcony)');
+  });
+});

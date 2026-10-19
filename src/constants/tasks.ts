@@ -80,6 +80,19 @@ export const RECURRENCE_BY_ID: Record<TaskRecurrence, RecurrenceMeta> = RECURREN
   {} as Record<TaskRecurrence, RecurrenceMeta>,
 );
 
+const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/**
+ * How a task repeats, in words: "Weekly", "Every 2 weeks", and for chosen days
+ * the days themselves — "Mon, Wed, Fri", week starting Monday. "Custom" said
+ * nothing about when.
+ */
+export function recurrenceLabel(recurrence: TaskRecurrence, days?: number[]): string {
+  if (recurrence !== 'custom') return RECURRENCE_BY_ID[recurrence]?.label ?? 'Repeats';
+  const picked = [...(days ?? [])].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+  return picked.length > 0 ? picked.map((d) => WEEKDAY_SHORT[d]).join(', ') : 'Custom days';
+}
+
 export type TaskSortKey = 'due' | 'priority' | 'created' | 'manual';
 
 export const SORT_OPTIONS: { id: TaskSortKey; label: string }[] = [

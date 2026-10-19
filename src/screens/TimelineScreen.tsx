@@ -26,7 +26,7 @@ import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
-import type { Task, TaskOverride } from '@/types';
+import type { ISODateString, Task, TaskOverride } from '@/types';
 import {
   addDays,
   buildDayTimeline,
@@ -40,6 +40,7 @@ import {
   MIN_BLOCK_MINUTES,
   type TimelineBlock,
   timeOfMinutes,
+  type UnscheduledTask,
 } from '@/utils';
 import { routineBands as buildRoutineBands } from '@/utils/routineBands';
 
@@ -76,7 +77,7 @@ export function TimelineScreen() {
   const todayStr = useToday();
 
   const [date, setDate] = useState(route.params?.date ?? todayStr);
-  const [assignTask, setAssignTask] = useState<Task | null>(null);
+  const [assignTask, setAssignTask] = useState<UnscheduledTask | null>(null);
 
   const tasks = useTasksStore((s) => s.tasks);
   const update = useTasksStore((s) => s.update);
@@ -98,7 +99,8 @@ export function TimelineScreen() {
   // applies to this occurrence or the whole series.
   const [pendingEdit, setPendingEdit] = useState<{
     task: Task;
-    patch: TaskOverride & { dueDate?: string };
+    occurrenceDate: ISODateString;
+    patch: TaskOverride;
     label: string;
   } | null>(null);
 
@@ -155,34 +157,36 @@ export function TimelineScreen() {
 
   /**
    * Every timeline edit funnels through here. A one-off task is written
-   * straight through; a repeating one asks first, because writing to the task
-   * would move every future occurrence — which is what dragging used to do,
-   * silently.
+   * straight through, onto the day being looked at; a repeating one asks
+   * first, because writing to the task would move every future occurrence —
+   * which is what dragging used to do, silently.
+   *
+   * A repeating task's date is never part of the edit. Its occurrence keeps
+   * its day; "all from now" changes the time and length, not the date. Writing
+   * the viewed day as the series' due date jumped the series to it from a
+   * future day, and every occurrence in between vanished unrecorded.
    */
-  function applyEdit(task: Task, patch: TaskOverride & { dueDate?: string }, label: string) {
+  function applyEdit(task: Task, occurrenceDate: ISODateString, patch: TaskOverride) {
     if (!isRecurring(task.recurrence)) {
-      void update(task.id, patch);
+      void update(task.id, { ...patch, dueDate: date });
       return;
     }
-    setPendingEdit({ task, patch, label });
+    setPendingEdit({ task, occurrenceDate, patch, label: task.title });
   }
 
   function resolvePendingEdit(scope: RecurrenceScope) {
     if (!pendingEdit) return;
-    const { task, patch } = pendingEdit;
-    if (scope === 'series') {
-      void update(task.id, patch);
-    } else {
-      // The occurrence keeps its scheduled date; only its detail diverges.
-      const { dueDate: _dropped, ...occurrencePatch } = patch;
-      void updateOccurrence(task.id, task.dueDate ?? date, occurrencePatch);
-    }
+    const { task, occurrenceDate, patch } = pendingEdit;
+    if (scope === 'series') void update(task.id, patch);
+    // The occurrence the block is — not the series' next due date, which put
+    // a drag on Thursday's block onto today's.
+    else void updateOccurrence(task.id, occurrenceDate, patch);
     setPendingEdit(null);
   }
 
   function onAssignTime(time: string | undefined) {
     if (assignTask && time)
-      applyEdit(assignTask, { dueDate: date, dueTime: time }, assignTask.title);
+      applyEdit(assignTask.task, assignTask.occurrenceDate, { dueTime: time });
     setAssignTask(null);
   }
 
@@ -193,7 +197,7 @@ export function TimelineScreen() {
   };
 
   // Drop an unscheduled task at the pointer's Y over the grid.
-  function dropTaskAt(task: Task, absoluteY: number) {
+  function dropTaskAt({ task, occurrenceDate }: UnscheduledTask, absoluteY: number) {
     gridRef.current?.measureInWindow((_gx, gy, _gw, gh) => {
       if (absoluteY >= gy && absoluteY <= gy + gh) {
         const minutes = clamp(
@@ -202,7 +206,7 @@ export function TimelineScreen() {
           DAY_MINUTES - SNAP,
         );
         haptic.success();
-        applyEdit(task, { dueDate: date, dueTime: timeOfMinutes(minutes) }, task.title);
+        applyEdit(task, occurrenceDate, { dueTime: timeOfMinutes(minutes) });
       }
     });
   }
@@ -228,7 +232,7 @@ export function TimelineScreen() {
   const windowStart = isToday ? clamp(snapTo(nowMinutes), workStart, workEnd) : workStart;
   const freeMins = freeMinutes(occupied, windowStart, workEnd);
   const unscheduledLoad = unscheduled.reduce(
-    (s, t) => s + (t.estimateMinutes ?? DEFAULT_BLOCK_MINUTES),
+    (s, u) => s + (u.task.estimateMinutes ?? DEFAULT_BLOCK_MINUTES),
     0,
   );
   const overbook = Math.max(0, unscheduledLoad - freeMins);
@@ -314,21 +318,21 @@ export function TimelineScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.trayRow}
             >
-              {unscheduled.map((t) => (
+              {unscheduled.map((u) => (
                 <TrayChip
-                  key={t.id}
-                  task={t}
-                  color={catColor(t)}
-                  onTap={() => setAssignTask(t)}
+                  key={`${u.task.id}-${u.occurrenceDate}`}
+                  task={u.task}
+                  color={catColor(u.task)}
+                  onTap={() => setAssignTask(u)}
                   previewXY={previewXY}
                   origin={originRef}
                   onDragStart={() => {
                     measureOrigin();
-                    setDragTask(t);
+                    setDragTask(u.task);
                     haptic.success();
                   }}
                   onDragEnd={(absoluteY) => {
-                    dropTaskAt(t, absoluteY);
+                    dropTaskAt(u, absoluteY);
                     setDragTask(null);
                   }}
                   onDragCancel={() => setDragTask(null)}
@@ -456,14 +460,12 @@ export function TimelineScreen() {
                 color={catColor(block.task)}
                 onPress={() => nav.navigate('TaskDetail', { taskId: block.task.id })}
                 onRetime={(startMinutes) =>
-                  applyEdit(
-                    block.task,
-                    { dueDate: date, dueTime: timeOfMinutes(startMinutes) },
-                    block.task.title,
-                  )
+                  applyEdit(block.task, block.occurrenceDate, {
+                    dueTime: timeOfMinutes(startMinutes),
+                  })
                 }
                 onResize={(durationMinutes) =>
-                  applyEdit(block.task, { estimateMinutes: durationMinutes }, block.task.title)
+                  applyEdit(block.task, block.occurrenceDate, { estimateMinutes: durationMinutes })
                 }
               />
             ))}
@@ -495,7 +497,7 @@ export function TimelineScreen() {
       <SheetOrModal
         visible={!!assignTask}
         onClose={() => setAssignTask(null)}
-        title={assignTask ? `Schedule “${assignTask.title}”` : 'Schedule'}
+        title={assignTask ? `Schedule “${assignTask.task.title}”` : 'Schedule'}
       >
         <View style={styles.assignSheet}>
           <TimePicker
@@ -508,7 +510,7 @@ export function TimelineScreen() {
       </SheetOrModal>
 
       <RecurrenceScopeSheet
-        date={pendingEdit ? (pendingEdit.task.dueDate ?? date) : null}
+        date={pendingEdit ? pendingEdit.occurrenceDate : null}
         title={pendingEdit ? `Move “${pendingEdit.label}”` : undefined}
         onClose={() => setPendingEdit(null)}
         onPick={resolvePendingEdit}
@@ -725,16 +727,24 @@ function TaskBlockView({
             </Text>
           )}
         </Pressable>
-        {/* Resize handle */}
+        {/* Resize handle. It spans the block's bottom 16px — more than half of
+            a 30-minute block — so a tap that lands on it opens the task as a
+            tap on the body does; only a drag resizes. As a plain view it took
+            the tap and did nothing, and a short block could not be opened. */}
         <PanGestureHandler
           ref={resizeRef}
           onGestureEvent={onResizeGesture}
           onHandlerStateChange={onResizeState}
           activeOffsetY={[-4, 4]}
         >
-          <View style={styles.resizeHandle}>
+          <Pressable
+            onPress={onPress}
+            style={styles.resizeHandle}
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
+          >
             <View style={[styles.resizeBar, { backgroundColor: color }]} />
-          </View>
+          </Pressable>
         </PanGestureHandler>
       </Animated.View>
     </PanGestureHandler>

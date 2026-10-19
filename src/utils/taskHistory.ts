@@ -52,11 +52,17 @@ export interface MonthStats {
   missed: number;
 }
 
-/** Totals by status for a given calendar month (0-indexed, JS convention). */
+/**
+ * Totals by status for a given calendar month (0-indexed, JS convention).
+ *
+ * Up to `until` when given: a skip decided today for next week is recorded on
+ * next week's day, and counting it now said the month held a skip it hasn't.
+ */
 export function monthCompletionStats(
   logByDate: Map<ISODateString, HistoryEntry[]>,
   year: number,
   month: number,
+  until?: ISODateString,
 ): MonthStats {
   const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
   let completed = 0;
@@ -64,6 +70,7 @@ export function monthCompletionStats(
   let missed = 0;
   for (const [date, logs] of logByDate) {
     if (!date.startsWith(prefix)) continue;
+    if (until && date > until) continue;
     for (const { log } of logs) {
       if (log.status === 'completed') completed += 1;
       else if (log.status === 'skipped') skipped += 1;

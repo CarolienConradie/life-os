@@ -143,6 +143,14 @@ export function dayHeading(date: ISODateString): string {
   });
 }
 
+/** A day mid-sentence: "today", "tomorrow", "Saturday", "Wednesday, Oct 28".
+ *  `relativeDay` names a due date ("In 3d", "2d overdue"), which reads wrong
+ *  in "Skipped for …" or "Only …". */
+export function dayInWords(date: ISODateString): string {
+  const heading = dayHeading(date);
+  return heading === 'Today' || heading === 'Tomorrow' ? heading.toLowerCase() : heading;
+}
+
 /** Format a 'HH:mm' (24h) string as a friendly 12h label, e.g. "7:30 AM". */
 export function formatClock(time?: string): string {
   if (!time) return '';

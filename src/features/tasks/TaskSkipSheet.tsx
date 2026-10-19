@@ -1,23 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
+import { SKIP_REASONS } from '@/constants/skipReasons';
+import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useTasksStore } from '@/store/tasksStore';
-import { relativeDay } from '@/utils';
-import { logForDate } from '@/utils/recurrence';
+import type { HabitSkipReason } from '@/types';
+import { dayInWords, relativeDay } from '@/utils';
+import { logForDate, type TaskOccurrence } from '@/utils/recurrence';
+
+import { changeTasksWithUndo } from './taskUndo';
 
 interface TaskSkipSheetProps {
   task: TaskOccurrence | null;
   onClose: () => void;
 }
-
-import { radius, spacing } from '@/constants/theme';
-import type { TaskOccurrence } from '@/utils/recurrence';
 
 /**
  * Action sheet for a single occurrence of a recurring task.
@@ -33,7 +36,21 @@ import type { TaskOccurrence } from '@/utils/recurrence';
 export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps) {
   const theme = useTheme();
   const logOccurrence = useTasksStore((s) => s.logOccurrence);
+  const clearOccurrence = useTasksStore((s) => s.clearOccurrence);
   const [note, setNote] = useState('');
+  const [reason, setReason] = useState<HabitSkipReason | undefined>(undefined);
+
+  // Each occurrence starts from what was recorded for it, or from nothing. The
+  // sheet stays mounted between opens, so a note typed for Monday was still
+  // there when Thursday's opened.
+  const key = occurrence?.key;
+  useEffect(() => {
+    if (!occurrence) return;
+    const existing = logForDate(occurrence.task, occurrence.date);
+    setNote(existing?.note ?? '');
+    setReason(existing?.reason);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
   if (!occurrence) return null;
   const { task: t, date: d } = occurrence;
@@ -47,30 +64,19 @@ export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps)
     onClose();
   }
 
+  // A skip can be undone from its toast, the way a habit's or a routine's can.
   async function handleSkip() {
-    await logOccurrence(t.id, d, 'skipped', note.trim() || undefined);
     onClose();
+    await changeTasksWithUndo([t.id], `Skipped “${t.title}” for ${dayInWords(d)}`, () =>
+      logOccurrence(t.id, d, 'skipped', note.trim() || undefined, reason),
+    );
   }
 
+  // The store's clear, not a roll of its own: this one ignored the month
+  // anchor, and set the due date to a cleared day even when it lay after the
+  // occurrence still owed — skipping everything in between.
   async function handleClear() {
-    const store = useTasksStore.getState();
-    const task = store.tasks.find((s) => s.id === t.id);
-    if (!task) return;
-    const nextLog = (task.completionLog ?? []).filter((e) => e.date !== d);
-    const { isRecurring: isRec, nextOccurrence: nextOcc } = await import('@/utils/recurrence');
-    if (isRec(task.recurrence) && task.dueDate) {
-      let cursor = d;
-      let guard = 0;
-      while (guard < 60) {
-        const logged = nextLog.find((e) => e.date === cursor);
-        if (!logged) break;
-        cursor = nextOcc(cursor, task.recurrence, task.recurrenceDays);
-        guard++;
-      }
-      await store.update(task.id, { completionLog: nextLog, dueDate: cursor });
-    } else {
-      await store.update(task.id, { completionLog: nextLog });
-    }
+    await clearOccurrence(t.id, d);
     onClose();
   }
 
@@ -101,6 +107,23 @@ export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps)
           active={isSkipped}
           onPress={handleSkip}
         />
+
+        {/* The closed list habits and routines share, so a task's skips can be
+            counted as theirs are. Chosen before the skip and carried by it;
+            tapping the chosen one again clears it — no reason is an answer. */}
+        <Text variant="label" color="textMuted" style={styles.noteLabel}>
+          Why? (optional)
+        </Text>
+        <View style={styles.reasons}>
+          {SKIP_REASONS.map((r) => (
+            <Chip
+              key={r.value}
+              label={r.label}
+              selected={reason === r.value}
+              onPress={() => setReason(reason === r.value ? undefined : r.value)}
+            />
+          ))}
+        </View>
 
         <Text variant="label" color="textMuted" style={styles.noteLabel}>
           Note (optional)
@@ -190,5 +213,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   noteLabel: { marginTop: spacing.sm },
+  reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   clearBtn: { marginTop: spacing.xs },
 });

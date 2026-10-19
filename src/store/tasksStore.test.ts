@@ -298,13 +298,13 @@ describe('task mutations (local)', () => {
     expect(selectDueOrOverdue(useTasksStore.getState())).toHaveLength(0);
   });
 
-  it('logOccurrence logs a specific date and rolls forward from it', async () => {
+  it('logOccurrence on the occurrence owed rolls forward from it', async () => {
     // Dated relative to today: an occurrence in the future rolls exactly one
     // period, because there is no elapsed time to reconcile. (Hard-coded dates
     // here used to encode a fixed 2026-07 window, which silently became a
     // *past* window and started exercising the catch-up path instead.)
-    const at = addDays(todayISO(), 12);
-    const t = mk({ id: 'r2', dueDate: addDays(todayISO(), 1), recurrence: 'daily' });
+    const at = addDays(todayISO(), 1);
+    const t = mk({ id: 'r2', dueDate: at, recurrence: 'daily' });
     useTasksStore.setState({ tasks: [t], loaded: true });
     await useTasksStore.getState().logOccurrence('r2', at, 'completed');
     const after = useTasksStore.getState().tasks[0]!;
@@ -452,15 +452,17 @@ describe('a repeating task with days ticked ahead by mistake', () => {
   it('unchecks in one tap, every day it ticked ahead today with it', async () => {
     // Brain Cortex on the morning of 15 Oct: the old tap on a ticked row ticked
     // the next day instead of un-ticking, five times over.
+    // Today was ticked first, then each tap ticked the next day and rolled the
+    // due date on past it.
     const today = todayISO();
     const now = new Date().toISOString();
     const t = mk({
       id: 'cortex2',
       recurrence: 'daily',
-      dueDate: today,
+      dueDate: addDays(today, 6),
       completionLog: [
         { date: addDays(today, -1), status: 'completed', completedAt: now },
-        ...[1, 2, 3, 4, 5].map((n) => ({
+        ...[0, 1, 2, 3, 4, 5].map((n) => ({
           date: addDays(today, n),
           status: 'completed' as const,
           completedAt: now,
@@ -475,6 +477,62 @@ describe('a repeating task with days ticked ahead by mistake', () => {
     expect(after.completionLog!.map((e) => e.date)).toEqual([addDays(today, -1)]);
     expect(after.dueDate).toBe(today);
     expect(selectDueOrOverdue(useTasksStore.getState()).map((x) => x.id)).toEqual(['cortex2']);
+  });
+});
+
+describe('deciding a later occurrence while an earlier one is still owed', () => {
+  // Monday 19 October 2026: a daily task due today, and Thursday decided from
+  // Upcoming. Pinned, because "today" is the point of every assertion here.
+  const MON = '2026-10-19';
+  const THU = '2026-10-22';
+  beforeAll(() => {
+    jest.useFakeTimers({
+      now: new Date(`${MON}T10:00:00`),
+      doNotFake: ['nextTick', 'setImmediate'],
+    });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
+
+  const daily = () => mk({ id: 'lang', recurrence: 'daily', dueDate: MON });
+
+  it.each(['skipped', 'completed'] as const)(
+    'keeps today owed when Thursday is %s ahead',
+    async (status) => {
+      useTasksStore.setState({ tasks: [daily()], loaded: true });
+      await useTasksStore.getState().logOccurrence('lang', THU, status);
+      const after = useTasksStore.getState().tasks[0]!;
+      // Thursday is recorded on its own day; nothing in between is touched.
+      expect(after.completionLog!.map((e) => [e.date, e.status])).toEqual([[THU, status]]);
+      expect(after.dueDate).toBe(MON);
+      expect(selectDueOrOverdue(useTasksStore.getState()).map((t) => t.id)).toEqual(['lang']);
+      // And it is not read as done today: today's own work hasn't been done.
+      expect(isCompletedToday(after)).toBe(false);
+    },
+  );
+
+  it('steps over the decided day when the series reaches it', async () => {
+    useTasksStore.setState({ tasks: [daily()], loaded: true });
+    await useTasksStore.getState().logOccurrence('lang', THU, 'skipped');
+    // Done each day up to Wednesday, the way the days actually go.
+    for (const day of ['2026-10-19', '2026-10-20', '2026-10-21']) {
+      jest.setSystemTime(new Date(`${day}T10:00:00`));
+      await useTasksStore.getState().toggle('lang');
+    }
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.dueDate).toBe('2026-10-23');
+    expect(after.completionLog!.find((e) => e.date === THU)?.status).toBe('skipped');
+    jest.setSystemTime(new Date(`${MON}T10:00:00`));
+  });
+
+  it('clearing a day decided ahead leaves the series where it was', async () => {
+    useTasksStore.setState({ tasks: [daily()], loaded: true });
+    await useTasksStore.getState().logOccurrence('lang', THU, 'skipped');
+    await useTasksStore.getState().clearOccurrence('lang', THU);
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.completionLog ?? []).toEqual([]);
+    expect(after.dueDate).toBe(MON);
   });
 });
 
@@ -720,5 +778,39 @@ describe('skipping a repeating task that has fallen behind', () => {
     await useTasksStore.getState().logOccurrence(task.id, addDays(todayISO(), 7), 'skipped');
 
     expect(useTasksStore.getState().tasks[0]!.dueDate).toBe(addDays(todayISO(), 14));
+  });
+});
+
+describe('a skip’s reason, and putting a day back', () => {
+  it('keeps the reason on a skip, and only on a skip', async () => {
+    const t = mk({ id: 'rs', recurrence: 'daily', dueDate: todayISO() });
+    useTasksStore.setState({ tasks: [t], loaded: true });
+    await useTasksStore
+      .getState()
+      .logOccurrence('rs', todayISO(), 'skipped', 'Late night', 'no_time');
+    const entry = useTasksStore.getState().tasks[0]!.completionLog![0]!;
+    expect(entry).toMatchObject({ status: 'skipped', reason: 'no_time', note: 'Late night' });
+
+    const u = mk({ id: 'rc', recurrence: 'daily', dueDate: todayISO() });
+    useTasksStore.setState({ tasks: [u], loaded: true });
+    await useTasksStore.getState().logOccurrence('rc', todayISO(), 'completed', undefined, 'ill');
+    expect(useTasksStore.getState().tasks[0]!.completionLog![0]!.reason).toBeUndefined();
+  });
+
+  it('revert puts back the log and due date a skip changed, and nothing else', async () => {
+    const before = mk({
+      id: 'rv',
+      title: 'Before',
+      recurrence: 'daily',
+      dueDate: addDays(todayISO(), -2),
+    });
+    useTasksStore.setState({ tasks: [before], loaded: true });
+    await useTasksStore.getState().logOccurrence('rv', before.dueDate!, 'skipped');
+    await useTasksStore.getState().update('rv', { title: 'Renamed meanwhile' });
+    await useTasksStore.getState().revert(before);
+    const after = useTasksStore.getState().tasks[0]!;
+    expect(after.completionLog ?? []).toEqual([]);
+    expect(after.dueDate).toBe(before.dueDate);
+    expect(after.title).toBe('Renamed meanwhile');
   });
 });
