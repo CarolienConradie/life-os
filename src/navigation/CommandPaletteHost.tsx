@@ -4,9 +4,10 @@ import React, { useCallback, useMemo } from 'react';
 
 import { type Command, CommandPalette } from '@/components/CommandPalette';
 import { TASK_CATEGORIES } from '@/constants/tasks';
+import { captureChips } from '@/features/tasks/captureChips';
 import { useSettingsStore } from '@/store/settingsStore';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
-import { haptic, parseQuickTask, todayISO } from '@/utils';
+import { haptic, parseQuickTask } from '@/utils';
 
 import type { AppStackParamList } from './types';
 
@@ -23,18 +24,21 @@ export function CommandPaletteHost() {
   const toggleTask = useTasksStore((s) => s.toggle);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
 
+  const categories = useMemo(() => [...TASK_CATEGORIES, ...customCats], [customCats]);
+
   // Quick capture: parse the typed text into a structured task, then jump to the
-  // Tasks tab so the new item is visible.
+  // Tasks tab so the new item is visible. No date typed, no date: it lands in
+  // Anytime, as the capture bar's does, rather than due today and red tomorrow.
   const onCreateTask = useCallback(
     (text: string) => {
-      const parsed = parseQuickTask(text, [...TASK_CATEGORIES, ...customCats]);
+      const parsed = parseQuickTask(text, categories);
       void addTask({
         title: parsed.title,
         category: parsed.category ?? 'personal',
         priority: parsed.priority ?? 'none',
         recurrence: parsed.recurrence ?? 'none',
         recurrenceDays: parsed.recurrenceDays,
-        dueDate: parsed.dueDate ?? todayISO(),
+        dueDate: parsed.dueDate,
         dueTime: parsed.dueTime,
         tags: parsed.tags,
         estimateMinutes: parsed.estimateMinutes,
@@ -42,7 +46,17 @@ export function CommandPaletteHost() {
       haptic.success();
       navigation.navigate('Tabs', { screen: 'Tasks' });
     },
-    [addTask, customCats, navigation],
+    [addTask, categories, navigation],
+  );
+
+  // "“email Sam” · Tomorrow · 9:00 AM · Work": the capture bar's chips, in words.
+  const captureLabel = useCallback(
+    (text: string) => {
+      const parsed = parseQuickTask(text, categories);
+      const readings = captureChips(parsed, categories).map((c) => c.label);
+      return [`“${parsed.title}”`, ...readings].join(' · ');
+    },
+    [categories],
   );
 
   // One "Complete" + one "Open" row per actionable (due/overdue) task, so the
@@ -197,5 +211,7 @@ export function CommandPaletteHost() {
   // Tasks group first (most actionable), then navigation/rituals/settings.
   const commands = [...taskCommands, ...navCommands];
 
-  return <CommandPalette commands={commands} onCreateTask={onCreateTask} />;
+  return (
+    <CommandPalette commands={commands} onCreateTask={onCreateTask} captureLabel={captureLabel} />
+  );
 }

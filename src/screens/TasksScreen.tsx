@@ -22,6 +22,7 @@ import {
   buildSections,
   type CategoryFilter,
   makeComparator,
+  QuickCapture,
   type RecurrenceScope,
   RecurrenceScopeSheet,
   RescheduleSheet,
@@ -37,7 +38,7 @@ import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { type SavedTaskFilter, useSettingsStore } from '@/store/settingsStore';
-import { selectAllTags, useTasksStore } from '@/store/tasksStore';
+import { type NewTaskInput, selectAllTags, useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
 import type { ISODateString, Task, TaskCategory } from '@/types';
 import {
@@ -104,6 +105,8 @@ export function TasksScreen() {
     task: Task | null;
     /** An Upcoming row's day: the occurrence "only this one" means. */
     occurrenceDate?: ISODateString;
+    /** A capture line's draft, for its "More details". */
+    initial?: NewTaskInput;
   }>({
     open: false,
     task: null,
@@ -505,9 +508,24 @@ export function TasksScreen() {
             </View>
           </View>
 
+          {/* Capture first: one line, read as it's typed. The + opens the full
+              form for anything a line can't say. */}
+          <View style={styles.captureWrap}>
+            <QuickCapture
+              onMore={(draft) => setComposer({ open: true, task: null, initial: draft })}
+            />
+          </View>
+
           {/* Search */}
           <View style={styles.searchWrap}>
-            <Input value={search} onChangeText={setSearch} placeholder="Search tasks…" />
+            {/* A magnifier, so it doesn't read as a second capture field under the first. */}
+            <Input
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search tasks…"
+              icon="search-outline"
+              accessibilityLabel="Search tasks"
+            />
           </View>
 
           {/* View switch */}
@@ -796,6 +814,7 @@ export function TasksScreen() {
         visible={composer.open}
         task={composer.task}
         occurrenceDate={composer.occurrenceDate}
+        initial={composer.initial}
         onClose={() => setComposer({ open: false, task: null })}
       />
       <RescheduleSheet
@@ -944,6 +963,7 @@ const styles = StyleSheet.create({
   },
   segment: { marginBottom: spacing['md+'] },
   searchWrap: { marginBottom: spacing.md },
+  captureWrap: { marginBottom: spacing.md },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',

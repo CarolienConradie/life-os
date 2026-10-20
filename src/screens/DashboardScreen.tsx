@@ -28,6 +28,7 @@ import {
   MorningArtifacts,
   type QuickActionGroup,
   QuickActionsCard,
+  QuickCapture,
   RescheduleSheet,
   RoutineSwapSheet,
   TaskActionsSheet,
@@ -57,7 +58,12 @@ import {
   startedTimeToday,
   useRoutinesStore,
 } from '@/store/routinesStore';
-import { isCompletedToday, selectDashboardTasks, useTasksStore } from '@/store/tasksStore';
+import {
+  isCompletedToday,
+  type NewTaskInput,
+  selectDashboardTasks,
+  useTasksStore,
+} from '@/store/tasksStore';
 import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
 import type { Habit, Routine, Task as TaskType } from '@/types';
@@ -118,6 +124,8 @@ export function DashboardScreen() {
   const [skipOccurrence, setSkipOccurrence] = useState<TaskOccurrence | null>(null);
   const [actionTask, setActionTask] = useState<TaskType | null>(null);
   const [rescheduleTask, setRescheduleTask] = useState<TaskType | null>(null);
+  // What a capture line had read, when its "More details" opened the form.
+  const [captureDraft, setCaptureDraft] = useState<NewTaskInput | undefined>(undefined);
   const [swapRoutine, setSwapRoutine] = useState<Routine | null>(null);
   const [habitComposerOpen, setHabitComposerOpen] = useState(false);
   // Measured width of the content area, feeding the responsive column count.
@@ -610,6 +618,18 @@ export function DashboardScreen() {
           </View>
         </View>
 
+        {/* The app opens here, so capture is one tap from opening it: type,
+            Enter, and the keyboard stays up for the next. */}
+        <View style={styles.capture}>
+          <QuickCapture
+            onMore={(draft) => {
+              setCaptureDraft(draft);
+              setEditingTask(null);
+              setComposerOpen(true);
+            }}
+          />
+        </View>
+
         <AlertBar
           today={today}
           onViewTasks={onOpenTasksTab}
@@ -639,9 +659,11 @@ export function DashboardScreen() {
       <TaskComposer
         visible={composerOpen}
         task={editingTask}
+        initial={editingTask ? undefined : captureDraft}
         onClose={() => {
           setComposerOpen(false);
           setEditingTask(null);
+          setCaptureDraft(undefined);
         }}
         defaultDueToday={!editingTask}
       />
@@ -1183,6 +1205,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing['2xl'],
   },
   greeting: { gap: spacing.xs, flex: 1 },
+  capture: { marginBottom: spacing.lg, maxWidth: 720 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   section: { gap: spacing.md },
   listCard: { paddingHorizontal: spacing.md },

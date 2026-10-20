@@ -16,11 +16,42 @@ change and the migration for each. The next free migration number today is
 
 ---
 
-## Where it stands — 19 October 2026
+## Where it stands — 20 October 2026
 
-Items 1–3 are built, uncommitted, no migration. `npm run verify` is green at
-1,807 tests, and the whole suite also passes in Los Angeles and Auckland
-time. Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+Items 1–3 shipped in `fcf35ba`. Item 4 is built, uncommitted. None of them
+needed a migration. `npm run verify` is green at 1,841 tests, and the whole
+suite also passes in Los Angeles and Auckland time. Checked in the demo at
+375px (dark and light) and 1280px (light and dark).
+
+**Item 4, capture in three seconds on the phone (no migration):**
+
+- **A capture bar** at the top of Today — where the app opens, so capture is a
+  tap from opening it — and at the top of the Tasks tab (`QuickCapture`). Type,
+  Enter (or the arrow), and the keyboard stays up for the next one. A line
+  under it says where the last one went: "Added “submit monthly report” ·
+  Friday", or "· Anytime".
+- **Live chips** under the line as it's read: "Friday · 9:00 AM · Work · High
+  priority" (`captureChips`). Tap one and that reading is dropped, its words
+  going back into the title. A repeat on chosen days carries its own start.
+- **No date unless one is typed** — your answer: a captured thought lands in
+  Anytime, not due today and red tomorrow. The palette does the same. The
+  full form still opens on Today.
+- **More details** opens the full form with what was read, its date or lack
+  of one kept (`TaskComposer`'s `initial`).
+- **The parser** (B9, `quickParse.ts`): days and months are whole words from
+  a closed list, so "monthly", "friend", "fridge", "wedding", "money",
+  "monitor", "sunscreen", "thumbnail", "marketing" stay words. Bare "sat" and
+  "sun" count only with a lead-in ("on sat", "next sun") or written out. "on" or
+  "by" before a date goes with it ("bins on Thursday" is "bins"). New: "every
+  other Tue", "every Mon, Wed and Fri", "@evening", "tonight" as this evening.
+  "every 3 days" stays in the title until repeats can say it (item 9). Every
+  reading reports the words it took, and any can be turned off.
+- **The palette's Create row** reads what it will make: "Create “bins” ·
+  Thursday · Every 2 weeks · Home".
+- **Search** on the Tasks tab has its magnifier, so it doesn't read as a second
+  capture field.
+- **Not in this slice:** a capture button on the Habits and Routines tabs, and
+  an install-time shortcut — iOS doesn't offer web-app shortcuts.
 
 **Item 1, one honest "today", and edits that land where you made them:**
 
@@ -110,8 +141,8 @@ time. Checked in the demo at 375px (dark and light) and 1280px (light and dark).
 - **Demo:** an undated task, tags and an estimate, a Mon/Wed/Fri repeat, next
   week's meal plan edited, and a reason on today's skip.
 
-**Not done, and why:** the parser (B9) and capture on the phone are item 4;
-saved views on the account are item 14. The flame streak waits on your answer.
+**Not done, and why:** saved views on the account are item 14. The flame
+streak waits on your answer.
 
 ---
 

@@ -54,6 +54,9 @@ interface TaskComposerProps {
   occurrenceDate?: ISODateString;
   /** Default a brand-new task's due date to today (e.g. quick-add from home). */
   defaultDueToday?: boolean;
+  /** A new task's starting point — what a capture line had read, when its
+   *  "More details" opens the form. Its date, or lack of one, is kept. */
+  initial?: NewTaskInput;
 }
 
 interface FormValues {
@@ -68,6 +71,7 @@ export function TaskComposer({
   task: given,
   occurrenceDate,
   defaultDueToday,
+  initial,
 }: TaskComposerProps) {
   const theme = useTheme();
   const add = useTasksStore((s) => s.add);
@@ -130,27 +134,28 @@ export function TaskComposer({
   // and so on, with the series' date, repeat, tags and reminder.
   useEffect(() => {
     if (!visible) return;
-    const seed = task && repeating ? resolveOccurrence(task, occurrence) : task;
+    const seed = task && repeating ? resolveOccurrence(task, occurrence) : (task ?? initial);
+    const series = task ?? initial;
     const opened: NewTaskInput = {
       title: seed?.title ?? '',
       description: seed?.description?.trim() || undefined,
       category: seed?.category ?? 'personal',
       priority: seed?.priority ?? 'none',
-      recurrence: task?.recurrence ?? 'none',
+      recurrence: series?.recurrence ?? 'none',
       recurrenceDays:
-        task?.recurrence === 'custom' ? (task.recurrenceDays ?? [1, 3, 5]) : undefined,
-      recurrenceAnchorDay: anchorDayFor(task?.recurrence ?? 'none', task?.dueDate),
-      dueDate: task ? task.dueDate : todayISO(),
+        series?.recurrence === 'custom' ? (series.recurrenceDays ?? [1, 3, 5]) : undefined,
+      recurrenceAnchorDay: anchorDayFor(series?.recurrence ?? 'none', series?.dueDate),
+      dueDate: task ? task.dueDate : initial ? initial.dueDate : todayISO(),
       dueTime: seed?.dueTime || undefined,
-      reminderEnabled: !!task?.reminderEnabled && !!seed?.dueTime && !isDayPart(seed.dueTime),
-      tags: task?.tags ?? [],
+      reminderEnabled: !!series?.reminderEnabled && !!seed?.dueTime && !isDayPart(seed.dueTime),
+      tags: series?.tags ?? [],
       estimateMinutes: seed?.estimateMinutes,
     };
     openedWith.current = opened;
     setCategory(opened.category);
     setPriority(opened.priority);
     setRecurrence(opened.recurrence);
-    setRecurrenceDays(task?.recurrenceDays ?? [1, 3, 5]);
+    setRecurrenceDays(series?.recurrenceDays ?? [1, 3, 5]);
     setDue(opened.dueDate);
     setDueTime(opened.dueTime);
     setReminderEnabled(!!opened.reminderEnabled);
@@ -159,7 +164,7 @@ export function TaskComposer({
     reset({ title: opened.title, description: seed?.description ?? '' });
     // Seeded once per open: a sync landing mid-edit must not reset the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, given?.id, occurrenceDate, defaultDueToday, reset]);
+  }, [visible, given?.id, occurrenceDate, defaultDueToday, initial, reset]);
 
   function close() {
     onClose();

@@ -236,4 +236,126 @@ describe('parseQuickTask', () => {
     const r = parseQuickTask('tomorrow');
     expect(r.title).toBe('tomorrow');
   });
+
+  describe('words that only look like dates', () => {
+    // Every one of these used to become a due date, and lose the word to it.
+    it.each([
+      'submit monthly report',
+      'call friend',
+      'fix fridge door',
+      'buy wedding gift',
+      'pay money back',
+      'check monitor',
+      'buy sunscreen',
+      'thumbnail sketches',
+      'satisfy the auditors',
+      'feed the monkey',
+      'order fries',
+      'marketing 5 ideas',
+      'sat down with Sam',
+      'sun cream for the trip',
+      'tuesdays club',
+    ])('leaves "%s" alone', (line) => {
+      const r = parseQuickTask(line);
+      expect(r.title).toBe(line);
+      expect(r.dueDate).toBeUndefined();
+    });
+
+    it('still reads a day written in full or after "on", "by", "next"', () => {
+      expect(dow(parseQuickTask('brunch saturday').dueDate!)).toBe(6);
+      expect(dow(parseQuickTask('brunch on sat').dueDate!)).toBe(6);
+      expect(dow(parseQuickTask('swim next sun').dueDate!)).toBe(0);
+      expect(dow(parseQuickTask('standup thurs').dueDate!)).toBe(4);
+    });
+
+    it('takes "on" or "by" with the date it belongs to', () => {
+      const bins = parseQuickTask('put the bins out on thursday');
+      expect(bins.title).toBe('put the bins out');
+      expect(dow(bins.dueDate!)).toBe(4);
+      expect(parseQuickTask('finish report by tomorrow').title).toBe('finish report');
+      expect(parseQuickTask('pay rent on aug 3').title).toBe('pay rent');
+    });
+  });
+
+  describe('repeats', () => {
+    it('reads "every 2 weeks on Thursday", leaving the title whole', () => {
+      const r = parseQuickTask('bins every 2 weeks on Thursday');
+      expect(r.title).toBe('bins');
+      expect(r.recurrence).toBe('biweekly');
+      expect(dow(r.dueDate!)).toBe(4);
+    });
+
+    it('reads "every other tue" as every two weeks on Tuesday', () => {
+      const r = parseQuickTask('water plants every other tue');
+      expect(r.title).toBe('water plants');
+      expect(r.recurrence).toBe('biweekly');
+      expect(dow(r.dueDate!)).toBe(2);
+    });
+
+    it('reads a list of days', () => {
+      const r = parseQuickTask('gym every mon, wed and fri');
+      expect(r.title).toBe('gym');
+      expect(r.recurrence).toBe('custom');
+      expect(r.recurrenceDays).toEqual([1, 3, 5]);
+      expect([1, 3, 5]).toContain(dow(r.dueDate!));
+      // The soonest of them.
+      const soonest = [1, 3, 5]
+        .map(
+          (d) =>
+            parseQuickTask(
+              `x ${['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][d]}`,
+            ).dueDate!,
+        )
+        .sort()[0];
+      expect(r.dueDate).toBe(soonest);
+    });
+
+    it('leaves a rule it cannot keep in the title rather than half-reading it', () => {
+      const r = parseQuickTask('stretch every 3 days');
+      expect(r.title).toBe('stretch every 3 days');
+      expect(r.recurrence).toBeUndefined();
+    });
+  });
+
+  describe('parts of the day', () => {
+    it('reads "@evening" anywhere, with or without a date', () => {
+      const r = parseQuickTask('call mum @evening');
+      expect(r.title).toBe('call mum');
+      expect(r.dueTime).toBe('evening');
+      expect(r.dueDate).toBeUndefined();
+    });
+
+    it('reads "tonight" as this evening', () => {
+      const r = parseQuickTask('call mom tonight');
+      expect(r.dueDate).toBe(todayISO());
+      expect(r.dueTime).toBe('evening');
+    });
+  });
+
+  describe('what each reading consumed, and turning one off', () => {
+    const line = 'email Sam tomorrow 9am #work #q4 !high 30m';
+
+    it('says which words each reading took', () => {
+      expect(parseQuickTask(line).matched).toEqual({
+        priority: '!high',
+        category: '#work',
+        tags: '#q4',
+        estimate: '30m',
+        time: '9am',
+        date: 'tomorrow',
+      });
+    });
+
+    it('puts a reading’s words back in the title when it is turned off', () => {
+      const noDate = parseQuickTask(line, undefined, new Set(['date']));
+      expect(noDate.dueDate).toBeUndefined();
+      expect(noDate.title).toBe('email Sam tomorrow');
+      expect(noDate.dueTime).toBe('09:00');
+
+      const noCategory = parseQuickTask(line, undefined, new Set(['category']));
+      expect(noCategory.category).toBeUndefined();
+      expect(noCategory.title).toBe('email Sam #work');
+      expect(noCategory.tags).toEqual(['q4']);
+    });
+  });
 });

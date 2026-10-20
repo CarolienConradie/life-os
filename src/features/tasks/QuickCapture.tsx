@@ -1,0 +1,216 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import React, { useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { Text } from '@/components/Text';
+import { TASK_CATEGORIES } from '@/constants/tasks';
+import { radius, spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
+import { useSettingsStore } from '@/store/settingsStore';
+import { type NewTaskInput, useTasksStore } from '@/store/tasksStore';
+import { dayInWords, haptic, parseQuickTask, type QuickField } from '@/utils';
+
+import { captureChips } from './captureChips';
+
+interface QuickCaptureProps {
+  /** Opens the full form with what was typed, for anything the line can't say. */
+  onMore?: (draft: NewTaskInput) => void;
+}
+
+/**
+ * Capture in one line: type, Enter, done — and the keyboard stays up for the
+ * next one.
+ *
+ * The line is read as it's typed (`parseQuickTask`), and each reading shows as
+ * a chip under it: "Tomorrow · 9:00 AM · Work". Tap a chip and that reading is
+ * dropped, its words going back into the title, so a mis-reading is never
+ * saved unseen. Nothing typed about a date means no date: a thought captured at
+ * night lands in Anytime rather than due today and red by morning.
+ *
+ * On the phone this was only reachable as an eleven-field form; the parser sat
+ * behind ⌘K, on desktop alone.
+ */
+export function QuickCapture({ onMore }: QuickCaptureProps) {
+  const theme = useTheme();
+  const add = useTasksStore((s) => s.add);
+  const customCats = useSettingsStore((s) => s.customTaskCategories);
+  const categories = useMemo(() => [...TASK_CATEGORIES, ...customCats], [customCats]);
+  const input = useRef<TextInput>(null);
+  const [text, setText] = useState('');
+  // Readings turned off from their chips, for this line.
+  const [ignore, setIgnore] = useState<ReadonlySet<QuickField>>(new Set());
+  const [added, setAdded] = useState<string | null>(null);
+
+  const parsed = useMemo(
+    () => parseQuickTask(text, categories, ignore),
+    [text, categories, ignore],
+  );
+  const chips = useMemo(() => captureChips(parsed, categories), [parsed, categories]);
+  const hasText = text.trim().length > 0;
+
+  function draft(): NewTaskInput {
+    return {
+      title: parsed.title,
+      category: parsed.category ?? 'personal',
+      priority: parsed.priority ?? 'none',
+      recurrence: parsed.recurrence ?? 'none',
+      recurrenceDays: parsed.recurrenceDays,
+      dueDate: parsed.dueDate,
+      dueTime: parsed.dueTime,
+      tags: parsed.tags,
+      estimateMinutes: parsed.estimateMinutes,
+    };
+  }
+
+  function reset() {
+    setText('');
+    setIgnore(new Set());
+  }
+
+  function submit() {
+    if (!hasText) return;
+    const task = draft();
+    void add(task);
+    haptic.success();
+    // Said where it went: a task with no date leaves today's lists for Anytime.
+    setAdded(
+      `Added “${task.title}” · ${task.dueDate ? capitalised(dayInWords(task.dueDate)) : 'Anytime'}`,
+    );
+    reset();
+    input.current?.focus();
+  }
+
+  function more() {
+    if (!onMore) return;
+    onMore(draft());
+    reset();
+  }
+
+  return (
+    <View style={styles.wrap}>
+      <View
+        style={[
+          styles.field,
+          { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+        ]}
+      >
+        <Ionicons name="add-circle-outline" size={20} color={theme.colors.textMuted} />
+        <TextInput
+          ref={input}
+          value={text}
+          onChangeText={(t) => {
+            setText(t);
+            if (added) setAdded(null);
+            if (!t.trim()) setIgnore(new Set());
+          }}
+          onSubmitEditing={submit}
+          // Enter adds and keeps the keyboard up for the next one.
+          blurOnSubmit={false}
+          returnKeyType="done"
+          placeholder="Add a task — “call Sam tomorrow 9am”"
+          placeholderTextColor={theme.colors.textFaint}
+          accessibilityLabel="Add a task"
+          accessibilityHint="Type it, with a day, a time or a #category if you like, then press return"
+          style={[styles.input, { color: theme.colors.text }]}
+        />
+        {hasText && onMore && (
+          <Pressable
+            onPress={more}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="More details"
+            style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
+          >
+            <Ionicons name="options-outline" size={18} color={theme.colors.textMuted} />
+          </Pressable>
+        )}
+        {hasText && (
+          <Pressable
+            onPress={submit}
+            accessibilityRole="button"
+            accessibilityLabel="Add task"
+            style={({ pressed }) => [
+              styles.addBtn,
+              { backgroundColor: theme.colors.primary },
+              pressed && { opacity: theme.interaction.pressedOpacity },
+            ]}
+          >
+            <Ionicons name="arrow-up" size={16} color={theme.colors.onPrimary} />
+          </Pressable>
+        )}
+      </View>
+
+      {chips.length > 0 && (
+        <View style={styles.chips}>
+          {chips.map((c) => (
+            <Pressable
+              key={c.field}
+              onPress={() => setIgnore((prev) => new Set([...prev, c.field]))}
+              accessibilityRole="button"
+              accessibilityLabel={`${c.label}. Tap to keep it as words instead`}
+              style={({ pressed }) => [
+                styles.chip,
+                { backgroundColor: theme.colors.accentSoft },
+                pressed && { opacity: theme.interaction.pressedOpacity },
+              ]}
+            >
+              <Ionicons name={c.icon} size={12} color={theme.colors.accentDeep} />
+              <Text variant="caption" style={{ color: theme.colors.accentDeep, fontWeight: '600' }}>
+                {c.label}
+              </Text>
+              <Ionicons name="close" size={12} color={theme.colors.accentDeep} />
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      {added && !hasText && (
+        <Text
+          variant="caption"
+          color="textMuted"
+          style={styles.added}
+          accessibilityLiveRegion="polite"
+        >
+          {added}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+const capitalised = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+
+const styles = StyleSheet.create({
+  wrap: { gap: spacing.sm },
+  field: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
+    minHeight: 48,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  // 16px, not the body's 15: iOS Safari zooms the page into any field smaller
+  // than that on focus, which is the opposite of a three-second capture.
+  input: { flex: 1, fontSize: 16, paddingVertical: spacing.md },
+  iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  addBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingHorizontal: spacing.xs },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing['sm+'],
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
+  },
+  added: { paddingHorizontal: spacing.xs },
+});

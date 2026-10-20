@@ -46,13 +46,16 @@ interface CommandPaletteProps {
   /** When set, a non-empty query offers a top "Create task …" row that captures
    *  whatever was typed (parsed for date/time/#tag/!priority downstream). */
   onCreateTask?: (text: string) => void;
+  /** How the capture row reads what was typed — "email Sam · Tomorrow ·
+   *  9:00 AM · Work" — so a mis-reading is seen before Enter, not after. */
+  captureLabel?: (text: string) => string;
 }
 
 /**
  * Desktop command palette (⌘K / Ctrl+K). Quick navigation, capture, and ritual
  * triggers without touching the mouse. Hidden on mobile.
  */
-export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) {
+export function CommandPalette({ commands, onCreateTask, captureLabel }: CommandPaletteProps) {
   const theme = useTheme();
   const { isWide } = useResponsive();
   const { height: viewportHeight } = useWindowDimensions();
@@ -102,7 +105,7 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
     if (trimmed && onCreateTask) {
       const capture: Command = {
         id: '__capture__',
-        label: `Create task “${trimmed}”`,
+        label: captureLabel ? `Create ${captureLabel(trimmed)}` : `Create task “${trimmed}”`,
         hint: '↵',
         icon: 'add-circle-outline',
         group: 'Capture',
@@ -111,7 +114,7 @@ export function CommandPalette({ commands, onCreateTask }: CommandPaletteProps) 
       return [capture, ...matches];
     }
     return matches;
-  }, [commands, query, onCreateTask]);
+  }, [commands, query, onCreateTask, captureLabel]);
 
   useEffect(() => setActiveIdx(0), [query]);
 
