@@ -290,10 +290,17 @@ export function taskReminderUrl(taskId: string): string {
  * due date on, minus any decided ahead.
  */
 function owedOn(task: Task, date: ISODateString): boolean {
-  if (task.completed || !task.dueDate) return false;
-  if (!isRecurring(task.recurrence)) return task.dueDate === date;
-  if (logForDate(task, date)) return false;
+  if (task.completed) return false;
+  // A one-off is on its due day, and on the day it's planned for (0065).
+  if (!isRecurring(task.recurrence)) return task.dueDate === date || task.plannedOn === date;
+  if (!task.dueDate || logForDate(task, date)) return false;
   return occursOn(task, date);
+}
+
+/** The one day a one-off's own reminder is for: the day it's planned, while
+ *  that's still ahead, else its due date — once, not on both. */
+function reminderDayOf(task: Task, today: ISODateString): ISODateString | undefined {
+  return task.plannedOn && task.plannedOn >= today ? task.plannedOn : task.dueDate;
 }
 
 /**
@@ -314,10 +321,11 @@ export function taskReminderPlan(tasks: Task[], now: Date = new Date()): Planned
   const today = toISODate(now);
   const planned: PlannedReminder[] = [];
   for (const t of tasks) {
-    if (t.completed || !t.reminderEnabled || !t.dueDate) continue;
+    if (t.completed || !t.reminderEnabled) continue;
+    const once = isRecurring(t.recurrence) ? undefined : reminderDayOf(t, today);
     for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
       const date = addDays(today, i);
-      if (!owedOn(t, date)) continue;
+      if (isRecurring(t.recurrence) ? !owedOn(t, date) : date !== once) continue;
       // Done or set aside today, whichever way it was recorded: nothing to nudge.
       if (date === today && !isTaskOpenOn(t, today)) continue;
       // The occurrence as it reads that day: moved to 18:00, it fires at 18:00.

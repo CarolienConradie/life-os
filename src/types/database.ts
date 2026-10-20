@@ -61,6 +61,10 @@ export interface TaskRow {
   overrides: unknown; // jsonb
   /** Manual drag-order position; null when never hand-ordered. */
   sort_index: number | null;
+  /** The day it's planned for, apart from its due date (0065). Absent before it. */
+  planned_on?: string | null;
+  /** Parked for later (0065). Absent before it. */
+  someday?: boolean | null;
   created_at: string;
   updated_at: string;
 }

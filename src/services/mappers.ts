@@ -156,6 +156,8 @@ export function mapTask(row: TaskRow): Task {
     recurrenceDays: row.recurrence_days ?? undefined,
     recurrenceAnchorDay: row.recurrence_anchor_day ?? undefined,
     sortIndex: row.sort_index ?? undefined,
+    plannedOn: row.planned_on ?? undefined,
+    ...(row.someday && { someday: true }),
     overrides:
       row.overrides && typeof row.overrides === 'object' && Object.keys(row.overrides).length > 0
         ? (row.overrides as Task['overrides'])

@@ -168,7 +168,17 @@ export function isTaskSetAsideOn(task: Task, date: ISODateString = todayISO()): 
 }
 
 /**
- * Still waiting on `date`: due then or earlier, not finished, not set aside.
+ * Planned for `date` (migration 0065): on that day's list, without being due.
+ * A plan for an earlier day that wasn't done is not carried forward as owed —
+ * it isn't a deadline, so it doesn't go red; it's offered again when planning.
+ */
+export function isPlannedOn(task: Task, date: ISODateString = todayISO()): boolean {
+  return !task.completed && !!task.plannedOn && task.plannedOn === date;
+}
+
+/**
+ * Still waiting on `date`: due then or earlier, or planned for it; not
+ * finished, not set aside.
  *
  * A same-day action closes the day off — completing today's occurrence of a
  * daily task rolls its due date to tomorrow, and nothing about that should put
@@ -189,7 +199,7 @@ export function isTaskOpenOn(task: Task, date: ISODateString = todayISO()): bool
     )
   )
     return false;
-  return owesOn(task, date);
+  return owesOn(task, date) || isPlannedOn(task, date);
 }
 
 /** Handled either way — done or set aside. What the day-order comparators sink

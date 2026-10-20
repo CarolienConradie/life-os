@@ -6,6 +6,7 @@ import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { isPlannedOn } from '@/utils';
 import { isRecurring } from '@/utils/recurrence';
 
 import type { SectionItem } from './taskViews';
@@ -19,6 +20,10 @@ interface TaskActionsSheetProps {
   onDelete: (item: SectionItem) => void;
   onReschedule: (item: SectionItem) => void;
   onSkip: (item: SectionItem) => void;
+  /** Plan a one-off for today, or take it off today's plan. */
+  onPlanToday?: (item: SectionItem) => void;
+  /** Park a one-off in Someday, or bring it back. */
+  onSomeday?: (item: SectionItem) => void;
 }
 
 /**
@@ -36,6 +41,8 @@ export function TaskActionsSheet({
   onDelete,
   onReschedule,
   onSkip,
+  onPlanToday,
+  onSomeday,
 }: TaskActionsSheetProps) {
   const theme = useTheme();
   if (!item) return null;
@@ -62,6 +69,22 @@ export function TaskActionsSheet({
           />
         ) : (
           <Row icon="time-outline" label="Reschedule…" onPress={run(onReschedule)} />
+        )}
+        {/* A one-off can be planned into a day apart from its due date, or
+            parked; a repeat is on its own days already. */}
+        {!recurring && !isOccurrence && onPlanToday && (
+          <Row
+            icon="sunny-outline"
+            label={isPlannedOn(task) ? 'Take it off today' : 'Plan for today'}
+            onPress={run(onPlanToday)}
+          />
+        )}
+        {!recurring && !isOccurrence && onSomeday && (
+          <Row
+            icon="file-tray-outline"
+            label={task.someday ? 'Bring back from Someday' : 'Move to Someday'}
+            onPress={run(onSomeday)}
+          />
         )}
         <Row icon="create-outline" label="Edit" onPress={run(onEdit)} />
         <Row

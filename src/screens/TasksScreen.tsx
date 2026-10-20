@@ -22,6 +22,7 @@ import {
   buildSections,
   type CategoryFilter,
   makeComparator,
+  PlanDaySheet,
   QuickCapture,
   type RecurrenceScope,
   RecurrenceScopeSheet,
@@ -48,6 +49,7 @@ import {
   createId,
   dayInWords,
   formatDuration,
+  isPlannedOn,
   isTaskDoneOn,
   relativeDay,
   taskAsOn,
@@ -78,6 +80,8 @@ export function TasksScreen() {
   const reorder = useTasksStore((s) => s.reorder);
   const completeMany = useTasksStore((s) => s.completeMany);
   const rescheduleMany = useTasksStore((s) => s.rescheduleMany);
+  const planFor = useTasksStore((s) => s.planFor);
+  const setSomeday = useTasksStore((s) => s.setSomeday);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
   // Subscribe to the calendar day so due/overdue grouping recomputes at midnight
   // rollover (buildSections reads today internally; this re-renders it fresh).
@@ -120,6 +124,7 @@ export function TasksScreen() {
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [batchRescheduleOpen, setBatchRescheduleOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   // An Upcoming row's delete, held while it asks: skip that day, or the series?
   const [deleteOccurrence, setDeleteOccurrence] = useState<TaskOccurrence | null>(null);
 
@@ -324,6 +329,25 @@ export function TasksScreen() {
   function onActionReschedule(item: SectionItem) {
     if (!('task' in item)) setRescheduleTask(item);
   }
+  // A plan, and Someday, are a tap away and a tap back (0065).
+  function onActionPlanToday(item: SectionItem) {
+    if ('task' in item) return;
+    const planned = isPlannedOn(item, today);
+    void changeTasksWithUndo(
+      [item.id],
+      planned ? `Took “${item.title}” off today` : `Planned “${item.title}” for today`,
+      () => planFor([item.id], planned ? undefined : today),
+    );
+  }
+  function onActionSomeday(item: SectionItem) {
+    if ('task' in item) return;
+    const parked = !!item.someday;
+    void changeTasksWithUndo(
+      [item.id],
+      parked ? `Brought back “${item.title}”` : `Moved “${item.title}” to Someday`,
+      () => setSomeday([item.id], !parked),
+    );
+  }
   function onActionSkip(item: SectionItem) {
     if ('task' in item) handleOccurrenceSkip(item);
     else handleTaskSkip(item);
@@ -460,9 +484,6 @@ export function TasksScreen() {
                     ? 'Nothing due today'
                     : `${leftToday} left today`
                   : `${leftToday === 0 ? 'Nothing' : leftToday} left · ${doneToday} done`}
-                {view === 'today' && todayEstimateMinutes > 0
-                  ? ` · ~${formatDuration(todayEstimateMinutes)}`
-                  : ''}
               </Text>
             </View>
             <View style={styles.headerActions}>
@@ -650,6 +671,30 @@ export function TasksScreen() {
         </>
       )}
 
+      {/* Choosing what today holds, apart from what's due (0065). */}
+      {!inSelectMode && view === 'today' && tasksLoaded && (
+        <Pressable
+          onPress={() => setPlanOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Plan today"
+          accessibilityHint="Choose what you're doing today from what's waiting"
+          style={({ pressed }) => [
+            styles.planRow,
+            { borderColor: theme.colors.border },
+            pressed && { opacity: theme.interaction.pressedOpacity },
+          ]}
+        >
+          <Ionicons name="sunny-outline" size={16} color={theme.colors.accentDeep} />
+          <Text variant="bodyStrong" color="accentDeep">
+            Plan today
+          </Text>
+          <Text variant="caption" color="textMuted" style={{ flex: 1 }} numberOfLines={1}>
+            from what’s waiting
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={theme.colors.textFaint} />
+        </Pressable>
+      )}
+
       {/* Sections */}
       {/* Distinguish "still loading" from "genuinely empty": both used to render
           the empty state, so a cold start briefly told the user they had no
@@ -715,6 +760,11 @@ export function TasksScreen() {
               {section.subtitle && (
                 <Text variant="label" color="textFaint">
                   {section.subtitle}
+                  {/* The time on today's plate, with today's list rather than
+                      in the header, where it wrapped at 375px. */}
+                  {view === 'today' && section.key === 'today' && todayEstimateMinutes > 0
+                    ? ` · ~${formatDuration(todayEstimateMinutes)}`
+                    : ''}
                 </Text>
               )}
             </View>
@@ -841,7 +891,10 @@ export function TasksScreen() {
         onDelete={onActionDelete}
         onReschedule={onActionReschedule}
         onSkip={onActionSkip}
+        onPlanToday={onActionPlanToday}
+        onSomeday={onActionSomeday}
       />
+      <PlanDaySheet visible={planOpen} onClose={() => setPlanOpen(false)} />
 
       <SheetOrModal
         visible={saveSheetOpen}
@@ -964,6 +1017,16 @@ const styles = StyleSheet.create({
   segment: { marginBottom: spacing['md+'] },
   searchWrap: { marginBottom: spacing.md },
   captureWrap: { marginBottom: spacing.md },
+  planRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingVertical: spacing['sm+'],
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',

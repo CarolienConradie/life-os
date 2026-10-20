@@ -57,6 +57,8 @@ export interface NewTaskInput {
   recurrenceAnchorDay?: number;
   tags?: string[];
   estimateMinutes?: number;
+  plannedOn?: ISODateString;
+  someday?: boolean;
 }
 
 /** How far ahead to check for "next pending" roll-forward. */
@@ -98,6 +100,13 @@ interface TasksState {
    *  day — its own and any ticked ahead — cleared at once. */
   untickDay: (id: string, date: ISODateString) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
+  /**
+   * Plan one-off tasks for `date` (undefined takes them off any plan). Their
+   * due dates stay as they are; a parked task comes out of Someday.
+   */
+  planFor: (ids: string[], date?: ISODateString) => Promise<void>;
+  /** Park one-off tasks in Someday (no due date, no plan), or bring them back. */
+  setSomeday: (ids: string[], on: boolean) => Promise<void>;
   /**
    * Persist a hand-chosen order. `orderedIds` is the full visible list after the
    * drag; every id in it is assigned a dense `sortIndex` so the order survives
@@ -246,6 +255,9 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         input.recurrenceAnchorDay ?? anchorDayFor(input.recurrence, input.dueDate),
       tags: input.tags && input.tags.length > 0 ? normalizeTags(input.tags) : undefined,
       estimateMinutes: input.estimateMinutes,
+      // Parked means no dates; a date or a plan means not parked.
+      ...(input.plannedOn && !input.someday && { plannedOn: input.plannedOn }),
+      ...(input.someday && !input.dueDate && { someday: true }),
       completed: false,
       completedAt: null,
       createdAt: now,
@@ -512,20 +524,52 @@ export const useTasksStore = create<TasksState>((set, get) => ({
   },
 
   async revert(snapshot) {
-    if (!get().tasks.some((t) => t.id === snapshot.id)) return;
+    const current = get().tasks.find((t) => t.id === snapshot.id);
+    if (!current) return;
     await get().update(snapshot.id, {
       completed: snapshot.completed,
       completedAt: snapshot.completedAt ?? null,
       completionLog: snapshot.completionLog ?? [],
       dueDate: snapshot.dueDate,
       recurrenceAnchorDay: snapshot.recurrenceAnchorDay,
+      // The plan and Someday only when they changed: named on a write only
+      // when set or cleared (0065).
+      ...(current.plannedOn !== snapshot.plannedOn && { plannedOn: snapshot.plannedOn }),
+      ...(!!current.someday !== !!snapshot.someday && { someday: !!snapshot.someday }),
     });
+  },
+
+  async planFor(ids, date) {
+    for (const id of ids) {
+      const task = get().tasks.find((t) => t.id === id);
+      // A repeat is on its own days already; it has no plan of its own.
+      if (!task || isRecurring(task.recurrence) || task.plannedOn === date) continue;
+      await get().update(id, { plannedOn: date, ...(task.someday && { someday: false }) });
+    }
+  },
+
+  async setSomeday(ids, on) {
+    for (const id of ids) {
+      const task = get().tasks.find((t) => t.id === id);
+      if (!task || isRecurring(task.recurrence) || !!task.someday === on) continue;
+      await get().update(
+        id,
+        on
+          ? {
+              someday: true,
+              ...(task.dueDate && { dueDate: undefined }),
+              ...(task.plannedOn && { plannedOn: undefined }),
+            }
+          : { someday: false },
+      );
+    }
   },
 
   async reschedule(id, dueDate) {
     // `dueDate` undefined clears the date (handled via key-presence in the
-    // service update).
-    await get().update(id, { dueDate });
+    // service update). A date brings a parked task out of Someday.
+    const task = get().tasks.find((t) => t.id === id);
+    await get().update(id, { dueDate, ...(dueDate && task?.someday && { someday: false }) });
   },
 
   async reorder(orderedIds) {
@@ -663,9 +707,15 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const idSet = new Set(ids);
     const now = new Date().toISOString();
     let changed = false;
+    const unparked = new Set<string>();
     const next = get().tasks.map((t) => {
       if (!idSet.has(t.id)) return t;
       changed = true;
+      // A date brings a parked task out of Someday.
+      if (dueDate && t.someday) {
+        unparked.add(t.id);
+        return { ...t, dueDate, someday: false, updatedAt: now };
+      }
       return { ...t, dueDate, updatedAt: now };
     });
     if (!changed) return;
@@ -674,15 +724,16 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const uid = currentUserId();
     if (!isSupabaseConfigured || !uid) return;
     for (const id of ids) {
+      const patch = { dueDate, ...(unparked.has(id) && { someday: false }), updatedAt: now };
       try {
-        await tasksService.update(id, { dueDate, updatedAt: now });
+        await tasksService.update(id, patch);
       } catch {
         useSyncQueue.getState().enqueue({
           entity: 'tasks',
           kind: 'update',
           recordId: id,
           userId: uid,
-          payload: { dueDate, updatedAt: now },
+          payload: patch,
         });
       }
     }

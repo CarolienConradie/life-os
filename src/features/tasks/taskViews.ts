@@ -3,6 +3,7 @@ import type { Task, TaskCategory } from '@/types';
 import {
   dayHeading,
   doneEntryOn,
+  isPlannedOn,
   isTaskOpenOn,
   setAsideEntryOn,
   taskAsOn,
@@ -131,6 +132,14 @@ function doneDay(item: SectionItem): string | undefined {
   return item.dueDate && item.dueDate < completedOn ? item.dueDate : completedOn;
 }
 
+/**
+ * The next day after today a one-off is on your list: its plan or its due
+ * date, whichever comes first. Undefined when it has neither ahead.
+ */
+function upcomingDay(task: Task, today: string): string | undefined {
+  return [task.plannedOn, task.dueDate].filter((d): d is string => !!d && d > today).sort()[0];
+}
+
 export function buildSections(
   tasks: Task[],
   view: TaskView,
@@ -193,11 +202,26 @@ export function buildSections(
     // Each row reads as its occurrence does (`taskAsOn`): one occurrence moved
     // to 18:00 said 18:00 on the Today card and Up next, and the series' 07:00
     // here.
-    const dueToday: SectionItem[] = open
-      .filter((t) => t.dueDate === today && isTaskOpenOn(t, today))
+    //
+    // Today is what's due today and what's planned for it (0065) — a plan puts
+    // a task on the day without touching its due date. An overdue one stays in
+    // Overdue, planned or not.
+    const onToday = open
+      .filter(
+        (t) =>
+          (t.dueDate === today || (isPlannedOn(t, today) && !(t.dueDate && t.dueDate < today))) &&
+          isTaskOpenOn(t, today),
+      )
       .map((t) => taskAsOn(t, today))
       .sort(cmp);
-    const anytime: SectionItem[] = open.filter((t) => !t.dueDate).sort(cmp);
+    // This evening apart, as the day reads: what's for after work.
+    const evening: SectionItem[] = onToday.filter((t) => t.dueTime === 'evening');
+    const dueToday: SectionItem[] = onToday.filter((t) => t.dueTime !== 'evening');
+    // Anytime is undated and unplanned — not parked in Someday, and not
+    // planned for a day ahead (that one waits in Upcoming).
+    const anytime: SectionItem[] = open
+      .filter((t) => !t.dueDate && !t.someday && !isPlannedOn(t, today) && !upcomingDay(t, today))
+      .sort(cmp);
 
     // Set aside for today, kept visible in their own section. A skipped day is
     // a decision, and a list that hides it says the day was emptier than it was.
@@ -263,7 +287,24 @@ export function buildSections(
         data: overdueToday,
       });
     }
-    sections.push({ key: 'today', title: 'Today', subtitle: `${dueToday.length}`, data: dueToday });
+    // Shown when empty only if the evening is too: "Nothing left for today"
+    // above an evening still to do would not be true.
+    if (dueToday.length || !evening.length) {
+      sections.push({
+        key: 'today',
+        title: 'Today',
+        subtitle: `${dueToday.length}`,
+        data: dueToday,
+      });
+    }
+    if (evening.length) {
+      sections.push({
+        key: 'evening',
+        title: 'This evening',
+        subtitle: `${evening.length}`,
+        data: evening,
+      });
+    }
     if (skipped.length) {
       sections.push({
         key: 'skipped',
@@ -295,10 +336,9 @@ export function buildSections(
   }
 
   if (view === 'upcoming') {
-    // Separate recurring and one-time tasks.
-    const oneTime = open.filter(
-      (t) => !isRecurring(t.recurrence) && t.dueDate && t.dueDate > today,
-    );
+    // Separate recurring and one-time tasks. A one-off sits on the next day
+    // it's on your list: planned for Friday, it's on Friday.
+    const oneTime = open.filter((t) => !isRecurring(t.recurrence) && !!upcomingDay(t, today));
     const recurring = open.filter((t) => isRecurring(t.recurrence));
 
     // Expand recurring tasks into individual occurrences within a shared day
@@ -323,7 +363,7 @@ export function buildSections(
     const futureItems: SectionItem[] = [...oneTime, ...occurrences].sort(cmp);
     const byDay = new Map<string, SectionItem[]>();
     for (const item of futureItems) {
-      const date = itemDate(item);
+      const date = 'task' in item ? item.date : (upcomingDay(item, today) ?? itemDate(item));
       const list = byDay.get(date) ?? [];
       list.push(item);
       byDay.set(date, list);
@@ -356,12 +396,18 @@ export function buildSections(
       data: overdue,
     });
   }
-  const dueToday: SectionItem[] = open.filter((t) => t.dueDate === today).sort(cmp);
+  const onToday = (t: Task) =>
+    t.dueDate === today || (isPlannedOn(t, today) && !(t.dueDate && t.dueDate < today));
+  const dueToday: SectionItem[] = open.filter(onToday).sort(cmp);
   if (dueToday.length) {
     sections.push({ key: 'today', title: 'Today', subtitle: `${dueToday.length}`, data: dueToday });
   }
   const upcomingItems: SectionItem[] = open
-    .filter((t) => t.dueDate && t.dueDate > today)
+    .filter(
+      (t) =>
+        !onToday(t) &&
+        (isRecurring(t.recurrence) ? t.dueDate && t.dueDate > today : !!upcomingDay(t, today)),
+    )
     .sort(dueAsc);
   if (upcomingItems.length) {
     sections.push({
@@ -372,7 +418,9 @@ export function buildSections(
       data: upcomingItems,
     });
   }
-  const anytime: SectionItem[] = open.filter((t) => !t.dueDate).sort(cmp);
+  const anytime: SectionItem[] = open
+    .filter((t) => !t.dueDate && !t.someday && !onToday(t) && !upcomingDay(t, today))
+    .sort(cmp);
   if (anytime.length) {
     sections.push({
       key: 'anytime',
@@ -380,6 +428,17 @@ export function buildSections(
       subtitle: `${anytime.length}`,
       accent: 'muted',
       data: anytime,
+    });
+  }
+  // Parked, last: not now, and not lost (0065).
+  const someday: SectionItem[] = open.filter((t) => t.someday).sort(cmp);
+  if (someday.length) {
+    sections.push({
+      key: 'someday',
+      title: 'Someday',
+      subtitle: `${someday.length}`,
+      accent: 'muted',
+      data: someday,
     });
   }
   // No completed work here: Upcoming and All are lists of what's still owed,

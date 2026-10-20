@@ -103,7 +103,8 @@ function tasksOnDay(tasks: Task[], date: ISODateString): DayTask[] {
       if (status === 'skipped' || !occursOn(task, date)) return [];
       return [{ task, occurrenceDate: date, completed: false }];
     }
-    if (task.dueDate !== date) return [];
+    // A one-off is on its due day, and on the day it's planned for (0065).
+    if (task.dueDate !== date && task.plannedOn !== date) return [];
     return [{ task, occurrenceDate: date, completed: !!task.completed }];
   });
 }

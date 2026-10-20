@@ -50,6 +50,10 @@ export const tasksService = {
       row.recurrence_anchor_day = input.recurrenceAnchorDay;
     if (input.sortIndex !== undefined) row.sort_index = input.sortIndex;
     if (input.overrides && Object.keys(input.overrides).length > 0) row.overrides = input.overrides;
+    // Named only when used (0065), so a task neither planned nor parked syncs
+    // against a database before the migration.
+    if (input.plannedOn) row.planned_on = input.plannedOn;
+    if (input.someday) row.someday = true;
 
     const { data, error } = await supabase.from(TABLE).insert(row).select('*').single();
     if (error) throw new Error(error.message);
@@ -84,6 +88,8 @@ export const tasksService = {
       payload.recurrence_anchor_day = patch.recurrenceAnchorDay ?? null;
     if ('sortIndex' in patch) payload.sort_index = patch.sortIndex ?? null;
     if ('overrides' in patch) payload.overrides = patch.overrides ?? {};
+    if ('plannedOn' in patch) payload.planned_on = patch.plannedOn ?? null;
+    if ('someday' in patch) payload.someday = !!patch.someday;
 
     const { row } = await updateIfNotStale<TaskRow>(TABLE, id, payload, editedAt, {
       entity: 'tasks',

@@ -18,10 +18,50 @@ change and the migration for each. The next free migration number today is
 
 ## Where it stands — 20 October 2026
 
-Items 1–3 shipped in `fcf35ba`. Item 4 is built, uncommitted. None of them
-needed a migration. `npm run verify` is green at 1,841 tests, and the whole
-suite also passes in Los Angeles and Auckland time. Checked in the demo at
-375px (dark and light) and 1280px (light and dark).
+Items 1–3 shipped in `fcf35ba`, item 4 in `318ded6`, neither needing a
+migration. Item 5 shipped after **migration 0065** was applied to production
+(20 Oct). `npm run verify` is green at 1,865 tests, the whole
+suite also passes in Los Angeles and Auckland time, and `npm run test:db`
+replays every migration twice on a local stack and passes all 256 pgTAP tests.
+Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+
+**Item 5, a plan for today and Someday, apart from due dates (migration 0065, applied 20 Oct):**
+
+- **A plan is not a deadline.** `plannedOn` puts a one-off on a day's list —
+  Today, the Today card, Up next, the Plan tab, the badge, the summary — through
+  the one rule they all read (`isTaskOpenOn` / `isPlannedOn`). Its due date
+  stays as it was, and a plan that passes undone isn't overdue: it's offered
+  again. An overdue task planned today stays in Overdue.
+- **Plan today** (`PlanDaySheet`, on the Tasks tab's Today view and under the
+  Today card): what's on today's plan, what was planned before and not done,
+  what's due in the next three days, recent undated captures, and Someday
+  (`planSuggestions`). A tap plans it for today; another takes it off. Rows
+  stay put while you tap.
+- **Someday:** parked — no due date, no plan, off Today and Anytime, its own
+  section under All. Planning it or giving it a date brings it back. From the
+  ⋯ menu ("Move to Someday" / "Bring back from Someday", with undo) and the
+  form's Due row.
+- **The ⋯ menu** also has "Plan for today" / "Take it off today", with undo.
+- **Rows** say "Planned today" (or the day) beside the deadline, which then
+  reads "Due in 5d"; and "Someday".
+- **This evening:** the Today view gives the evening part of the day its own
+  section.
+- **The Plan tab:** a planned task is on its planned day; placing a one-off on
+  a day it isn't due plans it there — an overdue task given a time today stays
+  overdue, rather than having its deadline moved.
+- **Reminders:** a one-off with a reminder fires once, on its planned day while
+  that's ahead, else on its due date; the summary lists a planned task on its
+  day; Someday tasks are never reminded.
+- **Data:** `planned_on date` and `someday boolean not null default false` on
+  `tasks` (`0065_task_planned_and_someday.sql`). Named on a write only when set
+  or cleared, so a task neither planned nor parked syncs against a database
+  before 0065 — tested (`taskPlanMapper.test.ts`). Setting one isn't safe before
+  it, so the migration goes first.
+- **One-offs only:** a repeat is on its own days. Planning one occurrence of a
+  repeat on another day (`TaskOverride.plannedOn`) is left for later.
+- **Demo:** "Frame the holiday photos" planned today with no date, "Reply to
+  the school email" planned yesterday and not done, "Pay the electricity bill"
+  this evening, "Learn to bake sourdough" in Someday.
 
 **Item 4, capture in three seconds on the phone (no migration):**
 

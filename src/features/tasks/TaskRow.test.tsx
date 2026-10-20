@@ -140,3 +140,16 @@ describe('TaskRow — the completion stamp', () => {
     expect(screen.getByText('Done 2d ago')).toBeTruthy();
   });
 });
+
+describe('TaskRow — a plan beside a deadline (0065)', () => {
+  it('says it is planned today, and spells the due date out as the deadline', () => {
+    renderRow({ plannedOn: TODAY, dueDate: addDays(TODAY, 5) });
+    expect(screen.getByText('Planned today')).toBeTruthy();
+    expect(screen.getByText('Due in 5d')).toBeTruthy();
+  });
+
+  it('says Someday on a parked task', () => {
+    renderRow({ someday: true, dueDate: undefined });
+    expect(screen.getByText('Someday')).toBeTruthy();
+  });
+});

@@ -168,7 +168,10 @@ export function TimelineScreen() {
    */
   function applyEdit(task: Task, occurrenceDate: ISODateString, patch: TaskOverride) {
     if (!isRecurring(task.recurrence)) {
-      void update(task.id, { ...patch, dueDate: date });
+      // Placing a one-off on a day it isn't due plans it there (0065) — an
+      // overdue task given a time today stays overdue, honestly, rather than
+      // having its deadline moved to make the plan right.
+      void update(task.id, task.dueDate === date ? patch : { ...patch, plannedOn: date });
       return;
     }
     setPendingEdit({ task, occurrenceDate, patch, label: task.title });

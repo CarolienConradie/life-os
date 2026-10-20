@@ -163,6 +163,15 @@ export interface Task {
   /** Optional rough time estimate in whole minutes. Undefined = unestimated. */
   estimateMinutes?: number;
   /**
+   * The day you mean to do it, apart from when it's due (migration 0065). A
+   * plan isn't a deadline: a day planned and passed doesn't make the task
+   * overdue. One-offs only — a repeat is on its own days already.
+   */
+  plannedOn?: ISODateString;
+  /** Parked for later (migration 0065): no due date, no plan, off the dated
+   *  lists. Planning it, or giving it a date, takes it out. */
+  someday?: boolean;
+  /**
    * Manual ordering position within a list. Lower sorts first. `undefined` means
    * the task has never been hand-ordered and falls back to the natural
    * (due date → priority) sort behind any explicitly-ordered tasks.

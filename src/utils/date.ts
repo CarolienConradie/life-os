@@ -143,6 +143,14 @@ export function dayHeading(date: ISODateString): string {
   });
 }
 
+/** A relative day mid-sentence: "yesterday", "in 7d", "2d ago"; a date
+ *  stays "Oct 27" rather than becoming "oct 27". */
+export function midSentence(label: string): string {
+  return /^(Today|Tomorrow|Yesterday|In )/.test(label)
+    ? `${label.charAt(0).toLowerCase()}${label.slice(1)}`
+    : label;
+}
+
 /** A day mid-sentence: "today", "tomorrow", "Saturday", "Wednesday, Oct 28".
  *  `relativeDay` names a due date ("In 3d", "2d overdue"), which reads wrong
  *  in "Skipped for …" or "Only …". */

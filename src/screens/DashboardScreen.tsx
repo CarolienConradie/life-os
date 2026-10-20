@@ -26,6 +26,7 @@ import {
   HabitSkipSheet,
   HabitStepper,
   MorningArtifacts,
+  PlanDaySheet,
   type QuickActionGroup,
   QuickActionsCard,
   QuickCapture,
@@ -77,6 +78,7 @@ import {
   greeting,
   habitsForDay,
   isPeriodComplete,
+  isPlannedOn,
   isSpanCadence,
   isTaskHandledOn,
   isTaskSetAsideOn,
@@ -124,6 +126,7 @@ export function DashboardScreen() {
   const [skipOccurrence, setSkipOccurrence] = useState<TaskOccurrence | null>(null);
   const [actionTask, setActionTask] = useState<TaskType | null>(null);
   const [rescheduleTask, setRescheduleTask] = useState<TaskType | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
   // What a capture line had read, when its "More details" opened the form.
   const [captureDraft, setCaptureDraft] = useState<NewTaskInput | undefined>(undefined);
   const [swapRoutine, setSwapRoutine] = useState<Routine | null>(null);
@@ -143,6 +146,8 @@ export function DashboardScreen() {
   const tasks = useTasksStore((s) => s.tasks);
   const toggleTask = useTasksStore((s) => s.toggle);
   const rescheduleTaskTo = useTasksStore((s) => s.reschedule);
+  const planTasksFor = useTasksStore((s) => s.planFor);
+  const setTasksSomeday = useTasksStore((s) => s.setSomeday);
   const pushUndo = useUndoStore((s) => s.push);
   const tasksLoaded = useTasksStore((s) => s.loaded);
   const habits = useHabitsStore((s) => s.habits);
@@ -497,6 +502,7 @@ export function DashboardScreen() {
         onMore={setActionTask}
         onDelete={confirmDeleteTask}
         onViewAll={onOpenTasksTab}
+        onPlan={() => setPlanOpen(true)}
       />
     ),
 
@@ -701,7 +707,26 @@ export function DashboardScreen() {
         onDelete={(item) => !('task' in item) && confirmDeleteTask(item)}
         onReschedule={(item) => !('task' in item) && setRescheduleTask(item)}
         onSkip={(item) => !('task' in item) && onSkipTask(item)}
+        onPlanToday={(item) => {
+          if ('task' in item) return;
+          const planned = isPlannedOn(item, today);
+          void changeTasksWithUndo(
+            [item.id],
+            planned ? `Took “${item.title}” off today` : `Planned “${item.title}” for today`,
+            () => planTasksFor([item.id], planned ? undefined : today),
+          );
+        }}
+        onSomeday={(item) => {
+          if ('task' in item) return;
+          const parked = !!item.someday;
+          void changeTasksWithUndo(
+            [item.id],
+            parked ? `Brought back “${item.title}”` : `Moved “${item.title}” to Someday`,
+            () => setTasksSomeday([item.id], !parked),
+          );
+        }}
       />
+      <PlanDaySheet visible={planOpen} onClose={() => setPlanOpen(false)} />
       <RescheduleSheet
         task={rescheduleTask}
         onClose={() => setRescheduleTask(null)}
@@ -724,6 +749,7 @@ function TasksBlock({
   onMore,
   onDelete,
   onViewAll,
+  onPlan,
 }: {
   /** False while the store is still restoring — see the render below. */
   loaded: boolean;
@@ -737,6 +763,8 @@ function TasksBlock({
   onMore: (task: TaskType) => void;
   onDelete: (task: TaskType) => void;
   onViewAll: () => void;
+  /** Opens "Plan today": choosing the day apart from what's due (0065). */
+  onPlan: () => void;
 }) {
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
@@ -843,6 +871,22 @@ function TasksBlock({
               </Pressable>
             )}
           </>
+        )}
+        {loaded && (
+          <Pressable
+            onPress={onPlan}
+            accessibilityRole="button"
+            accessibilityLabel="Plan today"
+            accessibilityHint="Choose what you're doing today from what's waiting"
+            style={({ pressed }) => [
+              styles.overflowRow,
+              pressed && { opacity: theme.interaction.pressedOpacity },
+            ]}
+          >
+            <Text variant="caption" color="accentDeep">
+              Plan today
+            </Text>
+          </Pressable>
         )}
       </Card>
     </View>

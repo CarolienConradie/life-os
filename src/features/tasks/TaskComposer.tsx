@@ -102,6 +102,8 @@ export function TaskComposer({
   const [recurrence, setRecurrence] = useState<TaskRecurrence>('none');
   const [recurrenceDays, setRecurrenceDays] = useState<number[]>([1, 3, 5]);
   const [due, setDue] = useState<string | undefined>(undefined);
+  // Parked (0065): no date at all, apart from "No date" — not now, not lost.
+  const [someday, setSomeday] = useState(false);
   const [dueTime, setDueTime] = useState<string | undefined>(undefined);
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(false);
   const [tags, setTags] = useState<string[]>([]);
@@ -150,6 +152,7 @@ export function TaskComposer({
       reminderEnabled: !!series?.reminderEnabled && !!seed?.dueTime && !isDayPart(seed.dueTime),
       tags: series?.tags ?? [],
       estimateMinutes: seed?.estimateMinutes,
+      ...(series?.someday && { someday: true }),
     };
     openedWith.current = opened;
     setCategory(opened.category);
@@ -157,6 +160,7 @@ export function TaskComposer({
     setRecurrence(opened.recurrence);
     setRecurrenceDays(series?.recurrenceDays ?? [1, 3, 5]);
     setDue(opened.dueDate);
+    setSomeday(!!opened.someday);
     setDueTime(opened.dueTime);
     setReminderEnabled(!!opened.reminderEnabled);
     setTags(opened.tags ?? []);
@@ -211,6 +215,10 @@ export function TaskComposer({
       reminderEnabled: reminderEnabled && hasConcreteTime,
       tags,
       estimateMinutes: estimate,
+      // Named only when parked, or when it was and no longer is.
+      ...((someday || openedWith.current?.someday) && {
+        someday: someday && !due && recurrence === 'none',
+      }),
     };
     // Close the sheet immediately — the underlying stores apply optimistically
     // to local state and cache, so the UI reflects the change right away.
@@ -386,13 +394,35 @@ export function TaskComposer({
                   <Chip
                     key={o.label}
                     label={o.label}
-                    selected={due === o.value}
-                    onPress={() => setDue(o.value)}
+                    selected={!someday && due === o.value}
+                    onPress={() => {
+                      setDue(o.value);
+                      setSomeday(false);
+                    }}
                   />
                 ))}
+                {/* A repeat is on its own days; only a one-off can be parked. */}
+                {recurrence === 'none' && (
+                  <Chip
+                    label="Someday"
+                    icon="file-tray-outline"
+                    selected={someday}
+                    onPress={() => {
+                      setDue(undefined);
+                      setSomeday(true);
+                    }}
+                  />
+                )}
               </View>
               <View style={styles.datePickerWrap}>
-                <DatePicker value={due} onChange={setDue} label="Pick a specific date" />
+                <DatePicker
+                  value={due}
+                  onChange={(d) => {
+                    setDue(d);
+                    if (d) setSomeday(false);
+                  }}
+                  label="Pick a specific date"
+                />
               </View>
             </Field>
 

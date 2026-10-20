@@ -12,12 +12,14 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { isCompletedToday } from '@/store/tasksStore';
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
 import {
+  dayInWords,
   formatDuration,
   formatTimeLabel,
   isDayPart,
   isPast,
   isToday,
   localDayOf,
+  midSentence,
   pastDay,
   relativeDay,
   unresolvedCategoryLabel,
@@ -118,6 +120,16 @@ function TaskRowImpl({
   // Overdue). Reschedule is for one-time tasks; a recurring task moves forward
   // by skipping/completing, so it swaps the reschedule slot for skip.
   const isRecurringTask = task.recurrence !== 'none';
+  // A one-off's plan (0065), named when it isn't simply its due day.
+  const plannedToday = !isOccurrence && !!task.plannedOn && isToday(task.plannedOn);
+  const plannedLabel =
+    !isOccurrence && task.plannedOn && !effectiveCompleted && task.plannedOn !== task.dueDate
+      ? plannedToday
+        ? 'Planned today'
+        : isPast(task.plannedOn)
+          ? `Planned ${midSentence(pastDay(task.plannedOn))}`
+          : `Planned ${dayInWords(task.plannedOn)}`
+      : undefined;
   const showSkip = !!onSkip && (isOccurrence || isRecurringTask);
   const showReschedule = !!onReschedule && !isOccurrence && !isRecurringTask;
   const hasRightActions = !!(showSkip || showReschedule || onEdit || onDelete);
@@ -263,6 +275,33 @@ function TaskRowImpl({
                 {category.label}
               </Text>
             </View>
+            {/* The plan beside the deadline (0065): "Planned today · Due in 7d". */}
+            {plannedLabel && !settled && (
+              <View style={styles.metaItem}>
+                <Ionicons
+                  name="sunny-outline"
+                  size={12}
+                  color={plannedToday ? theme.colors.accentDeep : theme.colors.textMuted}
+                />
+                <Text
+                  variant="caption"
+                  style={{
+                    color: plannedToday ? theme.colors.accentDeep : theme.colors.textMuted,
+                    fontWeight: plannedToday ? '600' : '400',
+                  }}
+                >
+                  {plannedLabel}
+                </Text>
+              </View>
+            )}
+            {task.someday && !isOccurrence && !settled && (
+              <View style={styles.metaItem}>
+                <Ionicons name="file-tray-outline" size={12} color={theme.colors.textMuted} />
+                <Text variant="caption" color="textMuted">
+                  Someday
+                </Text>
+              </View>
+            )}
             {effectiveDue && !effectiveCompleted && !isOccurrence && (
               <View style={styles.metaItem}>
                 <Ionicons
@@ -274,7 +313,8 @@ function TaskRowImpl({
                   variant="caption"
                   style={{ color: dueTone, fontWeight: overdue || dueToday ? '600' : '400' }}
                 >
-                  {relativeDay(effectiveDue)}
+                  {/* Beside a plan, the date has to say it's the deadline. */}
+                  {plannedLabel ? dueWords(effectiveDue) : relativeDay(effectiveDue)}
                 </Text>
               </View>
             )}
@@ -469,5 +509,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
+/** "Due tomorrow", "Due in 7d", "Due Oct 27"; overdue says so on its own. */
+function dueWords(date: string): string {
+  const r = relativeDay(date);
+  return r.endsWith('overdue') ? r : `Due ${midSentence(r)}`;
+}
 
 export const TaskRow = memo(TaskRowImpl);

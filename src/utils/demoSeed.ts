@@ -257,7 +257,8 @@ export const demoTasks: Task[] = [
     category: 'home',
     priority: 'none',
     recurrence: 'none',
-    // No date at all: Anytime, which no other seed task is.
+    // No date, planned for today (0065): on today's list without being due.
+    plannedOn: today,
     tags: ['weekend'],
     estimateMinutes: 45,
     completed: false,
@@ -396,6 +397,50 @@ export const demoTasks: Task[] = [
       // With a reason from the shared list, so Task History can show one.
       { date: today, status: 'skipped', reason: 'no_time', completedAt: atTime(0, 8, 40) },
     ],
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    id: createId('task'),
+    userId: DEMO_USER_ID,
+    title: 'Reply to the school email',
+    category: 'personal',
+    priority: 'medium',
+    recurrence: 'none',
+    // Planned yesterday and not done: not overdue — it was never a deadline —
+    // and offered again in "Plan today".
+    plannedOn: daysAgo(1),
+    completed: false,
+    completedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    id: createId('task'),
+    userId: DEMO_USER_ID,
+    title: 'Pay the electricity bill',
+    category: 'finance',
+    priority: 'medium',
+    recurrence: 'none',
+    dueDate: today,
+    // For after work: the Tasks tab puts it under "This evening".
+    dueTime: 'evening',
+    completed: false,
+    completedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  },
+  {
+    id: createId('task'),
+    userId: DEMO_USER_ID,
+    title: 'Learn to bake sourdough',
+    category: 'learning',
+    priority: 'none',
+    recurrence: 'none',
+    // Parked: no date, no plan, its own list.
+    someday: true,
+    completed: false,
+    completedAt: null,
     createdAt: now,
     updatedAt: now,
   },
