@@ -20,10 +20,41 @@ change and the migration for each. The next free migration number today is
 
 Items 1–3 shipped in `fcf35ba`, item 4 in `318ded6`, neither needing a
 migration. Item 5 shipped after **migration 0065** was applied to production
-(20 Oct). Items 6 and 7 need no migration. `npm run verify` is green at 1,882 tests, the whole
+(20 Oct). Items 6 and 7 need no migration; item 8 shipped after **0066** was applied
+(21 Oct). `npm run verify` is green at 1,882 tests, the whole
 suite also passes in Los Angeles and Auckland time, and `npm run test:db`
 replays every migration twice on a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+
+**Item 8, moves kept, and Slipping (migration 0066, applied 21 Oct):**
+
+- **Every move is kept** (`Task.moves`, `movesAfter`): a one-off's due date or
+  plan going from one day to another, or taken off — a reschedule, a batch
+  reschedule, a date changed in the form, a plan carried to another day, a
+  drag on the Plan tab. Recorded in one place, the store's `update` (and the
+  batch path), so no screen can forget. Not a move: a first date, parking in
+  Someday, a done task's dates, a repeat rolling forward. Undo takes the move
+  back off.
+- **Shown:** "Moved 4× · first due 2 Oct" on the row once it's moved three
+  times; on the task page, a "Moved" section — each move, newest first ("Due
+  20 Oct → 22 Oct · today").
+- **Slipping** (`SlippingSheet`): moved three times or more, or overdue for
+  over a week — open one-offs, not parked, not already planned for today. A
+  calm line on the Tasks tab's Today and All views, "1 keeps moving · plan,
+  park or let go", opens it. Each row: Today, Someday, or delete; it stays
+  listed saying what was chosen, with its own Undo (the toast sits behind a
+  sheet).
+- **A built-in view, read as a sheet:** a fifth segment didn't fit at 375px,
+  and lists (item 12) will decide how views live. It can move there.
+- **Analytics (a proposal only):** task latency could measure from the first
+  due date (`moves[0].from`), so a reschedule stops making a task look punctual.
+  Not changed.
+- **Data:** `moves jsonb` on `tasks`, null or an array
+  (`0066_task_moves.sql`). Named on a write only when a task has moves or an
+  edit sets them, so a task never moved syncs against a database before 0066 —
+  tested (`taskMovesMapper.test.ts`). Recording one isn't safe before it, so
+  the migration goes first. `npm run test:db` replays it (twice) and passes.
+- **Demo:** "Book dentist appointment" moved four times since it was first due.
 
 **Item 7, checklist steps — and a fairer streak (no migration):**
 

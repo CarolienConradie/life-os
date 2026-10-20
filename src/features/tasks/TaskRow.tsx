@@ -21,8 +21,10 @@ import {
   isToday,
   localDayOf,
   midSentence,
+  movesLabel,
   pastDay,
   relativeDay,
+  SLIPPING_MOVES,
   stepDay,
   stepProgress,
   unresolvedCategoryLabel,
@@ -142,6 +144,9 @@ function TaskRowImpl({
   const day = stepDay(task, today, occurrenceDate);
   const steps = stepProgress(task, day);
   const showSteps = steps.total > 0 && !settled && !selectable;
+  // Moved again and again (0066): said once it's a pattern, not on the first.
+  const moved =
+    !settled && (task.moves?.length ?? 0) >= SLIPPING_MOVES ? movesLabel(task) : undefined;
   const showSkip = !!onSkip && (isOccurrence || isRecurringTask);
   const showReschedule = !!onReschedule && !isOccurrence && !isRecurringTask;
   const hasRightActions = !!(showSkip || showReschedule || onEdit || onDelete);
@@ -411,6 +416,18 @@ function TaskRowImpl({
                   <Ionicons name="repeat" size={12} color={theme.colors.textFaint} />
                   <Text variant="caption" color="textFaint">
                     {repeatLabel}
+                  </Text>
+                </View>
+              )}
+              {moved && (
+                <View style={styles.metaItem}>
+                  <Ionicons
+                    name="swap-horizontal-outline"
+                    size={12}
+                    color={theme.colors.textMuted}
+                  />
+                  <Text variant="caption" color="textMuted">
+                    {moved}
                   </Text>
                 </View>
               )}

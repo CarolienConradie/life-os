@@ -28,7 +28,7 @@ import { logForDate } from '@/utils/recurrence';
 import { offersPlanToday } from './planSuggestions';
 import { RescheduleSheet } from './RescheduleSheet';
 import { TaskComposer } from './TaskComposer';
-import { aboutLines, linkParts, occurrenceHistory } from './taskPageModel';
+import { aboutLines, linkParts, moveLines, occurrenceHistory } from './taskPageModel';
 import { TaskSkipSheet } from './TaskSkipSheet';
 import { TaskSteps } from './TaskSteps';
 import { changeTasksWithUndo, deleteTasksWithUndo } from './taskUndo';
@@ -326,6 +326,32 @@ export function TaskPage({ taskId, date, onClose, closeKind = 'back' }: TaskPage
           </View>
         ))}
       </View>
+
+      {/* Each time its day moved (0066): a task moved four times read exactly
+          like one never moved. */}
+      {task.moves && task.moves.length > 0 && (
+        <View style={styles.section}>
+          <View style={styles.sectionHead}>
+            <Text variant="label" color="textMuted">
+              Moved
+            </Text>
+            <Text variant="caption" color="textMuted">
+              {task.moves.length === 1 ? 'Once' : `${task.moves.length} times`}
+            </Text>
+          </View>
+          {moveLines(task).map((line, i) => (
+            <View key={i} style={styles.historyRow}>
+              <Ionicons name="swap-horizontal-outline" size={15} color={theme.colors.textMuted} />
+              <Text variant="body" color="textSecondary" style={{ flex: 1 }}>
+                {line.text}
+              </Text>
+              <Text variant="caption" color="textFaint">
+                {line.when}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       {history && (
         <View style={styles.section}>

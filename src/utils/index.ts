@@ -59,6 +59,7 @@ export * from './sync';
 export * from './tags';
 export * from './taskDay';
 export * from './taskHistory';
+export * from './taskMoves';
 export * from './taskSteps';
 export * from './validation';
 export * from './webAudio';

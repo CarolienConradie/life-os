@@ -310,6 +310,13 @@ export const demoTasks: Task[] = [
     priority: 'low',
     recurrence: 'none',
     dueDate: daysFromNow(2),
+    // Moved four times since it was first due (0066), so it's Slipping.
+    moves: [
+      { field: 'due', from: daysAgo(18), to: daysAgo(11), at: `${daysAgo(18)}T19:00:00.000Z` },
+      { field: 'due', from: daysAgo(11), to: daysAgo(4), at: `${daysAgo(11)}T19:00:00.000Z` },
+      { field: 'due', from: daysAgo(4), to: today, at: `${daysAgo(4)}T19:00:00.000Z` },
+      { field: 'due', from: today, to: daysFromNow(2), at: `${today}T07:00:00.000Z` },
+    ],
     completed: false,
     completedAt: null,
     createdAt: now,

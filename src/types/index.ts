@@ -107,6 +107,18 @@ export interface TaskStep {
   doneOn?: ISODateString;
 }
 
+/**
+ * A one-off's due date or plan moved (migration 0066): from the day it had, to
+ * another or to none. See `movesAfter` for what counts.
+ */
+export interface TaskMove {
+  field: 'due' | 'planned';
+  from: ISODateString;
+  /** Absent: the date was taken off. */
+  to?: ISODateString;
+  at: ISODateTimeString;
+}
+
 export interface TaskLogEntry {
   /** The date this occurrence was due (ISO date string). */
   date: ISODateString;
@@ -177,6 +189,8 @@ export interface Task {
   estimateMinutes?: number;
   /** Its steps, in order (the `steps` JSONB column). Undefined: none. */
   steps?: TaskStep[];
+  /** Each move of its due date or plan, oldest first (0066). Undefined: never moved. */
+  moves?: TaskMove[];
   /**
    * The day you mean to do it, apart from when it's due (migration 0065). A
    * plan isn't a deadline: a day planned and passed doesn't make the task

@@ -27,6 +27,7 @@ import {
   type RecurrenceScope,
   RecurrenceScopeSheet,
   RescheduleSheet,
+  SlippingSheet,
   TaskActionsSheet,
   TaskComposer,
   TaskPage,
@@ -54,6 +55,7 @@ import {
   isPlannedOn,
   isTaskDoneOn,
   relativeDay,
+  slippingTasks,
   taskAsOn,
   todayISO,
 } from '@/utils';
@@ -127,6 +129,9 @@ export function TasksScreen() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [batchRescheduleOpen, setBatchRescheduleOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
+  const [slippingOpen, setSlippingOpen] = useState(false);
+  // The ones that keep moving (0066), offered calmly rather than left redder.
+  const slippingCount = useMemo(() => slippingTasks(tasks, today).length, [tasks, today]);
   // An Upcoming row's delete, held while it asks: skip that day, or the series?
   const [deleteOccurrence, setDeleteOccurrence] = useState<TaskOccurrence | null>(null);
   // On a desktop a task opens beside the list rather than over it.
@@ -710,6 +715,29 @@ export function TasksScreen() {
         </Pressable>
       )}
 
+      {!inSelectMode && (view === 'today' || view === 'all') && slippingCount > 0 && (
+        <Pressable
+          onPress={() => setSlippingOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`${slippingCount} ${slippingCount === 1 ? 'task keeps' : 'tasks keep'} moving`}
+          accessibilityHint="Plan, park or let go of the tasks that keep moving"
+          style={({ pressed }) => [
+            styles.planRow,
+            { borderColor: theme.colors.border },
+            pressed && { opacity: theme.interaction.pressedOpacity },
+          ]}
+        >
+          <Ionicons name="swap-horizontal-outline" size={16} color={theme.colors.textSecondary} />
+          <Text variant="bodyStrong" color="textSecondary">
+            {slippingCount} {slippingCount === 1 ? 'keeps' : 'keep'} moving
+          </Text>
+          <Text variant="caption" color="textMuted" style={{ flex: 1 }} numberOfLines={1}>
+            plan, park or let go
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={theme.colors.textFaint} />
+        </Pressable>
+      )}
+
       {/* Sections */}
       {/* Distinguish "still loading" from "genuinely empty": both used to render
           the empty state, so a cold start briefly told the user they had no
@@ -910,6 +938,7 @@ export function TasksScreen() {
         onSomeday={onActionSomeday}
       />
       <PlanDaySheet visible={planOpen} onClose={() => setPlanOpen(false)} />
+      <SlippingSheet visible={slippingOpen} onClose={() => setSlippingOpen(false)} />
 
       <SheetOrModal
         visible={saveSheetOpen}

@@ -37,6 +37,7 @@ export { PlanDaySheet } from './tasks/PlanDaySheet';
 export { QuickCapture } from './tasks/QuickCapture';
 export { type RecurrenceScope, RecurrenceScopeSheet } from './tasks/RecurrenceScopeSheet';
 export { RescheduleSheet } from './tasks/RescheduleSheet';
+export { SlippingSheet } from './tasks/SlippingSheet';
 export { TaskActionsSheet } from './tasks/TaskActionsSheet';
 export { TaskComposer } from './tasks/TaskComposer';
 export { TaskPage } from './tasks/TaskPage';

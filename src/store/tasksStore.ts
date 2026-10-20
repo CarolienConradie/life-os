@@ -20,6 +20,7 @@ import type {
   Task,
   TaskCategory,
   TaskLogEntry,
+  TaskMove,
   TaskOverride,
   TaskPriority,
   TaskRecurrence,
@@ -36,6 +37,7 @@ import {
   isTaskOpenOn,
   logForDate,
   mergeByUpdatedAt,
+  movesAfter,
   nextOccurrence,
   normalizeTags,
   splitPending,
@@ -311,7 +313,12 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // One timestamp for the edit, used locally, sent to the server and
     // queued with the op — so a write that waits days in the outbox still
     // claims the moment it was made. See services/conditionalUpdate.ts.
-    const edit = { ...patch, updatedAt: new Date().toISOString() };
+    const updatedAt = new Date().toISOString();
+    // A changed due date or plan is kept as a move (0066) — here, so every
+    // path that moves a day records it: reschedule, batch, the form, a drag.
+    const current = get().tasks.find((t) => t.id === id);
+    const moves = current ? movesAfter(current, patch, updatedAt) : undefined;
+    const edit = { ...patch, ...(moves && { moves }), updatedAt };
     const next = get().tasks.map((t) => (t.id === id ? { ...t, ...edit } : t));
     set({ tasks: next });
     persist(next);
@@ -550,6 +557,13 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       // when set or cleared (0065).
       ...(current.plannedOn !== snapshot.plannedOn && { plannedOn: snapshot.plannedOn }),
       ...(!!current.someday !== !!snapshot.someday && { someday: !!snapshot.someday }),
+      // An undone move is no move: whenever this puts a date back, the moves go
+      // back as they were too, rather than the undo counting as one (0066).
+      ...((current.moves?.length ?? 0) !== (snapshot.moves?.length ?? 0) ||
+      current.dueDate !== snapshot.dueDate ||
+      current.plannedOn !== snapshot.plannedOn
+        ? { moves: snapshot.moves }
+        : {}),
     });
   },
 
@@ -758,15 +772,19 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const now = new Date().toISOString();
     let changed = false;
     const unparked = new Set<string>();
+    const moved = new Map<string, TaskMove[]>();
     const next = get().tasks.map((t) => {
       if (!idSet.has(t.id)) return t;
       changed = true;
+      // Kept as a move, as a single reschedule is (0066).
+      const moves = movesAfter(t, { dueDate }, now);
+      if (moves) moved.set(t.id, moves);
       // A date brings a parked task out of Someday.
       if (dueDate && t.someday) {
         unparked.add(t.id);
         return { ...t, dueDate, someday: false, updatedAt: now };
       }
-      return { ...t, dueDate, updatedAt: now };
+      return { ...t, dueDate, ...(moves && { moves }), updatedAt: now };
     });
     if (!changed) return;
     set({ tasks: next });
@@ -774,7 +792,12 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const uid = currentUserId();
     if (!isSupabaseConfigured || !uid) return;
     for (const id of ids) {
-      const patch = { dueDate, ...(unparked.has(id) && { someday: false }), updatedAt: now };
+      const patch = {
+        dueDate,
+        ...(unparked.has(id) && { someday: false }),
+        ...(moved.has(id) && { moves: moved.get(id) }),
+        updatedAt: now,
+      };
       try {
         await tasksService.update(id, patch);
       } catch {

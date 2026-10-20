@@ -45,6 +45,9 @@ export const tasksService = {
     if (input.reminderEnabled) row.reminder_enabled = input.reminderEnabled;
     if (input.tags?.length) row.tags = input.tags;
     if (input.steps?.length) row.steps = input.steps;
+    // Named only when moved (0066), so a task never moved syncs against a
+    // database before the migration.
+    if (input.moves?.length) row.moves = input.moves;
     if (input.estimateMinutes !== undefined) row.estimate_minutes = input.estimateMinutes;
     if (input.recurrenceDays?.length) row.recurrence_days = input.recurrenceDays;
     if (input.recurrenceAnchorDay !== undefined)
@@ -80,6 +83,7 @@ export const tasksService = {
     if ('completionLog' in patch) payload.completion_log = patch.completionLog ?? [];
     if ('tags' in patch) payload.tags = patch.tags ?? [];
     if ('steps' in patch) payload.steps = patch.steps ?? [];
+    if ('moves' in patch) payload.moves = patch.moves ?? [];
     if ('estimateMinutes' in patch) payload.estimate_minutes = patch.estimateMinutes ?? null;
     // `recurrence_days` is NOT NULL with a '{}' default. An explicit null
     // overrides the default and is rejected (23502), which silently blocked

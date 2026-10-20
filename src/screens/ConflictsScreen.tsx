@@ -54,6 +54,7 @@ const FIELD_LABEL: Record<string, string> = {
   notes: 'Notes',
   name: 'Name',
   steps: 'Steps',
+  moves: 'Moves',
   schedule: 'Schedule',
 };
 

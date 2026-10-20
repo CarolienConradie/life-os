@@ -6,6 +6,7 @@ import type { ISODateString, Task, TaskLogEntry } from '@/types';
 import {
   dayInWords,
   daysBetween,
+  formatDate,
   formatDuration,
   formatTimeLabel,
   isDayPart,
@@ -165,4 +166,21 @@ export function linkParts(text: string): TextPart[] {
   }
   if (last < text.length) parts.push({ text: text.slice(last) });
   return parts;
+}
+
+export interface MoveLine {
+  /** "Due Oct 9 → Oct 16", "Plan Oct 19 → off". */
+  text: string;
+  /** When it was moved: "today", "3d ago", "Oct 8". */
+  when: string;
+}
+
+/** A task's moves (0066), newest first, each from → to. */
+export function moveLines(task: Task): MoveLine[] {
+  return [...(task.moves ?? [])].reverse().map((m) => ({
+    text: `${m.field === 'due' ? 'Due' : 'Plan'} ${formatDate(m.from)} → ${
+      m.to ? formatDate(m.to) : m.field === 'due' ? 'no date' : 'off'
+    }`,
+    when: midSentence(pastDay(localDayOf(m.at))),
+  }));
 }

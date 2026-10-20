@@ -33,6 +33,7 @@ import type {
   Task,
   TaskCategory,
   TaskLogEntry,
+  TaskMove,
   TaskPriority,
   TaskRecurrence,
   TaskStep,
@@ -150,6 +151,7 @@ export function mapTask(row: TaskRow): Task {
     completedAt: row.completed_at,
     completionLog: parseCompletionLog(row.completion_log),
     steps: parseSteps(row.steps),
+    moves: parseMoves(row.moves),
     tags:
       row.tags && row.tags.length > 0 ? row.tags.filter((t) => typeof t === 'string') : undefined,
     estimateMinutes: row.estimate_minutes ?? undefined,
@@ -184,6 +186,28 @@ function parseSteps(raw: unknown): TaskStep[] | undefined {
       id: e.id,
       title: e.title,
       ...(typeof e.doneOn === 'string' && { doneOn: e.doneOn }),
+    }));
+  return valid.length > 0 ? valid : undefined;
+}
+
+/** A task's moves from the jsonb column (0066): each needs a field, a from
+ *  and an at. Absent before the migration, or for a task never moved. */
+function parseMoves(raw: unknown): TaskMove[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw
+    .filter(
+      (e): e is TaskMove =>
+        typeof e === 'object' &&
+        e !== null &&
+        ((e as TaskMove).field === 'due' || (e as TaskMove).field === 'planned') &&
+        typeof (e as TaskMove).from === 'string' &&
+        typeof (e as TaskMove).at === 'string',
+    )
+    .map((e) => ({
+      field: e.field,
+      from: e.from,
+      ...(typeof e.to === 'string' && { to: e.to }),
+      at: e.at,
     }));
   return valid.length > 0 ? valid : undefined;
 }
