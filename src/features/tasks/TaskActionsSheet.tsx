@@ -6,9 +6,11 @@ import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { useToday } from '@/store/todayStore';
 import { isPlannedOn } from '@/utils';
 import { isRecurring } from '@/utils/recurrence';
 
+import { offersPlanToday } from './planSuggestions';
 import type { SectionItem } from './taskViews';
 
 interface TaskActionsSheetProps {
@@ -45,6 +47,7 @@ export function TaskActionsSheet({
   onSomeday,
 }: TaskActionsSheetProps) {
   const theme = useTheme();
+  const today = useToday();
   if (!item) return null;
 
   const task = 'task' in item ? item.task : item;
@@ -72,10 +75,10 @@ export function TaskActionsSheet({
         )}
         {/* A one-off can be planned into a day apart from its due date, or
             parked; a repeat is on its own days already. */}
-        {!recurring && !isOccurrence && onPlanToday && (
+        {!isOccurrence && onPlanToday && offersPlanToday(task, today) && (
           <Row
             icon="sunny-outline"
-            label={isPlannedOn(task) ? 'Take it off today' : 'Plan for today'}
+            label={isPlannedOn(task, today) ? 'Take it off today' : 'Plan for today'}
             onPress={run(onPlanToday)}
           />
         )}

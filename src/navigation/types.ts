@@ -81,7 +81,8 @@ export type AppStackParamList = {
   Settings: undefined;
   NotificationSettings: undefined;
   QuickMood: undefined;
-  TaskDetail: { taskId: string };
+  /** `date`: the repeat's occurrence it was opened from, for Skip and Edit. */
+  TaskDetail: { taskId: string; date?: string };
   TaskHistory: undefined;
   /** Retrospective stats. Opened deliberately, so not a tab — see above. */
   History: undefined;

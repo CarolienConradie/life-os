@@ -20,10 +20,40 @@ change and the migration for each. The next free migration number today is
 
 Items 1–3 shipped in `fcf35ba`, item 4 in `318ded6`, neither needing a
 migration. Item 5 shipped after **migration 0065** was applied to production
-(20 Oct). `npm run verify` is green at 1,865 tests, the whole
+(20 Oct). Item 6 needs no migration. `npm run verify` is green at 1,882 tests, the whole
 suite also passes in Los Angeles and Auckland time, and `npm run test:db`
 replays every migration twice on a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+
+**Item 6, a real task page (no migration):**
+
+- **A row tap opens the page** — the Tasks tab, the Today card and Up next;
+  the Plan tab, the palette and a reminder already did. It opened the edit
+  form, so the page was reachable only from ⋯ → Open. Edit is a button on the
+  page, and still the row's swipe and ⋯.
+- **Beside the list on a desktop:** from 1024px the Tasks tab opens the page in
+  a pane on the right, with the open row highlighted; ✕ closes it. The list
+  keeps its place when it opens or closes. On the phone it's its own screen.
+- **On the page** (`TaskPage`): the notes, with http(s) links you can open
+  (`linkParts`); the facts in words (`aboutLines`) — added, due or "next one",
+  "2d overdue", planned (or "planned Monday — not done yet"), Someday, the
+  repeat, the reminder, the estimate, tags, when a one-off was done.
+- **Actions, each with undo:** the one button (still saying what a tap does —
+  and now with a toast, since a tick that moves a repeat on changes the
+  button); Skip (repeats); Reschedule, Plan for today / Take it off today, Move
+  to Someday / Bring back (one-offs); Edit; Delete, which leaves the page. A
+  done one-off offers only the way back, Edit and Delete.
+- **Plan for today** isn't offered on a task already due by today — it's on
+  today's list anyway — on the page or in the ⋯ menu (`offersPlanToday`),
+  matching what Plan today suggests.
+- **A repeat's recent days** (`occurrenceHistory`): the last twelve, newest
+  first — Done, "Done 2 days late", "Skipped · No time · “note”", Passed — and a
+  count: "9 of 12 done · 2 skipped · 1 passed". Never a score. Days decided
+  ahead aren't history yet.
+- **Opened from an Upcoming row,** the page carries that day: Skip and the
+  form's "only this one" mean it.
+- **Not yet:** steps (item 7) and the moves (item 8) belong on this page and
+  come with those items.
 
 **Item 5, a plan for today and Someday, apart from due dates (migration 0065, applied 20 Oct):**
 

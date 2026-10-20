@@ -193,6 +193,11 @@ export function DashboardScreen() {
     setEditingTask(task ?? null);
     setComposerOpen(true);
   }, []);
+  // A task tap opens its page; the edit form is the page's Edit, and the row's.
+  const openTask = useCallback(
+    (task: TaskType) => navigation.navigate('TaskDetail', { taskId: task.id }),
+    [navigation],
+  );
   const openHabitComposer = useCallback(() => setHabitComposerOpen(true), []);
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
   // The prompts open the 30-second check-in; the writing practices are reachable
@@ -466,7 +471,7 @@ export function DashboardScreen() {
       items={agenda}
       today={today}
       onOpenRoutine={onOpenRoutinePlayer}
-      onOpenTask={openComposer}
+      onOpenTask={openTask}
       onToggleTask={onCompleteTask}
       onOpenHabit={onOpenHabit}
       onIncrementHabit={onIncrementHabit}
@@ -497,7 +502,8 @@ export function DashboardScreen() {
         tasks={dueOrOverdue}
         onAdd={() => openComposer()}
         onToggle={onCompleteTask}
-        onOpen={openComposer}
+        onOpen={openTask}
+        onEdit={openComposer}
         onSkip={onSkipTask}
         onMore={setActionTask}
         onDelete={confirmDeleteTask}
@@ -700,9 +706,7 @@ export function DashboardScreen() {
       <TaskActionsSheet
         item={actionTask}
         onClose={() => setActionTask(null)}
-        onOpen={(item) =>
-          !('task' in item) && navigation.navigate('TaskDetail', { taskId: item.id })
-        }
+        onOpen={(item) => !('task' in item) && openTask(item)}
         onEdit={(item) => !('task' in item) && openComposer(item)}
         onDelete={(item) => !('task' in item) && confirmDeleteTask(item)}
         onReschedule={(item) => !('task' in item) && setRescheduleTask(item)}
@@ -745,6 +749,7 @@ function TasksBlock({
   onAdd,
   onToggle,
   onOpen,
+  onEdit,
   onSkip,
   onMore,
   onDelete,
@@ -757,6 +762,7 @@ function TasksBlock({
   onAdd: () => void;
   onToggle: (task: TaskType) => void;
   onOpen: (task: TaskType) => void;
+  onEdit: (task: TaskType) => void;
   /** Recurring tasks only: roll this occurrence forward without completing it. */
   onSkip: (task: TaskType) => void;
   /** Opens the row's actions menu — the non-swipe path to skip/reschedule/edit. */
@@ -846,7 +852,7 @@ function TasksBlock({
                   }
                   pendingComplete={isCompleting(task.id)}
                   onPress={() => onOpen(task)}
-                  onEdit={() => onOpen(task)}
+                  onEdit={() => onEdit(task)}
                   onSkip={isRecurring(task.recurrence) ? () => onSkip(task) : undefined}
                   onMore={() => onMore(task)}
                   onDelete={() => onDelete(task)}

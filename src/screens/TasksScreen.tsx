@@ -29,6 +29,7 @@ import {
   RescheduleSheet,
   TaskActionsSheet,
   TaskComposer,
+  TaskPage,
   TaskRow,
   TaskSkipSheet,
   type TaskView,
@@ -36,6 +37,7 @@ import {
 import { changeTasksWithUndo, deleteTasksWithUndo, taskCount } from '@/features/tasks/taskUndo';
 import type { SectionItem } from '@/features/tasks/taskViews';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
+import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { type SavedTaskFilter, useSettingsStore } from '@/store/settingsStore';
@@ -127,6 +129,11 @@ export function TasksScreen() {
   const [planOpen, setPlanOpen] = useState(false);
   // An Upcoming row's delete, held while it asks: skip that day, or the series?
   const [deleteOccurrence, setDeleteOccurrence] = useState<TaskOccurrence | null>(null);
+  // On a desktop a task opens beside the list rather than over it.
+  const { isDesktop } = useResponsive();
+  const [paneTask, setPaneTask] = useState<{ id: string; date?: ISODateString } | null>(null);
+  const paneOpen = isDesktop && !!paneTask;
+  const isOpenInPane = (id: string) => paneOpen && paneTask?.id === id;
 
   const filteredTasks = useMemo(() => {
     let list = tasks;
@@ -314,10 +321,18 @@ export function TasksScreen() {
     );
   }
 
+  // A row tap opens the task's page; it opened the edit form, so the page was
+  // reachable only from ⋯ → Open. An Upcoming row brings its day along.
+  function openTask(task: Task, date?: ISODateString) {
+    if (isDesktop) setPaneTask({ id: task.id, date });
+    else nav.navigate('TaskDetail', { taskId: task.id, date });
+  }
+
   // Actions-menu (⋯) callbacks — reuse the same handlers the swipe actions do,
   // resolving each SectionItem to its underlying task.
   function onActionOpen(item: SectionItem) {
-    nav.navigate('TaskDetail', { taskId: 'task' in item ? item.task.id : item.id });
+    if ('task' in item) openTask(item.task, item.date);
+    else openTask(item);
   }
   function onActionEdit(item: SectionItem) {
     if ('task' in item) setComposer({ open: true, task: item.task, occurrenceDate: item.date });
@@ -420,7 +435,7 @@ export function TasksScreen() {
     setSaveSheetOpen(false);
   }
 
-  return (
+  const list = (
     <Screen scroll>
       {/* Selection bar — replaces the normal header/controls while selecting */}
       {inSelectMode && (
@@ -736,7 +751,8 @@ export function TasksScreen() {
                   task={task}
                   onToggle={() => handleToggle(task)}
                   pendingComplete={isCompleting(task.id)}
-                  onPress={() => setComposer({ open: true, task })}
+                  selected={isOpenInPane(task.id)}
+                  onPress={() => openTask(task)}
                   onEdit={() => setComposer({ open: true, task })}
                   onDelete={() => deleteTask(task)}
                   onReschedule={() => setRescheduleTask(task)}
@@ -787,9 +803,8 @@ export function TasksScreen() {
                           occurrenceLog={item.log}
                           onToggle={() => handleToggle(item)}
                           pendingComplete={isCompleting(item.task.id)}
-                          onPress={() =>
-                            setComposer({ open: true, task: item.task, occurrenceDate: item.date })
-                          }
+                          selected={isOpenInPane(item.task.id)}
+                          onPress={() => openTask(item.task, item.date)}
                           onEdit={() =>
                             setComposer({ open: true, task: item.task, occurrenceDate: item.date })
                           }
@@ -807,7 +822,7 @@ export function TasksScreen() {
                         task={item}
                         onToggle={() => handleToggle(item)}
                         pendingComplete={isCompleting(item.id)}
-                        onPress={() => setComposer({ open: true, task: item })}
+                        onPress={() => openTask(item)}
                         onEdit={() => setComposer({ open: true, task: item })}
                         onDelete={() => deleteTask(item)}
                         onReschedule={() => setRescheduleTask(item)}
@@ -816,7 +831,7 @@ export function TasksScreen() {
                         }
                         onMore={() => setActionItem(item)}
                         selectable={inSelectMode}
-                        selected={selectedIds.has(item.id)}
+                        selected={inSelectMode ? selectedIds.has(item.id) : isOpenInPane(item.id)}
                         onToggleSelect={() => toggleSelect(item.id)}
                       />
                     </View>
@@ -954,6 +969,36 @@ export function TasksScreen() {
       </SheetOrModal>
     </Screen>
   );
+
+  // One tree whether or not the pane is open, so opening a task doesn't remount
+  // the list and lose its scroll.
+  return (
+    <View style={styles.split}>
+      <View style={styles.splitList}>{list}</View>
+      {paneOpen && paneTask && (
+        <View
+          style={[
+            styles.pane,
+            { borderLeftColor: theme.colors.border, backgroundColor: theme.colors.surface },
+          ]}
+        >
+          <ScrollView
+            contentContainerStyle={styles.paneContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <TaskPage
+              // A fresh page per task: its sheets and edit form don't carry over.
+              key={`${paneTask.id}-${paneTask.date ?? ''}`}
+              taskId={paneTask.id}
+              date={paneTask.date}
+              closeKind="close"
+              onClose={() => setPaneTask(null)}
+            />
+          </ScrollView>
+        </View>
+      )}
+    </View>
+  );
 }
 
 function BatchAction({
@@ -991,6 +1036,10 @@ function BatchAction({
 }
 
 const styles = StyleSheet.create({
+  split: { flex: 1, flexDirection: 'row' },
+  splitList: { flex: 1, minWidth: 0 },
+  pane: { width: 420, borderLeftWidth: StyleSheet.hairlineWidth },
+  paneContent: { paddingHorizontal: spacing['2xl'], paddingBottom: spacing['2xl'] },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

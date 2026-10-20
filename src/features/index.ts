@@ -39,6 +39,7 @@ export { type RecurrenceScope, RecurrenceScopeSheet } from './tasks/RecurrenceSc
 export { RescheduleSheet } from './tasks/RescheduleSheet';
 export { TaskActionsSheet } from './tasks/TaskActionsSheet';
 export { TaskComposer } from './tasks/TaskComposer';
+export { TaskPage } from './tasks/TaskPage';
 export { TaskRow } from './tasks/TaskRow';
 export { TaskSkipSheet } from './tasks/TaskSkipSheet';
 export type { CategoryFilter, TaskSection, TaskView } from './tasks/taskViews';
