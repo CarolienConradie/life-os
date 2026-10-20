@@ -43,7 +43,7 @@ export interface TaskRow {
   completed_at: string | null;
   /** JSONB array of TaskLogEntry: [{date, status, completedAt, note?}] */
   completion_log: unknown; // jsonb
-  /** JSONB subtask array; deprecated — tasks are stepless, always `[]`. */
+  /** JSONB array of TaskStep: [{id, title, doneOn?}]. */
   steps: unknown; // jsonb
   /** Optional time of day the task is due, HH:mm. */
   due_time: string | null;

@@ -35,6 +35,7 @@ import type {
   TaskLogEntry,
   TaskPriority,
   TaskRecurrence,
+  TaskStep,
   TimeOfDay,
   UserProfile,
   WellnessPriority,
@@ -148,6 +149,7 @@ export function mapTask(row: TaskRow): Task {
     completed: row.completed,
     completedAt: row.completed_at,
     completionLog: parseCompletionLog(row.completion_log),
+    steps: parseSteps(row.steps),
     tags:
       row.tags && row.tags.length > 0 ? row.tags.filter((t) => typeof t === 'string') : undefined,
     estimateMinutes: row.estimate_minutes ?? undefined,
@@ -165,6 +167,25 @@ export function mapTask(row: TaskRow): Task {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+/** A task's steps from the jsonb column: each needs an id and a title. */
+function parseSteps(raw: unknown): TaskStep[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid = raw
+    .filter(
+      (e): e is TaskStep =>
+        typeof e === 'object' &&
+        e !== null &&
+        typeof (e as TaskStep).id === 'string' &&
+        typeof (e as TaskStep).title === 'string',
+    )
+    .map((e) => ({
+      id: e.id,
+      title: e.title,
+      ...(typeof e.doneOn === 'string' && { doneOn: e.doneOn }),
+    }));
+  return valid.length > 0 ? valid : undefined;
 }
 
 /** Safely parse the jsonb completion_log from the DB. */

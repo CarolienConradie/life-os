@@ -27,9 +27,9 @@ interface TaskSkipSheetProps {
  * Lets the user: Complete, Skip, or Clear.
  *
  * There is deliberately one skip, not two. Habits split theirs into "excused"
- * and "owned miss" because a habit has a streak for that choice to protect;
- * a task has none, so the split asked the user to grade themselves against a
- * number that does not exist. A deliberate skip is logged as `skipped`;
+ * and "owned miss" because a habit's streak turns on that choice; a task's
+ * streak never counts a skip against you (`taskStreak`), so the split only
+ * asked the user to grade themselves. A deliberate skip is logged as `skipped`;
  * `missed` is still a real status, but only the store writes it — for an
  * occurrence that simply passed unlogged.
  */

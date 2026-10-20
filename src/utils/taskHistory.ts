@@ -80,22 +80,77 @@ export function monthCompletionStats(
   return { completed, skipped, missed };
 }
 
+/** How far back the streak's second number looks, in days ending today. */
+export const STREAK_WINDOW = 30;
+
+export interface TaskStreak {
+  /** Days with something done, in a row: a day that let something pass ends it. */
+  days: number;
+  /** Of the last `STREAK_WINDOW` days that asked for something, how many had
+   *  something done — "18 of 21". */
+  kept: number;
+  asked: number;
+}
+
 /**
- * Consecutive days ending today with at least one completion. Today not yet
- * having a completion doesn't break the streak (the day is still in progress) —
- * counting resumes from yesterday, matching how habit streaks behave.
+ * The days something due was let pass: a repeat's day that went by unlogged
+ * (the roll-forward's "passed", or one still owed), and a one-off's due day
+ * gone by with it still open. Today is still in progress, so never one. A plan
+ * isn't a deadline, and a skip was a decision: neither lets anything pass.
  */
-export function completionStreak(
+export function lapsedDays(
+  tasks: Task[],
   logByDate: Map<ISODateString, HistoryEntry[]>,
   today: ISODateString,
-): number {
-  const didComplete = (d: ISODateString) =>
+): Set<ISODateString> {
+  const lapsed = new Set<ISODateString>();
+  for (const [date, entries] of logByDate) {
+    if (date < today && entries.some((e) => e.log.status === 'missed')) lapsed.add(date);
+  }
+  for (const task of tasks) {
+    if (!task.dueDate || task.dueDate >= today) continue;
+    const owed = isRecurring(task.recurrence)
+      ? !task.completionLog?.some((e) => e.date === task.dueDate)
+      : !task.completed;
+    if (owed) lapsed.add(task.dueDate);
+  }
+  return lapsed;
+}
+
+/**
+ * The flame, fairly. A day with something done adds to it; a day something due
+ * was let pass with nothing done ends it; any other day — nothing due, or only
+ * skips — neither adds nor breaks. It used to break on any day without a tick,
+ * so a quiet Sunday ended it, and so did a skip, which the skip sheet promises
+ * isn't held against you. Today, still in progress, only ever adds.
+ *
+ * The second number keeps one bad day from being the whole picture.
+ */
+export function taskStreak(
+  tasks: Task[],
+  logByDate: Map<ISODateString, HistoryEntry[]>,
+  today: ISODateString,
+): TaskStreak {
+  const lapsed = lapsedDays(tasks, logByDate, today);
+  const done = (d: ISODateString) =>
     logByDate.get(d)?.some((e) => e.log.status === 'completed') ?? false;
-  let cursor = didComplete(today) ? today : addDays(today, -1);
-  let count = 0;
-  while (count < 366 && didComplete(cursor)) {
-    count += 1;
+
+  let days = 0;
+  let cursor = today;
+  for (let i = 0; i < 366; i += 1) {
+    if (done(cursor)) days += 1;
+    else if (lapsed.has(cursor)) break;
     cursor = addDays(cursor, -1);
   }
-  return count;
+
+  let kept = 0;
+  let asked = 0;
+  for (let i = 0; i < STREAK_WINDOW; i += 1) {
+    const d = addDays(today, -i);
+    if (done(d)) {
+      kept += 1;
+      asked += 1;
+    } else if (lapsed.has(d)) asked += 1;
+  }
+  return { days, kept, asked };
 }

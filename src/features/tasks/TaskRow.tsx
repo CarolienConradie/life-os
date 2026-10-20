@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { memo, useRef } from 'react';
+import React, { memo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 
@@ -10,6 +10,7 @@ import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { isCompletedToday } from '@/store/tasksStore';
+import { useToday } from '@/store/todayStore';
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
 import {
   dayInWords,
@@ -22,8 +23,12 @@ import {
   midSentence,
   pastDay,
   relativeDay,
+  stepDay,
+  stepProgress,
   unresolvedCategoryLabel,
 } from '@/utils';
+
+import { TaskSteps } from './TaskSteps';
 
 interface TaskRowProps {
   task: Task;
@@ -76,7 +81,9 @@ function TaskRowImpl({
   pendingComplete = false,
 }: TaskRowProps) {
   const theme = useTheme();
+  const today = useToday();
   const swipeRef = useRef<Swipeable>(null);
+  const [stepsOpen, setStepsOpen] = useState(false);
   const customCats = useSettingsStore((s) => s.customTaskCategories);
   const category = CATEGORY_BY_ID[task.category] ??
     customCats.find((c) => c.id === task.category) ?? {
@@ -130,6 +137,11 @@ function TaskRowImpl({
           ? `Planned ${midSentence(pastDay(task.plannedOn))}`
           : `Planned ${dayInWords(task.plannedOn)}`
       : undefined;
+  // Steps for the day this row is about; ticked right here, opened out under
+  // the row, so a checklist is never two taps deep.
+  const day = stepDay(task, today, occurrenceDate);
+  const steps = stepProgress(task, day);
+  const showSteps = steps.total > 0 && !settled && !selectable;
   const showSkip = !!onSkip && (isOccurrence || isRecurringTask);
   const showReschedule = !!onReschedule && !isOccurrence && !isRecurringTask;
   const hasRightActions = !!(showSkip || showReschedule || onEdit || onDelete);
@@ -211,240 +223,275 @@ function TaskRowImpl({
   );
 
   return (
-    <Swipeable
-      ref={swipeRef}
-      friction={2}
-      leftThreshold={56}
-      rightThreshold={40}
-      overshootLeft={false}
-      overshootRight={false}
-      renderLeftActions={selectable ? undefined : renderLeftActions}
-      renderRightActions={selectable || !hasRightActions ? undefined : renderRightActions}
-      onSwipeableWillOpen={
-        selectable
-          ? undefined
-          : (direction) => {
-              if (direction === 'left') {
-                // Swiping right opens the left action → complete, then snap closed.
-                onToggle();
-                requestAnimationFrame(close);
+    <View>
+      <Swipeable
+        ref={swipeRef}
+        friction={2}
+        leftThreshold={56}
+        rightThreshold={40}
+        overshootLeft={false}
+        overshootRight={false}
+        renderLeftActions={selectable ? undefined : renderLeftActions}
+        renderRightActions={selectable || !hasRightActions ? undefined : renderRightActions}
+        onSwipeableWillOpen={
+          selectable
+            ? undefined
+            : (direction) => {
+                if (direction === 'left') {
+                  // Swiping right opens the left action → complete, then snap closed.
+                  onToggle();
+                  requestAnimationFrame(close);
+                }
               }
-            }
-      }
-    >
-      <Pressable
-        onPress={selectable ? onToggleSelect : onPress}
-        // A named target rather than an unlabeled "generic" one: what a tap on
-        // the row does, for a screen reader and a keyboard.
-        accessibilityRole={selectable || onPress ? 'button' : undefined}
-        accessibilityLabel={
-          selectable ? `Select ${task.title}` : onPress ? `Open ${task.title}` : undefined
         }
-        accessibilityState={selectable ? { selected } : undefined}
-        style={({ pressed }) => [
-          styles.row,
-          { backgroundColor: selected ? theme.colors.accentSoft : theme.colors.surface },
-          pressed && (selectable || onPress) ? { opacity: 0.85 } : null,
-        ]}
       >
-        <Checkbox
-          checked={selectable ? selected : pendingComplete || effectiveCompleted}
-          onToggle={selectable ? (onToggleSelect ?? onToggle) : onToggle}
-          color={selectable ? theme.colors.accent : category.color}
-          accessibilityLabel={selectable ? `Select ${task.title}` : `Complete ${task.title}`}
-        />
-        <View style={styles.body}>
-          <Text
-            variant="body"
-            style={[
-              styles.title,
-              settled && {
-                textDecorationLine: 'line-through',
-                color: theme.colors.textFaint,
-              },
-            ]}
-            numberOfLines={2}
-          >
-            {task.title}
-          </Text>
+        <Pressable
+          onPress={selectable ? onToggleSelect : onPress}
+          // A named target rather than an unlabeled "generic" one: what a tap on
+          // the row does, for a screen reader and a keyboard.
+          accessibilityRole={selectable || onPress ? 'button' : undefined}
+          accessibilityLabel={
+            selectable ? `Select ${task.title}` : onPress ? `Open ${task.title}` : undefined
+          }
+          accessibilityState={selectable ? { selected } : undefined}
+          style={({ pressed }) => [
+            styles.row,
+            { backgroundColor: selected ? theme.colors.accentSoft : theme.colors.surface },
+            pressed && (selectable || onPress) ? { opacity: 0.85 } : null,
+          ]}
+        >
+          <Checkbox
+            checked={selectable ? selected : pendingComplete || effectiveCompleted}
+            onToggle={selectable ? (onToggleSelect ?? onToggle) : onToggle}
+            color={selectable ? theme.colors.accent : category.color}
+            accessibilityLabel={selectable ? `Select ${task.title}` : `Complete ${task.title}`}
+          />
+          <View style={styles.body}>
+            <Text
+              variant="body"
+              style={[
+                styles.title,
+                settled && {
+                  textDecorationLine: 'line-through',
+                  color: theme.colors.textFaint,
+                },
+              ]}
+              numberOfLines={2}
+            >
+              {task.title}
+            </Text>
 
-          <View style={styles.meta}>
-            <View style={styles.metaItem}>
-              <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
-              <Text variant="caption" color="textMuted">
-                {category.label}
-              </Text>
-            </View>
-            {/* The plan beside the deadline (0065): "Planned today · Due in 7d". */}
-            {plannedLabel && !settled && (
+            <View style={styles.meta}>
               <View style={styles.metaItem}>
-                <Ionicons
-                  name="sunny-outline"
-                  size={12}
-                  color={plannedToday ? theme.colors.accentDeep : theme.colors.textMuted}
-                />
-                <Text
-                  variant="caption"
-                  style={{
-                    color: plannedToday ? theme.colors.accentDeep : theme.colors.textMuted,
-                    fontWeight: plannedToday ? '600' : '400',
-                  }}
-                >
-                  {plannedLabel}
-                </Text>
-              </View>
-            )}
-            {task.someday && !isOccurrence && !settled && (
-              <View style={styles.metaItem}>
-                <Ionicons name="file-tray-outline" size={12} color={theme.colors.textMuted} />
+                <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
                 <Text variant="caption" color="textMuted">
-                  Someday
+                  {category.label}
                 </Text>
               </View>
-            )}
-            {effectiveDue && !effectiveCompleted && !isOccurrence && (
-              <View style={styles.metaItem}>
-                <Ionicons
-                  name={overdue ? 'alert-circle-outline' : 'calendar-outline'}
-                  size={12}
-                  color={dueTone}
-                />
-                <Text
-                  variant="caption"
-                  style={{ color: dueTone, fontWeight: overdue || dueToday ? '600' : '400' }}
-                >
-                  {/* Beside a plan, the date has to say it's the deadline. */}
-                  {plannedLabel ? dueWords(effectiveDue) : relativeDay(effectiveDue)}
-                </Text>
-              </View>
-            )}
-            {isOccurrence && (
-              <View style={styles.metaItem}>
-                <Ionicons name="calendar-outline" size={12} color={theme.colors.textMuted} />
-                <Text variant="caption" color="textMuted">
-                  {/* A handled occurrence is history, not something owed —
+              {/* The plan beside the deadline (0065): "Planned today · Due in 7d". */}
+              {plannedLabel && !settled && (
+                <View style={styles.metaItem}>
+                  <Ionicons
+                    name="sunny-outline"
+                    size={12}
+                    color={plannedToday ? theme.colors.accentDeep : theme.colors.textMuted}
+                  />
+                  <Text
+                    variant="caption"
+                    style={{
+                      color: plannedToday ? theme.colors.accentDeep : theme.colors.textMuted,
+                      fontWeight: plannedToday ? '600' : '400',
+                    }}
+                  >
+                    {plannedLabel}
+                  </Text>
+                </View>
+              )}
+              {task.someday && !isOccurrence && !settled && (
+                <View style={styles.metaItem}>
+                  <Ionicons name="file-tray-outline" size={12} color={theme.colors.textMuted} />
+                  <Text variant="caption" color="textMuted">
+                    Someday
+                  </Text>
+                </View>
+              )}
+              {effectiveDue && !effectiveCompleted && !isOccurrence && (
+                <View style={styles.metaItem}>
+                  <Ionicons
+                    name={overdue ? 'alert-circle-outline' : 'calendar-outline'}
+                    size={12}
+                    color={dueTone}
+                  />
+                  <Text
+                    variant="caption"
+                    style={{ color: dueTone, fontWeight: overdue || dueToday ? '600' : '400' }}
+                  >
+                    {/* Beside a plan, the date has to say it's the deadline. */}
+                    {plannedLabel ? dueWords(effectiveDue) : relativeDay(effectiveDue)}
+                  </Text>
+                </View>
+              )}
+              {isOccurrence && (
+                <View style={styles.metaItem}>
+                  <Ionicons name="calendar-outline" size={12} color={theme.colors.textMuted} />
+                  <Text variant="caption" color="textMuted">
+                    {/* A handled occurrence is history, not something owed —
                       "overdue" would be meaningless on it. */}
-                  {effectiveCompleted || occurrenceLog
-                    ? pastDay(occurrenceDate)
-                    : relativeDay(occurrenceDate)}
-                </Text>
-              </View>
-            )}
-            {/* A time set on the task has to show on the task. It ordered the
+                    {effectiveCompleted || occurrenceLog
+                      ? pastDay(occurrenceDate)
+                      : relativeDay(occurrenceDate)}
+                  </Text>
+                </View>
+              )}
+              {/* A time set on the task has to show on the task. It ordered the
                 agenda and drove the reminder but was invisible on the row
                 itself, so a task scheduled for 9am looked identical to one with
                 no time at all. `formatTimeLabel` renders a day part as
                 "Morning" and a clock value as "9:00 AM", matching the agenda. */}
-            {/* Gated on `settled`, not just completed: a time and a pending
+              {/* Gated on `settled`, not just completed: a time and a pending
                 reminder on a row you have already set aside still read as
                 something scheduled and waiting. */}
-            {task.dueTime && !settled && (
-              <View style={styles.metaItem}>
-                <Ionicons name="time-outline" size={12} color={theme.colors.textMuted} />
-                <Text variant="caption" color="textMuted">
-                  {formatTimeLabel(task.dueTime)}
-                </Text>
-              </View>
-            )}
-            {/* Only a reminder that can fire: a day part ("Morning") has no
+              {task.dueTime && !settled && (
+                <View style={styles.metaItem}>
+                  <Ionicons name="time-outline" size={12} color={theme.colors.textMuted} />
+                  <Text variant="caption" color="textMuted">
+                    {formatTimeLabel(task.dueTime)}
+                  </Text>
+                </View>
+              )}
+              {/* Only a reminder that can fire: a day part ("Morning") has no
                 moment to nudge at. */}
-            {task.reminderEnabled && !settled && !!task.dueTime && !isDayPart(task.dueTime) && (
-              <View style={styles.metaItem}>
-                <Ionicons name="notifications-outline" size={11} color={theme.colors.textFaint} />
-                <Text variant="caption" color="textFaint">
-                  Reminder
-                </Text>
-              </View>
-            )}
-            {occurrenceLog?.status === 'skipped' && (
-              <View style={styles.metaItem}>
-                <Ionicons name="pause-circle-outline" size={12} color={theme.colors.accent} />
-                <Text variant="caption" color="accent">
-                  Skipped
-                </Text>
-              </View>
-            )}
-            {/* The roll-forward's record of a day nobody decided about: an
+              {task.reminderEnabled && !settled && !!task.dueTime && !isDayPart(task.dueTime) && (
+                <View style={styles.metaItem}>
+                  <Ionicons name="notifications-outline" size={11} color={theme.colors.textFaint} />
+                  <Text variant="caption" color="textFaint">
+                    Reminder
+                  </Text>
+                </View>
+              )}
+              {occurrenceLog?.status === 'skipped' && (
+                <View style={styles.metaItem}>
+                  <Ionicons name="pause-circle-outline" size={12} color={theme.colors.accent} />
+                  <Text variant="caption" color="accent">
+                    Skipped
+                  </Text>
+                </View>
+              )}
+              {/* The roll-forward's record of a day nobody decided about: an
                 absence, as an untouched habit day is — not a verdict in red. */}
-            {occurrenceLog?.status === 'missed' && (
-              <View style={styles.metaItem}>
-                <Ionicons name="ellipse-outline" size={12} color={theme.colors.textFaint} />
-                <Text variant="caption" color="textFaint">
-                  Passed
-                </Text>
-              </View>
-            )}
-            {/* Only when it was finished on some *other* day. A struck-through
+              {occurrenceLog?.status === 'missed' && (
+                <View style={styles.metaItem}>
+                  <Ionicons name="ellipse-outline" size={12} color={theme.colors.textFaint} />
+                  <Text variant="caption" color="textFaint">
+                    Passed
+                  </Text>
+                </View>
+              )}
+              {/* Only when it was finished on some *other* day. A struck-through
                 title under a filled checkbox already says "done", and "Done
                 Today" on today's list said it a second time in the row where it
                 carried the least — the date is worth printing exactly when it
                 is not the one you are looking at. */}
-            {effectiveCompleted && !isOccurrence && task.completedAt && !completedToday && (
-              <View style={styles.metaItem}>
-                <Ionicons
-                  name="checkmark-circle-outline"
-                  size={12}
-                  color={theme.colors.textFaint}
-                />
-                <Text variant="caption" color="textFaint">
-                  Done {pastDay(localDayOf(task.completedAt))}
-                </Text>
-              </View>
-            )}
-            {/* On an occurrence too, while it's still to come: Upcoming shows a
+              {effectiveCompleted && !isOccurrence && task.completedAt && !completedToday && (
+                <View style={styles.metaItem}>
+                  <Ionicons
+                    name="checkmark-circle-outline"
+                    size={12}
+                    color={theme.colors.textFaint}
+                  />
+                  <Text variant="caption" color="textFaint">
+                    Done {pastDay(localDayOf(task.completedAt))}
+                  </Text>
+                </View>
+              )}
+              {/* On an occurrence too, while it's still to come: Upcoming shows a
                 daily task once, and the row has to say it repeats. */}
-            {task.recurrence !== 'none' && !(isOccurrence && settled) && (
-              <View style={styles.metaItem}>
-                <Ionicons name="repeat" size={12} color={theme.colors.textFaint} />
-                <Text variant="caption" color="textFaint">
-                  {repeatLabel}
-                </Text>
-              </View>
-            )}
-            {(task.tags?.length ?? 0) > 0 && (
-              <View style={styles.metaItem}>
-                <Ionicons name="pricetag-outline" size={11} color={theme.colors.textFaint} />
-                <Text variant="caption" color="textFaint" numberOfLines={1}>
-                  {task
-                    .tags!.slice(0, 3)
-                    .map((t) => `#${t}`)
-                    .join(' ')}
-                </Text>
-              </View>
-            )}
-            {task.estimateMinutes ? (
-              <View style={styles.metaItem}>
-                <Ionicons name="hourglass-outline" size={11} color={theme.colors.textFaint} />
-                <Text variant="caption" color="textFaint">
-                  {formatDuration(task.estimateMinutes)}
-                </Text>
-              </View>
+              {task.recurrence !== 'none' && !(isOccurrence && settled) && (
+                <View style={styles.metaItem}>
+                  <Ionicons name="repeat" size={12} color={theme.colors.textFaint} />
+                  <Text variant="caption" color="textFaint">
+                    {repeatLabel}
+                  </Text>
+                </View>
+              )}
+              {showSteps && (
+                <Pressable
+                  onPress={() => setStepsOpen((v) => !v)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${stepsOpen ? 'Hide' : 'Show'} steps, ${steps.done} of ${steps.total} done`}
+                  accessibilityState={{ expanded: stepsOpen }}
+                  style={({ pressed }) => [
+                    styles.metaItem,
+                    styles.stepsChip,
+                    { borderColor: theme.colors.border },
+                    pressed && { opacity: 0.6 },
+                  ]}
+                >
+                  <Ionicons name="list-outline" size={12} color={theme.colors.textMuted} />
+                  <Text variant="caption" color="textMuted">
+                    {steps.done}/{steps.total}
+                  </Text>
+                  <Ionicons
+                    name={stepsOpen ? 'chevron-up' : 'chevron-down'}
+                    size={11}
+                    color={theme.colors.textFaint}
+                  />
+                </Pressable>
+              )}
+              {(task.tags?.length ?? 0) > 0 && (
+                <View style={styles.metaItem}>
+                  <Ionicons name="pricetag-outline" size={11} color={theme.colors.textFaint} />
+                  <Text variant="caption" color="textFaint" numberOfLines={1}>
+                    {task
+                      .tags!.slice(0, 3)
+                      .map((t) => `#${t}`)
+                      .join(' ')}
+                  </Text>
+                </View>
+              )}
+              {task.estimateMinutes ? (
+                <View style={styles.metaItem}>
+                  <Ionicons name="hourglass-outline" size={11} color={theme.colors.textFaint} />
+                  <Text variant="caption" color="textFaint">
+                    {formatDuration(task.estimateMinutes)}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+
+            {task.description ? (
+              <Text
+                variant="caption"
+                color="textFaint"
+                numberOfLines={1}
+                style={styles.description}
+              >
+                {task.description}
+              </Text>
             ) : null}
           </View>
 
-          {task.description ? (
-            <Text variant="caption" color="textFaint" numberOfLines={1} style={styles.description}>
-              {task.description}
-            </Text>
-          ) : null}
-        </View>
-
-        <View style={styles.rightSide}>
-          <View style={[styles.priorityDot, { backgroundColor: theme.colors[priority.tone] }]} />
-          {onMore && !selectable && (
-            <Pressable
-              onPress={onMore}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={`Actions for ${task.title}`}
-              style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.6 }]}
-            >
-              <Ionicons name="ellipsis-horizontal" size={18} color={theme.colors.textFaint} />
-            </Pressable>
-          )}
-        </View>
-      </Pressable>
-    </Swipeable>
+          <View style={styles.rightSide}>
+            <View style={[styles.priorityDot, { backgroundColor: theme.colors[priority.tone] }]} />
+            {onMore && !selectable && (
+              <Pressable
+                onPress={onMore}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Actions for ${task.title}`}
+                style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.6 }]}
+              >
+                <Ionicons name="ellipsis-horizontal" size={18} color={theme.colors.textFaint} />
+              </Pressable>
+            )}
+          </View>
+        </Pressable>
+      </Swipeable>
+      {showSteps && stepsOpen && (
+        <TaskSteps task={task} day={day} finished={settled} onFinish={onToggle} />
+      )}
+    </View>
   );
 }
 
@@ -485,6 +532,12 @@ const styles = StyleSheet.create({
   title: { lineHeight: 20 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  stepsChip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing['2xs'],
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   categoryDot: { width: 7, height: 7, borderRadius: radius.xs },
   description: { marginTop: spacing['2xs'] },
   priorityDot: { width: 8, height: 8, borderRadius: radius.full },

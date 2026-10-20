@@ -26,6 +26,7 @@ import type {
   TaskCategory,
   TaskPriority,
   TaskRecurrence,
+  TaskStep,
 } from '@/types';
 import {
   addDays,
@@ -41,6 +42,7 @@ import {
 } from '@/utils';
 
 import { type RecurrenceScope, RecurrenceScopeSheet } from './RecurrenceScopeSheet';
+import { cleanSteps, StepsEditor } from './StepsEditor';
 import { type TaskEditPatches, taskEditPatches } from './taskEdit';
 import { deleteTasksWithUndo, taskCount } from './taskUndo';
 
@@ -107,6 +109,7 @@ export function TaskComposer({
   const [dueTime, setDueTime] = useState<string | undefined>(undefined);
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(false);
   const [tags, setTags] = useState<string[]>([]);
+  const [steps, setSteps] = useState<TaskStep[]>([]);
   const [estimate, setEstimate] = useState<number | undefined>(undefined);
   const tagSuggestions = useTasksStore(selectAllTags);
   // A reminder needs an exact HH:mm — a day part like "Morning" has no time to
@@ -152,6 +155,8 @@ export function TaskComposer({
       reminderEnabled: !!series?.reminderEnabled && !!seed?.dueTime && !isDayPart(seed.dueTime),
       tags: series?.tags ?? [],
       estimateMinutes: seed?.estimateMinutes,
+      // The series' steps: a repeat's are the same every time, ticked per day.
+      steps: series?.steps,
       ...(series?.someday && { someday: true }),
     };
     openedWith.current = opened;
@@ -164,6 +169,7 @@ export function TaskComposer({
     setDueTime(opened.dueTime);
     setReminderEnabled(!!opened.reminderEnabled);
     setTags(opened.tags ?? []);
+    setSteps(opened.steps ?? []);
     setEstimate(opened.estimateMinutes);
     reset({ title: opened.title, description: seed?.description ?? '' });
     // Seeded once per open: a sync landing mid-edit must not reset the form.
@@ -215,6 +221,7 @@ export function TaskComposer({
       reminderEnabled: reminderEnabled && hasConcreteTime,
       tags,
       estimateMinutes: estimate,
+      steps: cleanSteps(steps),
       // Named only when parked, or when it was and no longer is.
       ...((someday || openedWith.current?.someday) && {
         someday: someday && !due && recurrence === 'none',
@@ -329,6 +336,10 @@ export function TaskComposer({
                 />
               )}
             />
+
+            <Field label="Steps · optional">
+              <StepsEditor value={steps} onChange={setSteps} />
+            </Field>
 
             <Field label="Tags · optional">
               <TagInput value={tags} onChange={setTags} suggestions={tagSuggestions} />

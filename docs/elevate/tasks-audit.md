@@ -20,10 +20,39 @@ change and the migration for each. The next free migration number today is
 
 Items 1–3 shipped in `fcf35ba`, item 4 in `318ded6`, neither needing a
 migration. Item 5 shipped after **migration 0065** was applied to production
-(20 Oct). Item 6 needs no migration. `npm run verify` is green at 1,882 tests, the whole
+(20 Oct). Items 6 and 7 need no migration. `npm run verify` is green at 1,882 tests, the whole
 suite also passes in Los Angeles and Auckland time, and `npm run test:db`
 replays every migration twice on a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+
+**Item 7, checklist steps — and a fairer streak (no migration):**
+
+- **Your answer:** steps can come back. The design answers each guess at what
+  went wrong the first time.
+- **Ticked where you are:** a row with steps shows "1/3"; tap it and the steps
+  open out under the row, to tick there (`TaskSteps`). On the page they're a
+  section of their own, with "Add a step…" and, on each, "make it a task of its
+  own". The form renames, removes and adds them (`StepsEditor`).
+- **A repeat's steps start fresh each time:** `TaskStep { id, title, doneOn? }`,
+  and a repeat's step is done only for the occurrence it was ticked for
+  (`isStepDone`, `stepDay`). The page says which one: "1 of 3 · today".
+- **No auto-finish:** with every step done, the row and the page offer "All
+  steps done · Finish the task" and leave it to you. The first version
+  finished a one-off on its own.
+- **A step becomes a task** with the parent's category, and a one-off parent's
+  plan; Undo puts it back as a step.
+- **Data:** `Task.steps` in the `steps` JSONB column that was always there —
+  read again by the mapper, written only when a task has steps or an edit
+  changes them. Production had no old-format steps left (0 of 383 rows).
+- **Demo:** "Prepare weekly meal plan" (1 of 3 ticked this week) and "Research
+  weekend hiking trails" (1 of 2) have steps.
+- **The flame streak, kept and made fair** — your call (`taskStreak`). A day
+  with something done adds to it; a day something due was let pass with
+  nothing done ends it; a day with nothing due, or only skips, does neither.
+  It used to break on any day without a tick. Beside it, "10 of 11 days · last
+  30": of the days that asked for something, how many had something done. A
+  line under the card says what doesn't break it. The month's counts now stack
+  beside the streak; in a row they ran out of the card at 375px.
 
 **Item 6, a real task page (no migration):**
 
@@ -188,7 +217,8 @@ Checked in the demo at 375px (dark and light) and 1280px (light and dark).
 - **Task History has a way back** (B7), your week start, labelled day cells,
   "Done / Skipped / Passed" in words, the date written out, custom category
   names, each occurrence's own title, a skip's reason and note, and month
-  counts that stop at today. The flame streak is unchanged — question 4 below.
+  counts that stop at today. The flame streak was left for question 4 — kept,
+  and made fair, with item 7.
 - **Roll-forward misses read "Passed"** in the quiet tone on History, Task
   History and the rows.
 - **The task page's button says what it does** (B10): "Done today · Undo",
@@ -212,7 +242,7 @@ Checked in the demo at 375px (dark and light) and 1280px (light and dark).
   week's meal plan edited, and a reason on today's skip.
 
 **Not done, and why:** saved views on the account are item 14. The flame
-streak waits on your answer.
+streak waited on your answer, and came with item 7.
 
 ---
 
@@ -946,9 +976,10 @@ As found in this audit.
 
 ## Questions for you
 
-1. **Steps (item 7):** what went wrong when steps existed? The guesses are
-   above.
-2. **Lists (item 12):** A, B or C?
+1. **Steps (item 7):** what went wrong when steps existed? _Answered: add them
+   again — built with item 7._
+2. **Lists (item 12):** A, B or C? _Still open._
 3. **Capture (item 4):** should a captured task have no date unless you type
-   one?
+   one? _Answered: no date — built with item 4._
 4. **Task History:** keep the flame streak, or drop it like routines did?
+   _Answered: keep it — made fair with item 7._

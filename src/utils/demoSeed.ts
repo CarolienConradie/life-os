@@ -213,6 +213,12 @@ export const demoTasks: Task[] = [
     overrides: {
       [daysFromNow(7)]: { title: 'Prepare meal plan — guests on Saturday', estimateMinutes: 45 },
     },
+    // A repeat's steps, ticked for this week's: next week's start fresh.
+    steps: [
+      { id: createId('step'), title: 'Check what’s in the fridge', doneOn: today },
+      { id: createId('step'), title: 'Pick five dinners' },
+      { id: createId('step'), title: 'Write the shopping list' },
+    ],
     completed: false,
     completedAt: null,
     createdAt: now,
@@ -343,6 +349,10 @@ export const demoTasks: Task[] = [
     priority: 'low',
     recurrence: 'none',
     dueDate: daysFromNow(4),
+    steps: [
+      { id: createId('step'), title: 'Ask Sam which trails they liked', doneOn: today },
+      { id: createId('step'), title: 'Check the weather for Saturday' },
+    ],
     completed: false,
     completedAt: null,
     createdAt: now,

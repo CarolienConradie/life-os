@@ -18,10 +18,11 @@ import { useTasksStore } from '@/store/tasksStore';
 import type { ISODateString, TaskLogEntry } from '@/types';
 import {
   buildLogByDate,
-  completionStreak,
   formatLongDate,
   monthCompletionStats,
   resolveOccurrence,
+  STREAK_WINDOW,
+  taskStreak,
   todayISO,
   unresolvedCategoryLabel,
 } from '@/utils';
@@ -112,7 +113,7 @@ export function TaskHistoryScreen() {
     () => monthCompletionStats(logByDate, year, month, today),
     [logByDate, year, month, today],
   );
-  const streak = useMemo(() => completionStreak(logByDate, today), [logByDate, today]);
+  const streak = useMemo(() => taskStreak(tasks, logByDate, today), [tasks, logByDate, today]);
 
   const selectedLogs = logByDate.get(selected) ?? [];
 
@@ -147,20 +148,34 @@ export function TaskHistoryScreen() {
 
       {/* Insights summary */}
       <Card padding={16} style={styles.summaryCard}>
-        <View style={styles.streakBlock}>
+        <View
+          style={styles.streakBlock}
+          accessible
+          accessibilityLabel={`${streak.days} day streak${
+            streak.asked > 0
+              ? `. Something done on ${streak.kept} of the ${streak.asked} days that asked for something, in the last ${STREAK_WINDOW}`
+              : ''
+          }`}
+        >
           <View style={styles.streakTop}>
             <Ionicons
               name="flame"
               size={18}
-              color={streak > 0 ? theme.colors.warning : theme.colors.textFaint}
+              color={streak.days > 0 ? theme.colors.warning : theme.colors.textFaint}
             />
             <Text variant="title" style={styles.streakNum}>
-              {streak}
+              {streak.days}
             </Text>
           </View>
           <Text variant="caption" color="textMuted">
             day streak
           </Text>
+          {/* One bad day isn't the whole picture. */}
+          {streak.asked > 0 && (
+            <Text variant="caption" color="textFaint">
+              {streak.kept} of {streak.asked} days · last {STREAK_WINDOW}
+            </Text>
+          )}
         </View>
         <View style={styles.statsBlock}>
           <StatItem color={theme.colors.success} label="Done" value={monthStats.completed} />
@@ -168,6 +183,9 @@ export function TaskHistoryScreen() {
           <StatItem color={theme.colors.textFaint} label="Passed" value={monthStats.missed} />
         </View>
       </Card>
+      <Text variant="caption" color="textFaint" style={styles.streakNote}>
+        A day with nothing due, or only skips, doesn’t break the streak.
+      </Text>
 
       {/* Month navigation */}
       <View style={styles.monthNav}>
@@ -373,12 +391,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.sm,
   },
   streakBlock: { alignItems: 'flex-start', gap: spacing['2xs'] },
+  streakNote: { marginBottom: spacing.lg, paddingHorizontal: spacing.xs },
   streakTop: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
   streakNum: { fontVariant: ['tabular-nums'] },
-  statsBlock: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  // A column beside the streak: in a row the three ran out of the card at 375px.
+  statsBlock: { gap: spacing.xs },
   statItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   statDot: { width: 8, height: 8, borderRadius: radius.full },
   statValue: { fontVariant: ['tabular-nums'] },

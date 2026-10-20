@@ -60,3 +60,23 @@ export async function changeTasksWithUndo(
     DAY_UNDO_ICON,
   );
 }
+
+/** Take a step out into a task of its own; the toast puts it back as a step. */
+export async function stepToTaskWithUndo(id: string, stepId: string): Promise<void> {
+  const [before] = stored([id]);
+  const step = before?.steps?.find((s) => s.id === stepId);
+  if (!before || !step) return;
+  const created = await useTasksStore.getState().stepToTask(id, stepId);
+  if (!created) return;
+  useUndoStore.getState().push(
+    `Made “${step.title}” a task of its own`,
+    () => {
+      const store = useTasksStore.getState();
+      void store.remove(created.id);
+      void store.update(id, { steps: before.steps });
+    },
+    undefined,
+    // Nothing was deleted, so not the bin.
+    'arrow-redo-outline',
+  );
+}

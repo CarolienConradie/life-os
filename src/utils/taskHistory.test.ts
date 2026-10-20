@@ -1,12 +1,7 @@
 import type { Task } from '@/types';
 
-import { addDays, todayISO } from './date';
-import {
-  buildLogByDate,
-  completionStreak,
-  type HistoryEntry,
-  monthCompletionStats,
-} from './taskHistory';
+import { addDays } from './date';
+import { buildLogByDate, monthCompletionStats, taskStreak } from './taskHistory';
 
 function mk(over: Partial<Task> = {}): Task {
   return {
@@ -129,35 +124,129 @@ describe('monthCompletionStats', () => {
   });
 });
 
-describe('completionStreak', () => {
-  function mapFrom(dates: string[]): Map<string, HistoryEntry[]> {
-    const m = new Map<string, HistoryEntry[]>();
-    for (const d of dates) {
-      m.set(d, [{ task: mk(), log: { date: d, status: 'completed', completedAt: 'x' } }]);
-    }
-    return m;
-  }
+describe('taskStreak', () => {
+  const TODAY = '2026-10-20';
+  const ago = (n: number) => addDays(TODAY, -n);
+  // A daily repeat with these days logged, and its next due date tomorrow.
+  const daily = (
+    log: [number, 'completed' | 'skipped' | 'missed'][],
+    dueDate = addDays(TODAY, 1),
+  ) =>
+    mk({
+      id: 'daily',
+      recurrence: 'daily',
+      dueDate,
+      completionLog: log.map(([n, status]) => ({
+        date: ago(n),
+        status,
+        completedAt: `${ago(n)}T12:00:00.000Z`,
+      })),
+    });
+  const streakOf = (tasks: Task[]) => taskStreak(tasks, buildLogByDate(tasks), TODAY);
 
-  it('counts consecutive days ending today', () => {
-    const today = todayISO();
-    const m = mapFrom([today, addDays(today, -1), addDays(today, -2)]);
-    expect(completionStreak(m, today)).toBe(3);
+  it('counts days with something done, ending today', () => {
+    expect(
+      streakOf([
+        daily([
+          [0, 'completed'],
+          [1, 'completed'],
+          [2, 'completed'],
+        ]),
+      ]).days,
+    ).toBe(3);
   });
 
-  it('keeps the streak when today has no completion yet (grace)', () => {
-    const today = todayISO();
-    const m = mapFrom([addDays(today, -1), addDays(today, -2)]);
-    expect(completionStreak(m, today)).toBe(2);
+  it('keeps the streak when today has nothing done yet', () => {
+    expect(
+      streakOf([
+        daily(
+          [
+            [1, 'completed'],
+            [2, 'completed'],
+          ],
+          TODAY,
+        ),
+      ]).days,
+    ).toBe(2);
   });
 
-  it('is zero when neither today nor yesterday has a completion', () => {
-    const today = todayISO();
-    expect(completionStreak(mapFrom([addDays(today, -3)]), today)).toBe(0);
+  it('ends at a day something passed undone', () => {
+    const s = streakOf([
+      daily([
+        [0, 'completed'],
+        [1, 'completed'],
+        [2, 'missed'],
+        [3, 'completed'],
+      ]),
+    ]);
+    expect(s.days).toBe(2);
   });
 
-  it('stops at the first gap', () => {
-    const today = todayISO();
-    const m = mapFrom([today, addDays(today, -1), addDays(today, -3)]);
-    expect(completionStreak(m, today)).toBe(2);
+  it('holds through a skip and a day with nothing due', () => {
+    // Yesterday skipped; the day before, nothing was due at all.
+    const repeat = daily([
+      [0, 'completed'],
+      [1, 'skipped'],
+      [3, 'completed'],
+      [4, 'completed'],
+    ]);
+    expect(streakOf([repeat]).days).toBe(3);
+  });
+
+  it('ends at a one-off’s due day gone by with it still open', () => {
+    const open = mk({ id: 'open', dueDate: ago(2) });
+    const doneLate = mk({
+      id: 'late',
+      dueDate: ago(3),
+      completed: true,
+      completedAt: `${ago(1)}T12:00:00.000Z`,
+    });
+    // Done late files under its due day, so that day still counts.
+    expect(
+      streakOf([
+        daily([
+          [0, 'completed'],
+          [1, 'completed'],
+        ]),
+        open,
+        doneLate,
+      ]).days,
+    ).toBe(2);
+    expect(
+      streakOf([
+        daily([
+          [0, 'completed'],
+          [1, 'completed'],
+        ]),
+        doneLate,
+      ]).days,
+    ).toBe(3);
+  });
+
+  it('ends at a repeat still owed from a day gone by', () => {
+    // Owed since 2 days ago, unlogged; done on the days after it anyway.
+    const owed = mk({ id: 'owed', recurrence: 'daily', dueDate: ago(2) });
+    expect(
+      streakOf([
+        daily([
+          [0, 'completed'],
+          [1, 'completed'],
+        ]),
+        owed,
+      ]).days,
+    ).toBe(2);
+  });
+
+  it('says how many of the last 30 days that asked for something had something done', () => {
+    const s = streakOf([
+      daily([
+        [0, 'completed'],
+        [1, 'completed'],
+        [2, 'missed'],
+        [3, 'skipped'],
+        [40, 'missed'],
+      ]),
+    ]);
+    expect(s).toEqual({ days: 2, kept: 2, asked: 3 });
   });
 });

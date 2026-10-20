@@ -19,6 +19,8 @@ import {
   isTaskDoneOn,
   isTaskOpenOn,
   pastDay,
+  stepDay,
+  stepProgress,
   unresolvedCategoryLabel,
 } from '@/utils';
 import { logForDate } from '@/utils/recurrence';
@@ -28,6 +30,7 @@ import { RescheduleSheet } from './RescheduleSheet';
 import { TaskComposer } from './TaskComposer';
 import { aboutLines, linkParts, occurrenceHistory } from './taskPageModel';
 import { TaskSkipSheet } from './TaskSkipSheet';
+import { TaskSteps } from './TaskSteps';
 import { changeTasksWithUndo, deleteTasksWithUndo } from './taskUndo';
 
 interface TaskPageProps {
@@ -55,6 +58,7 @@ export function TaskPage({ taskId, date, onClose, closeKind = 'back' }: TaskPage
   const today = useToday();
   const task = useTasksStore((s) => s.tasks.find((t) => t.id === taskId) ?? null);
   const toggle = useTasksStore((s) => s.toggle);
+  const logOccurrence = useTasksStore((s) => s.logOccurrence);
   const reschedule = useTasksStore((s) => s.reschedule);
   const planFor = useTasksStore((s) => s.planFor);
   const setSomeday = useTasksStore((s) => s.setSomeday);
@@ -213,6 +217,18 @@ export function TaskPage({ taskId, date, onClose, closeKind = 'back' }: TaskPage
   const about = aboutLines(task, today);
   // The occurrence the page was opened from, else the one owed next.
   const skipDate = date ?? task.dueDate ?? today;
+  // Steps are ticked for that occurrence; a one-off's, for today.
+  const day = stepDay(task, today, date);
+  const steps = stepProgress(task, day);
+  const finishedForDay = repeating ? !!logForDate(task, day) : task.completed;
+  const finish = () =>
+    void changeTasksWithUndo(
+      [task.id],
+      repeating && day !== today
+        ? `Done “${task.title}” for ${dayInWords(day)}`
+        : `Done “${task.title}”`,
+      () => (repeating ? logOccurrence(task.id, day, 'completed') : toggle(task.id)),
+    );
 
   return (
     <View>
@@ -280,6 +296,21 @@ export function TaskPage({ taskId, date, onClose, closeKind = 'back' }: TaskPage
             </Text>
           </Pressable>
         ))}
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHead}>
+          <Text variant="label" color="textMuted">
+            Steps
+          </Text>
+          {steps.total > 0 ? (
+            <Text variant="caption" color="textMuted">
+              {steps.done} of {steps.total}
+              {repeating ? ` · ${dayInWords(day)}` : ''}
+            </Text>
+          ) : null}
+        </View>
+        <TaskSteps task={task} day={day} finished={finishedForDay} onFinish={finish} full />
       </View>
 
       <View style={styles.section}>

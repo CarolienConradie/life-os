@@ -94,6 +94,19 @@ export type TaskRecurrence =
   | 'yearly'
   | 'custom';
 
+/**
+ * A checkable step of a task. A one-off's step is done once ticked; a repeat's
+ * only for the occurrence it was ticked for, so the next one starts fresh — the
+ * first steps lived on the series, and ticks never reset.
+ */
+export interface TaskStep {
+  id: ID;
+  title: string;
+  /** The day it was ticked for: any day for a one-off, the occurrence's date
+   *  for a repeat. Absent: not done. */
+  doneOn?: ISODateString;
+}
+
 export interface TaskLogEntry {
   /** The date this occurrence was due (ISO date string). */
   date: ISODateString;
@@ -162,6 +175,8 @@ export interface Task {
   tags?: string[];
   /** Optional rough time estimate in whole minutes. Undefined = unestimated. */
   estimateMinutes?: number;
+  /** Its steps, in order (the `steps` JSONB column). Undefined: none. */
+  steps?: TaskStep[];
   /**
    * The day you mean to do it, apart from when it's due (migration 0065). A
    * plan isn't a deadline: a day planned and passed doesn't make the task

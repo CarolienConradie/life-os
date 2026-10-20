@@ -1,0 +1,99 @@
+import type { Task } from '@/types';
+import type { TaskRow } from '@/types/database';
+
+import { mapTask } from './mappers';
+import { tasksService } from './tasksService';
+
+/** Steps in the `steps` JSONB column, which was always there: read, and
+ *  written only when a task has them or an edit changes them. */
+
+const mockInserted: Record<string, unknown>[] = [];
+const mockUpdated: Record<string, unknown>[] = [];
+
+jest.mock('./supabase', () => ({
+  supabase: {
+    from: () => ({
+      insert: (payload: Record<string, unknown>) => {
+        mockInserted.push(payload);
+        return {
+          select: () => ({ single: async () => ({ data: { ...payload }, error: null }) }),
+        };
+      },
+    }),
+  },
+}));
+
+jest.mock('./conditionalUpdate', () => ({
+  updateIfNotStale: async (_table: string, _id: string, payload: Record<string, unknown>) => {
+    mockUpdated.push(payload);
+    return { row: { ...mockBaseRow(), ...payload }, applied: true };
+  },
+}));
+
+function mockBaseRow(over: Partial<TaskRow> = {}): TaskRow {
+  return {
+    id: 't1',
+    user_id: 'u',
+    title: 'Plan the weekend away',
+    description: null,
+    category: 'personal',
+    priority: 'none',
+    recurrence: 'none',
+    due_date: null,
+    completed: false,
+    completed_at: null,
+    completion_log: [],
+    steps: [],
+    due_time: null,
+    reminder_enabled: false,
+    recurrence_days: [],
+    tags: [],
+    estimate_minutes: null,
+    recurrence_anchor_day: null,
+    overrides: {},
+    sort_index: null,
+    created_at: '2026-10-01T08:00:00.000Z',
+    updated_at: '2026-10-01T08:00:00.000Z',
+    ...over,
+  };
+}
+
+beforeEach(() => {
+  mockInserted.length = 0;
+  mockUpdated.length = 0;
+});
+
+describe('a task’s steps', () => {
+  it('reads them, keeping only ones with an id and a title', () => {
+    const task = mapTask(
+      mockBaseRow({
+        steps: [
+          { id: 'a', title: 'Book the cabin', doneOn: '2026-10-20' },
+          { id: 'b', title: 'Ask about the dog', completed: true },
+          { title: 'no id' },
+          'junk',
+        ],
+      }),
+    );
+    expect(task.steps).toEqual([
+      { id: 'a', title: 'Book the cabin', doneOn: '2026-10-20' },
+      { id: 'b', title: 'Ask about the dog' },
+    ]);
+    expect(mapTask(mockBaseRow()).steps).toBeUndefined();
+  });
+
+  it('writes them on create only when there are some', async () => {
+    await tasksService.create(mapTask(mockBaseRow()) as Task);
+    expect(mockInserted[0]).not.toHaveProperty('steps');
+    const steps = [{ id: 'a', title: 'Book the cabin' }];
+    await tasksService.create({ ...mapTask(mockBaseRow()), steps });
+    expect(mockInserted[1]).toMatchObject({ steps });
+  });
+
+  it('writes them on an update that changes them, and clears them as []', async () => {
+    await tasksService.update('t1', { title: 'Renamed' });
+    expect(mockUpdated[0]).not.toHaveProperty('steps');
+    await tasksService.update('t1', { steps: undefined });
+    expect(mockUpdated[1]).toMatchObject({ steps: [] });
+  });
+});

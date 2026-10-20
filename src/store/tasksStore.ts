@@ -23,6 +23,7 @@ import type {
   TaskOverride,
   TaskPriority,
   TaskRecurrence,
+  TaskStep,
 } from '@/types';
 import {
   anchorDayFor,
@@ -39,6 +40,7 @@ import {
   normalizeTags,
   splitPending,
   todayISO,
+  withStepToggled,
 } from '@/utils';
 
 import { currentUserId } from './currentUser';
@@ -59,6 +61,7 @@ export interface NewTaskInput {
   estimateMinutes?: number;
   plannedOn?: ISODateString;
   someday?: boolean;
+  steps?: TaskStep[];
 }
 
 /** How far ahead to check for "next pending" roll-forward. */
@@ -68,7 +71,8 @@ interface TasksState {
   tasks: Task[];
   loaded: boolean;
   load: () => Promise<void>;
-  add: (input: NewTaskInput) => Promise<void>;
+  /** Adds a task and resolves with it, as stored locally. */
+  add: (input: NewTaskInput) => Promise<Task>;
   update: (id: string, patch: Partial<Task>) => Promise<void>;
   toggle: (id: string) => Promise<void>;
   /** Log an occurrence for a recurring task: completed / skipped / missed. */
@@ -100,6 +104,14 @@ interface TasksState {
    *  day — its own and any ticked ahead — cleared at once. */
   untickDay: (id: string, date: ISODateString) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
+  /** Tick a step for `day` (see `stepDay`), or un-tick it. Never finishes the
+   *  task: the last step only offers to. */
+  toggleStep: (id: string, stepId: string, day: ISODateString) => Promise<void>;
+  /** Add a step at the end. */
+  addStep: (id: string, title: string) => Promise<void>;
+  /** Take a step out into a task of its own — the parent's category, and a
+   *  one-off parent's plan. Resolves with the new task. */
+  stepToTask: (id: string, stepId: string) => Promise<Task | null>;
   /**
    * Plan one-off tasks for `date` (undefined takes them off any plan). Their
    * due dates stay as they are; a parked task comes out of Someday.
@@ -255,6 +267,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         input.recurrenceAnchorDay ?? anchorDayFor(input.recurrence, input.dueDate),
       tags: input.tags && input.tags.length > 0 ? normalizeTags(input.tags) : undefined,
       estimateMinutes: input.estimateMinutes,
+      ...(input.steps && input.steps.length > 0 && { steps: input.steps }),
       // Parked means no dates; a date or a plan means not parked.
       ...(input.plannedOn && !input.someday && { plannedOn: input.plannedOn }),
       ...(input.someday && !input.dueDate && { someday: true }),
@@ -276,7 +289,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         // The row is already on the server (a previous insert landed, or a
         // reconciliation pushed it). Nothing to retry — that's the end state
         // this op wanted.
-        if (isDuplicateKeyError(err)) return;
+        if (isDuplicateKeyError(err)) return task;
         // Queue for background retry — no more silent drops. The message is
         // recorded up front (not only on the first retry) so a schema mismatch
         // like a missing column is visible in the sync indicator immediately
@@ -291,6 +304,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         });
       }
     }
+    return task;
   },
 
   async update(id, patch) {
@@ -537,6 +551,42 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       ...(current.plannedOn !== snapshot.plannedOn && { plannedOn: snapshot.plannedOn }),
       ...(!!current.someday !== !!snapshot.someday && { someday: !!snapshot.someday }),
     });
+  },
+
+  async toggleStep(id, stepId, day) {
+    const task = get().tasks.find((t) => t.id === id);
+    if (!task?.steps?.some((s) => s.id === stepId)) return;
+    await get().update(id, { steps: withStepToggled(task, stepId, day) });
+  },
+
+  async addStep(id, title) {
+    const task = get().tasks.find((t) => t.id === id);
+    const trimmed = title.trim();
+    if (!task || !trimmed) return;
+    await get().update(id, {
+      steps: [...(task.steps ?? []), { id: createId('step'), title: trimmed }],
+    });
+  },
+
+  async stepToTask(id, stepId) {
+    const parent = get().tasks.find((t) => t.id === id);
+    const step = parent?.steps?.find((s) => s.id === stepId);
+    if (!parent || !step) return null;
+    const rest = parent.steps!.filter((s) => s.id !== stepId);
+    const [, created] = await Promise.all([
+      get().update(id, { steps: rest.length > 0 ? rest : undefined }),
+      get().add({
+        title: step.title,
+        category: parent.category,
+        priority: 'none',
+        recurrence: 'none',
+        // A one-off's plan comes along; a repeat's days are its own.
+        ...(!isRecurring(parent.recurrence) &&
+          parent.plannedOn &&
+          !parent.completed && { plannedOn: parent.plannedOn }),
+      }),
+    ]);
+    return created;
   },
 
   async planFor(ids, date) {
