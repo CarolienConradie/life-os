@@ -9,12 +9,17 @@ import {
   formatDate,
   formatDuration,
   formatTimeLabel,
-  isDayPart,
+  hasLiveReminder,
   isRecurring,
+  localClock,
   localDayOf,
   midSentence,
   pastDay,
+  pendingSnoozes,
   relativeDay,
+  remindersOf,
+  reminderWords,
+  standingReminders,
 } from '@/utils';
 
 export interface AboutLine {
@@ -27,7 +32,7 @@ export interface AboutLine {
  * its repeat, reminder, estimate and tags, and when a one-off was done. Each
  * only when it has one.
  */
-export function aboutLines(task: Task, today: ISODateString): AboutLine[] {
+export function aboutLines(task: Task, today: ISODateString, now: Date = new Date()): AboutLine[] {
   const repeating = isRecurring(task.recurrence);
   const lines: AboutLine[] = [
     {
@@ -63,10 +68,22 @@ export function aboutLines(task: Task, today: ISODateString): AboutLine[] {
       text: `Repeats: ${repeatLabel(task)}`,
     });
   }
-  if (task.reminderEnabled && task.dueTime && !isDayPart(task.dueTime)) {
+  // Its reminders (0068), each in words, and a snooze still to come.
+  if (hasLiveReminder(task)) {
+    const words = standingReminders(remindersOf(task)).map((r) => {
+      const w = reminderWords(r, task.dueTime);
+      return w.charAt(0).toLowerCase() + w.slice(1);
+    });
     lines.push({
       icon: 'notifications-outline',
-      text: `Reminder at ${formatTimeLabel(task.dueTime)}`,
+      text: `${words.length === 1 ? 'Reminder' : 'Reminders'}: ${words.join(' · ')}`,
+    });
+  }
+  for (const at of pendingSnoozes(remindersOf(task), now)) {
+    const day = localDayOf(at);
+    lines.push({
+      icon: 'alarm-outline',
+      text: `Reminding you again ${day === today ? 'today' : dayInWords(day)} at ${localClock(at)}`,
     });
   }
   if (task.estimateMinutes) {

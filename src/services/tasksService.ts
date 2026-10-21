@@ -50,6 +50,8 @@ export const tasksService = {
     if (input.moves?.length) row.moves = input.moves;
     // Named only when there is one (0067), like moves.
     if (input.recurrenceRule) row.recurrence_rule = input.recurrenceRule;
+    // Named only when there's more than "at the time" (0068).
+    if (input.reminders) row.reminders = input.reminders;
     if (input.estimateMinutes !== undefined) row.estimate_minutes = input.estimateMinutes;
     if (input.recurrenceDays?.length) row.recurrence_days = input.recurrenceDays;
     if (input.recurrenceAnchorDay !== undefined)
@@ -87,6 +89,7 @@ export const tasksService = {
     if ('steps' in patch) payload.steps = patch.steps ?? [];
     if ('moves' in patch) payload.moves = patch.moves ?? [];
     if ('recurrenceRule' in patch) payload.recurrence_rule = patch.recurrenceRule ?? null;
+    if ('reminders' in patch) payload.reminders = patch.reminders ?? null;
     if ('estimateMinutes' in patch) payload.estimate_minutes = patch.estimateMinutes ?? null;
     // `recurrence_days` is NOT NULL with a '{}' default. An explicit null
     // overrides the default and is rejected (23502), which silently blocked

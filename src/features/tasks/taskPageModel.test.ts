@@ -105,7 +105,7 @@ describe('aboutLines', () => {
       'Added 3d ago',
       'Due Sunday, Oct 18 · 9:30 AM · 2d overdue',
       'Planned for Monday, Oct 19 — not done yet',
-      'Reminder at 9:30 AM',
+      'Reminder: at the time',
       'About 1h 30m',
       '#admin #car',
     ]);
@@ -129,10 +129,34 @@ describe('aboutLines', () => {
     ).toEqual(['Added 3d ago', 'Done today']);
   });
 
-  it('says a parked task is in Someday, and no day part is a reminder', () => {
+  it('says a parked task is in Someday, with no reminder while it has no day', () => {
     expect(texts(oneOff({ someday: true, dueTime: 'morning', reminderEnabled: true }))).toEqual([
       'Added 3d ago',
       'In Someday',
+    ]);
+  });
+
+  it('says each reminder, a part of the day’s at its start, and a snooze to come', () => {
+    expect(
+      aboutLines(
+        oneOff({
+          dueDate: '2026-10-21',
+          dueTime: 'morning',
+          reminderEnabled: true,
+          reminders: [
+            { kind: 'before', minutes: 0 },
+            { kind: 'dayBefore', at: '18:00' },
+            { kind: 'once', at: new Date('2026-10-20T19:00:00').toISOString() },
+          ],
+        }),
+        TODAY,
+        new Date('2026-10-20T10:00:00'),
+      ).map((l) => l.text),
+    ).toEqual([
+      'Added 3d ago',
+      'Due tomorrow · Morning',
+      'Reminders: at the start of the morning (8:00 AM) · the day before at 6:00 PM',
+      'Reminding you again today at 7:00 PM',
     ]);
   });
 });

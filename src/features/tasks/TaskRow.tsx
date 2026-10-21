@@ -16,7 +16,7 @@ import {
   dayInWords,
   formatDuration,
   formatTimeLabel,
-  isDayPart,
+  hasLiveReminder,
   isPast,
   isToday,
   localDayOf,
@@ -364,9 +364,9 @@ function TaskRowImpl({
                   </Text>
                 </View>
               )}
-              {/* Only a reminder that can fire: a day part ("Morning") has no
-                moment to nudge at. */}
-              {task.reminderEnabled && !settled && !!task.dueTime && !isDayPart(task.dueTime) && (
+              {/* Only a reminder that can fire (0068): a day part's comes at its
+                start; one with no day has nothing to fire on. */}
+              {hasLiveReminder(task) && !settled && (
                 <View style={styles.metaItem}>
                   <Ionicons name="notifications-outline" size={11} color={theme.colors.textFaint} />
                   <Text variant="caption" color="textFaint">

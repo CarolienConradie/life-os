@@ -12,13 +12,13 @@ type DetailRoute = RouteProp<AppStackParamList, 'TaskDetail'>;
  *  beside it. The Tasks tab on a desktop shows the same page in a pane. */
 export function TaskDetailScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { taskId, date } = useRoute<DetailRoute>().params;
+  const { taskId, date, fromReminder } = useRoute<DetailRoute>().params;
   // Opened from a reminder there is nothing to go back to.
   const close = () =>
     navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs', { screen: 'Tasks' });
   return (
     <Screen scroll narrow>
-      <TaskPage taskId={taskId} date={date} onClose={close} />
+      <TaskPage taskId={taskId} date={date} fromReminder={fromReminder} onClose={close} />
     </Screen>
   );
 }

@@ -136,6 +136,16 @@ export interface TaskStep {
 }
 
 /**
+ * One reminder for a task (migration 0068): some minutes before its time (0 is
+ * at the time; a day part's time is its start), the day before at a clock time,
+ * or once — a snooze.
+ */
+export type TaskReminder =
+  | { kind: 'before'; minutes: number }
+  | { kind: 'dayBefore'; at: string }
+  | { kind: 'once'; at: ISODateTimeString };
+
+/**
  * A one-off's due date or plan moved (migration 0066): from the day it had, to
  * another or to none. See `movesAfter` for what counts.
  */
@@ -181,8 +191,15 @@ export interface Task {
   dueDate?: ISODateString;
   /** Optional time of day the task is due, HH:mm. Requires dueDate to be meaningful. */
   dueTime?: string;
-  /** When true, schedule a local reminder at dueDate + dueTime. */
+  /** When true, schedule a local reminder at dueDate + dueTime. Kept beside
+   *  `reminders` as "has one", for a client from before them (0068). */
   reminderEnabled?: boolean;
+  /**
+   * Its reminders (migration 0068), when there's more to say than "at the
+   * time": a lead time, more than one, the day before, a snooze. Absent: the
+   * one `reminderEnabled` says, at the time.
+   */
+  reminders?: TaskReminder[];
   /** When recurrence === 'custom': JS weekday numbers this task repeats on. */
   recurrenceDays?: number[];
   /**

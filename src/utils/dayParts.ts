@@ -15,13 +15,21 @@ export interface DayPartMeta {
   label: string;
   /** Representative HH:mm used purely for ordering in the agenda / timeline. */
   time: string;
+  /** When the part begins — where its reminder comes (0068). */
+  start: string;
   icon: string; // Ionicons name
 }
 
 export const DAY_PARTS: DayPartMeta[] = [
-  { id: 'morning', label: 'Morning', time: '09:00', icon: 'sunny-outline' },
-  { id: 'afternoon', label: 'Afternoon', time: '14:00', icon: 'partly-sunny-outline' },
-  { id: 'evening', label: 'Evening', time: '19:00', icon: 'moon-outline' },
+  { id: 'morning', label: 'Morning', time: '09:00', start: '08:00', icon: 'sunny-outline' },
+  {
+    id: 'afternoon',
+    label: 'Afternoon',
+    time: '14:00',
+    start: '14:00',
+    icon: 'partly-sunny-outline',
+  },
+  { id: 'evening', label: 'Evening', time: '19:00', start: '18:00', icon: 'moon-outline' },
 ];
 
 export function isDayPart(time?: string): time is DayPart {
@@ -30,6 +38,13 @@ export function isDayPart(time?: string): time is DayPart {
 
 export function dayPartLabel(time?: string): string | null {
   return isDayPart(time) ? (DAY_PARTS.find((d) => d.id === time)?.label ?? null) : null;
+}
+
+/** The clock time a task's time stands for when reminding: itself, or a day
+ *  part's start. */
+export function reminderClock(time?: string): string | undefined {
+  if (!time) return undefined;
+  return isDayPart(time) ? DAY_PARTS.find((d) => d.id === time)?.start : time;
 }
 
 /** Sort key for the agenda: a day part sorts by its representative time. */

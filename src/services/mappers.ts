@@ -37,6 +37,7 @@ import type {
   TaskMove,
   TaskPriority,
   TaskRecurrence,
+  TaskReminder,
   TaskStep,
   TimeOfDay,
   UserProfile,
@@ -154,6 +155,7 @@ export function mapTask(row: TaskRow): Task {
     steps: parseSteps(row.steps),
     moves: parseMoves(row.moves),
     recurrenceRule: parseRecurrenceRule(row.recurrence_rule),
+    reminders: parseReminders(row.reminders),
     tags:
       row.tags && row.tags.length > 0 ? row.tags.filter((t) => typeof t === 'string') : undefined,
     estimateMinutes: row.estimate_minutes ?? undefined,
@@ -211,6 +213,27 @@ function parseMoves(raw: unknown): TaskMove[] | undefined {
       ...(typeof e.to === 'string' && { to: e.to }),
       at: e.at,
     }));
+  return valid.length > 0 ? valid : undefined;
+}
+
+const CLOCK = /^\d{2}:\d{2}$/;
+
+/** A task's reminders from the jsonb column (0068), each kept only when
+ *  whole. Absent before the migration, or for "at the time" alone — which
+ *  `reminder_enabled` says. */
+function parseReminders(raw: unknown): TaskReminder[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const valid: TaskReminder[] = [];
+  for (const e of raw as Record<string, unknown>[]) {
+    if (!e || typeof e !== 'object') continue;
+    if (e.kind === 'before' && isInt(e.minutes) && e.minutes >= 0) {
+      valid.push({ kind: 'before', minutes: e.minutes });
+    } else if (e.kind === 'dayBefore' && typeof e.at === 'string' && CLOCK.test(e.at)) {
+      valid.push({ kind: 'dayBefore', at: e.at });
+    } else if (e.kind === 'once' && typeof e.at === 'string' && !Number.isNaN(Date.parse(e.at))) {
+      valid.push({ kind: 'once', at: e.at });
+    }
+  }
   return valid.length > 0 ? valid : undefined;
 }
 

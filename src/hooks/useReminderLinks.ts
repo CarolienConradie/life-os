@@ -28,7 +28,7 @@ export function useReminderLinks() {
       if (link?.kind === 'routine') {
         navigation.navigate('RoutinePlayer', { routineId: link.routineId });
       } else if (link?.kind === 'task') {
-        navigation.navigate('TaskDetail', { taskId: link.taskId });
+        navigation.navigate('TaskDetail', { taskId: link.taskId, fromReminder: true });
       }
     };
 

@@ -493,8 +493,16 @@ describe('which task reminders fire, and when', () => {
     expect(reminderLink(plan[0]!.url!)).toEqual({ kind: 'task', taskId: 'call' });
   });
 
-  it('never fires a loose time of day, a past time, a finished task or one with it off', () => {
-    expect(ids([task({ dueTime: 'morning' })])).toEqual([]);
+  it('fires a part of the day at its start', () => {
+    // It used to never fire (0068): "Morning" had no moment to fire at.
+    const planned = taskReminderPlan([task({ recurrence: 'none', dueTime: 'morning' })], NOW);
+    expect(planned.map((r) => r.when)).toEqual([new Date(2026, 9, 19, 8, 0)]);
+    expect(
+      taskReminderPlan([task({ recurrence: 'none', dueTime: 'evening' })], NOW)[0]!.when,
+    ).toEqual(new Date(2026, 9, 19, 18, 0));
+  });
+
+  it('never fires a past time, a finished task or one with it off', () => {
     expect(ids([task({ recurrence: 'none', dueTime: '05:00' })])).toEqual([]);
     expect(ids([task({ recurrence: 'none', completed: true, completedAt: at(5) })])).toEqual([]);
     expect(ids([task({ reminderEnabled: false })])).toEqual([]);
@@ -568,5 +576,75 @@ describe('which task reminders fire, and when', () => {
     );
     expect(plan.map((r) => r.id)).toEqual(ids([task()]));
     expect(plan[0]!.url).toBe('/?task=pills');
+  });
+});
+
+describe('more reminders on a task (0068)', () => {
+  // Monday 19 October 2026, 06:00 local.
+  const NOW = new Date(2026, 9, 19, 6, 0);
+  const task = (over: Partial<Task> = {}) =>
+    ({
+      id: 'dentist',
+      title: 'Dentist',
+      category: 'health',
+      priority: 'none',
+      recurrence: 'none',
+      dueDate: '2026-10-21',
+      dueTime: '10:00',
+      reminderEnabled: true,
+      completed: false,
+      completedAt: null,
+      createdAt: '2026-10-01T08:00:00.000Z',
+      updatedAt: '2026-10-01T08:00:00.000Z',
+      ...over,
+    }) as Task;
+
+  it('fires each of them: at the time, a lead time, the day before', () => {
+    const planned = taskReminderPlan(
+      [
+        task({
+          reminders: [
+            { kind: 'before', minutes: 0 },
+            { kind: 'before', minutes: 30 },
+            { kind: 'dayBefore', at: '18:00' },
+          ],
+        }),
+      ],
+      NOW,
+    );
+    expect(planned.map((r) => [r.id, r.when, r.body])).toEqual([
+      ['task-dentist-2026-10-21-eve', new Date(2026, 9, 20, 18, 0), 'Tomorrow at 10:00 AM.'],
+      ['task-dentist-2026-10-21-m30', new Date(2026, 9, 21, 9, 30), 'In 30 min.'],
+      ['task-dentist-2026-10-21', new Date(2026, 9, 21, 10, 0), 'When you’re ready.'],
+    ]);
+  });
+
+  it('fires the day before even with no time of day', () => {
+    const planned = taskReminderPlan(
+      [task({ dueTime: undefined, reminders: [{ kind: 'dayBefore', at: '19:30' }] })],
+      NOW,
+    );
+    expect(planned.map((r) => r.when)).toEqual([new Date(2026, 9, 20, 19, 30)]);
+  });
+
+  it('fires a snooze once, if it’s still to come and the task isn’t done', () => {
+    const snoozed = (over: Partial<Task> = {}) =>
+      task({
+        reminders: [
+          { kind: 'once', at: new Date(2026, 9, 19, 7, 0).toISOString() },
+          { kind: 'once', at: new Date(2026, 9, 19, 5, 0).toISOString() },
+        ],
+        reminderEnabled: false,
+        ...over,
+      });
+    expect(taskReminderPlan([snoozed()], NOW).map((r) => [r.when, r.body])).toEqual([
+      [new Date(2026, 9, 19, 7, 0), 'You asked to be reminded.'],
+    ]);
+    expect(taskReminderPlan([snoozed({ completed: true })], NOW)).toEqual([]);
+  });
+
+  it('reads a task from before lists as at the time', () => {
+    expect(taskReminderPlan([task()], NOW).map((r) => r.id)).toEqual(['task-dentist-2026-10-21']);
+    expect(taskReminderPlan([task({ reminderEnabled: false })], NOW)).toEqual([]);
   });
 });

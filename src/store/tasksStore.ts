@@ -25,6 +25,7 @@ import type {
   TaskOverride,
   TaskPriority,
   TaskRecurrence,
+  TaskReminder,
   TaskStep,
 } from '@/types';
 import {
@@ -62,6 +63,8 @@ export interface NewTaskInput {
   recurrenceDays?: number[];
   recurrenceAnchorDay?: number;
   recurrenceRule?: RecurrenceRule;
+  /** More than "at the time" (0068); `reminderEnabled` says whether it has one. */
+  reminders?: TaskReminder[];
   tags?: string[];
   estimateMinutes?: number;
   plannedOn?: ISODateString;
@@ -277,6 +280,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       dueDate: input.dueDate,
       dueTime: input.dueTime,
       reminderEnabled: input.reminderEnabled,
+      ...(input.reminders && input.reminders.length > 0 && { reminders: input.reminders }),
       recurrenceDays: input.recurrence === 'custom' ? input.recurrenceDays : undefined,
       // Capture the intended day-of-month up front, before any month can clamp it.
       recurrenceAnchorDay:

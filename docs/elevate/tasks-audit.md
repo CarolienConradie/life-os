@@ -21,10 +21,35 @@ change and the migration for each. The next free migration number today is
 Items 1–3 shipped in `fcf35ba`, item 4 in `318ded6`, neither needing a
 migration. Item 5 shipped after **migration 0065** was applied to production
 (20 Oct). Items 6 and 7 need no migration; item 8 shipped after **0066** was applied
-(21 Oct), and item 9 after **0067** (21 Oct). `npm run verify` is green at 1,953 tests, the whole
+(21 Oct), item 9 after **0067** (21 Oct), and item 10 after **0068** (21 Oct). `npm run verify` is green at 1,974 tests, the whole
 suite also passes in Los Angeles and Auckland time, and `npm run test:db`
 replays every migration twice on a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+
+**Item 10, reminders, more (migration 0068, applied 21 Oct):**
+
+- **A part of the day reminds at its start** — morning 8:00, afternoon 14:00,
+  evening 18:00. It never reminded: "Morning" had no moment to fire at.
+- **A lead time, and more than one:** at the time, 5, 15, 30 minutes or an hour
+  before — any of them — and the day before at a time you choose (18:00 to
+  start). In the form as chips in place of the one switch (`ReminderPicker`);
+  it says when it needs a date or a time first.
+- **Snooze:** a task opened from its reminder offers "Remind me again: In 1
+  hour · Tonight, 7:00 PM · Tomorrow, 8:00 AM" (tonight only while it's more
+  than an hour off). One tap, then "I'll remind you tonight at 7:00 PM", with
+  the toast's Undo. The page's About lists the reminders and a snooze still to
+  come.
+- **The plan** (`taskReminderPlan`) fires each reminder for each occurrence of
+  the week, and a snooze once; "at the time" keeps the id it always had, so
+  nothing already planned is sent twice. The day before says "Tomorrow at
+  10:00 AM."
+- **Data:** `Task.reminders` — `{kind: before, minutes} | {kind: dayBefore, at}
+| {kind: once, at}` — in `reminders jsonb` on `tasks`, null or an array
+  (`0068_task_reminders.sql`). "At the time" alone stays just
+  `reminder_enabled`, so such a task syncs before 0068 and an older client reads
+  it as it always did; `reminder_enabled` turned off on an older client still
+  silences the rest. Saving more needs the migration, so it goes first.
+- **Demo:** "Review project proposal" reminds 15 minutes before and at 9:00.
 
 **Item 9, repeats with real rules, sharing the habits engine (migration 0067, applied 21 Oct):**
 

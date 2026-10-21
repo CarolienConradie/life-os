@@ -4,6 +4,7 @@ import {
   addDays,
   bucketTasksForDay,
   dayAmount,
+  formatTimeLabel,
   isDayPart,
   isMeasured,
   isPausedOn,
@@ -16,8 +17,12 @@ import {
   logForDate,
   occursOn,
   openCount,
+  pendingSnoozes,
   periodCompletions,
   progressLabel,
+  reminderMoment,
+  remindersOf,
+  reminderWords,
   requiredStepsFor,
   resolveOccurrence,
   routineDayState,
@@ -25,6 +30,7 @@ import {
   skipOn,
   spanProgress,
   spanWord,
+  standingReminders,
   taskAsOn,
   toISODate,
 } from '@/utils';
@@ -321,7 +327,21 @@ export function taskReminderPlan(tasks: Task[], now: Date = new Date()): Planned
   const today = toISODate(now);
   const planned: PlannedReminder[] = [];
   for (const t of tasks) {
-    if (t.completed || !t.reminderEnabled) continue;
+    if (t.completed) continue;
+    const reminders = remindersOf(t);
+    if (reminders.length === 0) continue;
+    // A snooze (0068): once, at the moment asked for.
+    for (const at of pendingSnoozes(reminders, now)) {
+      planned.push({
+        id: `task-${t.id}-once-${at}`,
+        when: new Date(at),
+        title: t.title,
+        body: 'You asked to be reminded.',
+        url: taskReminderUrl(t.id),
+      });
+    }
+    const standing = standingReminders(reminders);
+    if (standing.length === 0) continue;
     const once = isRecurring(t.recurrence) ? undefined : reminderDayOf(t, today);
     for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
       const date = addDays(today, i);
@@ -330,18 +350,36 @@ export function taskReminderPlan(tasks: Task[], now: Date = new Date()): Planned
       if (date === today && !isTaskOpenOn(t, today)) continue;
       // The occurrence as it reads that day: moved to 18:00, it fires at 18:00.
       const occurrence = resolveOccurrence(t, date);
-      const time = occurrence.dueTime;
-      if (!time || isDayPart(time)) continue;
-      const { hour, minute } = parseTime(time);
-      const when = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);
-      if (Number.isNaN(when.getTime()) || when <= now) continue;
-      planned.push({
-        id: `task-${t.id}-${date}`,
-        when,
-        title: occurrence.title,
-        body: occurrence.description || 'When you’re ready.',
-        url: taskReminderUrl(t.id),
-      });
+      for (const reminder of standing) {
+        // A day part reminds at its start; a lead time before it (0068).
+        const when = reminderMoment(reminder, date, occurrence.dueTime);
+        if (!when || Number.isNaN(when.getTime()) || when <= now) continue;
+        const dayBefore = reminder.kind === 'dayBefore';
+        planned.push({
+          // At the time keeps the id it always had, so a reminder already
+          // planned isn't sent twice; the others say which they are.
+          id:
+            reminder.kind === 'before' && reminder.minutes === 0
+              ? `task-${t.id}-${date}`
+              : dayBefore
+                ? `task-${t.id}-${date}-eve`
+                : `task-${t.id}-${date}-m${reminder.kind === 'before' ? reminder.minutes : 0}`,
+          when,
+          title: occurrence.title,
+          body: dayBefore
+            ? `Tomorrow${
+                !occurrence.dueTime
+                  ? ''
+                  : isDayPart(occurrence.dueTime)
+                    ? ` ${formatTimeLabel(occurrence.dueTime).toLowerCase()}`
+                    : ` at ${formatTimeLabel(occurrence.dueTime)}`
+              }.`
+            : reminder.kind === 'before' && reminder.minutes > 0
+              ? `In ${reminderWords(reminder).replace(' before', '')}.`
+              : occurrence.description || 'When you’re ready.',
+          url: taskReminderUrl(t.id),
+        });
+      }
     }
   }
   return planned.sort((a, b) => a.when.getTime() - b.when.getTime());

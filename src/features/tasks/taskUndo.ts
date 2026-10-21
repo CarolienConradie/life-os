@@ -1,6 +1,7 @@
 import { useTasksStore } from '@/store/tasksStore';
 import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
-import type { Task } from '@/types';
+import type { Task, TaskReminder } from '@/types';
+import { withSnooze } from '@/utils';
 
 /**
  * One undo model for tasks: act at once, then offer Undo in the toast — the
@@ -79,4 +80,21 @@ export async function stepToTaskWithUndo(id: string, stepId: string): Promise<vo
     // Nothing was deleted, so not the bin.
     'arrow-redo-outline',
   );
+}
+
+/** Remind about a task again, once, at `at` (0068); the toast takes it back. */
+export async function snoozeWithUndo(id: string, at: Date, said: string): Promise<void> {
+  const [before] = stored([id]);
+  if (!before) return;
+  await useTasksStore
+    .getState()
+    .update(id, { reminders: withSnooze(before, at, new Date()) as TaskReminder[] });
+  useUndoStore
+    .getState()
+    .push(
+      said,
+      () => void useTasksStore.getState().update(id, { reminders: before.reminders }),
+      undefined,
+      'alarm-outline',
+    );
 }

@@ -124,3 +124,35 @@ describe('a task’s repeat rule (0067)', () => {
     expect(mockUpdated[1]).toMatchObject({ recurrence_rule: null });
   });
 });
+
+describe('a task’s reminders (0068)', () => {
+  it('reads whole ones, and none from an empty or broken list', () => {
+    const reminders = [
+      { kind: 'before', minutes: 15 },
+      { kind: 'dayBefore', at: '18:00' },
+      { kind: 'once', at: '2026-10-21T17:00:00.000Z' },
+    ];
+    expect(
+      mapTask(
+        mockBaseRow({
+          reminders: [
+            ...reminders,
+            { kind: 'before', minutes: -5 },
+            { kind: 'dayBefore', at: '6pm' },
+          ],
+        }),
+      ).reminders,
+    ).toEqual(reminders);
+    expect(mapTask(mockBaseRow({ reminders: [] })).reminders).toBeUndefined();
+    expect(mapTask(mockBaseRow()).reminders).toBeUndefined();
+  });
+
+  it('names them on a write only when there are some, or an edit sets them', async () => {
+    await tasksService.create(mapTask(mockBaseRow({ reminder_enabled: true })) as Task);
+    expect(mockInserted[0]).not.toHaveProperty('reminders');
+    await tasksService.update('t1', { reminderEnabled: true });
+    expect(mockUpdated[0]).not.toHaveProperty('reminders');
+    await tasksService.update('t1', { reminders: undefined });
+    expect(mockUpdated[1]).toMatchObject({ reminders: null });
+  });
+});

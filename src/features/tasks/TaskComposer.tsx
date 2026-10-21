@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
@@ -25,6 +25,7 @@ import type {
   Task,
   TaskCategory,
   TaskPriority,
+  TaskReminder,
   TaskStep,
 } from '@/types';
 import {
@@ -36,13 +37,18 @@ import {
   isRecurring,
   occurrenceOnDay,
   presetFor,
+  remindersOf,
   resolveOccurrence,
+  sameReminders,
+  standingReminders,
+  storedReminders,
   taskSchema,
   todayISO,
   zodResolver,
 } from '@/utils';
 
 import { type RecurrenceScope, RecurrenceScopeSheet } from './RecurrenceScopeSheet';
+import { orderedReminders, ReminderPicker } from './ReminderPicker';
 import { RepeatBuilder } from './RepeatBuilder';
 import { draftFromTask, presetDraft, type RepeatDraft, ruleFromDraft } from './repeatDraft';
 import { cleanSteps, StepsEditor } from './StepsEditor';
@@ -112,14 +118,12 @@ export function TaskComposer({
   // Parked (0065): no date at all, apart from "No date" — not now, not lost.
   const [someday, setSomeday] = useState(false);
   const [dueTime, setDueTime] = useState<string | undefined>(undefined);
-  const [reminderEnabled, setReminderEnabled] = useState<boolean>(false);
+  // The standing reminders chosen (0068); a snooze on the task is kept as is.
+  const [reminders, setReminders] = useState<TaskReminder[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [steps, setSteps] = useState<TaskStep[]>([]);
   const [estimate, setEstimate] = useState<number | undefined>(undefined);
   const tagSuggestions = useTasksStore(selectAllTags);
-  // A reminder needs an exact HH:mm — a day part like "Morning" has no time to
-  // fire, so it schedules loose but never nudges.
-  const hasConcreteTime = !!dueTime && !isDayPart(dueTime);
 
   // Computed on each open (not at module load) so "Today"/"Tomorrow" stay
   // correct in a long-lived session that crosses midnight.
@@ -158,7 +162,8 @@ export function TaskComposer({
       ...(series?.recurrenceRule && { recurrenceRule: series.recurrenceRule }),
       dueDate: task ? task.dueDate : initial ? initial.dueDate : todayISO(),
       dueTime: seed?.dueTime || undefined,
-      reminderEnabled: !!series?.reminderEnabled && !!seed?.dueTime && !isDayPart(seed.dueTime),
+      reminderEnabled: !!series?.reminderEnabled,
+      ...(series?.reminders && { reminders: series.reminders }),
       tags: series?.tags ?? [],
       estimateMinutes: seed?.estimateMinutes,
       // The series' steps: a repeat's are the same every time, ticked per day.
@@ -173,7 +178,7 @@ export function TaskComposer({
     setDue(opened.dueDate);
     setSomeday(!!opened.someday);
     setDueTime(opened.dueTime);
-    setReminderEnabled(!!opened.reminderEnabled);
+    setReminders(orderedReminders(standingReminders(remindersOf(series ?? {}))));
     setTags(opened.tags ?? []);
     setSteps(opened.steps ?? []);
     setEstimate(opened.estimateMinutes);
@@ -253,6 +258,24 @@ export function TaskComposer({
     };
   }
 
+  /** The reminders as stored (0068): `reminderEnabled` for "has one", and the
+   *  list only when there's more to say than at the time — or it had one. */
+  function reminderFields(): Pick<NewTaskInput, 'reminderEnabled' | 'reminders'> {
+    const opened = openedWith.current;
+    const snoozes = (opened?.reminders ?? []).filter((r) => r.kind === 'once');
+    const full = [...reminders, ...snoozes];
+    const stored = storedReminders(full);
+    // Unchanged, whatever its order: as it was.
+    const list =
+      opened?.reminders && sameReminders(full, opened.reminders)
+        ? opened.reminders
+        : stored.reminders;
+    return {
+      reminderEnabled: stored.reminderEnabled,
+      ...((list || opened?.reminders) && { reminders: list }),
+    };
+  }
+
   function onSubmit(values: FormValues) {
     const repeatPart = repeatFields();
     const payload: NewTaskInput = {
@@ -262,9 +285,7 @@ export function TaskComposer({
       priority,
       ...repeatPart,
       dueTime: dueTime || undefined,
-      // A day part has no moment to fire at; a switch left on from an exact
-      // time used to stay on, and the row said "Reminder" for one never coming.
-      reminderEnabled: reminderEnabled && hasConcreteTime,
+      ...reminderFields(),
       tags,
       estimateMinutes: estimate,
       steps: cleanSteps(steps),
@@ -518,35 +539,14 @@ export function TaskComposer({
               </View>
             </Field>
 
-            <View style={styles.reminderRow}>
-              <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">Reminder</Text>
-                <Text variant="caption" color="textMuted">
-                  {hasConcreteTime
-                    ? 'Nudge me at the time above'
-                    : 'Pick a specific time to enable'}
-                </Text>
-              </View>
-              <Switch
-                // The row's two lines of text are separate nodes, so a screen
-                // reader reaches the switch itself with nothing but "switch,
-                // off" — including no explanation of why it can't be turned on.
-                accessibilityLabel="Reminder"
-                accessibilityHint={
-                  hasConcreteTime
-                    ? 'Nudge me at the time above'
-                    : 'Pick a specific time to enable this'
-                }
-                // A reminder needs a concrete time to fire; without one the
-                // scheduler silently no-ops. Disable the toggle until an exact
-                // time is set (a day part like "Morning" is not a time).
-                disabled={!hasConcreteTime}
-                value={reminderEnabled && hasConcreteTime}
-                onValueChange={setReminderEnabled}
-                trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-                thumbColor={theme.colors.surface}
+            <Field label="Reminders">
+              <ReminderPicker
+                value={reminders}
+                onChange={setReminders}
+                dueTime={dueTime}
+                hasDay={!!due || repeat.kind !== 'none'}
               />
-            </View>
+            </Field>
           </View>
         </ScrollView>
       </SheetOrModal>
@@ -581,12 +581,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const styles = StyleSheet.create({
-  reminderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.xs,
-  },
   form: { gap: spacing.lg, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
   deleteBtn: {
     width: 32,

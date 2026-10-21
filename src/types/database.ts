@@ -49,6 +49,8 @@ export interface TaskRow {
   moves?: unknown; // jsonb
   /** JSONB RecurrenceRule object (0067). */
   recurrence_rule?: unknown; // jsonb
+  /** JSONB array of TaskReminder (0068). */
+  reminders?: unknown; // jsonb
   /** Optional time of day the task is due, HH:mm. */
   due_time: string | null;
   /** Per-device opt-in to a local reminder at due_date + due_time. */

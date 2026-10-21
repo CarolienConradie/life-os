@@ -82,7 +82,12 @@ export type AppStackParamList = {
   NotificationSettings: undefined;
   QuickMood: undefined;
   /** `date`: the repeat's occurrence it was opened from, for Skip and Edit. */
-  TaskDetail: { taskId: string; date?: string };
+  TaskDetail: {
+    taskId: string;
+    date?: string;
+    /** Opened from its reminder: the page offers to remind again (0068). */
+    fromReminder?: boolean;
+  };
   TaskHistory: undefined;
   /** Retrospective stats. Opened deliberately, so not a tab — see above. */
   History: undefined;

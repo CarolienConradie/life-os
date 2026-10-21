@@ -18,7 +18,11 @@ import {
   isRecurring,
   isTaskDoneOn,
   isTaskOpenOn,
+  localClock,
   pastDay,
+  pendingSnoozes,
+  remindersOf,
+  snoozeOptions,
   stepDay,
   stepProgress,
   unresolvedCategoryLabel,
@@ -31,7 +35,7 @@ import { TaskComposer } from './TaskComposer';
 import { aboutLines, linkParts, moveLines, occurrenceHistory } from './taskPageModel';
 import { TaskSkipSheet } from './TaskSkipSheet';
 import { TaskSteps } from './TaskSteps';
-import { changeTasksWithUndo, deleteTasksWithUndo } from './taskUndo';
+import { changeTasksWithUndo, deleteTasksWithUndo, snoozeWithUndo } from './taskUndo';
 
 interface TaskPageProps {
   taskId: string;
@@ -42,6 +46,8 @@ interface TaskPageProps {
   onClose: () => void;
   /** "close" for the pane beside the list; "back" for a pushed screen. */
   closeKind?: 'back' | 'close';
+  /** Opened from its reminder: offer to remind again later (0068). */
+  fromReminder?: boolean;
 }
 
 /**
@@ -53,7 +59,13 @@ interface TaskPageProps {
  * of what it did; and a row tap opened the edit form instead, so the page was
  * reachable only from ⋯ → Open.
  */
-export function TaskPage({ taskId, date, onClose, closeKind = 'back' }: TaskPageProps) {
+export function TaskPage({
+  taskId,
+  date,
+  onClose,
+  closeKind = 'back',
+  fromReminder = false,
+}: TaskPageProps) {
   const theme = useTheme();
   const today = useToday();
   const task = useTasksStore((s) => s.tasks.find((t) => t.id === taskId) ?? null);
@@ -66,6 +78,8 @@ export function TaskPage({ taskId, date, onClose, closeKind = 'back' }: TaskPage
   const [editing, setEditing] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [rescheduling, setRescheduling] = useState(false);
+  // Snoozed from this page, for the bar to say so (0068).
+  const [snoozed, setSnoozed] = useState<string | null>(null);
 
   const close = (
     <IconButton
@@ -233,6 +247,50 @@ export function TaskPage({ taskId, date, onClose, closeKind = 'back' }: TaskPage
   return (
     <View>
       <View style={styles.header}>{close}</View>
+
+      {/* Opened from its reminder and not done: when should it come back? */}
+      {fromReminder && !finishedForDay && (
+        <View style={[styles.snooze, { backgroundColor: theme.colors.accentSoft }]}>
+          <Ionicons name="notifications-outline" size={16} color={theme.colors.accentDeep} />
+          {snoozed && pendingSnoozes(remindersOf(task), new Date()).length > 0 ? (
+            <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
+              {snoozed}
+            </Text>
+          ) : (
+            <>
+              <Text variant="caption" color="textSecondary">
+                Remind me again
+              </Text>
+              <View style={styles.snoozeChoices}>
+                {snoozeOptions(new Date()).map((o) => (
+                  <Pressable
+                    key={o.id}
+                    onPress={() => {
+                      const said =
+                        o.id === 'hour'
+                          ? 'I’ll remind you in an hour'
+                          : `I’ll remind you ${o.id} at ${localClock(o.at.toISOString())}`;
+                      setSnoozed(said);
+                      void snoozeWithUndo(task.id, o.at, said);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remind me again: ${o.label}`}
+                    style={({ pressed }) => [
+                      styles.snoozeChip,
+                      { borderColor: theme.colors.accent },
+                      pressed && { opacity: theme.interaction.pressedOpacity },
+                    ]}
+                  >
+                    <Text variant="caption" color="accentDeep" style={{ fontWeight: '600' }}>
+                      {o.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+        </View>
+      )}
 
       <View style={styles.titleBlock}>
         <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
@@ -471,4 +529,21 @@ const styles = StyleSheet.create({
   aboutRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   historyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 28 },
   dot: { width: 8, height: 8, borderRadius: radius.full },
+  snooze: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    marginTop: spacing.sm,
+  },
+  // Its own line, so the choices wrap rather than run off a phone's edge.
+  snoozeChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, width: '100%' },
+  snoozeChip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
 });

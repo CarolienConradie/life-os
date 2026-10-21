@@ -306,6 +306,11 @@ export const demoTasks: Task[] = [
     // looks like — every other seed task is date-only.
     dueTime: '09:00',
     reminderEnabled: true,
+    // Two reminders (0068): at the time, and fifteen minutes before.
+    reminders: [
+      { kind: 'before', minutes: 15 },
+      { kind: 'before', minutes: 0 },
+    ],
     completed: false,
     completedAt: null,
     createdAt: now,
