@@ -121,6 +121,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   async hydrateFromSession(session: Session) {
     const email = session.user.email ?? '';
     const displayName = (session.user.user_metadata?.display_name as string) ?? '';
+    // A real account taking over from the demo: settings go back to what they
+    // were before it, so the merges below cannot carry the demo's to it.
+    useSettingsStore.getState().leaveDemo();
     // Before the profile fetch, not after it: offline that fetch fails, and the
     // engine is what loads the queue, drains it and listens for other devices.
     setSentryUser({ id: session.user.id, email });
@@ -184,6 +187,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   async signOut() {
+    // Read first: the sign-out request's SIGNED_OUT event clears the profile.
+    const leavingDemo = get().profile?.id === DEMO_USER_ID;
     set({ busy: true });
     try {
       await authService.signOut();
@@ -203,7 +208,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         useConflictLog.getState().clearForUser(uid);
       }
       clearSyncLedger();
-      await cache.clearAll();
+      // Leaving the demo clears what it seeded but not the device's settings,
+      // which the demo never wrote (enterDemo); in memory they go back too.
+      await cache.clearAll(leavingDemo ? [StorageKeys.settings] : []);
+      if (leavingDemo) useSettingsStore.getState().leaveDemo();
       setSentryUser(null);
       set({ status: 'unauthenticated', session: null, profile: null, busy: false });
     }

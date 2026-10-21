@@ -42,6 +42,21 @@ export function registerTaskViewsSync(push: TaskViewsPusher) {
   pushTaskViews = push;
 }
 
+/**
+ * The settings as they were when the demo began, or null outside it.
+ *
+ * The demo changes settings in memory only: a list renamed or a category
+ * added there used to stay in the device's cache, and the category merge at
+ * the next real sign-in pushed it to that account. While this is set nothing
+ * reaches the cache or an account, and `leaveDemo` puts these back.
+ */
+let demoSnapshot: EverySetting | null = null;
+
+/** Sends a change to the account — never from the demo, which has none. */
+function pushToAccount<T>(push: ((value: T) => void) | null, value: T) {
+  if (!demoSnapshot) push?.(value);
+}
+
 /** A saved view as the account holds it, kept only when whole. */
 function isSavedTaskFilter(
   v: Record<string, unknown>,
@@ -309,6 +324,15 @@ interface Settings {
   plainLanguageSummaries: boolean;
 }
 
+/**
+ * Every setting, the optional ones included. Mapped over an alias rather than
+ * `keyof Settings` itself so the optional ones become required here: a
+ * setting left out of `settingsOf` would be neither saved nor put back after
+ * the demo, and this way it fails to compile instead.
+ */
+type SettingKey = keyof Settings;
+type EverySetting = { [K in SettingKey]: Settings[K] };
+
 interface SettingsState extends Settings {
   hydrated: boolean;
   hydrate: () => Promise<void>;
@@ -358,6 +382,11 @@ interface SettingsState extends Settings {
   /** Move a section to a specific position in the enabled + disabled ordering. */
   moveDashboardSection: (id: DashboardSectionId, toIndex: number) => void;
   resetDashboard: () => void;
+  /** Into the demo (activateDemo): from here settings change in memory only,
+   *  and what they are now is kept for `leaveDemo`. */
+  enterDemo: () => void;
+  /** Out of the demo: settings back to what they were when it began. */
+  leaveDemo: () => void;
 }
 
 const DEFAULT_ENABLED_MODULES: AppModule[] = coreOnly(
@@ -465,7 +494,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   setReminders(patch) {
     set({ reminders: { ...get().reminders, ...patch, updatedAt: new Date().toISOString() } });
     persist(get());
-    pushReminderPrefs?.(get().reminders);
+    pushToAccount(pushReminderPrefs, get().reminders);
   },
 
   mergeRemoteReminderPrefs(remote) {
@@ -477,7 +506,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       persist(get());
     } else if (local.updatedAt && local.updatedAt !== remoteAt) {
       // This device changed them since: the account catches up.
-      pushReminderPrefs?.(local);
+      pushToAccount(pushReminderPrefs, local);
     }
   },
 
@@ -562,7 +591,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       persist(get());
     } else if (localAt !== remote?.updatedAt) {
       // This device changed them since: the account catches up.
-      pushTaskViews?.({ views: s.savedTaskFilters, updatedAt: localAt });
+      pushToAccount(pushTaskViews, { views: s.savedTaskFilters, updatedAt: localAt });
     }
   },
 
@@ -697,10 +726,29 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ dashboardSections: DEFAULT_DASHBOARD_SECTIONS });
     persist(get());
   },
+
+  enterDemo() {
+    // Already in it (a second tap on "Explore demo"): the demo's own changes
+    // are not what to go back to.
+    if (!demoSnapshot) demoSnapshot = settingsOf(get());
+  },
+
+  leaveDemo() {
+    if (!demoSnapshot) return;
+    const before = demoSnapshot;
+    demoSnapshot = null;
+    // Memory only: the cache was never written while the demo ran.
+    set(before);
+  },
 }));
 
 function persist(s: SettingsState) {
-  void cache.set(StorageKeys.settings, {
+  if (demoSnapshot) return;
+  void cache.set(StorageKeys.settings, settingsOf(s));
+}
+
+function settingsOf(s: Settings): EverySetting {
+  return {
     themeMode: s.themeMode,
     einkPreview: s.einkPreview,
     hapticsEnabled: s.hapticsEnabled,
@@ -728,14 +776,17 @@ function persist(s: SettingsState) {
     routineOfferAnsweredOn: s.routineOfferAnsweredOn,
     routineSpeech: s.routineSpeech,
     plainLanguageSummaries: s.plainLanguageSummaries,
-  });
+  };
 }
 
 /** Local persist plus a push of the saved views to the account. */
 function persistTaskViews(s: SettingsState) {
   persist(s);
   if (s.savedTaskFiltersUpdatedAt) {
-    pushTaskViews?.({ views: s.savedTaskFilters, updatedAt: s.savedTaskFiltersUpdatedAt });
+    pushToAccount(pushTaskViews, {
+      views: s.savedTaskFilters,
+      updatedAt: s.savedTaskFiltersUpdatedAt,
+    });
   }
 }
 
@@ -743,7 +794,7 @@ function persistTaskViews(s: SettingsState) {
  *  device's copy stops disagreeing with this one. */
 function persistCategories(s: SettingsState) {
   persist(s);
-  pushCustomCategories?.({
+  pushToAccount(pushCustomCategories, {
     task: s.customTaskCategories,
     habit: s.customHabitCategories,
     routine: s.customRoutineTypes,

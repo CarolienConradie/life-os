@@ -115,10 +115,12 @@ export const cache = {
     }
   },
 
-  async clearAll(): Promise<void> {
+  /** Delete every cached entry but those in `keep`. */
+  async clearAll(keep: StorageKey[] = []): Promise<void> {
     try {
+      const kept = new Set(keep.map((k) => PREFIX + k));
       const keys = await AsyncStorage.getAllKeys();
-      const ours = keys.filter((k) => k.startsWith(PREFIX));
+      const ours = keys.filter((k) => k.startsWith(PREFIX) && !kept.has(k));
       await AsyncStorage.multiRemove(ours);
     } catch {
       // ignore

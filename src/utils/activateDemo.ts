@@ -9,6 +9,7 @@ import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
 import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 
 import {
@@ -27,6 +28,9 @@ import {
 } from './demoSeed';
 
 export function activateDemo() {
+  // Settings changed in the demo stay in memory: nothing it renames or adds
+  // reaches the device's cache, or an account signed into afterwards.
+  useSettingsStore.getState().enterDemo();
   useAuthStore.setState({
     status: 'authenticated',
     session: null,
