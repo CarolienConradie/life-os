@@ -17,6 +17,8 @@ interface QuickCaptureProps {
   /** A list's page: what's typed goes into this list unless another's named. */
   listId?: string;
   placeholder?: string;
+  /** The line itself, for a key to put the cursor in it (item 13). */
+  inputRef?: React.RefObject<TextInput | null>;
 }
 
 /**
@@ -32,13 +34,14 @@ interface QuickCaptureProps {
  * On the phone this was only reachable as an eleven-field form; the parser sat
  * behind ⌘K, on desktop alone.
  */
-export function QuickCapture({ onMore, listId, placeholder }: QuickCaptureProps) {
+export function QuickCapture({ onMore, listId, placeholder, inputRef }: QuickCaptureProps) {
   const theme = useTheme();
   const add = useTasksStore((s) => s.add);
   // Lists for a `#list` (item 12): the archived ones aren't offered.
   const lists = useTaskLists();
   const categories = useMemo(() => lists.filter((l) => !l.archived), [lists]);
-  const input = useRef<TextInput>(null);
+  const own = useRef<TextInput>(null);
+  const input = inputRef ?? own;
   const [text, setText] = useState('');
   // Readings turned off from their chips, for this line.
   const [ignore, setIgnore] = useState<ReadonlySet<QuickField>>(new Set());

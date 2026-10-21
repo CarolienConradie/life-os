@@ -1,8 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type GestureResponderEvent,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -16,6 +24,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { SkeletonList } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
+import { WebDraggable, WebDropZone } from '@/components/WebDrag';
 import { SORT_OPTIONS, type TaskSortKey } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import {
@@ -35,6 +44,12 @@ import {
   TaskSkipSheet,
   type TaskView,
 } from '@/features';
+import {
+  rangeBetween,
+  TASK_KEYS_HINT,
+  type TaskKeyAction,
+  taskKeyAction,
+} from '@/features/tasks/taskKeys';
 import { changeTasksWithUndo, deleteTasksWithUndo, taskCount } from '@/features/tasks/taskUndo';
 import type { SectionItem } from '@/features/tasks/taskViews';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
@@ -329,6 +344,144 @@ export function TasksScreen() {
 
   // A row tap opens the task's page; it opened the edit form, so the page was
   // reachable only from ⋯ → Open. An Upcoming row brings its day along.
+  // ── The keyboard and the mouse on a desktop (item 13) ──────────────────────
+  // A cursor in the list, moved with j / k and acted on with a key; ⌘-click to
+  // add a task to a selection, Shift-click for a range; drag a task onto a day.
+  const isFocused = useIsFocused();
+  const [cursor, setCursor] = useState<string | null>(null);
+  const cursorIndex = useRef(0);
+  const anchor = useRef<string | null>(null);
+  const searchRef = useRef<TextInput>(null);
+  const captureRef = useRef<TextInput>(null);
+  const keyOf = (item: SectionItem) => ('task' in item ? item.key : item.id);
+  const flatItems = useMemo<SectionItem[]>(
+    () => (manualMode ? manualTasks : sections.flatMap((s) => s.data)),
+    [manualMode, manualTasks, sections],
+  );
+  // A task that leaves the list — done, moved — passes the cursor to the next.
+  useEffect(() => {
+    if (!cursor) return;
+    const at = flatItems.findIndex((i) => keyOf(i) === cursor);
+    if (at >= 0) {
+      cursorIndex.current = at;
+      return;
+    }
+    const next = flatItems[Math.min(cursorIndex.current, flatItems.length - 1)];
+    setCursor(next ? keyOf(next) : null);
+  }, [flatItems, cursor]);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !cursor || typeof document === 'undefined') return;
+    document.getElementById(rowIdOf(cursor))?.scrollIntoView({ block: 'nearest' });
+  }, [cursor]);
+
+  const sheetOpen =
+    composer.open ||
+    !!rescheduleTask ||
+    !!skipOccurrence ||
+    sortSheetOpen ||
+    !!actionItem ||
+    saveSheetOpen ||
+    batchRescheduleOpen ||
+    planOpen ||
+    slippingOpen ||
+    !!deleteOccurrence;
+  const onKeyAction = useRef<(action: TaskKeyAction, target: HTMLElement | null) => void>(() => {});
+  onKeyAction.current = (action, target) => {
+    if (action === 'search') return searchRef.current?.focus();
+    if (action === 'capture') return captureRef.current?.focus();
+    if (action === 'escape') {
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        return target.blur();
+      }
+      if (inSelectMode) return exitSelect();
+      if (paneTask) return setPaneTask(null);
+      return setCursor(null);
+    }
+    const at = cursor ? flatItems.findIndex((i) => keyOf(i) === cursor) : -1;
+    if (action === 'next' || action === 'prev') {
+      if (flatItems.length === 0) return;
+      const from = at >= 0 ? at : action === 'next' ? -1 : flatItems.length;
+      const to = Math.max(0, Math.min(flatItems.length - 1, from + (action === 'next' ? 1 : -1)));
+      return setCursor(keyOf(flatItems[to]!));
+    }
+    const item = at >= 0 ? flatItems[at] : undefined;
+    if (!item) return;
+    if (action === 'done') handleToggle(item);
+    else if (action === 'edit') onActionEdit(item);
+    else if (action === 'open') onActionOpen(item);
+    else if (action === 'planToday') onActionPlanToday(item);
+    else if (action === 'reschedule') onActionReschedule(item);
+    else if (action === 'delete') onActionDelete(item);
+    else if (action === 'skip' && ('task' in item || isRecurring(item.recurrence))) {
+      onActionSkip(item);
+    }
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || !isFocused || sheetOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inField =
+        !!target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      const action = taskKeyAction({
+        key: e.key,
+        metaKey: e.metaKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        inField,
+      });
+      if (!action) return;
+      e.preventDefault();
+      onKeyAction.current(action, target);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isFocused, sheetOpen]);
+
+  /** A row clicked: ⌘ or Ctrl adds it to a selection, Shift takes the range
+   *  from the last one; otherwise it opens — or, selecting, is ticked. */
+  function onRowPress(item: Task, e?: GestureResponderEvent) {
+    const mods = e?.nativeEvent as unknown as
+      { shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean } | undefined;
+    if (Platform.OS === 'web' && !manualMode && (mods?.metaKey || mods?.ctrlKey)) {
+      setSelectMode(true);
+      toggleSelect(item.id);
+      anchor.current = item.id;
+      return;
+    }
+    if (Platform.OS === 'web' && !manualMode && mods?.shiftKey) {
+      const from = anchor.current ?? (cursor && visibleTaskIds.includes(cursor) ? cursor : item.id);
+      const range = rangeBetween(visibleTaskIds, from, item.id);
+      setSelectMode(true);
+      setSelectedIds((prev) => new Set([...prev, ...range]));
+      anchor.current = item.id;
+      return;
+    }
+    if (inSelectMode) {
+      toggleSelect(item.id);
+      anchor.current = item.id;
+      return;
+    }
+    if (isDesktop) setCursor(item.id);
+    openTask(item);
+  }
+
+  /** The day a section stands for, to drop a task on: Today's, or Upcoming's. */
+  function dropDayOf(sectionKey: string): ISODateString | undefined {
+    if (sectionKey === 'today') return today;
+    return /^\d{4}-\d{2}-\d{2}$/.test(sectionKey) ? sectionKey : undefined;
+  }
+  /** A task dropped on a day is planned for it; its deadline stays (0065). */
+  function planDropped(id: string, date: ISODateString) {
+    const task = tasks.find((t) => t.id === id);
+    if (!task || isRecurring(task.recurrence) || task.completed) return;
+    if (task.plannedOn === date || (task.dueDate === date && !task.plannedOn)) return;
+    animateLayout();
+    void changeTasksWithUndo([id], `Planned “${task.title}” for ${dayInWords(date)}`, () =>
+      planFor([id], date),
+    );
+  }
+
   function openTask(task: Task, date?: ISODateString) {
     if (isDesktop) setPaneTask({ id: task.id, date });
     else nav.navigate('TaskDetail', { taskId: task.id, date });
@@ -550,6 +703,7 @@ export function TasksScreen() {
               form for anything a line can't say. */}
           <View style={styles.captureWrap}>
             <QuickCapture
+              inputRef={captureRef}
               onMore={(draft) => setComposer({ open: true, task: null, initial: draft })}
             />
           </View>
@@ -558,6 +712,7 @@ export function TasksScreen() {
           <View style={styles.searchWrap}>
             {/* A magnifier, so it doesn't read as a second capture field under the first. */}
             <Input
+              ref={searchRef}
               value={search}
               onChangeText={setSearch}
               placeholder="Search tasks…"
@@ -809,7 +964,14 @@ export function TasksScreen() {
       ) : (
         sections.map((section) => (
           <View key={section.key} style={styles.section}>
-            <View style={styles.sectionHeader}>
+            {/* A day's heading takes a task dragged onto it (item 13): it's
+                planned for that day, its deadline left alone. */}
+            <WebDropZone
+              enabled={isDesktop && !!dropDayOf(section.key)}
+              onDrop={(id) => planDropped(id, dropDayOf(section.key)!)}
+              style={styles.sectionHeader}
+              activeStyle={[styles.dropActive, { backgroundColor: theme.colors.accentSoft }]}
+            >
               <Text
                 variant="label"
                 color={section.accent ? SECTION_TONE[section.accent] : 'textMuted'}
@@ -826,7 +988,7 @@ export function TasksScreen() {
                     : ''}
                 </Text>
               )}
-            </View>
+            </WebDropZone>
 
             {section.data.length === 0 ? (
               <Text variant="caption" color="textFaint" style={styles.emptyDay}>
@@ -846,7 +1008,8 @@ export function TasksScreen() {
                           occurrenceLog={item.log}
                           onToggle={() => handleToggle(item)}
                           pendingComplete={isCompleting(item.task.id)}
-                          selected={isOpenInPane(item.task.id)}
+                          selected={isOpenInPane(item.task.id) || cursor === item.key}
+                          rowId={rowIdOf(item.key)}
                           onPress={() => openTask(item.task, item.date)}
                           onEdit={() =>
                             setComposer({ open: true, task: item.task, occurrenceDate: item.date })
@@ -859,13 +1022,18 @@ export function TasksScreen() {
                     );
                   }
                   return (
-                    <View key={item.id}>
+                    <WebDraggable
+                      key={item.id}
+                      id={item.id}
+                      enabled={isDesktop && !inSelectMode && !isRecurring(item.recurrence)}
+                    >
                       {i > 0 && <Divider />}
                       <TaskRow
                         task={item}
                         onToggle={() => handleToggle(item)}
                         pendingComplete={isCompleting(item.id)}
-                        onPress={() => openTask(item)}
+                        rowId={rowIdOf(item.id)}
+                        onPress={(e) => onRowPress(item, e)}
                         onEdit={() => setComposer({ open: true, task: item })}
                         onDelete={() => deleteTask(item)}
                         onReschedule={() => setRescheduleTask(item)}
@@ -874,10 +1042,14 @@ export function TasksScreen() {
                         }
                         onMore={() => setActionItem(item)}
                         selectable={inSelectMode}
-                        selected={inSelectMode ? selectedIds.has(item.id) : isOpenInPane(item.id)}
-                        onToggleSelect={() => toggleSelect(item.id)}
+                        selected={
+                          inSelectMode
+                            ? selectedIds.has(item.id)
+                            : isOpenInPane(item.id) || cursor === item.id
+                        }
+                        onToggleSelect={(e) => onRowPress(item, e)}
                       />
-                    </View>
+                    </WebDraggable>
                   );
                 })}
               </Card>
@@ -904,6 +1076,12 @@ export function TasksScreen() {
           </Text>
           <Ionicons name="chevron-forward" size={14} color={theme.colors.textFaint} />
         </Pressable>
+      )}
+      {/* The keys, said once, on a desktop (item 13). */}
+      {isDesktop && !inSelectMode && tasksLoaded && (
+        <Text variant="caption" color="textFaint" center style={styles.keysHint}>
+          Keys: {TASK_KEYS_HINT}
+        </Text>
       )}
 
       <SheetOrModal visible={sortSheetOpen} onClose={() => setSortSheetOpen(false)} title="Sort by">
@@ -1101,6 +1279,8 @@ function BatchAction({
 
 const styles = StyleSheet.create({
   split: { flex: 1, flexDirection: 'row' },
+  keysHint: { marginBottom: spacing.lg },
+  dropActive: { borderRadius: radius.sm },
   reviewLink: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1214,3 +1394,8 @@ const styles = StyleSheet.create({
   listCard: { paddingHorizontal: spacing.sm, overflow: 'hidden' },
   emptyDay: { marginLeft: spacing.xs, paddingVertical: spacing['xs+'] },
 });
+
+/** The element id a row is found by, for the cursor to scroll to it. */
+function rowIdOf(key: string): string {
+  return `task-row-${key}`;
+}

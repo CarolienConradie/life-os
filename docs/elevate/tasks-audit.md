@@ -21,10 +21,32 @@ change and the migration for each. The next free migration number today is
 Items 1–3 shipped in `fcf35ba`, item 4 in `318ded6`, neither needing a
 migration. Item 5 shipped after **migration 0065** was applied to production
 (20 Oct). Items 6 and 7 need no migration; item 8 shipped after **0066** was applied
-(21 Oct), item 9 after **0067** (21 Oct), and item 10 after **0068** (21 Oct). Item 11 needs no migration; item 12 shipped after **0069** (21 Oct). `npm run verify` is green at 1,996 tests, the whole
+(21 Oct), item 9 after **0067** (21 Oct), and item 10 after **0068** (21 Oct). Items 11 and 13 need no migration; item 12 shipped after **0069** (21 Oct). `npm run verify` is green at 1,999 tests, the whole
 suite also passes in Los Angeles and Auckland time, and `npm run test:db`
 replays every migration twice on a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+
+**Item 13, desktop power (no migration):**
+
+- **Keys on the Tasks tab** (`taskKeys.ts`): j / k (or the arrows) move a
+  cursor through the list — the row lit, scrolled into view — and x done,
+  e edit, Enter open, t plan for today, s skip, r reschedule (the sheet, with
+  its date picker), Delete or ⌫ delete with undo, / search, n the capture bar,
+  Escape out of a field, out of a selection, closes the pane, then drops the
+  cursor. A key with ⌘, Ctrl or Alt is left alone, and typing in a field is
+  typing; nothing fires while a sheet is open or another screen is on top. A
+  ticked task passes the cursor to the next. The keys are said once at the foot
+  of the list, on a desktop.
+- **Selection:** ⌘-click (Ctrl-click) a row to start or add to a selection;
+  Shift-click takes the range from the last one (`rangeBetween`).
+- **Dragging:** drag a one-off onto a day's heading — Upcoming's days, or
+  Today — and it's planned for that day, its deadline left alone, with Undo
+  (`WebDraggable`, `WebDropZone`). Checked by dispatching the drag in the
+  browser; a real mouse drag on a row is still worth a try, since the row's
+  swipe gestures listen too.
+- **Not done:** dragging from the list onto the Plan tab's grid. They're
+  different screens; it needs the list and the grid side by side, which no
+  layout has yet.
 
 **Item 12, lists — option A, your choice (migration 0069, applied 21 Oct):**
 

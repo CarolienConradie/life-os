@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { memo, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, type GestureResponderEvent, Pressable, StyleSheet, View } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 
 import { Checkbox } from '@/components/Checkbox';
@@ -39,7 +39,8 @@ interface TaskRowProps {
   /** The log entry for this occurrence, if one exists. */
   occurrenceLog?: TaskLogEntry;
   onToggle: () => void;
-  onPress?: () => void;
+  /** With the press, so a desktop can read ⌘ and Shift on it (item 13). */
+  onPress?: (e?: GestureResponderEvent) => void;
   onEdit?: () => void;
   onDelete?: () => void;
   onReschedule?: () => void;
@@ -53,12 +54,14 @@ interface TaskRowProps {
    *  whole row toggles selection, and swipe/menu actions are suppressed. */
   selectable?: boolean;
   selected?: boolean;
-  onToggleSelect?: () => void;
+  onToggleSelect?: (e?: GestureResponderEvent) => void;
   /** The row is mid-completion: the checkbox shows checked so the check
    *  animation plays before the store mutation (and this row) lands. */
   pendingComplete?: boolean;
   /** Its list's name and dot; left off on the list's own page (item 12). */
   showList?: boolean;
+  /** The row's element id on the web, for the keyboard cursor to scroll to. */
+  rowId?: string;
 }
 
 /**
@@ -84,6 +87,7 @@ function TaskRowImpl({
   onToggleSelect,
   pendingComplete = false,
   showList = true,
+  rowId,
 }: TaskRowProps) {
   const theme = useTheme();
   const today = useToday();
@@ -252,6 +256,7 @@ function TaskRowImpl({
       >
         <Pressable
           onPress={selectable ? onToggleSelect : onPress}
+          nativeID={rowId}
           // A named target rather than an unlabeled "generic" one: what a tap on
           // the row does, for a screen reader and a keyboard.
           accessibilityRole={selectable || onPress ? 'button' : undefined}
