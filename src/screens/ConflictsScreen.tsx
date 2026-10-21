@@ -51,6 +51,7 @@ const FIELD_LABEL: Record<string, string> = {
   tags: 'Tags',
   estimateMinutes: 'Estimate',
   recurrence: 'Repeats',
+  recurrenceRule: 'Repeats',
   notes: 'Notes',
   name: 'Name',
   steps: 'Steps',

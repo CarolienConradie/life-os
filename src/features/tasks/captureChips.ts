@@ -1,6 +1,6 @@
 import type Ionicons from '@expo/vector-icons/Ionicons';
 
-import { PRIORITY_BY_ID, recurrenceLabel } from '@/constants/tasks';
+import { PRIORITY_BY_ID, repeatLabel } from '@/constants/tasks';
 import {
   dayHeading,
   formatDuration,
@@ -44,7 +44,11 @@ export function captureChips(parsed: ParsedQuickTask, categories: CategoryLike[]
   if (parsed.recurrence) {
     chips.push({
       field: 'recurrence',
-      label: recurrenceLabel(parsed.recurrence, parsed.recurrenceDays),
+      label: repeatLabel({
+        recurrence: parsed.recurrence,
+        recurrenceDays: parsed.recurrenceDays,
+        recurrenceRule: parsed.recurrenceRule,
+      }),
       icon: 'repeat',
     });
   }

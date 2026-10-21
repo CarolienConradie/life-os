@@ -1,6 +1,7 @@
 import { ISODateString, Task, TaskLogEntry, TaskRecurrence } from '@/types';
 
 import { addDays, todayISO, toISODate } from './date';
+import { nextDueDate } from './schedule';
 
 /**
  * Given a task's current due date and its recurrence rule, returns the next
@@ -129,12 +130,15 @@ const MAX_OCCURRENCE_STEPS = 800;
  * array for non-recurring or undated tasks.
  */
 export function futureOccurrences(task: Task, windowDays: number): TaskOccurrence[] {
-  if (!isRecurring(task.recurrence) || !task.dueDate) return [];
+  // A repeat that has ended (0067) has nothing more to come.
+  if (!isRecurring(task.recurrence) || !task.dueDate || task.completed) return [];
 
   const today = todayISO();
   const horizon = addDays(today, windowDays);
   const result: TaskOccurrence[] = [];
   let cursor = task.dueDate;
+  // For a repeat that ends after N times: those logged before the pending one.
+  const loggedBefore = (task.completionLog ?? []).filter((e) => e.date < cursor).length;
 
   for (let steps = 0; steps < MAX_OCCURRENCE_STEPS && cursor <= horizon; steps += 1) {
     if (cursor > today) {
@@ -145,15 +149,12 @@ export function futureOccurrences(task: Task, windowDays: number): TaskOccurrenc
         key: `${task.id}-${cursor}`,
       });
     }
-    const next = nextOccurrence(
-      cursor,
-      task.recurrence,
-      task.recurrenceDays,
-      task.recurrenceAnchorDay,
-    );
+    // Through the rule engine (0067): an "every!" repeat is projected as if
+    // each were done on its day.
+    const next = nextDueDate(task, cursor, { logged: loggedBefore + steps + 1 });
     // A rule that can't advance (e.g. custom with no selected days) returns its
-    // input — break rather than spin to the guard.
-    if (next === cursor) break;
+    // input, and one that has ended returns null — stop either way.
+    if (next === null || next === cursor) break;
     cursor = next;
   }
   return result;
@@ -188,17 +189,14 @@ export function logForDate(task: Task, date: ISODateString): TaskLogEntry | unde
  * task's due date.
  */
 export function occursOn(task: Task, date: ISODateString): boolean {
-  if (!isRecurring(task.recurrence) || !task.dueDate) return false;
+  if (!isRecurring(task.recurrence) || !task.dueDate || task.completed) return false;
   if (date < task.dueDate) return false;
   let cursor = task.dueDate;
+  const loggedBefore = (task.completionLog ?? []).filter((e) => e.date < cursor).length;
   for (let guard = 0; guard < 800 && cursor < date; guard += 1) {
-    const next = nextOccurrence(
-      cursor,
-      task.recurrence,
-      task.recurrenceDays,
-      task.recurrenceAnchorDay,
-    );
-    if (next === cursor) return false; // degenerate rule that can't advance
+    const next = nextDueDate(task, cursor, { logged: loggedBefore + guard + 1 });
+    // A degenerate rule that can't advance, or a repeat that has ended.
+    if (next === null || next === cursor) return false;
     cursor = next;
   }
   return cursor === date;

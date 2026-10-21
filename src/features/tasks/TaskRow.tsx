@@ -5,7 +5,7 @@ import { Swipeable } from 'react-native-gesture-handler';
 
 import { Checkbox } from '@/components/Checkbox';
 import { Text } from '@/components/Text';
-import { CATEGORY_BY_ID, PRIORITY_BY_ID, recurrenceLabel } from '@/constants/tasks';
+import { CATEGORY_BY_ID, PRIORITY_BY_ID, repeatLabel } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -96,7 +96,7 @@ function TaskRowImpl({
   // `RECURRENCE_BY_ID` is built from RECURRENCE_OPTIONS, which has no 'custom'
   // entry (the composer offers it via a separate chip) — so a custom-repeat task
   // would otherwise dereference `undefined.label` and crash the row. Fall back.
-  const repeatLabel = recurrenceLabel(task.recurrence, task.recurrenceDays);
+  const repeatWords = repeatLabel(task);
 
   // For occurrence rows, derive completed/overdue from the occurrence log.
   const isOccurrence = !!occurrenceDate;
@@ -415,7 +415,7 @@ function TaskRowImpl({
                 <View style={styles.metaItem}>
                   <Ionicons name="repeat" size={12} color={theme.colors.textFaint} />
                   <Text variant="caption" color="textFaint">
-                    {repeatLabel}
+                    {repeatWords}
                   </Text>
                 </View>
               )}

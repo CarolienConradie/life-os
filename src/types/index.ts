@@ -83,6 +83,34 @@ export type TaskCategory =
   | 'errands'
   | (string & {});
 
+/**
+ * A task's repeat, as a rule (migration 0067): every `every` days, weeks,
+ * months or years from `start`; on chosen weekdays; on a day of the month or
+ * the nth weekday; counted from when it's done; ending on a date or after a
+ * number of times. Matched by `ruleMatches` in `utils/schedule.ts`.
+ */
+export interface RecurrenceRule {
+  freq: 'day' | 'week' | 'month' | 'year';
+  /** The step: every 1, 2, 3… of `freq`. */
+  every: number;
+  /** freq 'week': the weekdays (0 = Sunday). Absent: `start`'s weekday. */
+  weekdays?: number[];
+  /** freq 'month' | 'year': the day of the month, clamped to a shorter month;
+   *  -1 is the last day. Absent (and no `nth`): `start`'s day. */
+  monthDay?: number;
+  /** freq 'month' | 'year', with `weekday`: the 1st–4th, or -1 for the last. */
+  nth?: number;
+  weekday?: number;
+  /** "Every!": the next one counted from the day it's done, not the grid. */
+  fromDone?: boolean;
+  /** The first occurrence — the grid's anchor. A year's month is its month. */
+  start: ISODateString;
+  /** The last day it may fall on. */
+  until?: ISODateString;
+  /** Ends once this many occurrences are logged. */
+  count?: number;
+}
+
 export type TaskRecurrence =
   | 'none'
   | 'daily'
@@ -165,6 +193,12 @@ export interface Task {
    * permanently drifting to the 28th.
    */
   recurrenceAnchorDay?: number;
+  /**
+   * The repeat as a rule (0067), when it's more than a preset can say — or
+   * saved from the form since rules existed. `recurrence` keeps the nearest
+   * preset, so a client from before still reads something sensible.
+   */
+  recurrenceRule?: RecurrenceRule;
   completed: boolean;
   completedAt?: ISODateTimeString | null;
   /** Log of past occurrences for recurring tasks — completed, skipped, or missed. */

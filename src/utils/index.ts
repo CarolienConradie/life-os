@@ -54,6 +54,7 @@ export * from './routineReminder';
 export * from './routineSkip';
 export * from './routineStatus';
 export * from './routineSteps';
+export * from './schedule';
 export * from './streak';
 export * from './sync';
 export * from './tags';

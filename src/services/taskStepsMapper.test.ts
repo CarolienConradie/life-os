@@ -97,3 +97,30 @@ describe('a task’s steps', () => {
     expect(mockUpdated[1]).toMatchObject({ steps: [] });
   });
 });
+
+describe('a task’s repeat rule (0067)', () => {
+  it('reads a whole rule, and nothing from one that isn’t', () => {
+    const rule = { freq: 'month', every: 1, start: '2026-10-31', monthDay: -1, count: 12 };
+    expect(
+      mapTask(mockBaseRow({ recurrence: 'monthly', recurrence_rule: rule })).recurrenceRule,
+    ).toEqual(rule);
+    expect(
+      mapTask(mockBaseRow({ recurrence_rule: { freq: 'hour', every: 1, start: 'x' } }))
+        .recurrenceRule,
+    ).toBeUndefined();
+    expect(
+      mapTask(mockBaseRow({ recurrence_rule: { freq: 'day', every: 0, start: 'x' } }))
+        .recurrenceRule,
+    ).toBeUndefined();
+    expect(mapTask(mockBaseRow()).recurrenceRule).toBeUndefined();
+  });
+
+  it('names it on a write only when there is one, or an edit sets it', async () => {
+    await tasksService.create(mapTask(mockBaseRow()) as Task);
+    expect(mockInserted[0]).not.toHaveProperty('recurrence_rule');
+    await tasksService.update('t1', { title: 'Renamed' });
+    expect(mockUpdated[0]).not.toHaveProperty('recurrence_rule');
+    await tasksService.update('t1', { recurrenceRule: undefined });
+    expect(mockUpdated[1]).toMatchObject({ recurrence_rule: null });
+  });
+});

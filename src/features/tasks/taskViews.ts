@@ -5,6 +5,7 @@ import {
   doneEntryOn,
   isPlannedOn,
   isTaskOpenOn,
+  repeatsEveryDay,
   setAsideEntryOn,
   taskAsOn,
   timeSortKey,
@@ -351,7 +352,9 @@ export function buildSections(
     // row per day for 45 days buried everything else in Upcoming.
     const occurrences: TaskOccurrence[] = [];
     for (const task of recurring) {
-      const everyDay = task.recurrence === 'daily' || task.recurrence === 'weekdays';
+      // By the rule (0067), not the preset: every 3 days reads "daily" as its
+      // nearest preset, and isn't.
+      const everyDay = repeatsEveryDay(task);
       futureOccurrences(task, OCCURRENCE_WINDOW_DAYS).forEach((occ, i) => {
         if (everyDay && i > 0 && !occ.log && !task.overrides?.[occ.date]) return;
         // Merge any per-occurrence override so an edited single occurrence

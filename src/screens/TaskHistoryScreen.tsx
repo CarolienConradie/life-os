@@ -10,7 +10,7 @@ import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { SKIP_REASON_LABEL } from '@/constants/skipReasons';
-import { CATEGORY_BY_ID, recurrenceLabel } from '@/constants/tasks';
+import { CATEGORY_BY_ID, repeatLabel } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -300,9 +300,7 @@ export function TaskHistoryScreen() {
               const catColor = catMeta?.color ?? theme.colors.textMuted;
               // A repeat says how it repeats; a one-off says nothing ("Once").
               const recurrence =
-                task.recurrence === 'none'
-                  ? undefined
-                  : { label: recurrenceLabel(task.recurrence, task.recurrenceDays) };
+                task.recurrence === 'none' ? undefined : { label: repeatLabel(task) };
               const why = [log.reason && SKIP_REASON_LABEL[log.reason], log.note && `“${log.note}”`]
                 .filter(Boolean)
                 .join(' · ');

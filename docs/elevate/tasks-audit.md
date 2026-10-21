@@ -21,10 +21,53 @@ change and the migration for each. The next free migration number today is
 Items 1–3 shipped in `fcf35ba`, item 4 in `318ded6`, neither needing a
 migration. Item 5 shipped after **migration 0065** was applied to production
 (20 Oct). Items 6 and 7 need no migration; item 8 shipped after **0066** was applied
-(21 Oct). `npm run verify` is green at 1,882 tests, the whole
+(21 Oct), and item 9 after **0067** (21 Oct). `npm run verify` is green at 1,953 tests, the whole
 suite also passes in Los Angeles and Auckland time, and `npm run test:db`
 replays every migration twice on a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+
+**Item 9, repeats with real rules, sharing the habits engine (migration 0067, applied 21 Oct):**
+
+- **One rule** (`Task.recurrenceRule`): every N days, weeks, months or years;
+  on chosen weekdays; on a date, the last day, the 2nd Tuesday or the last
+  Friday; counted from when it's done ("every!"); ending never, on a date, or
+  after N times.
+- **One engine** (`utils/schedule.ts`). The habits' day matching — every N days
+  from an anchor, a day of the month clamped to a short month, the nth or last
+  weekday — moved there, and habits and tasks both call it (habits' 189 tests
+  unchanged). Every walk of a task's repeat goes through it: completing,
+  skipping, the roll-forward, Upcoming, the Plan tab, reminders.
+- **Old tasks unchanged:** a task with no rule reads its preset as one, from
+  its due date as the presets always did — tested step for step against the
+  old walker for every preset (`schedule.test.ts`).
+- **Anchored to the rule:** a rule keeps its own start, so the grid stays where
+  it was set; it starts on its first actual day ("every 2 months on the 2nd
+  Tuesday" counts from that one).
+- **"Every!"** counts the next one from the day it's done, with nothing marked
+  missed in between; the log still files the occurrence under its own date.
+- **An end:** a repeat that has run its N times, or reached its last day, is
+  done — off the lists, in Done. Un-ticking its last one opens it again.
+- **The form:** Once, Daily, Weekdays, Weekly, Monthly, Yearly, and Custom…
+  for the rest (`RepeatBuilder`): Every [− 3 +] days / weeks / months / years;
+  the weekdays; where in the month, read off the due date ("The 21st", "The 3rd
+  Wednesday", "The last day"); counted on a schedule or from when it's done;
+  ends never, on a date, or after a number of times. The rule is said back
+  under it: "3 days after it's done · 10 times". A preset task whose repeat
+  isn't touched saves exactly as before, with no rule written.
+- **Words everywhere:** rows, the page, Task History and the capture chips say
+  the rule — "Every 3 days", "Monthly on the 2nd Tuesday", "Monthly on the last
+  day", "2 weeks after it's done", "· until 1 Dec", "· 10 times".
+- **The parser** reads "every 3 days", "every other day", "every 2 months",
+  "every 2nd tue", "the last friday of the month", "last day of the month",
+  "every! 2 weeks" — each a chip you can undo. A bare "last friday" isn't one.
+  "Every 3 days" used to stay in the title.
+- **Data:** `recurrence_rule jsonb` on `tasks`, null or an object
+  (`0067_task_recurrence_rule.sql`); `recurrence` keeps the nearest preset
+  (every 3 days reads as daily on an older client, the last day as monthly on
+  the 31st). Named on a write only when a task has a rule or an edit sets one,
+  so a task without one syncs before 0067. Saving a rule isn't safe before it,
+  so the migration goes first.
+- **Demo:** "Pay the rent", monthly on the last day.
 
 **Item 8, moves kept, and Slipping (migration 0066, applied 21 Oct):**
 

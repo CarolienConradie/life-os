@@ -310,10 +310,12 @@ describe('parseQuickTask', () => {
       expect(r.dueDate).toBe(soonest);
     });
 
-    it('leaves a rule it cannot keep in the title rather than half-reading it', () => {
+    it('reads a repeat only a rule can say, rather than leaving it in the title', () => {
+      // A preset couldn't hold "every 3 days" (0067): it stayed in the title.
       const r = parseQuickTask('stretch every 3 days');
-      expect(r.title).toBe('stretch every 3 days');
-      expect(r.recurrence).toBeUndefined();
+      expect(r.title).toBe('stretch');
+      expect(r.recurrenceRule).toMatchObject({ freq: 'day', every: 3 });
+      expect(r.dueDate).toBe(todayISO());
     });
   });
 

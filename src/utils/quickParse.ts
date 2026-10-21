@@ -1,7 +1,8 @@
 import { TASK_CATEGORIES } from '@/constants/tasks';
-import type { TaskPriority, TaskRecurrence } from '@/types';
+import type { RecurrenceRule, TaskPriority, TaskRecurrence } from '@/types';
 
 import { addDays, todayISO, toISODate } from './date';
+import { firstRuleDate, presetFor } from './schedule';
 import { normalizeTags } from './tags';
 
 /**
@@ -41,6 +42,10 @@ export interface ParsedQuickTask {
   priority?: TaskPriority;
   recurrence?: TaskRecurrence;
   recurrenceDays?: number[];
+  /** A repeat only a rule can say (0067): "every 3 days", "2nd Tuesday",
+   *  "last day of the month", "every! 2 weeks". `recurrence` is its nearest
+   *  preset. */
+  recurrenceRule?: RecurrenceRule;
   /** Rough time estimate in minutes, from tokens like "30m", "1h", "1h 30m". */
   estimateMinutes?: number;
   /** The words each reading consumed, as typed. */
@@ -143,6 +148,24 @@ function monthDayDate(month: number, day: number): string {
   return thisYear < todayISO() ? toISODate(new Date(year + 1, month, day)) : thisYear;
 }
 
+/** "1st"…"4th", "first"…"fourth", "last" (-1). */
+const NTH_OF: Record<string, number> = {
+  '1st': 1,
+  first: 1,
+  '2nd': 2,
+  second: 2,
+  '3rd': 3,
+  third: 3,
+  '4th': 4,
+  fourth: 4,
+  last: -1,
+};
+const NTH = Object.keys(NTH_OF).join('|');
+const unitOf = (word: string) => word.toLowerCase().replace(/s$/, '') as RecurrenceRule['freq'];
+/** "3" → 3, "other" → 2, absent → 1. */
+const stepOf = (word?: string) =>
+  !word ? 1 : word.toLowerCase() === 'other' ? 2 : Math.max(1, Number(word));
+
 const weekdayOf = (word: string) =>
   WEEKDAY[word.toLowerCase().replace(/s$/, '')] ?? WEEKDAY[word.toLowerCase()];
 
@@ -207,17 +230,69 @@ export function parseQuickTask(
   // rules come before the generic ones they contain ("every 2 weeks" before
   // "every week").
   let recurrenceWeekday: number | undefined;
+  // A repeat only a rule can say (0067), started on its first day below.
+  let ruleDraft: Omit<RecurrenceRule, 'start'> | undefined;
   if (!ignore.has('recurrence')) {
+    const UNIT = '(day|week|month|year)s?';
+    const ruleReaders: { re: RegExp; read: (m: RegExpMatchArray) => typeof ruleDraft }[] = [
+      // "every! 2 weeks", "every! month": counted from when it's done.
+      {
+        re: new RegExp(`\\severy!\\s*(?:(\\d+|other)\\s+)?${UNIT}\\b`, 'i'),
+        read: (m) => ({ freq: unitOf(m[2]!), every: stepOf(m[1]), fromDone: true }),
+      },
+      // "last day of the month"
+      {
+        re: /\s(?:every\s+|on\s+)?(?:the\s+)?last\s+day\s+of\s+(?:the|every|each)\s+month\b/i,
+        read: () => ({ freq: 'month', every: 1, monthDay: -1 }),
+      },
+      // "2nd tuesday", "every 2nd tue", "the last friday of the month"
+      {
+        re: new RegExp(
+          `\\s(?:every\\s+|on\\s+)?(?:the\\s+)?(${NTH})\\s+(${WD})\\b(?:\\s+of\\s+(?:the|every|each)\\s+month\\b)?`,
+          'i',
+        ),
+        read: (m) => {
+          const nth = NTH_OF[m[1]!.toLowerCase()]!;
+          // A bare "last friday" reads as a day gone by: only "every last
+          // friday" or "… of the month" is a repeat.
+          if (nth < 0 && !/every|month/i.test(m[0])) return undefined;
+          return { freq: 'month', every: 1, nth, weekday: weekdayOf(m[2]!)! };
+        },
+      },
+      // "every 3 days", "every other day", "every 6 weeks", "every 2 months" —
+      // what a preset already says ("every 2 weeks", "every other week") stays
+      // one.
+      {
+        re: new RegExp(`\\severy\\s+(\\d+|other)\\s+${UNIT}\\b`, 'i'),
+        read: (m) => {
+          const every = stepOf(m[1]);
+          const freq = unitOf(m[2]!);
+          if (every === 1 || (freq === 'week' && every === 2)) return undefined;
+          return { freq, every };
+        },
+      },
+    ];
+    for (const reader of ruleReaders) {
+      const m = s.match(reader.re);
+      const draft = m && reader.read(m);
+      if (m && draft) {
+        ruleDraft = draft;
+        note('recurrence', m[0]);
+        s = s.replace(reader.re, ' ');
+        break;
+      }
+    }
     const rules: { re: RegExp; recurrence: TaskRecurrence }[] = [
       { re: /\severy\s?day\b/i, recurrence: 'daily' },
       { re: /\s(?:weekdays|every\s+weekday)\b/i, recurrence: 'weekdays' },
       { re: /\severy\s+(?:2|two)\s+weeks\b/i, recurrence: 'biweekly' },
+      { re: /\severy\s+other\s+week\b/i, recurrence: 'biweekly' },
       { re: /\severy\s+quarter\b/i, recurrence: 'quarterly' },
       { re: /\severy\s+month\b/i, recurrence: 'monthly' },
       { re: /\severy\s+year\b/i, recurrence: 'yearly' },
       { re: /\severy\s+week\b/i, recurrence: 'weekly' },
     ];
-    for (const rule of rules) {
+    for (const rule of ruleDraft ? [] : rules) {
       const m = s.match(rule.re);
       if (m) {
         s = s.replace(rule.re, ' ');
@@ -226,7 +301,7 @@ export function parseQuickTask(
         break;
       }
     }
-    if (!result.recurrence) {
+    if (!result.recurrence && !ruleDraft) {
       // "every other tue" — every two weeks, on that day.
       const other = new RegExp(`\\severy\\s+other\\s+(${WD})s?\\b`, 'i');
       const om = s.match(other);
@@ -237,7 +312,7 @@ export function parseQuickTask(
         s = s.replace(other, ' ');
       }
     }
-    if (!result.recurrence) {
+    if (!result.recurrence && !ruleDraft) {
       // "every monday", "every mon, wed and fri"
       const list = new RegExp(
         `\\severy\\s+((?:${WD})s?\\b(?:\\s*(?:,|and|&)\\s*(?:${WD})s?\\b)*)`,
@@ -396,6 +471,19 @@ export function parseQuickTask(
   // of the repeat, not a date of its own.
   if (recurrenceWeekday !== undefined && !result.dueDate) {
     result.dueDate = nextWeekday(recurrenceWeekday);
+  }
+
+  // A rule starts on the date given, or today, and is due on its first day
+  // from there: "2nd tuesday" typed on the 20th is due on next month's.
+  if (ruleDraft) {
+    const from: RecurrenceRule = { ...ruleDraft, start: result.dueDate ?? todayISO() };
+    // Anchored on its first day, so "every 2 months" counts from that one.
+    const rule = { ...from, start: firstRuleDate(from) ?? from.start };
+    const preset = presetFor(rule);
+    result.recurrenceRule = rule;
+    result.recurrence = preset.recurrence;
+    if (preset.recurrenceDays) result.recurrenceDays = preset.recurrenceDays;
+    result.dueDate = rule.start;
   }
 
   // ── Day part (morning / afternoon / evening) ────────────────────────────────

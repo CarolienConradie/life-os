@@ -17,6 +17,7 @@ import { tasksService } from '@/services/tasksService';
 import type {
   HabitSkipReason,
   ISODateString,
+  RecurrenceRule,
   Task,
   TaskCategory,
   TaskLogEntry,
@@ -38,8 +39,9 @@ import {
   logForDate,
   mergeByUpdatedAt,
   movesAfter,
-  nextOccurrence,
+  nextDueDate,
   normalizeTags,
+  ruleOf,
   splitPending,
   todayISO,
   withStepToggled,
@@ -59,6 +61,7 @@ export interface NewTaskInput {
   reminderEnabled?: boolean;
   recurrenceDays?: number[];
   recurrenceAnchorDay?: number;
+  recurrenceRule?: RecurrenceRule;
   tags?: string[];
   estimateMinutes?: number;
   plannedOn?: ISODateString;
@@ -68,6 +71,13 @@ export interface NewTaskInput {
 
 /** How far ahead to check for "next pending" roll-forward. */
 const MAX_ROLL_GUARD = 60;
+
+/** The task with its day-of-month anchor filled in, for a preset that predates
+ *  the anchor — so its repeat reads from the intended day, not a clamped one. */
+const withAnchor = (task: Task, anchor: number | undefined): Task =>
+  task.recurrenceAnchorDay === undefined && anchor !== undefined
+    ? { ...task, recurrenceAnchorDay: anchor }
+    : task;
 
 interface TasksState {
   tasks: Task[];
@@ -176,15 +186,19 @@ function persist(tasks: Task[]) {
 function advanceToPending(
   log: TaskLogEntry[],
   from: ISODateString,
-  recurrence: TaskRecurrence,
-  recurrenceDays: number[] | undefined,
-  anchor: number | undefined,
+  task: Task,
   today: ISODateString,
   now: string,
-): ISODateString {
+): ISODateString | null {
+  // "Every!" (0067): one occurrence at a time, the next counted from today —
+  // when it was done or set aside — so nothing in between was ever owed.
+  if (ruleOf(task)?.fromDone) {
+    return nextDueDate(task, from, { doneOn: today, logged: log.length });
+  }
   let cursor = from;
   for (let guard = 0; guard < MAX_ROLL_GUARD; guard += 1) {
-    const next = nextOccurrence(cursor, recurrence, recurrenceDays, anchor);
+    const next = nextDueDate(task, cursor, { logged: log.length });
+    if (next === null) return null; // the repeat has ended
     if (next === cursor) break; // degenerate rule that can't advance
     cursor = next;
     // Already decided — keep going, whichever way it was decided.
@@ -267,6 +281,10 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       // Capture the intended day-of-month up front, before any month can clamp it.
       recurrenceAnchorDay:
         input.recurrenceAnchorDay ?? anchorDayFor(input.recurrence, input.dueDate),
+      ...(input.recurrenceRule &&
+        input.recurrence !== 'none' && {
+          recurrenceRule: input.recurrenceRule,
+        }),
       tags: input.tags && input.tags.length > 0 ? normalizeTags(input.tags) : undefined,
       estimateMinutes: input.estimateMinutes,
       ...(input.steps && input.steps.length > 0 && { steps: input.steps }),
@@ -409,21 +427,14 @@ export const useTasksStore = create<TasksState>((set, get) => ({
 
       putStatus(due, 'completed');
 
-      const cursor = advanceToPending(
-        log,
-        due,
-        task.recurrence,
-        task.recurrenceDays,
-        anchor,
-        today,
-        now,
-      );
+      const cursor = advanceToPending(log, due, withAnchor(task, anchor), today, now);
 
       const patch: Partial<Task> = {
         completionLog: log,
-        dueDate: cursor,
-        completed: false,
-        completedAt: null,
+        // A repeat that has ended (0067) is done, at its last occurrence.
+        ...(cursor === null
+          ? { completed: true, completedAt: now }
+          : { dueDate: cursor, completed: false, completedAt: null }),
       };
       if (task.recurrenceAnchorDay === undefined && anchor !== undefined) {
         patch.recurrenceAnchorDay = anchor;
@@ -476,15 +487,12 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // `advanceToPending` passes dates already in the log.
     if (!task.dueDate || date <= task.dueDate) {
       // Same reconcile-to-the-present roll completing uses — see `advanceToPending`.
-      patch.dueDate = advanceToPending(
-        nextLog,
-        date,
-        task.recurrence,
-        task.recurrenceDays,
-        anchor,
-        todayISO(),
-        now,
-      );
+      const cursor = advanceToPending(nextLog, date, withAnchor(task, anchor), todayISO(), now);
+      // A repeat that has ended (0067) is done, at its last occurrence.
+      if (cursor === null) {
+        patch.completed = true;
+        patch.completedAt = now;
+      } else patch.dueDate = cursor;
     }
     // Persist a backfilled anchor so it's captured once, not re-derived from a
     // clamped date on the next roll.
@@ -528,6 +536,11 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     if (isRecurring(task.recurrence) && (!task.dueDate || earliest < task.dueDate)) {
       patch.dueDate = earliest;
     }
+    // A repeat that had ended on it is open again.
+    if (task.completed && isRecurring(task.recurrence)) {
+      patch.completed = false;
+      patch.completedAt = null;
+    }
     await get().update(id, patch);
   },
 
@@ -540,6 +553,11 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // unhandled date — which is this one if it precedes the current due date.
     if (isRecurring(task.recurrence) && (!task.dueDate || date < task.dueDate)) {
       patch.dueDate = date;
+    }
+    // A repeat that had ended on it is open again.
+    if (task.completed && isRecurring(task.recurrence)) {
+      patch.completed = false;
+      patch.completedAt = null;
     }
     await get().update(id, patch);
   },

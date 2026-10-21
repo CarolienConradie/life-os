@@ -1,4 +1,4 @@
-import type { TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
+import type { RecurrenceRule, Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
 
 /**
  * Task taxonomy — categories, priorities and recurrence presented to the user.
@@ -103,3 +103,98 @@ export const SORT_OPTIONS: { id: TaskSortKey; label: string }[] = [
   // would immediately re-sort the list out from under the drag.
   { id: 'manual', label: 'Custom order' },
 ];
+
+const WEEKDAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH_LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const UNIT: Record<RecurrenceRule['freq'], [string, string]> = {
+  day: ['day', 'days'],
+  week: ['week', 'weeks'],
+  month: ['month', 'months'],
+  year: ['year', 'years'],
+};
+
+/** "1st", "2nd", "3rd", "4th", "22nd". */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
+}
+
+/** "the 2nd Tuesday", "the last Friday". */
+export function nthWeekdayWords(nth: number, weekday: number): string {
+  return `the ${nth < 0 ? 'last' : ordinal(nth)} ${WEEKDAY_LONG[weekday]}`;
+}
+
+/** Monday-first weekday names: "Mon, Wed, Fri". */
+const weekdayList = (days: number[]) =>
+  [...days]
+    .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+    .map((d) => WEEKDAY_SHORT[d])
+    .join(', ');
+
+/**
+ * A rule in words (migration 0067): "Every 3 days", "Every 2 weeks on Tue",
+ * "Monthly on the 2nd Tuesday", "Monthly on the last day", "Yearly on 14
+ * October", "2 weeks after it's done" — and its end, "· until Dec 1" or
+ * "· 10 times".
+ */
+export function ruleLabel(rule: RecurrenceRule): string {
+  const every = Math.max(1, rule.every);
+  const [one, many] = UNIT[rule.freq];
+  const start = new Date(`${rule.start}T00:00:00`);
+  let words: string;
+  if (rule.fromDone) {
+    words = `${every === 1 ? `A ${one}` : `${every} ${many}`} after it’s done`;
+  } else if (rule.freq === 'day') {
+    words = every === 1 ? 'Daily' : `Every ${every} days`;
+  } else if (rule.freq === 'week') {
+    const days = rule.weekdays?.length ? rule.weekdays : [start.getDay()];
+    const weekdays = days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d));
+    if (every === 1 && weekdays) words = 'Weekdays';
+    else words = `${every === 1 ? 'Weekly' : `Every ${every} weeks`} on ${weekdayList(days)}`;
+  } else {
+    const onDay =
+      rule.nth !== undefined && rule.weekday !== undefined
+        ? nthWeekdayWords(rule.nth, rule.weekday)
+        : (rule.monthDay ?? start.getDate()) < 0
+          ? 'the last day'
+          : `the ${ordinal(rule.monthDay ?? start.getDate())}`;
+    if (rule.freq === 'month') {
+      words = `${every === 1 ? 'Monthly' : `Every ${every} months`} on ${onDay}`;
+    } else {
+      const month = MONTH_LONG[start.getMonth()];
+      const when =
+        rule.nth !== undefined || (rule.monthDay ?? 0) < 0
+          ? `${onDay} of ${month}`
+          : `${rule.monthDay ?? start.getDate()} ${month}`;
+      words = `${every === 1 ? 'Yearly' : `Every ${every} years`} on ${when}`;
+    }
+  }
+  if (rule.until) {
+    const d = new Date(`${rule.until}T00:00:00`);
+    words += ` · until ${d.getDate()} ${MONTH_LONG[d.getMonth()]!.slice(0, 3)}`;
+  } else if (rule.count) words += ` · ${rule.count} times`;
+  return words;
+}
+
+/** How a task repeats, in words — its rule when it has one, else its preset. */
+export function repeatLabel(
+  task: Pick<Task, 'recurrence' | 'recurrenceDays' | 'recurrenceRule'>,
+): string {
+  return task.recurrenceRule
+    ? ruleLabel(task.recurrenceRule)
+    : recurrenceLabel(task.recurrence, task.recurrenceDays);
+}

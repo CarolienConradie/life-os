@@ -12,7 +12,7 @@ import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
-import { RECURRENCE_OPTIONS, TASK_CATEGORIES, TASK_PRIORITIES } from '@/constants/tasks';
+import { TASK_CATEGORIES, TASK_PRIORITIES } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { TagInput } from '@/features/tasks/TagInput';
 import { useTheme } from '@/hooks/useTheme';
@@ -25,16 +25,17 @@ import type {
   Task,
   TaskCategory,
   TaskPriority,
-  TaskRecurrence,
   TaskStep,
 } from '@/types';
 import {
   addDays,
   anchorDayFor,
   DAY_PARTS,
+  firstRuleDate,
   isDayPart,
   isRecurring,
   occurrenceOnDay,
+  presetFor,
   resolveOccurrence,
   taskSchema,
   todayISO,
@@ -42,6 +43,8 @@ import {
 } from '@/utils';
 
 import { type RecurrenceScope, RecurrenceScopeSheet } from './RecurrenceScopeSheet';
+import { RepeatBuilder } from './RepeatBuilder';
+import { draftFromTask, presetDraft, type RepeatDraft, ruleFromDraft } from './repeatDraft';
 import { cleanSteps, StepsEditor } from './StepsEditor';
 import { type TaskEditPatches, taskEditPatches } from './taskEdit';
 import { deleteTasksWithUndo, taskCount } from './taskUndo';
@@ -101,8 +104,10 @@ export function TaskComposer({
   const [category, setCategory] = useState<TaskCategory | string>('personal');
   const [showAddCat, setShowAddCat] = useState(false);
   const [priority, setPriority] = useState<TaskPriority>('none');
-  const [recurrence, setRecurrence] = useState<TaskRecurrence>('none');
-  const [recurrenceDays, setRecurrenceDays] = useState<number[]>([1, 3, 5]);
+  // The repeat as it's being chosen (0067); a rule is written only once it's
+  // touched, or when the task already had one.
+  const [repeat, setRepeat] = useState<RepeatDraft>(() => presetDraft('none', todayISO()));
+  const repeatTouched = useRef(false);
   const [due, setDue] = useState<string | undefined>(undefined);
   // Parked (0065): no date at all, apart from "No date" — not now, not lost.
   const [someday, setSomeday] = useState(false);
@@ -150,6 +155,7 @@ export function TaskComposer({
       recurrenceDays:
         series?.recurrence === 'custom' ? (series.recurrenceDays ?? [1, 3, 5]) : undefined,
       recurrenceAnchorDay: anchorDayFor(series?.recurrence ?? 'none', series?.dueDate),
+      ...(series?.recurrenceRule && { recurrenceRule: series.recurrenceRule }),
       dueDate: task ? task.dueDate : initial ? initial.dueDate : todayISO(),
       dueTime: seed?.dueTime || undefined,
       reminderEnabled: !!series?.reminderEnabled && !!seed?.dueTime && !isDayPart(seed.dueTime),
@@ -162,8 +168,8 @@ export function TaskComposer({
     openedWith.current = opened;
     setCategory(opened.category);
     setPriority(opened.priority);
-    setRecurrence(opened.recurrence);
-    setRecurrenceDays(series?.recurrenceDays ?? [1, 3, 5]);
+    setRepeat(draftFromTask(series, opened.dueDate ?? todayISO()));
+    repeatTouched.current = false;
     setDue(opened.dueDate);
     setSomeday(!!opened.someday);
     setDueTime(opened.dueTime);
@@ -203,18 +209,58 @@ export function TaskComposer({
       );
   }
 
+  /** The repeat's fields for the save. Untouched, a repeat stays exactly as it
+   *  opened — a preset keeps its own path, so editing a title never writes a
+   *  rule. Touched, or on a task with a rule, it's a rule (0067), with the
+   *  nearest preset beside it and the due date on its first day. */
+  function repeatFields(): Pick<
+    NewTaskInput,
+    'recurrence' | 'recurrenceDays' | 'recurrenceAnchorDay' | 'recurrenceRule' | 'dueDate'
+  > {
+    const opened = openedWith.current;
+    const hadRule = !!opened?.recurrenceRule;
+    if (!repeatTouched.current && (!hadRule || due === opened?.dueDate)) {
+      const recurrence = opened?.recurrence ?? 'none';
+      return {
+        recurrence,
+        recurrenceDays: opened?.recurrenceDays,
+        // The intended day-of-month, so monthly/quarterly/yearly rolls clamp to
+        // it instead of drifting (the 31st staying the 31st).
+        recurrenceAnchorDay: anchorDayFor(recurrence, due),
+        ...(hadRule && { recurrenceRule: opened!.recurrenceRule }),
+        dueDate: due,
+      };
+    }
+    const drafted = ruleFromDraft(repeat, due ?? todayISO());
+    // Anchored on its first day, so "every 2 months" counts from that one.
+    const rule = drafted && { ...drafted, start: firstRuleDate(drafted) ?? drafted.start };
+    if (!rule) {
+      return {
+        recurrence: 'none',
+        recurrenceDays: undefined,
+        recurrenceAnchorDay: undefined,
+        ...(hadRule && { recurrenceRule: undefined }),
+        dueDate: due,
+      };
+    }
+    const preset = presetFor(rule);
+    return {
+      recurrence: preset.recurrence,
+      recurrenceDays: preset.recurrenceDays,
+      recurrenceAnchorDay: preset.recurrenceAnchorDay,
+      recurrenceRule: rule,
+      dueDate: rule.start,
+    };
+  }
+
   function onSubmit(values: FormValues) {
+    const repeatPart = repeatFields();
     const payload: NewTaskInput = {
       title: values.title.trim(),
       description: values.description.trim() || undefined,
       category,
       priority,
-      recurrence,
-      recurrenceDays: recurrence === 'custom' ? recurrenceDays : undefined,
-      // Capture the intended day-of-month so monthly/quarterly/yearly rolls
-      // clamp to it instead of drifting (e.g. the 31st staying the 31st).
-      recurrenceAnchorDay: anchorDayFor(recurrence, due),
-      dueDate: due,
+      ...repeatPart,
       dueTime: dueTime || undefined,
       // A day part has no moment to fire at; a switch left on from an exact
       // time used to stay on, and the row said "Reminder" for one never coming.
@@ -224,7 +270,7 @@ export function TaskComposer({
       steps: cleanSteps(steps),
       // Named only when parked, or when it was and no longer is.
       ...((someday || openedWith.current?.someday) && {
-        someday: someday && !due && recurrence === 'none',
+        someday: someday && !due && repeatPart.recurrence === 'none',
       }),
     };
     // Close the sheet immediately — the underlying stores apply optimistically
@@ -413,7 +459,7 @@ export function TaskComposer({
                   />
                 ))}
                 {/* A repeat is on its own days; only a one-off can be parked. */}
-                {recurrence === 'none' && (
+                {repeat.kind === 'none' && (
                   <Chip
                     label="Someday"
                     icon="file-tray-outline"
@@ -438,49 +484,16 @@ export function TaskComposer({
             </Field>
 
             <Field label="Repeat">
-              <View style={styles.chips}>
-                {RECURRENCE_OPTIONS.map((r) => (
-                  <Chip
-                    key={r.id}
-                    label={r.label}
-                    icon={r.icon as keyof typeof Ionicons.glyphMap}
-                    selected={recurrence === r.id}
-                    onPress={() => setRecurrence(r.id)}
-                  />
-                ))}
-                <Chip
-                  label="Custom days"
-                  icon="calendar-outline"
-                  selected={recurrence === 'custom'}
-                  onPress={() => setRecurrence('custom')}
-                />
-              </View>
-              {recurrence === 'custom' && (
-                <View style={[styles.chips, { marginTop: spacing.sm }]}>
-                  {[
-                    { d: 1, label: 'Mon' },
-                    { d: 2, label: 'Tue' },
-                    { d: 3, label: 'Wed' },
-                    { d: 4, label: 'Thu' },
-                    { d: 5, label: 'Fri' },
-                    { d: 6, label: 'Sat' },
-                    { d: 0, label: 'Sun' },
-                  ].map((w) => (
-                    <Chip
-                      key={w.d}
-                      label={w.label}
-                      selected={recurrenceDays.includes(w.d)}
-                      onPress={() =>
-                        setRecurrenceDays((prev) =>
-                          prev.includes(w.d)
-                            ? prev.filter((x) => x !== w.d)
-                            : [...prev, w.d].sort(),
-                        )
-                      }
-                    />
-                  ))}
-                </View>
-              )}
+              <RepeatBuilder
+                draft={repeat}
+                due={due ?? todayISO()}
+                onChange={(next) => {
+                  repeatTouched.current = true;
+                  setRepeat(next);
+                  // A repeat is on its own days, never parked.
+                  if (next.kind !== 'none') setSomeday(false);
+                }}
+              />
             </Field>
 
             <Field label="Time · optional">

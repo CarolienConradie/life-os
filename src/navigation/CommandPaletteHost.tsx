@@ -38,6 +38,7 @@ export function CommandPaletteHost() {
         priority: parsed.priority ?? 'none',
         recurrence: parsed.recurrence ?? 'none',
         recurrenceDays: parsed.recurrenceDays,
+        recurrenceRule: parsed.recurrenceRule,
         dueDate: parsed.dueDate,
         dueTime: parsed.dueTime,
         tags: parsed.tags,

@@ -20,6 +20,7 @@ import type {
   IntentionLived,
   MoodCheckIn,
   MorningEntry,
+  RecurrenceRule,
   Reflection,
   RitualSkip,
   Routine,
@@ -152,6 +153,7 @@ export function mapTask(row: TaskRow): Task {
     completionLog: parseCompletionLog(row.completion_log),
     steps: parseSteps(row.steps),
     moves: parseMoves(row.moves),
+    recurrenceRule: parseRecurrenceRule(row.recurrence_rule),
     tags:
       row.tags && row.tags.length > 0 ? row.tags.filter((t) => typeof t === 'string') : undefined,
     estimateMinutes: row.estimate_minutes ?? undefined,
@@ -210,6 +212,33 @@ function parseMoves(raw: unknown): TaskMove[] | undefined {
       at: e.at,
     }));
   return valid.length > 0 ? valid : undefined;
+}
+
+const RULE_FREQS = ['day', 'week', 'month', 'year'] as const;
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+
+/** A task's repeat rule from the jsonb column (0067), kept only when whole: a
+ *  known freq, a positive step and a start. Anything else reads as no rule, and
+ *  the task falls back to its preset. */
+function parseRecurrenceRule(raw: unknown): RecurrenceRule | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  const freq = RULE_FREQS.find((f) => f === r.freq);
+  if (!freq || !isInt(r.every) || r.every < 1 || typeof r.start !== 'string') return undefined;
+  const weekdays = Array.isArray(r.weekdays)
+    ? r.weekdays.filter((d): d is number => isInt(d) && d >= 0 && d <= 6)
+    : [];
+  return {
+    freq,
+    every: r.every,
+    start: r.start,
+    ...(weekdays.length > 0 && { weekdays }),
+    ...(isInt(r.monthDay) && { monthDay: r.monthDay }),
+    ...(isInt(r.nth) && isInt(r.weekday) && { nth: r.nth, weekday: r.weekday }),
+    ...(r.fromDone === true && { fromDone: true }),
+    ...(typeof r.until === 'string' && { until: r.until }),
+    ...(isInt(r.count) && r.count > 0 && { count: r.count }),
+  };
 }
 
 /** Safely parse the jsonb completion_log from the DB. */

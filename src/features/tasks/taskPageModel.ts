@@ -1,7 +1,7 @@
 import type Ionicons from '@expo/vector-icons/Ionicons';
 
 import { SKIP_REASON_LABEL } from '@/constants/skipReasons';
-import { recurrenceLabel } from '@/constants/tasks';
+import { repeatLabel } from '@/constants/tasks';
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
 import {
   dayInWords,
@@ -60,7 +60,7 @@ export function aboutLines(task: Task, today: ISODateString): AboutLine[] {
   if (repeating) {
     lines.push({
       icon: 'repeat',
-      text: `Repeats: ${recurrenceLabel(task.recurrence, task.recurrenceDays)}`,
+      text: `Repeats: ${repeatLabel(task)}`,
     });
   }
   if (task.reminderEnabled && task.dueTime && !isDayPart(task.dueTime)) {

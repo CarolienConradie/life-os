@@ -199,7 +199,29 @@ const demoTaskHistory: Task[] = (() => {
   return tasks;
 })();
 
+/** The last day of this month: the demo's rent is due then. */
+const monthEnd = (() => {
+  const d = new Date();
+  return toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+})();
+
 export const demoTasks: Task[] = [
+  {
+    id: createId('task'),
+    userId: DEMO_USER_ID,
+    title: 'Pay the rent',
+    category: 'finance',
+    priority: 'high',
+    // A repeat only a rule can say (0067): the last day of every month.
+    recurrence: 'monthly',
+    recurrenceAnchorDay: 31,
+    recurrenceRule: { freq: 'month', every: 1, monthDay: -1, start: monthEnd },
+    dueDate: monthEnd,
+    completed: false,
+    completedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  },
   {
     id: createId('task'),
     userId: DEMO_USER_ID,
