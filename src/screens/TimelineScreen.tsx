@@ -33,15 +33,14 @@ import {
   DEFAULT_BLOCK_MINUTES,
   formatDuration,
   formatLongDate,
-  freeMinutes,
   haptic,
-  type Interval,
   isRecurring,
   MIN_BLOCK_MINUTES,
   type TimelineBlock,
   timeOfMinutes,
   type UnscheduledTask,
 } from '@/utils';
+import { loadOf } from '@/utils/dayLoad';
 import { routineBands as buildRoutineBands } from '@/utils/routineBands';
 
 type TimelineRoute = RouteProp<MainTabParamList, 'Timeline'>;
@@ -217,28 +216,16 @@ export function TimelineScreen() {
   const scheduledMinutes = blocks.reduce((s, b) => s + b.durationMinutes, 0);
 
   // ── Day load ────────────────────────────────────────────────────────────────
-  const occupied = useMemo<Interval[]>(() => {
-    const list: Interval[] = blocks.map((b) => ({
-      start: b.startMinutes,
-      end: b.startMinutes + b.durationMinutes,
-    }));
-    for (const band of routineBands) {
-      // A replaced band is drawn but claims no time: its substitute holds the
-      // slot, and counting both would book the same hour twice.
-      if (band.replacedBy) continue;
-      list.push({ start: band.startMinutes, end: band.startMinutes + band.durationMinutes });
-    }
-    return list;
-  }, [blocks, routineBands]);
-
+  // The one reckoning the weekly review uses too (`utils/dayLoad.ts`).
   // On today, only the time still ahead counts as free.
   const windowStart = isToday ? clamp(snapTo(nowMinutes), workStart, workEnd) : workStart;
-  const freeMins = freeMinutes(occupied, windowStart, workEnd);
-  const unscheduledLoad = unscheduled.reduce(
-    (s, u) => s + (u.task.estimateMinutes ?? DEFAULT_BLOCK_MINUTES),
-    0,
-  );
-  const overbook = Math.max(0, unscheduledLoad - freeMins);
+  const { free: freeMins, over: overbook } = loadOf({
+    blocks,
+    bands: routineBands,
+    unscheduledMinutes: unscheduled.map((u) => u.task.estimateMinutes ?? DEFAULT_BLOCK_MINUTES),
+    windowStart,
+    windowEnd: workEnd,
+  });
 
   return (
     <Screen>

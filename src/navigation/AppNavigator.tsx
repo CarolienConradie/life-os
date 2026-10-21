@@ -24,6 +24,7 @@ import { ShowcaseScreen } from '@/screens/ShowcaseScreen';
 import { StateCheckInScreen } from '@/screens/StateCheckInScreen';
 import { TaskDetailScreen } from '@/screens/TaskDetailScreen';
 import { TaskHistoryScreen } from '@/screens/TaskHistoryScreen';
+import { WeeklyReviewScreen } from '@/screens/WeeklyReviewScreen';
 
 import { CommandPaletteHost } from './CommandPaletteHost';
 import { MainTabs } from './MainTabs';
@@ -73,6 +74,7 @@ export function AppNavigator() {
       <Stack.Screen name="RoutinePlayer" component={RoutinePlayerScreen} />
       <Stack.Screen name="RoutineDetail" component={RoutineDetailScreen} />
       <Stack.Screen name="TaskHistory" component={TaskHistoryScreen} />
+      <Stack.Screen name="WeeklyReview" component={WeeklyReviewScreen} />
       <Stack.Screen name="History" component={HistoryScreen} />
       <Stack.Screen name="Analytics" component={AnalyticsScreen} />
       <Stack.Screen name="Conflicts" component={ConflictsScreen} />

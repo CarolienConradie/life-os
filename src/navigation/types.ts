@@ -89,6 +89,8 @@ export type AppStackParamList = {
     fromReminder?: boolean;
   };
   TaskHistory: undefined;
+  /** The guided weekly review of tasks. */
+  WeeklyReview: undefined;
   /** Retrospective stats. Opened deliberately, so not a tab — see above. */
   History: undefined;
   /** What the log adds up to, plus the baseline audit that qualifies it.

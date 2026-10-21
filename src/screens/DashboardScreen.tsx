@@ -40,6 +40,7 @@ import {
   TWO_COLUMN_MIN_WIDTH,
 } from '@/features';
 import { changeTasksWithUndo, deleteTasksWithUndo } from '@/features/tasks/taskUndo';
+import { WeeklyReviewCard } from '@/features/tasks/WeeklyReviewCard';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
@@ -655,6 +656,9 @@ export function DashboardScreen() {
           onViewDay={(date) => navigation.navigate('StateCheckIn', { slot: 'evening', date })}
           onCloseDay={closeDay}
         />
+
+        {/* On the day the week starts: a few minutes to look at it (item 11). */}
+        <WeeklyReviewCard onStart={() => navigation.navigate('WeeklyReview')} />
 
         <View onLayout={onMeasure}>
           <DashboardColumns

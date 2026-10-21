@@ -161,6 +161,15 @@ export function CommandPaletteHost() {
       onRun: () => navigation.navigate('Analytics'),
     },
     {
+      id: 'weekly-review',
+      group: 'Navigate',
+      icon: 'calendar-clear-outline',
+      label: 'Weekly review',
+      hint: 'Overdue · Slipping · The week ahead',
+      keywords: ['review', 'week', 'plan', 'overdue'],
+      onRun: () => navigation.navigate('WeeklyReview'),
+    },
+    {
       id: 'morning',
       group: 'Rituals',
       icon: 'partly-sunny-outline',

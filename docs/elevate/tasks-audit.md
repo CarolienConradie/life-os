@@ -21,10 +21,34 @@ change and the migration for each. The next free migration number today is
 Items 1–3 shipped in `fcf35ba`, item 4 in `318ded6`, neither needing a
 migration. Item 5 shipped after **migration 0065** was applied to production
 (20 Oct). Items 6 and 7 need no migration; item 8 shipped after **0066** was applied
-(21 Oct), item 9 after **0067** (21 Oct), and item 10 after **0068** (21 Oct). `npm run verify` is green at 1,974 tests, the whole
+(21 Oct), item 9 after **0067** (21 Oct), and item 10 after **0068** (21 Oct). Item 11 needs no migration. `npm run verify` is green at 1,983 tests, the whole
 suite also passes in Los Angeles and Auckland time, and `npm run test:db`
 replays every migration twice on a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+
+**Item 11, a guided weekly review (no migration):**
+
+- **Five short steps** (`WeeklyReviewScreen`), one screen each, with a progress
+  bar and Back:
+  1. **Overdue, one at a time**, oldest first: Do today · Reschedule… · Someday
+     · Delete for a one-off; Done · Skip it for a repeat still owing a day; and
+     Leave it. Each through the toast's Undo.
+  2. **Slipping** (item 8), asked as its sheet asks (`ReviewList`, now shared).
+  3. **The week ahead:** each of the seven days — its tasks and their time, and
+     its free time, by the Plan tab's own reckoning (`utils/dayLoad.ts`, which
+     the Plan tab now uses too) — with a load bar, and "1h more than fits" when
+     it doesn't. Tap a day to plan it.
+  4. **Anytime and Someday swept:** what has no day — a plan gone by too — and
+     what's parked: Today · Someday · Keep · Let go, each with its Undo.
+  5. **What got done:** "4 things done this week" and the list. No score,
+     streak or comparison.
+- Each step reads its tasks as it opens, so one settled earlier isn't asked
+  about again. **Finish** records `lastWeeklyReviewAt` (`markWeeklyReviewed`,
+  which existed with nothing to review).
+- **Where it's offered:** a quiet card on Today on the day your week starts
+  ("A new week" · Review · Not this week — put off until the week ends,
+  `putOffWeeklyReview`), gone once reviewed; a "Weekly review" link at the foot
+  of the Tasks tab's Today and All lists, any day; and the palette.
 
 **Item 10, reminders, more (migration 0068, applied 21 Oct):**
 

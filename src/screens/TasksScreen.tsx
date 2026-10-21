@@ -871,6 +871,26 @@ export function TasksScreen() {
         ))
       )}
 
+      {/* The weekly review, from here any day (item 11); Today offers it on the
+          week's first. */}
+      {!inSelectMode && tasksLoaded && (view === 'today' || view === 'all') && (
+        <Pressable
+          onPress={() => nav.navigate('WeeklyReview')}
+          accessibilityRole="button"
+          accessibilityLabel="Weekly review"
+          style={({ pressed }) => [
+            styles.reviewLink,
+            pressed && { opacity: theme.interaction.pressedOpacity },
+          ]}
+        >
+          <Ionicons name="calendar-clear-outline" size={15} color={theme.colors.textMuted} />
+          <Text variant="caption" color="textMuted">
+            Weekly review
+          </Text>
+          <Ionicons name="chevron-forward" size={14} color={theme.colors.textFaint} />
+        </Pressable>
+      )}
+
       <SheetOrModal visible={sortSheetOpen} onClose={() => setSortSheetOpen(false)} title="Sort by">
         <View style={styles.sortSheet}>
           {SORT_OPTIONS.map((o) => {
@@ -1066,6 +1086,14 @@ function BatchAction({
 
 const styles = StyleSheet.create({
   split: { flex: 1, flexDirection: 'row' },
+  reviewLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.lg,
+    marginTop: spacing.sm,
+  },
   splitList: { flex: 1, minWidth: 0 },
   pane: { width: 420, borderLeftWidth: StyleSheet.hairlineWidth },
   paneContent: { paddingHorizontal: spacing['2xl'], paddingBottom: spacing['2xl'] },

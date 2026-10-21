@@ -282,6 +282,8 @@ interface SettingsState extends Settings {
   toggleModule: (id: AppModule) => void;
   isModuleEnabled: (id: AppModule) => boolean;
   markWeeklyReviewed: () => void;
+  /** Today stops offering the weekly review until after `until` (a day). */
+  putOffWeeklyReview: (until: string) => void;
   markQuarterlyReviewed: () => void;
   addTaskCategory: (cat: CustomCategory) => void;
   removeTaskCategory: (id: string) => void;
@@ -488,6 +490,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   markWeeklyReviewed() {
     set({ lastWeeklyReviewAt: todayISO() });
+    persist(get());
+  },
+
+  putOffWeeklyReview(until) {
+    set({ reviewSnoozedUntil: until });
     persist(get());
   },
 
