@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type GestureResponderEvent,
   Platform,
@@ -70,11 +70,11 @@ import {
   formatDuration,
   isPlannedOn,
   isTaskDoneOn,
-  relativeDay,
   slippingTasks,
   taskAsOn,
   todayISO,
 } from '@/utils';
+import { hasMouse } from '@/utils/pointer';
 import { isRecurring, logForDate, type TaskOccurrence } from '@/utils/recurrence';
 
 const SECTION_TONE: Record<
@@ -154,7 +154,10 @@ export function TasksScreen() {
   const { isDesktop } = useResponsive();
   const [paneTask, setPaneTask] = useState<{ id: string; date?: ISODateString } | null>(null);
   const paneOpen = isDesktop && !!paneTask;
-  const isOpenInPane = (id: string) => paneOpen && paneTask?.id === id;
+  // A repeat's day is open when that day is: the series alone lit every one of
+  // its days in Upcoming.
+  const isOpenInPane = (id: string, date?: ISODateString) =>
+    paneOpen && paneTask?.id === id && (!date || paneTask.date === date);
 
   const filteredTasks = useMemo(() => {
     let list = tasks;
@@ -482,6 +485,25 @@ export function TasksScreen() {
     );
   }
 
+  // What a row does, behind one ref that never changes: each row is memoised,
+  // and a fresh set of callbacks every render — a cursor move, a task opened —
+  // used to re-render every row in the list.
+  const rowActions = useRef<RowActions>(null!);
+  rowActions.current = {
+    toggle: handleToggle,
+    press: (item, e) => {
+      if (!('task' in item)) return onRowPress(item, e);
+      // An Upcoming day of a repeat: the cursor comes along, so one row is lit.
+      if (isDesktop) setCursor(item.key);
+      openTask(item.task, item.date);
+    },
+    edit: onActionEdit,
+    remove: deleteFromRow,
+    reschedule: onActionReschedule,
+    skip: onActionSkip,
+    more: setActionItem,
+  };
+
   function openTask(task: Task, date?: ISODateString) {
     if (isDesktop) setPaneTask({ id: task.id, date });
     else nav.navigate('TaskDetail', { taskId: task.id, date });
@@ -533,9 +555,7 @@ export function TasksScreen() {
     const { id, title } = rescheduleTask;
     void changeTasksWithUndo(
       [id],
-      dueDate
-        ? `Moved “${title}” to ${relativeDay(dueDate).toLowerCase()}`
-        : `Took the date off “${title}”`,
+      dueDate ? `Moved “${title}” to ${dayInWords(dueDate)}` : `Took the date off “${title}”`,
       () => reschedule(id, dueDate),
     );
   }
@@ -736,13 +756,10 @@ export function TasksScreen() {
           </View>
 
           {/* Category filter + sort */}
-          <View style={styles.controls}>
+          {/* Wrapped chips keep the sort at the top, beside their first line. */}
+          <View style={[styles.controls, hasMouse && styles.controlsWrapped]}>
             <View style={styles.filterScrollWrap}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.filterRow}
-              >
+              <ChipStrip>
                 <Chip
                   label="All"
                   selected={category === 'all'}
@@ -763,7 +780,7 @@ export function TasksScreen() {
                     />
                   ))}
                 <Chip label="Lists" icon="list-outline" onPress={() => nav.navigate('Lists')} />
-              </ScrollView>
+              </ChipStrip>
             </View>
             <Pressable
               onPress={openSort}
@@ -784,11 +801,7 @@ export function TasksScreen() {
           {/* Tag filter — only shown once the user has any tags */}
           {allTags.length > 0 && (
             <View style={styles.tagRow}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.filterRow}
-              >
+              <ChipStrip>
                 <Chip label="All tags" selected={!activeTag} onPress={() => setTag(undefined)} />
                 {allTags.map((t) => (
                   <Chip
@@ -798,18 +811,14 @@ export function TasksScreen() {
                     onPress={() => setTag(activeTag === t ? undefined : t)}
                   />
                 ))}
-              </ScrollView>
+              </ChipStrip>
             </View>
           )}
 
           {/* Saved views — recall a named filter in one tap, or save the current one */}
           {(savedFilters.length > 0 || isNonDefaultFilter) && (
             <View style={styles.tagRow}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.filterRow}
-              >
+              <ChipStrip>
                 {savedFilters.map((f) => (
                   <View key={f.id} style={styles.savedChipWrap}>
                     <Chip
@@ -832,7 +841,7 @@ export function TasksScreen() {
                 {isNonDefaultFilter && (
                   <Chip label="Save view" icon="add-outline" onPress={openSaveSheet} />
                 )}
-              </ScrollView>
+              </ChipStrip>
             </View>
           )}
         </>
@@ -997,59 +1006,29 @@ export function TasksScreen() {
             ) : (
               <Card padding={4} style={styles.listCard}>
                 {section.data.map((item, i) => {
-                  if ('task' in item) {
-                    // Occurrence of a recurring task
-                    return (
-                      <View key={item.key}>
-                        {i > 0 && <Divider />}
-                        <TaskRow
-                          task={item.task}
-                          occurrenceDate={item.date}
-                          occurrenceLog={item.log}
-                          onToggle={() => handleToggle(item)}
-                          pendingComplete={isCompleting(item.task.id)}
-                          selected={isOpenInPane(item.task.id) || cursor === item.key}
-                          rowId={rowIdOf(item.key)}
-                          onPress={() => openTask(item.task, item.date)}
-                          onEdit={() =>
-                            setComposer({ open: true, task: item.task, occurrenceDate: item.date })
-                          }
-                          onDelete={() => deleteFromRow(item)}
-                          onSkip={() => handleOccurrenceSkip(item)}
-                          onMore={() => setActionItem(item)}
-                        />
-                      </View>
-                    );
-                  }
+                  const key = keyOf(item);
+                  const id = 'task' in item ? item.task.id : item.id;
                   return (
-                    <WebDraggable
-                      key={item.id}
-                      id={item.id}
-                      enabled={isDesktop && !inSelectMode && !isRecurring(item.recurrence)}
-                    >
-                      {i > 0 && <Divider />}
-                      <TaskRow
-                        task={item}
-                        onToggle={() => handleToggle(item)}
-                        pendingComplete={isCompleting(item.id)}
-                        rowId={rowIdOf(item.id)}
-                        onPress={(e) => onRowPress(item, e)}
-                        onEdit={() => setComposer({ open: true, task: item })}
-                        onDelete={() => deleteTask(item)}
-                        onReschedule={() => setRescheduleTask(item)}
-                        onSkip={
-                          isRecurring(item.recurrence) ? () => handleTaskSkip(item) : undefined
-                        }
-                        onMore={() => setActionItem(item)}
-                        selectable={inSelectMode}
-                        selected={
-                          inSelectMode
-                            ? selectedIds.has(item.id)
-                            : isOpenInPane(item.id) || cursor === item.id
-                        }
-                        onToggleSelect={(e) => onRowPress(item, e)}
-                      />
-                    </WebDraggable>
+                    <SectionRow
+                      key={key}
+                      item={item}
+                      first={i === 0}
+                      actions={rowActions}
+                      pending={isCompleting(id)}
+                      selectable={inSelectMode && !('task' in item)}
+                      selected={
+                        inSelectMode && !('task' in item)
+                          ? selectedIds.has(id)
+                          : isOpenInPane(id, 'task' in item ? item.date : undefined) ||
+                            cursor === key
+                      }
+                      draggable={
+                        isDesktop &&
+                        !inSelectMode &&
+                        !('task' in item) &&
+                        !isRecurring(item.recurrence)
+                      }
+                    />
                   );
                 })}
               </Card>
@@ -1243,6 +1222,113 @@ export function TasksScreen() {
   );
 }
 
+/** What a row in a section can do, each given the row's item. */
+interface RowActions {
+  toggle: (item: SectionItem) => void;
+  press: (item: SectionItem, e?: GestureResponderEvent) => void;
+  edit: (item: SectionItem) => void;
+  remove: (item: SectionItem) => void;
+  reschedule: (item: SectionItem) => void;
+  skip: (item: SectionItem) => void;
+  more: (item: SectionItem) => void;
+}
+
+/**
+ * One row of a section: a task, or one day of a repeating one. Memoised, with
+ * callbacks that only change with the item, so it re-renders when it changes —
+ * not whenever the list does.
+ */
+const SectionRow = memo(function SectionRow({
+  item,
+  first,
+  actions,
+  pending,
+  selectable,
+  selected,
+  draggable,
+}: {
+  item: SectionItem;
+  first: boolean;
+  actions: React.RefObject<RowActions>;
+  pending: boolean;
+  selectable: boolean;
+  selected: boolean;
+  draggable: boolean;
+}) {
+  const on = useMemo(() => {
+    const a = () => actions.current!;
+    return {
+      toggle: () => a().toggle(item),
+      press: (e?: GestureResponderEvent) => a().press(item, e),
+      edit: () => a().edit(item),
+      remove: () => a().remove(item),
+      reschedule: () => a().reschedule(item),
+      skip: () => a().skip(item),
+      more: () => a().more(item),
+    };
+  }, [actions, item]);
+
+  if ('task' in item) {
+    return (
+      <View>
+        {!first && <Divider />}
+        <TaskRow
+          task={item.task}
+          occurrenceDate={item.date}
+          occurrenceLog={item.log}
+          onToggle={on.toggle}
+          pendingComplete={pending}
+          selected={selected}
+          rowId={rowIdOf(item.key)}
+          onPress={on.press}
+          onEdit={on.edit}
+          onDelete={on.remove}
+          onSkip={on.skip}
+          onMore={on.more}
+        />
+      </View>
+    );
+  }
+  return (
+    <WebDraggable id={item.id} enabled={draggable}>
+      {!first && <Divider />}
+      <TaskRow
+        task={item}
+        onToggle={on.toggle}
+        pendingComplete={pending}
+        rowId={rowIdOf(item.id)}
+        onPress={on.press}
+        onEdit={on.edit}
+        onDelete={on.remove}
+        onReschedule={on.reschedule}
+        onSkip={isRecurring(item.recurrence) ? on.skip : undefined}
+        onMore={on.more}
+        selectable={selectable}
+        selected={selected}
+        onToggleSelect={on.press}
+      />
+    </WebDraggable>
+  );
+});
+
+/**
+ * A row of chips: scrolled sideways with a finger, wrapped onto more lines
+ * under a mouse. A wheel scrolls up and down, so on a laptop the chips past the
+ * edge — the later lists, Lists itself — were out of reach.
+ */
+function ChipStrip({ children }: { children: React.ReactNode }) {
+  if (hasMouse) return <View style={[styles.filterRow, styles.filterWrap]}>{children}</View>;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.filterRow}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 function BatchAction({
   icon,
   label,
@@ -1334,6 +1420,7 @@ const styles = StyleSheet.create({
     gap: spacing['sm+'],
     marginBottom: spacing.sm,
   },
+  controlsWrapped: { alignItems: 'flex-start' },
   tagRow: { marginTop: spacing.sm },
   batchBar: {
     flexDirection: 'row',
@@ -1364,6 +1451,7 @@ const styles = StyleSheet.create({
   saveSheet: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md, gap: spacing.md },
   filterScrollWrap: { flex: 1, minWidth: 0 },
   filterRow: { gap: spacing.sm, paddingRight: spacing.sm },
+  filterWrap: { flexDirection: 'row', flexWrap: 'wrap' },
   sortBtn: {
     flexDirection: 'row',
     alignItems: 'center',

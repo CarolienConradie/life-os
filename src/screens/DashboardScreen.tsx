@@ -74,6 +74,7 @@ import {
   compareHabitsForDay,
   compareTasksForDay,
   dayCount,
+  dayInWords,
   formatLongDate,
   formatTimeLabel,
   greeting,
@@ -84,7 +85,6 @@ import {
   isTaskHandledOn,
   isTaskSetAsideOn,
   periodCompletions,
-  relativeDay,
   routineDayState,
   routineTallyCaption,
   setAsideEntryOn,
@@ -301,9 +301,7 @@ export function DashboardScreen() {
       const { id, title } = rescheduleTask;
       void changeTasksWithUndo(
         [id],
-        dueDate
-          ? `Moved “${title}” to ${relativeDay(dueDate).toLowerCase()}`
-          : `Took the date off “${title}”`,
+        dueDate ? `Moved “${title}” to ${dayInWords(dueDate)}` : `Took the date off “${title}”`,
         () => rescheduleTaskTo(id, dueDate),
       );
     },

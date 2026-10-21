@@ -1,10 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { DatePicker } from '@/components/DatePicker';
-import { IconButton } from '@/components/IconButton';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -57,101 +56,66 @@ export function RescheduleSheet({ task, onClose, onPick }: RescheduleSheetProps)
     { key: 'clear', label: 'Remove date', icon: 'close-circle-outline', value: undefined },
   ];
 
+  // The shared sheet: a tray on a phone, a card in the middle on a desktop. It
+  // was its own bottom tray, stretched across the whole window there.
   return (
-    <Modal visible={!!task} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable
-        style={[styles.backdrop, { backgroundColor: theme.colors.scrim }]}
-        onPress={onClose}
-      />
-      <SafeAreaView edges={['bottom']} style={styles.sheetWrap} pointerEvents="box-none">
-        <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
-          <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
-          <View style={styles.header}>
-            <View style={{ flex: 1 }}>
-              <Text variant="heading">Reschedule</Text>
-              {task && (
-                <Text variant="caption" color="textMuted" numberOfLines={1}>
-                  {task.title}
-                </Text>
-              )}
-            </View>
-            <IconButton
-              icon="close"
-              tone="soft"
-              size={18}
-              onPress={onClose}
-              accessibilityLabel="Close"
-            />
-          </View>
-
-          <View style={styles.options}>
-            {options.map((o) => (
-              <Pressable
-                key={o.key}
-                onPress={() => {
-                  onPick(o.value);
-                  onClose();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={o.sublabel ? `${o.label}, ${o.sublabel}` : o.label}
-                style={({ pressed }) => [
-                  styles.option,
-                  { borderColor: theme.colors.borderSoft },
-                  pressed && { backgroundColor: theme.colors.backgroundDim },
-                ]}
-              >
-                <View style={[styles.optionIcon, { backgroundColor: theme.colors.backgroundDim }]}>
-                  <Ionicons name={o.icon} size={18} color={theme.colors.textSecondary} />
-                </View>
-                <Text variant="body" style={{ flex: 1 }}>
-                  {o.label}
-                </Text>
-                {o.sublabel && (
-                  <Text variant="caption" color="textMuted">
-                    {o.sublabel}
-                  </Text>
-                )}
-              </Pressable>
-            ))}
-            {/* Any other day. Without it, a date beyond next week meant opening
-                the whole edit form. */}
-            {/* No value shown: it's an action here, not the current date. */}
-            <DatePicker
-              value={undefined}
-              onChange={(date) => {
-                if (!date) return;
-                onPick(date);
+    <SheetOrModal visible={!!task} onClose={onClose} title="Reschedule">
+      <View style={styles.body}>
+        {task && (
+          <Text variant="caption" color="textMuted" numberOfLines={1}>
+            {task.title}
+          </Text>
+        )}
+        <View style={styles.options}>
+          {options.map((o) => (
+            <Pressable
+              key={o.key}
+              onPress={() => {
+                onPick(o.value);
                 onClose();
               }}
-              label="Pick a date…"
-              allowClear={false}
-            />
-          </View>
+              accessibilityRole="button"
+              accessibilityLabel={o.sublabel ? `${o.label}, ${o.sublabel}` : o.label}
+              style={({ pressed }) => [
+                styles.option,
+                { borderColor: theme.colors.borderSoft },
+                pressed && { backgroundColor: theme.colors.backgroundDim },
+              ]}
+            >
+              <View style={[styles.optionIcon, { backgroundColor: theme.colors.backgroundDim }]}>
+                <Ionicons name={o.icon} size={18} color={theme.colors.textSecondary} />
+              </View>
+              <Text variant="body" style={{ flex: 1 }}>
+                {o.label}
+              </Text>
+              {o.sublabel && (
+                <Text variant="caption" color="textMuted">
+                  {o.sublabel}
+                </Text>
+              )}
+            </Pressable>
+          ))}
+          {/* Any other day. Without it, a date beyond next week meant opening
+              the whole edit form. */}
+          {/* No value shown: it's an action here, not the current date. */}
+          <DatePicker
+            value={undefined}
+            onChange={(date) => {
+              if (!date) return;
+              onPick(date);
+              onClose();
+            }}
+            label="Pick a date…"
+            allowClear={false}
+          />
         </View>
-      </SafeAreaView>
-    </Modal>
+      </View>
+    </SheetOrModal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject },
-  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
-  sheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing['sm+'],
-    paddingBottom: spacing.lg,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: radius.full,
-    // colour applied inline from the theme (see the handle View)
-    marginBottom: spacing.md,
-  },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
+  body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg, gap: spacing.md },
   options: { gap: spacing.sm },
   option: {
     flexDirection: 'row',

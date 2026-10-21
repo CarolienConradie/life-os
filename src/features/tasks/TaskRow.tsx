@@ -1,6 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { memo, useRef, useState } from 'react';
-import { Animated, type GestureResponderEvent, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  type GestureResponderEvent,
+  Pressable,
+  type PressableStateCallbackType,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 
 import { Checkbox } from '@/components/Checkbox';
@@ -28,6 +35,7 @@ import {
   stepDay,
   stepProgress,
 } from '@/utils';
+import { hasMouse } from '@/utils/pointer';
 
 import { resolveList } from './taskLists';
 import { TaskSteps } from './TaskSteps';
@@ -159,6 +167,9 @@ function TaskRowImpl({
     swipeRef.current?.close();
   }
 
+  // A shade off the card under a mouse: the paper in light, a lift in dark.
+  const hoverColor = theme.isDark ? theme.colors.surfaceMuted : theme.colors.background;
+
   const renderLeftActions = (_progress: unknown, dragX: Animated.AnimatedInterpolation<number>) => {
     const scale = dragX.interpolate({
       inputRange: [0, 56, 80],
@@ -233,8 +244,12 @@ function TaskRowImpl({
 
   return (
     <View>
+      {/* No swiping with a mouse: a drag there plans the task on a day (item
+          13), and the ⋯ menu and the keys do what the swipes do. A mouse drag
+          used to start both at once. */}
       <Swipeable
         ref={swipeRef}
+        enabled={!hasMouse}
         friction={2}
         leftThreshold={56}
         rightThreshold={40}
@@ -264,9 +279,16 @@ function TaskRowImpl({
             selectable ? `Select ${task.title}` : onPress ? `Open ${task.title}` : undefined
           }
           accessibilityState={selectable ? { selected } : undefined}
-          style={({ pressed }) => [
+          // Under a mouse a row says it can be clicked (the web passes `hovered`).
+          style={({ pressed, hovered }: PressableStateCallbackType & { hovered?: boolean }) => [
             styles.row,
-            { backgroundColor: selected ? theme.colors.accentSoft : theme.colors.surface },
+            {
+              backgroundColor: selected
+                ? theme.colors.accentSoft
+                : hovered && (selectable || onPress)
+                  ? hoverColor
+                  : theme.colors.surface,
+            },
             pressed && (selectable || onPress) ? { opacity: 0.85 } : null,
           ]}
         >
