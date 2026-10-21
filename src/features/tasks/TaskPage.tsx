@@ -5,10 +5,10 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
-import { CATEGORY_BY_ID, PRIORITY_BY_ID } from '@/constants/tasks';
+import { PRIORITY_BY_ID } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
+import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
-import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
 import type { ISODateString } from '@/types';
@@ -25,13 +25,13 @@ import {
   snoozeOptions,
   stepDay,
   stepProgress,
-  unresolvedCategoryLabel,
 } from '@/utils';
 import { logForDate } from '@/utils/recurrence';
 
 import { offersPlanToday } from './planSuggestions';
 import { RescheduleSheet } from './RescheduleSheet';
 import { TaskComposer } from './TaskComposer';
+import { resolveList } from './taskLists';
 import { aboutLines, linkParts, moveLines, occurrenceHistory } from './taskPageModel';
 import { TaskSkipSheet } from './TaskSkipSheet';
 import { TaskSteps } from './TaskSteps';
@@ -74,7 +74,7 @@ export function TaskPage({
   const reschedule = useTasksStore((s) => s.reschedule);
   const planFor = useTasksStore((s) => s.planFor);
   const setSomeday = useTasksStore((s) => s.setSomeday);
-  const customCats = useSettingsStore((s) => s.customTaskCategories);
+  const lists = useTaskLists();
   const [editing, setEditing] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [rescheduling, setRescheduling] = useState(false);
@@ -101,11 +101,7 @@ export function TaskPage({
   }
 
   const repeating = isRecurring(task.recurrence);
-  const category = CATEGORY_BY_ID[task.category] ??
-    customCats.find((c) => c.id === task.category) ?? {
-      label: unresolvedCategoryLabel(task.category),
-      color: theme.colors.textMuted,
-    };
+  const category = resolveList(task.category, lists, theme.colors.textMuted);
   const priority = PRIORITY_BY_ID[task.priority];
   const history = repeating ? occurrenceHistory(task, today) : null;
 
@@ -301,6 +297,8 @@ export function TaskPage({
       <View style={styles.metaRow}>
         <Text variant="caption" color="textMuted">
           {category.label}
+          {/* Its section, while its list still has it (item 12). */}
+          {task.section && category.sections.includes(task.section) ? ` · ${task.section}` : ''}
           {task.priority !== 'none' ? ` · ${priority.label} priority` : ''}
         </Text>
       </View>

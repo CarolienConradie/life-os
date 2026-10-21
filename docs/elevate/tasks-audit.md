@@ -21,10 +21,44 @@ change and the migration for each. The next free migration number today is
 Items 1–3 shipped in `fcf35ba`, item 4 in `318ded6`, neither needing a
 migration. Item 5 shipped after **migration 0065** was applied to production
 (20 Oct). Items 6 and 7 need no migration; item 8 shipped after **0066** was applied
-(21 Oct), item 9 after **0067** (21 Oct), and item 10 after **0068** (21 Oct). Item 11 needs no migration. `npm run verify` is green at 1,983 tests, the whole
+(21 Oct), item 9 after **0067** (21 Oct), and item 10 after **0068** (21 Oct). Item 11 needs no migration; item 12 shipped after **0069** (21 Oct). `npm run verify` is green at 1,996 tests, the whole
 suite also passes in Los Angeles and Auckland time, and `npm run test:db`
 replays every migration twice on a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+
+**Item 12, lists — option A, your choice (migration 0069, applied 21 Oct):**
+
+- **A task's category is its list.** The eight built-ins are starter lists you
+  can rename, recolour, reorder and archive — kept on your account as an entry
+  with the built-in's own id in `profiles.custom_categories`, beside your own
+  lists, which are the custom categories you already had (`taskLists`,
+  `useTaskLists`). Nothing moves in the data: membership is the column it was.
+- **One reading of a list everywhere:** the row, the task page, Up next, the
+  Plan tab's blocks, Task History, the form, capture's and the palette's
+  `#list` — so a rename shows at once. An archived list is off the chips, the
+  sidebar and the form; its tasks are kept and still say it.
+- **Sections:** a list can have headings, in order (`CustomCategory.sections`),
+  and a task sits under one (`Task.section`). Renaming a section takes its tasks
+  along; removing one clears it from them.
+- **A list's page** (`TaskListScreen`): what's open, under its sections, with a
+  capture line that files into the list ("Add to Day job"); what's done, folded
+  away; Edit (`ListEditSheet`): name, colour, sections, archive — and delete for
+  your own, its tasks keeping it, with Undo. Rows there leave the list's name
+  off.
+- **Lists** (`ListsScreen`): every list in its order with what's open in it,
+  moved up or down; New list; the archived, folded away.
+- **Where:** the Tasks tab's chips are your lists in their order, then a
+  "Lists" chip; choosing one adds "Open Day job — its page, with its sections".
+  The form's "Category" is now "List", with the list's sections under it. On a
+  desktop the sidebar has a LISTS section (the first six, then "All lists"); its
+  sections now scroll between search and profile, so the profile stays put.
+- **Data:** `section text` on `tasks` (`0069_task_section.sql`), named on a
+  write only when a task has one. The list changes need no migration — they
+  ride in `profiles.custom_categories`. An older client sees a changed built-in
+  as its default name, plus a custom entry of the same name for a moment until
+  it updates.
+- **Not in the demo:** sample lists would be written into the device's own
+  settings, and could reach a real account later.
 
 **Item 11, a guided weekly review (no migration):**
 

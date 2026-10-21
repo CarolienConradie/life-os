@@ -3,10 +3,9 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { TASK_CATEGORIES } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
+import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
-import { useSettingsStore } from '@/store/settingsStore';
 import { type NewTaskInput, useTasksStore } from '@/store/tasksStore';
 import { dayInWords, haptic, parseQuickTask, type QuickField } from '@/utils';
 
@@ -15,6 +14,9 @@ import { captureChips } from './captureChips';
 interface QuickCaptureProps {
   /** Opens the full form with what was typed, for anything the line can't say. */
   onMore?: (draft: NewTaskInput) => void;
+  /** A list's page: what's typed goes into this list unless another's named. */
+  listId?: string;
+  placeholder?: string;
 }
 
 /**
@@ -30,11 +32,12 @@ interface QuickCaptureProps {
  * On the phone this was only reachable as an eleven-field form; the parser sat
  * behind ⌘K, on desktop alone.
  */
-export function QuickCapture({ onMore }: QuickCaptureProps) {
+export function QuickCapture({ onMore, listId, placeholder }: QuickCaptureProps) {
   const theme = useTheme();
   const add = useTasksStore((s) => s.add);
-  const customCats = useSettingsStore((s) => s.customTaskCategories);
-  const categories = useMemo(() => [...TASK_CATEGORIES, ...customCats], [customCats]);
+  // Lists for a `#list` (item 12): the archived ones aren't offered.
+  const lists = useTaskLists();
+  const categories = useMemo(() => lists.filter((l) => !l.archived), [lists]);
   const input = useRef<TextInput>(null);
   const [text, setText] = useState('');
   // Readings turned off from their chips, for this line.
@@ -51,7 +54,8 @@ export function QuickCapture({ onMore }: QuickCaptureProps) {
   function draft(): NewTaskInput {
     return {
       title: parsed.title,
-      category: parsed.category ?? 'personal',
+      // On a list's page, into that list unless another is named.
+      category: parsed.category ?? listId ?? 'personal',
       priority: parsed.priority ?? 'none',
       recurrence: parsed.recurrence ?? 'none',
       recurrenceDays: parsed.recurrenceDays,
@@ -108,7 +112,7 @@ export function QuickCapture({ onMore }: QuickCaptureProps) {
           // Enter adds and keeps the keyboard up for the next one.
           blurOnSubmit={false}
           returnKeyType="done"
-          placeholder="Add a task — “call Sam tomorrow 9am”"
+          placeholder={placeholder ?? 'Add a task — “call Sam tomorrow 9am”'}
           placeholderTextColor={theme.colors.textFaint}
           accessibilityLabel="Add a task"
           accessibilityHint="Type it, with a day, a time or a #category if you like, then press return"

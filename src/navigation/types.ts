@@ -91,6 +91,9 @@ export type AppStackParamList = {
   TaskHistory: undefined;
   /** The guided weekly review of tasks. */
   WeeklyReview: undefined;
+  /** Every task list (item 12), and one list's page. */
+  Lists: undefined;
+  TaskList: { listId: string };
   /** Retrospective stats. Opened deliberately, so not a tab — see above. */
   History: undefined;
   /** What the log adds up to, plus the baseline audit that qualifies it.

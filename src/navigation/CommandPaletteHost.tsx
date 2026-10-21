@@ -3,9 +3,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useMemo } from 'react';
 
 import { type Command, CommandPalette } from '@/components/CommandPalette';
-import { TASK_CATEGORIES } from '@/constants/tasks';
 import { captureChips } from '@/features/tasks/captureChips';
-import { useSettingsStore } from '@/store/settingsStore';
+import { useTaskLists } from '@/hooks/useTaskLists';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import { haptic, parseQuickTask } from '@/utils';
 
@@ -22,9 +21,10 @@ export function CommandPaletteHost() {
   const allTasks = useTasksStore((s) => s.tasks);
   const addTask = useTasksStore((s) => s.add);
   const toggleTask = useTasksStore((s) => s.toggle);
-  const customCats = useSettingsStore((s) => s.customTaskCategories);
+  const lists = useTaskLists();
 
-  const categories = useMemo(() => [...TASK_CATEGORIES, ...customCats], [customCats]);
+  // Lists for a `#list` (item 12): the archived ones aren't offered.
+  const categories = useMemo(() => lists.filter((l) => !l.archived), [lists]);
 
   // Quick capture: parse the typed text into a structured task, then jump to the
   // Tasks tab so the new item is visible. No date typed, no date: it lands in

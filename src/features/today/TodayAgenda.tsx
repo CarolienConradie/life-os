@@ -6,13 +6,12 @@ import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
 import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
-import { CATEGORY_BY_ID } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useNow } from '@/hooks/useNow';
+import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import { routineTotalMinutes } from '@/store/routinesStore';
-import { useSettingsStore } from '@/store/settingsStore';
 import type { Habit, Routine, Task } from '@/types';
 import {
   dayAmount,
@@ -133,7 +132,7 @@ function AgendaRow({
 }: { item: AgendaItem; today: string } & Omit<TodayAgendaProps, 'items' | 'today'>) {
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
-  const customCats = useSettingsStore((s) => s.customTaskCategories);
+  const lists = useTaskLists();
 
   /** `defer` false for skips that only open a confirmation sheet — see
    *  `SkipButton`. */
@@ -240,10 +239,9 @@ function AgendaRow({
 
   if (item.kind === 'task') {
     const { task } = item;
-    // A custom category by its own name, as the Tasks tab shows it — this read
-    // "Task" for every one of them.
-    const category =
-      CATEGORY_BY_ID[task.category] ?? customCats.find((c) => c.id === task.category);
+    // Its list by its own name, as the Tasks tab shows it — this read "Task"
+    // for every custom one.
+    const category = lists.find((l) => l.id === task.category);
     const overdue = !!task.dueDate && task.dueDate < today;
     return (
       <Pressable

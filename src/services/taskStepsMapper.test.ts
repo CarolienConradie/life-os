@@ -156,3 +156,22 @@ describe('a task’s reminders (0068)', () => {
     expect(mockUpdated[1]).toMatchObject({ reminders: null });
   });
 });
+
+describe('a task’s section (0069)', () => {
+  it('reads it, and none from an empty one', () => {
+    expect(mapTask(mockBaseRow({ section: 'Buy' })).section).toBe('Buy');
+    expect(mapTask(mockBaseRow({ section: '' })).section).toBeUndefined();
+    expect(mapTask(mockBaseRow()).section).toBeUndefined();
+  });
+
+  it('names it on a write only when in one, or an edit sets it', async () => {
+    await tasksService.create(mapTask(mockBaseRow()) as Task);
+    expect(mockInserted[0]).not.toHaveProperty('section');
+    await tasksService.create({ ...mapTask(mockBaseRow()), section: 'Buy' });
+    expect(mockInserted[1]).toMatchObject({ section: 'Buy' });
+    await tasksService.update('t1', { title: 'Renamed' });
+    expect(mockUpdated[0]).not.toHaveProperty('section');
+    await tasksService.update('t1', { section: undefined });
+    expect(mockUpdated[1]).toMatchObject({ section: null });
+  });
+});

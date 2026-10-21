@@ -24,13 +24,8 @@ export const TASK_CATEGORIES: CategoryMeta[] = [
   { id: 'errands', label: 'Errands', icon: 'car-outline', color: '#7A8A9B' },
 ];
 
-export const CATEGORY_BY_ID: Record<TaskCategory, CategoryMeta> = TASK_CATEGORIES.reduce(
-  (acc, c) => {
-    acc[c.id] = c;
-    return acc;
-  },
-  {} as Record<TaskCategory, CategoryMeta>,
-);
+// A task's list is read through `taskLists` (item 12), never these alone: a
+// built-in can be renamed, recoloured or archived on the account.
 
 export interface PriorityMeta {
   id: TaskPriority;

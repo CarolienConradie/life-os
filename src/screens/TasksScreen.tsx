@@ -16,7 +16,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { SkeletonList } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
-import { SORT_OPTIONS, TASK_CATEGORIES, type TaskSortKey } from '@/constants/tasks';
+import { SORT_OPTIONS, type TaskSortKey } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import {
   buildSections,
@@ -39,6 +39,7 @@ import { changeTasksWithUndo, deleteTasksWithUndo, taskCount } from '@/features/
 import type { SectionItem } from '@/features/tasks/taskViews';
 import { useCompletionGrace } from '@/hooks/useCompletionGrace';
 import { useResponsive } from '@/hooks/useResponsive';
+import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { type SavedTaskFilter, useSettingsStore } from '@/store/settingsStore';
@@ -86,7 +87,7 @@ export function TasksScreen() {
   const rescheduleMany = useTasksStore((s) => s.rescheduleMany);
   const planFor = useTasksStore((s) => s.planFor);
   const setSomeday = useTasksStore((s) => s.setSomeday);
-  const customCats = useSettingsStore((s) => s.customTaskCategories);
+  const lists = useTaskLists();
   // Subscribe to the calendar day so due/overdue grouping recomputes at midnight
   // rollover (buildSections reads today internally; this re-renders it fresh).
   const today = useToday();
@@ -414,11 +415,7 @@ export function TasksScreen() {
   }
   function categoryLabel(id: string): string {
     if (id === 'all') return '';
-    return (
-      TASK_CATEGORIES.find((c) => c.id === id)?.label ??
-      customCats.find((c) => c.id === id)?.label ??
-      id
-    );
+    return lists.find((l) => l.id === id)?.label ?? id;
   }
   function autoFilterName(): string {
     const parts: string[] = [];
@@ -596,26 +593,21 @@ export function TasksScreen() {
                   selected={category === 'all'}
                   onPress={() => setCategory('all')}
                 />
-                {TASK_CATEGORIES.map((c) => (
-                  <Chip
-                    key={c.id}
-                    label={c.label}
-                    icon={c.icon as keyof typeof Ionicons.glyphMap}
-                    tone={c.color}
-                    selected={category === c.id}
-                    onPress={() => setCategory(c.id)}
-                  />
-                ))}
-                {customCats.map((c) => (
-                  <Chip
-                    key={c.id}
-                    label={c.label}
-                    icon={c.icon as keyof typeof Ionicons.glyphMap}
-                    tone={c.color}
-                    selected={category === c.id}
-                    onPress={() => setCategory(c.id as TaskCategory)}
-                  />
-                ))}
+                {/* Your lists, in their order (item 12); archived ones aren't
+                    offered, unless it's the one chosen. */}
+                {lists
+                  .filter((l) => !l.archived || l.id === category)
+                  .map((l) => (
+                    <Chip
+                      key={l.id}
+                      label={l.label}
+                      icon={l.icon as keyof typeof Ionicons.glyphMap}
+                      tone={l.color}
+                      selected={category === l.id}
+                      onPress={() => setCategory(l.id as TaskCategory)}
+                    />
+                  ))}
+                <Chip label="Lists" icon="list-outline" onPress={() => nav.navigate('Lists')} />
               </ScrollView>
             </View>
             <Pressable
@@ -689,6 +681,29 @@ export function TasksScreen() {
             </View>
           )}
         </>
+      )}
+
+      {/* A list chosen: its own page, with its sections (item 12). */}
+      {!inSelectMode && category !== 'all' && (
+        <Pressable
+          onPress={() => nav.navigate('TaskList', { listId: category })}
+          accessibilityRole="button"
+          accessibilityLabel={`Open the list ${categoryLabel(category)}`}
+          style={({ pressed }) => [
+            styles.planRow,
+            { borderColor: theme.colors.border },
+            pressed && { opacity: theme.interaction.pressedOpacity },
+          ]}
+        >
+          <Ionicons name="list-outline" size={16} color={theme.colors.textSecondary} />
+          <Text variant="bodyStrong" color="textSecondary">
+            Open {categoryLabel(category)}
+          </Text>
+          <Text variant="caption" color="textMuted" style={{ flex: 1 }} numberOfLines={1}>
+            its page, with its sections
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={theme.colors.textFaint} />
+        </Pressable>
       )}
 
       {/* Choosing what today holds, apart from what's due (0065). */}

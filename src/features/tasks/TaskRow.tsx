@@ -5,10 +5,10 @@ import { Swipeable } from 'react-native-gesture-handler';
 
 import { Checkbox } from '@/components/Checkbox';
 import { Text } from '@/components/Text';
-import { CATEGORY_BY_ID, PRIORITY_BY_ID, repeatLabel } from '@/constants/tasks';
+import { PRIORITY_BY_ID, repeatLabel } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
+import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
-import { useSettingsStore } from '@/store/settingsStore';
 import { isCompletedToday } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
@@ -27,9 +27,9 @@ import {
   SLIPPING_MOVES,
   stepDay,
   stepProgress,
-  unresolvedCategoryLabel,
 } from '@/utils';
 
+import { resolveList } from './taskLists';
 import { TaskSteps } from './TaskSteps';
 
 interface TaskRowProps {
@@ -57,6 +57,8 @@ interface TaskRowProps {
   /** The row is mid-completion: the checkbox shows checked so the check
    *  animation plays before the store mutation (and this row) lands. */
   pendingComplete?: boolean;
+  /** Its list's name and dot; left off on the list's own page (item 12). */
+  showList?: boolean;
 }
 
 /**
@@ -81,17 +83,15 @@ function TaskRowImpl({
   selected = false,
   onToggleSelect,
   pendingComplete = false,
+  showList = true,
 }: TaskRowProps) {
   const theme = useTheme();
   const today = useToday();
   const swipeRef = useRef<Swipeable>(null);
   const [stepsOpen, setStepsOpen] = useState(false);
-  const customCats = useSettingsStore((s) => s.customTaskCategories);
-  const category = CATEGORY_BY_ID[task.category] ??
-    customCats.find((c) => c.id === task.category) ?? {
-      label: unresolvedCategoryLabel(task.category),
-      color: theme.colors.textMuted,
-    };
+  // Its list, as renamed or recoloured (item 12).
+  const lists = useTaskLists();
+  const category = resolveList(task.category, lists, theme.colors.textMuted);
   const priority = PRIORITY_BY_ID[task.priority] ?? { tone: 'textFaint' as const };
   // `RECURRENCE_BY_ID` is built from RECURRENCE_OPTIONS, which has no 'custom'
   // entry (the composer offers it via a separate chip) — so a custom-repeat task
@@ -287,12 +287,14 @@ function TaskRowImpl({
             </Text>
 
             <View style={styles.meta}>
-              <View style={styles.metaItem}>
-                <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
-                <Text variant="caption" color="textMuted">
-                  {category.label}
-                </Text>
-              </View>
+              {showList && (
+                <View style={styles.metaItem}>
+                  <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
+                  <Text variant="caption" color="textMuted">
+                    {category.label}
+                  </Text>
+                </View>
+              )}
               {/* The plan beside the deadline (0065): "Planned today · Due in 7d". */}
               {plannedLabel && !settled && (
                 <View style={styles.metaItem}>

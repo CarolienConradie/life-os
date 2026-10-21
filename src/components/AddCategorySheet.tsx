@@ -40,9 +40,11 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   onAdd: (cat: CustomCategory) => void;
+  /** What it's called where it's added: tasks have lists (item 12). */
+  noun?: 'category' | 'list';
 }
 
-export function AddCategorySheet({ visible, onClose, onAdd }: Props) {
+export function AddCategorySheet({ visible, onClose, onAdd, noun = 'category' }: Props) {
   const theme = useTheme();
   const [name, setName] = useState('');
   const [icon, setIcon] = useState<string>(ICONS[0]!);
@@ -73,7 +75,7 @@ export function AddCategorySheet({ visible, onClose, onAdd }: Props) {
         <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
           <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
           <View style={styles.header}>
-            <Text variant="heading">New category</Text>
+            <Text variant="heading">New {noun}</Text>
             <IconButton
               icon="close"
               tone="soft"
@@ -84,7 +86,12 @@ export function AddCategorySheet({ visible, onClose, onAdd }: Props) {
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <Input placeholder="Category name" value={name} onChangeText={setName} autoFocus />
+            <Input
+              placeholder={noun === 'list' ? 'List name' : 'Category name'}
+              value={name}
+              onChangeText={setName}
+              autoFocus
+            />
 
             <Text variant="label" color="textMuted" style={styles.sectionLabel}>
               Icon
@@ -129,7 +136,7 @@ export function AddCategorySheet({ visible, onClose, onAdd }: Props) {
               ))}
             </View>
 
-            <Button label="Add category" onPress={handleAdd} style={styles.submit} />
+            <Button label={`Add ${noun}`} onPress={handleAdd} style={styles.submit} />
           </ScrollView>
         </View>
       </SafeAreaView>

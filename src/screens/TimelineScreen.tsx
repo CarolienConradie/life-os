@@ -16,10 +16,10 @@ import { Screen } from '@/components/Screen';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
-import { CATEGORY_BY_ID } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { type RecurrenceScope, RecurrenceScopeSheet } from '@/features';
 import { useNow } from '@/hooks/useNow';
+import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList, MainTabParamList } from '@/navigation/types';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
@@ -82,7 +82,7 @@ export function TimelineScreen() {
   const update = useTasksStore((s) => s.update);
   const updateOccurrence = useTasksStore((s) => s.updateOccurrence);
   const routines = useRoutinesStore(selectActiveRoutines);
-  const customCats = useSettingsStore((s) => s.customTaskCategories);
+  const lists = useTaskLists();
   const workStart = useSettingsStore((s) => s.dateTimePrefs.dayStartMinutes);
   const workEnd = useSettingsStore((s) => s.dateTimePrefs.dayEndMinutes);
 
@@ -143,11 +143,7 @@ export function TimelineScreen() {
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
 
   function catColor(task: Task): string {
-    return (
-      CATEGORY_BY_ID[task.category]?.color ??
-      customCats.find((c) => c.id === task.category)?.color ??
-      theme.colors.textMuted
-    );
+    return lists.find((l) => l.id === task.category)?.color ?? theme.colors.textMuted;
   }
 
   function shiftDay(delta: number) {

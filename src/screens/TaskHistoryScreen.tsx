@@ -10,8 +10,10 @@ import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { SKIP_REASON_LABEL } from '@/constants/skipReasons';
-import { CATEGORY_BY_ID, repeatLabel } from '@/constants/tasks';
+import { repeatLabel } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
+import { resolveList } from '@/features/tasks/taskLists';
+import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
@@ -24,7 +26,6 @@ import {
   STREAK_WINDOW,
   taskStreak,
   todayISO,
-  unresolvedCategoryLabel,
 } from '@/utils';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -56,7 +57,7 @@ export function TaskHistoryScreen() {
   const theme = useTheme();
   const navigation = useNavigation();
   const tasks = useTasksStore((s) => s.tasks);
-  const customCats = useSettingsStore((s) => s.customTaskCategories);
+  const lists = useTaskLists();
   // The week starts where every other calendar in the app starts it.
   const weekStart = useSettingsStore((s) => s.dateTimePrefs.weekStartDay);
   const today = todayISO();
@@ -294,10 +295,9 @@ export function TaskHistoryScreen() {
             {selectedLogs.map(({ task: series, log }, i) => {
               // The occurrence as it read that day: its own title, if it had one.
               const task = resolveOccurrence(series, log.date);
-              const catMeta =
-                CATEGORY_BY_ID[task.category] ?? customCats.find((c) => c.id === task.category);
-              const categoryLabel = catMeta?.label ?? unresolvedCategoryLabel(task.category);
-              const catColor = catMeta?.color ?? theme.colors.textMuted;
+              const list = resolveList(task.category, lists, theme.colors.textMuted);
+              const categoryLabel = list.label;
+              const catColor = list.color;
               // A repeat says how it repeats; a one-off says nothing ("Once").
               const recurrence =
                 task.recurrence === 'none' ? undefined : { label: repeatLabel(task) };

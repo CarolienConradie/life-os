@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { DEFAULT_REMINDER_PREFS, type ReminderPrefs } from '@/constants/reminders';
 import type { TaskSortKey } from '@/constants/tasks';
+import { TASK_CATEGORIES } from '@/constants/tasks';
 import type { ThemeMode } from '@/constants/theme';
 import { cache, StorageKeys } from '@/services/storage';
 import type { CustomCategories, CustomCategory } from '@/types';
@@ -31,6 +32,24 @@ let pushReminderPrefs: ReminderPrefsPusher | null = null;
 
 export function registerReminderPrefsSync(push: ReminderPrefsPusher) {
   pushReminderPrefs = push;
+}
+
+/** The task lists with one changed: its entry patched, or — for a built-in
+ *  not changed before — an entry made for it from its defaults. */
+function withListChange(
+  custom: CustomCategory[],
+  id: string,
+  patch: Partial<CustomCategory>,
+): CustomCategory[] {
+  if (custom.some((c) => c.id === id)) {
+    return custom.map((c) => (c.id === id ? { ...c, ...patch } : c));
+  }
+  const builtIn = TASK_CATEGORIES.find((c) => c.id === id);
+  if (!builtIn) return custom;
+  return [
+    ...custom,
+    { id, label: builtIn.label, icon: builtIn.icon, color: builtIn.color, ...patch },
+  ];
 }
 
 /** Union of two category lists; the local entry wins when both hold an id
@@ -286,6 +305,14 @@ interface SettingsState extends Settings {
   putOffWeeklyReview: (until: string) => void;
   markQuarterlyReviewed: () => void;
   addTaskCategory: (cat: CustomCategory) => void;
+  /** Change a task list (item 12) — a built-in too, kept as an entry with its
+   *  own id: its name, colour, sections, order, or archived. */
+  updateTaskList: (
+    id: string,
+    patch: Partial<Pick<CustomCategory, 'label' | 'color' | 'icon' | 'archived' | 'sections'>>,
+  ) => void;
+  /** Put the task lists in this order. */
+  reorderTaskLists: (orderedIds: string[]) => void;
   removeTaskCategory: (id: string) => void;
   addHabitCategory: (cat: CustomCategory) => void;
   removeHabitCategory: (id: string) => void;
@@ -505,6 +532,18 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   addTaskCategory(cat) {
     set({ customTaskCategories: [...get().customTaskCategories, cat] });
+    persistCategories(get());
+  },
+  updateTaskList(id, patch) {
+    set({ customTaskCategories: withListChange(get().customTaskCategories, id, patch) });
+    persistCategories(get());
+  },
+  reorderTaskLists(orderedIds) {
+    let next = get().customTaskCategories;
+    orderedIds.forEach((id, order) => {
+      next = withListChange(next, id, { order });
+    });
+    set({ customTaskCategories: next });
     persistCategories(get());
   },
   removeTaskCategory(id) {

@@ -65,6 +65,8 @@ export interface NewTaskInput {
   recurrenceRule?: RecurrenceRule;
   /** More than "at the time" (0068); `reminderEnabled` says whether it has one. */
   reminders?: TaskReminder[];
+  /** The section of its list (0069). */
+  section?: string;
   tags?: string[];
   estimateMinutes?: number;
   plannedOn?: ISODateString;
@@ -281,6 +283,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       dueTime: input.dueTime,
       reminderEnabled: input.reminderEnabled,
       ...(input.reminders && input.reminders.length > 0 && { reminders: input.reminders }),
+      ...(input.section && { section: input.section }),
       recurrenceDays: input.recurrence === 'custom' ? input.recurrenceDays : undefined,
       // Capture the intended day-of-month up front, before any month can clamp it.
       recurrenceAnchorDay:

@@ -12,15 +12,14 @@ import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
-import { TASK_CATEGORIES, TASK_PRIORITIES } from '@/constants/tasks';
+import { TASK_PRIORITIES } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { TagInput } from '@/features/tasks/TagInput';
+import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { type NewTaskInput, selectAllTags, useTasksStore } from '@/store/tasksStore';
-import { useUndoStore } from '@/store/undoStore';
 import type {
-  CustomCategory,
   ISODateString,
   Task,
   TaskCategory,
@@ -53,7 +52,7 @@ import { RepeatBuilder } from './RepeatBuilder';
 import { draftFromTask, presetDraft, type RepeatDraft, ruleFromDraft } from './repeatDraft';
 import { cleanSteps, StepsEditor } from './StepsEditor';
 import { type TaskEditPatches, taskEditPatches } from './taskEdit';
-import { deleteTasksWithUndo, taskCount } from './taskUndo';
+import { deleteTasksWithUndo } from './taskUndo';
 
 interface TaskComposerProps {
   visible: boolean;
@@ -101,13 +100,14 @@ export function TaskComposer({
   const openedWith = useRef<NewTaskInput | null>(null);
   // Held while the recurring-scope sheet is open.
   const [pending, setPending] = useState<TaskEditPatches | null>(null);
-  const allTasks = useTasksStore((s) => s.tasks);
-  const customCats = useSettingsStore((s) => s.customTaskCategories);
   const addCustomCat = useSettingsStore((s) => s.addTaskCategory);
-  const removeCustomCat = useSettingsStore((s) => s.removeTaskCategory);
   const editing = !!task;
 
   const [category, setCategory] = useState<TaskCategory | string>('personal');
+  // Its section within the list (0069).
+  const [section, setSection] = useState<string | undefined>(undefined);
+  const lists = useTaskLists();
+  const chosenList = lists.find((l) => l.id === category);
   const [showAddCat, setShowAddCat] = useState(false);
   const [priority, setPriority] = useState<TaskPriority>('none');
   // The repeat as it's being chosen (0067); a rule is written only once it's
@@ -154,6 +154,7 @@ export function TaskComposer({
       title: seed?.title ?? '',
       description: seed?.description?.trim() || undefined,
       category: seed?.category ?? 'personal',
+      ...(series?.section && { section: series.section }),
       priority: seed?.priority ?? 'none',
       recurrence: series?.recurrence ?? 'none',
       recurrenceDays:
@@ -172,6 +173,7 @@ export function TaskComposer({
     };
     openedWith.current = opened;
     setCategory(opened.category);
+    setSection(opened.section);
     setPriority(opened.priority);
     setRepeat(draftFromTask(series, opened.dueDate ?? todayISO()));
     repeatTouched.current = false;
@@ -196,22 +198,6 @@ export function TaskComposer({
     if (!task) return;
     close();
     deleteTasksWithUndo([task.id]);
-  }
-
-  // A custom category goes at once, and Undo brings it back. Tasks filed under
-  // it keep it, and read "Custom" until it returns or they're given another.
-  function removeCategory(cat: CustomCategory) {
-    if (category === cat.id) setCategory('personal');
-    removeCustomCat(cat.id);
-    const using = allTasks.filter((t) => t.category === cat.id).length;
-    useUndoStore
-      .getState()
-      .push(
-        using > 0
-          ? `Removed “${cat.label}” · ${taskCount(using)} keep it as Custom`
-          : `Removed “${cat.label}”`,
-        () => addCustomCat(cat),
-      );
   }
 
   /** The repeat's fields for the save. Untouched, a repeat stays exactly as it
@@ -282,6 +268,8 @@ export function TaskComposer({
       title: values.title.trim(),
       description: values.description.trim() || undefined,
       category,
+      // Named only when in one, or when it was (0069).
+      ...((section || openedWith.current?.section) && { section }),
       priority,
       ...repeatPart,
       dueTime: dueTime || undefined,
@@ -416,40 +404,45 @@ export function TaskComposer({
               <DurationPicker value={estimate} onChange={setEstimate} />
             </Field>
 
-            <Field label="Category">
+            {/* Its list (item 12): your lists in their order, and a section
+                when the list has them. Lists are changed on their own page. */}
+            <Field label="List">
               <View style={styles.chips}>
-                {TASK_CATEGORIES.map((c) => (
-                  <Chip
-                    key={c.id}
-                    label={c.label}
-                    icon={c.icon as keyof typeof Ionicons.glyphMap}
-                    tone={c.color}
-                    selected={category === c.id}
-                    onPress={() => setCategory(c.id)}
-                  />
-                ))}
-                {customCats.map((c) => (
-                  <View key={c.id} style={styles.customChipWrap}>
+                {lists
+                  .filter((l) => !l.archived || l.id === category)
+                  .map((l) => (
                     <Chip
-                      label={c.label}
-                      icon={c.icon as keyof typeof Ionicons.glyphMap}
-                      tone={c.color}
-                      selected={category === c.id}
-                      onPress={() => setCategory(c.id as TaskCategory)}
+                      key={l.id}
+                      label={l.label}
+                      icon={l.icon as keyof typeof Ionicons.glyphMap}
+                      tone={l.color}
+                      selected={category === l.id}
+                      onPress={() => {
+                        setCategory(l.id);
+                        if (section && !l.sections.includes(section)) setSection(undefined);
+                      }}
                     />
-                    <Pressable
-                      onPress={() => removeCategory(c)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Remove category ${c.label}`}
-                      hitSlop={6}
-                      style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
-                    >
-                      <Ionicons name="close" size={10} color={theme.colors.textMuted} />
-                    </Pressable>
-                  </View>
-                ))}
-                <Chip label="Add" icon="add-outline" onPress={() => setShowAddCat(true)} />
+                  ))}
+                <Chip label="New list" icon="add-outline" onPress={() => setShowAddCat(true)} />
               </View>
+              {chosenList && chosenList.sections.length > 0 && (
+                <View style={[styles.chips, { marginTop: spacing.sm }]}>
+                  <Chip
+                    label="No section"
+                    selected={!section}
+                    onPress={() => setSection(undefined)}
+                  />
+                  {chosenList.sections.map((name) => (
+                    <Chip
+                      key={name}
+                      label={name}
+                      icon="albums-outline"
+                      selected={section === name}
+                      onPress={() => setSection(name)}
+                    />
+                  ))}
+                </View>
+              )}
             </Field>
 
             <Field label="Priority">
@@ -551,6 +544,7 @@ export function TaskComposer({
         </ScrollView>
       </SheetOrModal>
       <AddCategorySheet
+        noun="list"
         visible={showAddCat}
         onClose={() => setShowAddCat(false)}
         onAdd={(cat) => {
@@ -592,15 +586,4 @@ const styles = StyleSheet.create({
   fieldLabel: { marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   datePickerWrap: { marginTop: spacing.sm },
-  customChipWrap: { position: 'relative' },
-  removeBtn: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    width: 16,
-    height: 16,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

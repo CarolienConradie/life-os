@@ -57,6 +57,16 @@ export interface CustomCategory {
   label: string;
   icon: string; // Ionicons name
   color: string;
+  /**
+   * Tasks' lists (item 12): an entry with a built-in's id is that built-in as
+   * you've changed it — renamed, recoloured, reordered, archived. Archived:
+   * off the chips, the sidebar and the form, its tasks kept.
+   */
+  archived?: boolean;
+  /** Where it sits among the lists; absent, after the built-ins in turn. */
+  order?: number;
+  /** A list's sections, in order — headings its tasks can sit under. */
+  sections?: string[];
 }
 
 /** The three surfaces that accept user-defined categories. */
@@ -240,6 +250,8 @@ export interface Task {
   estimateMinutes?: number;
   /** Its steps, in order (the `steps` JSONB column). Undefined: none. */
   steps?: TaskStep[];
+  /** The section of its list it sits under, by name (0069). Undefined: none. */
+  section?: string;
   /** Each move of its due date or plan, oldest first (0066). Undefined: never moved. */
   moves?: TaskMove[];
   /**

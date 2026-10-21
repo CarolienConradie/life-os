@@ -2,10 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useNavigationState } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { radius, spacing } from '@/constants/theme';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
+import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList, MainTabParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store/authStore';
@@ -93,6 +94,9 @@ function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
+/** How many lists the sidebar names before "All lists". */
+const SIDEBAR_LISTS = 6;
+
 export function WebSidebar() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
@@ -100,6 +104,8 @@ export function WebSidebar() {
   const enabledModules = useSettingsStore((s) => s.enabledModules);
   const overview = useDailyOverview();
   const dueCount = useTasksStore(selectDueOrOverdue).length;
+  const tasksOn = enabledModules.includes('tasks');
+  const lists = useTaskLists().filter((l) => !l.archived);
 
   const visibleExtras = EXTRA_ITEMS.filter(
     (item) => !item.module || enabledModules.includes(item.module),
@@ -230,79 +236,32 @@ export function WebSidebar() {
         </View>
       </Pressable>
 
-      {/* Main nav */}
-      <View style={styles.navSection}>
-        <Text variant="label" color="textFaint" style={styles.sectionLabel}>
-          NAVIGATE
-        </Text>
-        {NAV_ITEMS.map((item) => {
-          const active = activeRoute === item.tab;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => navigation.navigate('Tabs', { screen: item.tab } as never)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                item.tab === 'Tasks' && dueCount > 0 ? `${item.label}, ${dueCount} due` : item.label
-              }
-              // Both spellings, per the note in `Checkbox`: `accessibilityState`
-              // is what native reads, and react-native-web does not translate
-              // it. `aria-current` rather than `aria-selected` because these are
-              // navigation destinations, not options in a group — and
-              // `aria-selected` is not a valid attribute on a button, so it
-              // would be dropped or flagged rather than announced.
-              accessibilityState={{ selected: active }}
-              aria-current={active ? 'page' : undefined}
-              style={({ pressed }) => [
-                styles.navItem,
-                {
-                  backgroundColor: active ? theme.colors.accentSoft : 'transparent',
-                  borderRadius: theme.radius.md,
-                },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <Ionicons
-                name={active ? item.iconActive : item.icon}
-                size={20}
-                color={active ? theme.colors.accentDeep : theme.colors.textSecondary}
-              />
-              <Text
-                variant="body"
-                style={{
-                  color: active ? theme.colors.accentDeep : theme.colors.textSecondary,
-                  fontWeight: active ? '600' : '400',
-                }}
-              >
-                {item.label}
-              </Text>
-              {item.tab === 'Tasks' && dueCount > 0 && (
-                <View style={[styles.navBadge, { backgroundColor: theme.colors.accentDeep }]}>
-                  <Text style={{ color: theme.colors.onPrimary, fontSize: 11, fontWeight: '700' }}>
-                    {dueCount}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {/* Extra screens — hidden entirely when there are none, so the "LIFE"
-          heading never sits alone. */}
-      {visibleExtras.length > 0 && (
+      {/* The sections scroll between the search and the profile, so the lists
+          (item 12) never push the profile off a short window. */}
+      <ScrollView style={styles.navScroll} showsVerticalScrollIndicator={false}>
+        {/* Main nav */}
         <View style={styles.navSection}>
           <Text variant="label" color="textFaint" style={styles.sectionLabel}>
-            LIFE
+            NAVIGATE
           </Text>
-          {visibleExtras.map((item) => {
-            const active = activeRoute === item.screen;
+          {NAV_ITEMS.map((item) => {
+            const active = activeRoute === item.tab;
             return (
               <Pressable
                 key={item.key}
-                onPress={() => navigation.navigate(item.screen as never)}
+                onPress={() => navigation.navigate('Tabs', { screen: item.tab } as never)}
                 accessibilityRole="button"
-                accessibilityLabel={item.label}
+                accessibilityLabel={
+                  item.tab === 'Tasks' && dueCount > 0
+                    ? `${item.label}, ${dueCount} due`
+                    : item.label
+                }
+                // Both spellings, per the note in `Checkbox`: `accessibilityState`
+                // is what native reads, and react-native-web does not translate
+                // it. `aria-current` rather than `aria-selected` because these are
+                // navigation destinations, not options in a group — and
+                // `aria-selected` is not a valid attribute on a button, so it
+                // would be dropped or flagged rather than announced.
                 accessibilityState={{ selected: active }}
                 aria-current={active ? 'page' : undefined}
                 style={({ pressed }) => [
@@ -315,7 +274,7 @@ export function WebSidebar() {
                 ]}
               >
                 <Ionicons
-                  name={item.icon}
+                  name={active ? item.iconActive : item.icon}
                   size={20}
                   color={active ? theme.colors.accentDeep : theme.colors.textSecondary}
                 />
@@ -328,14 +287,100 @@ export function WebSidebar() {
                 >
                   {item.label}
                 </Text>
+                {item.tab === 'Tasks' && dueCount > 0 && (
+                  <View style={[styles.navBadge, { backgroundColor: theme.colors.accentDeep }]}>
+                    <Text
+                      style={{ color: theme.colors.onPrimary, fontSize: 11, fontWeight: '700' }}
+                    >
+                      {dueCount}
+                    </Text>
+                  </View>
+                )}
               </Pressable>
             );
           })}
         </View>
-      )}
 
-      {/* Spacer */}
-      <View style={{ flex: 1 }} />
+        {/* Extra screens — hidden entirely when there are none, so the "LIFE"
+          heading never sits alone. */}
+        {visibleExtras.length > 0 && (
+          <View style={styles.navSection}>
+            <Text variant="label" color="textFaint" style={styles.sectionLabel}>
+              LIFE
+            </Text>
+            {visibleExtras.map((item) => {
+              const active = activeRoute === item.screen;
+              return (
+                <Pressable
+                  key={item.key}
+                  onPress={() => navigation.navigate(item.screen as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.label}
+                  accessibilityState={{ selected: active }}
+                  aria-current={active ? 'page' : undefined}
+                  style={({ pressed }) => [
+                    styles.navItem,
+                    {
+                      backgroundColor: active ? theme.colors.accentSoft : 'transparent',
+                      borderRadius: theme.radius.md,
+                    },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <Ionicons
+                    name={item.icon}
+                    size={20}
+                    color={active ? theme.colors.accentDeep : theme.colors.textSecondary}
+                  />
+                  <Text
+                    variant="body"
+                    style={{
+                      color: active ? theme.colors.accentDeep : theme.colors.textSecondary,
+                      fontWeight: active ? '600' : '400',
+                    }}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+
+        {/* Task lists (item 12): the first few, small, and the way to all of them. */}
+        {tasksOn && (
+          <View style={styles.navSection}>
+            <Text variant="label" color="textFaint" style={styles.sectionLabel}>
+              LISTS
+            </Text>
+            {lists.slice(0, SIDEBAR_LISTS).map((l) => (
+              <Pressable
+                key={l.id}
+                onPress={() => navigation.navigate('TaskList', { listId: l.id })}
+                accessibilityRole="button"
+                accessibilityLabel={`List: ${l.label}`}
+                style={({ pressed }) => [styles.listItem, pressed && { opacity: 0.7 }]}
+              >
+                <View style={[styles.listDot, { backgroundColor: l.color }]} />
+                <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ flex: 1 }}>
+                  {l.label}
+                </Text>
+              </Pressable>
+            ))}
+            <Pressable
+              onPress={() => navigation.navigate('Lists')}
+              accessibilityRole="button"
+              accessibilityLabel="All lists"
+              style={({ pressed }) => [styles.listItem, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="ellipsis-horizontal" size={12} color={theme.colors.textFaint} />
+              <Text variant="caption" color="textMuted">
+                {lists.length > SIDEBAR_LISTS ? `All ${lists.length} lists` : 'All lists'}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+      </ScrollView>
 
       {/* Profile */}
       <Pressable
@@ -422,6 +467,15 @@ const styles = StyleSheet.create({
     gap: spacing['2xs'],
     marginBottom: spacing.lg,
   },
+  navScroll: { flex: 1 },
+  listItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
+  listDot: { width: 8, height: 8, borderRadius: radius.full },
   sectionLabel: {
     paddingHorizontal: spacing['sm+'],
     paddingBottom: spacing['xs+'],

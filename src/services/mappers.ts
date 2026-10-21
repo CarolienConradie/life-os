@@ -156,6 +156,7 @@ export function mapTask(row: TaskRow): Task {
     moves: parseMoves(row.moves),
     recurrenceRule: parseRecurrenceRule(row.recurrence_rule),
     reminders: parseReminders(row.reminders),
+    section: row.section || undefined,
     tags:
       row.tags && row.tags.length > 0 ? row.tags.filter((t) => typeof t === 'string') : undefined,
     estimateMinutes: row.estimate_minutes ?? undefined,

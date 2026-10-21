@@ -11,6 +11,7 @@ import { AnalyticsScreen } from '@/screens/AnalyticsScreen';
 import { ConflictsScreen } from '@/screens/ConflictsScreen';
 import { HabitDetailScreen } from '@/screens/HabitDetailScreen';
 import { HistoryScreen } from '@/screens/HistoryScreen';
+import { ListsScreen } from '@/screens/ListsScreen';
 import { MorningMindsetScreen } from '@/screens/MorningMindsetScreen';
 import { NotificationSettingsScreen } from '@/screens/NotificationSettingsScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
@@ -24,6 +25,7 @@ import { ShowcaseScreen } from '@/screens/ShowcaseScreen';
 import { StateCheckInScreen } from '@/screens/StateCheckInScreen';
 import { TaskDetailScreen } from '@/screens/TaskDetailScreen';
 import { TaskHistoryScreen } from '@/screens/TaskHistoryScreen';
+import { TaskListScreen } from '@/screens/TaskListScreen';
 import { WeeklyReviewScreen } from '@/screens/WeeklyReviewScreen';
 
 import { CommandPaletteHost } from './CommandPaletteHost';
@@ -75,6 +77,8 @@ export function AppNavigator() {
       <Stack.Screen name="RoutineDetail" component={RoutineDetailScreen} />
       <Stack.Screen name="TaskHistory" component={TaskHistoryScreen} />
       <Stack.Screen name="WeeklyReview" component={WeeklyReviewScreen} />
+      <Stack.Screen name="Lists" component={ListsScreen} />
+      <Stack.Screen name="TaskList" component={TaskListScreen} />
       <Stack.Screen name="History" component={HistoryScreen} />
       <Stack.Screen name="Analytics" component={AnalyticsScreen} />
       <Stack.Screen name="Conflicts" component={ConflictsScreen} />
