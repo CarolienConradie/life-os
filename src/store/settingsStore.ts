@@ -387,6 +387,9 @@ interface SettingsState extends Settings {
   enterDemo: () => void;
   /** Out of the demo: settings back to what they were when it began. */
   leaveDemo: () => void;
+  /** Signed out of an account: every setting back to its default, in memory
+   *  only — sign-out has just emptied the cache. */
+  clearForSignOut: () => void;
 }
 
 const DEFAULT_ENABLED_MODULES: AppModule[] = coreOnly(
@@ -739,6 +742,16 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     demoSnapshot = null;
     // Memory only: the cache was never written while the demo ran.
     set(before);
+  },
+
+  clearForSignOut() {
+    // Kept in memory, the account's lists, views and reminder prefs reached the
+    // next account's profile at its sign-in, and the next write put them back
+    // in the cache. Every setting, the optional ones too: the saved views' date
+    // left behind would still be pushed. Theme and e-ink preview go as well —
+    // after sign-out a reload, with the cache gone, shows the defaults anyway.
+    demoSnapshot = null;
+    set(settingsOf(DEFAULTS));
   },
 }));
 
