@@ -91,6 +91,22 @@ export function mapCustomCategories(raw: Record<string, unknown> | null): Custom
   return out;
 }
 
+/** The account's saved task views (0070): kept only with a list of views and
+ *  a time they were changed; each view needs an id and a name. */
+function parseTaskViews(raw: unknown): UserProfile['taskViews'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.views) || typeof r.updatedAt !== 'string') return null;
+  const views = r.views.filter(
+    (v): v is Record<string, unknown> =>
+      !!v &&
+      typeof v === 'object' &&
+      typeof (v as Record<string, unknown>).id === 'string' &&
+      typeof (v as Record<string, unknown>).name === 'string',
+  );
+  return { views, updatedAt: r.updatedAt };
+}
+
 export function mapProfile(row: ProfileRow): UserProfile {
   return {
     id: row.id,
@@ -109,6 +125,7 @@ export function mapProfile(row: ProfileRow): UserProfile {
       !Array.isArray(row.reminder_prefs)
         ? row.reminder_prefs
         : null,
+    taskViews: parseTaskViews(row.task_views),
     onboardingComplete: row.onboarding_complete,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -133,6 +150,9 @@ export function profileToRow(profile: Partial<UserProfile>): Partial<ProfileRow>
   if (profile.customCategories !== undefined)
     row.custom_categories = profile.customCategories as unknown as Record<string, unknown>;
   if (profile.reminderPrefs !== undefined) row.reminder_prefs = profile.reminderPrefs;
+  if (profile.taskViews !== undefined) {
+    row.task_views = profile.taskViews as unknown as Record<string, unknown> | null;
+  }
   if (profile.onboardingComplete !== undefined)
     row.onboarding_complete = profile.onboardingComplete;
   row.updated_at = new Date().toISOString();

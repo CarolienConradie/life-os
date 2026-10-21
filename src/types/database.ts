@@ -25,6 +25,8 @@ export interface ProfileRow {
   custom_categories: Record<string, unknown> | null;
   /** Reminder preferences — migration 0058. */
   reminder_prefs?: Record<string, unknown> | null;
+  /** Saved task views — migration 0070. */
+  task_views?: Record<string, unknown> | null;
   onboarding_complete: boolean;
   created_at: string;
   updated_at: string;

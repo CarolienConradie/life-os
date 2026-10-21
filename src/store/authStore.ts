@@ -15,6 +15,7 @@ import type { CustomCategories, UserProfile } from '@/types';
 import {
   registerCustomCategoriesSync,
   registerReminderPrefsSync,
+  registerTaskViewsSync,
   useSettingsStore,
 } from './settingsStore';
 
@@ -137,6 +138,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         );
       // And reminders, so every device plans the same ones (see ReminderPrefs).
       useSettingsStore.getState().mergeRemoteReminderPrefs(profile.reminderPrefs);
+      // And saved task views, so one saved on the laptop is on the phone (0070).
+      useSettingsStore.getState().mergeRemoteTaskViews(profile.taskViews);
     } catch (err) {
       // Offline or transient: trust the cached profile if we have one.
       const cached = get().profile;
@@ -237,6 +240,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 registerCustomCategoriesSync((categories: CustomCategories) => {
   if (!useAuthStore.getState().session) return;
   void useAuthStore.getState().updateProfile({ customCategories: categories });
+});
+
+registerTaskViewsSync((taskViews) => {
+  if (!useAuthStore.getState().session) return;
+  void useAuthStore.getState().updateProfile({
+    taskViews: taskViews as unknown as NonNullable<UserProfile['taskViews']>,
+  });
 });
 
 registerReminderPrefsSync((prefs) => {

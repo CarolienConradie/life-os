@@ -46,6 +46,10 @@ export interface UserProfile {
    *  `ReminderPrefs` (constants/reminders); unknown here to keep this module
    *  free of constants. */
   reminderPrefs?: Record<string, unknown> | null;
+  /** Saved Tasks-tab views, kept on the account (migration 0070): the views
+   *  (`SavedTaskFilter`, store/settingsStore) and when they were last changed,
+   *  the newer copy winning at sign-in. */
+  taskViews?: { views: Record<string, unknown>[]; updatedAt: string } | null;
   onboardingComplete: boolean;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;

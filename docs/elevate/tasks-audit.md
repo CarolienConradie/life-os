@@ -21,10 +21,25 @@ change and the migration for each. The next free migration number today is
 Items 1–3 shipped in `fcf35ba`, item 4 in `318ded6`, neither needing a
 migration. Item 5 shipped after **migration 0065** was applied to production
 (20 Oct). Items 6 and 7 need no migration; item 8 shipped after **0066** was applied
-(21 Oct), item 9 after **0067** (21 Oct), and item 10 after **0068** (21 Oct). Items 11 and 13 need no migration; item 12 shipped after **0069** (21 Oct). `npm run verify` is green at 1,999 tests, the whole
+(21 Oct), item 9 after **0067** (21 Oct), and item 10 after **0068** (21 Oct). Items 11 and 13 need no migration; item 12 shipped after **0069** (21 Oct), and item 14 after **0070** (21 Oct) — every item of the audit is done. `npm run verify` is green at 2,005 tests, the whole
 suite also passes in Los Angeles and Auckland time, and `npm run test:db`
 replays every migration twice on a local stack and passes all 256 pgTAP tests.
 Checked in the demo at 375px (dark and light) and 1280px (light and dark).
+
+**Item 14, saved views on the account (migration 0070, applied 21 Oct):**
+
+- **A view saved on the laptop is on the phone.** Saved Tasks-tab views (a
+  view, a sort, a list, a tag — never a search) move from the device to the
+  account (`profiles.task_views`), as reminder preferences did (0058): saving
+  or removing one stamps the time and sends the set up; at sign-in the newer
+  copy wins.
+- **A device's first sync merges:** views saved on it before this, and the
+  account's, kept together by id, and the account gets any it lacked — so two
+  devices that each had views lose neither (`mergeRemoteTaskViews`).
+- **Data:** `task_views jsonb` on `profiles`, null or an object
+  `{views, updatedAt}` (`0070_profile_task_views.sql`). Named on a profile write
+  only when views are sent, so a client from before keeps syncing its profile;
+  saving a view needs the column, so the migration goes first.
 
 **Item 13, desktop power (no migration):**
 

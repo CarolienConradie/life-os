@@ -34,6 +34,28 @@ export function registerReminderPrefsSync(push: ReminderPrefsPusher) {
   pushReminderPrefs = push;
 }
 
+/** Pushes the saved task views to the account (0070), as reminder prefs are. */
+type TaskViewsPusher = (taskViews: { views: SavedTaskFilter[]; updatedAt: string }) => void;
+let pushTaskViews: TaskViewsPusher | null = null;
+
+export function registerTaskViewsSync(push: TaskViewsPusher) {
+  pushTaskViews = push;
+}
+
+/** A saved view as the account holds it, kept only when whole. */
+function isSavedTaskFilter(
+  v: Record<string, unknown>,
+): v is SavedTaskFilter & Record<string, unknown> {
+  return (
+    typeof v.id === 'string' &&
+    typeof v.name === 'string' &&
+    typeof v.view === 'string' &&
+    typeof v.sort === 'string' &&
+    typeof v.category === 'string' &&
+    (v.tag === undefined || typeof v.tag === 'string')
+  );
+}
+
 /** The task lists with one changed: its entry patched, or — for a built-in
  *  not changed before — an entry made for it from its defaults. */
 function withListChange(
@@ -259,6 +281,9 @@ interface Settings {
   dashboardSections: DashboardSectionPref[];
   taskPrefs: TaskPrefs;
   savedTaskFilters: SavedTaskFilter[];
+  /** When the saved views were last changed here — the newer copy, this or the
+   *  account's, wins at sign-in (0070). */
+  savedTaskFiltersUpdatedAt?: string;
   routineDensity: RoutineDensity;
   /** The routine player ticks a timed step when its time is up and moves on —
    *  only while the player is on screen. Off by default; this device only. */
@@ -298,6 +323,10 @@ interface SettingsState extends Settings {
   setRoutineSpeech: (patch: Partial<SettingsState['routineSpeech']>) => void;
   addSavedTaskFilter: (filter: SavedTaskFilter) => void;
   removeSavedTaskFilter: (id: string) => void;
+  /** Fold in the account's saved views at sign-in, the newer copy winning (0070). */
+  mergeRemoteTaskViews: (
+    remote: { views: Record<string, unknown>[]; updatedAt: string } | null | undefined,
+  ) => void;
   toggleModule: (id: AppModule) => void;
   isModuleEnabled: (id: AppModule) => boolean;
   markWeeklyReviewed: () => void;
@@ -493,12 +522,48 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   addSavedTaskFilter(filter) {
-    set({ savedTaskFilters: [...get().savedTaskFilters, filter] });
-    persist(get());
+    set({
+      savedTaskFilters: [...get().savedTaskFilters, filter],
+      savedTaskFiltersUpdatedAt: new Date().toISOString(),
+    });
+    persistTaskViews(get());
   },
   removeSavedTaskFilter(id) {
-    set({ savedTaskFilters: get().savedTaskFilters.filter((f) => f.id !== id) });
-    persist(get());
+    set({
+      savedTaskFilters: get().savedTaskFilters.filter((f) => f.id !== id),
+      savedTaskFiltersUpdatedAt: new Date().toISOString(),
+    });
+    persistTaskViews(get());
+  },
+
+  mergeRemoteTaskViews(remote) {
+    const s = get();
+    const localAt = s.savedTaskFiltersUpdatedAt;
+    const remoteViews = remote?.views.filter(isSavedTaskFilter) ?? [];
+    if (!localAt) {
+      // This device's views never went up (saved before 0070, or none): the
+      // account's and these together, and the account gets any it lacked.
+      const extra = s.savedTaskFilters.filter((f) => !remoteViews.some((r) => r.id === f.id));
+      if (extra.length === 0) {
+        if (remote) {
+          set({ savedTaskFilters: remoteViews, savedTaskFiltersUpdatedAt: remote.updatedAt });
+          persist(get());
+        }
+        return;
+      }
+      set({
+        savedTaskFilters: [...remoteViews, ...extra],
+        savedTaskFiltersUpdatedAt: new Date().toISOString(),
+      });
+      persistTaskViews(get());
+    } else if (remote && remote.updatedAt > localAt) {
+      // The account's copy is newer: take it.
+      set({ savedTaskFilters: remoteViews, savedTaskFiltersUpdatedAt: remote.updatedAt });
+      persist(get());
+    } else if (localAt !== remote?.updatedAt) {
+      // This device changed them since: the account catches up.
+      pushTaskViews?.({ views: s.savedTaskFilters, updatedAt: localAt });
+    }
   },
 
   toggleModule(id) {
@@ -657,12 +722,21 @@ function persist(s: SettingsState) {
     dashboardSections: s.dashboardSections,
     taskPrefs: s.taskPrefs,
     savedTaskFilters: s.savedTaskFilters,
+    savedTaskFiltersUpdatedAt: s.savedTaskFiltersUpdatedAt,
     routineDensity: s.routineDensity,
     routineAutoAdvance: s.routineAutoAdvance,
     routineOfferAnsweredOn: s.routineOfferAnsweredOn,
     routineSpeech: s.routineSpeech,
     plainLanguageSummaries: s.plainLanguageSummaries,
   });
+}
+
+/** Local persist plus a push of the saved views to the account. */
+function persistTaskViews(s: SettingsState) {
+  persist(s);
+  if (s.savedTaskFiltersUpdatedAt) {
+    pushTaskViews?.({ views: s.savedTaskFilters, updatedAt: s.savedTaskFiltersUpdatedAt });
+  }
 }
 
 /** Local persist plus a push of the categories to the account, so the other
