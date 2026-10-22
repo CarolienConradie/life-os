@@ -62,7 +62,22 @@ function isEnvelope<T>(raw: unknown): raw is Envelope<T> {
   return typeof raw === 'object' && raw !== null && 'v' in raw && 'd' in raw;
 }
 
+/** Set while the demo runs: see `memoryOnly`. */
+let writesDropped = false;
+
 export const cache = {
+  /**
+   * Stop writing to the device, or start again. Reads and removals still work.
+   *
+   * For the demo, which lives in memory. Its rows carry real ids, and every
+   * change in it wrote its whole store here, seeds included; closed part-way
+   * through, it left them for the next account to sign in, whose `load()` read
+   * them as its own rows the server had not received yet — and uploaded them.
+   */
+  memoryOnly(on: boolean) {
+    writesDropped = on;
+  },
+
   async get<T>(key: StorageKey): Promise<T | null> {
     try {
       const raw = await AsyncStorage.getItem(PREFIX + key);
@@ -80,6 +95,7 @@ export const cache = {
   },
 
   async set<T>(key: StorageKey, value: T): Promise<void> {
+    if (writesDropped) return;
     try {
       const envelope: Envelope<T> = { v: CACHE_VERSION, d: value };
       await AsyncStorage.setItem(PREFIX + key, JSON.stringify(envelope));
