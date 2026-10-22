@@ -34,8 +34,8 @@ const daily = (log: Task['completionLog']): Task =>
     completed: false,
     completedAt: null,
     completionLog: log,
-    createdAt: '2026-10-01T08:00:00.000Z',
-    updatedAt: '2026-10-01T08:00:00.000Z',
+    createdAt: at('2026-10-01', 8),
+    updatedAt: at('2026-10-01', 8),
   }) as Task;
 
 describe('occurrenceHistory', () => {
