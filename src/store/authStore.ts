@@ -272,9 +272,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Leaving the demo keeps the device's settings, which were never the
       // demo's to clear (enterDemo). What it seeded lived in memory only, and is
       // emptied there: the next account's loads read whatever memory still
-      // held as rows of its own.
+      // held as rows of its own. Leaving an account clears its settings, from
+      // memory as well, so the next account signed into in this tab is not
+      // sent them.
       await cache.clearAll(leavingDemo ? [StorageKeys.settings] : []);
-      leaveDemo();
+      if (leavingDemo) leaveDemo();
+      else useSettingsStore.getState().clearForSignOut();
       setSentryUser(null);
       set({ status: 'unauthenticated', session: null, profile: null, busy: false });
     }

@@ -285,4 +285,18 @@ describe('a row reads as its occurrence does', () => {
       }),
     ]);
   });
+
+  it('lists Upcoming’s days in date order, whatever the sort', () => {
+    // Due Friday but planned Wednesday: sorted by due date it comes after a
+    // Thursday task, and its day used to follow Thursday's too.
+    const planned = mk({ id: 'planned', dueDate: '2026-10-23', plannedOn: '2026-10-21' });
+    const thursday = mk({ id: 'thu', dueDate: '2026-10-22', priority: 'high' });
+    const friday = mk({ id: 'fri', dueDate: '2026-10-23', priority: 'low' });
+    for (const sort of ['due', 'priority'] as const) {
+      const days = buildSections([friday, planned, thursday], 'upcoming', 'all', sort).map(
+        (s) => s.key,
+      );
+      expect(days).toEqual(['2026-10-21', '2026-10-22', '2026-10-23']);
+    }
+  });
 });

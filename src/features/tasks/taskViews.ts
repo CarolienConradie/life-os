@@ -382,7 +382,10 @@ export function buildSections(
         data: overdue,
       });
     }
-    for (const [date, list] of byDay) {
+    // Days in date order: the sort orders the rows inside a day, not the days.
+    // In the order the rows came, a task planned ahead of its due date put its
+    // day after a later one.
+    for (const [date, list] of [...byDay].sort(([a], [b]) => a.localeCompare(b))) {
       sections.push({ key: date, title: dayHeading(date), data: [...list].sort(cmp) });
     }
     return sections;
