@@ -4,17 +4,28 @@
     "against dist/, and in CI on the build job that already proves the bundle",
     "compiles.",
     "",
-    "Measured 2026-10-16 from a clean `npm run build:web`:",
-    "  JavaScript          3 files   gzip 692,299 B",
-    "  Everything served  22 files   gzip 947,841 B",
+    "Measured 2026-10-22 from a clean `npm run build:web`, on the Node in",
+    "`.nvmrc` (22), which is what CI runs:",
+    "  JavaScript          3 files   gzip 730,999 B",
+    "  Everything served  22 files   gzip 985,763 B",
     "",
-    "Raised on 2026-10-16, from 681,000 / 948,000. The routines work — a",
-    "routine's own reminder, the Plan tab, richer steps, and a repeating task",
-    "— took the JavaScript past the old ceiling, and the PWA the export now",
-    "injects left everything served within a whisker of its own. Re-baselined,",
-    "not nudged: the new ceilings are 5% above this measurement, by the rule",
-    "below.",
+    "Raised on 2026-10-22, from 727,000 / 996,000. The tasks audit's items 6",
+    "to 13 — a task's own page, steps per occurrence, Slipping, repeats with",
+    "real rules, more reminders, the weekly review, lists with sections, keys",
+    "and drag on a desktop — then usage logging. Together they are 88.6 KiB raw,",
+    "about 26 KiB gzip, and every byte of it is app code: a source-map",
+    "comparison against 4f384ee, the last build under the old ceiling,",
+    "showed node_modules unchanged to the byte. Nothing to drop, so",
+    "re-baselined by the rule below rather than trimmed.",
     "",
+    "Measure on Node 22. Node 24's zlib gzips this bundle about 1.9 KiB",
+    "smaller at the same level, so a local check on a newer Node can pass a",
+    "build that CI fails.",
+    "",
+    "(2026-10-16 baseline: JavaScript gzip 692,299 B; everything 947,841 B.",
+    "Raised then from 681,000 / 948,000 for the routines work — a",
+    "routine's own reminder, the Plan tab, richer steps, a repeating task —",
+    "and the PWA the export now injects.)",
     "(2026-10-13 baseline: JavaScript gzip 648,116 B; everything 902,883 B.)",
     "(2026-10-02 baseline: JavaScript gzip 615,274 B; everything 870,039 B.)",
     "",
@@ -34,18 +45,20 @@
     "Worth knowing when reading these: the app ships as one JS chunk. There is no",
     "route-level code splitting, so every byte above is on the critical path for",
     "the first screen. Splitting it is separate work; this file exists so that",
-    "work has a before and an after."
+    "work has a before and an after. The JavaScript budget sums every .js file,",
+    "so a lazy import moves bytes off the first screen without lowering it:",
+    "that work will want a budget for the entry chunk alone."
   ],
   "budgets": [
     {
       "name": "JavaScript",
       "pattern": "**/*.js",
-      "maxGzipBytes": 727000
+      "maxGzipBytes": 768000
     },
     {
       "name": "Everything served",
       "pattern": "**/*",
-      "maxGzipBytes": 996000
+      "maxGzipBytes": 1036000
     }
   ]
 }
