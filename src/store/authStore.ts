@@ -98,6 +98,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     // A signed-in account (the demo is never one) whose session is out of reach.
     const account = cached && cached.id !== DEMO_USER_ID ? cached : null;
+    // The device's settings are its: those saved before they recorded an
+    // account would otherwise go to whoever signs in next, should its session
+    // have ended while the app was closed.
+    if (account) useSettingsStore.getState().claimFor(account.id);
     const openOffline = () => {
       if (!account || get().status !== 'initializing') return;
       syncEngine.start(account.id);
@@ -124,6 +128,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // A real account taking over from the demo: settings go back to what they
     // were before it, so the merges below cannot carry the demo's to it.
     useSettingsStore.getState().leaveDemo();
+    // And from another account, signed out of in another tab or by the server:
+    // its settings are still here. Before the fetch, which can fail, because
+    // the next settings change pushes them all to this account.
+    useSettingsStore.getState().claimFor(session.user.id);
     // Before the profile fetch, not after it: offline that fetch fails, and the
     // engine is what loads the queue, drains it and listens for other devices.
     setSentryUser({ id: session.user.id, email });

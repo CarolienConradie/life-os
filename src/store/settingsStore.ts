@@ -322,6 +322,13 @@ interface Settings {
    * "some text goes to Google" is a choice to be asked about, not assumed.
    */
   plainLanguageSummaries: boolean;
+  /**
+   * The account these settings were last signed into with (`claimFor`). A
+   * sign-out this tab never ran — another tab's, or a session the server
+   * ended — leaves that account's settings here, and the next sign-in's
+   * merges would carry them to whoever it is.
+   */
+  accountId?: string;
 }
 
 /**
@@ -390,6 +397,9 @@ interface SettingsState extends Settings {
   /** Signed out of an account: every setting back to its default, in memory
    *  only — sign-out has just emptied the cache. */
   clearForSignOut: () => void;
+  /** An account signing in, before its merges: another account's settings go
+   *  back to the defaults first; its own, or none's, are kept. */
+  claimFor: (accountId: string) => void;
 }
 
 const DEFAULT_ENABLED_MODULES: AppModule[] = coreOnly(
@@ -753,6 +763,17 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     demoSnapshot = null;
     set(settingsOf(DEFAULTS));
   },
+
+  claimFor(accountId) {
+    const owner = get().accountId;
+    if (owner === accountId) return;
+    // Its own stay, so a change whose push was dropped still goes up at this
+    // sign-in. None's — this device's from before this was recorded, or since
+    // a sign-out here cleared them — are taken over, as before.
+    if (owner) set(settingsOf(DEFAULTS));
+    set({ accountId });
+    persist(get());
+  },
 }));
 
 function persist(s: SettingsState) {
@@ -789,6 +810,7 @@ function settingsOf(s: Settings): EverySetting {
     routineOfferAnsweredOn: s.routineOfferAnsweredOn,
     routineSpeech: s.routineSpeech,
     plainLanguageSummaries: s.plainLanguageSummaries,
+    accountId: s.accountId,
   };
 }
 
