@@ -1,9 +1,9 @@
 import type { Habit, ISODateString } from '@/types';
 
-import { addDays, daysBetween, todayISO } from './date';
-import { habitStart } from './habitLife';
-import { isPausedOn } from './habitPause';
-import { habitAsOf } from './habitSchedule';
+import { addDays, daysBetween, todayISO } from './date.ts';
+import { habitStart } from './habitLife.ts';
+import { isPausedOn } from './habitPause.ts';
+import { habitAsOf } from './habitSchedule.ts';
 import {
   type HabitSpan,
   isHabitDueOn,
@@ -13,7 +13,7 @@ import {
   skipOn,
   spanOf,
   weekStartISO,
-} from './streak';
+} from './streak.ts';
 
 /**
  * Which habits a day holds, and what became of each — the one answer every

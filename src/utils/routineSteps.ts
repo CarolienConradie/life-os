@@ -1,6 +1,6 @@
 import type { ISODateString, Routine, RoutineStep } from '@/types';
 
-import { todayISO } from './date';
+import { todayISO } from './date.ts';
 
 /**
  * Which of a routine's steps belong to a day, and which of those a run asks for.

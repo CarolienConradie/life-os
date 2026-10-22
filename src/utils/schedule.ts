@@ -1,6 +1,6 @@
 import type { ISODateString, RecurrenceRule, Task, TaskRecurrence } from '@/types';
 
-import { addDays, daysBetween } from './date';
+import { addDays, daysBetween } from './date.ts';
 
 /**
  * The calendar's day-matching, in one place, for habits and tasks alike: every

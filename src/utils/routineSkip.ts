@@ -1,4 +1,4 @@
-import { isSkipReason } from '@/constants/skipReasons';
+import { isSkipReason } from '@/constants/skipReasons.ts';
 import type { ISODateString, Routine, RoutineSkipNote } from '@/types';
 
 /**

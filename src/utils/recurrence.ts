@@ -1,7 +1,7 @@
-import { ISODateString, Task, TaskLogEntry, TaskRecurrence } from '@/types';
+import type { ISODateString, Task, TaskLogEntry, TaskRecurrence } from '@/types';
 
-import { addDays, todayISO, toISODate } from './date';
-import { nextDueDate } from './schedule';
+import { addDays, todayISO, toISODate } from './date.ts';
+import { nextDueDate } from './schedule.ts';
 
 /**
  * Given a task's current due date and its recurrence rule, returns the next

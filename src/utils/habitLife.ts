@@ -1,6 +1,6 @@
 import type { Habit, ISODateString } from '@/types';
 
-import { daysBetween, localDayOf } from './date';
+import { daysBetween, localDayOf } from './date.ts';
 
 /**
  * When a habit begins and, for a challenge, ends (migration 0059).

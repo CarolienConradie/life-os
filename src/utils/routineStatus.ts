@@ -1,7 +1,7 @@
 import type { ISODateString, Routine } from '@/types';
 
-import { formatClock, localDayOf, todayISO } from './date';
-import { requiredStepsFor, stepsFor } from './routineSteps';
+import { formatClock, localDayOf, todayISO } from './date.ts';
+import { requiredStepsFor, stepsFor } from './routineSteps.ts';
 
 /**
  * Whether a routine was deliberately skipped for a given day.

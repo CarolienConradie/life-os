@@ -1,8 +1,8 @@
 import type { ISODateString, Task } from '@/types';
 
-import { todayISO } from './date';
-import { isRecurring, logForDate, occursOn, resolveOccurrence } from './recurrence';
-import { bucketTasksForDay, occurrenceOnDay } from './taskDay';
+import { todayISO } from './date.ts';
+import { isRecurring, logForDate, occursOn, resolveOccurrence } from './recurrence.ts';
+import { bucketTasksForDay, occurrenceOnDay } from './taskDay.ts';
 
 /**
  * Pure layout engine for the time-block day view. Given the task list and a
@@ -65,7 +65,7 @@ export function timeOfMinutes(minutes: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-interface DayTask {
+export interface DayTask {
   task: Task;
   occurrenceDate: ISODateString;
   completed: boolean;
@@ -85,9 +85,16 @@ interface DayTask {
  * for the day is no longer part of its plan — skipping said "not today", and
  * leaving it on the timeline just asks again. One done that day stays, as done.
  * (`missed` stays visible: it's unresolved, not dismissed.)
+ *
+ * `today` is the device's: the day pack (`features/today/dayPack.ts`) reads
+ * a week this way on a server whose clock is not the person's.
  */
-function tasksOnDay(tasks: Task[], date: ISODateString): DayTask[] {
-  if (date === todayISO()) {
+export function tasksOnDay(
+  tasks: Task[],
+  date: ISODateString,
+  today: ISODateString = todayISO(),
+): DayTask[] {
+  if (date === today) {
     const { open, done } = bucketTasksForDay(tasks, date);
     const on = (task: Task, completed: boolean): DayTask => ({
       task,

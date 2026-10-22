@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "@/types": "../../../src/types/index.ts",
+    "@/types/database": "../../../src/types/database.ts",
+    "@/": "../../../src/"
+  }
+}

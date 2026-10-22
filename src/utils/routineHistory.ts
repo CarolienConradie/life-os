@@ -1,7 +1,7 @@
 import type { ID, ISODateString, Routine, RoutineStart, RoutineSwap } from '@/types';
 
-import { todayISO } from './date';
-import { isRoutineSkippedOn } from './routineStatus';
+import { todayISO } from './date.ts';
+import { isRoutineSkippedOn } from './routineStatus.ts';
 
 /**
  * The two per-day routine logs added by migration 0045: when a routine actually

@@ -1,9 +1,9 @@
 import type { ISODateString, Routine } from '@/types';
 
-import { todayISO } from './date';
-import { standsInFor, startOn, substituteFor, wasReplacedOn } from './routineHistory';
-import { isRoutineSkippedOn } from './routineStatus';
-import { requiredStepsFor, stepsFor } from './routineSteps';
+import { todayISO } from './date.ts';
+import { standsInFor, startOn, substituteFor, wasReplacedOn } from './routineHistory.ts';
+import { isRoutineSkippedOn } from './routineStatus.ts';
+import { requiredStepsFor, stepsFor } from './routineSteps.ts';
 
 /**
  * Where one routine stands today, as every surface should read it.

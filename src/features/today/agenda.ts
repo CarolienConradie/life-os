@@ -1,14 +1,12 @@
 import type { Habit, ISODateString, Routine, Task, TimeOfDay } from '@/types';
-import {
-  habitsForDay,
-  isTaskOpenOn,
-  routineDayState,
-  routinePlannedTime,
-  routineStartedTimeOn,
-  taskAsOn,
-  timeSortKey,
-  todayISO,
-} from '@/utils';
+// Module by module rather than from '@/utils', and with extensions: the
+// day-pack Edge Function runs this file under Deno (see ./dayPack.ts).
+import { todayISO } from '@/utils/date.ts';
+import { timeSortKey } from '@/utils/dayParts.ts';
+import { habitsForDay } from '@/utils/habitDay.ts';
+import { type RoutineDayState, routineDayState } from '@/utils/routineDay.ts';
+import { routinePlannedTime, routineStartedTimeOn } from '@/utils/routineStatus.ts';
+import { isTaskOpenOn, taskAsOn } from '@/utils/taskDay.ts';
 
 /**
  * Pure builder for the Today "Up next" agenda — a single time-ordered queue that
@@ -42,7 +40,24 @@ export type AgendaItem =
 export function routineAgendaTime(routine: Routine, date?: ISODateString): string | undefined {
   const started = routineStartedTimeOn(routine, date ?? todayISO());
   if (started) return started;
-  return routinePlannedTime(routine);
+  // That day's plan: a step on other days doesn't place it.
+  return routinePlannedTime(routine, date);
+}
+
+/**
+ * Where a due routine sits in the day: `routineAgendaTime`, or — for a
+ * stand-in with no time of its own (an on-demand Plan B) — the slot of the
+ * routine it stands in for.
+ */
+export function routineSlotTime(
+  routine: Routine,
+  day: RoutineDayState,
+  date: ISODateString,
+): string | undefined {
+  return (
+    routineAgendaTime(routine, date) ??
+    (day.standingInFor ? routinePlannedTime(day.standingInFor, date) : undefined)
+  );
 }
 
 /** Whether a routine's day schedule includes today (empty = every day; never
@@ -111,11 +126,7 @@ export function buildAgenda({
     items.push({
       key: `routine-${r.id}`,
       kind: 'routine',
-      // A stand-in with no time of its own (an on-demand Plan B) takes the
-      // slot of the routine it stands in for.
-      time:
-        routineAgendaTime(r, today) ??
-        (day.standingInFor ? routinePlannedTime(day.standingInFor, today) : undefined),
+      time: routineSlotTime(r, day, today),
       routine: r,
     });
   }
@@ -145,13 +156,21 @@ export function buildAgenda({
     items.push({ key: 'ritual-evening', kind: 'evening', time: '20:00' });
   }
 
+  return items.sort(compareAgendaItems(today));
+}
+
+/**
+ * The agenda's order, for any list of its items on `today`. The day pack
+ * orders each of its days by it too, so a device lists a day as Up next does.
+ */
+export function compareAgendaItems(today: ISODateString) {
   /** The due date of an overdue task, or null for anything else. */
   const overdueSince = (item: AgendaItem): string | null =>
     item.kind === 'task' && item.task?.dueDate && item.task.dueDate < today
       ? item.task.dueDate
       : null;
 
-  return items.sort((a, b) => {
+  return (a: AgendaItem, b: AgendaItem): number => {
     // Overdue tasks lead the whole queue. Sorting purely by time put a task
     // that was due last week among today's morning items, because an overdue
     // task's due *time* stops being meaningful once its due *date* has passed.
@@ -168,5 +187,5 @@ export function buildAgenda({
     if (at && !bt) return -1;
     if (!at && bt) return 1;
     return KIND_RANK[a.kind] - KIND_RANK[b.kind];
-  });
+  };
 }

@@ -1,6 +1,6 @@
 import type { Habit, HabitSchedule, ISODateString } from '@/types';
 
-import { habitStart } from './habitLife';
+import { habitStart } from './habitLife.ts';
 
 /**
  * A habit's schedule as it was on a day (migration 0054).

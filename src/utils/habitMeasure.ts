@@ -1,6 +1,6 @@
 import type { Habit, HabitAmount, HabitMeasure, ISODateString } from '@/types';
 
-import { todayISO } from './date';
+import { todayISO } from './date.ts';
 
 /**
  * Habits measured in an amount — "2,000 ml", "20 pages", "30 minutes" —

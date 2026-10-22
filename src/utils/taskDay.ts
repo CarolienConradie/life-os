@@ -1,7 +1,7 @@
 import type { ISODateString, Task, TaskLogEntry } from '@/types';
 
-import { localDayOf, todayISO, toISODate } from './date';
-import { resolveOccurrence } from './recurrence';
+import { localDayOf, todayISO, toISODate } from './date.ts';
+import { resolveOccurrence } from './recurrence.ts';
 
 /**
  * One definition of "what is on today's list", shared by every surface.

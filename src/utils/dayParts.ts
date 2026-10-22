@@ -1,6 +1,6 @@
 import type { DayPart } from '@/types';
 
-import { formatClock } from './date';
+import { formatClock } from './date.ts';
 
 /**
  * Day-part time slots for tasks and habits. A task or habit can be scheduled to

@@ -56,8 +56,8 @@ import type {
   RoutineRow,
   TaskRow,
 } from '@/types/database';
-import { parseRoutineReminder } from '@/utils/routineReminder';
-import { parseSkipLog } from '@/utils/routineSkip';
+import { parseRoutineReminder } from '@/utils/routineReminder.ts';
+import { parseSkipLog } from '@/utils/routineSkip.ts';
 
 /**
  * Row → domain mappers. Each one is the single place a snake_case database row

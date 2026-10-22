@@ -1,10 +1,10 @@
-import { Habit, HabitCadence, ISODateString } from '@/types';
+import type { Habit, HabitCadence, ISODateString } from '@/types';
 
-import { addDays, daysBetween, todayISO } from './date';
-import { habitStart } from './habitLife';
-import { isPausedOn } from './habitPause';
-import { habitAsOf } from './habitSchedule';
-import { isEveryNthDay, isMonthDay, isNthWeekday } from './schedule';
+import { addDays, daysBetween, todayISO } from './date.ts';
+import { habitStart } from './habitLife.ts';
+import { isPausedOn } from './habitPause.ts';
+import { habitAsOf } from './habitSchedule.ts';
+import { isEveryNthDay, isMonthDay, isNthWeekday } from './schedule.ts';
 
 /**
  * Habit completion engine.
@@ -90,7 +90,7 @@ function target(habit: Habit): number {
 }
 
 /** The target in force on `date` — an edit to it reads from the edit on. */
-function targetOn(habit: Habit, date: ISODateString): number {
+export function targetOn(habit: Habit, date: ISODateString): number {
   return target(habitAsOf(habit, date));
 }
 

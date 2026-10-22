@@ -1,6 +1,6 @@
 import type { Habit, HabitPause, HabitPauseReason, ISODateString } from '@/types';
 
-import { addDays, todayISO } from './date';
+import { addDays, todayISO } from './date.ts';
 
 /**
  * Pausing a habit: a stretch it is off its schedule (migration 0053).

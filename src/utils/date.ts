@@ -1,4 +1,4 @@
-import { ISODateString, TimeOfDay } from '@/types';
+import type { ISODateString, TimeOfDay } from '@/types';
 
 /** Local-timezone ISO date (YYYY-MM-DD), avoiding UTC off-by-one. */
 export function toISODate(date: Date = new Date()): ISODateString {
