@@ -51,6 +51,62 @@ const SESSION_WAIT_MS = 3_000;
 let unsubscribeAuth: (() => void) | null = null;
 
 /**
+ * How to leave the demo: set by `activateDemo` on the way in, null outside it.
+ * The demo knows what it seeded; auth importing every store it seeds would
+ * close a loop through `currentUser`.
+ */
+let demoExit: (() => void) | null = null;
+
+/** Called by `activateDemo` with what leaving it has to undo. */
+export function registerDemoExit(exit: () => void) {
+  demoExit = exit;
+}
+
+function leaveDemo() {
+  const exit = demoExit;
+  demoExit = null;
+  exit?.();
+}
+
+/** Every slice the demo seeds: what it can have left on a device. */
+const DEMO_SLICES = [
+  StorageKeys.tasks,
+  StorageKeys.habits,
+  StorageKeys.routines,
+  StorageKeys.morning,
+  StorageKeys.reflections,
+  StorageKeys.moodCheckIns,
+  StorageKeys.dailyState,
+  StorageKeys.dayContext,
+  StorageKeys.ritualSkips,
+  StorageKeys.appDays,
+  StorageKeys.events,
+];
+
+const isDemoRow = (row: unknown) =>
+  typeof row === 'object' && row !== null && 'userId' in row && row.userId === DEMO_USER_ID;
+
+/**
+ * Removes what the demo left on this device, if it left anything.
+ *
+ * Builds before the demo kept to memory wrote its stores to the cache on every
+ * change, and closing the app part-way through it left them there for the next
+ * account to sign in — which uploaded them as its own. Its rows are the ones
+ * carrying its id. Only on a device no account is signed into: on one that is,
+ * anything of the demo's has been through that account's sync already.
+ */
+async function clearWhatTheDemoLeft() {
+  const profile = await cache.get<UserProfile>(StorageKeys.profile);
+  if (profile && profile.id !== DEMO_USER_ID) return;
+  const slices = await Promise.all(DEMO_SLICES.map((key) => cache.get<unknown>(key)));
+  const left =
+    profile?.id === DEMO_USER_ID ||
+    slices.some((rows) => Array.isArray(rows) && rows.some(isDemoRow));
+  if (!left) return;
+  await Promise.all([StorageKeys.profile, ...DEMO_SLICES].map((key) => cache.remove(key)));
+}
+
+/**
  * Auth is the spine of the app: it owns the session + profile and drives which
  * navigator the user sees. Profile is cached locally so the dashboard can paint
  * instantly on cold start while the network catches up.
@@ -64,6 +120,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   busy: false,
 
   async initialize() {
+    await clearWhatTheDemoLeft();
     // Paint from cache first.
     const cached = await cache.get<UserProfile>(StorageKeys.profile);
     if (cached) set({ profile: cached });
@@ -125,9 +182,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   async hydrateFromSession(session: Session) {
     const email = session.user.email ?? '';
     const displayName = (session.user.user_metadata?.display_name as string) ?? '';
-    // A real account taking over from the demo: settings go back to what they
-    // were before it, so the merges below cannot carry the demo's to it.
-    useSettingsStore.getState().leaveDemo();
+    // A real account taking over from the demo: what it seeded goes and
+    // settings go back to what they were before it, so neither the loads nor
+    // the merges below can carry the demo's to it — nor can the fallback to
+    // the profile in memory, should the fetch below fail.
+    if (demoExit) {
+      leaveDemo();
+      set({ profile: null });
+    }
     // And from another account, signed out of in another tab or by the server:
     // its settings are still here. Before the fetch, which can fail, because
     // the next settings change pushes them all to this account.
@@ -195,8 +257,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   async signOut() {
-    // Read first: the sign-out request's SIGNED_OUT event clears the profile.
-    const leavingDemo = get().profile?.id === DEMO_USER_ID;
+    const leavingDemo = demoExit !== null;
     set({ busy: true });
     try {
       await authService.signOut();
@@ -216,12 +277,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         useConflictLog.getState().clearForUser(uid);
       }
       clearSyncLedger();
-      // Leaving the demo clears what it seeded but not the device's settings,
-      // which the demo never wrote (enterDemo); in memory they go back too.
-      // Leaving an account clears its settings, from memory as well, so the
-      // next account signed into in this tab is not sent them.
+      // Leaving the demo keeps the device's settings, which were never the
+      // demo's to clear (enterDemo). What it seeded lived in memory only, and is
+      // emptied there: the next account's loads read whatever memory still
+      // held as rows of its own. Leaving an account clears its settings, from
+      // memory as well, so the next account signed into in this tab is not
+      // sent them.
       await cache.clearAll(leavingDemo ? [StorageKeys.settings] : []);
-      if (leavingDemo) useSettingsStore.getState().leaveDemo();
+      if (leavingDemo) leaveDemo();
       else useSettingsStore.getState().clearForSignOut();
       setSentryUser(null);
       set({ status: 'unauthenticated', session: null, profile: null, busy: false });

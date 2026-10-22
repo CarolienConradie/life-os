@@ -1,5 +1,8 @@
+import type { StoreApi } from 'zustand';
+
+import { cache } from '@/services/storage';
 import { useAppDayStore } from '@/store/appDayStore';
-import { useAuthStore } from '@/store/authStore';
+import { registerDemoExit, useAuthStore } from '@/store/authStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
 import { useEventsStore } from '@/store/eventsStore';
@@ -27,9 +30,37 @@ import {
   demoTasks,
 } from './demoSeed';
 
+/** Back to how it was before anything was loaded into it. */
+const empty = <T>(store: StoreApi<T>) => store.setState(store.getInitialState(), true);
+
+/**
+ * Out of the demo, either way: signed out of, or a real account signing in
+ * over it (see `registerDemoExit`). Its rows carry real ids, so any left in a
+ * store was read by that account's `load()` as one of its own the server had
+ * not received yet, and uploaded.
+ */
+function leaveDemo() {
+  empty(useTasksStore);
+  empty(useHabitsStore);
+  empty(useRoutinesStore);
+  empty(useMorningStore);
+  empty(useReflectionStore);
+  empty(useDailyStateStore);
+  empty(useMoodCheckInStore);
+  empty(useDayContextStore);
+  empty(useRitualSkipStore);
+  empty(useAppDayStore);
+  empty(useEventsStore);
+  useSettingsStore.getState().leaveDemo();
+  cache.memoryOnly(false);
+}
+
 export function activateDemo() {
-  // Settings changed in the demo stay in memory: nothing it renames or adds
-  // reaches the device's cache, or an account signed into afterwards.
+  // The demo lives in memory: nothing it seeds or changes reaches the device,
+  // so a reload part-way through leaves nothing behind, and leaving it empties
+  // what it seeded. Settings it renames or adds go back to what they were.
+  cache.memoryOnly(true);
+  registerDemoExit(leaveDemo);
   useSettingsStore.getState().enterDemo();
   useAuthStore.setState({
     status: 'authenticated',
