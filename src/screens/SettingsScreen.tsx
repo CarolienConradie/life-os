@@ -277,6 +277,16 @@ export function SettingsScreen() {
           rather than shown, and the computed sentences stay on the page either way.
         </Text>
       </Card>
+      {/* Its own card: the note above is about summaries, and is wrong for this. */}
+      <Card padding={4} style={[styles.card, { marginTop: spacing.sm }]}>
+        <ToggleRow
+          icon="footsteps-outline"
+          title="Record how I use LifeOS"
+          subtitle="Screens and a few taps, to your own account — never what you write"
+          value={settings.usageLogging}
+          onValueChange={(v) => settings.set({ usageLogging: v })}
+        />
+      </Card>
 
       {/* Feedback */}
       <Text variant="label" color="textMuted" style={styles.sectionLabel}>

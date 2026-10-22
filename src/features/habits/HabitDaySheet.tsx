@@ -7,6 +7,7 @@ import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { spacing } from '@/constants/theme';
 import { useHabitsStore } from '@/store/habitsStore';
+import { logTap } from '@/store/usageLog';
 import type { Habit, ISODateString } from '@/types';
 import {
   completionsOn,
@@ -70,6 +71,11 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
   const reason = live.skips?.find((s) => s.date === date)?.reason;
   const unit = live.unit ? ` ${live.unit}` : '';
   const title = date === todayISO() ? 'Today' : formatLongDate(new Date(`${date}T00:00:00`));
+  // Each control here that adds to the day is a tick, as on the Habits tab.
+  const tick = (log: (id: string, date: string) => Promise<void>) => {
+    logTap('habit.tick');
+    void log(live.id, date);
+  };
 
   const measured = isMeasured(live);
   const amount = measured ? dayAmount(live, date) : 0;
@@ -121,7 +127,7 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
                 variant="secondary"
                 size="sm"
                 fullWidth={false}
-                onPress={() => void fillDate(live.id, date)}
+                onPress={() => tick(fillDate)}
               />
             )}
           </View>
@@ -139,7 +145,7 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
             <IconButton
               icon="add"
               tone="soft"
-              onPress={() => void increment(live.id, date)}
+              onPress={() => tick(increment)}
               accessibilityLabel={`Add one to ${title}`}
             />
             {!done && !spanned && (
@@ -148,7 +154,7 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
                 variant="secondary"
                 size="sm"
                 fullWidth={false}
-                onPress={() => void fillDate(live.id, date)}
+                onPress={() => tick(fillDate)}
               />
             )}
           </View>
@@ -161,7 +167,7 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
           />
         ) : spanned && done ? null : (
           // Met on other days of its span already: nothing more is owed here.
-          <Button label="Mark done" icon="checkmark" onPress={() => void fillDate(live.id, date)} />
+          <Button label="Mark done" icon="checkmark" onPress={() => tick(fillDate)} />
         )}
 
         <View style={styles.row}>

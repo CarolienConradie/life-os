@@ -926,6 +926,24 @@ export interface AppDay {
   closedAt?: ISODateTimeString;
 }
 
+/**
+ * One thing the app saw itself used for (migration 0071): a screen in view and
+ * for how long, or a named control tapped. Never content — `name` is an id from
+ * the app's own code, not anything on the screen or typed into it.
+ */
+export interface UiEvent {
+  id: ID;
+  userId: ID;
+  /** When the screen came into view, or when the tap happened. */
+  occurredAt: ISODateTimeString;
+  kind: 'screen_view' | 'tap';
+  name: string;
+  /** Time on screen, for a screen view. */
+  durationMs?: number;
+  /** 'ios', 'android', 'web-touch' or 'web-desktop'. */
+  device: string;
+}
+
 /** The small closed set of contextual markers. `other` carries the long tail. */
 export type DayContextKind =
   'illness' | 'travel' | 'deadline' | 'social' | 'conflict' | 'holiday' | 'good_event' | 'other';

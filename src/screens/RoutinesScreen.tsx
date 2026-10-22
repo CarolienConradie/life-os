@@ -21,6 +21,7 @@ import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useToday } from '@/store/todayStore';
 import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
+import { logTap } from '@/store/usageLog';
 import type { Routine, RoutineType } from '@/types';
 import { animateLayout, type RoutineDayState, routineDayState } from '@/utils';
 
@@ -162,10 +163,12 @@ export function RoutinesScreen() {
         routine={routine}
         day={day}
         onToggleStep={(stepId) => {
+          if (!routine.completedStepIds.includes(stepId)) logTap('routine.step.done');
           animateLayout();
           toggleStep(routine.id, stepId);
         }}
         onSkipStep={(stepId) => {
+          if (!routine.skippedStepIds?.includes(stepId)) logTap('routine.step.skip');
           animateLayout();
           skipStep(routine.id, stepId);
         }}

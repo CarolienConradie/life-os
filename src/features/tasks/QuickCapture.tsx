@@ -7,6 +7,7 @@ import { radius, spacing } from '@/constants/theme';
 import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import { type NewTaskInput, useTasksStore } from '@/store/tasksStore';
+import { logTap } from '@/store/usageLog';
 import { dayInWords, haptic, parseQuickTask, type QuickField } from '@/utils';
 
 import { captureChips } from './captureChips';
@@ -79,6 +80,7 @@ export function QuickCapture({ onMore, listId, placeholder, inputRef }: QuickCap
     if (!hasText) return;
     const task = draft();
     void add(task);
+    logTap('task.capture.line');
     haptic.success();
     // Said where it went: a task with no date leaves today's lists for Anytime.
     setAdded(

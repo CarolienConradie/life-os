@@ -134,6 +134,26 @@ interface SyncOp {
 Rules live in `useSyncQueue.enqueue` and `readyOps`; tests in
 `syncQueue.test.ts` and `syncEngine.test.ts`.
 
+### Batches
+
+`append` is the queue's other way in, for an append-only entity whose items are
+many and small. Today that is only `uiEvents`, the usage log
+(`store/usageLog.ts`, migration 0071). Items join one `create` op as
+`payload.items`, and the engine sends the op as one request:
+
+- **A batch opens held.** Its `nextAttemptAt` is five minutes out, so the
+  10-second tick passes it by while it collects. It goes when it holds 100
+  items, when the app leaves the foreground (`release`), or with any forced
+  flush: a tap on the chip, a return to the foreground, sign-out.
+- **Nothing joins a batch on the wire, or one the server refused.** A refused
+  batch may never land, and would take the new items with it. One that only lost
+  its connection keeps collecting: each item carries its own id and the service
+  skips those already on the server, so a resend after a lost response stores
+  nothing twice.
+- **A usage batch is not the user's write.** The sync chip and the sign-out count
+  leave it out (`isUserWrite`). A held batch would otherwise keep the chip up
+  all day.
+
 ## The engine
 
 `src/services/syncEngine.ts` is the worker. Interface:

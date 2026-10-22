@@ -6,6 +6,7 @@ import { useBootstrapData } from '@/hooks/useBootstrap';
 import { useForegroundSync } from '@/hooks/useForegroundSync';
 import { useRecordAppOpen } from '@/hooks/useRecordAppOpen';
 import { useReminderSync } from '@/hooks/useReminderSync';
+import { useScreenTracking } from '@/hooks/useScreenTracking';
 import { useTheme } from '@/hooks/useTheme';
 import { OnboardingScreen } from '@/screens/OnboardingScreen';
 import { SplashScreen } from '@/screens/SplashScreen';
@@ -39,6 +40,8 @@ export function RootNavigator() {
   // Records that the app was here today — the column that exists for days
   // nothing else does. See useRecordAppOpen.
   useRecordAppOpen(useTodayStore((s) => s.date));
+  // Which screens, for how long — the usage log. See useScreenTracking.
+  const screens = useScreenTracking();
 
   // Track local day / time-of-day boundaries app-wide so "today" can never go
   // stale while the app stays open (see todayStore).
@@ -76,5 +79,14 @@ export function RootNavigator() {
     return <AppNavigator />;
   }
 
-  return <NavigationContainer theme={toNavTheme(theme)}>{renderZone()}</NavigationContainer>;
+  return (
+    <NavigationContainer
+      ref={screens.ref}
+      theme={toNavTheme(theme)}
+      onReady={screens.onReady}
+      onStateChange={screens.onStateChange}
+    >
+      {renderZone()}
+    </NavigationContainer>
+  );
 }

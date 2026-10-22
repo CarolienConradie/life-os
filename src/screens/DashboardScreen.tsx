@@ -68,6 +68,7 @@ import {
 } from '@/store/tasksStore';
 import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
+import { logTap } from '@/store/usageLog';
 import type { Habit, Routine, Task as TaskType } from '@/types';
 import {
   animateLayout,
@@ -264,6 +265,7 @@ export function DashboardScreen() {
       // off the animation the tap just started.
       holdHabit(id);
       preserveScroll();
+      logTap('habit.tick');
       void incrementHabit(id);
     },
     [incrementHabit, holdHabit, preserveScroll],

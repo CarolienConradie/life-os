@@ -28,6 +28,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectActiveHabits, selectArchivedHabits, useHabitsStore } from '@/store/habitsStore';
 import { useToday } from '@/store/todayStore';
+import { logTap } from '@/store/usageLog';
 import type { Habit, HabitCategory } from '@/types';
 import {
   addDays,
@@ -139,6 +140,7 @@ export function HabitsScreen() {
         // control animates immediately, and `hold` keeps the row in
         // place until it has.
         hold(habit.id);
+        logTap('habit.tick');
         void increment(habit.id, selectedDate);
       }}
       onDecrement={() => {

@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { z } from 'zod';
 import { create } from 'zustand';
 
+import { createId } from '@/utils/id';
+
 /**
  * Durable outbox for writes that couldn't reach Supabase.
  *
@@ -37,7 +39,23 @@ export type SyncEntity =
   /** Not a domain slice: the record of an edit last-write-wins discarded,
    *  published so another device can offer it back. Queued like any other
    *  write, so a conflict detected just as the connection drops is not lost. */
-  | 'conflict';
+  | 'conflict'
+  /** Not the user's writing either: how the app is used (`usageLog`). Queued in
+   *  batches by `append`, many events to an op. */
+  | 'uiEvents';
+
+/**
+ * Entities whose ops are the app's own record-keeping rather than something the
+ * user wrote. They sync like the rest but are left out of what the sync chip
+ * and the sign-out dialog count: a batch of usage events is held back on
+ * purpose (see `append`), and a chip that is never empty stops meaning anything.
+ */
+const BOOKKEEPING = new Set<SyncEntity>(['uiEvents']);
+
+/** Whether an op is a change the user made, and so counts as unsynced. */
+export function isUserWrite(op: SyncOp): boolean {
+  return !BOOKKEEPING.has(op.entity);
+}
 
 /**
  * Entities the app used to sync and no longer does. A device that was offline
@@ -185,6 +203,20 @@ interface SyncQueueState {
    *  filled in by the queue. Deduplicates trivially: an update immediately
    *  superseded by another update on the same record collapses. */
   enqueue: (op: Omit<SyncOp, 'id' | 'attempts' | 'createdAt' | 'nextAttemptAt'>) => void;
+  /**
+   * Add one item to the user's open batch for an append-only entity, opening a
+   * batch when there is none. A batch is one `create` op holding
+   * `payload.items`; it is held out of the flush for `holdMs` after it opens,
+   * and released as soon as it holds `maxItems`.
+   */
+  append: (
+    entity: SyncEntity,
+    userId: string,
+    item: Record<string, unknown>,
+    limits: { maxItems: number; holdMs: number },
+  ) => void;
+  /** Make a user's held batches due now, so the next flush sends them. */
+  release: (entity: SyncEntity, userId: string) => void;
   /** Remove an op after it lands successfully. */
   ack: (opId: string) => void;
   /** Mark an op as failed and schedule its next attempt. Pass
@@ -229,6 +261,11 @@ function mergeById(stored: SyncOp[], current: SyncOp[]): SyncOp[] {
 
 function newOpId(): string {
   return `op_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** What a batch op from `append` holds. */
+function itemsOf(op: SyncOp): unknown[] {
+  return Array.isArray(op.payload.items) ? op.payload.items : [];
 }
 
 export const useSyncQueue = create<SyncQueueState>((set, get) => ({
@@ -346,6 +383,70 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
     persist(next);
   },
 
+  append(entity, userId, item, { maxItems, holdMs }) {
+    if (!get().hydrated) void get().hydrate();
+    const now = Date.now();
+    const inFlight = get().inFlightOpId;
+    // Not one on the wire: what it carries is already sent. Nor one the server
+    // has refused — a batch that will never land would take these with it. One
+    // that only lost its connection is fine to grow: the service skips events
+    // that landed, so the retry sends just the rest.
+    const open = [...get().ops]
+      .reverse()
+      .find(
+        (o) =>
+          o.entity === entity &&
+          o.userId === userId &&
+          o.id !== inFlight &&
+          !o.failures &&
+          itemsOf(o).length < maxItems,
+      );
+
+    let next: SyncOp[];
+    if (open) {
+      const items = [...itemsOf(open), item];
+      const full = items.length >= maxItems && open.attempts === 0;
+      next = get().ops.map((o) =>
+        o.id === open.id
+          ? {
+              ...o,
+              payload: { ...o.payload, items },
+              ...(full && { nextAttemptAt: Math.min(o.nextAttemptAt, now) }),
+            }
+          : o,
+      );
+    } else {
+      next = [
+        ...get().ops,
+        {
+          id: newOpId(),
+          entity,
+          kind: 'create',
+          // A batch is no record, but the queue keys and validates by one.
+          recordId: createId(),
+          userId,
+          payload: { items: [item] },
+          attempts: 0,
+          createdAt: new Date().toISOString(),
+          nextAttemptAt: maxItems <= 1 ? now : now + holdMs,
+        },
+      ];
+    }
+    set({ ops: next });
+    persist(next);
+  },
+
+  release(entity, userId) {
+    const now = Date.now();
+    // Only batches still being held. One in backoff keeps its schedule.
+    const held = (o: SyncOp) =>
+      o.entity === entity && o.userId === userId && o.attempts === 0 && o.nextAttemptAt > now;
+    if (!get().ops.some(held)) return;
+    const next = get().ops.map((o) => (held(o) ? { ...o, nextAttemptAt: now } : o));
+    set({ ops: next });
+    persist(next);
+  },
+
   ack(opId) {
     const next = get().ops.filter((o) => o.id !== opId);
     set({ ops: next });
@@ -455,17 +556,17 @@ export function enqueueMissingCreates<T extends { id: string; userId?: string }>
 
 // ── Selectors ────────────────────────────────────────────────────────────────
 
-/** Ops still queued for the current user. */
+/** The user's own changes still queued for the current user. */
 export const selectPendingCount = (userId: string | null) => (s: SyncQueueState) => {
   if (!userId) return 0;
-  return s.ops.filter((o) => o.userId === userId).length;
+  return s.ops.filter((o) => o.userId === userId && isUserWrite(o)).length;
 };
 
 /** Every change not yet on the server for a user: queued plus set aside. */
 export function unsyncedCount(userId: string | null): number {
   if (!userId) return 0;
   const { ops, retired } = useSyncQueue.getState();
-  return [...ops, ...retired].filter((o) => o.userId === userId).length;
+  return [...ops, ...retired].filter((o) => o.userId === userId && isUserWrite(o)).length;
 }
 
 /**

@@ -323,6 +323,12 @@ interface Settings {
    */
   plainLanguageSummaries: boolean;
   /**
+   * Whether this device records how the app is used — which screens and for
+   * how long, and a few named taps — to the account's own `ui_events` (0071).
+   * Never content. On by default; off stops it here at once. This device only.
+   */
+  usageLogging: boolean;
+  /**
    * The account these settings were last signed into with (`claimFor`). A
    * sign-out this tab never ran — another tab's, or a session the server
    * ended — leaves that account's settings here, and the next sign-in's
@@ -433,6 +439,7 @@ const DEFAULTS: Settings = {
   dashboardSections: DEFAULT_DASHBOARD_SECTIONS.filter((s) => isCoreSection(s.id)),
   taskPrefs: DEFAULT_TASK_PREFS,
   plainLanguageSummaries: false,
+  usageLogging: true,
   savedTaskFilters: [],
   routineDensity: DEFAULT_ROUTINE_DENSITY,
   routineAutoAdvance: false,
@@ -810,6 +817,7 @@ function settingsOf(s: Settings): EverySetting {
     routineOfferAnsweredOn: s.routineOfferAnsweredOn,
     routineSpeech: s.routineSpeech,
     plainLanguageSummaries: s.plainLanguageSummaries,
+    usageLogging: s.usageLogging,
     accountId: s.accountId,
   };
 }

@@ -6,6 +6,7 @@ import { type Command, CommandPalette } from '@/components/CommandPalette';
 import { captureChips } from '@/features/tasks/captureChips';
 import { useTaskLists } from '@/hooks/useTaskLists';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
+import { logTap } from '@/store/usageLog';
 import { haptic, parseQuickTask } from '@/utils';
 
 import type { AppStackParamList } from './types';
@@ -44,6 +45,7 @@ export function CommandPaletteHost() {
         tags: parsed.tags,
         estimateMinutes: parsed.estimateMinutes,
       });
+      logTap('task.capture.palette');
       haptic.success();
       navigation.navigate('Tabs', { screen: 'Tasks' });
     },

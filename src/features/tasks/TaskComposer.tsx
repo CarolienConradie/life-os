@@ -19,6 +19,7 @@ import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { type NewTaskInput, selectAllTags, useTasksStore } from '@/store/tasksStore';
+import { logTap } from '@/store/usageLog';
 import type {
   ISODateString,
   Task,
@@ -304,6 +305,7 @@ export function TaskComposer({
     }
     close();
     void add(payload);
+    logTap('task.capture.form');
   }
 
   function applyScope(scope: RecurrenceScope) {

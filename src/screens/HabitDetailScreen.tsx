@@ -34,6 +34,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useHabitsStore } from '@/store/habitsStore';
 import { useUndoStore } from '@/store/undoStore';
+import { logTap } from '@/store/usageLog';
 import type { Habit } from '@/types';
 import {
   addDays,
@@ -158,6 +159,7 @@ export function HabitDetailScreen() {
   const pauseStarted = !!pause && pause.from <= today;
 
   function onMark() {
+    logTap('habit.tick');
     haptic.success();
     animateLayout();
     markComplete(habit!.id);

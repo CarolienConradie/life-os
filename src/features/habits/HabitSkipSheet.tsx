@@ -12,6 +12,7 @@ import { radius, spacing } from '@/constants/theme';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
 import { useTheme } from '@/hooks/useTheme';
 import { useHabitsStore } from '@/store/habitsStore';
+import { logTap } from '@/store/usageLog';
 import type { Habit, HabitSkipReason } from '@/types';
 import { completionsOn, formatDate, isPeriodComplete, skipOn, todayISO } from '@/utils';
 
@@ -63,6 +64,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
 
   async function markComplete() {
     if (!habit || isDone) return onClose();
+    logTap('habit.tick');
     // Done fills the day to its target — eight glasses, not one more — and
     // clears any skip, so the two cannot coexist.
     await fillDate(habit.id, date);

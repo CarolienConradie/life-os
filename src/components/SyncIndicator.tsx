@@ -6,7 +6,7 @@ import { interaction, motion, radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { describeSyncError } from '@/services/pgErrors';
 import { syncEngine } from '@/services/syncEngine';
-import { selectPendingCount, useSyncQueue } from '@/services/syncQueue';
+import { isUserWrite, selectPendingCount, useSyncQueue } from '@/services/syncQueue';
 import { useAuthStore } from '@/store/authStore';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
 
@@ -39,11 +39,14 @@ export function SyncIndicator() {
   const queued = useSyncQueue(selectPendingCount(userId));
   // Writes the server refused often enough to stop retrying. They are still on
   // this device, so they count as unsynced and a tap puts them back in line.
-  const setAside = useSyncQueue((s) => s.retired.filter((o) => o.userId === userId).length);
+  const setAside = useSyncQueue(
+    (s) => s.retired.filter((o) => o.userId === userId && isUserWrite(o)).length,
+  );
   const count = queued + setAside;
   const firstError = useSyncQueue(
     (s) =>
-      [...s.retired, ...s.ops].find((o) => o.userId === userId && o.lastError)?.lastError ?? null,
+      [...s.retired, ...s.ops].find((o) => o.userId === userId && isUserWrite(o) && o.lastError)
+        ?.lastError ?? null,
   );
   const [showError, setShowError] = useState(false);
   const failed = firstError != null;

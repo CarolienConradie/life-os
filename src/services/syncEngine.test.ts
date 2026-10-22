@@ -71,6 +71,10 @@ jest.mock('./dailyStateService', () => ({
     upsert: (...args: unknown[]) => mockDailyStateUpsert(...args),
   },
 }));
+const mockUiEventsInsert = jest.fn();
+jest.mock('./uiEventsService', () => ({
+  uiEventsService: { insert: (...args: unknown[]) => mockUiEventsInsert(...args) },
+}));
 
 import { flush } from './syncEngine';
 import { useSyncQueue } from './syncQueue';
@@ -608,6 +612,45 @@ describe('syncEngine retirement', () => {
 
     // No handler would have retired it silently; an empty queue here means the
     // mood handler ran and acked.
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+});
+
+describe('syncEngine: usage batches', () => {
+  const LIMITS = { maxItems: 100, holdMs: 5 * 60_000 };
+
+  it('sends a whole batch as one request, once it is due', async () => {
+    mockUiEventsInsert.mockReset().mockResolvedValue(undefined);
+    for (const name of ['Dashboard', 'Habits', 'Tasks']) {
+      useSyncQueue.getState().append('uiEvents', UID, { name }, LIMITS);
+    }
+
+    await flush(UID);
+    // Held: the batch is still collecting.
+    expect(mockUiEventsInsert).not.toHaveBeenCalled();
+
+    useSyncQueue.getState().release('uiEvents', UID);
+    await flush(UID);
+
+    expect(mockUiEventsInsert).toHaveBeenCalledTimes(1);
+    expect(mockUiEventsInsert).toHaveBeenCalledWith([
+      { name: 'Dashboard' },
+      { name: 'Habits' },
+      { name: 'Tasks' },
+    ]);
+    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+
+  it('keeps a batch recorded offline until the connection comes back', async () => {
+    mockUiEventsInsert.mockReset().mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    useSyncQueue.getState().append('uiEvents', UID, { name: 'Dashboard' }, LIMITS);
+
+    await flush(UID, true);
+    expect(useSyncQueue.getState().ops).toHaveLength(1);
+    expect(useSyncQueue.getState().ops[0]!.failures ?? 0).toBe(0);
+
+    mockUiEventsInsert.mockResolvedValue(undefined);
+    await flush(UID, true);
     expect(useSyncQueue.getState().ops).toHaveLength(0);
   });
 });

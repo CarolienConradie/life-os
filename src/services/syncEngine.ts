@@ -9,6 +9,7 @@ import type {
   RitualSkip,
   Routine,
   Task,
+  UiEvent,
 } from '@/types';
 
 import { appDayService } from './appDayService';
@@ -30,6 +31,7 @@ import { wasConfirmedByServer } from './syncLedger';
 import type { SyncEntity, SyncOp } from './syncQueue';
 import { readyOps, useSyncQueue } from './syncQueue';
 import { tasksService } from './tasksService';
+import { uiEventsService } from './uiEventsService';
 
 /**
  * Flushes the offline sync queue.
@@ -164,6 +166,11 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   // because the user is online and looking at it when they do.
   conflict: {
     create: payloadOf<SyncConflict>((p) => conflictsService.publish(p)),
+  },
+  // Append-only, and batched: one op is many events (`syncQueue.append`), sent
+  // as one request. Events already on the server are skipped, not refused.
+  uiEvents: {
+    create: payloadOf<{ items: UiEvent[] }>((p) => uiEventsService.insert(p.items)),
   },
 };
 

@@ -40,6 +40,7 @@ import {
 import { useSettingsStore } from '@/store/settingsStore';
 import { useToday } from '@/store/todayStore';
 import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
+import { logTap } from '@/store/usageLog';
 import type { Routine } from '@/types';
 import {
   animateLayout,
@@ -211,12 +212,14 @@ export function RoutinePlayerScreen() {
   // buzzed twice for every tap.
   function markCurrent() {
     if (!current) return;
+    logTap('routine.step.done');
     settleOffer();
     animateLayout();
     toggleStep(routine!.id, current.id);
   }
 
   function toggle(stepId: string) {
+    if (!routine!.completedStepIds.includes(stepId)) logTap('routine.step.done');
     settleOffer();
     animateLayout();
     toggleStep(routine!.id, stepId);
@@ -224,12 +227,14 @@ export function RoutinePlayerScreen() {
 
   function skipCurrent() {
     if (!current) return;
+    logTap('routine.step.skip');
     settleOffer();
     animateLayout();
     skipStep(routine!.id, current.id);
   }
 
   function skip(stepId: string) {
+    if (!routine!.skippedStepIds?.includes(stepId)) logTap('routine.step.skip');
     settleOffer();
     animateLayout();
     skipStep(routine!.id, stepId);

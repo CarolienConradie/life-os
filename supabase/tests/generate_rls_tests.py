@@ -49,6 +49,12 @@ RETIRED = {
 PRIVATE = {
     'push_subscriptions': ('endpoint, p256dh, auth', "'https://push.test/2026-09-15', 'k', 'a'"),
     'push_plan': ('id, fire_at, title', "'r-2026-09-15', '2026-09-15T09:00:00Z', 't'"),
+    # How the app itself is used — screens and a few named taps, never content
+    # (migration 0071). Sent in batches; no other device needs to hear of a tap.
+    'ui_events': (
+        'occurred_at, kind, name, device',
+        "'2026-09-15T09:00:00Z', 'tap', 'habit.tick', 'web-touch'",
+    ),
 }
 # Server-only: no policies, no grants to anon or authenticated.
 SERVER_ONLY = ['phrasing_usage']

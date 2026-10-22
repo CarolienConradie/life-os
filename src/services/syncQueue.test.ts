@@ -1,6 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { enqueueMissingCreates, readyOps, selectPendingCount, useSyncQueue } from './syncQueue';
+import {
+  enqueueMissingCreates,
+  isValidUUID,
+  readyOps,
+  selectPendingCount,
+  unsyncedCount,
+  useSyncQueue,
+} from './syncQueue';
 
 const UID = 'user_1';
 // Real uuids: `enqueueMissingCreates` refuses anything Postgres would reject.
@@ -385,5 +392,136 @@ describe('enqueueMissingCreates: legacy ids', () => {
     const ops = useSyncQueue.getState().ops;
     expect(ops).toHaveLength(1);
     expect(ops[0]!.recordId).toBe('7c1f9a20-3b4d-4e51-9a62-8d0f5c2b1e33');
+  });
+});
+
+describe('syncQueue.append — batches of append-only items', () => {
+  const LIMITS = { maxItems: 3, holdMs: 60_000 };
+  const append = (n: number, userId = UID) =>
+    useSyncQueue.getState().append('uiEvents', userId, { n }, LIMITS);
+  const itemsOf = (i: number) => useSyncQueue.getState().ops[i]!.payload.items as unknown[];
+
+  it('gathers items into one create op, held out of the next flush', () => {
+    append(1);
+    append(2);
+
+    const ops = useSyncQueue.getState().ops;
+    expect(ops).toHaveLength(1);
+    expect(ops[0]).toMatchObject({ entity: 'uiEvents', kind: 'create', userId: UID });
+    expect(itemsOf(0)).toEqual([{ n: 1 }, { n: 2 }]);
+    expect(readyOps(ops, UID)).toHaveLength(0);
+    expect(readyOps(ops, UID, Date.now() + LIMITS.holdMs)).toHaveLength(1);
+  });
+
+  it('keys a batch by a uuid, so it survives the next launch', () => {
+    append(1);
+    expect(isValidUUID(useSyncQueue.getState().ops[0]!.recordId)).toBe(true);
+  });
+
+  it('releases a batch as soon as it is full, and starts the next', () => {
+    [1, 2, 3, 4].forEach((n) => append(n));
+
+    const ops = useSyncQueue.getState().ops;
+    expect(ops).toHaveLength(2);
+    expect(itemsOf(0)).toHaveLength(3);
+    expect(itemsOf(1)).toEqual([{ n: 4 }]);
+    expect(readyOps(ops, UID).map((o) => o.id)).toEqual([ops[0]!.id]);
+  });
+
+  it('never adds to the batch on the wire', () => {
+    append(1);
+    useSyncQueue.getState().markInFlight(useSyncQueue.getState().ops[0]!.id);
+    append(2);
+    useSyncQueue.getState().markInFlight(null);
+
+    expect(useSyncQueue.getState().ops).toHaveLength(2);
+    expect(itemsOf(0)).toEqual([{ n: 1 }]);
+  });
+
+  it('never adds to a batch the server refused, which may never land', () => {
+    append(1);
+    const [batch] = useSyncQueue.getState().ops;
+    useSyncQueue.getState().fail(batch!.id, 'violates check constraint', Date.now() + 5_000);
+    append(2);
+
+    expect(useSyncQueue.getState().ops).toHaveLength(2);
+    expect(itemsOf(0)).toEqual([{ n: 1 }]);
+  });
+
+  it('keeps adding to a batch that only lost its connection, without cutting its backoff', () => {
+    append(1);
+    const [batch] = useSyncQueue.getState().ops;
+    const later = Date.now() + 15_000;
+    useSyncQueue.getState().fail(batch!.id, 'Failed to fetch', later, false);
+    [2, 3].forEach((n) => append(n));
+
+    const ops = useSyncQueue.getState().ops;
+    expect(ops).toHaveLength(1);
+    expect(itemsOf(0)).toHaveLength(3);
+    expect(ops[0]!.nextAttemptAt).toBe(later);
+  });
+
+  it('keeps each account’s batch to itself', () => {
+    append(1);
+    append(2, 'user_2');
+
+    expect(useSyncQueue.getState().ops.map((o) => o.userId)).toEqual([UID, 'user_2']);
+  });
+
+  it('persists every item as it is added', async () => {
+    await AsyncStorage.clear();
+    append(1);
+    append(2);
+    // `persist` writes without awaiting; let it land.
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const stored = JSON.parse((await AsyncStorage.getItem('@lifeos/sync-queue-v1')) ?? '[]');
+    expect(stored[0].payload.items).toEqual([{ n: 1 }, { n: 2 }]);
+  });
+});
+
+describe('syncQueue.release', () => {
+  it('makes a held batch due now', () => {
+    useSyncQueue.getState().append('uiEvents', UID, { n: 1 }, { maxItems: 100, holdMs: 60_000 });
+    useSyncQueue.getState().release('uiEvents', UID);
+
+    expect(readyOps(useSyncQueue.getState().ops, UID)).toHaveLength(1);
+  });
+
+  it('leaves a batch in backoff, and other entities, on their schedule', () => {
+    const later = Date.now() + 60_000;
+    useSyncQueue.getState().append('uiEvents', UID, { n: 1 }, { maxItems: 100, holdMs: 60_000 });
+    const [batch] = useSyncQueue.getState().ops;
+    useSyncQueue.getState().fail(batch!.id, 'Failed to fetch', later, false);
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId: H1 });
+    useSyncQueue.setState({
+      ops: useSyncQueue
+        .getState()
+        .ops.map((o) => (o.entity === 'tasks' ? { ...o, nextAttemptAt: later } : o)),
+    });
+
+    useSyncQueue.getState().release('uiEvents', UID);
+
+    expect(useSyncQueue.getState().ops.map((o) => o.nextAttemptAt)).toEqual([later, later]);
+  });
+});
+
+describe('usage batches are not the user’s writes', () => {
+  it('are left out of the pending and unsynced counts', () => {
+    useSyncQueue.getState().append('uiEvents', UID, { n: 1 }, { maxItems: 100, holdMs: 60_000 });
+    expect(selectPendingCount(UID)(useSyncQueue.getState())).toBe(0);
+    expect(unsyncedCount(UID)).toBe(0);
+
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId: H1 });
+    expect(selectPendingCount(UID)(useSyncQueue.getState())).toBe(1);
+    expect(unsyncedCount(UID)).toBe(1);
+  });
+
+  it('are left out of the count when set aside, too', () => {
+    useSyncQueue.getState().append('uiEvents', UID, { n: 1 }, { maxItems: 100, holdMs: 60_000 });
+    useSyncQueue.getState().retire(useSyncQueue.getState().ops[0]!.id, 'refused');
+
+    expect(useSyncQueue.getState().retired).toHaveLength(1);
+    expect(unsyncedCount(UID)).toBe(0);
   });
 });

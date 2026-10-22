@@ -6,7 +6,7 @@
 -- scripts/db-test.sh (CI: .github/workflows/db.yml).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(256);
+select plan(268);
 
 -- Two users, and one row per table owned by the first.
 insert into auth.users (id, email, aud, role, instance_id) values ('11111111-1111-4111-8111-111111111111', 'a@rls.test', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'), ('22222222-2222-4222-8222-222222222222', 'b@rls.test', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
@@ -28,10 +28,11 @@ insert into public.ritual_skips (user_id, date, ritual) values ('11111111-1111-4
 insert into public.routines (user_id, name) values ('11111111-1111-4111-8111-111111111111', 'r');
 insert into public.sync_conflicts (user_id, id, entity, record_id, losing_patch, losing_edited_at, winning_updated_at) values ('11111111-1111-4111-8111-111111111111', gen_random_uuid(), 'tasks', 'r1', '{}'::jsonb, '2026-09-15', '2026-09-16');
 insert into public.tasks (user_id, title) values ('11111111-1111-4111-8111-111111111111', 't');
+insert into public.ui_events (user_id, occurred_at, kind, name, device) values ('11111111-1111-4111-8111-111111111111', '2026-09-15T09:00:00Z', 'tap', 'habit.tick', 'web-touch');
 insert into public.wellness_checkins (user_id, date, mood, energy, stress) values ('11111111-1111-4111-8111-111111111111', '2026-09-15', 5, 5, 5);
 
 -- Privileges exactly as the migrations leave them.
-select set_eq($$select tablename::text from pg_tables where schemaname = 'public'$$, ARRAY['app_days', 'core_values', 'daily_state_checkins', 'day_context', 'goals', 'habits', 'journal_entries', 'mood_check_ins', 'morning_entries', 'period_entries', 'phrasing_usage', 'profiles', 'push_plan', 'push_subscriptions', 'reflections', 'ritual_skips', 'routines', 'sync_conflicts', 'tasks', 'wellness_checkins'], 'every public table is covered by this suite — regenerate it after adding one');
+select set_eq($$select tablename::text from pg_tables where schemaname = 'public'$$, ARRAY['app_days', 'core_values', 'daily_state_checkins', 'day_context', 'goals', 'habits', 'journal_entries', 'mood_check_ins', 'morning_entries', 'period_entries', 'phrasing_usage', 'profiles', 'push_plan', 'push_subscriptions', 'reflections', 'ritual_skips', 'routines', 'sync_conflicts', 'tasks', 'ui_events', 'wellness_checkins'], 'every public table is covered by this suite — regenerate it after adding one');
 select is_empty($$select tablename from pg_tables where schemaname = 'public' and not rowsecurity$$, 'row-level security is enabled on every public table');
 select ok(has_table_privilege('authenticated', 'public.tasks', 'SELECT, INSERT, UPDATE, DELETE'), 'tasks: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.habits', 'SELECT, INSERT, UPDATE, DELETE'), 'habits: signed-in users have the privileges the app needs');
@@ -46,6 +47,7 @@ select ok(has_table_privilege('authenticated', 'public.app_days', 'SELECT, INSER
 select ok(has_table_privilege('authenticated', 'public.sync_conflicts', 'SELECT, INSERT, UPDATE, DELETE'), 'sync_conflicts: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.push_subscriptions', 'SELECT, INSERT, UPDATE, DELETE'), 'push_subscriptions: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.push_plan', 'SELECT, INSERT, UPDATE, DELETE'), 'push_plan: signed-in users have the privileges the app needs');
+select ok(has_table_privilege('authenticated', 'public.ui_events', 'SELECT, INSERT, UPDATE, DELETE'), 'ui_events: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.profiles', 'SELECT, INSERT, UPDATE, DELETE'), 'profiles: signed-in users have the privileges the app needs');
 select ok(not has_table_privilege('anon', 'public.app_days', 'SELECT') and not has_table_privilege('anon', 'public.app_days', 'INSERT'), 'app_days: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.core_values', 'SELECT') and not has_table_privilege('anon', 'public.core_values', 'INSERT'), 'core_values: the anon key has no table access at all');
@@ -66,6 +68,7 @@ select ok(not has_table_privilege('anon', 'public.ritual_skips', 'SELECT') and n
 select ok(not has_table_privilege('anon', 'public.routines', 'SELECT') and not has_table_privilege('anon', 'public.routines', 'INSERT'), 'routines: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.sync_conflicts', 'SELECT') and not has_table_privilege('anon', 'public.sync_conflicts', 'INSERT'), 'sync_conflicts: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.tasks', 'SELECT') and not has_table_privilege('anon', 'public.tasks', 'INSERT'), 'tasks: the anon key has no table access at all');
+select ok(not has_table_privilege('anon', 'public.ui_events', 'SELECT') and not has_table_privilege('anon', 'public.ui_events', 'INSERT'), 'ui_events: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.wellness_checkins', 'SELECT') and not has_table_privilege('anon', 'public.wellness_checkins', 'INSERT'), 'wellness_checkins: the anon key has no table access at all');
 select ok(not has_table_privilege('authenticated', 'public.core_values', 'INSERT') and not has_table_privilege('authenticated', 'public.core_values', 'UPDATE'), 'core_values: retired, so closed to writes');
 select ok(not has_table_privilege('authenticated', 'public.goals', 'INSERT') and not has_table_privilege('authenticated', 'public.goals', 'UPDATE'), 'goals: retired, so closed to writes');
@@ -400,6 +403,24 @@ reset role;
 set local role anon; set local request.jwt.claims to '{"role":"anon"}';
 select is_empty($$select 1 from public.tasks$$, 'tasks: anon reads nothing');
 select throws_ok($$insert into public.tasks (user_id, title) values ('11111111-1111-4111-8111-111111111111', 't')$$, '42501', null, 'tasks: anon cannot insert');
+reset role;
+
+-- ui_events
+set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select isnt_empty($$select 1 from public.ui_events where user_id = '11111111-1111-4111-8111-111111111111'$$, 'ui_events: the owner can read their row');
+select results_eq($$with u as (update public.ui_events set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (1)$$, 'ui_events: the owner can update their row');
+reset role;
+set local role authenticated; set local request.jwt.claims to '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
+select is_empty($$select 1 from public.ui_events where user_id = '11111111-1111-4111-8111-111111111111'$$, 'ui_events: another user cannot read it');
+select results_eq($$with u as (update public.ui_events set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (0)$$, 'ui_events: another user cannot update it');
+select results_eq($$with d as (delete from public.ui_events where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from d$$, $$values (0)$$, 'ui_events: another user cannot delete it');
+select throws_ok($$insert into public.ui_events (user_id, occurred_at, kind, name, device) values ('11111111-1111-4111-8111-111111111111', '2026-09-16T09:00:00Z', 'tap', 'habit.tick', 'web-touch')$$, '42501', null, 'ui_events: another user cannot insert a row in the owner''s name');
+select lives_ok($$insert into public.ui_events (user_id, occurred_at, kind, name, device) values ('22222222-2222-4222-8222-222222222222', '2026-09-16T09:00:00Z', 'tap', 'habit.tick', 'web-touch')$$, 'ui_events: that user can insert their own row');
+select throws_ok($$update public.ui_events set user_id = '11111111-1111-4111-8111-111111111111' where user_id = '22222222-2222-4222-8222-222222222222'$$, '42501', null, 'ui_events: a user cannot hand a row to someone else');
+reset role;
+set local role anon; set local request.jwt.claims to '{"role":"anon"}';
+select is_empty($$select 1 from public.ui_events$$, 'ui_events: anon reads nothing');
+select throws_ok($$insert into public.ui_events (user_id, occurred_at, kind, name, device) values ('11111111-1111-4111-8111-111111111111', '2026-09-15T09:00:00Z', 'tap', 'habit.tick', 'web-touch')$$, '42501', null, 'ui_events: anon cannot insert');
 reset role;
 
 -- wellness_checkins
