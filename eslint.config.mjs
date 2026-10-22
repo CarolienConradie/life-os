@@ -23,6 +23,9 @@ export default [
       'scripts/**',
       // Deno runtime — see the note in tsconfig.json.
       'supabase/functions/**',
+      // Other sessions' worktrees (gitignored): their copies aren't this tree,
+      // and linting them failed the pre-push hook here.
+      '.claude/**',
     ],
   },
   js.configs.recommended,
