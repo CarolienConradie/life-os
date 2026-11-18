@@ -166,10 +166,12 @@ jobs:
             # it never showed while the flows were red. Shut the emulator down here
             # and force-stop whatever lingers; the action's own kill then finds no
             # device and carries on — it logs that error rather than failing.
-            # Each line runs as its own `sh -c`, so the loop stays on one line.
+            # Each line runs as its own `sh -c`, so the loop stays on one line, and
+            # the pattern is `[q]emu-system`: a bare `qemu-system` also matches that
+            # `sh -c` command line, so pkill killed its own shell (2026-11-18).
             adb emu kill || true
-            for i in $(seq 1 30); do pgrep -f qemu-system > /dev/null || break; sleep 2; done
-            pkill -9 -f qemu-system || true
+            for i in $(seq 1 30); do pgrep -f '[q]emu-system' > /dev/null || break; sleep 2; done
+            pkill -9 -f '[q]emu-system' || true
 
       - name: Keep the recordings of a failed run
         if: failure()
