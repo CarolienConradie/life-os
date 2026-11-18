@@ -134,6 +134,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run the golden flows
+        # Boot plus the three flows takes about 20 minutes; a hang should fail
+        # here rather than eat the whole job's 45.
+        timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -157,6 +160,16 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             adb install -r artifacts/app-release.apk
             maestro test .maestro/flows
+            # A passing run (2026-11-18) then hung until the job timeout: after the
+            # script the action kills the emulator and waits for it to exit, and on
+            # this runner it never did. A failing run skips that wait, which is why
+            # it never showed while the flows were red. Shut the emulator down here
+            # and force-stop whatever lingers; the action's own kill then finds no
+            # device and carries on — it logs that error rather than failing.
+            # Each line runs as its own `sh -c`, so the loop stays on one line.
+            adb emu kill || true
+            for i in $(seq 1 30); do pgrep -f qemu-system > /dev/null || break; sleep 2; done
+            pkill -9 -f qemu-system || true
 
       - name: Keep the recordings of a failed run
         if: failure()
