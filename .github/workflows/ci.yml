@@ -122,6 +122,12 @@ jobs:
       - name: Bundle budget
         run: npm run perf:budget
 
+      # The public demo is the same code built with EXPO_PUBLIC_DEMO=1 into
+      # dist-demo/. Built here so a change that only breaks the demo — the one
+      # strangers see — fails CI rather than its Vercel deploy.
+      - name: Build public demo
+        run: npm run build:web:demo
+
   # Python only. Gated on the files it covers rather than run on every app
   # change: setting up Python and installing pandas costs about a minute, which
   # a change to a React component pays for nothing.

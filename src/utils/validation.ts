@@ -17,17 +17,9 @@ import { z } from 'zod';
 
 export const emailSchema = z.string().trim().email('Enter a valid email address');
 
-export const passwordSchema = z.string().min(8, 'Use at least 8 characters');
-
 export const signInSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Password is required'),
-});
-
-export const signUpSchema = z.object({
-  displayName: z.string().trim().min(1, 'What should we call you?').max(40),
-  email: emailSchema,
-  password: passwordSchema,
 });
 
 export const taskSchema = z.object({

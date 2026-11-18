@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
+import { AI_OFF_IN_DEMO_MESSAGE, IS_DEMO_BUILD } from '@/constants/demo';
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { PhrasedSummary } from '@/services/phrasingService';
@@ -32,6 +33,22 @@ interface PlainLanguageCardProps {
  */
 export function PlainLanguageCard({ summary, loading }: PlainLanguageCardProps) {
   const theme = useTheme();
+
+  // The public demo has no account and no language model behind it. The page
+  // is complete without the paragraph, but a visitor reading about the feature
+  // should not be left to wonder where it went.
+  if (IS_DEMO_BUILD) {
+    return (
+      <Card padding={16} style={styles.card} tone="muted">
+        <View style={styles.attribution}>
+          <Ionicons name="sparkles-outline" size={12} color={theme.colors.textFaint} />
+          <Text variant="caption" color="textMuted" style={styles.attributionText}>
+            {AI_OFF_IN_DEMO_MESSAGE}
+          </Text>
+        </View>
+      </Card>
+    );
+  }
 
   if (loading) {
     return (

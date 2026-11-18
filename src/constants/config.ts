@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
 
+import { IS_DEMO_BUILD } from './demo';
+
 /**
  * Centralised runtime configuration.
  *
@@ -41,10 +43,16 @@ function isPlaceholder(value: string): boolean {
 
 const unlessPlaceholder = (value: string) => (isPlaceholder(value) ? '' : value);
 
-const rawUrl = unlessPlaceholder(process.env.EXPO_PUBLIC_SUPABASE_URL ?? extra.supabaseUrl ?? '');
-const rawKey = unlessPlaceholder(
-  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? extra.supabaseAnonKey ?? '',
-);
+// The public demo build has no backend, whatever the environment it was built
+// in: a `.env` left on the machine, or variables copied across from the app's
+// hosting project, must not connect it to a real one. Unset is local-only mode,
+// which every service already short-circuits on.
+const rawUrl = IS_DEMO_BUILD
+  ? ''
+  : unlessPlaceholder(process.env.EXPO_PUBLIC_SUPABASE_URL ?? extra.supabaseUrl ?? '');
+const rawKey = IS_DEMO_BUILD
+  ? ''
+  : unlessPlaceholder(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? extra.supabaseAnonKey ?? '');
 
 /** localhost / 127.0.0.1 / ::1 — the only hosts allowed to speak plain http. */
 function isLoopback(hostname: string): boolean {
@@ -109,7 +117,7 @@ export const config = {
   /** The VAPID public key a browser subscribes to push with (its private half
    *  is a Supabase secret). Empty: push is off and the app says so. */
   push: {
-    vapidPublicKey: process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? '',
+    vapidPublicKey: IS_DEMO_BUILD ? '' : (process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? ''),
   },
   app: {
     name: 'LifeOS',

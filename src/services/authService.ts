@@ -10,9 +10,11 @@ import { isSupabaseConfigured, supabase } from './supabase';
 /**
  * Authentication + profile bootstrap.
  *
- * Sign-up provisions a `profiles` row immediately so onboarding always has a
- * record to update. All methods throw on error with a human-readable message;
- * callers (the auth store) surface that to the UI.
+ * There is no sign-up: LifeOS is invite-only, and accounts are created in
+ * Supabase for the people who use it. The first sign-in provisions the
+ * `profiles` row (`ensureProfile`) so onboarding always has a record to update.
+ * All methods throw on error with a human-readable message; callers (the auth
+ * store) surface that to the UI.
  */
 export const authService = {
   isConfigured(): boolean {
@@ -36,35 +38,6 @@ export const authService = {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw new Error(error.message);
     if (!data.session) throw new Error('Could not start a session.');
-    return data.session;
-  },
-
-  async signUp(email: string, password: string, displayName: string): Promise<Session | null> {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { display_name: displayName } },
-    });
-    if (error) throw new Error(error.message);
-
-    // Provision the profile row (id == auth user id). When email confirmation
-    // is enabled there's no session yet, so this best-effort upsert may run on
-    // first sign-in instead — `ensureProfile` covers that.
-    if (data.user) {
-      await supabase.from('profiles').upsert(
-        profileToRow({
-          id: data.user.id,
-          email,
-          displayName,
-          focusAreas: [],
-          preferredRoutineTimes: [],
-          habitGoal: 3,
-          wellnessPriorities: [],
-          onboardingComplete: false,
-        }),
-      );
-    }
-
     return data.session;
   },
 

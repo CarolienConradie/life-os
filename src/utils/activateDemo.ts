@@ -90,3 +90,13 @@ export function activateDemo() {
   useAppDayStore.setState({ days: demoAppDays, loaded: true });
   useEventsStore.setState({ events: demoEvents, loaded: true });
 }
+
+/**
+ * Back to the demo as it opened: what the visitor changed goes, the seed comes
+ * back. The public demo build's stand-in for "Sign out", which has no account
+ * to leave and must not land on a sign-in screen it has no use for.
+ */
+export function resetDemo() {
+  leaveDemo();
+  activateDemo();
+}

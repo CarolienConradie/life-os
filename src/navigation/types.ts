@@ -10,7 +10,7 @@ import type { StateSlot } from '@/types';
 
 export type AuthStackParamList = {
   Welcome: undefined;
-  Auth: { mode?: 'signIn' | 'signUp' } | undefined;
+  Auth: undefined;
 };
 
 export type OnboardingStackParamList = {

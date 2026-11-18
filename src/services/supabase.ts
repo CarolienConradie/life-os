@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 
 // Hermes has no URL/URLSearchParams, which supabase-js needs to build every
@@ -13,6 +13,7 @@ if (Platform.OS !== 'web') {
 }
 
 import { config, isSupabaseConfigured } from '@/constants/config';
+import { IS_DEMO_BUILD } from '@/constants/demo';
 
 /**
  * Supabase client configured for React Native:
@@ -39,17 +40,38 @@ import { config, isSupabaseConfigured } from '@/constants/config';
  * both make the intent explicit and any accidental call fails fast rather than
  * escaping to a live host.
  */
-export const supabase = createClient(
-  config.supabase.url || 'https://unconfigured.invalid',
-  config.supabase.anonKey || 'unconfigured',
-  {
-    auth: {
-      storage: AsyncStorage,
-      autoRefreshToken: true,
-      persistSession: true,
-      detectSessionInUrl: false,
+function createAppClient(): SupabaseClient {
+  return createClient(
+    config.supabase.url || 'https://unconfigured.invalid',
+    config.supabase.anonKey || 'unconfigured',
+    {
+      auth: {
+        storage: AsyncStorage,
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: false,
+      },
     },
-  },
-);
+  );
+}
+
+/**
+ * The public demo build gets no client at all. Local-only mode above still
+ * creates one and relies on every caller checking `isSupabaseConfigured` first;
+ * the demo is served to strangers, so it does not rely on that. Any use of this
+ * stand-in throws, which turns a missed guard into a loud failure in a test or
+ * a browser rather than a request.
+ */
+function refuseInDemo(): SupabaseClient {
+  return new Proxy({} as SupabaseClient, {
+    get(_target, prop) {
+      throw new Error(
+        `[LifeOS] The demo build has no Supabase client (something read supabase.${String(prop)}).`,
+      );
+    },
+  });
+}
+
+export const supabase = IS_DEMO_BUILD ? refuseInDemo() : createAppClient();
 
 export { isSupabaseConfigured };

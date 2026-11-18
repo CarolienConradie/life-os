@@ -1,6 +1,6 @@
 // Post-export PWA injector. Expo's web export doesn't add a manifest or service
 // worker, so after `expo export --platform web` we copy the PWA assets from
-// public/ into dist/ and inject the head + SW registration into index.html.
+// public/ into dist/ (or the folder given as the first argument) and inject the head + SW registration into index.html.
 // Idempotent — safe to run repeatedly.
 //
 // The HTML itself lives in pwaHtml.mjs, which has tests; this file is the IO.
@@ -17,7 +17,10 @@ import {
 } from './pwaHtml.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const dist = path.join(root, 'dist');
+// The app builds to dist/; the public demo (`npm run build:web:demo`) passes
+// its own folder, dist-demo/, so building one never overwrites the other.
+const outDir = process.argv[2] ?? 'dist';
+const dist = path.join(root, outDir);
 const publicDir = path.join(root, 'public');
 
 async function exists(p) {
@@ -31,7 +34,7 @@ async function exists(p) {
 
 const indexPath = path.join(dist, 'index.html');
 if (!(await exists(indexPath))) {
-  console.error('✗ dist/index.html not found — run `expo export --platform web` first.');
+  console.error(`✗ ${outDir}/index.html not found — run \`expo export --platform web\` first.`);
   process.exit(1);
 }
 

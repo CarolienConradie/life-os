@@ -33,7 +33,6 @@ interface AuthState {
   /** Internal: resolve profile for a session and flip status to authenticated. */
   hydrateFromSession: (session: Session) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (patch: Partial<UserProfile>) => Promise<void>;
   completeOnboarding: (patch: Partial<UserProfile>) => Promise<void>;
@@ -230,24 +229,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const session = await authService.signIn(email.trim(), password);
       await get().hydrateFromSession(session);
-    } catch (err) {
-      set({ error: (err as Error).message });
-      throw err;
-    } finally {
-      set({ busy: false });
-    }
-  },
-
-  async signUp(email, password, displayName) {
-    set({ busy: true, error: null });
-    try {
-      const session = await authService.signUp(email.trim(), password, displayName.trim());
-      if (session) {
-        await get().hydrateFromSession(session);
-      } else {
-        // Email confirmation required — bounce back to sign-in.
-        set({ status: 'unauthenticated' });
-      }
     } catch (err) {
       set({ error: (err as Error).message });
       throw err;
