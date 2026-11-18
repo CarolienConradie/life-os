@@ -40,13 +40,17 @@ appId: com.lifeos.app
 # becomes visible on the final scroll is reported missing. Centring makes it
 # keep going until the element is well inside the viewport rather than just
 # past the edge.
+# 90 s, not Maestro's 20 s default: on the CI emulator a swipe takes about 6 s,
+# and the demo's Up next list is long enough to need five or so before the
+# quick actions come into view — the 2026-11-16 run gave up with them peeking
+# in at the bottom of the screen, three swipes in.
 - scrollUntilVisible:
     element:
       id: 'quick-action-checkin'
     direction: DOWN
     centerElement: true
     visibilityPercentage: 50
-    timeout: 20000
+    timeout: 90000
 - tapOn:
     id: 'quick-action-checkin'
 
@@ -61,6 +65,8 @@ appId: com.lifeos.app
 - tapOn: 'Save check-in'
 
 # Back on Today.
+# 90 s for the same reason as the first scroll in this flow.
 - scrollUntilVisible:
     element: 'Quick actions'
     direction: DOWN
+    timeout: 90000

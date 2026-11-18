@@ -48,6 +48,11 @@ appId: com.lifeos.app
 # matches what is actually on screen. The flows asserted it directly and had
 # never once run — the job they run in could not start — so nobody saw the
 # Today screen grow past the first viewport.
+# 90 s, not Maestro's 20 s default: on the CI emulator a swipe takes about 6 s,
+# and the demo's Up next list is long enough to need five or so before the
+# quick actions come into view — the 2026-11-16 run gave up with them peeking
+# in at the bottom of the screen, three swipes in.
 - scrollUntilVisible:
     element: 'Quick actions'
     direction: DOWN
+    timeout: 90000

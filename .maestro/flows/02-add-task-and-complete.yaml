@@ -25,10 +25,15 @@ appId: com.lifeos.app
 # Open the composer via the "Add task" quick action. Scrolled to first: the
 # quick actions sit below the fold on a phone, under the morning card and the
 # Up next list.
+# 90 s, not Maestro's 20 s default: on the CI emulator a swipe takes about 6 s,
+# and the demo's Up next list is long enough to need five or so before the
+# quick actions come into view — the 2026-11-16 run gave up with them peeking
+# in at the bottom of the screen, three swipes in.
 - scrollUntilVisible:
     element:
       id: 'quick-action-task'
     direction: DOWN
+    timeout: 90000
 - tapOn:
     id: 'quick-action-task'
 
