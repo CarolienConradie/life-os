@@ -12,6 +12,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "build:web": "expo export --platform web && node scripts/inject-pwa.mjs",
+    "build:web:demo": "EXPO_PUBLIC_DEMO=1 expo export --platform web --output-dir dist-demo && node scripts/inject-pwa.mjs dist-demo",
     "perf:budget": "node scripts/perf-budget.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",

@@ -4,6 +4,8 @@ node_modules/
 # Expo
 .expo/
 dist/
+# The public demo build (`npm run build:web:demo`).
+dist-demo/
 web-build/
 expo-env.d.ts
 coverage/

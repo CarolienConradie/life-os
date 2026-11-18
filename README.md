@@ -124,23 +124,58 @@ cross-device sync.
 
 ### Scripts
 
-| Script                 | What it does                       |
-| ---------------------- | ---------------------------------- |
-| `npm start`            | Start the Expo dev server          |
-| `npm run ios`          | Open in the iOS Simulator          |
-| `npm run android`      | Open in the Android Emulator       |
-| `npm run typecheck`    | `tsc --noEmit` across the project  |
-| `npm run lint`         | ESLint                             |
-| `npm run lint:fix`     | ESLint with autofix                |
-| `npm run format`       | Prettier                           |
-| `npm run format:check` | Prettier check (used in CI)        |
-| `npm test`             | Jest                               |
-| `npm run test:watch`   | Jest in watch mode                 |
-| `npm run test:ci`      | Jest with coverage (used in CI)    |
-| `npm run test:db`      | pgTAP access-control suite         |
-| `npm run knip`         | Unused files, exports, deps        |
-| `npm run perf:budget`  | Hold `dist/` to `perf-budget.json` |
-| `npm run verify`       | Every check CI runs, in its order  |
+| Script                   | What it does                       |
+| ------------------------ | ---------------------------------- |
+| `npm start`              | Start the Expo dev server          |
+| `npm run ios`            | Open in the iOS Simulator          |
+| `npm run android`        | Open in the Android Emulator       |
+| `npm run typecheck`      | `tsc --noEmit` across the project  |
+| `npm run lint`           | ESLint                             |
+| `npm run lint:fix`       | ESLint with autofix                |
+| `npm run format`         | Prettier                           |
+| `npm run format:check`   | Prettier check (used in CI)        |
+| `npm test`               | Jest                               |
+| `npm run test:watch`     | Jest in watch mode                 |
+| `npm run test:ci`        | Jest with coverage (used in CI)    |
+| `npm run test:db`        | pgTAP access-control suite         |
+| `npm run knip`           | Unused files, exports, deps        |
+| `npm run build:web`      | The app's web build, to `dist/`    |
+| `npm run build:web:demo` | The public demo, to `dist-demo/`   |
+| `npm run perf:budget`    | Hold `dist/` to `perf-budget.json` |
+| `npm run verify`         | Every check CI runs, in its order  |
+
+### Two web builds: the app and the public demo
+
+One codebase, split by one build-time flag:
+
+- **The app** (`npm run build:web`, Vercel at carolien-lifeos.vercel.app) is for
+  its owner and the people they invite. There is no sign-up: Welcome leads with
+  **Sign in** and says accounts are invite-only, and sign-up is also turned off
+  in Supabase (Authentication → Sign In / Providers → _Allow new users to sign
+  up_), so the auth API refuses it too. **Explore demo** still works.
+- **The public demo** (`EXPO_PUBLIC_DEMO=1`, `npm run build:web:demo`) needs no
+  account and has no backend. It opens straight into the seeded demo under the
+  banner "Demo — nothing here is saved to an account.", keeps everything in
+  memory on the device, and never creates a Supabase client: Supabase and push
+  count as unset whatever the environment says, any use of the client throws,
+  and nothing syncs, opens a realtime channel, logs usage or asks the
+  `phrase-findings` function for anything. Where the plain-language summaries
+  would be, it says they are off in the demo. Sign out becomes **Reset demo**.
+
+The demo is its own Vercel project on the same repository. `vercel.json`'s
+build command is `npm run build:web`, which reads `EXPO_PUBLIC_DEMO` from the
+environment, so the demo project needs only that variable:
+
+| Setting          | Demo project value                              |
+| ---------------- | ----------------------------------------------- |
+| Root directory   | `./` (the repository root)                      |
+| Build command    | from `vercel.json` (`npm run build:web`)        |
+| Output directory | from `vercel.json` (`dist`)                     |
+| Environment      | `EXPO_PUBLIC_DEMO=1`, and no Supabase variables |
+
+`metro.config.js` keeps a separate transform cache for each build: babel inlines
+the flag, and Metro does not key its cache on it, so a demo build followed by an
+app build could otherwise produce the demo twice. CI builds both.
 
 ## CI
 

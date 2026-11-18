@@ -54,8 +54,17 @@ npx serve dist --single --listen 8084 &   # device B
 Two ports, not two tabs: browser storage is per origin, so the same page on two
 ports is two devices as far as the app is concerned.
 
-Then, in the browser: create an account on 8083, sign in to the same account on
-8084, and add a task on A. Confirm it reached the server —
+The app has no sign-up (it is invite-only), so create the account against the
+local stack's auth API, where sign-up is on:
+
+```bash
+curl -s http://127.0.0.1:54521/auth/v1/signup \
+  -H "apikey: <anon key from supabase status>" -H 'Content-Type: application/json' \
+  -d '{"email":"demo@example.com","password":"demo-password"}'
+```
+
+Then, in the browser: sign in to that account on 8083 and on 8084, and add a
+task on A. Confirm it reached the server —
 
 ```bash
 psql postgresql://postgres:postgres@127.0.0.1:54522/postgres -c 'select title, updated_at from tasks;'

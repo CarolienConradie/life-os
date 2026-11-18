@@ -4,10 +4,12 @@ import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DemoBanner } from '@/components/DemoBanner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { MilestoneToast } from '@/components/MilestoneToast';
 import { UndoToast } from '@/components/UndoToast';
 import { WebFrame } from '@/components/WebFrame';
+import { IS_DEMO_BUILD } from '@/constants/demo';
 import { ThemeProvider, useTheme } from '@/hooks/useTheme';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { SplashScreen } from '@/screens/SplashScreen';
@@ -15,6 +17,7 @@ import { notifications } from '@/services/notifications';
 import { initSentry } from '@/services/sentry';
 import { useAuthStore } from '@/store/authStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { activateDemo } from '@/utils/activateDemo';
 import { setEinkPanelStyle } from '@/utils/einkPreview';
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -38,11 +41,16 @@ export default function App() {
   const hydrateSettings = useSettingsStore((s) => s.hydrate);
 
   useEffect(() => {
-    initSentry();
+    // The public demo reports nothing anywhere: strangers' sessions are not the
+    // owner's errors to triage, and the demo build has no backend to send from.
+    if (!IS_DEMO_BUILD) initSentry();
     notifications.configure();
     (async () => {
       await hydrateSettings();
-      await initializeAuth();
+      // The demo build has no accounts, so no Welcome or sign-in: it opens on
+      // the same seeded demo the "Explore demo" button gives the app.
+      if (IS_DEMO_BUILD) activateDemo();
+      else await initializeAuth();
       setReady(true);
     })();
   }, [hydrateSettings, initializeAuth]);
@@ -54,6 +62,7 @@ export default function App() {
           <ThemedRoot>
             <ErrorBoundary scope="App root">
               <WebFrame>
+                {IS_DEMO_BUILD && <DemoBanner />}
                 {ready ? (
                   <ErrorBoundary scope="Navigator">
                     <RootNavigator />

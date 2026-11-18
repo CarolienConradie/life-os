@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { INVITE_ONLY_MESSAGE } from '@/constants/demo';
 import { radius, spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
@@ -64,15 +65,12 @@ export function WelcomeScreen() {
         </View>
 
         <View style={styles.actions}>
-          <Button
-            label="Get started"
-            onPress={() => navigation.navigate('Auth', { mode: 'signUp' })}
-          />
-          <Button
-            label="I already have an account"
-            variant="ghost"
-            onPress={() => navigation.navigate('Auth', { mode: 'signIn' })}
-          />
+          {/* Invite-only: there is no sign-up, so the first action is signing
+              in to an account that was created for you. */}
+          <Button label="Sign in" onPress={() => navigation.navigate('Auth')} />
+          <Text variant="caption" color="textMuted" center testID="welcome-invite-only">
+            {INVITE_ONLY_MESSAGE}
+          </Text>
           <Button
             label="Explore demo"
             variant="secondary"

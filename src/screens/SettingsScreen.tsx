@@ -13,6 +13,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { config } from '@/constants/config';
+import { AI_OFF_IN_DEMO_MESSAGE, IS_DEMO_BUILD } from '@/constants/demo';
 import type { ThemeMode } from '@/constants/theme';
 import { radius, spacing } from '@/constants/theme';
 import { useResearchDataset } from '@/hooks/useResearchDataset';
@@ -41,6 +42,7 @@ import {
 } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { addDays, formatDate, minutesOfDay, timeOfMinutes, todayISO } from '@/utils';
+import { resetDemo } from '@/utils/activateDemo';
 import { confirmDialog } from '@/utils/confirm';
 import { signOutConfirmation } from '@/utils/signOutConfirmation';
 
@@ -255,38 +257,17 @@ export function SettingsScreen() {
       <Text variant="label" color="textMuted" style={styles.sectionLabel}>
         Analytics
       </Text>
-      <Card padding={4} style={styles.card}>
-        <ToggleRow
-          icon="chatbubble-ellipses-outline"
-          title="Plain-language summaries"
-          subtitle="Have a language model word your findings"
-          value={settings.plainLanguageSummaries}
-          onValueChange={(v) => settings.set({ plainLanguageSummaries: v })}
-        />
-      </Card>
-      <Card padding={16} style={[styles.card, { marginTop: spacing.sm }]}>
-        {/* Spelled out rather than reduced to "AI features". This is the only
-            thing in LifeOS that sends anything anywhere but your own account,
-            and what exactly leaves is the part worth being precise about. */}
-        <Text variant="caption" color="textMuted">
-          Off by default. When on, Analytics sends the sentences it has already computed — the ones
-          printed on the page — to a language model, and shows the paragraph it writes back above
-          them. Your check-ins, tasks, routines and dates never leave the app; there is nothing in
-          the request for a model to analyse, only wording to tidy. Anything it writes that
-          introduces a figure, gives advice or claims one thing explains another is thrown away
-          rather than shown, and the computed sentences stay on the page either way.
-        </Text>
-      </Card>
-      {/* Its own card: the note above is about summaries, and is wrong for this. */}
-      <Card padding={4} style={[styles.card, { marginTop: spacing.sm }]}>
-        <ToggleRow
-          icon="footsteps-outline"
-          title="Record how I use LifeOS"
-          subtitle="Screens and a few taps, to your own account — never what you write"
-          value={settings.usageLogging}
-          onValueChange={(v) => settings.set({ usageLogging: v })}
-        />
-      </Card>
+      {IS_DEMO_BUILD ? (
+        // The public demo has no account and no backend, so neither of the
+        // switches below could do anything here. Say so, rather than offer them.
+        <Card padding={16} style={styles.card}>
+          <Text variant="caption" color="textMuted">
+            {AI_OFF_IN_DEMO_MESSAGE}
+          </Text>
+        </Card>
+      ) : (
+        <AnalyticsSettings />
+      )}
 
       {/* Feedback */}
       <Text variant="label" color="textMuted" style={styles.sectionLabel}>
@@ -551,14 +532,69 @@ export function SettingsScreen() {
         </View>
       </Card>
 
-      <Button
-        label="Sign out"
-        variant="danger"
-        icon="log-out-outline"
-        onPress={confirmSignOut}
-        style={styles.signOut}
-      />
+      {IS_DEMO_BUILD ? (
+        // No account to leave in the demo build, and no sign-in screen to leave
+        // it for: the nearest thing is starting the demo over.
+        <Button
+          label="Reset demo"
+          variant="secondary"
+          icon="refresh-outline"
+          onPress={resetDemo}
+          style={styles.signOut}
+          testID="settings-reset-demo"
+        />
+      ) : (
+        <Button
+          label="Sign out"
+          variant="danger"
+          icon="log-out-outline"
+          onPress={confirmSignOut}
+          style={styles.signOut}
+        />
+      )}
     </Screen>
+  );
+}
+
+/** The language-model and usage-log switches: the app's only, as neither has
+ *  anything to act on in the public demo build. */
+function AnalyticsSettings() {
+  const settings = useSettingsStore();
+  return (
+    <>
+      <Card padding={4} style={styles.card}>
+        <ToggleRow
+          icon="chatbubble-ellipses-outline"
+          title="Plain-language summaries"
+          subtitle="Have a language model word your findings"
+          value={settings.plainLanguageSummaries}
+          onValueChange={(v) => settings.set({ plainLanguageSummaries: v })}
+        />
+      </Card>
+      <Card padding={16} style={[styles.card, { marginTop: spacing.sm }]}>
+        {/* Spelled out rather than reduced to "AI features". This is the only
+              thing in LifeOS that sends anything anywhere but your own account,
+              and what exactly leaves is the part worth being precise about. */}
+        <Text variant="caption" color="textMuted">
+          Off by default. When on, Analytics sends the sentences it has already computed — the ones
+          printed on the page — to a language model, and shows the paragraph it writes back above
+          them. Your check-ins, tasks, routines and dates never leave the app; there is nothing in
+          the request for a model to analyse, only wording to tidy. Anything it writes that
+          introduces a figure, gives advice or claims one thing explains another is thrown away
+          rather than shown, and the computed sentences stay on the page either way.
+        </Text>
+      </Card>
+      {/* Its own card: the note above is about summaries, and is wrong for this. */}
+      <Card padding={4} style={[styles.card, { marginTop: spacing.sm }]}>
+        <ToggleRow
+          icon="footsteps-outline"
+          title="Record how I use LifeOS"
+          subtitle="Screens and a few taps, to your own account — never what you write"
+          value={settings.usageLogging}
+          onValueChange={(v) => settings.set({ usageLogging: v })}
+        />
+      </Card>
+    </>
   );
 }
 
