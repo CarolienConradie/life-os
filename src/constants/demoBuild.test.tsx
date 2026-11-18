@@ -57,6 +57,15 @@ const ENV_KEYS = [
 const savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
 const savedFetch = global.fetch;
 
+/**
+ * For the tests that render the whole App from a fresh module registry. That
+ * loads every store, screen helper and the seed again, uncached and — in CI —
+ * under coverage instrumentation: about 16 s cold with coverage on a laptop,
+ * against Jest's 5 s default, and under one second warm. A slow load, not a
+ * hang, so the limit has room for a slower runner.
+ */
+const RENDERS_APP_MS = 60_000;
+
 type RTL = typeof import('@testing-library/react-native/pure');
 /** The renderer of the build loaded last, to unmount what it rendered. */
 let current: RTL | null = null;
@@ -119,28 +128,32 @@ describe('the public demo build (EXPO_PUBLIC_DEMO=1)', () => {
     expect(() => supabase.supabase.channel).toThrow(/demo build has no Supabase client/);
   });
 
-  it('opens on the seeded demo with the banner, not on Welcome, and asks no server', async () => {
-    const { React, rtl, createClient, fetch, demo } = load(true);
-    const { syncEngine } = require('@/services/syncEngine');
-    const start = jest.spyOn(syncEngine, 'start');
-    const { useAuthStore } = require('@/store/authStore');
-    const initialize = jest.spyOn(useAuthStore.getState(), 'initialize');
-    const App = require('../../App').default;
+  it(
+    'opens on the seeded demo with the banner, not on Welcome, and asks no server',
+    async () => {
+      const { React, rtl, createClient, fetch, demo } = load(true);
+      const { syncEngine } = require('@/services/syncEngine');
+      const start = jest.spyOn(syncEngine, 'start');
+      const { useAuthStore } = require('@/store/authStore');
+      const initialize = jest.spyOn(useAuthStore.getState(), 'initialize');
+      const App = require('../../App').default;
 
-    rtl.render(React.createElement(App));
-    await rtl.waitFor(() => expect(useAuthStore.getState().status).toBe('authenticated'));
+      rtl.render(React.createElement(App));
+      await rtl.waitFor(() => expect(useAuthStore.getState().status).toBe('authenticated'));
 
-    expect(rtl.screen.getByText(demo.DEMO_BANNER_TEXT)).toBeTruthy();
-    const { profile, session } = useAuthStore.getState();
-    expect(session).toBeNull();
-    expect(profile?.id).toBe(demo.DEMO_USER_ID);
-    // Onboarded, so RootNavigator goes straight to the app.
-    expect(profile?.onboardingComplete).toBe(true);
-    expect(initialize).not.toHaveBeenCalled();
-    expect(start).not.toHaveBeenCalled();
-    expect(createClient).not.toHaveBeenCalled();
-    expect(fetch).not.toHaveBeenCalled();
-  });
+      expect(rtl.screen.getByText(demo.DEMO_BANNER_TEXT)).toBeTruthy();
+      const { profile, session } = useAuthStore.getState();
+      expect(session).toBeNull();
+      expect(profile?.id).toBe(demo.DEMO_USER_ID);
+      // Onboarded, so RootNavigator goes straight to the app.
+      expect(profile?.onboardingComplete).toBe(true);
+      expect(initialize).not.toHaveBeenCalled();
+      expect(start).not.toHaveBeenCalled();
+      expect(createClient).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+    },
+    RENDERS_APP_MS,
+  );
 
   it('is seeded with enough to look lived-in and to clear the analytics gates', async () => {
     load(true);
@@ -216,15 +229,19 @@ describe('the app (flag off)', () => {
     expect(createClient.mock.calls[0]?.[0]).toBe(URL);
   });
 
-  it('boots through auth to the sign-in flow, with no banner', async () => {
-    const { React, rtl, demo } = load(false);
-    const { useAuthStore } = require('@/store/authStore');
-    const App = require('../../App').default;
+  it(
+    'boots through auth to the sign-in flow, with no banner',
+    async () => {
+      const { React, rtl, demo } = load(false);
+      const { useAuthStore } = require('@/store/authStore');
+      const App = require('../../App').default;
 
-    rtl.render(React.createElement(App));
-    await rtl.waitFor(() => expect(useAuthStore.getState().status).toBe('unauthenticated'));
-    expect(rtl.screen.queryByText(demo.DEMO_BANNER_TEXT)).toBeNull();
-  });
+      rtl.render(React.createElement(App));
+      await rtl.waitFor(() => expect(useAuthStore.getState().status).toBe('unauthenticated'));
+      expect(rtl.screen.queryByText(demo.DEMO_BANNER_TEXT)).toBeNull();
+    },
+    RENDERS_APP_MS,
+  );
 
   it('offers no sign-up on Welcome: Sign in, and the invite-only note', () => {
     const { React, rtl, demo } = load(false);
