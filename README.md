@@ -162,7 +162,8 @@ One codebase, split by one build-time flag:
   `phrase-findings` function for anything. Where the plain-language summaries
   would be, it says they are off in the demo. Sign out becomes **Reset demo**.
 
-The demo is its own Vercel project on the same repository. `vercel.json`'s
+The demo is live at [lifeos-demo-two.vercel.app](https://lifeos-demo-two.vercel.app)
+(Vercel project `lifeos-demo`). It is its own Vercel project on the same repository. `vercel.json`'s
 build command is `npm run build:web`, which reads `EXPO_PUBLIC_DEMO` from the
 environment, so the demo project needs only that variable:
 
