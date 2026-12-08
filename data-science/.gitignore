@@ -1,8 +1,6 @@
 # ── Exports are personal wellbeing data. Never commit them. ──────────────────
-# The repo is private, but "private repo" is not a data-protection strategy: it
-# is one access-control change, one fork, or one collaborator away from being
-# wrong — and this directory holds two people's daily mood, anxiety, loneliness
-# and sleep. The analysis code is versioned; the data is not.
+# This repository is public, and this directory holds people's daily mood,
+# anxiety, loneliness and sleep. The analysis code is versioned; the data is not.
 exports/*
 !exports/.gitkeep
 

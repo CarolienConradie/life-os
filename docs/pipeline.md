@@ -94,13 +94,13 @@ same-origin`, and HSTS for two years.
 the browser fails the request silently otherwise, which reads as "sync is
 broken" rather than as a configuration error.
 
-## Branch Protection (not available on this plan)
+## Branch Protection (not yet enabled)
 
-GitHub restricts branch protection on private repositories to paid plans; the
-API returns 403 here. So none of the rules below are in force, and CI cannot
-block a merge — which is also why `paths-ignore` in ci.yml is safe: a skipped
-run has nothing to block. They are what to turn on if this repo goes public or
-moves to a paid plan.
+GitHub restricts branch protection on private repositories to paid plans, so
+while this repo was private the API returned 403 and none of the rules below
+were in force. CI cannot block a merge until they are — which is also why
+`paths-ignore` in ci.yml is safe: a skipped run has nothing to block. They are
+what to turn on now that the repo is public.
 
 ### `main` branch
 

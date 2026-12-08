@@ -3,7 +3,7 @@
 Local-first planner for tasks, habits, routines, check-ins and reflections — with analytics that won't claim more than the data supports.
 
 [![CI](https://github.com/CarolienConradie/life-os/actions/workflows/ci.yml/badge.svg)](https://github.com/CarolienConradie/life-os/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-All_rights_reserved-orange.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Built with **Expo + React Native + TypeScript**, **React Navigation**,
 **Zustand**, **Supabase**, **React Hook Form** and **Zod**, with a
@@ -16,9 +16,8 @@ local-first offline-capable sync layer throughout.
 > the roadmap is whatever I decide at the weekend. Expect rough edges and
 > breaking changes.
 >
-> It is one of several projects I work on. The rest stay private while they are
-> in flight — I am happy to walk through any of them, or share read-only access,
-> on request.
+> It is one of several projects I work on; most of them are open source on my
+> GitHub, and I am happy to walk through any of them.
 
 ---
 
@@ -417,4 +416,4 @@ rather than utilitarian.
 
 ## License
 
-All rights reserved (viewing only). See [`LICENSE`](./LICENSE).
+MIT — see [`LICENSE`](./LICENSE).

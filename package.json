@@ -1,7 +1,7 @@
 {
   "name": "lifeos",
   "version": "1.0.0",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "main": "index.ts",
   "engines": {
     "node": "22.x"
