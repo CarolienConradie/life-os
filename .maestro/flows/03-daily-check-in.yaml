@@ -57,12 +57,24 @@ appId: com.lifeos.app
 - assertVisible: 'Answer what you can.*'
 
 # Saving with nothing answered is deliberate and allowed — blank is recorded
-# as blank. The store's write path is unit-tested separately. The button is
-# below five question cards, so it has to be scrolled to.
+# as blank. The store's write path is unit-tested separately.
+#
+# How far down the button sits depends on the hour, because "Check in" opens
+# the current slot: 4 questions at midday, 8 in the morning and 11 in two cards
+# from 18:00. With Maestro's 20 s default the scroll got about three swipes on
+# the CI emulator, which reached the button in the morning and never in the
+# evening — every evening run failed here and every 04:00 run passed. So the
+# same settings as the first scroll: by id, centred, 50%, 90 s. Run the E2E
+# workflow by hand with a `timezone` to check a particular slot.
 - scrollUntilVisible:
-    element: 'Save check-in'
+    element:
+      id: 'checkin-save'
     direction: DOWN
-- tapOn: 'Save check-in'
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 90000
+- tapOn:
+    id: 'checkin-save'
 
 # Back on Today.
 # 90 s for the same reason as the first scroll in this flow.

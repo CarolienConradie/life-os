@@ -200,6 +200,7 @@ export function StateCheckInScreen() {
       <Button
         label="Save check-in"
         icon="checkmark"
+        testID="checkin-save"
         onPress={() => void save()}
         disabled={saving}
         style={styles.save}

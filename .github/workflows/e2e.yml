@@ -13,6 +13,16 @@ on:
   schedule:
     - cron: '0 4 * * 1' # Mondays, 04:00 UTC
   workflow_dispatch:
+    inputs:
+      timezone:
+        # The app reads the device clock, and the check-in it opens changes with
+        # the hour, so the same flows see different screens at different times
+        # of day. A timezone here moves the emulator's clock without waiting for
+        # the hour: e.g. Pacific/Auckland for an evening run during the UTC
+        # morning. Blank keeps the runner's UTC, as the schedule does.
+        description: 'Emulator timezone (IANA name, e.g. Pacific/Auckland); blank for UTC'
+        required: false
+        default: ''
 
 concurrency:
   group: e2e-${{ github.ref }}
@@ -151,6 +161,10 @@ jobs:
           # runner has 4 cores and 16 GB and nothing else to spend them on.
           cores: 4
           ram-size: 4096M
+          # The action's default options, plus the timezone when one was given.
+          emulator-options: >-
+            -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+            ${{ inputs.timezone && format('-timezone {0}', inputs.timezone) || '' }}
           script: |
             # Belt to the cores' braces: `hide_error_dialogs` stops an ANR or a
             # crash dialog being drawn at all. Without it a single slow frame
@@ -159,6 +173,9 @@ jobs:
             # this investigation the wrong way once already.
             adb shell settings put global hide_error_dialogs 1
             adb install -r artifacts/app-release.apk
+            # The device's local time decides which check-in the flows get, so
+            # it belongs in the log.
+            adb shell date
             maestro test .maestro/flows
             # A passing run (2026-11-18) then hung until the job timeout: after the
             # script the action kills the emulator and waits for it to exit, and on
