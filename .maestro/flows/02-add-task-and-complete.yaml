@@ -54,8 +54,19 @@ appId: com.lifeos.app
 - tapOn:
     id: 'task-composer-submit'
 
-# The composer sheet closes and the task now lives in Up Next.
-- assertVisible: 'Reply to Marion'
+# The composer sheet closes and the task now lives in Up Next — above where
+# the screen was left, scrolled down to the quick actions. Untimed tasks sit
+# near the end of Up Next, just above the habits, but how far above the quick
+# actions depends on how many timed items the hour leaves in the list: in the
+# UTC morning and evening the new row was still on screen, and on a run with
+# the emulator at 19:00 NZDT it was just off the top, so an `assertVisible`
+# here failed with the task saved. Scroll up to it rather than assume.
+- scrollUntilVisible:
+    element: 'Reply to Marion'
+    direction: UP
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 90000
 
 # Complete it, through the check button's accessibility label — the agenda
 # rows carry no testID of their own. Testing that the button dismisses the
