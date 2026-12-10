@@ -3,7 +3,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { radius, spacing } from '@/constants/theme';
+import { INPUT_FONT_SIZE, radius, spacing } from '@/constants/theme';
 import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import { type NewTaskInput, useTasksStore } from '@/store/tasksStore';
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   },
   // 16px, not the body's 15: iOS Safari zooms the page into any field smaller
   // than that on focus, which is the opposite of a three-second capture.
-  input: { flex: 1, fontSize: 16, paddingVertical: spacing.md },
+  input: { flex: 1, fontSize: INPUT_FONT_SIZE, paddingVertical: spacing.md },
   iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   addBtn: {
     width: 36,

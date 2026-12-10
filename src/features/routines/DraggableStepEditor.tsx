@@ -10,7 +10,7 @@ import {
 
 import { HabitIcon } from '@/components/HabitIcon';
 import { Text } from '@/components/Text';
-import { motion, radius, spacing } from '@/constants/theme';
+import { INPUT_FONT_SIZE, motion, radius, spacing } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import type { Habit, RoutineStep } from '@/types';
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   // `minHeight` rather than a bare line of text: on the web the input element
   // is the target, and one line of 15px text is 18px tall — under the minimum,
   // and a click beside the text landed on the row instead of the field.
-  input: { flex: 1, minHeight: 24, fontSize: 15, paddingVertical: 0 },
+  input: { flex: 1, minHeight: 24, fontSize: INPUT_FONT_SIZE, paddingVertical: 0 },
   rowMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   metaChip: {
     minWidth: 34,

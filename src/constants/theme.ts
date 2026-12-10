@@ -63,6 +63,14 @@ const fontFamily = {
   }),
 } as const;
 
+/**
+ * The text size of every text field. 16 is the smallest iOS Safari does not
+ * zoom the page to when a field takes focus. At 15 it zoomed in and stayed
+ * zoomed after the keyboard closed: the page's edges were cut off and
+ * Safari's address bar sat over the tab bar.
+ */
+export const INPUT_FONT_SIZE = 16;
+
 export const typography = {
   fontFamily,
   display: {

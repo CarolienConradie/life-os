@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-import { radius, spacing } from '@/constants/theme';
+import { INPUT_FONT_SIZE, radius, spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import { shortcutLabel } from '@/utils/keyboard';
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 16,
+    fontSize: INPUT_FONT_SIZE,
     outlineStyle: 'none' as unknown as undefined,
     borderWidth: 0,
   },

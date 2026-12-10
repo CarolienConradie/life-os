@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Input } from '@/components/Input';
-import { spacing } from '@/constants/theme';
+import { INPUT_FONT_SIZE, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { TaskStep } from '@/types';
 import { createId } from '@/utils';
@@ -79,5 +79,5 @@ export function cleanSteps(steps: TaskStep[]): TaskStep[] | undefined {
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
-  title: { flex: 1, fontSize: 15, paddingVertical: spacing.xs },
+  title: { flex: 1, fontSize: INPUT_FONT_SIZE, paddingVertical: spacing.xs },
 });

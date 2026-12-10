@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { radius, spacing } from '@/constants/theme';
+import { INPUT_FONT_SIZE, radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { formatDuration } from '@/utils';
 
@@ -146,6 +146,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing['sm+'],
     paddingVertical: spacing.sm,
     minWidth: 90,
-    fontSize: 14,
+    fontSize: INPUT_FONT_SIZE,
   },
 });

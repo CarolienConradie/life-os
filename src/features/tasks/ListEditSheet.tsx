@@ -7,7 +7,7 @@ import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { HABIT_COLORS } from '@/constants/prompts';
-import { radius, spacing } from '@/constants/theme';
+import { INPUT_FONT_SIZE, radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTasksStore } from '@/store/tasksStore';
@@ -202,6 +202,6 @@ const styles = StyleSheet.create({
   colors: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   swatch: { width: 30, height: 30, borderRadius: radius.full, borderWidth: 2 },
   section: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
-  sectionInput: { flex: 1, fontSize: 15, paddingVertical: spacing.xs },
+  sectionInput: { flex: 1, fontSize: INPUT_FONT_SIZE, paddingVertical: spacing.xs },
   danger: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
 });
