@@ -65,9 +65,10 @@ what matters is the entry chunk, and it has its own line in
 figures, each with its date and reason, and `npm run perf:budget` fails the
 build on the commit that goes over.
 
-**1,754 tests across 152 suites**, 49.0% statement coverage over all of `src`,
-with per-folder floors rather than one blended number. Alongside them: a
-256-assertion pgTAP suite over row-level security, a WCAG contrast guard, a
+**2,123 tests across 200 suites** and 62.7% statement coverage over all of
+`src` on 10 December 2026, with per-folder floors rather than one blended
+number (`npm test -- --coverage` prints today's). Alongside them: a
+268-assertion pgTAP suite over row-level security, a WCAG contrast guard, a
 custom ESLint rule that rejects raw spacing and radius literals, and three
 Maestro flows on an Android emulator.
 
@@ -208,15 +209,16 @@ the sync layer:
 Coverage is measured over all of `src`, and the floors in `jest.config.js` are
 per folder — one blended number lets a well-covered utility absorb a whole
 untested service, which is how the gap below opened in the first place.
+Measured on 10 December 2026:
 
 | Folder                                    | Statements | Floor |
 | ----------------------------------------- | ---------: | ----: |
-| `utils/`                                  |      84.5% |    78 |
-| `store/`                                  |      71.7% |    65 |
-| `constants/`                              |      76.8% |    55 |
-| `services/`                               |      60.4% |    47 |
-| screens, components, features, hooks, nav |      14.9% |     7 |
-| **all of `src`**                          |  **49.0%** |     — |
+| `utils/`                                  |      94.2% |    92 |
+| `store/`                                  |      82.4% |    80 |
+| `constants/`                              |      88.3% |    86 |
+| `services/`                               |      69.5% |    67 |
+| screens, components, features, hooks, nav |      36.5% |    34 |
+| **all of `src`**                          |  **62.7%** |     — |
 
 The UI layer is the thin one and its floor says so. It is not nothing: it stops
 the untested surface growing faster than the tests for it.
@@ -276,8 +278,7 @@ python3 supabase/tests/generate_rls_tests.py
 
 3. Apply the migrations in `supabase/migrations/` **in numeric
    order**. Each file is safe to run repeatedly — they use
-   `if not exists` / `add column if not exists`. The latest is
-   `0050_checkin_duration_and_skip_reason.sql`. Do not skip
+   `if not exists` / `add column if not exists`. Do not skip
    `0047_explicit_grants_and_realtime.sql`: it is what grants the signed-in
    role access to the app's tables, and without it a new project denies every
    query, because current Supabase images no longer grant new tables to `anon`

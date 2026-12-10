@@ -36,26 +36,31 @@ module.exports = {
     //
     // Note what `global` means here: Jest applies it only to files that no path
     // threshold matched — so it is the floor for the UI layer, not for the app.
-    // The whole-of-src number is 39.1% statements and is not enforced anywhere,
+    // The whole-of-src number is 62.7% statements and is not enforced anywhere,
     // because enforcing it would let a well-covered util absorb an untested
     // screen, which is the failure mode this replaces.
     //
-    // Measured 2026-09-21:
-    //   utils      80.8 stmts / 82.3 lines / 83.9 funcs / 74.5 branches
-    //   store      68.2 / 71.5 / 68.4 / 64.4
-    //   constants  58.1 / 58.7 / 60.9 / 46.7
-    //   services   49.7 / 53.5 / 48.0 / 32.5
-    //   the rest    7.4 /  7.5 /  5.4 /  9.7   ← screens, components, features,
+    // Measured 2026-12-10, and the floors raised to two points under these.
+    // They had stayed at the September figures while the tests grew, so the
+    // UI layer could have fallen from 36% to 8% and passed:
+    //   utils      94.2 stmts / 96.3 lines / 94.7 funcs / 84.6 branches
+    //   store      82.4 / 86.5 / 83.0 / 78.3
+    //   constants  88.3 / 90.3 / 95.2 / 75.1
+    //   services   69.5 / 73.9 / 64.8 / 57.9
+    //   the rest   36.5 / 37.2 / 31.7 / 31.0   ← screens, components, features,
     //                                            hooks, navigation
-    //   all of src 39.1 / 39.5 / 33.4 / 33.3
+    //   all of src 62.7 / 64.0 / 56.1 / 54.1
+    //
+    // (2026-09-21: utils 80.8, store 68.2, constants 58.1, services 49.7,
+    // the rest 7.4, all of src 39.1 statements.)
     //
     // The UI layer is where the tests are thin, and its floor is low because
     // that is the truth. It is not nothing: it stops the untested surface
     // growing faster than the tests for it, which is how it got here.
-    './src/utils/': { statements: 78, lines: 80, functions: 80, branches: 72 },
-    './src/store/': { statements: 65, lines: 68, functions: 65, branches: 61 },
-    './src/constants/': { statements: 55, lines: 55, functions: 58, branches: 44 },
-    './src/services/': { statements: 47, lines: 50, functions: 45, branches: 30 },
-    global: { statements: 7, lines: 7, functions: 5, branches: 9 },
+    './src/utils/': { statements: 92, lines: 94, functions: 92, branches: 82 },
+    './src/store/': { statements: 80, lines: 84, functions: 81, branches: 76 },
+    './src/constants/': { statements: 86, lines: 88, functions: 93, branches: 73 },
+    './src/services/': { statements: 67, lines: 71, functions: 62, branches: 55 },
+    global: { statements: 34, lines: 35, functions: 29, branches: 28 },
   },
 };

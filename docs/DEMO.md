@@ -179,9 +179,11 @@ npm run build:web && npm run perf:budget
 
 ## If they ask the obvious follow-ups
 
-**"What is the coverage?"** 40.1% of statements over all of `src`, with floors
-per folder rather than one blended number — `jest.config.js` says why, and the
-UI layer's floor is 7% because that is the truth. 1,013 tests, 92 suites.
+**"What is the coverage?"** 62.7% of statements over all of `src` on 10
+December 2026, with floors per folder rather than one blended number —
+`jest.config.js` says why. The UI layer is at 36.5% and its floor is 34%:
+low, because that is the truth. 2,123 tests, 200 suites; `npm test -- --coverage`
+prints today's numbers.
 
 **"Is any of this actually running in CI?"** Three workflows. `ci.yml` on every
 push and PR: typecheck, lint at zero warnings, format, knip, Jest with coverage,
@@ -192,10 +194,12 @@ pgTAP suite when `supabase/` changes. `e2e.yml` runs the Maestro flows weekly.
 **"What does it get wrong?"** Say these before they find them:
 
 - The sync layer is last-write-wins, not a CRDT. Two authors editing the same
-  record still lose a field; the conflict log makes that visible and recoverable
-  on the device that lost, and does nothing for the other one.
-- The UI layer is thinly tested. The floor is 7% and it is enforced, which stops
-  it getting worse, but it is not a claim that the screens are covered.
+  record still lose a field. The conflict log makes that visible and
+  recoverable on the device that lost, and since October the device that won
+  sees it too, once the losing device is back online.
+- The UI layer is the thin one, at 36.5%. The floor is 34% and it is enforced,
+  which stops it getting worse, but it is not a claim that the screens are
+  covered.
 - Six modules were removed and their tables are still in `schema.sql`. The
   migrations close them to writes rather than dropping them, so existing
   projects keep their history.
