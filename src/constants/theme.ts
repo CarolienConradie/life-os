@@ -54,7 +54,13 @@ export const radius = {
  */
 const fontFamily = {
   regular: Platform.select({ ios: 'System', default: 'sans-serif' }),
-  serif: Platform.select({ ios: 'Georgia', default: 'serif' }),
+  // On the web a bare 'serif' is the browser's Times. Georgia first, so the PWA
+  // on an iPhone matches the native app.
+  serif: Platform.select({
+    ios: 'Georgia',
+    web: 'Georgia, "Times New Roman", serif',
+    default: 'serif',
+  }),
 } as const;
 
 export const typography = {
