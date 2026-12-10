@@ -27,6 +27,12 @@ contract that makes that possible.
    which is the opposite of this guarantee. See
    `services/conditionalUpdate.ts`.
 
+   The database had the same bug one layer down until migration 0072: its
+   `updated_at` trigger replaced the edit's time with the server's clock, so
+   the comparison still used arrival time for whichever edit landed first. The
+   trigger now keeps a time the write moves forward, and stamps the clock only
+   on a write that sets none or would move the row back.
+
    When a write loses that comparison it is not retried and not an error: the
    server's row is the winner, and the next load adopts it for the same reason
    it was preferred.
