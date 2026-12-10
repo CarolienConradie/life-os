@@ -64,6 +64,11 @@ export function MainTabs() {
             },
         tabBarLabelStyle: {
           fontSize: 11,
+          // A set line height, and no shrinking: the icon's box is the flexible
+          // one. On the web the label shrank to 9.5px inside a box that hides
+          // overflow, and the bottoms of the letters were cut off.
+          lineHeight: 14,
+          flexShrink: 0,
           fontWeight: '600' as const,
           marginTop: spacing['2xs'],
         },
