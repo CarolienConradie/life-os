@@ -1,10 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/Text';
 import { motion, radius, spacing } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useResponsive } from '@/hooks/useResponsive';
+import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { useTheme } from '@/hooks/useTheme';
 import { useUndoStore } from '@/store/undoStore';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
@@ -20,6 +23,12 @@ export function UndoToast() {
   const undo = useUndoStore((s) => s.undo);
   const dismiss = useUndoStore((s) => s.dismiss);
   const anim = useRef(new Animated.Value(0)).current;
+  const { isWide } = useResponsive();
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
+  // Above the phone tab bar: a fixed 24pt from the bottom put the toast over
+  // the tab icons. Wide screens have no tab bar, only the home indicator.
+  const bottom = isWide ? insets.bottom + spacing.xl : tabBarHeight + spacing.md;
 
   useEffect(() => {
     const target = entry ? 1 : 0;
@@ -47,6 +56,7 @@ export function UndoToast() {
       style={[
         styles.wrap,
         {
+          bottom,
           opacity: anim,
           // The slide is the motion; the fade is not. Under reduce-motion the
           // toast still fades in so its arrival is noticed, but it does not
@@ -108,7 +118,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 24,
     alignItems: 'center',
     // Inside the screen's gutters: sized to its message alone, a long one ran
     // past both edges of a 375px phone.

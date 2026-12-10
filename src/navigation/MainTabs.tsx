@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import React from 'react';
-import { PixelRatio } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing } from '@/constants/theme';
 import { useReminderLinks } from '@/hooks/useReminderLinks';
 import { useResponsive } from '@/hooks/useResponsive';
+import { useTabBarHeight } from '@/hooks/useTabBarHeight';
 import { useTheme } from '@/hooks/useTheme';
 import { DashboardScreen } from '@/screens/DashboardScreen';
 import { HabitsScreen } from '@/screens/HabitsScreen';
@@ -37,12 +37,7 @@ export function MainTabs() {
   // is visible from any tab, not only on the Tasks screen.
   const dueCount = useTasksStore(selectDueOrOverdue).length;
 
-  // The bar has to grow with the OS text size or the labels clip against a
-  // fixed 64pt. Capped at the same 1.4 ceiling the `label` type variant uses,
-  // so a very large system size cannot eat the screen.
-  const baseTabHeight = 64;
-  const fontScale = Math.min(PixelRatio.getFontScale(), 1.4);
-  const mobileTabHeight = baseTabHeight * fontScale + insets.bottom;
+  const mobileTabHeight = useTabBarHeight();
 
   return (
     <Tab.Navigator
