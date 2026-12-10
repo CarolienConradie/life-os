@@ -7,32 +7,74 @@ import { WebSidebar } from '@/components/WebSidebar';
 import { motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResponsive } from '@/hooks/useResponsive';
-import { AnalyticsScreen } from '@/screens/AnalyticsScreen';
-import { ConflictsScreen } from '@/screens/ConflictsScreen';
-import { HabitDetailScreen } from '@/screens/HabitDetailScreen';
-import { HistoryScreen } from '@/screens/HistoryScreen';
-import { ListsScreen } from '@/screens/ListsScreen';
-import { MorningMindsetScreen } from '@/screens/MorningMindsetScreen';
-import { NotificationSettingsScreen } from '@/screens/NotificationSettingsScreen';
-import { ProfileScreen } from '@/screens/ProfileScreen';
-import { QuickMoodScreen } from '@/screens/QuickMoodScreen';
-import { ReflectionScreen } from '@/screens/ReflectionScreen';
-import { RoutineBuilderScreen } from '@/screens/RoutineBuilderScreen';
-import { RoutineDetailScreen } from '@/screens/RoutineDetailScreen';
-import { RoutinePlayerScreen } from '@/screens/RoutinePlayerScreen';
-import { SettingsScreen } from '@/screens/SettingsScreen';
-import { ShowcaseScreen } from '@/screens/ShowcaseScreen';
-import { StateCheckInScreen } from '@/screens/StateCheckInScreen';
-import { TaskDetailScreen } from '@/screens/TaskDetailScreen';
-import { TaskHistoryScreen } from '@/screens/TaskHistoryScreen';
-import { TaskListScreen } from '@/screens/TaskListScreen';
-import { WeeklyReviewScreen } from '@/screens/WeeklyReviewScreen';
 
 import { CommandPaletteHost } from './CommandPaletteHost';
+import { lazyScreen } from './lazyScreen';
 import { MainTabs } from './MainTabs';
 import type { AppStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
+
+// Every screen pushed over the tabs loads the first time it's opened. On the web
+// that keeps them out of the bundle the first screen waits for; see lazyScreen.
+const AnalyticsScreen = lazyScreen(() =>
+  import('@/screens/AnalyticsScreen').then((m) => m.AnalyticsScreen),
+);
+const ConflictsScreen = lazyScreen(() =>
+  import('@/screens/ConflictsScreen').then((m) => m.ConflictsScreen),
+);
+const HabitDetailScreen = lazyScreen(() =>
+  import('@/screens/HabitDetailScreen').then((m) => m.HabitDetailScreen),
+);
+const HistoryScreen = lazyScreen(() =>
+  import('@/screens/HistoryScreen').then((m) => m.HistoryScreen),
+);
+const ListsScreen = lazyScreen(() => import('@/screens/ListsScreen').then((m) => m.ListsScreen));
+const MorningMindsetScreen = lazyScreen(() =>
+  import('@/screens/MorningMindsetScreen').then((m) => m.MorningMindsetScreen),
+);
+const NotificationSettingsScreen = lazyScreen(() =>
+  import('@/screens/NotificationSettingsScreen').then((m) => m.NotificationSettingsScreen),
+);
+const ProfileScreen = lazyScreen(() =>
+  import('@/screens/ProfileScreen').then((m) => m.ProfileScreen),
+);
+const QuickMoodScreen = lazyScreen(() =>
+  import('@/screens/QuickMoodScreen').then((m) => m.QuickMoodScreen),
+);
+const ReflectionScreen = lazyScreen(() =>
+  import('@/screens/ReflectionScreen').then((m) => m.ReflectionScreen),
+);
+const RoutineBuilderScreen = lazyScreen(() =>
+  import('@/screens/RoutineBuilderScreen').then((m) => m.RoutineBuilderScreen),
+);
+const RoutineDetailScreen = lazyScreen(() =>
+  import('@/screens/RoutineDetailScreen').then((m) => m.RoutineDetailScreen),
+);
+const RoutinePlayerScreen = lazyScreen(() =>
+  import('@/screens/RoutinePlayerScreen').then((m) => m.RoutinePlayerScreen),
+);
+const SettingsScreen = lazyScreen(() =>
+  import('@/screens/SettingsScreen').then((m) => m.SettingsScreen),
+);
+const ShowcaseScreen = lazyScreen(() =>
+  import('@/screens/ShowcaseScreen').then((m) => m.ShowcaseScreen),
+);
+const StateCheckInScreen = lazyScreen(() =>
+  import('@/screens/StateCheckInScreen').then((m) => m.StateCheckInScreen),
+);
+const TaskDetailScreen = lazyScreen(() =>
+  import('@/screens/TaskDetailScreen').then((m) => m.TaskDetailScreen),
+);
+const TaskHistoryScreen = lazyScreen(() =>
+  import('@/screens/TaskHistoryScreen').then((m) => m.TaskHistoryScreen),
+);
+const TaskListScreen = lazyScreen(() =>
+  import('@/screens/TaskListScreen').then((m) => m.TaskListScreen),
+);
+const WeeklyReviewScreen = lazyScreen(() =>
+  import('@/screens/WeeklyReviewScreen').then((m) => m.WeeklyReviewScreen),
+);
 
 /**
  * Authenticated app stack: the tab bar plus the focused, single-task flows

@@ -48,18 +48,22 @@ devices editing and flushing in arbitrary order, exercising the real
 fails the property and shrinks the counterexample to three steps.
 → `src/services/syncConvergence.test.ts`
 
-**The bundle has a ceiling the build enforces.** Measured, not claimed:
+**The bundle has a ceiling the build enforces.** The screens pushed over the
+tabs load the first time they are opened
+([`lazyScreen.tsx`](./src/navigation/lazyScreen.tsx)), so the first screen
+downloads only the entry chunk. Measured from a clean web build on 10 December
+2026, gzip:
 
-| Group             | Files |       Raw |    gzip |  brotli |
-| ----------------- | ----: | --------: | ------: | ------: |
-| JavaScript        |     3 | 2,337,331 | 615,274 | 483,165 |
-| Everything served |    22 | 2,788,614 | 870,039 | 712,275 |
+| Chunk                               | One chunk |     Split |
+| ----------------------------------- | --------: | --------: |
+| Entry (what the first screen needs) | 712.7 KiB | 646.1 KiB |
+| All JavaScript                      | 712.7 KiB | 729.9 KiB |
 
-Ceilings sit 5% above those in [`perf-budget.json`](./perf-budget.json), and
-`npm run perf:budget` fails the build on the commit that exceeds them. The app
-ships as one JS chunk with no route-level splitting, so every byte above is on
-the critical path for the first screen — the budget is what gives that work a
-before and an after.
+The total grows a little because every chunk carries its own module wrapper;
+what matters is the entry chunk, and it has its own line in
+[`perf-budget.json`](./perf-budget.json). Ceilings sit 5% above the measured
+figures, each with its date and reason, and `npm run perf:budget` fails the
+build on the commit that goes over.
 
 **1,754 tests across 152 suites**, 49.0% statement coverage over all of `src`,
 with per-folder floors rather than one blended number. Alongside them: a

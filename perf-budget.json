@@ -42,18 +42,27 @@
     "that needs the bytes, with the reason in the message — not in a later",
     "tidy-up, which is how a budget quietly stops meaning anything.",
     "",
-    "Worth knowing when reading these: the app ships as one JS chunk. There is no",
-    "route-level code splitting, so every byte above is on the critical path for",
-    "the first screen. Splitting it is separate work; this file exists so that",
-    "work has a before and an after. The JavaScript budget sums every .js file,",
-    "so a lazy import moves bytes off the first screen without lowering it:",
-    "that work will want a budget for the entry chunk alone."
+    "Since 2026-12-10 the screens pushed over the tabs load the first time",
+    "they are opened (src/navigation/lazyScreen.tsx), so the export is an entry",
+    "chunk plus one file per screen. Measured on Node 24 from a clean build:",
+    "  Entry chunk (index-*.js)   gzip 646.1 KiB, down from 712.7 KiB",
+    "  JavaScript, all files      gzip 729.9 KiB, up from 712.7 KiB",
+    "The total grows because every chunk carries its own module wrapper, and the",
+    "JavaScript budget sums every .js file, so it can't show the gain. 'First",
+    "screen' holds the entry chunk alone, 5% above the Node 22 figure (about",
+    "648 KiB). The runtime and __common chunks also load first; together they",
+    "are under 4 KiB."
   ],
   "budgets": [
     {
       "name": "JavaScript",
       "pattern": "**/*.js",
       "maxGzipBytes": 768000
+    },
+    {
+      "name": "First screen",
+      "pattern": "_expo/static/js/web/index-*.js",
+      "maxGzipBytes": 697000
     },
     {
       "name": "Everything served",
