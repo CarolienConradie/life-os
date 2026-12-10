@@ -114,6 +114,14 @@ export default [
           message:
             'A timestamp never starts with a local date. Compare localDayOf(timestamp) instead.',
         },
+        {
+          // react-native-safe-area-context pads every edge a list leaves out on
+          // web, so edges={['top']} pads all four there. See safeEdges.ts.
+          selector:
+            "JSXOpeningElement[name.name='SafeAreaView'] > JSXAttribute[name.name='edges'] ArrayExpression",
+          message:
+            "On web a list of edges pads every edge. Use safeEdges('top', …) from @/components/safeEdges.",
+        },
       ],
     },
   },

@@ -9,6 +9,7 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
+import { safeEdges } from '@/components/safeEdges';
 import { StepTransition } from '@/components/StepTransition';
 import { Text } from '@/components/Text';
 import {
@@ -170,7 +171,7 @@ export function MorningMindsetScreen() {
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: theme.colors.background }]}
-      edges={['top']}
+      edges={safeEdges('top')}
     >
       <View style={styles.topBar}>
         <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />

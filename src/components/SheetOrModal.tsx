@@ -3,6 +3,7 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/IconButton';
+import { safeEdges } from '@/components/safeEdges';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -154,7 +155,7 @@ export function SheetOrModal({
           keeps walking the dimmed screen behind the scrim. */}
       <SafeAreaView
         accessibilityViewIsModal
-        edges={['bottom']}
+        edges={safeEdges('bottom')}
         style={styles.sheetWrap}
         pointerEvents="box-none"
       >

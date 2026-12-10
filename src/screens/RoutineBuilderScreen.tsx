@@ -10,6 +10,7 @@ import { Chip } from '@/components/Chip';
 import { DurationPicker } from '@/components/DurationPicker';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
+import { safeEdges } from '@/components/safeEdges';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { activeRoutineType, ROUTINE_TYPES } from '@/constants/routines';
@@ -390,7 +391,7 @@ export function RoutineBuilderScreen() {
           paddingHorizontal: spacing['2xl'],
         },
       ]}
-      edges={isWide ? [] : ['top']}
+      edges={isWide ? safeEdges() : safeEdges('top')}
     >
       <View
         style={[

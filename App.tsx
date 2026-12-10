@@ -55,22 +55,21 @@ export default function App() {
     })();
   }, [hydrateSettings, initializeAuth]);
 
+  const app = ready ? (
+    <ErrorBoundary scope="Navigator">
+      <RootNavigator />
+    </ErrorBoundary>
+  ) : (
+    <SplashScreen />
+  );
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider>
           <ThemedRoot>
             <ErrorBoundary scope="App root">
-              <WebFrame>
-                {IS_DEMO_BUILD && <DemoBanner />}
-                {ready ? (
-                  <ErrorBoundary scope="Navigator">
-                    <RootNavigator />
-                  </ErrorBoundary>
-                ) : (
-                  <SplashScreen />
-                )}
-              </WebFrame>
+              <WebFrame>{IS_DEMO_BUILD ? <DemoBanner>{app}</DemoBanner> : app}</WebFrame>
               <UndoToast />
               <MilestoneToast />
             </ErrorBoundary>

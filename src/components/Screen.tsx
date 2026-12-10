@@ -1,3 +1,4 @@
+import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import React from 'react';
 import {
   KeyboardAvoidingView,
@@ -11,6 +12,7 @@ import {
 } from 'react-native';
 import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 
+import { safeEdges } from '@/components/safeEdges';
 import { spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
@@ -36,6 +38,17 @@ interface ScreenProps {
   scrollEventThrottle?: number;
 }
 
+/**
+ * Native measures how far the view really overlaps the notch or the home
+ * indicator, so naming both edges is safe there. Web adds the whole inset to
+ * every edge it is given, so name only what nothing else covers: the tab bar
+ * already clears the home indicator for the screens inside it.
+ */
+function defaultEdges(inTabs: boolean): Edge[] {
+  if (Platform.OS !== 'web') return ['top', 'bottom'];
+  return inTabs ? ['top', 'left', 'right'] : ['top', 'right', 'bottom', 'left'];
+}
+
 export function Screen({
   children,
   scroll = false,
@@ -49,7 +62,8 @@ export function Screen({
   onScroll,
   scrollEventThrottle,
 }: ScreenProps) {
-  const safeEdges = edges ?? (Platform.OS === 'web' ? [] : ['top', 'bottom']);
+  const inTabs = React.useContext(BottomTabBarHeightContext) !== undefined;
+  const padEdges = edges ?? defaultEdges(inTabs);
   const theme = useTheme();
   const { isWide } = useResponsive();
   const bg = theme.colors[background];
@@ -75,7 +89,10 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView edges={isWide ? [] : safeEdges} style={[styles.flex, { backgroundColor: bg }]}>
+    <SafeAreaView
+      edges={isWide ? safeEdges() : safeEdges(...padEdges)}
+      style={[styles.flex, { backgroundColor: bg }]}
+    >
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

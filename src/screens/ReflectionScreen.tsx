@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
+import { safeEdges } from '@/components/safeEdges';
 import { StepTransition } from '@/components/StepTransition';
 import { Text } from '@/components/Text';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
@@ -130,7 +131,7 @@ export function ReflectionScreen() {
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: theme.colors.background }]}
-      edges={['top']}
+      edges={safeEdges('top')}
     >
       <View style={styles.topBar}>
         <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
