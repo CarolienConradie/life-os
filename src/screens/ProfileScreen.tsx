@@ -289,7 +289,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statTile: { width: '31.5%', gap: spacing['xs+'] },
+  // Three to a row. A fixed 31.5% plus two gaps came to the full width of a
+  // phone, so rounding pushed the third tile onto its own row and left the
+  // right third of every row empty. A smaller base that grows to fill fits.
+  statTile: { flexGrow: 1, flexBasis: '30%', gap: spacing['xs+'] },
   statIcon: {
     width: 30,
     height: 30,
