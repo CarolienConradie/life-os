@@ -20,7 +20,9 @@ appId: com.lifeos.app
 - tapOn:
     id: 'welcome-demo-button'
 
-- assertVisible: 'Up next'
+# The greeting, not Up next: Up next can start below the fold (see
+# 01-demo-mode), and the greeting is the top of the Today screen at any hour.
+- assertVisible: 'Good (morning|afternoon|evening).*'
 
 # Open the composer via the "Add task" quick action. Scrolled to first: the
 # quick actions sit below the fold on a phone, under the morning card and the
