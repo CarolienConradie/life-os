@@ -5,8 +5,16 @@
  */
 export interface ReminderPrefs {
   enabled: boolean; // master switch
+  /**
+   * One message a day, at `taskTime`: what's due and the day's routines. It
+   * replaces the summary, each routine's own reminder, the check-in and the
+   * reflection. Four of those a day, two of them in the same words every time,
+   * taught the person to ignore them all. Reminders set by hand on a task or a
+   * habit still come at their own time.
+   */
+  daily: boolean;
   adaptive: boolean; // learn times from behaviour
-  /** The daily summary of what's due, at `taskTime`. */
+  /** What's due, at `taskTime`: in the daily message, or as a summary of its own. */
   tasks: boolean;
   taskTime: string; // 'HH:mm'
   /** The reminders set on tasks themselves, at each one's time. Its own
@@ -31,6 +39,7 @@ export interface ReminderPrefs {
 
 export const DEFAULT_REMINDER_PREFS: ReminderPrefs = {
   enabled: false, // off until the user opts in (and grants permission)
+  daily: true,
   adaptive: true,
   tasks: true,
   taskTime: '08:00',

@@ -20,7 +20,7 @@ jest.mock('@/services/pushService', () => ({
   },
 }));
 
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 import { useAuthStore } from '@/store/authStore';
@@ -61,6 +61,19 @@ describe('NotificationSettingsScreen', () => {
 
     expect(await screen.findByText('Reminders need an account')).toBeTruthy();
     expect(screen.queryByText('Turn on')).toBeNull();
+  });
+
+  it('with one message a day, offers no separate check-in or reflection', () => {
+    mockSupported = true;
+    useSettingsStore.setState({
+      reminders: { ...useSettingsStore.getState().reminders, enabled: true, daily: true },
+    });
+    render(<NotificationSettingsScreen />);
+
+    expect(screen.queryByLabelText('Daily check-in')).toBeNull();
+    fireEvent(screen.getByLabelText('One message a day'), 'valueChange', false);
+    expect(screen.getByLabelText('Daily check-in')).toBeTruthy();
+    expect(screen.getByLabelText('Daily reflection')).toBeTruthy();
   });
 
   it('keeps the daily summary and the reminders set on tasks as two switches', () => {

@@ -152,6 +152,7 @@ export function RoutineBuilderScreen() {
   // Its own reminder (0063); undefined is the default — on, at the start.
   const [reminder, setReminder] = useState<RoutineReminder | undefined>(initial?.reminder);
   const remindersOn = useSettingsStore((s) => s.reminders.routines);
+  const oneMessage = useSettingsStore((s) => s.reminders.daily);
   const [steps, setSteps] = useState<DraftStepRow[]>(() =>
     initial?.steps.length ? initial.steps : [newRow(), newRow()],
   );
@@ -729,11 +730,13 @@ export function RoutineBuilderScreen() {
                 </>
               )}
               {/* Why a reminder this routine asks for may still not come. */}
-              {reminder?.enabled !== false && (!remindersOn || !plan.start) && (
+              {reminder?.enabled !== false && (!remindersOn || oneMessage || !plan.start) && (
                 <Text variant="caption" color="textMuted" style={styles.planSummary}>
                   {!remindersOn
-                    ? 'Routine reminders are off for every routine in Settings → Notifications.'
-                    : 'No time of its own to remind at: give it one under When?, or a step a time.'}
+                    ? 'Routine reminders are off for every routine in Settings → Reminders.'
+                    : oneMessage
+                      ? 'You get one message a day, and it names this routine. For a reminder at its start, turn that off in Settings → Reminders.'
+                      : 'No time of its own to remind at: give it one under When?, or a step a time.'}
                 </Text>
               )}
             </View>

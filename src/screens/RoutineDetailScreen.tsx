@@ -20,6 +20,7 @@ import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useHabitsStore } from '@/store/habitsStore';
 import { selectRoutineById, useRoutinesStore } from '@/store/routinesStore';
+import { useSettingsStore } from '@/store/settingsStore';
 import { useToday } from '@/store/todayStore';
 import {
   addDays,
@@ -66,6 +67,7 @@ export function RoutineDetailScreen() {
   const routines = useRoutinesStore((s) => s.routines);
   const habits = useHabitsStore((s) => s.habits);
   const meta = useRoutineTypeMeta(routine?.type);
+  const oneMessage = useSettingsStore((s) => s.reminders.daily);
 
   const window = useMemo(() => {
     if (!routine) return null;
@@ -160,7 +162,10 @@ export function RoutineDetailScreen() {
         </Text>
         {!routine.onDemand && plan.start && (
           <Text variant="caption" color="textMuted" center>
-            Reminder: {describeReminder(routine.reminder)}
+            Reminder:{' '}
+            {oneMessage && routine.reminder?.enabled !== false
+              ? 'in your daily message'
+              : describeReminder(routine.reminder)}
           </Text>
         )}
         {backup && (

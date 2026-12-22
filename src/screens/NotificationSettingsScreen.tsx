@@ -143,39 +143,117 @@ export function NotificationSettingsScreen() {
 
       {prefs.enabled && (
         <>
-          {/* Adaptive */}
-          <Card padding={16} style={styles.card}>
-            <View style={styles.masterRow}>
-              <View style={[styles.icon, { backgroundColor: theme.colors.backgroundDim }]}>
-                <Ionicons name="sparkles-outline" size={18} color={theme.colors.accentDeep} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">Adaptive timing</Text>
-                <Text variant="caption" color="textMuted">
-                  Learn your check-in & reflection times from when you actually log
-                </Text>
-              </View>
-              <Switch
-                accessibilityLabel="Adaptive timing"
-                value={prefs.adaptive}
-                onValueChange={(v) => setReminders({ adaptive: v })}
-              />
-            </View>
-          </Card>
-
-          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-            What to be reminded about
-          </Text>
-
           <ReminderCategory
-            icon="checkmark-circle-outline"
-            title="Today’s tasks"
-            subtitle="What’s due, once a day. Quiet when nothing is"
-            enabled={prefs.tasks}
-            onToggle={(v) => setReminders({ tasks: v })}
-            time={prefs.tasks ? prefs.taskTime : undefined}
+            icon="mail-outline"
+            title="One message a day"
+            subtitle="What’s due and today’s routines, together. No separate reminders for them"
+            enabled={prefs.daily}
+            onToggle={(v) => setReminders({ daily: v })}
+            time={prefs.daily ? prefs.taskTime : undefined}
             onPickTime={(t) => setReminders({ taskTime: t })}
           />
+
+          {prefs.daily ? (
+            <>
+              <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+                What it tells you
+              </Text>
+
+              <ReminderCategory
+                icon="checkmark-circle-outline"
+                title="Today’s tasks"
+                subtitle="What’s due, and what’s waiting from earlier"
+                enabled={prefs.tasks}
+                onToggle={(v) => setReminders({ tasks: v })}
+              />
+              <ReminderCategory
+                icon="time-outline"
+                title="Routines"
+                subtitle="The day’s routines and when they start"
+                enabled={prefs.routines}
+                onToggle={(v) => setReminders({ routines: v })}
+              />
+              <Text variant="caption" color="textMuted" style={styles.note}>
+                Your check-in and reflection wait for you on Today.
+              </Text>
+            </>
+          ) : (
+            <>
+              {/* Adaptive */}
+              <Card padding={16} style={styles.card}>
+                <View style={styles.masterRow}>
+                  <View style={[styles.icon, { backgroundColor: theme.colors.backgroundDim }]}>
+                    <Ionicons name="sparkles-outline" size={18} color={theme.colors.accentDeep} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="bodyStrong">Adaptive timing</Text>
+                    <Text variant="caption" color="textMuted">
+                      Learn your check-in & reflection times from when you actually log
+                    </Text>
+                  </View>
+                  <Switch
+                    accessibilityLabel="Adaptive timing"
+                    value={prefs.adaptive}
+                    onValueChange={(v) => setReminders({ adaptive: v })}
+                  />
+                </View>
+              </Card>
+
+              <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+                What to be reminded about
+              </Text>
+
+              <ReminderCategory
+                icon="checkmark-circle-outline"
+                title="Today’s tasks"
+                subtitle="What’s due, once a day. Quiet when nothing is"
+                enabled={prefs.tasks}
+                onToggle={(v) => setReminders({ tasks: v })}
+                time={prefs.tasks ? prefs.taskTime : undefined}
+                onPickTime={(t) => setReminders({ taskTime: t })}
+              />
+              <ReminderCategory
+                icon="time-outline"
+                title="Routines"
+                subtitle="At each routine’s start, on its days"
+                enabled={prefs.routines}
+                onToggle={(v) => setReminders({ routines: v })}
+              />
+              <ReminderCategory
+                icon="pulse-outline"
+                title="Daily check-in"
+                subtitle="How are you, really?"
+                enabled={prefs.checkin}
+                onToggle={(v) => setReminders({ checkin: v })}
+                time={prefs.checkin && !prefs.adaptive ? prefs.checkinTime : undefined}
+                onPickTime={(t) => setReminders({ checkinTime: t })}
+                adaptiveLabel={
+                  prefs.checkin && prefs.adaptive
+                    ? `Adapts to you · ~${formatClock(checkinTime)}`
+                    : undefined
+                }
+              />
+              <ReminderCategory
+                icon="moon-outline"
+                title="Daily reflection"
+                subtitle="Close the day with intention"
+                enabled={prefs.reflection}
+                onToggle={(v) => setReminders({ reflection: v })}
+                time={prefs.reflection && !prefs.adaptive ? prefs.reflectionTime : undefined}
+                onPickTime={(t) => setReminders({ reflectionTime: t })}
+                adaptiveLabel={
+                  prefs.reflection && prefs.adaptive
+                    ? `Adapts to you · ~${formatClock(reflectionTime)}`
+                    : undefined
+                }
+              />
+            </>
+          )}
+
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+            Reminders you set yourself
+          </Text>
+
           <ReminderCategory
             icon="alarm-outline"
             title="Task reminders"
@@ -189,41 +267,6 @@ export function NotificationSettingsScreen() {
             subtitle="Each habit reminds at its own time"
             enabled={prefs.habits}
             onToggle={(v) => setReminders({ habits: v })}
-          />
-          <ReminderCategory
-            icon="time-outline"
-            title="Routines"
-            subtitle="At each routine’s start, on its days"
-            enabled={prefs.routines}
-            onToggle={(v) => setReminders({ routines: v })}
-          />
-          <ReminderCategory
-            icon="pulse-outline"
-            title="Daily check-in"
-            subtitle="How are you, really?"
-            enabled={prefs.checkin}
-            onToggle={(v) => setReminders({ checkin: v })}
-            time={prefs.checkin && !prefs.adaptive ? prefs.checkinTime : undefined}
-            onPickTime={(t) => setReminders({ checkinTime: t })}
-            adaptiveLabel={
-              prefs.checkin && prefs.adaptive
-                ? `Adapts to you · ~${formatClock(checkinTime)}`
-                : undefined
-            }
-          />
-          <ReminderCategory
-            icon="moon-outline"
-            title="Daily reflection"
-            subtitle="Close the day with intention"
-            enabled={prefs.reflection}
-            onToggle={(v) => setReminders({ reflection: v })}
-            time={prefs.reflection && !prefs.adaptive ? prefs.reflectionTime : undefined}
-            onPickTime={(t) => setReminders({ reflectionTime: t })}
-            adaptiveLabel={
-              prefs.reflection && prefs.adaptive
-                ? `Adapts to you · ~${formatClock(reflectionTime)}`
-                : undefined
-            }
           />
         </>
       )}
@@ -404,6 +447,7 @@ function ReminderCategory({
 }
 
 const styles = StyleSheet.create({
+  note: { marginTop: spacing.xs, marginLeft: spacing['2xs'] },
   deviceButton: {
     marginTop: spacing.md,
     minHeight: 44,

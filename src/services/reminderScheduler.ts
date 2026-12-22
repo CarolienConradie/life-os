@@ -39,9 +39,10 @@ import { notifications } from './notifications';
 
 /**
  * The scheduling engine. Given a snapshot of preferences + data, it reconciles
- * every reminder the app should have: per-habit, per-routine, and the daily
- * tasks / check-in / reflection nudges. Adaptive mode learns the check-in and
- * reflection times from when the user actually logs them.
+ * every reminder the app should have: the ones set by hand on tasks and habits,
+ * and either one message a day or, with that off, a reminder per routine and
+ * the daily tasks / check-in / reflection nudges. Adaptive mode learns the
+ * check-in and reflection times from when the user actually logs them.
  *
  * Reconciliation is "cancel all, then reschedule the desired set" — simple and
  * always correct (this app owns every scheduled notification).
@@ -408,34 +409,84 @@ export function taskDigestPlan(
   time: string,
   now: Date = new Date(),
 ): PlannedReminder[] {
+  return eachDayAt(time, now).flatMap(({ date, when }) => {
+    const body = tasksDueLine(tasks, date, toISODate(now));
+    return body ? [{ id: `tasks-${date}`, when, title: 'Today’s tasks', body }] : [];
+  });
+}
+
+/** Each day of the coming week that `time` is still ahead on. */
+function eachDayAt(time: string, now: Date): { date: ISODateString; when: Date }[] {
   const today = toISODate(now);
   const { hour, minute } = parseTime(time);
-  const planned: PlannedReminder[] = [];
-  for (let i = 0; i < HABIT_REMINDER_DAYS; i += 1) {
+  return Array.from({ length: HABIT_REMINDER_DAYS }, (_, i) => {
     const date = addDays(today, i);
-    const when = new Date(`${date}T${pad(hour)}:${pad(minute)}:00`);
-    if (Number.isNaN(when.getTime()) || when <= now) continue;
-    const due =
-      date === today
-        ? bucketTasksForDay(tasks, today).open.map((t) => taskAsOn(t, today))
-        : tasks.filter((t) => owedOn(t, date)).map((t) => resolveOccurrence(t, date));
-    if (due.length === 0) continue;
-    // Waiting from earlier first, then by time: the order the day reads in.
-    const ordered = [...due].sort(
-      (a, b) =>
-        (a.dueDate ?? date).localeCompare(b.dueDate ?? date) ||
-        (a.dueTime ?? '99').localeCompare(b.dueTime ?? '99'),
-    );
-    const earlier = ordered.filter((t) => !!t.dueDate && t.dueDate < date).length;
-    const count = `${ordered.length} ${ordered.length === 1 ? 'task' : 'tasks'}`;
-    planned.push({
-      id: `tasks-${date}`,
-      when,
-      title: 'Today’s tasks',
-      body: `${count}${earlier > 0 ? `, ${earlier} from earlier` : ''}: ${namesOf(ordered)}.`,
-    });
-  }
-  return planned;
+    return { date, when: new Date(`${date}T${pad(hour)}:${pad(minute)}:00`) };
+  }).filter(({ when }) => !Number.isNaN(when.getTime()) && when > now);
+}
+
+/** "3 tasks, 1 from earlier: Water the plants, Call Sam and 1 more.", or null
+ *  on a day with nothing due. */
+function tasksDueLine(tasks: Task[], date: ISODateString, today: ISODateString): string | null {
+  const due =
+    date === today
+      ? bucketTasksForDay(tasks, today).open.map((t) => taskAsOn(t, today))
+      : tasks.filter((t) => owedOn(t, date)).map((t) => resolveOccurrence(t, date));
+  if (due.length === 0) return null;
+  // Waiting from earlier first, then by time: the order the day reads in.
+  const ordered = [...due].sort(
+    (a, b) =>
+      (a.dueDate ?? date).localeCompare(b.dueDate ?? date) ||
+      (a.dueTime ?? '99').localeCompare(b.dueTime ?? '99'),
+  );
+  const earlier = ordered.filter((t) => !!t.dueDate && t.dueDate < date).length;
+  const count = `${ordered.length} ${ordered.length === 1 ? 'task' : 'tasks'}`;
+  return `${count}${earlier > 0 ? `, ${earlier} from earlier` : ''}: ${namesOf(ordered)}.`;
+}
+
+/** "Routines: Morning flow 7:05 AM, Wind-down 9:00 PM.", or null on a day with
+ *  none. One already started, finished or skipped today is left out, and so is
+ *  one whose own reminder is off. */
+function routinesLine(
+  routines: Routine[],
+  date: ISODateString,
+  today: ISODateString,
+): string | null {
+  const onTheDay = routines
+    .filter(
+      (r) =>
+        r.active &&
+        r.steps.length > 0 &&
+        r.reminder?.enabled !== false &&
+        isRoutineScheduledOn(r, date) &&
+        (date !== today || routineDayState(r, routines, today).status === 'notStarted'),
+    )
+    .map((r) => ({ name: r.name.trim(), time: routinePlannedTime(r, date) }))
+    .sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
+  if (onTheDay.length === 0) return null;
+  const names = onTheDay.map((r) => (r.time ? `${r.name} ${formatTimeLabel(r.time)}` : r.name));
+  return `${names.length === 1 ? 'Routine' : 'Routines'}: ${names.join(', ')}.`;
+}
+
+/**
+ * The one message a day (`ReminderPrefs.daily`): what's due, then the day's
+ * routines. A day with neither has no message. The date is in the id, so a day
+ * whose message has gone out never gets a second one, whatever changes after.
+ */
+export function dailyMessagePlan(
+  s: Pick<ReminderSnapshot, 'prefs' | 'tasks' | 'routines'>,
+  now: Date = new Date(),
+): PlannedReminder[] {
+  const today = toISODate(now);
+  return eachDayAt(s.prefs.taskTime, now).flatMap(({ date, when }) => {
+    const body = [
+      s.prefs.tasks ? tasksDueLine(s.tasks, date, today) : null,
+      s.prefs.routines ? routinesLine(s.routines, date, today) : null,
+    ]
+      .filter((line): line is string => !!line)
+      .join(' ');
+    return body ? [{ id: `today-${date}`, when, title: 'Today', body }] : [];
+  });
 }
 
 export interface ReminderSnapshot {
@@ -521,17 +572,24 @@ export function reminderPlan(s: ReminderSnapshot, now: Date = new Date()): PlanI
     for (const r of habitReminderPlan(s.habits, now)) items.push({ kind: 'at', ...r });
   }
 
+  // The daily summary and the reminders set on tasks are two switches: turning
+  // the summary off used to silence every task's own reminder with it.
+  if (p.taskReminders !== false) {
+    for (const r of taskReminderPlan(s.tasks, now)) items.push({ kind: 'at', ...r });
+  }
+
+  // One message a day stands in for everything below it.
+  if (p.daily) {
+    for (const r of dailyMessagePlan(s, now)) items.push({ kind: 'at', ...r });
+    return items;
+  }
+
   if (p.routines) {
     for (const r of routineReminderPlan(s.routines, now)) items.push({ kind: 'at', ...r });
   }
 
-  // The daily summary and the reminders set on tasks are two switches: turning
-  // the summary off used to silence every task's own reminder with it.
   if (p.tasks) {
     for (const r of taskDigestPlan(s.tasks, p.taskTime, now)) items.push({ kind: 'at', ...r });
-  }
-  if (p.taskReminders !== false) {
-    for (const r of taskReminderPlan(s.tasks, now)) items.push({ kind: 'at', ...r });
   }
 
   if (p.checkin) {

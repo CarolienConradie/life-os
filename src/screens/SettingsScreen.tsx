@@ -428,7 +428,11 @@ export function SettingsScreen() {
           <View style={styles.toggleText}>
             <Text variant="bodyStrong">Reminders</Text>
             <Text variant="caption" color="textMuted">
-              {settings.reminders.enabled ? 'On · tasks, habits, routines & more' : 'Off'}
+              {!settings.reminders.enabled
+                ? 'Off'
+                : settings.reminders.daily
+                  ? 'One message a day'
+                  : 'On · tasks, habits, routines & more'}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />

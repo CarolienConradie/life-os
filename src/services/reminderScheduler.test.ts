@@ -36,11 +36,13 @@ jest.mock('./notifications', () => ({
 }));
 
 import {
+  dailyMessagePlan,
   HABIT_REMINDER_CAP,
   habitReminderPlan,
   pushPlan,
   reminderPlan,
   reminderScheduler,
+  type ReminderSnapshot,
   routineReminderPlan,
   taskDigestPlan,
   taskReminderPlan,
@@ -228,6 +230,7 @@ describe('the push plan: the same reminders, as instants', () => {
     checkin: true,
     reflection: false,
     adaptive: false,
+    daily: false,
     checkinTime: '20:00',
     ...over,
   });
@@ -402,7 +405,13 @@ describe('which routine reminders fire, and when', () => {
     const plan = pushPlan(
       {
         ...snapshot([]),
-        prefs: { ...DEFAULT_REMINDER_PREFS, enabled: true, routines: true, checkin: false },
+        prefs: {
+          ...DEFAULT_REMINDER_PREFS,
+          enabled: true,
+          daily: false,
+          routines: true,
+          checkin: false,
+        },
         routines: [routine('r')],
       },
       NOW,
@@ -415,7 +424,7 @@ describe('which routine reminders fire, and when', () => {
     const many = Array.from({ length: 12 }, (_, i) => routine(`r${i}`));
     await reminderScheduler.sync({
       ...snapshot([]),
-      prefs: { ...DEFAULT_REMINDER_PREFS, enabled: true, routines: true },
+      prefs: { ...DEFAULT_REMINDER_PREFS, enabled: true, daily: false, routines: true },
       routines: many,
     });
     expect(mockScheduled.size).toBeLessThanOrEqual(64);
@@ -544,6 +553,7 @@ describe('which task reminders fire, and when', () => {
     const prefs = {
       ...DEFAULT_REMINDER_PREFS,
       enabled: true,
+      daily: false,
       habits: false,
       routines: false,
       checkin: false,
@@ -646,5 +656,91 @@ describe('more reminders on a task (0068)', () => {
   it('reads a task from before lists as at the time', () => {
     expect(taskReminderPlan([task()], NOW).map((r) => r.id)).toEqual(['task-dentist-2026-10-21']);
     expect(taskReminderPlan([task({ reminderEnabled: false })], NOW)).toEqual([]);
+  });
+});
+
+describe('one message a day', () => {
+  // Tuesday 13 October 2026, 05:00 local.
+  const NOW = new Date(2026, 9, 13, 5, 0);
+  const TODAY = '2026-10-13';
+  const task = (over: Partial<Task> = {}) =>
+    ({
+      id: 'plants',
+      title: 'Water the plants',
+      completed: false,
+      recurrence: 'none',
+      priority: 'medium',
+      dueDate: TODAY,
+      createdAt: '2026-01-01T06:00:00.000Z',
+      ...over,
+    }) as unknown as Task;
+  const routine = (over: Partial<Routine> = {}) =>
+    ({
+      id: 'wind',
+      userId: 'local',
+      name: 'Wind-down',
+      type: 'evening',
+      days: [],
+      startTime: '21:00',
+      steps: [{ id: 's1', title: 'Read', durationMinutes: 20 }],
+      completedStepIds: [],
+      lastCompletedOn: TODAY,
+      active: true,
+      createdAt: '2026-01-01T06:00:00.000Z',
+      updatedAt: '2026-01-01T06:00:00.000Z',
+      ...over,
+    }) as Routine;
+  const snap = (over: Partial<ReminderSnapshot> = {}): ReminderSnapshot => ({
+    ...snapshot([]),
+    prefs: { ...DEFAULT_REMINDER_PREFS, enabled: true },
+    ...over,
+  });
+
+  it('is all that arrives: no separate routine, check-in or reflection', () => {
+    const plan = pushPlan(snap({ tasks: [task()], routines: [routine()] }), NOW);
+    expect(plan.map((r) => r.id)).toEqual(
+      [13, 14, 15, 16, 17, 18, 19].map((day) => `today-2026-10-${day}`),
+    );
+    expect(new Date(plan[0]!.fire_at)).toEqual(new Date(2026, 9, 13, 8, 0));
+  });
+
+  it('says what is due, then the routines and when they start', () => {
+    const [first] = dailyMessagePlan(snap({ tasks: [task()], routines: [routine()] }), NOW);
+    expect(first).toMatchObject({
+      title: 'Today',
+      body: '1 task: Water the plants. Routine: Wind-down 9:00 PM.',
+    });
+  });
+
+  it('sends nothing on a day with nothing to say', () => {
+    expect(dailyMessagePlan(snap(), NOW)).toEqual([]);
+    const plan = dailyMessagePlan(snap({ tasks: [task()] }), NOW);
+    expect(plan.map((r) => r.id)).toEqual(['today-2026-10-13']);
+  });
+
+  it('leaves out a routine already under way today, and one whose reminder is off', () => {
+    const started = routine({ completedStepIds: ['s1'] });
+    const plan = dailyMessagePlan(snap({ routines: [started] }), NOW);
+    expect(plan[0]?.id).toBe('today-2026-10-14');
+    const off = routine({ reminder: { enabled: false, leadMinutes: 0 } });
+    expect(dailyMessagePlan(snap({ routines: [off] }), NOW)).toEqual([]);
+  });
+
+  it('keeps the reminders set by hand on a task or a habit, at their own time', () => {
+    const plan = pushPlan(
+      snap({
+        habits: [habit('walk')],
+        tasks: [task({ dueTime: '15:00', reminderEnabled: true })],
+      }),
+      NOW,
+    );
+    const today = plan.filter((r) => r.id.includes(TODAY)).map((r) => r.id);
+    expect(today).toEqual(['habit-walk-2026-10-13', 'today-2026-10-13', 'task-plants-2026-10-13']);
+  });
+
+  it('leaves out the part switched off', () => {
+    const prefs = { ...DEFAULT_REMINDER_PREFS, enabled: true, tasks: false };
+    const [first] = dailyMessagePlan(snap({ prefs, tasks: [task()], routines: [routine()] }), NOW);
+    expect(first!.body).toBe('Routine: Wind-down 9:00 PM.');
   });
 });
