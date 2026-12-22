@@ -32,17 +32,26 @@ appId: com.lifeos.app
 - tapOn:
     id: 'welcome-demo-button'
 
-# Dashboard is the ultimate destination.
-- assertVisible: 'Up next'
-
-# Verify the redesigned Today surfaces are all wired.
+# Dashboard is the ultimate destination, and the greeting at the top of it is
+# what proves the demo opened.
 #
 # Nothing here may depend on the hour the suite happens to run at. `.*morning.*`
 # used to sit here and only matched before 11:00; the greeting says "Good
 # afternoon" after that, and the morning ritual card is gone by then too. The
-# greeting is asserted across all three of its wordings instead, next to a
-# heading that is on the Today screen whatever the hour.
+# greeting is asserted across all three of its wordings instead.
 - assertVisible: 'Good (morning|afternoon|evening).*'
+
+# Up next is on the Today screen whatever the hour, but not always on the first
+# screenful, so it is scrolled to, not asserted. What sits above it depends on
+# the day and the hour: the 2026-12-14 run, a Monday evening, had the overdue
+# banner, the weekly review card (shown on the day the week starts), the
+# morning recap and the evening reflection there, and failed with Up next just
+# below the fold. GitHub starts scheduled runs hours late, so the Monday 04:00
+# cron is not a morning run either.
+- scrollUntilVisible:
+    element: 'Up next'
+    direction: DOWN
+    timeout: 90000
 # `scrollUntilVisible`, not `assertVisible`: Quick actions sits below the fold
 # on a phone, under the morning card and the Up next list, and Maestro only
 # matches what is actually on screen. The flows asserted it directly and had
