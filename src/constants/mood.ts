@@ -79,7 +79,7 @@ export function faceFor(mood: number, scale: number = 5): MoodFace {
   return FACES[index]!;
 }
 
-// ── The mood check-in's own vocabulary ───────────────────────────────────────
+// The mood check-in's own vocabulary
 //
 // These lived in `constants/wellness.ts` until the wellness module was removed.
 // They were never part of it: the daily wellness check-in was a 1-10 scale

@@ -79,6 +79,7 @@ export function AddCategorySheet({ visible, onClose, onAdd, noun = 'category' }:
         contentContainerStyle={styles.body}
       >
         <Input
+          label="Name"
           placeholder={noun === 'list' ? 'List name' : 'Category name'}
           value={name}
           onChangeText={setName}
@@ -88,13 +89,17 @@ export function AddCategorySheet({ visible, onClose, onAdd, noun = 'category' }:
         <Text variant="label" color="textMuted" style={styles.sectionLabel}>
           Icon
         </Text>
-        <View style={styles.iconGrid}>
+        <View style={styles.iconGrid} accessibilityRole="radiogroup" accessibilityLabel="Icon">
           {ICONS.map((ic) => {
             const active = icon === ic;
             return (
               <Pressable
+                accessibilityRole="radio"
                 key={ic}
                 onPress={() => setIcon(ic)}
+                accessibilityLabel={`Icon: ${ic.replace(/-outline$/, '').replace(/-/g, ' ')}`}
+                accessibilityState={{ checked: active }}
+                aria-checked={active}
                 style={[
                   styles.iconTile,
                   {
@@ -112,11 +117,15 @@ export function AddCategorySheet({ visible, onClose, onAdd, noun = 'category' }:
         <Text variant="label" color="textMuted" style={styles.sectionLabel}>
           Colour
         </Text>
-        <View style={styles.colorRow}>
+        <View style={styles.colorRow} accessibilityRole="radiogroup" accessibilityLabel="Colour">
           {COLORS.map((c) => (
             <Pressable
               key={c}
               onPress={() => setColor(c)}
+              accessibilityRole="radio"
+              accessibilityLabel={`Colour ${c}`}
+              accessibilityState={{ checked: color === c }}
+              aria-checked={color === c}
               style={[
                 styles.swatch,
                 {

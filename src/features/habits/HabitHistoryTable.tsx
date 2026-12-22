@@ -24,7 +24,7 @@ interface HabitHistoryTableProps {
  * fourteen of them. Here the shape of a habit is one glance: a solid run, a
  * ragged patch, a clean stop.
  *
- * ── Reading the cells ───────────────────────────────────────────────────────
+ * Reading the cells
  *
  * The four ways a day can be blank are drawn differently on purpose, because
  * they mean different things (see `buildHabitHistory`):
@@ -55,7 +55,7 @@ export function HabitHistoryTable({ habits, today }: HabitHistoryTableProps) {
         <Text variant="bodyStrong" style={{ flex: 1 }}>
           Habits
         </Text>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           Last {DAYS} days
         </Text>
       </View>
@@ -64,7 +64,7 @@ export function HabitHistoryTable({ habits, today }: HabitHistoryTableProps) {
         <View style={styles.labelColumn} />
         <View style={styles.track}>
           {dates.map((date) => (
-            <Text key={date} variant="caption" color="textFaint" style={styles.axisDay}>
+            <Text key={date} variant="caption" color="textMuted" style={styles.axisDay}>
               {shortWeekday(date).charAt(0)}
             </Text>
           ))}
@@ -91,7 +91,7 @@ export function HabitHistoryTable({ habits, today }: HabitHistoryTableProps) {
         {rows.some((r) => r.cells.some((c) => c.noted)) && (
           <View style={styles.legendItem}>
             <View style={[styles.legendNote, { backgroundColor: theme.colors.text }]} />
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               Note
             </Text>
           </View>
@@ -123,7 +123,7 @@ function HabitRow({ row }: { row: HabitHistoryRow }) {
         <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ flex: 1 }}>
           {habit.name}
           {habit.archived ? (
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               {' · archived'}
             </Text>
           ) : null}
@@ -152,7 +152,7 @@ function HabitRow({ row }: { row: HabitHistoryRow }) {
           {adherence == null ? `${completed}d` : `${completed}/${scheduled}`}
         </Text>
         {streak > 0 && (
-          <Text variant="caption" color="textFaint" style={styles.summaryValue}>
+          <Text variant="caption" color="textMuted" style={styles.summaryValue}>
             {streak} run
           </Text>
         )}
@@ -207,7 +207,7 @@ function LegendSwatch({ label, tone }: { label: string; tone: object }) {
   return (
     <View style={styles.legendItem}>
       <View style={[styles.legendSwatch, tone]} />
-      <Text variant="caption" color="textFaint">
+      <Text variant="caption" color="textMuted">
         {label}
       </Text>
     </View>

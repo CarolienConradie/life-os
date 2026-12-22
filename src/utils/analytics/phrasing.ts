@@ -5,7 +5,7 @@ import type { Finding } from './gate';
  * Turning gated findings into one paragraph of plain language — and the rules
  * that decide whether the paragraph is allowed on screen.
  *
- * ── What a language model is and is not allowed to do here ──────────────────
+ * What a language model is and is not allowed to do here
  *
  * It is allowed to *phrase*. It is handed statements the app has already
  * computed and already gated, and asked to join them into something readable.
@@ -19,7 +19,7 @@ import type { Finding } from './gate';
  * for manufacturing false ones. Sending it the data and asking what it notices
  * would be exactly that machine, wearing a friendlier voice.
  *
- * ── Why the output is verified rather than trusted ──────────────────────────
+ * Why the output is verified rather than trusted
  *
  * A fluent model asked to summarise numbers will, sooner or later, round one,
  * invent one, add an encouraging clause, or explain a pattern by way of another
@@ -51,7 +51,7 @@ import type { Finding } from './gate';
  * the request, and runs the same check before anything leaves the server. The
  * app checks again here — the function is a separate deploy that can lag behind.
  *
- * ── What this check cannot do ───────────────────────────────────────────────
+ * What this check cannot do
  *
  * It compares numbers and scans for vocabulary. It cannot tell that a
  * number-free sentence has misattributed one routine's pattern to another, and

@@ -45,7 +45,7 @@ export function MorningArtifacts({ onWrite }: MorningArtifactsProps) {
               THIS MORNING
             </Text>
             <Text variant="body" color="textSecondary">
-              Nothing written yet — gratitude and an intention, when you have a minute.
+              Nothing written yet. Gratitude and an intention, when you have a minute.
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />

@@ -1,4 +1,4 @@
-import { mergeByDate, mergeByNaturalKey, mergeByUpdatedAt, mergeRemoteRow } from './lww';
+import { mergeByNaturalKey, mergeByUpdatedAt, mergeRemoteRow } from './lww';
 
 interface R {
   id: string;
@@ -63,41 +63,6 @@ describe('mergeByUpdatedAt', () => {
     const merged = mergeByUpdatedAt(local, remote);
     const byId = Object.fromEntries(merged.map((r) => [r.id, r.name]));
     expect(byId).toEqual({ a: 'r-a', b: 'l-b', c: 'r-c', d: 'l-d' });
-  });
-});
-
-describe('mergeByDate', () => {
-  const local = (date: string, tag: string) => ({ date, tag });
-
-  it('keeps a local-only day that the server has not seen yet', () => {
-    // The H2 bug: an offline reflection vanished because load() replaced the
-    // whole list with the remote one before the queued write had drained.
-    const merged = mergeByDate([local('2026-03-02', 'offline')], [local('2026-03-01', 'server')]);
-    expect(merged.map((e) => e.tag).sort()).toEqual(['offline', 'server']);
-  });
-
-  it('prefers the server copy when both sides have the same day', () => {
-    const merged = mergeByDate([local('2026-03-01', 'stale')], [local('2026-03-01', 'canonical')]);
-    expect(merged).toHaveLength(1);
-    expect(merged[0]!.tag).toBe('canonical');
-  });
-
-  it('returns newest day first', () => {
-    const merged = mergeByDate(
-      [local('2026-03-01', 'a')],
-      [local('2026-03-03', 'c'), local('2026-03-02', 'b')],
-    );
-    expect(merged.map((e) => e.date)).toEqual(['2026-03-03', '2026-03-02', '2026-03-01']);
-  });
-
-  it('keeps local fields the server has no column for', () => {
-    // morning_entries / reflections carry client-only state (mood, energy…).
-    // Their mappers omit those keys, so a whole-row replacement erased them.
-    const merged = mergeByDate(
-      [{ date: '2026-03-01', tag: 'stale', mood: 4 }],
-      [{ date: '2026-03-01', tag: 'canonical' } as { date: string; tag: string; mood?: number }],
-    );
-    expect(merged[0]).toEqual({ date: '2026-03-01', tag: 'canonical', mood: 4 });
   });
 });
 

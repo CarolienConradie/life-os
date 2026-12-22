@@ -1,7 +1,6 @@
 import type { ID, ISODateString, Routine, RoutineStart, RoutineSwap } from '@/types';
 
 import { todayISO } from './date.ts';
-import { isRoutineSkippedOn } from './routineStatus.ts';
 
 /**
  * The two per-day routine logs added by migration 0045: when a routine actually
@@ -14,7 +13,7 @@ import { isRoutineSkippedOn } from './routineStatus.ts';
  * morning read as though the original had simply been skipped, or worse, as
  * though it were still waiting.
  *
- * ── The rule these functions enforce ────────────────────────────────────────
+ * The rule these functions enforce
  *
  * **A missing entry means "not recorded", never "did not happen".** Nothing
  * here back-fills a start time or infers a swap from a routine that merely
@@ -24,7 +23,7 @@ import { isRoutineSkippedOn } from './routineStatus.ts';
  * Pure by design — the store owns persistence, this owns the shape.
  */
 
-// ── Start times ──────────────────────────────────────────────────────────────
+// Start times
 
 /**
  * Record (or correct) the day's start time.
@@ -68,7 +67,7 @@ export function startOn(
   return (log ?? []).find((e) => e.date === date);
 }
 
-// ── Substitutions ────────────────────────────────────────────────────────────
+// Substitutions
 
 /** Record that `withRoutineId` ran in this routine's place on a day. */
 export function logSwap(
@@ -125,28 +124,6 @@ export function substituteFor(
  */
 export function standsInFor(routines: Routine[], routine: Routine, date: ISODateString): Routine[] {
   return routines.filter((r) => swapOn(r, date)?.withRoutineId === routine.id);
-}
-
-/** True when the routine ran on `date` only because it replaced another — which
- *  is what earns it a place in that day's plan even when it isn't scheduled. */
-export function isStandingInOn(
-  routines: Routine[],
-  routine: Routine,
-  date: ISODateString,
-): boolean {
-  return standsInFor(routines, routine, date).length > 0;
-}
-
-/**
- * Settled for `date` without being run: skipped outright, or replaced.
- *
- * The filter every "what is still asking for me today" surface wants. The two
- * are deliberately separate in the *record* — a replaced day used its slot and a
- * skipped day did not, and the analytics need to tell them apart — but to a
- * queue of things still to do they are the same answer.
- */
-export function isRoutineStoodDownOn(routine: Routine, date: ISODateString): boolean {
-  return isRoutineSkippedOn(routine, date) || wasReplacedOn(routine, date);
 }
 
 /**

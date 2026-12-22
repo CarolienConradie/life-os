@@ -164,7 +164,7 @@ describe('the same answer, day after day', () => {
   it('names every answer tied for most common rather than picking one', () => {
     const values = [4, 4, 4, 4, 6, 6, 6, 6, 5, 5, 3, 7];
     const f = find(sameAnswerFindings(energies(values), 28, TODAY), 'morning', 'energy');
-    expect(f.statement).toBe('Answered 4 or 6 most often — each on 4 of 12 check-ins.');
+    expect(f.statement).toBe('Answered 4 or 6 most often, each on 4 of 12 check-ins.');
   });
 
   it('keeps the slots apart: constant at each end is not split down the middle', () => {

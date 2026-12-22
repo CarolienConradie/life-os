@@ -106,13 +106,3 @@ export function mergeByNaturalKey<T extends { updatedAt?: string | null }>(
   }
   return Array.from(byKey.values());
 }
-
-export function mergeByDate<T extends { date: string }>(local: T[], remote: T[]): T[] {
-  const byDate = new Map<string, T>();
-  for (const l of local) byDate.set(l.date, l);
-  for (const r of remote) {
-    const existing = byDate.get(r.date);
-    byDate.set(r.date, existing ? mergeRemoteRow(existing, r) : r);
-  }
-  return Array.from(byDate.values()).sort((a, b) => (a.date < b.date ? 1 : -1));
-}

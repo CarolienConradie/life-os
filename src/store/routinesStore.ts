@@ -1,17 +1,7 @@
 import { create } from 'zustand';
 
 import { routinesService } from '@/services/routinesService';
-import { cache, StorageKeys } from '@/services/storage';
-import { isSupabaseConfigured } from '@/services/supabase';
-import {
-  hydrateSyncLedger,
-  noteDeletedLocally,
-  noteDeletedRemotely,
-  noteRestored,
-  noteSynced,
-  reconcileDeletions,
-} from '@/services/syncLedger';
-import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
+import { StorageKeys } from '@/services/storage';
 import type { ISODateString, Routine, RoutineSkipNote, RoutineStep, RoutineType } from '@/types';
 import {
   clearStartFor,
@@ -26,16 +16,13 @@ import {
   logStepEvent,
   logStepEvents,
   logSwap,
-  mergeByUpdatedAt,
   NEW_DAY,
-  rekeyLegacyIds,
   requiredStepsFor,
   routineDayState,
   routineLengthMinutes,
   routinePlannedTime,
   routineStartedTimeOn,
   skipNoteOn,
-  splitPending,
   stackAmount,
   stackedBy,
   standsInFor,
@@ -51,9 +38,17 @@ import {
   withSkipNote,
 } from '@/utils';
 
-import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
 import { useHabitsStore } from './habitsStore';
+import {
+  addRecord,
+  type EditableSlice,
+  editRecords,
+  forgetRecord,
+  loadRecords,
+  removeRecords,
+  restoreRecord,
+} from './recordSync';
 import { memoSelectorByDay } from './selectorCache';
 
 export interface DraftStep {
@@ -135,9 +130,22 @@ interface RoutinesState {
   restore: (routine: Routine) => Promise<void>;
 }
 
-function persist(routines: Routine[]) {
-  void cache.set(StorageKeys.routines, routines);
-}
+export const routineRecords: EditableSlice<Routine> = {
+  entity: 'routines',
+  service: () => routinesService,
+  cacheKey: StorageKeys.routines,
+  read: () => useRoutinesStore.getState().routines,
+  write: (routines) => useRoutinesStore.setState({ routines }),
+  markLoaded: () => useRoutinesStore.setState({ loaded: true }),
+  newest: 'last',
+  shape: (routines, renamed) =>
+    routines.map((r) => {
+      // `backupRoutineId` points at another routine, so it follows a renamed
+      // one or it dangles.
+      const backup = r.backupRoutineId && renamed.get(r.backupRoutineId);
+      return withDailyReset(backup ? { ...r, backupRoutineId: backup } : r);
+    }),
+};
 
 /**
  * A routine as today sees it. Every mutation reads through this rather than the
@@ -320,49 +328,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   routines: [],
   loaded: false,
 
-  async load() {
-    const cached = await cache.get<Routine[]>(StorageKeys.routines);
-    if (cached) set({ routines: cached.map((r) => withDailyReset(r)), loaded: true });
-
-    const uid = currentUserId();
-    if (!uid || !isSupabaseConfigured) {
-      set({ loaded: true });
-      return;
-    }
-    await hydrateSyncLedger();
-    try {
-      // Settle deletions first, so a routine deleted on another device isn't
-      // read as one the server never received — and re-uploaded.
-      const { remote, local } = reconcileDeletions(
-        'routines',
-        await routinesService.list(uid),
-        get().routines,
-      );
-      // Pre-UUID-migration ids get real ones first, or they can never be
-      // inserted and the queue fails on them forever. `backupRoutineId` points
-      // at another routine, so it has to follow the same remapping or it dangles.
-      const { records: rekeyed, idMap } = rekeyLegacyIds(mergeByUpdatedAt(local, remote));
-      const merged = rekeyed
-        .map((r) =>
-          r.backupRoutineId && idMap.has(r.backupRoutineId)
-            ? { ...r, backupRoutineId: idMap.get(r.backupRoutineId) }
-            : r,
-        )
-        .map((r) => withDailyReset(r));
-      const { pending } = splitPending(remote, merged);
-      // Routines the server has never seen get (re-)queued so they stop being
-      // stranded on this device — see `enqueueMissingCreates`.
-      enqueueMissingCreates('routines', pending, uid);
-      set({ routines: merged, loaded: true });
-      persist(merged);
-      noteSynced(
-        'routines',
-        remote.map((r) => r.id),
-      );
-    } catch {
-      set({ loaded: true });
-    }
-  },
+  load: () => loadRecords(routineRecords),
 
   async add(input) {
     const uid = currentUserId();
@@ -386,25 +352,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       createdAt: now,
       updatedAt: now,
     };
-    const next = [...get().routines, routine];
-    set({ routines: next });
-    persist(next);
-
-    if (uid && isSupabaseConfigured) {
-      try {
-        const saved = await routinesService.create(routine);
-        set({ routines: get().routines.map((r) => (r.id === routine.id ? saved : r)) });
-        persist(get().routines);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'routines',
-          kind: 'create',
-          recordId: routine.id,
-          userId: uid,
-          payload: routine as unknown as Record<string, unknown>,
-        });
-      }
-    }
+    await addRecord(routineRecords, routine);
   },
 
   async update(id, patch) {
@@ -416,31 +364,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const today = todayISO();
     const opensDay =
       !!stored && patch.lastCompletedOn === today && stored.lastCompletedOn !== today;
-    // One timestamp for the edit, used locally, sent to the server and
-    // queued with the op — so a write that waits days in the outbox still
-    // claims the moment it was made. See services/conditionalUpdate.ts.
-    const edit = {
-      ...(opensDay ? NEW_DAY : {}),
-      ...patch,
-      updatedAt: new Date().toISOString(),
-    };
-    const next = get().routines.map((r) => (r.id === id ? { ...r, ...edit } : r));
-    set({ routines: next });
-    persist(next);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      try {
-        await routinesService.update(id, edit);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'routines',
-          kind: 'update',
-          recordId: id,
-          userId: uid,
-          payload: edit as unknown as Record<string, unknown>,
-        });
-      }
-    }
+    await editRecords(routineRecords, new Map([[id, { ...(opensDay ? NEW_DAY : {}), ...patch }]]));
   },
 
   async saveSteps(id, steps) {
@@ -905,61 +829,14 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     });
   },
 
-  forget(id) {
-    noteDeletedRemotely('routines', id);
-    if (!get().routines.some((r) => r.id === id)) return;
-    const next = get().routines.filter((r) => r.id !== id);
-    set({ routines: next });
-    persist(next);
-  },
+  forget: (id) => forgetRecord(routineRecords, id),
 
-  async remove(id) {
-    const next = get().routines.filter((r) => r.id !== id);
-    set({ routines: next });
-    persist(next);
-    // Tombstone first: until the server stops returning this row, a load would
-    // otherwise merge it straight back in.
-    noteDeletedLocally('routines', id);
-    await commitWrite({
-      entity: 'routines',
-      kind: 'delete',
-      recordId: id,
-      send: () => routinesService.remove(id),
-    });
-  },
+  remove: (id) => removeRecords(routineRecords, [id]),
 
-  async restore(routine) {
-    const next = [...get().routines.filter((r) => r.id !== routine.id), routine];
-    set({ routines: next });
-    persist(next);
-    // Undo of a delete — lift the tombstone or the next load would re-remove it.
-    noteRestored('routines', routine.id);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      const queueRestore = () =>
-        useSyncQueue.getState().enqueue({
-          entity: 'routines',
-          kind: 'restore',
-          recordId: routine.id,
-          userId: uid,
-          payload: routine as unknown as Record<string, unknown>,
-        });
-      // A delete that is still queued would otherwise run after this and
-      // remove the routine again; one already on the wire must land first.
-      if (useSyncQueue.getState().withdrawDelete('routines', routine.id) === 'sending') {
-        queueRestore();
-        return;
-      }
-      try {
-        await routinesService.create(routine);
-      } catch {
-        queueRestore();
-      }
-    }
-  },
+  restore: (routine) => restoreRecord(routineRecords, routine),
 }));
 
-// ── Selectors ────────────────────────────────────────────────────────────────
+// Selectors
 // Day-aware: applies `withDailyReset` at read time so the Routines tab drops
 // yesterday's ticked steps and skips the moment the day rolls over, rather than
 // waiting for the next `load()` or step toggle. Keyed on the day so the reset
@@ -1037,14 +914,6 @@ export function isStepHandled(routine: Routine, stepId: string): boolean {
   return (
     routine.completedStepIds.includes(stepId) || (routine.skippedStepIds ?? []).includes(stepId)
   );
-}
-
-export function routineProgress(routine: Routine): number {
-  const required = requiredStepsFor(routine);
-  if (required.length === 0) return 0;
-  // Skipped steps count as handled so the routine can still reach 100% / "done".
-  const handled = required.filter((s) => isStepHandled(routine, s.id)).length;
-  return handled / required.length;
 }
 
 /** Next not-yet-handled step (for execution + dashboard). Skipped steps are

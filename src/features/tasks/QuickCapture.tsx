@@ -117,8 +117,8 @@ export function QuickCapture({ onMore, listId, placeholder, inputRef }: QuickCap
           // Enter adds and keeps the keyboard up for the next one.
           blurOnSubmit={false}
           returnKeyType="done"
-          placeholder={placeholder ?? 'Add a task — “call Sam tomorrow 9am”'}
-          placeholderTextColor={theme.colors.textFaint}
+          placeholder={placeholder ?? 'Add a task, like “call Sam tomorrow 9am”'}
+          placeholderTextColor={theme.colors.textMuted}
           accessibilityLabel="Add a task"
           accessibilityHint="Type it, with a day, a time or a #category if you like, then press return"
           style={[styles.input, { color: theme.colors.text }]}

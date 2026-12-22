@@ -124,6 +124,7 @@ export function ListEditSheet({ list, onClose, onDeleted }: ListEditSheetProps) 
               accessibilityRole="button"
               accessibilityLabel={`Colour ${c}`}
               accessibilityState={{ selected: color === c }}
+              aria-pressed={color === c}
               style={[
                 styles.swatch,
                 {
@@ -187,7 +188,7 @@ export function ListEditSheet({ list, onClose, onDeleted }: ListEditSheetProps) 
             <Button label="Delete list" icon="trash-outline" variant="ghost" onPress={remove} />
           )}
         </View>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           {list.archived
             ? 'Archived: off the lists and the form. Its tasks are kept.'
             : 'Archiving takes it off the lists and the form; its tasks are kept.'}

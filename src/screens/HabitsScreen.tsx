@@ -179,11 +179,12 @@ export function HabitsScreen() {
         </Pressable>
       </View>
 
-      {/* ── Day selector strip ─────────────────────────────────── */}
+      {/* Day selector strip */}
       <ScrollView
         ref={dayStripRef}
         horizontal
         showsHorizontalScrollIndicator={false}
+        accessibilityRole="tablist"
         contentContainerStyle={styles.dayStrip}
         onContentSizeChange={() => dayStripRef.current?.scrollToEnd({ animated: false })}
       >
@@ -200,6 +201,12 @@ export function HabitsScreen() {
             <Pressable
               key={d}
               onPress={() => setSelectedDate(d)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              aria-selected={active}
+              accessibilityLabel={`${isT ? 'Today, ' : ''}${formatDate(d)}${
+                c.of > 0 ? `, ${c.done} of ${c.of} done` : ''
+              }`}
               style={[styles.dayCell, active && { backgroundColor: theme.colors.primary }]}
             >
               <Text
@@ -246,6 +253,7 @@ export function HabitsScreen() {
 
       {!isViewingToday && (
         <Pressable
+          accessibilityRole="button"
           onPress={() => setSelectedDate(today)}
           style={[styles.todayPill, { backgroundColor: theme.colors.backgroundDim }]}
         >
@@ -319,6 +327,7 @@ export function HabitsScreen() {
               }}
               accessibilityRole="button"
               accessibilityState={{ selected: reordering }}
+              aria-pressed={reordering}
               style={[
                 styles.reorderButton,
                 {
@@ -388,6 +397,7 @@ export function HabitsScreen() {
               }}
               accessibilityRole="button"
               accessibilityState={{ expanded: showNotDue }}
+              aria-expanded={showNotDue}
               style={styles.notDueToggle}
             >
               <Text variant="caption" color="textMuted">
@@ -411,6 +421,7 @@ export function HabitsScreen() {
               }}
               accessibilityRole="button"
               accessibilityState={{ expanded: showPaused }}
+              aria-expanded={showPaused}
               style={styles.notDueToggle}
             >
               <Ionicons name="pause-circle-outline" size={14} color={theme.colors.textMuted} />
@@ -435,6 +446,7 @@ export function HabitsScreen() {
               }}
               accessibilityRole="button"
               accessibilityState={{ expanded: showEnded }}
+              aria-expanded={showEnded}
               style={styles.notDueToggle}
             >
               <Ionicons name="flag-outline" size={14} color={theme.colors.textMuted} />

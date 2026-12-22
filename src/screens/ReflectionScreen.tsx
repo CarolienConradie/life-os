@@ -149,8 +149,13 @@ export function ReflectionScreen() {
             />
           ))}
         </View>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.skip}>
-          <Text variant="caption" color="textFaint">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.goBack()}
+          hitSlop={8}
+          style={styles.skip}
+        >
+          <Text variant="caption" color="textMuted">
             Close
           </Text>
         </Pressable>
@@ -195,6 +200,7 @@ export function ReflectionScreen() {
                           }}
                           accessibilityRole="button"
                           accessibilityState={{ selected: active }}
+                          aria-pressed={active}
                           style={[
                             styles.intentionOption,
                             {
@@ -251,6 +257,7 @@ export function ReflectionScreen() {
               {gratitude.map((value, i) => (
                 <Input
                   key={i}
+                  accessibilityLabel={`Grateful for, ${i + 1}`}
                   icon="heart-outline"
                   placeholder={
                     ['Something that made you smile', 'Someone you appreciate', 'A small win'][i] ??
@@ -295,6 +302,7 @@ export function ReflectionScreen() {
               />
 
               <Pressable
+                accessibilityRole="button"
                 onPress={() => navigation.navigate('Tabs', { screen: 'Habits' })}
                 style={styles.weeklyLink}
                 hitSlop={8}

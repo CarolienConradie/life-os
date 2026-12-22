@@ -70,7 +70,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           ref={ref}
           accessibilityLabel={label ?? rest.placeholder}
           accessibilityHint={error ?? hint}
-          placeholderTextColor={theme.colors.textFaint}
+          placeholderTextColor={theme.colors.textMuted}
           multiline={multiline}
           style={[
             styles.input,

@@ -24,7 +24,7 @@ describe('StateCheckInCard', () => {
     // No numeric readout anywhere: a seeded mid-scale default would make
     // "didn't answer" and "answered 6" the same value in the dataset.
     expect(screen.queryByText('6')).toBeNull();
-    expect(screen.getAllByText('—')).toHaveLength(morning.length);
+    expect(screen.getAllByText('–')).toHaveLength(morning.length);
   });
 
   it('reports the chosen number for the tapped segment', () => {

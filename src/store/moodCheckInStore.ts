@@ -2,21 +2,18 @@ import { create } from 'zustand';
 
 import { MOOD_SCALE_MAX } from '@/constants/mood';
 import { moodService } from '@/services/moodService';
-import { cache, StorageKeys } from '@/services/storage';
-import { isSupabaseConfigured } from '@/services/supabase';
-import {
-  hydrateSyncLedger,
-  noteDeletedLocally,
-  noteDeletedRemotely,
-  noteSynced,
-  reconcileDeletions,
-} from '@/services/syncLedger';
-import { enqueueMissingCreates } from '@/services/syncQueue';
+import { StorageKeys } from '@/services/storage';
 import type { Emotion, MoodCheckIn } from '@/types';
-import { createId, splitPending, todayISO, toISODate } from '@/utils';
+import { createId, todayISO, toISODate } from '@/utils';
 
-import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
+import {
+  addRecord,
+  forgetRecord,
+  loadRecords,
+  type RecordSlice,
+  removeRecords,
+} from './recordSync';
 
 export interface MoodCheckInInput {
   /** 1–10, matching the morning and evening rituals. */
@@ -41,10 +38,6 @@ interface MoodCheckInState {
   forget: (id: string) => void;
 }
 
-function persist(checkIns: MoodCheckIn[]) {
-  void cache.set(StorageKeys.moodCheckIns, checkIns);
-}
-
 /**
  * Backfills the local `date` on check-ins written before the field existed.
  *
@@ -61,57 +54,23 @@ function withLocalDate(entry: MoodCheckIn): MoodCheckIn {
   return dated.moodScale ? dated : { ...dated, moodScale: 5 };
 }
 
-/** Union merge on id, preferring the server copy. Mood rows are append-only —
- *  they're never edited — so there's no last-write-wins field to compare. */
-function mergeById(local: MoodCheckIn[], remote: MoodCheckIn[]): MoodCheckIn[] {
-  const byId = new Map(local.map((c) => [c.id, c]));
-  for (const r of remote) byId.set(r.id, r);
-  return [...byId.values()].sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1));
-}
+export const moodRecords: RecordSlice<MoodCheckIn> = {
+  entity: 'mood',
+  service: () => moodService,
+  cacheKey: StorageKeys.moodCheckIns,
+  read: () => useMoodCheckInStore.getState().checkIns,
+  write: (checkIns) => useMoodCheckInStore.setState({ checkIns }),
+  markLoaded: () => useMoodCheckInStore.setState({ loaded: true }),
+  newest: 'first',
+  shape: (checkIns) =>
+    checkIns.map(withLocalDate).sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1)),
+};
 
-export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
+export const useMoodCheckInStore = create<MoodCheckInState>(() => ({
   checkIns: [],
   loaded: false,
 
-  async load() {
-    const cached = await cache.get<MoodCheckIn[]>(StorageKeys.moodCheckIns);
-    if (cached) {
-      const repaired = cached.map(withLocalDate);
-      set({ checkIns: repaired, loaded: true });
-      // Persist the backfill so the repair runs once, not on every launch.
-      if (repaired.some((c, i) => c !== cached[i])) persist(repaired);
-    }
-
-    const uid = currentUserId();
-    if (!uid || !isSupabaseConfigured) {
-      set({ loaded: true });
-      return;
-    }
-    await hydrateSyncLedger();
-    try {
-      // Same shape as tasks: settle deletions in both directions before
-      // merging, or a check-in deleted offline comes back on the next pull and
-      // one deleted on another device never leaves this one.
-      const { remote, local } = reconcileDeletions(
-        'mood',
-        await moodService.list(uid),
-        get().checkIns,
-      );
-      const { pending } = splitPending(remote, local);
-      const merged = mergeById(local, remote);
-      set({ checkIns: merged, loaded: true });
-      persist(merged);
-      noteSynced(
-        'mood',
-        remote.map((c) => c.id),
-      );
-      // A check-in whose queued create was lost (set aside, signed out, or
-      // written before sign-in) would otherwise exist on this device only.
-      enqueueMissingCreates('mood', pending, uid);
-    } catch {
-      set({ loaded: true });
-    }
-  },
+  load: () => loadRecords(moodRecords),
 
   async add(input) {
     const uid = currentUserId();
@@ -137,66 +96,10 @@ export const useMoodCheckInStore = create<MoodCheckInState>((set, get) => ({
       cause: input.cause?.trim() || undefined,
       action: input.action?.trim() || undefined,
     };
-    const next = [entry, ...get().checkIns];
-    set({ checkIns: next });
-    persist(next);
-
-    await commitWrite({
-      entity: 'mood',
-      kind: 'create',
-      recordId: entry.id,
-      payload: entry as unknown as Record<string, unknown>,
-      send: () => moodService.create(entry),
-      onSent: (saved) => {
-        set({
-          checkIns: get().checkIns.map((c) => (c.id === entry.id ? (saved as MoodCheckIn) : c)),
-        });
-        persist(get().checkIns);
-      },
-    });
+    await addRecord(moodRecords, entry);
   },
 
-  forget(id) {
-    noteDeletedRemotely('mood', id);
-    if (!get().checkIns.some((c) => c.id === id)) return;
-    const next = get().checkIns.filter((c) => c.id !== id);
-    set({ checkIns: next });
-    persist(next);
-  },
+  forget: (id) => forgetRecord(moodRecords, id),
 
-  async remove(id) {
-    const next = get().checkIns.filter((c) => c.id !== id);
-    set({ checkIns: next });
-    persist(next);
-    // Tombstone first: until the server stops returning this row, a load would
-    // otherwise merge it straight back in.
-    noteDeletedLocally('mood', id);
-    await commitWrite({
-      entity: 'mood',
-      kind: 'delete',
-      recordId: id,
-      send: () => moodService.remove(id),
-    });
-  },
+  remove: (id) => removeRecords(moodRecords, [id]),
 }));
-
-// ── Selectors ────────────────────────────────────────────────────────────────
-
-let todayCache: { source: MoodCheckIn[]; date: string; result: MoodCheckIn[] } | null = null;
-
-/**
- * Today's check-ins, matched on the stored **local** `date`.
- *
- * Previously this compared `timestamp.startsWith(todayISO())` — a UTC string
- * against a local date — which silently misfiled every check-in made outside
- * UTC±0 near a day boundary.
- */
-export const selectTodayMoodCheckIns = (s: MoodCheckInState): MoodCheckIn[] => {
-  const today = todayISO();
-  if (todayCache && todayCache.source === s.checkIns && todayCache.date === today) {
-    return todayCache.result;
-  }
-  const result = s.checkIns.filter((c) => c.date === today);
-  todayCache = { source: s.checkIns, date: today, result };
-  return result;
-};

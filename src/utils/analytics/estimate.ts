@@ -10,7 +10,7 @@ import type { FindingEstimate } from './gate';
  * month happened to look like. The honest answer for 9 of 29 is **17% to 49%**,
  * which is a different sentence and a more useful one.
  *
- * ── Why this is not the same job as the evidence gate ───────────────────────
+ * Why this is not the same job as the evidence gate
  *
  * The gate (`./gate.ts`) decides *whether to speak*: a pre-declared minimum,
  * fixed in code, that stops the app stating a claim it has no business stating.
@@ -18,7 +18,7 @@ import type { FindingEstimate } from './gate';
  * adding intervals moves no threshold — a gate is a cliff by design, because
  * pre-registration has to be a rule rather than a judgement made per card.
  *
- * ── What is in here, and why each one ───────────────────────────────────────
+ * What is in here, and why each one
  *
  * 1. **Wilson score interval** for proportions, not the textbook normal one.
  *    The normal interval is wrong exactly where this app lives: small n and
@@ -42,7 +42,7 @@ import type { FindingEstimate } from './gate';
  *    smallest of seven noisy numbers is the multiple-comparisons problem the
  *    plan bars elsewhere, arriving through the front door.
  *
- * ── How to read one, and the assumption underneath ─────────────────────────
+ * How to read one, and the assumption underneath
  *
  * Every interval is phrased as "consistent with ... anywhere from x to y",
  * which is what a confidence interval means and is not what people usually say
@@ -86,7 +86,7 @@ export interface Estimated {
 /** 95%, two-sided, everywhere. One level, stated once, never tuned per card. */
 export const Z_95 = 1.959964;
 
-// ── Proportions ──────────────────────────────────────────────────────────────
+// Proportions
 
 /**
  * Wilson score interval for `k` successes in `n` trials.
@@ -165,7 +165,7 @@ export function differenceInterval(
   };
 }
 
-// ── Means ────────────────────────────────────────────────────────────────────
+// Means
 
 /**
  * Mean and its t-interval, on `effectiveN` rather than `n`.
@@ -210,14 +210,7 @@ export function tQuantile95(df: number): number {
   return lower + (upper - lower) * fraction;
 }
 
-// ── Medians ──────────────────────────────────────────────────────────────────
-
-export function median(values: number[]): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
-}
+// Medians
 
 /**
  * Distribution-free interval for a median, from the order statistics.
@@ -265,18 +258,7 @@ function lowerRankFor(n: number): number {
   return 0;
 }
 
-export function medianEstimate(values: number[]): Estimated | null {
-  if (values.length === 0) return null;
-  const interval = medianInterval(values);
-  return {
-    value: median(values),
-    interval: interval ?? { low: -Infinity, high: Infinity },
-    n: values.length,
-    effectiveN: values.length,
-  };
-}
-
-// ── Serial correlation ───────────────────────────────────────────────────────
+// Serial correlation
 
 /**
  * Lag-1 autocorrelation of a daily series, counting only pairs that are
@@ -357,7 +339,7 @@ export function effectiveNOfSequence(values: number[], n = values.length): numbe
 /** Any fixed day: only the spacing of the synthetic dates matters. */
 const SEQUENCE_ORIGIN = '2000-01-01';
 
-// ── The longest run ──────────────────────────────────────────────────────────
+// The longest run
 
 /**
  * The longest run of successes a fair process at rate `p` would throw up in `n`
@@ -389,7 +371,7 @@ export function expectedLongestRun(n: number, p: number): number {
   return Math.max(0, Math.log(n * (1 - p)) / base + EULER / base - 0.5);
 }
 
-// ── Picking a winner out of several ──────────────────────────────────────────
+// Picking a winner out of several
 
 /**
  * Whether the best candidate is actually separated from the next best.
@@ -408,7 +390,7 @@ export function separated(best: ConfidenceInterval, runnerUp: ConfidenceInterval
   return best.high < runnerUp.low || runnerUp.high < best.low;
 }
 
-// ── Saying it out loud ───────────────────────────────────────────────────────
+// Saying it out loud
 
 /** "17% to 49%" */
 export function percentRange(interval: ConfidenceInterval): string {

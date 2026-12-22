@@ -173,7 +173,7 @@ export function TaskHistoryScreen() {
           </Text>
           {/* One bad day isn't the whole picture. */}
           {streak.asked > 0 && (
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               {streak.kept} of {streak.asked} days · last {STREAK_WINDOW}
             </Text>
           )}
@@ -184,7 +184,7 @@ export function TaskHistoryScreen() {
           <StatItem color={theme.colors.textFaint} label="Passed" value={monthStats.missed} />
         </View>
       </Card>
-      <Text variant="caption" color="textFaint" style={styles.streakNote}>
+      <Text variant="caption" color="textMuted" style={styles.streakNote}>
         A day with nothing due, or only skips, doesn’t break the streak.
       </Text>
 
@@ -214,7 +214,7 @@ export function TaskHistoryScreen() {
         <View style={styles.weekdayRow}>
           {weekdays.map((d) => (
             <View key={d} style={styles.weekdayCell}>
-              <Text variant="caption" color="textFaint" style={{ fontWeight: '600' }}>
+              <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
                 {d}
               </Text>
             </View>
@@ -232,6 +232,7 @@ export function TaskHistoryScreen() {
                 onPress={() => setSelected(date)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
+                aria-pressed={isSelected}
                 accessibilityLabel={
                   entry
                     ? `${cellLabel(date)}: ${[
@@ -326,7 +327,7 @@ export function TaskHistoryScreen() {
                         <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
                           {task.title}
                         </Text>
-                        <Text variant="caption" color="textFaint">
+                        <Text variant="caption" color="textMuted">
                           {STATUS_WORD[log.status]}
                         </Text>
                       </View>
@@ -337,10 +338,10 @@ export function TaskHistoryScreen() {
                         </Text>
                         {recurrence && (
                           <>
-                            <Text variant="caption" color="textFaint">
+                            <Text variant="caption" color="textMuted">
                               ·
                             </Text>
-                            <Text variant="caption" color="textFaint">
+                            <Text variant="caption" color="textMuted">
                               {recurrence.label}
                             </Text>
                           </>

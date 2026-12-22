@@ -15,24 +15,18 @@ const palette = {
 
   ink: '#23211C',
   inkSoft: '#56524A',
-  // `inkMuted` and `inkFaint` are the light theme's secondary and tertiary text.
-  // They were #8A857B / #B4AFA4, which measured 3.39:1 and 2.02:1 against the
-  // paper background — below the 4.5:1 WCAG AA needs for body text, and in
-  // `inkFaint`'s case below the 3:1 floor for anything at all. Both are darkened
-  // along their own warm hue so the palette keeps its character: the surface
-  // still recedes, it just stays legible in bright light. See colors.test.ts,
-  // which fails if either drifts back.
-  inkMuted: '#747068',
-  inkFaint: '#928E85',
+  // `inkMuted` is the quietest text: 4.5:1 on every ground, the dimmest included.
+  // `inkFaint` is for icons and rules only (3:1), never for words.
+  inkMuted: '#6B6760',
+  inkFaint: '#8D8980',
 
   line: '#E7E4DD',
   lineSoft: '#EFEDE7',
 
   // Calm sage accent
   sage: '#7E9B8A',
-  // Nudged from #5E7A6A: it carried links and emphasis at 4.35:1 on the paper
-  // background, a hair under AA. Two hex points buys 4.52:1 and is invisible.
-  sageDeep: '#5C7768',
+  // Links and emphasis: 4.5:1 on paper and on sageSoft, the selected-row fill.
+  sageDeep: '#587163',
   sageSoft: '#E8EFEA',
 
   // Charcoal — used for primary actions, premium feel
@@ -40,14 +34,14 @@ const palette = {
   charcoalSoft: '#3C3A35',
 
   // Semantic
-  // Nudged from #6F9A7F (2.94:1 on paper) to clear the 3:1 non-text floor.
-  success: '#6D977D',
+  // Status icons: 3:1 on every ground, the dimmed page included.
+  success: '#699379',
   successSoft: '#E6F0E9',
-  // Darkened from #C29A3B (2.43:1 on paper) to clear the 3:1 non-text floor —
-  // warning is used for status dots and icons where colour carries meaning.
-  warning: '#AE8935',
+  // Warning and danger colour words too (errors, "won't fit"), so both clear
+  // 4.5:1 on paper and on their own soft fill.
+  warning: '#846828',
   warningSoft: '#F5EDDA',
-  danger: '#C26B5A',
+  danger: '#A44E3D',
   dangerSoft: '#F4E3DF',
   info: '#6B86A8',
   infoSoft: '#E5EBF2',
@@ -125,10 +119,8 @@ export const darkColors: ThemeColors = {
   surfaceMuted: '#2D2B25',
   text: '#F2F0EA',
   textSecondary: '#C7C3B9',
-  textMuted: '#938E83',
-  // Lifted from #6A655C: 2.68:1 against the dark surface, below the 3:1 floor.
-  // The dark theme's tertiary text was the one place it failed as badly as light.
-  textFaint: '#726D63',
+  textMuted: '#9C988E',
+  textFaint: '#797369',
   border: '#34322B',
   borderSoft: '#2C2A24',
   primary: '#F2F0EA',

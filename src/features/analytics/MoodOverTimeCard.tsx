@@ -63,21 +63,21 @@ export function MoodOverTimeCard({ series }: MoodOverTimeCardProps) {
           }
         />
         {series.avgRangeUnknown && (
-          <Text variant="caption" color="textFaint" style={styles.note}>
-            These days move together so closely that they cannot say where the average sits —{' '}
+          <Text variant="caption" color="textMuted" style={styles.note}>
+            These days move together so closely that they cannot say where the average sits:{' '}
             {series.count} days, worth barely one independent one. More days, or days that vary,
             will narrow it.
           </Text>
         )}
         {series.avgRange && (
-          <Text variant="caption" color="textFaint" style={styles.note}>
+          <Text variant="caption" color="textMuted" style={styles.note}>
             The band is where the average plausibly sits, {series.avgRange.low.toFixed(1)}–
             {series.avgRange.high.toFixed(1)}.
             {/* The carry-over is mentioned only when it actually cost something.
                 Stating it on a series without it read "wider because of
                 carry-over — worth 24 independent days" out of 24. */}
             {series.effectiveDays != null && series.effectiveDays < series.count * 0.9
-              ? ` It is wider than ${series.count} days alone would give, because one day's mood carries into the next — together they are worth about ${Math.round(series.effectiveDays)} independent days.`
+              ? ` It is wider than ${series.count} days alone would give, because one day's mood carries into the next. Together they are worth about ${Math.round(series.effectiveDays)} independent days.`
               : ''}
           </Text>
         )}
@@ -110,7 +110,7 @@ function Block({
       <View style={styles.header}>
         <View style={styles.titles}>
           <Text variant="bodyStrong">{title}</Text>
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             {subtitle}
           </Text>
         </View>

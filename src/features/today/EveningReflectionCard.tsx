@@ -67,7 +67,7 @@ export function EveningReflectionCard({ onOpen }: EveningReflectionCardProps) {
           </Text>
         </View>
       ) : (
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           Optional, and open all evening.
         </Text>
       )}

@@ -44,7 +44,7 @@ export function MainTabs() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: theme.colors.accentDeep,
-        tabBarInactiveTintColor: theme.colors.textFaint,
+        tabBarInactiveTintColor: theme.colors.textMuted,
         tabBarStyle: isWide
           ? { display: 'none' as const }
           : {

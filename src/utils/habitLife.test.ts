@@ -4,7 +4,7 @@ import { buildHabitPeriods } from './analytics/habits';
 import { addDays } from './date';
 import { challengeLabel, challengeProgress } from './habitChallenge';
 import { habitsForDay, isScheduledOn } from './habitDay';
-import { challengeDay, habitStart, isLiveOn } from './habitLife';
+import { challengeDay, habitStart } from './habitLife';
 import { quitRun } from './habitQuit';
 import { isHabitDueOn } from './streak';
 
@@ -76,7 +76,6 @@ describe('a challenge', () => {
     const over = habit({ startDate: day(35), endDate: day(6) });
     expect(isHabitDueOn(over, day(6))).toBe(true);
     expect(isHabitDueOn(over, day(5))).toBe(false);
-    expect(isLiveOn(over, TODAY)).toBe(false);
     const list = habitsForDay([over], TODAY);
     expect(list.ended).toEqual([over]);
     expect(list.due).toEqual([]);

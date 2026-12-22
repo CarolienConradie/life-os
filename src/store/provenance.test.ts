@@ -7,6 +7,7 @@ import { morningService } from '@/services/morningService';
 import { reflectionService } from '@/services/reflectionService';
 import { ritualSkipService } from '@/services/ritualSkipService';
 import { cache } from '@/services/storage';
+import { __resetSyncLedger } from '@/services/syncLedger';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { MorningEntry } from '@/types';
 import { addDays, localDayOf, todayISO } from '@/utils';
@@ -33,6 +34,8 @@ function serverMorning(patch: Partial<MorningEntry> = {}): MorningEntry {
 }
 
 beforeEach(() => {
+  // Each test is its own device: what an earlier one sent is not known here.
+  __resetSyncLedger();
   useMorningStore.setState({ entries: [], loaded: true });
   useReflectionStore.setState({ reflections: [], loaded: true });
   useRitualSkipStore.setState({ skips: {}, loaded: true });

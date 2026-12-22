@@ -17,20 +17,20 @@
   --surface-muted: #faf9f6;
   --text: #23211c;
   --text-2: #56524a;
-  --text-muted: #747068;
-  --text-faint: #928e85;
+  --text-muted: #6b6760;
+  --text-faint: #8d8980;
   --border: #e7e4dd;
   --border-soft: #efede7;
   --primary: #2c2a26;
   --on-primary: #ffffff;
   --accent: #7e9b8a;
-  --accent-deep: #5c7768;
+  --accent-deep: #587163;
   --accent-soft: #e8efea;
-  --success: #6d977d;
+  --success: #699379;
   --success-soft: #e6f0e9;
-  --warning: #ae8935;
+  --warning: #846828;
   --warning-soft: #f5edda;
-  --danger: #c26b5a;
+  --danger: #a44e3d;
   --danger-soft: #f4e3df;
   --info: #6b86a8;
   --info-soft: #e5ebf2;
@@ -51,8 +51,8 @@
   --surface-muted: #2d2b25;
   --text: #f2f0ea;
   --text-2: #c7c3b9;
-  --text-muted: #938e83;
-  --text-faint: #726d63;
+  --text-muted: #9c988e;
+  --text-faint: #797369;
   --border: #34322b;
   --border-soft: #2c2a24;
   --primary: #f2f0ea;
@@ -95,7 +95,6 @@ a { color: inherit; }
 .t-label { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-muted); }
 .t-serif { font-family: var(--serif); font-size: 20px; line-height: 30px; font-weight: 400; }
 .muted { color: var(--text-muted); }
-.faint { color: var(--text-faint); }
 .accent { color: var(--accent-deep); }
 
 /* ── Layout ──────────────────────────────────────────────────────────────── */

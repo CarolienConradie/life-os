@@ -36,16 +36,16 @@ export function SectionHeader({
           {onAdd && (
             <Pressable
               onPress={onAdd}
-              hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel={addLabel ?? `Add to ${title}`}
               style={({ pressed }) => [
-                styles.addBtn,
-                { backgroundColor: theme.colors.backgroundDim },
+                styles.addHit,
                 pressed && { opacity: theme.interaction.pressedOpacity },
               ]}
             >
-              <Ionicons name="add" size={16} color={theme.colors.accentDeep} />
+              <View style={[styles.addBtn, { backgroundColor: theme.colors.backgroundDim }]}>
+                <Ionicons name="add" size={16} color={theme.colors.accentDeep} />
+              </View>
             </Pressable>
           )}
         </View>
@@ -56,7 +56,15 @@ export function SectionHeader({
         )}
       </View>
       {actionLabel && onAction && (
-        <Pressable onPress={onAction} hitSlop={8}>
+        <Pressable
+          onPress={onAction}
+          accessibilityRole="button"
+          accessibilityLabel={`${actionLabel}, ${title}`}
+          style={({ pressed }) => [
+            styles.actionHit,
+            pressed && { opacity: theme.interaction.pressedOpacity },
+          ]}
+        >
           <Text variant="bodyStrong" color="accentDeep">
             {actionLabel}
           </Text>
@@ -75,6 +83,18 @@ const styles = StyleSheet.create({
   },
   titles: { gap: spacing['2xs'], flex: 1 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  // 44pt targets drawn at their visual size: hitSlop does nothing on the web, so the
+  // padding is the target and the negative margin keeps the layout where it was.
+  addHit: { padding: 10, margin: -10 },
+  actionHit: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    marginHorizontal: -spacing.md,
+    marginVertical: -11,
+  },
   addBtn: {
     width: 24,
     height: 24,

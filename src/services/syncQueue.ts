@@ -5,13 +5,19 @@ import { create } from 'zustand';
 import { createId } from '@/utils/id';
 
 /**
- * Durable outbox for writes that couldn't reach Supabase.
+ * Durable outbox: every write on its way to Supabase, until the server has it.
  *
- * Every mutation the app performs is applied locally + cached instantly. When
- * a Supabase call fails (offline, transient 5xx, auth blip), the intended
- * operation is *queued* here and retried by the sync engine on a backoff
- * schedule. This replaces the previous silent `catch {}` that dropped writes
- * on the floor.
+ * Every mutation the app performs is applied locally + cached instantly, and
+ * *queued* here before it is sent. Usually it is gone again a moment later. What
+ * does not land (offline, transient 5xx, auth blip) stays and is retried by the
+ * sync engine on a backoff schedule.
+ *
+ * Queued first, not on failure, because a write can also get no answer at all:
+ * the app is closed while it is on the wire. It is then still here on the next
+ * launch, and is sent again.
+ *
+ * So **anything waiting here may already have arrived**. Sending it again must
+ * change nothing, and dropping it does not mean the server never saw it.
  *
  * Persisted under its own key, not with the feature caches, so signing out
  * (which calls `cache.clearAll()`) does not throw away writes that never
@@ -79,6 +85,10 @@ const RITUAL_SKIP_KEY = /^\d{4}-\d{2}-\d{2}#(morning|midday|evening)$/;
 /** An app-day row is keyed by its date alone. */
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Saved once a day, or once per part of it: `date`, or `date#slot`. */
+const DAY_ENTITIES = new Set<SyncEntity>(['morning', 'reflection', 'dailyState']);
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}(#\w+)?$/;
+
 /**
  * Whether a stored op's record id is one the server can accept.
  *
@@ -90,6 +100,8 @@ const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 function hasValidRecordId(op: SyncOp): boolean {
   if (op.entity === 'ritualSkip') return RITUAL_SKIP_KEY.test(op.recordId);
   if (op.entity === 'appDay') return DATE_KEY.test(op.recordId);
+  // Or by the entry's uuid, on an op queued before they were keyed by day.
+  if (DAY_ENTITIES.has(op.entity) && DAY_KEY.test(op.recordId)) return true;
   return isValidUUID(op.recordId);
 }
 
@@ -180,29 +192,41 @@ const RETIRED_KEY = '@lifeos/sync-retired-v1';
  *  failure repeating for months cannot grow storage without bound. */
 const MAX_RETIRED = 50;
 
+type NewOp = Pick<SyncOp, 'entity' | 'kind' | 'recordId' | 'userId' | 'payload'>;
+
+/** Which record an op is about. */
+export type RecordKey = Pick<SyncOp, 'userId' | 'entity' | 'recordId'>;
+
+/** The user is part of it: a day's entry has the same key in every account. */
+function isFor(key: RecordKey) {
+  return (op: RecordKey) =>
+    op.recordId === key.recordId && op.entity === key.entity && op.userId === key.userId;
+}
+
 interface SyncQueueState {
   ops: SyncOp[];
   /** Ops the server refused often enough to stop retrying. Kept, not deleted:
    *  the change is still on this device, and the sync chip offers to try again. */
   retired: SyncOp[];
-  /** The op the engine is sending right now, if any. `enqueue` must not merge
-   *  into it or cancel it: its payload is already on the wire, and the engine
-   *  removes it by id once the server answers. */
-  inFlightOpId: string | null;
+  /** Ids of the ops on the wire right now. `enqueue` must not merge into one or
+   *  drop it: its payload is already sent, and it is removed by id once the
+   *  server answers. In memory only, since closing the app ends every request. */
+  sending: ReadonlySet<string>;
   hydrated: boolean;
   hydrate: () => Promise<void>;
-  /** Set by the engine around each send. */
-  markInFlight: (opId: string | null) => void;
   /**
-   * An undo is bringing this record back: drop any delete still queued for it.
-   * Returns `'sending'` when that delete is on the wire right now — the caller
-   * must then queue its restore behind it rather than race it.
+   * Take the next op of a record to send it. Null when there is none, or when one
+   * is on the wire already: a record's ops go one at a time, oldest first. `ack`,
+   * `fail` and `retire` each let the next one be taken.
    */
-  withdrawDelete: (entity: SyncEntity, recordId: string) => 'withdrawn' | 'sending' | 'none';
+  claim: (record: RecordKey) => SyncOp | null;
+  /** An undo is bringing this record back: drop any delete still waiting for it.
+   *  One on the wire cannot be recalled, and the restore goes behind it. */
+  withdrawDelete: (entity: SyncEntity, recordId: string) => void;
   /** Enqueue a new op. `id`, `attempts`, `createdAt`, and `nextAttemptAt` are
-   *  filled in by the queue. Deduplicates trivially: an update immediately
-   *  superseded by another update on the same record collapses. */
-  enqueue: (op: Omit<SyncOp, 'id' | 'attempts' | 'createdAt' | 'nextAttemptAt'>) => void;
+   *  filled in by the queue. A change to what is already waiting for the record
+   *  joins it where that is safe: see "Enqueue dedupe rules" in docs/sync.md. */
+  enqueue: (op: NewOp) => void;
   /**
    * Add one item to the user's open batch for an append-only entity, opening a
    * batch when there is none. A batch is one `create` op holding
@@ -268,28 +292,32 @@ function itemsOf(op: SyncOp): unknown[] {
   return Array.isArray(op.payload.items) ? op.payload.items : [];
 }
 
+function without(sending: ReadonlySet<string>, opId: string): ReadonlySet<string> {
+  return new Set([...sending].filter((id) => id !== opId));
+}
+
 export const useSyncQueue = create<SyncQueueState>((set, get) => ({
   ops: [],
   retired: [],
-  inFlightOpId: null,
+  sending: new Set(),
   hydrated: false,
 
-  markInFlight(opId) {
-    set({ inFlightOpId: opId });
+  claim(record) {
+    const next = get().ops.find(isFor(record));
+    if (!next || get().sending.has(next.id)) return null;
+    set({ sending: new Set(get().sending).add(next.id) });
+    return next;
   },
 
   withdrawDelete(entity, recordId) {
-    const inFlight = get().inFlightOpId;
-    const isDelete = (o: SyncOp) =>
-      o.entity === entity && o.recordId === recordId && o.kind === 'delete';
-    const sending = get().ops.some((o) => isDelete(o) && o.id === inFlight);
-    const next = get().ops.filter((o) => !isDelete(o) || o.id === inFlight);
-    const withdrawn = next.length !== get().ops.length;
-    if (withdrawn) {
-      set({ ops: next });
-      persist(next);
-    }
-    return sending ? 'sending' : withdrawn ? 'withdrawn' : 'none';
+    const { ops, sending } = get();
+    const next = ops.filter(
+      (o) =>
+        o.entity !== entity || o.recordId !== recordId || o.kind !== 'delete' || sending.has(o.id),
+    );
+    if (next.length === ops.length) return;
+    set({ ops: next });
+    persist(next);
   },
 
   async hydrate() {
@@ -319,66 +347,32 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
     // Normally the engine loads the queue at sign-in. A write can arrive first —
     // a cold start with no network — and must not wait for, or overwrite, it.
     if (!get().hydrated) void get().hydrate();
-    const now = Date.now();
-    const existing = get().ops;
-    let next = existing;
+    const { ops, sending } = get();
+    // One on the wire is out of reach: a change merged into it would be
+    // acknowledged away with the old payload.
+    const waiting = ops.filter((o) => isFor(op)(o) && !sending.has(o.id));
+    const last = waiting.at(-1);
 
-    // An op already on the wire is out of reach: merging into it would be
-    // acknowledged away with the old payload, and cancelling it cannot recall
-    // a request the server may already have applied.
-    const inFlight = get().inFlightOpId;
-
-    // Dedupe: consecutive updates against the same record collapse into one.
-    // A delete after an update replaces the update. A create followed by an
-    // update on a still-optimistic id also collapses (the create carries the
-    // final payload once it lands).
-    if (op.kind === 'update') {
-      const found = [...existing]
-        .reverse()
-        .find((o) => o.recordId === op.recordId && o.entity === op.entity);
-      // The record's latest op is being sent: queue this edit behind it.
-      const lastForRecord = found?.id === inFlight ? undefined : found;
-      if (lastForRecord?.kind === 'update') {
-        next = existing.map((o) =>
-          o.id === lastForRecord.id ? { ...o, payload: { ...o.payload, ...op.payload } } : o,
-        );
-        set({ ops: next });
-        persist(next);
-        return;
-      }
-      if (lastForRecord?.kind === 'create') {
-        next = existing.map((o) =>
-          o.id === lastForRecord.id ? { ...o, payload: { ...o.payload, ...op.payload } } : o,
-        );
-        set({ ops: next });
-        persist(next);
-        return;
-      }
+    let next: SyncOp[];
+    if (last && last.kind === op.kind && (op.kind === 'update' || op.kind === 'upsert')) {
+      // Patches add up. An upsert carries the whole entry, so it replaces.
+      const payload = op.kind === 'update' ? { ...last.payload, ...op.payload } : op.payload;
+      next = ops.map((o) => (o.id === last.id ? { ...o, payload } : o));
+    } else {
+      // A record that is going away needs nothing else sent. The delete itself is
+      // always sent: its create may have arrived without our hearing of it.
+      const moot = op.kind === 'delete' && waiting.some((o) => o.kind === 'create') ? waiting : [];
+      next = [
+        ...ops.filter((o) => !moot.includes(o)),
+        {
+          ...op,
+          id: newOpId(),
+          attempts: 0,
+          createdAt: new Date().toISOString(),
+          nextAttemptAt: Date.now(),
+        },
+      ];
     }
-
-    // A delete of an id whose create is still queued cancels both — unless that
-    // create is on the wire, in which case the row may already exist and the
-    // delete has to follow it.
-    if (op.kind === 'delete') {
-      const pendingCreate = existing.find(
-        (o) => o.recordId === op.recordId && o.entity === op.entity && o.kind === 'create',
-      );
-      if (pendingCreate && pendingCreate.id !== inFlight) {
-        next = existing.filter((o) => !(o.recordId === op.recordId && o.entity === op.entity));
-        set({ ops: next });
-        persist(next);
-        return;
-      }
-    }
-
-    const full: SyncOp = {
-      ...op,
-      id: newOpId(),
-      attempts: 0,
-      createdAt: new Date().toISOString(),
-      nextAttemptAt: now,
-    };
-    next = [...existing, full];
     set({ ops: next });
     persist(next);
   },
@@ -386,7 +380,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
   append(entity, userId, item, { maxItems, holdMs }) {
     if (!get().hydrated) void get().hydrate();
     const now = Date.now();
-    const inFlight = get().inFlightOpId;
+    const { sending } = get();
     // Not one on the wire: what it carries is already sent. Nor one the server
     // has refused — a batch that will never land would take these with it. One
     // that only lost its connection is fine to grow: the service skips events
@@ -397,7 +391,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
         (o) =>
           o.entity === entity &&
           o.userId === userId &&
-          o.id !== inFlight &&
+          !sending.has(o.id) &&
           !o.failures &&
           itemsOf(o).length < maxItems,
       );
@@ -449,7 +443,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
 
   ack(opId) {
     const next = get().ops.filter((o) => o.id !== opId);
-    set({ ops: next });
+    set({ ops: next, sending: without(get().sending, opId) });
     persist(next);
   },
 
@@ -465,7 +459,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
           }
         : o,
     );
-    set({ ops: next });
+    set({ ops: next, sending: without(get().sending, opId) });
     persist(next);
   },
 
@@ -474,7 +468,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
     if (!op) return;
     const ops = get().ops.filter((o) => o.id !== opId);
     const retired = [...get().retired, { ...op, lastError: error }].slice(-MAX_RETIRED);
-    set({ ops, retired });
+    set({ ops, retired, sending: without(get().sending, opId) });
     persist(ops);
     persistRetired(retired);
   },
@@ -554,12 +548,23 @@ export function enqueueMissingCreates<T extends { id: string; userId?: string }>
   }
 }
 
-// ── Selectors ────────────────────────────────────────────────────────────────
+// Selectors
 
-/** The user's own changes still queued for the current user. */
+/**
+ * Whether an op is only passing through: on its first attempt, or behind one that
+ * is. Every write is, for a moment, so counting them would flash the sync chip at
+ * each tap.
+ */
+function isPassingThrough(op: SyncOp, { ops, sending }: SyncQueueState): boolean {
+  const first = ops.find(isFor(op));
+  return op.attempts === 0 && first?.attempts === 0 && sending.has(first.id);
+}
+
+/** The user's own changes waiting to sync, for the current user. */
 export const selectPendingCount = (userId: string | null) => (s: SyncQueueState) => {
   if (!userId) return 0;
-  return s.ops.filter((o) => o.userId === userId && isUserWrite(o)).length;
+  return s.ops.filter((o) => o.userId === userId && isUserWrite(o) && !isPassingThrough(o, s))
+    .length;
 };
 
 /** Every change not yet on the server for a user: queued plus set aside. */
@@ -574,7 +579,8 @@ export function unsyncedCount(userId: string | null): number {
  * for their record.
  *
  * Two ops for one record can coexist — an edit queued while the earlier op was
- * on the wire. The later one must wait for the earlier to land: if the earlier
+ * on the wire, or an edit made before the create landed. The later one must wait
+ * for the earlier to land: if the earlier
  * op failed into backoff and the later one ran first, the retry would then
  * overwrite the newer edit with the older payload, or re-create a row the later
  * op deleted.

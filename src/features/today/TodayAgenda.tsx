@@ -79,7 +79,7 @@ export function TodayAgenda({
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">You're all caught up</Text>
             <Text variant="caption" color="textMuted">
-              Nothing left on the timeline — enjoy the open space.
+              Nothing left on the timeline. Enjoy the open space.
             </Text>
           </View>
         </View>
@@ -151,7 +151,7 @@ function AgendaRow({
           {formatTimeLabel(item.time)}
         </Text>
       ) : (
-        <Text variant="caption" color="textFaint" style={styles.time}>
+        <Text variant="caption" color="textMuted" style={styles.time}>
           anytime
         </Text>
       )}
@@ -185,7 +185,7 @@ function AgendaRow({
               nothing on this timeline asks for them. */}
           <Text variant="bodyStrong">{morning ? 'Morning check-in' : 'Evening check-in'}</Text>
           <Text variant="caption" color="textMuted">
-            {morning ? 'Mood, energy, sleep — 30 seconds' : 'How today landed — a minute'}
+            {morning ? 'Mood, energy, sleep · 30 seconds' : 'How today landed · a minute'}
           </Text>
         </View>
         {skipButton(

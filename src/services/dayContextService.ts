@@ -1,11 +1,11 @@
 import type { DayContext } from '@/types';
+import type { DayContextRow } from '@/types/database';
 
+import { listAll } from './listAll';
 import { mapDayContext } from './mappers';
 import { supabase } from './supabase';
 
 const TABLE = 'day_context';
-
-const LIST_LIMIT = 500;
 
 /**
  * Contextual markers for a day — illness, travel, a deadline, a conflict.
@@ -17,14 +17,11 @@ const LIST_LIMIT = 500;
  */
 export const dayContextService = {
   async list(userId: string): Promise<DayContext[]> {
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select('*')
-      .eq('user_id', userId)
-      .order('date', { ascending: false })
-      .limit(LIST_LIMIT);
-    if (error) throw new Error(error.message);
-    return (data ?? []).map(mapDayContext);
+    const rows = await listAll<DayContextRow>(TABLE, userId, {
+      column: 'date',
+      ascending: false,
+    });
+    return rows.map(mapDayContext);
   },
 
   async create(input: DayContext): Promise<DayContext> {

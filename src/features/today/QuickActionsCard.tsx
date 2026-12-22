@@ -42,7 +42,7 @@ export function QuickActionsCard({ groups }: QuickActionsCardProps) {
     <Card padding={12} style={styles.card}>
       {present.map((group) => (
         <View key={group.id} style={styles.group}>
-          <Text variant="caption" color="textFaint" style={styles.groupLabel}>
+          <Text variant="caption" color="textMuted" style={styles.groupLabel}>
             {group.label.toUpperCase()}
           </Text>
           <ScrollView

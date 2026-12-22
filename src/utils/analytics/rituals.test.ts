@@ -49,9 +49,9 @@ describe('a count, never a rate', () => {
       [day(5)]: ['evening'],
       [day(9)]: ['evening'],
     });
-    expect(f.title).toBe('Evening reflection — days stood down');
+    expect(f.title).toBe('Evening reflection: days stood down');
     expect(f.statement).toBe(
-      'Stood down 4 times in this window — one run of 3 days and 1 single day.',
+      'Stood down 4 times in this window: one run of 3 days and 1 single day.',
     );
   });
 

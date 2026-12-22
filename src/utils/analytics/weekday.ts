@@ -210,7 +210,7 @@ export function weekdayOverlapNote(profile: WeekdayProfile): string | null {
   if (unnamed.length === 0) return null;
   return `Every weekday has enough behind it, and the ${unnamed.join(' and ')} ${
     unnamed.length === 1 ? 'weekday is' : 'weekdays are'
-  } too close to the next to tell apart — so ${unnamed.length === 1 ? 'it is' : 'they are'} not named.`;
+  } too close to the next to tell apart, so ${unnamed.length === 1 ? 'it is' : 'they are'} not named.`;
 }
 
 /**

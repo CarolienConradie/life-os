@@ -40,12 +40,6 @@ export function todayISO(): ISODateString {
   return toISODate(new Date());
 }
 
-export function yesterdayISO(): ISODateString {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return toISODate(d);
-}
-
 export function isToday(date?: ISODateString | null): boolean {
   return !!date && date === todayISO();
 }

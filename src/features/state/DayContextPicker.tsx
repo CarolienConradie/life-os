@@ -54,7 +54,7 @@ export function DayContextPicker({ selected, onToggle }: DayContextPickerProps) 
       <Text variant="label" color="textMuted">
         Anything unusual about today?
       </Text>
-      <Text variant="caption" color="textFaint">
+      <Text variant="caption" color="textMuted">
         Optional. It helps explain an odd day later on.
       </Text>
 
@@ -70,6 +70,7 @@ export function DayContextPicker({ selected, onToggle }: DayContextPickerProps) 
               }}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
+              aria-pressed={active}
               accessibilityLabel={option.label}
               style={({ pressed }) => [
                 styles.chip,

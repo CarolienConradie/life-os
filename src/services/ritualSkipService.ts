@@ -1,12 +1,11 @@
 import type { RitualSkip, SkippableRitual } from '@/types';
+import type { RitualSkipRow } from '@/types/database';
 
+import { listAll } from './listAll';
 import { mapRitualSkip } from './mappers';
 import { supabase } from './supabase';
 
 const TABLE = 'ritual_skips';
-
-/** Two rituals × ~a year. Small table; the whole series is worth having. */
-const LIST_LIMIT = 800;
 
 /**
  * The missingness log.
@@ -20,14 +19,11 @@ const LIST_LIMIT = 800;
  */
 export const ritualSkipService = {
   async list(userId: string): Promise<RitualSkip[]> {
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select('*')
-      .eq('user_id', userId)
-      .order('date', { ascending: false })
-      .limit(LIST_LIMIT);
-    if (error) throw new Error(error.message);
-    return (data ?? []).map(mapRitualSkip);
+    const rows = await listAll<RitualSkipRow>(TABLE, userId, {
+      column: 'date',
+      ascending: false,
+    });
+    return rows.map(mapRitualSkip);
   },
 
   async upsert(input: RitualSkip): Promise<RitualSkip> {

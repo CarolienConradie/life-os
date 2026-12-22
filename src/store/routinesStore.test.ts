@@ -1,5 +1,3 @@
-import { appliesToday } from '@/features/today/agenda';
-
 const mockFeedback = jest.fn();
 jest.mock('@/utils/completionFeedback', () => ({
   fireCompletionFeedback: (event: string) => mockFeedback(event),
@@ -20,7 +18,6 @@ import {
   hasEssentialSubset,
   isEssentialsOnly,
   nextStep,
-  routineProgress,
   routineTotalMinutes,
   selectActiveRoutines,
   selectRoutineById,
@@ -314,17 +311,6 @@ describe('routine mutations', () => {
 });
 
 describe('routine pure helpers', () => {
-  it('routineProgress is handled/total (completed OR skipped), 0 when no steps', () => {
-    expect(routineProgress(mk({ completedStepIds: ['s1'] }))).toBeCloseTo(1 / 3);
-    expect(routineProgress(mk({ completedStepIds: ['s1', 's2', 's3'] }))).toBe(1);
-    expect(routineProgress(mk({ steps: [], completedStepIds: [] }))).toBe(0);
-    // Skipped steps count toward progress so the routine can still reach 100%.
-    expect(routineProgress(mk({ completedStepIds: ['s1'], skippedStepIds: ['s2'] }))).toBeCloseTo(
-      2 / 3,
-    );
-    expect(routineProgress(mk({ completedStepIds: ['s1', 's2'], skippedStepIds: ['s3'] }))).toBe(1);
-  });
-
   it('nextStep returns the first not-yet-handled step, skipping over skipped ones', () => {
     expect(nextStep(mk({ completedStepIds: [] }))?.id).toBe('s1');
     expect(nextStep(mk({ completedStepIds: ['s1'] }))?.id).toBe('s2');
@@ -365,17 +351,6 @@ describe('routine pure helpers', () => {
         mk({ steps: [step('s1', 'a', { essential: true }), step('s2', 'b', { essential: true })] }),
       ),
     ).toBe(false); // all essential
-  });
-
-  it('appliesToday: empty days = every day', () => {
-    expect(appliesToday(mk({ days: [] }), new Date('2026-07-08T12:00:00'))).toBe(true);
-  });
-
-  it('appliesToday: matches the day-of-week list', () => {
-    // 2026-07-08 is a Wednesday (getDay() === 3).
-    const wed = new Date('2026-07-08T12:00:00');
-    expect(appliesToday(mk({ days: [1, 3, 5] }), wed)).toBe(true);
-    expect(appliesToday(mk({ days: [0, 6] }), wed)).toBe(false);
   });
 });
 

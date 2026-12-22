@@ -84,7 +84,7 @@ export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps)
     <SheetOrModal visible={!!occurrence} onClose={onClose} title={t.title} scroll>
       <View style={styles.body}>
         <Text variant="caption" color="textMuted" style={styles.hint}>
-          {relativeDay(d)} — how was it?
+          {relativeDay(d)}: how was it?
         </Text>
 
         <ActionRow
@@ -100,7 +100,7 @@ export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps)
           icon="pause-circle-outline"
           iconColor={theme.colors.accent}
           title="Skip"
-          subtitle="Not this time — roll it forward"
+          subtitle="Not this time, roll it forward"
           // A previously auto-logged miss reads as skipped here: to the user
           // this occurrence is simply "not done", and there is no second state
           // for them to move it to.
@@ -129,6 +129,7 @@ export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps)
           Note (optional)
         </Text>
         <Input
+          accessibilityLabel="Note"
           value={note}
           onChangeText={setNote}
           placeholder="e.g. Sick, busy day, forgot"
@@ -171,6 +172,7 @@ function ActionRow({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ selected: active }}
+      aria-pressed={active}
       style={({ pressed }) => [
         styles.row,
         {

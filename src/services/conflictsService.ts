@@ -13,7 +13,7 @@ import { supabase } from './supabase';
  * So the losing device also writes it here, and every other device can see it.
  * See migration 0048.
  *
- * ── What is not sent ───────────────────────────────────────────────────────
+ * What is not sent
  *
  * The winning row. It is the current row in its own table, which any device can
  * already read; a snapshot here would duplicate it and go stale the moment

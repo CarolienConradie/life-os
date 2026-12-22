@@ -1,4 +1,3 @@
-import { appliesToday } from '@/features/today/agenda';
 import { routineReminderPlan } from '@/services/reminderScheduler';
 import type { Routine } from '@/types';
 
@@ -50,7 +49,6 @@ describe('an on-demand routine', () => {
   it('is never scheduled, whatever its days say', () => {
     expect(isRoutineScheduledOn(reset, TODAY)).toBe(false);
     expect(isRoutineScheduledOn({ ...reset, days: [3] }, TODAY)).toBe(false);
-    expect(appliesToday(reset, new Date(`${TODAY}T12:00:00`))).toBe(false);
     expect(routineScheduleLabel(reset)).toBe('Only when chosen');
   });
 

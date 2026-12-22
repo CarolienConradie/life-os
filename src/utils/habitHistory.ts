@@ -12,7 +12,7 @@ import { completionsOn, currentStreak, isHabitDueOn, isSpanCadence, skipOn } fro
  * its shape — a solid run, a ragged patch, a clean stop — is visible at a
  * glance.
  *
- * ── Three distinctions the grid exists to preserve ──────────────────────────
+ * Three distinctions the grid exists to preserve
  *
  * **A day the habit was not scheduled is not a missed day.** A Mon/Wed/Fri
  * habit has four unscheduled days a week; colouring those like a lapse would

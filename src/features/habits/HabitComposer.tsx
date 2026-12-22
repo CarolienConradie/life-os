@@ -303,6 +303,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
               name="name"
               render={({ field: { onChange, value, onBlur } }) => (
                 <Input
+                  label="Name"
                   placeholder={
                     quitting
                       ? 'e.g. No phone in bed, Less sugar'
@@ -368,11 +369,13 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                       }}
                     />
                     <Pressable
+                      accessibilityRole="button"
                       onPress={() => {
                         if (category === c.id) setCategory('health');
                         removeCustomCat(c.id);
                       }}
                       style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                      accessibilityLabel={`Remove ${c.label}`}
                     >
                       <Ionicons name="close" size={10} color={theme.colors.textMuted} />
                     </Pressable>
@@ -823,11 +826,11 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                       {!reminderTime
                         ? 'Pick a time above to enable'
                         : isDayPart(reminderTime)
-                          ? 'A loose time of day — shown on the agenda, no notification'
+                          ? 'A loose time of day, shown on the agenda without a notification'
                           : // Said rather than silently stored: nothing fires in a
                             // browser yet, and a switch that does nothing is a lie.
                             Platform.OS === 'web'
-                            ? 'Saved for the phone app — the web app can’t send reminders yet'
+                            ? 'Saved for the phone app. The web app can’t send reminders yet'
                             : cadence === 'perMonth' || cadence === 'perDays'
                               ? 'A nudge near the end, only while it’s short'
                               : 'A nudge on the days it’s due, until it’s done'}

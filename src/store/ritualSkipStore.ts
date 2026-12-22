@@ -3,11 +3,21 @@ import { create } from 'zustand';
 import { ritualSkipService } from '@/services/ritualSkipService';
 import { cache, StorageKeys } from '@/services/storage';
 import { isSupabaseConfigured } from '@/services/supabase';
+import {
+  confirmedIds,
+  hydrateSyncLedger,
+  noteDeletedLocally,
+  noteDeletedRemotely,
+  noteRestored,
+  noteSynced,
+  reconcileDeletions,
+} from '@/services/syncLedger';
 import type { RitualSkip } from '@/types';
 import { createId, fireCompletionFeedback, todayISO } from '@/utils';
 
 import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
+import { loadSlice } from './loadSlice';
 
 /**
  * Per-day record of rituals the user chose to skip — the morning start and
@@ -37,8 +47,19 @@ interface RitualSkipState {
   isSkipped: (ritual: Ritual, date?: string) => boolean;
 }
 
+/** What a skip is filed under, in the outbox and in the sync ledger. */
+const keyOf = (date: string, ritual: Ritual) => `${date}#${ritual}`;
+
+type Keyed = { id: string; date: string; ritual: Ritual };
+
+function keyed(skips: Record<string, Ritual[]>): Keyed[] {
+  return Object.entries(skips).flatMap(([date, rituals]) =>
+    rituals.map((ritual) => ({ id: keyOf(date, ritual), date, ritual })),
+  );
+}
+
 /**
- * Send a skip change, falling back to the outbox.
+ * Send a skip change, through the outbox.
  *
  * The natural key is (user, date, ritual), so the queue's `recordId` is that
  * key rather than a row id — the client may never have seen the server's id,
@@ -58,45 +79,63 @@ async function push(kind: 'upsert' | 'delete', ritual: Ritual, date: string): Pr
   await commitWrite({
     entity: 'ritualSkip',
     kind,
-    recordId: `${date}#${ritual}`,
-    payload: record as unknown as Record<string, unknown>,
-    send: () =>
-      kind === 'upsert'
-        ? ritualSkipService.upsert(record)
-        : ritualSkipService.remove(uid, date, ritual),
+    recordId: keyOf(date, ritual),
+    payload: record,
   });
+}
+
+/** Both directions, for the engine. */
+export async function sendSkip(skip: RitualSkip): Promise<void> {
+  await ritualSkipService.upsert(skip);
+  // The server has it now, so a list without it means it was undone.
+  await hydrateSyncLedger();
+  noteSynced('ritualSkip', [keyOf(skip.date, skip.ritual)]);
+}
+
+export async function sendUnskip(skip: RitualSkip): Promise<void> {
+  await ritualSkipService.remove(skip.userId, skip.date, skip.ritual);
+  // Unlike a record's id, this key can come back: the same ritual skipped again
+  // on another device. A mark left behind would hide that skip here for good.
+  await hydrateSyncLedger();
+  noteDeletedRemotely('ritualSkip', keyOf(skip.date, skip.ritual));
 }
 
 export const useRitualSkipStore = create<RitualSkipState>((set, get) => ({
   skips: {},
   loaded: false,
 
-  async load() {
-    const cached = await cache.get<Record<string, Ritual[]>>(StorageKeys.ritualSkips);
-    if (cached) set({ skips: cached, loaded: true });
-
-    const uid = currentUserId();
-    if (!uid || !isSupabaseConfigured) {
-      set({ loaded: true });
-      return;
-    }
-    try {
-      const remote = await ritualSkipService.list(uid);
-      // Union, not replace. A skip is monotonic in practice — recorded, then
-      // occasionally undone — and an unsynced local skip must not vanish while
-      // its queued write is still in flight. An unskip removes the row on both
-      // sides, so a genuinely-undone skip does not come back.
-      const merged: Record<string, Ritual[]> = { ...get().skips };
-      for (const row of remote) {
-        const current = merged[row.date] ?? [];
-        if (!current.includes(row.ritual)) merged[row.date] = [...current, row.ritual];
-      }
-      set({ skips: merged, loaded: true });
-      void cache.set(StorageKeys.ritualSkips, merged);
-    } catch {
-      set({ loaded: true });
-    }
-  },
+  load: () =>
+    loadSlice<Record<string, Ritual[]>>({
+      cacheKey: StorageKeys.ritualSkips,
+      markLoaded: () => set({ loaded: true }),
+      paint: (skips) => set({ skips }),
+      pull: async (userId) => {
+        await hydrateSyncLedger();
+        const confirmed = confirmedIds('ritualSkip');
+        const rows = await ritualSkipService.list(userId);
+        // Both sides are kept, so a skip still waiting to be sent does not
+        // vanish, except where the ledger knows better: one the server had and
+        // no longer has was undone on another device, and one undone here must
+        // not come back while its delete is waiting.
+        const { remote, local } = reconcileDeletions<Keyed>(
+          'ritualSkip',
+          rows.map(({ date, ritual }) => ({ id: keyOf(date, ritual), date, ritual })),
+          keyed(get().skips),
+          confirmed,
+        );
+        const skips: Record<string, Ritual[]> = {};
+        for (const { date, ritual } of [...local, ...remote]) {
+          const rituals = (skips[date] ??= []);
+          if (!rituals.includes(ritual)) rituals.push(ritual);
+        }
+        set({ skips });
+        void cache.set(StorageKeys.ritualSkips, skips);
+        noteSynced(
+          'ritualSkip',
+          remote.map((r) => r.id),
+        );
+      },
+    }),
 
   skip(ritual, date = todayISO()) {
     const current = get().skips[date] ?? [];
@@ -105,6 +144,7 @@ export const useRitualSkipStore = create<RitualSkipState>((set, get) => ({
     set({ skips: next });
     void cache.set(StorageKeys.ritualSkips, next);
     void fireCompletionFeedback('skipped');
+    noteRestored('ritualSkip', keyOf(date, ritual));
     void push('upsert', ritual, date);
   },
 
@@ -114,6 +154,7 @@ export const useRitualSkipStore = create<RitualSkipState>((set, get) => ({
     const next = { ...get().skips, [date]: current.filter((r) => r !== ritual) };
     set({ skips: next });
     void cache.set(StorageKeys.ritualSkips, next);
+    noteDeletedLocally('ritualSkip', keyOf(date, ritual));
     void push('delete', ritual, date);
   },
 

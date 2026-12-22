@@ -10,13 +10,7 @@ import {
   todayISO,
 } from '@/utils';
 
-import {
-  selectActiveHabits,
-  selectArchivedHabits,
-  selectHabitById,
-  selectHabitsDoneToday,
-  useHabitsStore,
-} from './habitsStore';
+import { selectActiveHabits, selectArchivedHabits, useHabitsStore } from './habitsStore';
 import { useMilestoneStore } from './milestoneStore';
 
 function mk(patch: Partial<Habit> = {}): Habit {
@@ -284,16 +278,6 @@ describe('habits selectors', () => {
 
   it('selectArchivedHabits lists only the archived ones', () => {
     expect(selectArchivedHabits(useHabitsStore.getState()).map((h) => h.id)).toEqual(['archived']);
-  });
-
-  it('selectHabitsDoneToday includes only unarchived + done', () => {
-    const ids = selectHabitsDoneToday(useHabitsStore.getState()).map((h) => h.id);
-    expect(ids).toEqual(['active-done']);
-  });
-
-  it('selectHabitById returns null when no match', () => {
-    expect(selectHabitById('missing')(useHabitsStore.getState())).toBeNull();
-    expect(selectHabitById('active-empty')(useHabitsStore.getState())?.name).toBe('A');
   });
 });
 

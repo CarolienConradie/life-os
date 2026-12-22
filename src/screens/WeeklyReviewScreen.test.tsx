@@ -65,7 +65,7 @@ describe('the weekly review', () => {
     render(<WeeklyReviewScreen />);
 
     // 1 — overdue, oldest first.
-    expect(screen.getByText('1 of 2 — one at a time.')).toBeTruthy();
+    expect(screen.getByText('1 of 2, one at a time.')).toBeTruthy();
     expect(screen.getByText('Return the jacket')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Do today'));
     await waitFor(() =>
@@ -80,7 +80,7 @@ describe('the weekly review', () => {
 
     // 2 — slipping: nothing here.
     fireEvent.press(screen.getByText('Next'));
-    expect(screen.getByText('Nothing slipping — every task is where you left it.')).toBeTruthy();
+    expect(screen.getByText('Nothing slipping. Every task is where you left it.')).toBeTruthy();
 
     // 3 — the week ahead: seven days, today first.
     fireEvent.press(screen.getByText('Next'));

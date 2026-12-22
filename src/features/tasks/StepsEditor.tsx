@@ -40,7 +40,7 @@ export function StepsEditor({ value, onChange }: StepsEditorProps) {
             }
             style={[styles.title, { color: theme.colors.text }]}
             placeholder="Step"
-            placeholderTextColor={theme.colors.textFaint}
+            placeholderTextColor={theme.colors.textMuted}
             accessibilityLabel={`Step ${i + 1}`}
           />
           <Pressable

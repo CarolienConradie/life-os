@@ -235,7 +235,7 @@ export function AnalyticsScreen() {
     const list = habitsWithoutWholeSpan(habits, days, today);
     if (list.length === 0) return null;
     const named = list.map((h) => `${h.name}, counted in whole ${streakUnits(h)}`).join('; ');
-    return `Not on the plot yet: ${named} — this window holds none. A longer one will.`;
+    return `Not on the plot yet: ${named}. This window holds none. A longer one will.`;
   }, [habits, days, today]);
 
   const ritualFindings = useMemo(
@@ -332,6 +332,7 @@ export function AnalyticsScreen() {
               onPress={() => setView(v.key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
+              aria-selected={active}
               accessibilityLabel={v.label}
               style={({ pressed }) => [
                 styles.viewChip,
@@ -389,7 +390,7 @@ export function AnalyticsScreen() {
             { value: '91', label: '13 weeks' },
           ]}
         />
-        <Text variant="caption" color="textFaint" style={styles.windowCaption}>
+        <Text variant="caption" color="textMuted" style={styles.windowCaption}>
           {caption}
         </Text>
         {/* Louder than the caption: a window that joins two versions of a
@@ -467,7 +468,7 @@ export function AnalyticsScreen() {
                 weekday.nameable
                   ? (weekdayOverlapNote(weekday) ??
                     'A weekday is named only when its range stands clear of the next one.')
-                  : `Needs six of every weekday before one can be named — thinnest so far: ${thinnestWeekdayLabel(weekday)}.`
+                  : `Needs six of every weekday before one can be named. Thinnest so far: ${thinnestWeekdayLabel(weekday)}.`
               }
             />
             <Card padding={spacing.lg}>
@@ -508,7 +509,7 @@ export function AnalyticsScreen() {
 
           <Section
             label="Habits"
-            note="Dot: the rate. Bar: the range the days support — longer when the logged days cluster. Tap a habit for its misses and its longest run."
+            note="Dot: the rate. Bar: the range the days support, longer when the logged days cluster. Tap a habit for its misses and its longest run."
           >
             <Card padding={spacing.lg}>
               <ForestPlot
@@ -532,8 +533,8 @@ export function AnalyticsScreen() {
               <Card padding={spacing.lg}>
                 <ForestPlot rows={timeRows(habitTimes)} {...CLOCK_AXIS} />
                 {untimedHabits.length > 0 && (
-                  <Text variant="caption" color="textFaint" style={styles.plotNote}>
-                    Not drawn: {untimedHabits.join(', ')} — nothing ticked for{' '}
+                  <Text variant="caption" color="textMuted" style={styles.plotNote}>
+                    Not drawn: {untimedHabits.join(', ')}. Nothing ticked for{' '}
                     {untimedHabits.length === 1 ? 'it' : 'them'} in this window carries a time.
                   </Text>
                 )}
@@ -543,11 +544,11 @@ export function AnalyticsScreen() {
 
           <Section
             label="Routines"
-            note="Starting and finishing are separate questions, and a replaced day is counted apart from a skipped one — the slot was used, by something else. Tap a row for how sure it is."
+            note="Starting and finishing are separate questions, and a replaced day is counted apart from a skipped one, since the slot was used by something else. Tap a row for how sure it is."
           >
             <Headline
               sentence={routineHeadline(routineRuns, routineFindings)}
-              fallback="How your routines actually ran — and when they began."
+              fallback="How your routines actually ran, and when they began."
             />
             {routineRuns.length === 0 ? (
               <Text variant="body" color="textMuted">
@@ -578,7 +579,7 @@ export function AnalyticsScreen() {
         <View style={styles.stack}>
           <Headline
             sentence={writingHeadline(writing)}
-            fallback="What you have written, counted — not interpreted."
+            fallback="What you have written, counted but not interpreted."
             detail="Recurring words, counted in days rather than mentions: writing something three times in one entry is one day. Nothing here is read for meaning or turned into advice; a count cannot moralise, which is the point."
           />
           {writing.map((summary) => (
@@ -607,7 +608,7 @@ export function AnalyticsScreen() {
           )}
           <Section
             label="How the answers were given"
-            note="Whether the record is answered or clicked through. Shown here and nowhere else — a note about pace on the check-in itself would change the pace."
+            note="Whether the record is answered or clicked through. Shown here and nowhere else, because a note about pace on the check-in itself would change the pace."
           >
             <View style={styles.tiles}>
               {auditFindings.map((f) => (
@@ -618,7 +619,7 @@ export function AnalyticsScreen() {
           {sameAnswer.length > 0 && (
             <Section
               label="The same answer, day after day"
-              note="How often each question got its most common answer. A steady answer can be a steady truth — but a measure that barely moves cannot show a pattern through the day or the week, whatever the reason. Tap a row for how many answers it used."
+              note="How often each question got its most common answer. A steady answer can be a steady truth, but a measure that barely moves cannot show a pattern through the day or the week, whatever the reason. Tap a row for how many answers it used."
             >
               <Card padding={spacing.lg}>
                 {sameAnswer.map(({ slot, findings: slotFindings }, i) => (
@@ -638,9 +639,9 @@ export function AnalyticsScreen() {
 
       <HowToRead />
 
-      <Text variant="caption" color="textFaint" style={styles.footnote}>
+      <Text variant="caption" color="textMuted" style={styles.footnote}>
         Every figure here describes what was recorded, and nothing more. Relationships between
-        variables — whether one thing moves with another — are not shown at any sample size; they
+        variables (whether one thing moves with another) are not shown at any sample size; they
         belong in the exported dataset, where the caveats can travel with the number.
       </Text>
     </Screen>
@@ -771,10 +772,10 @@ function weekdayRows(profile: WeekdayProfile): ForestRow[] {
             unit: 'score',
           }
         : null,
-    figure: bar.mean !== null ? bar.mean.toFixed(1) : '—',
+    figure: bar.mean !== null ? bar.mean.toFixed(1) : '–',
     muted: named.size > 0 && !named.has(bar.weekday),
     details: [
-      `${bar.n} day${bar.n === 1 ? '' : 's'}${bar.ready ? '' : ' — too few to draw a shape from yet'}`,
+      `${bar.n} day${bar.n === 1 ? '' : 's'}${bar.ready ? '' : ', too few to draw a shape from yet'}`,
     ],
   }));
 }
@@ -798,7 +799,7 @@ function compareRows(
           : null,
       figure:
         row.delta === null
-          ? '—'
+          ? '–'
           : level
             ? 'level'
             : `${row.delta > 0 ? '+' : '−'}${Math.abs(row.delta).toFixed(1)}`,
@@ -838,7 +839,7 @@ function Section({
         {label.toUpperCase()}
       </Text>
       {note ? (
-        <Text variant="caption" color="textFaint" style={styles.headlineDetail}>
+        <Text variant="caption" color="textMuted" style={styles.headlineDetail}>
           {note}
         </Text>
       ) : null}
@@ -863,14 +864,14 @@ function HowToRead() {
       <Text variant="label" color="textMuted">
         HOW TO READ THIS
       </Text>
-      <Text variant="caption" color="textFaint" style={styles.howToLine}>
+      <Text variant="caption" color="textMuted" style={styles.howToLine}>
         <Text variant="caption" color="textMuted">
           Nothing is stated below its threshold.
         </Text>{' '}
         Each claim declares how many observations it needs before it may be made at all, and shows
         the wait instead until it has them.
       </Text>
-      <Text variant="caption" color="textFaint" style={styles.howToLine}>
+      <Text variant="caption" color="textMuted" style={styles.howToLine}>
         <Text variant="caption" color="textMuted">
           “Consistent with 17% to 49%” is the honest width of a number.
         </Text>{' '}
@@ -878,14 +879,14 @@ function HowToRead() {
         a 95% chance the answer is in there. Narrow comes from more evidence, not from a better
         month.
       </Text>
-      <Text variant="caption" color="textFaint" style={styles.howToLine}>
+      <Text variant="caption" color="textMuted" style={styles.howToLine}>
         <Text variant="caption" color="textMuted">
           Days in a row count for less than days apart.
         </Text>{' '}
         Doing something yesterday makes doing it today more likely, so a month of consecutive days
-        carries less information than its count suggests — and the ranges here are widened to match.
+        carries less information than its count suggests, and the ranges here are widened to match.
       </Text>
-      <Text variant="caption" color="textFaint" style={styles.howToLine}>
+      <Text variant="caption" color="textMuted" style={styles.howToLine}>
         <Text variant="caption" color="textMuted">
           A winner has to be separated from the runner-up.
         </Text>{' '}
@@ -896,11 +897,11 @@ function HowToRead() {
           adjusted for. Any adjustment would need a model of *why* a day goes
           unrecorded, and a model of that built from the same data it is meant
           to repair is a guess presented as a correction. */}
-      <Text variant="caption" color="textFaint" style={styles.howToLine}>
+      <Text variant="caption" color="textMuted" style={styles.howToLine}>
         <Text variant="caption" color="textMuted">
           Averages describe the days that were recorded.
         </Text>{' '}
-        Days with nothing in them are not a random sample — they tend to be the harder ones — so a
+        Days with nothing in them are not a random sample (they tend to be the harder ones), so a
         mood or energy average leans towards the days you had room to answer. The record view shows
         how many days that leaves out.
       </Text>
@@ -933,7 +934,7 @@ function Headline({
     (finding
       ? finding.ready
         ? `${finding.detail ?? ''} Built on ${finding.n} ${finding.unit}.`.trim()
-        : `${waitingLabel(finding)} — ${finding.n} of ${finding.needed} so far.`
+        : `${waitingLabel(finding)} (${finding.n} of ${finding.needed} so far).`
       : undefined);
 
   return (
@@ -942,7 +943,7 @@ function Headline({
         {stated ?? fallback}
       </Text>
       {under ? (
-        <Text variant="caption" color="textFaint" style={styles.headlineDetail}>
+        <Text variant="caption" color="textMuted" style={styles.headlineDetail}>
           {under}
         </Text>
       ) : null}

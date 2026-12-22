@@ -43,7 +43,7 @@ describe('away days', () => {
   it('says where, by place rather than by zone id', () => {
     const f = awayDaysFinding(record([3, 4]), 28, TODAY)!;
     expect(f.statement).toBe(
-      'Answered from outside Johannesburg on 2 days in this window — London.',
+      'Answered from outside Johannesburg on 2 days in this window: London.',
     );
   });
 

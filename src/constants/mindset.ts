@@ -68,7 +68,7 @@ export function affirmationOfTheDay(
   return pool[seed % pool.length] ?? DEFAULT_AFFIRMATIONS[0]!;
 }
 
-// ── Reflection: "did you live your intention?" ───────────────────────────────
+// Reflection: "did you live your intention?"
 export const INTENTION_LIVED_OPTIONS: {
   id: IntentionLived;
   label: string;

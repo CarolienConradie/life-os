@@ -94,7 +94,7 @@ export function HabitPauseSheet({
     >
       <View style={styles.body}>
         <Text variant="caption" color="textMuted">
-          Off the list and out of every count until then — the streak waits, and no reminders.
+          Off the list and out of every count until then. The streak waits and reminders stop.
         </Text>
 
         <Text variant="label" color="textMuted">

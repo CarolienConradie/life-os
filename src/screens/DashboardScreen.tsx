@@ -190,7 +190,7 @@ export function DashboardScreen() {
     return (habitRatio + routineRatio + taskRatio) / 3;
   }, [overview]);
 
-  // ── Stable handlers ────────────────────────────────────────────────────────
+  // Stable handlers
   const openComposer = useCallback((task?: TaskType) => {
     setEditingTask(task ?? null);
     setComposerOpen(true);
@@ -385,7 +385,7 @@ export function DashboardScreen() {
     ],
   );
 
-  // ── Quick actions (shared by the desktop rail card and the mobile FAB) ───────
+  // Quick actions (shared by the desktop rail card and the mobile FAB)
   //
   // Two groups, because these are two different kinds of act: putting something
   // *into* the system, and recording how you are. One flat row of six made you
@@ -466,7 +466,7 @@ export function DashboardScreen() {
     ],
   );
 
-  // ── Blocks: every card defined exactly once, keyed by a stable id ────────────
+  // Blocks: every card defined exactly once, keyed by a stable id
   const agendaNode = (
     <TodayAgenda
       items={agenda}
@@ -574,7 +574,7 @@ export function DashboardScreen() {
     ),
   };
 
-  // ── Column plans: the day's working surface in one wide column (morning
+  // Column plans: the day's working surface in one wide column (morning
   //    artifacts → Today at a glance → quick actions → tasks → habits), with Up
   //    Next in a wider right rail. Mood lives inside quick actions only. See
   //    DashboardColumns for how these collapse to one stack.
@@ -589,7 +589,7 @@ export function DashboardScreen() {
   //    the question the screen exists to answer, and it previously lived only
   //    behind a header icon — off-screen and undiscovered. Quick actions stay
   //    high because capture has to be fast; there is no FAB on this
-  //    layout. ───────────────────────────────────────────────────────────────────
+  //    layout.
   const left = ['morning', 'reflection', 'stats', 'quickActions', 'tasks', 'habits', 'routines'];
   const center: string[] = [];
   const right = ['agenda'];
@@ -832,7 +832,7 @@ function TasksBlock({
           <View style={styles.emptyInline}>
             <Ionicons name="sunny-outline" size={18} color={theme.colors.textMuted} />
             <Text variant="body" color="textMuted">
-              Nothing due — a clear, open day.
+              Nothing due. A clear, open day.
             </Text>
           </View>
         ) : (

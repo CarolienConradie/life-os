@@ -133,7 +133,7 @@ function OverdueStep() {
   const next = () => setIndex((i) => i + 1);
 
   if (rows.length === 0) {
-    return <Quiet text="Nothing overdue — a clear place to start." />;
+    return <Quiet text="Nothing overdue. A clear place to start." />;
   }
   if (index >= rows.length) {
     return (
@@ -201,7 +201,7 @@ function OverdueStep() {
   return (
     <View style={styles.step}>
       <Text variant="caption" color="textMuted">
-        {index + 1} of {rows.length} — one at a time.
+        {index + 1} of {rows.length}, one at a time.
       </Text>
       <View
         style={[
@@ -251,7 +251,7 @@ function SlippingStep() {
         These keep moving. Plan one for today, park it, or let it go.
       </Text>
       {rows.length === 0 ? (
-        <Quiet text="Nothing slipping — every task is where you left it." />
+        <Quiet text="Nothing slipping. Every task is where you left it." />
       ) : (
         <ReviewList
           rows={rows}
@@ -348,7 +348,7 @@ function SweepStep() {
       {anytime.length > 0 && (
         <>
           <Text variant="label" color="textMuted">
-            Anytime — no day yet
+            Anytime (no day yet)
           </Text>
           <ReviewList
             rows={anytime}
@@ -364,7 +364,7 @@ function SweepStep() {
       {someday.length > 0 && (
         <>
           <Text variant="label" color="textMuted" style={{ marginTop: spacing.md }}>
-            Someday — parked
+            Someday (parked)
           </Text>
           <ReviewList rows={someday} meta={() => 'Parked'} choices={['plan', 'keep', 'delete']} />
         </>
@@ -380,9 +380,7 @@ function DoneStep() {
   const tasks = useTasksStore((s) => s.tasks);
   const done = useMemo(() => doneThisWeek(tasks, today), [tasks, today]);
   if (done.length === 0) {
-    return (
-      <Quiet text="Nothing ticked off this week — and that’s allowed. A new one starts now." />
-    );
+    return <Quiet text="Nothing ticked off this week, and that’s allowed. A new one starts now." />;
   }
   return (
     <View style={styles.step}>

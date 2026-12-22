@@ -2,6 +2,7 @@ import type { Routine } from '@/types';
 import type { RoutineRow } from '@/types/database';
 
 import { updateIfNotStale } from './conditionalUpdate';
+import { listAll } from './listAll';
 import { mapRoutine } from './mappers';
 import { supabase } from './supabase';
 
@@ -9,13 +10,11 @@ const TABLE = 'routines';
 
 export const routinesService = {
   async list(userId: string): Promise<Routine[]> {
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: true });
-    if (error) throw new Error(error.message);
-    return (data ?? []).map(mapRoutine);
+    const rows = await listAll<RoutineRow>(TABLE, userId, {
+      column: 'created_at',
+      ascending: true,
+    });
+    return rows.map(mapRoutine);
   },
 
   async create(input: Routine): Promise<Routine> {

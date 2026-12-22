@@ -73,7 +73,7 @@ export function StepClock({ routine, accent, onTimeUp }: StepClockProps) {
   // it, or what is to spare. A fact about the clock, not a verdict.
   const past = minutesPastDoneBy(routine, clock.endsAt);
   const ends = (
-    <Text variant="caption" color="textFaint">
+    <Text variant="caption" color="textMuted">
       {`Ends ${clock.untimed > 0 ? 'no sooner than ' : ''}${formatClock(hhmm(clock.endsAt))}`}
       {doneByPhrase(routine, past)}
       {clock.essentialsEndsAt !== null

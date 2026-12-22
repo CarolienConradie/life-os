@@ -92,7 +92,7 @@ export function Dumbbell({ rows, unit }: DumbbellProps) {
             </View>
             <Text
               variant="caption"
-              color={over >= 3 ? 'textSecondary' : 'textFaint'}
+              color={over >= 3 ? 'textSecondary' : 'textMuted'}
               style={styles.value}
             >
               {over >= 3 ? `+${over}` : `${row.usual}`}
@@ -103,13 +103,13 @@ export function Dumbbell({ rows, unit }: DumbbellProps) {
       <View style={styles.legend}>
         <View style={styles.legendItem}>
           <View style={[styles.dot, { backgroundColor: theme.colors.textFaint }]} />
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             Planned
           </Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.dot, { backgroundColor: theme.colors.accent }]} />
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             Usually takes ({unit})
           </Text>
         </View>

@@ -127,7 +127,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
             icon="pause-circle-outline"
             iconColor={theme.colors.accent}
             title={`Skip ${theDay} · keep streak`}
-            subtitle="An excused rest — sick, travel, a planned pause"
+            subtitle="An excused rest: sick, travel, a planned pause"
             active={currentSkip === 'excused'}
             onPress={() => markSkip(true)}
           />
@@ -167,6 +167,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
           Note (optional)
         </Text>
         <Input
+          accessibilityLabel="Note"
           value={note}
           onChangeText={setNote}
           placeholder="e.g. Sick, travel day, deep rest"
@@ -209,6 +210,7 @@ function ActionRow({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ selected: active }}
+      aria-pressed={active}
       style={({ pressed }) => [
         styles.row,
         {

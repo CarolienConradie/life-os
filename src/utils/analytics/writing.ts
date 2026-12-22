@@ -10,7 +10,7 @@ import { addDays, todayISO } from '../date';
  * of the app reads everything else: by counting, and by refusing to say more
  * than counting supports.
  *
- * ── Why there is no language model here ─────────────────────────────────────
+ * Why there is no language model here
  *
  * Two reasons, and neither is squeamishness about the technology.
  *
@@ -26,7 +26,7 @@ import { addDays, todayISO } from '../date';
  * it: a theme you can verify by counting is worth more than a paragraph you
  * have to trust.
  *
- * ── What it does ────────────────────────────────────────────────────────────
+ * What it does
  *
  * Recurring terms, counted in **days**, not mentions — writing "coffee" three
  * times on Tuesday is one Tuesday, the same one-vote-per-day rule the weekday

@@ -60,13 +60,6 @@ export function routineSlotTime(
   );
 }
 
-/** Whether a routine's day schedule includes today (empty = every day; never
- *  for an on-demand routine). */
-export function appliesToday(routine: Routine, date: Date): boolean {
-  if (routine.onDemand) return false;
-  return routine.days.length === 0 || routine.days.includes(date.getDay());
-}
-
 const KIND_RANK: Record<AgendaItem['kind'], number> = {
   morning: 0,
   routine: 1,

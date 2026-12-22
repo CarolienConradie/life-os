@@ -72,8 +72,8 @@ const HANDLERS: Record<string, TableHandler> = {
   },
   ritual_skips: {
     reload: () => void useRitualSkipStore.getState().load(),
-    // A remote unskip is a DELETE; a re-pull won't remove it from the local
-    // union merge, so the local map is corrected directly.
+    // A skip undone elsewhere is a DELETE. The re-pull takes it off here too:
+    // the ledger knows the server had it.
     remove: () => void useRitualSkipStore.getState().load(),
   },
   day_context: {

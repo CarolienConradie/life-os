@@ -97,6 +97,11 @@ export async function wasConfirmedByServer(entity: SyncEntity, id: string): Prom
   return bucket(entity).synced.includes(id);
 }
 
+/** The ids the server is known to hold, as of now. For `reconcileDeletions`. */
+export function confirmedIds(entity: SyncEntity): ReadonlySet<string> {
+  return new Set(bucket(entity).synced);
+}
+
 /** The server has deleted this id (a realtime DELETE): nothing left to track. */
 export function noteDeletedRemotely(entity: SyncEntity, id: string): void {
   const b = bucket(entity);
@@ -127,15 +132,19 @@ export interface Reconciled<T> {
  * Resolve a server list against the local cache, applying both directions of
  * deletion. Call before merging; feed the results to `mergeByUpdatedAt` and
  * `splitPending` so neither can resurrect a deleted record.
+ *
+ * `confirmed` is what the server held when the list was asked for. Pass it when
+ * records can be created while the request is out: one confirmed since is
+ * missing from the answer without having been deleted.
  */
 export function reconcileDeletions<T extends { id: string }>(
   entity: SyncEntity,
   remote: T[],
   local: T[],
+  confirmed: ReadonlySet<string> = confirmedIds(entity),
 ): Reconciled<T> {
   const b = bucket(entity);
   const tombstoned = new Set(b.deleted);
-  const syncedIds = new Set(b.synced);
 
   // Our delete hasn't reached the server yet — ignore the row it still returns.
   const liveRemote = tombstoned.size ? remote.filter((r) => !tombstoned.has(r.id)) : remote;
@@ -145,7 +154,7 @@ export function reconcileDeletions<T extends { id: string }>(
   const ghosts: string[] = [];
   const liveLocal: T[] = [];
   for (const record of local) {
-    if (!remoteIds.has(record.id) && syncedIds.has(record.id)) ghosts.push(record.id);
+    if (!remoteIds.has(record.id) && confirmed.has(record.id)) ghosts.push(record.id);
     else liveLocal.push(record);
   }
 

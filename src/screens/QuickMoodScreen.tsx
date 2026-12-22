@@ -129,6 +129,7 @@ export function QuickMoodScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={m.label}
                 accessibilityState={{ selected: active }}
+                aria-pressed={active}
                 style={({ pressed }) => [
                   styles.moodCard,
                   {
@@ -151,7 +152,7 @@ export function QuickMoodScreen() {
         <Text variant="label" color="textMuted" style={styles.sectionLabel}>
           Emotions · optional
         </Text>
-        <Text variant="caption" color="textFaint" style={styles.hint}>
+        <Text variant="caption" color="textMuted" style={styles.hint}>
           Tap what fits, then set how strong it feels.
         </Text>
         <View style={styles.emotionList}>
@@ -164,6 +165,7 @@ export function QuickMoodScreen() {
                   onPress={() => toggleEmotion(e.id)}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
+                  aria-pressed={selected}
                   accessibilityLabel={e.label}
                   style={[
                     styles.emotionChip,
@@ -212,9 +214,10 @@ export function QuickMoodScreen() {
           What's behind it? · optional
         </Text>
         <Input
+          accessibilityLabel="What's behind it"
           value={reason}
           onChangeText={setReason}
-          placeholder="A line on why — for your trends."
+          placeholder="A line on why, for your trends."
           multiline
           style={styles.reason}
         />
@@ -249,7 +252,7 @@ function ScaleRow({
       <View style={styles.scaleFoot}>
         <Text variant="body">{label}</Text>
         <Text variant="body" style={{ color }}>
-          {value ?? '—'}
+          {value ?? '–'}
         </Text>
       </View>
       <ScaleSelector

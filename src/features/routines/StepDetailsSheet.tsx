@@ -76,6 +76,7 @@ export function StepDetailsSheet({ step, onSave, onClose }: StepDetailsSheetProp
                 accessibilityRole="button"
                 accessibilityLabel={`Emoji ${e}`}
                 accessibilityState={{ selected: emoji === e }}
+                aria-pressed={emoji === e}
                 style={[
                   styles.emoji,
                   {
@@ -89,6 +90,7 @@ export function StepDetailsSheet({ step, onSave, onClose }: StepDetailsSheetProp
             ))}
           </View>
           <Input
+            accessibilityLabel="Emoji, typed"
             placeholder="Or type one"
             value={emoji}
             onChangeText={(t) => setEmoji(t.slice(0, 8))}
@@ -133,7 +135,7 @@ export function StepDetailsSheet({ step, onSave, onClose }: StepDetailsSheetProp
         <View>
           <Text variant="label" color="textMuted" style={styles.label}>
             Its own days{' '}
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               {days.length === 0 ? '(every day the routine runs)' : ''}
             </Text>
           </Text>
@@ -153,6 +155,7 @@ export function StepDetailsSheet({ step, onSave, onClose }: StepDetailsSheetProp
                   accessibilityRole="button"
                   accessibilityLabel={d.name}
                   accessibilityState={{ selected }}
+                  aria-pressed={selected}
                   style={[
                     styles.day,
                     {

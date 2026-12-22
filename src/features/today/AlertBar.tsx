@@ -154,7 +154,7 @@ export function AlertBar({
   // which is reachable whatever the hour.
   const isMorning = timeSlot === 'morning';
 
-  // ── yesterday, unaccounted for ─────────────────────────────────────────────
+  // yesterday, unaccounted for
   // The day before, with nothing recorded against it at all. Until this row
   // existed the app could not tell that apart from a day the person was simply
   // not here — and every adherence rate in the app reads a blank day as a day
@@ -187,7 +187,7 @@ export function AlertBar({
     });
   }
 
-  // ── the ritual slot ────────────────────────────────────────────────────────
+  // the ritual slot
   // Each ritual prompts inside its own window: morning until 11:00, the midday
   // check-in from 11:00 to 18:00, the evening reflection after 18:00 so the day
   // isn't closed before it's over. A skip turns the prompt into an undo rather
@@ -219,7 +219,7 @@ export function AlertBar({
         icon: 'partly-sunny-outline',
         tone: theme.colors.accentDeep,
         title: 'How are you this morning?',
-        subtitle: 'Mood, energy, sleep — about thirty seconds.',
+        subtitle: 'Mood, energy, sleep. About thirty seconds.',
         viewLabel: 'Check in',
         onView: onViewMorning,
         dismissLabel: 'Skip',
@@ -251,7 +251,7 @@ export function AlertBar({
         icon: 'happy-outline',
         tone: theme.colors.info,
         title: 'How are you right now?',
-        subtitle: 'Mood, energy and stress \u2014 takes a moment.',
+        subtitle: 'Mood, energy and stress. Takes a moment.',
         viewLabel: 'Check in',
         onView: onViewCheckIn,
         dismissLabel: 'Skip',
@@ -281,7 +281,7 @@ export function AlertBar({
         icon: 'moon-outline',
         tone: theme.colors.warning,
         title: 'How was today?',
-        subtitle: 'Mood, energy and how the day landed — a minute.',
+        subtitle: 'Mood, energy and how the day landed. About a minute.',
         viewLabel: 'Check in',
         onView: onViewReflection,
         dismissLabel: 'Skip',

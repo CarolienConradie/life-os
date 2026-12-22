@@ -128,7 +128,7 @@ const SKIPPED_EVENINGS = [17, 46, 69];
  *  seeded thinner than the bookends — roughly two days in three. */
 const SKIPPED_MIDDAYS = [1, 5, 8, 11, 14, 20, 23, 27, 33, 38, 44, 51, 57, 62, 66, 74, 79, 86];
 
-// ── Profile ──────────────────────────────────────────────────────────────────
+// Profile
 
 export const demoProfile: UserProfile = {
   id: DEMO_USER_ID,
@@ -149,7 +149,7 @@ export const demoProfile: UserProfile = {
   updatedAt: now,
 };
 
-// ── Tasks ────────────────────────────────────────────────────────────────────
+// Tasks
 
 const PAST_TASK_TITLES = [
   ['Send invoice', 'work'],
@@ -233,7 +233,7 @@ export const demoTasks: Task[] = [
     // Next week's differs from the series: one occurrence edited, so Upcoming
     // and the Plan tab show an exception without splitting the series.
     overrides: {
-      [daysFromNow(7)]: { title: 'Prepare meal plan — guests on Saturday', estimateMinutes: 45 },
+      [daysFromNow(7)]: { title: 'Prepare meal plan for guests on Saturday', estimateMinutes: 45 },
     },
     // A repeat's steps, ticked for this week's: next week's start fresh.
     steps: [
@@ -491,7 +491,7 @@ export const demoTasks: Task[] = [
   ...demoTaskHistory,
 ];
 
-// ── Habits ────────────────────────────────────────────────────────────────────
+// Habits
 
 /**
  * Ninety days of a habit at roughly `adherence` (0–1), ending in the state the
@@ -699,7 +699,7 @@ export const demoHabits: Habit[] = [
     id: createId('hab'),
     userId: DEMO_USER_ID,
     name: 'Strength session',
-    description: 'Gym — push, pull, legs',
+    description: 'Gym: push, pull, legs',
     icon: 'barbell-outline',
     color: '#B5763F',
     category: 'movement',
@@ -880,7 +880,7 @@ demoHabits.push({
   };
   note('Read', [
     [2, 'Finished the chapter on the train.'],
-    [9, 'Too tired — two pages and lights out.'],
+    [9, 'Too tired. Two pages and lights out.'],
   ]);
   note('Morning meditation', [[5, 'Restless. Counting breaths helped by the end.']]);
   note('No phone in bed', [[4, 'A late call, then scrolling.']]);
@@ -952,7 +952,7 @@ demoHabits.forEach((habit, h) => {
   });
 });
 
-// ── Routines ─────────────────────────────────────────────────────────────────
+// Routines
 
 function steps(items: [string, number, 'essential'?][]): RoutineStep[] {
   return items.map(([title, dur, essential]) => ({
@@ -1310,7 +1310,7 @@ eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === '
   meditation.amountLog = log;
 }
 
-// ── Morning mindset ──────────────────────────────────────────────────────────
+// Morning mindset
 
 const INTENTIONS = [
   'One thing at a time, properly.',
@@ -1380,7 +1380,7 @@ export const demoMorning: MorningEntry[] = [
   ...demoMorningHistory,
 ];
 
-// ── Reflections ──────────────────────────────────────────────────────────────
+// Reflections
 
 const WENT_WELL = [
   'Deep work before the inbox. It held.',
@@ -1444,16 +1444,13 @@ export const demoReflections: Reflection[] = [
     date: daysAgo(2),
     intentionLived: 'yes',
     wentWell: 'Completed the morning routine fully. Cooked a nice dinner.',
-    challenged: 'Energy dipped after lunch — need a better midday routine.',
+    challenged: 'Energy dipped after lunch. Need a better midday routine.',
     learned: 'A short walk after lunch restores focus.',
     createdAt: new Date(Date.now() - 2 * 86400000).toISOString(),
   },
   ...demoReflectionHistory,
 ];
 
-// ── Cycle / period tracking ──────────────────────────────────────────────────
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Baseline instrument data
 //
 // Everything above is "what today looks like". This section is the *record* —
@@ -1467,7 +1464,6 @@ export const demoReflections: Reflection[] = [
 // see `noise` below. The demo therefore looks the same on every load, which is
 // what makes a screenshot, a bug report or a design review about it mean
 // anything.
-// ─────────────────────────────────────────────────────────────────────────────
 
 /** The day's underlying mood, before slot and measure effects. 1–10. */
 function moodBase(dayIndex: number): number {
@@ -1647,7 +1643,7 @@ export const demoDailyState: DailyStateCheckIn[] = (() => {
   return entries;
 })();
 
-// ── Quick mood check-ins ─────────────────────────────────────────────────────
+// Quick mood check-ins
 
 const DEMO_EMOTIONS: Emotion[][] = [
   ['calm', 'focused'],
@@ -1702,7 +1698,7 @@ export const demoMoodCheckIns: MoodCheckIn[] = (() => {
   return checkIns;
 })();
 
-// ── Day context (what explains an outlier) ───────────────────────────────────
+// Day context (what explains an outlier)
 
 function context(dayIndex: number, kind: DayContextKind, note: string): DayContext {
   return {
@@ -1719,18 +1715,18 @@ function context(dayIndex: number, kind: DayContextKind, note: string): DayConte
 /** The markers that explain the gaps above. Without these the missing days read
  *  as carelessness; with them they read as a life. */
 export const demoDayContext: DayContext[] = [
-  context(4, 'illness', 'Flu — slept most of the day'),
+  context(4, 'illness', 'Flu, slept most of the day'),
   context(17, 'travel', 'Red-eye to Cape Town'),
   context(18, 'travel', 'Conference, back-to-back sessions'),
   context(19, 'travel', 'Flight home, landed late'),
-  context(31, 'deadline', 'Proposal due — worked past midnight'),
+  context(31, 'deadline', 'Proposal due, worked past midnight'),
   context(46, 'social', 'Wedding'),
   context(55, 'good_event', 'Offer accepted on the flat'),
   context(69, 'conflict', 'Difficult conversation at work'),
   context(83, 'holiday', 'Long weekend away'),
 ];
 
-// ── Ritual skips (missingness, recorded) ─────────────────────────────────────
+// Ritual skips (missingness, recorded)
 
 /** Explicit "not today" on a ritual, keyed by date the way the store holds it.
  *  A skipped ritual is a *decision*; a missing one is an absence, and the
@@ -1770,7 +1766,7 @@ export const demoAppDays: Record<string, AppDay> = (() => {
   return days;
 })();
 
-// ── Events on the plan ───────────────────────────────────────────────────────
+// Events on the plan
 
 /** A few dated markers so the Plan timeline has something on it besides the
  *  user's own routines. */

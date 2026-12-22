@@ -68,7 +68,7 @@ export function PlanDaySheet({ visible, onClose }: PlanDaySheetProps) {
         </Text>
         {sections.length === 0 && (
           <Text variant="body" color="textMuted" style={styles.empty}>
-            Nothing waiting to be planned — what’s due is already on today’s list.
+            Nothing waiting to be planned. What’s due is already on today’s list.
           </Text>
         )}
         {sections.map((section) => (
@@ -85,6 +85,7 @@ export function PlanDaySheet({ visible, onClose }: PlanDaySheetProps) {
                   onPress={() => void planFor([t.id], planned ? undefined : today)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: planned }}
+                  aria-pressed={planned}
                   accessibilityLabel={`${t.title}, ${section.meta(t)}${planned ? ', planned for today' : ''}`}
                   style={({ pressed }) => [
                     styles.row,

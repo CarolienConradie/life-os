@@ -70,7 +70,7 @@ describe('the Today screen', () => {
   it('adds a task from the capture line at the top', async () => {
     render(<DashboardScreen />);
     // The quick-actions card has an "Add a task" button too; this is the line.
-    const input = screen.getByPlaceholderText('Add a task — “call Sam tomorrow 9am”');
+    const input = screen.getByPlaceholderText('Add a task, like “call Sam tomorrow 9am”');
     fireEvent.changeText(input, 'Water the plants');
     fireEvent(input, 'submitEditing');
 

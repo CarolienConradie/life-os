@@ -92,7 +92,7 @@ const cases = [
 
 beforeEach(() => {
   __resetSyncLedger();
-  useSyncQueue.setState({ ops: [], retired: [], inFlightOpId: null, hydrated: true });
+  useSyncQueue.setState({ ops: [], retired: [], sending: new Set(), hydrated: true });
   for (const m of [mockTasks, mockHabits, mockRoutines])
     for (const fn of Object.values(m)) fn.mockReset();
 });
@@ -113,16 +113,21 @@ describe.each(cases)('$entity', ({ entity, service, seed, remove, restore }) => 
     ).toEqual([]);
   });
 
-  it('undo while the delete is on the wire queues the restore behind it', async () => {
+  it('undo while the delete is on the wire sends the restore after it', async () => {
+    const order: string[] = [];
+    let answer!: () => void;
+    service.remove.mockImplementation(
+      () => new Promise<void>((resolve) => (answer = () => (order.push('delete'), resolve()))),
+    );
+    service.create.mockImplementation(async (record: unknown) => (order.push('create'), record));
     seed();
-    service.remove.mockImplementation(OFFLINE);
-    await remove();
-    const deleteOp = useSyncQueue.getState().ops[0]!;
-    useSyncQueue.getState().markInFlight(deleteOp.id);
-
+    const removing = remove();
     await restore();
-
     expect(service.create).not.toHaveBeenCalled();
-    expect(useSyncQueue.getState().ops.map((o) => o.kind)).toEqual(['delete', 'restore']);
+
+    answer();
+    await removing;
+    expect(order).toEqual(['delete', 'create']);
+    expect(useSyncQueue.getState().ops).toEqual([]);
   });
 });

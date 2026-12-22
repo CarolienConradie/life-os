@@ -62,6 +62,7 @@ export function HabitIconPicker({
             : `Emoji ${name}`
         }
         accessibilityState={{ selected: active }}
+        aria-pressed={active}
         style={[
           styles.tile,
           {
@@ -99,7 +100,7 @@ export function HabitIconPicker({
           <Input
             value={query}
             onChangeText={setQuery}
-            placeholder={`Search ${ALL_ICONS.length} icons — water, book, run…`}
+            placeholder={`Search ${ALL_ICONS.length} icons: water, book, run…`}
             accessibilityLabel="Search icons"
             autoCapitalize="none"
           />
@@ -126,7 +127,7 @@ export function HabitIconPicker({
             accessibilityLabel="Emoji for this habit"
           />
           <Text variant="caption" color="textMuted">
-            Your keyboard’s emoji key — or Ctrl+Cmd+Space on a Mac, Windows+. on a PC.
+            Your keyboard’s emoji key, or Ctrl+Cmd+Space on a Mac, Windows+. on a PC.
           </Text>
         </View>
       )}
@@ -162,6 +163,7 @@ export function HabitColorPicker({
             accessibilityRole="button"
             accessibilityLabel={`Colour ${c}`}
             accessibilityState={{ selected: color === c }}
+            aria-pressed={color === c}
             style={[
               styles.swatch,
               { backgroundColor: c, borderColor: color === c ? theme.colors.text : 'transparent' },
@@ -176,7 +178,7 @@ export function HabitColorPicker({
           const m = /^#?([0-9a-f]{6})$/i.exec(text.trim());
           if (m) onChange(`#${m[1]!.toUpperCase()}`);
         }}
-        placeholder="Your own, as a hex code — #4F8FA3"
+        placeholder="Your own, as a hex code, like #4F8FA3"
         accessibilityLabel="Custom colour as a hex code"
         autoCapitalize="none"
       />

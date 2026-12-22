@@ -28,7 +28,7 @@ const events = () => queued().flatMap((o) => o.payload.items as UiEvent[]);
 
 beforeEach(() => {
   mockConfigured = true;
-  useSyncQueue.setState({ ops: [], retired: [], inFlightOpId: null, hydrated: true });
+  useSyncQueue.setState({ ops: [], retired: [], sending: new Set(), hydrated: true });
   useSettingsStore.setState({ usageLogging: true });
   signInAs(UID);
 });

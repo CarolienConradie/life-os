@@ -65,10 +65,7 @@ describe('the morning check-in', () => {
     fireEvent.press(screen.getByText('Continue'));
 
     fireEvent.changeText(screen.getByPlaceholderText('Today, I want to be…'), 'calm');
-    fireEvent.changeText(
-      screen.getByPlaceholderText("Today's focus — what matters most?"),
-      'the proposal',
-    );
+    fireEvent.changeText(screen.getByPlaceholderText('What matters most?'), 'the proposal');
     fireEvent.press(screen.getByText('Complete morning'));
     await waitFor(() => expect(mockGoBack).toHaveBeenCalled());
 

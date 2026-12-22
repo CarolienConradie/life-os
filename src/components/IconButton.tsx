@@ -72,8 +72,9 @@ export function IconButton({
 
 const styles = StyleSheet.create({
   base: {
-    width: 40,
-    height: 40,
+    // 44pt: hitSlop does nothing on the web, so the box itself is the target.
+    width: 44,
+    height: 44,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',

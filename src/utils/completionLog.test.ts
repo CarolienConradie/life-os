@@ -1,7 +1,6 @@
 import type { HabitCompletion, RoutineStepEvent } from '@/types';
 
 import {
-  completionTimesOn,
   logCompletion,
   logStepEvent,
   logStepEvents,
@@ -13,6 +12,8 @@ import {
 const D1 = '2026-08-26';
 const D2 = '2026-08-27';
 const at = (hhmm: string, date = D2) => `${date}T${hhmm}:00.000Z`;
+const timesOn = (log: HabitCompletion[], date: string) =>
+  log.filter((c) => c.date === date).map((c) => c.at);
 
 describe('habit completion times', () => {
   it('appends one entry per completion, so a multi-count day keeps all of them', () => {
@@ -20,7 +21,7 @@ describe('habit completion times', () => {
     // observations, and each one is a real moment in the day.
     let log = logCompletion(undefined, D2, at('06:40'));
     log = logCompletion(log, D2, at('13:05'));
-    expect(completionTimesOn(log, D2).map((c) => c.at)).toEqual([at('06:40'), at('13:05')]);
+    expect(timesOn(log, D2)).toEqual([at('06:40'), at('13:05')]);
   });
 
   it('removes only the most recent entry for the day', () => {
@@ -29,8 +30,8 @@ describe('habit completion times', () => {
     log = logCompletion(log, D1, at('07:00', D1));
 
     const after = unlogCompletion(log, D2);
-    expect(completionTimesOn(after, D2).map((c) => c.at)).toEqual([at('06:40')]);
-    expect(completionTimesOn(after, D1)).toHaveLength(1);
+    expect(timesOn(after, D2)).toEqual([at('06:40')]);
+    expect(timesOn(after, D1)).toHaveLength(1);
   });
 
   it('is a no-op when the day has no logged time', () => {
@@ -38,13 +39,6 @@ describe('habit completion times', () => {
     // else's entry as a consolation prize.
     const log: HabitCompletion[] = [{ date: D1, at: at('07:00', D1) }];
     expect(unlogCompletion(log, D2)).toEqual(log);
-  });
-
-  it('reports nothing for a day whose completions predate the log', () => {
-    // The habit *was* done that day — `completedDates` says so. The time is
-    // simply unknown, and an unknown time must not become a plotted point.
-    expect(completionTimesOn([], D1)).toEqual([]);
-    expect(completionTimesOn(undefined, D1)).toEqual([]);
   });
 });
 

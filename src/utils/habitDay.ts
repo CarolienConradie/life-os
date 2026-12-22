@@ -195,7 +195,7 @@ export function paceLabel(
   const word = spanWord(habit, p.daysLeft !== null);
   const unit = habit.unit ? ` ${habit.unit}` : '';
   if (p.done >= p.target) {
-    return p.target > 1 ? `${p.target} of ${p.target}${unit} ${word} — done` : `Done ${word}`;
+    return p.target > 1 ? `${p.target} of ${p.target}${unit} ${word}, done` : `Done ${word}`;
   }
   const left =
     p.daysLeft === null ? '' : ` · ${p.daysLeft} ${p.daysLeft === 1 ? 'day' : 'days'} left`;

@@ -1,6 +1,6 @@
 // Supabase Edge Function — plain-language phrasing of already-computed findings.
 //
-// ── Why this exists as a function rather than a fetch from the app ──────────
+// Why this exists as a function rather than a fetch from the app
 //
 // LifeOS ships as a static PWA. Anything the client holds is public: a Gemini
 // key in the bundle is a key on the internet, billable by whoever finds it. The
@@ -8,7 +8,7 @@
 // design; a provider API key has no such property. So the key lives here, in
 // function secrets, and the client never sees it.
 //
-// ── What this function is allowed to receive ────────────────────────────────
+// What this function is allowed to receive
 //
 // Finished sentences, and nothing else. No check-ins, no tasks, no routines, no
 // dates, no identifiers, nothing the user wrote. The instruction the model gets

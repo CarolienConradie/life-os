@@ -89,7 +89,7 @@ export function TaskListScreen() {
       {list.archived && (
         <View style={[styles.archived, { backgroundColor: theme.colors.backgroundDim }]}>
           <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
-            Archived — off the lists and the form. Its tasks are kept.
+            Archived: off the lists and the form. Its tasks are kept.
           </Text>
           <Pressable
             onPress={() => updateTaskList(list.id, { archived: false })}
@@ -114,14 +114,14 @@ export function TaskListScreen() {
         </Text>
       ) : (
         groups.map((g) => (
-          <View key={g.section ?? '—'} style={styles.group}>
+          <View key={g.section ?? '–'} style={styles.group}>
             {g.section !== null && (
               <Text variant="label" color="textMuted">
                 {g.section}
               </Text>
             )}
             {g.tasks.length === 0 ? (
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 Nothing here yet
               </Text>
             ) : (
@@ -137,6 +137,7 @@ export function TaskListScreen() {
             onPress={() => setShowDone((v) => !v)}
             accessibilityRole="button"
             accessibilityState={{ expanded: showDone }}
+            aria-expanded={showDone}
             accessibilityLabel={`Done, ${done.length}`}
           >
             <Text variant="label" color="textMuted">

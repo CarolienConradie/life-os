@@ -59,7 +59,7 @@ async function main() {
     files = await walk(dist);
   } catch {
     console.error(
-      'No dist/ to measure. Run `npm run build:web` first — this checks a build, it does not make one.',
+      'No dist/ to measure. Run `npm run build:web` first. This checks a build, it does not make one.',
     );
     process.exit(1);
   }
@@ -77,8 +77,8 @@ async function main() {
 
   if (!passed(results)) {
     console.error(
-      'Over budget. Either the change is worth the bytes — in which case raise the\n' +
-        'number in perf-budget.json in the same commit, and say why — or it is not.\n',
+      'Over budget. Either the change is worth the bytes (in which case raise the\n' +
+        'number in perf-budget.json in the same commit, and say why) or it is not.\n',
     );
     process.exit(1);
   }

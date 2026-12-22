@@ -104,14 +104,14 @@ export function ForestPlot({ rows, ticks, min, max, reference, emptyLabel }: For
                     muted={row.muted}
                   />
                 ) : (
-                  <Text variant="caption" color="textFaint">
+                  <Text variant="caption" color="textMuted">
                     waiting
                   </Text>
                 )}
               </View>
               <Text
                 variant="bodyStrong"
-                color={row.estimate ? 'text' : 'textFaint'}
+                color={row.estimate ? 'text' : 'textMuted'}
                 style={styles.figure}
               >
                 {row.figure}
@@ -136,7 +136,7 @@ export function ForestPlot({ rows, ticks, min, max, reference, emptyLabel }: For
               <Text
                 key={label}
                 variant="caption"
-                color="textFaint"
+                color="textMuted"
                 style={[
                   styles.tick,
                   { left: INSET + ((value - min) / span) * (axisWidth - INSET * 2) - 20 },

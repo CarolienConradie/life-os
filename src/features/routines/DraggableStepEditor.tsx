@@ -259,7 +259,8 @@ export function DraggableStepEditor({
                   blurOnSubmit={false}
                   returnKeyType="next"
                   placeholder={`Step ${index + 1}`}
-                  placeholderTextColor={theme.colors.textFaint}
+                  accessibilityLabel={`Step ${index + 1}`}
+                  placeholderTextColor={theme.colors.textMuted}
                   editable={!active}
                   style={[styles.input, { color: theme.colors.text }]}
                 />
@@ -282,6 +283,7 @@ export function DraggableStepEditor({
                   accessibilityRole="button"
                   accessibilityLabel={`Essential: ${name}`}
                   accessibilityState={{ selected: !!row.essential }}
+                  aria-pressed={!!row.essential}
                   style={styles.metaChip}
                 >
                   <Ionicons
@@ -394,6 +396,7 @@ export function DraggableStepEditor({
                       accessibilityRole="button"
                       accessibilityLabel={`Move ${name} up`}
                       accessibilityState={{ disabled: first }}
+                      aria-disabled={first}
                       style={[styles.durBtn, first && styles.moveOff]}
                     >
                       <Ionicons name="chevron-up" size={15} color={theme.colors.textSecondary} />
@@ -405,6 +408,7 @@ export function DraggableStepEditor({
                       accessibilityRole="button"
                       accessibilityLabel={`Move ${name} down`}
                       accessibilityState={{ disabled: last }}
+                      aria-disabled={last}
                       style={[styles.durBtn, last && styles.moveOff]}
                     >
                       <Ionicons name="chevron-down" size={15} color={theme.colors.textSecondary} />

@@ -67,6 +67,7 @@ export function DurationPicker({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      aria-pressed={selected}
       accessibilityLabel={label}
       style={({ pressed }) => [
         styles.chip,
@@ -110,7 +111,7 @@ export function DurationPicker({
             keyboardType="number-pad"
             inputMode="numeric"
             placeholder="minutes"
-            placeholderTextColor={theme.colors.textFaint}
+            placeholderTextColor={theme.colors.textMuted}
             accessibilityLabel="Duration in minutes"
             style={[
               styles.input,

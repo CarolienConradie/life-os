@@ -57,7 +57,7 @@ export function aboutLines(task: Task, today: ISODateString, now: Date = new Dat
         task.plannedOn === today
           ? 'Planned for today'
           : task.plannedOn < today
-            ? `Planned for ${dayInWords(task.plannedOn)} — not done yet`
+            ? `Planned for ${dayInWords(task.plannedOn)}, not done yet`
             : `Planned for ${dayInWords(task.plannedOn)}`,
     });
   }

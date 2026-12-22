@@ -52,7 +52,7 @@ export function HabitReorderList({
   return (
     <View style={styles.wrap}>
       <Text variant="caption" color="textMuted">
-        Drag a habit, or use the arrows. Each stays in its part of the day — its time decides that.
+        Drag a habit, or use the arrows. Each stays in its part of the day, which its time decides.
       </Text>
       {sections.map(({ part, label, items }) => {
         const ids = items.map((h) => h.id);

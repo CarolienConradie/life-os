@@ -305,7 +305,7 @@ function TaskRowImpl({
                 styles.title,
                 settled && {
                   textDecorationLine: 'line-through',
-                  color: theme.colors.textFaint,
+                  color: theme.colors.textMuted,
                 },
               ]}
               numberOfLines={2}
@@ -398,7 +398,7 @@ function TaskRowImpl({
               {hasLiveReminder(task) && !settled && (
                 <View style={styles.metaItem}>
                   <Ionicons name="notifications-outline" size={11} color={theme.colors.textFaint} />
-                  <Text variant="caption" color="textFaint">
+                  <Text variant="caption" color="textMuted">
                     Reminder
                   </Text>
                 </View>
@@ -406,7 +406,7 @@ function TaskRowImpl({
               {occurrenceLog?.status === 'skipped' && (
                 <View style={styles.metaItem}>
                   <Ionicons name="pause-circle-outline" size={12} color={theme.colors.accent} />
-                  <Text variant="caption" color="accent">
+                  <Text variant="caption" color="accentDeep">
                     Skipped
                   </Text>
                 </View>
@@ -416,7 +416,7 @@ function TaskRowImpl({
               {occurrenceLog?.status === 'missed' && (
                 <View style={styles.metaItem}>
                   <Ionicons name="ellipse-outline" size={12} color={theme.colors.textFaint} />
-                  <Text variant="caption" color="textFaint">
+                  <Text variant="caption" color="textMuted">
                     Passed
                   </Text>
                 </View>
@@ -433,7 +433,7 @@ function TaskRowImpl({
                     size={12}
                     color={theme.colors.textFaint}
                   />
-                  <Text variant="caption" color="textFaint">
+                  <Text variant="caption" color="textMuted">
                     Done {pastDay(localDayOf(task.completedAt))}
                   </Text>
                 </View>
@@ -443,7 +443,7 @@ function TaskRowImpl({
               {task.recurrence !== 'none' && !(isOccurrence && settled) && (
                 <View style={styles.metaItem}>
                   <Ionicons name="repeat" size={12} color={theme.colors.textFaint} />
-                  <Text variant="caption" color="textFaint">
+                  <Text variant="caption" color="textMuted">
                     {repeatWords}
                   </Text>
                 </View>
@@ -467,6 +467,7 @@ function TaskRowImpl({
                   accessibilityRole="button"
                   accessibilityLabel={`${stepsOpen ? 'Hide' : 'Show'} steps, ${steps.done} of ${steps.total} done`}
                   accessibilityState={{ expanded: stepsOpen }}
+                  aria-expanded={stepsOpen}
                   style={({ pressed }) => [
                     styles.metaItem,
                     styles.stepsChip,
@@ -488,7 +489,7 @@ function TaskRowImpl({
               {(task.tags?.length ?? 0) > 0 && (
                 <View style={styles.metaItem}>
                   <Ionicons name="pricetag-outline" size={11} color={theme.colors.textFaint} />
-                  <Text variant="caption" color="textFaint" numberOfLines={1}>
+                  <Text variant="caption" color="textMuted" numberOfLines={1}>
                     {task
                       .tags!.slice(0, 3)
                       .map((t) => `#${t}`)
@@ -499,7 +500,7 @@ function TaskRowImpl({
               {task.estimateMinutes ? (
                 <View style={styles.metaItem}>
                   <Ionicons name="hourglass-outline" size={11} color={theme.colors.textFaint} />
-                  <Text variant="caption" color="textFaint">
+                  <Text variant="caption" color="textMuted">
                     {formatDuration(task.estimateMinutes)}
                   </Text>
                 </View>
@@ -509,7 +510,7 @@ function TaskRowImpl({
             {task.description ? (
               <Text
                 variant="caption"
-                color="textFaint"
+                color="textMuted"
                 numberOfLines={1}
                 style={styles.description}
               >

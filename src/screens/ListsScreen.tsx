@@ -141,6 +141,7 @@ export function ListsScreen() {
             onPress={() => setShowArchived((v) => !v)}
             accessibilityRole="button"
             accessibilityState={{ expanded: showArchived }}
+            aria-expanded={showArchived}
             accessibilityLabel={`Archived, ${archived.length}`}
           >
             <Text variant="label" color="textMuted">

@@ -2,6 +2,7 @@ import type { Habit } from '@/types';
 import type { HabitRow } from '@/types/database';
 
 import { updateIfNotStale } from './conditionalUpdate';
+import { listAll } from './listAll';
 import { mapHabit } from './mappers';
 import { supabase } from './supabase';
 
@@ -9,13 +10,11 @@ const TABLE = 'habits';
 
 export const habitsService = {
   async list(userId: string): Promise<Habit[]> {
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: true });
-    if (error) throw new Error(error.message);
-    return (data ?? []).map(mapHabit);
+    const rows = await listAll<HabitRow>(TABLE, userId, {
+      column: 'created_at',
+      ascending: true,
+    });
+    return rows.map(mapHabit);
   },
 
   async create(input: Habit): Promise<Habit> {
@@ -43,6 +42,10 @@ export const habitsService = {
         ...(input.sortIndex !== undefined && { sort_index: input.sortIndex }),
         ...(input.pauses?.length && { pauses: input.pauses }),
         ...(input.scheduleLog?.length && { schedule_log: input.scheduleLog }),
+        // A create is also how an undone delete comes back, so it carries all
+        // the habit holds: without these the notes were gone after an undo.
+        ...(input.notes && Object.keys(input.notes).length > 0 && { notes: input.notes }),
+        ...(input.timerStartedAt && { timer_started_at: input.timerStartedAt }),
         // Only a quit habit names the 0055 columns; a build habit's defaults
         // are the database's own.
         // Only a habit with its own start or end names the 0059 columns.

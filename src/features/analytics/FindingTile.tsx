@@ -69,7 +69,7 @@ export function FindingTile({ finding, visual, reference }: FindingTileProps) {
           <Text variant="title" style={styles.figure}>
             {finding.figure ?? `${finding.n}`}
           </Text>
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             n={finding.n}
           </Text>
         </View>
@@ -77,7 +77,7 @@ export function FindingTile({ finding, visual, reference }: FindingTileProps) {
 
       <Text
         variant="body"
-        color={finding.ready ? 'textSecondary' : 'textFaint'}
+        color={finding.ready ? 'textSecondary' : 'textMuted'}
         style={styles.claim}
       >
         {finding.ready
@@ -90,6 +90,7 @@ export function FindingTile({ finding, visual, reference }: FindingTileProps) {
           onPress={() => setOpen((v) => !v)}
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
+          aria-expanded={open}
           accessibilityLabel={toggle}
           hitSlop={8}
         >

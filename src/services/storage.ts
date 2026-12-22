@@ -8,7 +8,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * persistence layer that makes LifeOS usable offline.
  *
  * Cache versioning
- * ────────────────
  * Domain shapes evolve. When a `Task`, `Habit`, etc. gains or renames a field
  * we can't safely `JSON.parse` older payloads into the new shape — a returning
  * user would either crash or see corrupted state. To avoid that, every write

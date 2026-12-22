@@ -367,6 +367,7 @@ export function TaskComposer({
               name="title"
               render={({ field: { onChange, value, onBlur } }) => (
                 <Input
+                  label="Task"
                   placeholder="What needs doing?"
                   value={value}
                   onChangeText={onChange}
@@ -385,6 +386,7 @@ export function TaskComposer({
               name="description"
               render={({ field: { onChange, value, onBlur } }) => (
                 <Input
+                  label="Details"
                   placeholder="Add detail (optional)"
                   value={value}
                   onChangeText={onChange}

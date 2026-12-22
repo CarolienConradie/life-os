@@ -13,17 +13,10 @@ import { dailyStateService } from '@/services/dailyStateService';
 import { cache, StorageKeys } from '@/services/storage';
 import { useSyncQueue } from '@/services/syncQueue';
 import type { DailyStateCheckIn } from '@/types';
-import { localDayOf, todayISO, yesterdayISO } from '@/utils';
+import { addDays, localDayOf, todayISO } from '@/utils';
 
 import { useAuthStore } from './authStore';
-import {
-  answeredCount,
-  selectStateFor,
-  selectTodayEveningState,
-  selectTodayMorningState,
-  stateKey,
-  useDailyStateStore,
-} from './dailyStateStore';
+import { selectStateFor, stateKey, useDailyStateStore } from './dailyStateStore';
 
 function mk(patch: Partial<DailyStateCheckIn> = {}): DailyStateCheckIn {
   const now = '2026-08-26T07:00:00.000Z';
@@ -108,10 +101,10 @@ describe('save — time and provenance', () => {
     jest.spyOn(dailyStateService, 'upsert').mockImplementation(async (e) => e);
 
     // A retrospective entry: yesterday's evening, answered now.
-    await useDailyStateStore.getState().save('evening', { mood: 5 }, yesterdayISO());
+    await useDailyStateStore.getState().save('evening', { mood: 5 }, addDays(todayISO(), -1));
 
     const entry = useDailyStateStore.getState().entries[0]!;
-    expect(entry.eventDate).toBe(yesterdayISO());
+    expect(entry.eventDate).toBe(addDays(todayISO(), -1));
     expect(localDayOf(entry.recordedAt)).toBe(todayISO());
     expect(entry.source).toBe('manual');
   });
@@ -125,8 +118,8 @@ describe('save — time and provenance', () => {
 
     const entries = useDailyStateStore.getState().entries;
     expect(entries).toHaveLength(2);
-    expect(selectTodayMorningState(useDailyStateStore.getState())!.mood).toBe(7);
-    expect(selectTodayEveningState(useDailyStateStore.getState())!.mood).toBe(4);
+    expect(selectStateFor(todayISO(), 'morning')(useDailyStateStore.getState())!.mood).toBe(7);
+    expect(selectStateFor(todayISO(), 'evening')(useDailyStateStore.getState())!.mood).toBe(4);
   });
 
   it('records how long the first answer took', async () => {
@@ -238,7 +231,7 @@ describe('load — reconciliation on the natural key', () => {
 
   it('keeps a local-only day the server has not seen yet', async () => {
     useDailyStateStore.setState({
-      entries: [mk({ id: 'state_local', eventDate: yesterdayISO(), mood: 5 })],
+      entries: [mk({ id: 'state_local', eventDate: addDays(todayISO(), -1), mood: 5 })],
       loaded: true,
     });
     jest.spyOn(dailyStateService, 'list').mockResolvedValue([mk({ mood: 6 })]);
@@ -248,7 +241,9 @@ describe('load — reconciliation on the natural key', () => {
 
     const entries = useDailyStateStore.getState().entries;
     expect(entries).toHaveLength(2);
-    expect(selectStateFor(yesterdayISO(), 'morning')(useDailyStateStore.getState())!.mood).toBe(5);
+    expect(
+      selectStateFor(addDays(todayISO(), -1), 'morning')(useDailyStateStore.getState())!.mood,
+    ).toBe(5);
   });
 
   it('orders reverse-chronologically: newest day first, evening before morning', async () => {
@@ -256,7 +251,7 @@ describe('load — reconciliation on the natural key', () => {
     jest
       .spyOn(dailyStateService, 'list')
       .mockResolvedValue([
-        mk({ id: 'a', eventDate: yesterdayISO(), slot: 'evening' }),
+        mk({ id: 'a', eventDate: addDays(todayISO(), -1), slot: 'evening' }),
         mk({ id: 'b', eventDate: todayISO(), slot: 'evening' }),
         mk({ id: 'c', eventDate: todayISO(), slot: 'morning' }),
       ]);
@@ -269,12 +264,8 @@ describe('load — reconciliation on the natural key', () => {
 });
 
 describe('coverage', () => {
-  it('counts only answered measures for the slot', () => {
-    const entry = mk({ slot: 'evening', mood: 5, meaning: 8, agency: null });
-    const measures = EVENING_STATE_VARIABLES.map((v) => v.id);
-
-    expect(answeredCount(entry, measures)).toBe(2);
-    expect(measures).toHaveLength(11);
+  it('asks eleven evening questions and eight morning ones', () => {
+    expect(EVENING_STATE_VARIABLES).toHaveLength(11);
     expect(MORNING_STATE_VARIABLES).toHaveLength(8);
   });
 });

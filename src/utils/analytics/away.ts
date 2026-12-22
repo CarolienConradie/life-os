@@ -12,7 +12,7 @@ import { type Finding, finding } from './gate';
  * otherwise reads as a collapse — which is why it belongs on the record view,
  * next to the coverage it explains.
  *
- * ── What this deliberately does not do ──────────────────────────────────────
+ * What this deliberately does not do
  *
  * It does not compare the away days with any others. "Habits were logged on
  * 40% of away days against 85% at home" is a relationship between two
@@ -93,7 +93,7 @@ export function awayDaysFinding(
     unit: 'days',
     figure: () => `${days.length} day${days.length === 1 ? '' : 's'}`,
     statement: () =>
-      `Answered from outside ${placeOf(home)} on ${days.length} day${days.length === 1 ? '' : 's'} in this window — ${listed}.`,
+      `Answered from outside ${placeOf(home)} on ${days.length} day${days.length === 1 ? '' : 's'} in this window: ${listed}.`,
     detail: () =>
       `From ${days[0]!.date} to ${days[days.length - 1]!.date}. Nothing here compares those days with any others: how a trip relates to the rest of the record is a question for the export, which carries each day's timezone.`,
   });

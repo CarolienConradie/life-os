@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LifeOS — Component gallery</title>
+  <title>LifeOS · Component gallery</title>
   <meta name="description" content="The LifeOS design system: palette, typography, and core components." />
   <link rel="stylesheet" href="styles.css" />
   <script src="app.js"></script>
@@ -20,11 +20,12 @@
     </div>
   </nav>
 
+  <main>
   <header class="hero" style="padding:64px 0 32px;text-align:left">
     <div class="wrap">
       <span class="t-label eyebrow">Design system</span>
       <h1 style="font-size:clamp(34px,5vw,48px);margin:14px 0 10px">Component gallery</h1>
-      <p style="margin:0">The building blocks of LifeOS — a warm, neutral foundation with a single calm sage accent. Toggle the theme (top-right) to see light &amp; dark.</p>
+      <p style="margin:0">The building blocks of LifeOS: a warm, neutral foundation with a single calm sage accent. Toggle the theme (top-right) to see light &amp; dark.</p>
     </div>
   </header>
 
@@ -40,16 +41,16 @@
           <div class="swatch"><div class="chip-color" style="background:var(--surface);border-bottom:1px solid var(--border-soft)"></div><div class="meta"><div class="name">surface</div><div class="hex">#FFFFFF</div></div></div>
           <div class="swatch"><div class="chip-color" style="background:var(--primary)"></div><div class="meta"><div class="name">primary</div><div class="hex">#2C2A26</div></div></div>
           <div class="swatch"><div class="chip-color" style="background:var(--text)"></div><div class="meta"><div class="name">text</div><div class="hex">#23211C</div></div></div>
-          <div class="swatch"><div class="chip-color" style="background:var(--text-muted)"></div><div class="meta"><div class="name">textMuted</div><div class="hex">#747068</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--text-muted)"></div><div class="meta"><div class="name">textMuted</div><div class="hex">#6B6760</div></div></div>
           <div class="swatch"><div class="chip-color" style="background:var(--border)"></div><div class="meta"><div class="name">border</div><div class="hex">#E7E4DD</div></div></div>
         </div>
       </div>
 
       <div class="gallery-block">
-        <span class="t-label">Accent — calm sage</span>
+        <span class="t-label">Accent: calm sage</span>
         <div class="swatches">
           <div class="swatch"><div class="chip-color" style="background:var(--accent)"></div><div class="meta"><div class="name">accent</div><div class="hex">#7E9B8A</div></div></div>
-          <div class="swatch"><div class="chip-color" style="background:var(--accent-deep)"></div><div class="meta"><div class="name">accentDeep</div><div class="hex">#5C7768</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--accent-deep)"></div><div class="meta"><div class="name">accentDeep</div><div class="hex">#587163</div></div></div>
           <div class="swatch"><div class="chip-color" style="background:var(--accent-soft)"></div><div class="meta"><div class="name">accentSoft</div><div class="hex">#E8EFEA</div></div></div>
         </div>
       </div>
@@ -57,9 +58,9 @@
       <div class="gallery-block">
         <span class="t-label">Semantic</span>
         <div class="swatches">
-          <div class="swatch"><div class="chip-color" style="background:var(--success)"></div><div class="meta"><div class="name">success</div><div class="hex">#6D977D</div></div></div>
-          <div class="swatch"><div class="chip-color" style="background:var(--warning)"></div><div class="meta"><div class="name">warning</div><div class="hex">#AE8935</div></div></div>
-          <div class="swatch"><div class="chip-color" style="background:var(--danger)"></div><div class="meta"><div class="name">danger</div><div class="hex">#C26B5A</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--success)"></div><div class="meta"><div class="name">success</div><div class="hex">#699379</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--warning)"></div><div class="meta"><div class="name">warning</div><div class="hex">#846828</div></div></div>
+          <div class="swatch"><div class="chip-color" style="background:var(--danger)"></div><div class="meta"><div class="name">danger</div><div class="hex">#A44E3D</div></div></div>
           <div class="swatch"><div class="chip-color" style="background:var(--info)"></div><div class="meta"><div class="name">info</div><div class="hex">#6B86A8</div></div></div>
         </div>
       </div>
@@ -150,7 +151,7 @@
       <div class="section-head"><span class="t-label eyebrow">Components</span><h2>Cards</h2></div>
       <div class="grid cols-3">
         <div class="card"><div class="ic">⚑</div><h3>Feature card</h3><p>Icon, title and a calm supporting line. The workhorse surface.</p></div>
-        <div class="card card--muted"><span class="t-label">Muted card</span><p style="margin:8px 0 0;color:var(--text-2);font-size:14.5px">For secondary or empty states — recedes quietly.</p></div>
+        <div class="card card--muted"><span class="t-label">Muted card</span><p style="margin:8px 0 0;color:var(--text-2);font-size:14.5px">For secondary or empty states. Recedes quietly.</p></div>
         <div class="card">
           <div style="display:flex;align-items:center;justify-content:space-between">
             <span class="t-bodyStrong">Morning meditation</span><span class="t-caption">19 🔥</span>
@@ -195,6 +196,8 @@
       </div>
     </div>
   </section>
+
+  </main>
 
   <footer class="footer">
     <div class="wrap">Tokens mirrored by hand from <code>src/constants/colors.ts</code>; <code>colors.test.ts</code> fails if the two drift apart. &nbsp;·&nbsp; <a href="index.html" class="accent" style="text-decoration:none;font-weight:600">← Back to How it works</a></div>

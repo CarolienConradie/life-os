@@ -748,7 +748,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
 
   enterDemo() {
-    // Already in it (a second tap on "Explore demo"): the demo's own changes
+    // Already in it (a second tap on "See it with sample data"): the demo's own changes
     // are not what to go back to.
     if (!demoSnapshot) demoSnapshot = settingsOf(get());
   },

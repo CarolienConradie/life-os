@@ -120,7 +120,7 @@ export function AuthScreen() {
         </Text>
 
         <Button
-          label="Explore demo"
+          label="See it with sample data"
           variant="secondary"
           size="md"
           icon="eye-outline"
@@ -130,7 +130,7 @@ export function AuthScreen() {
         />
       </View>
 
-      <Text variant="caption" color="textFaint" center style={styles.legal}>
+      <Text variant="caption" color="textMuted" center style={styles.legal}>
         By continuing you agree to keep your life a little more intentional.
       </Text>
     </Screen>

@@ -42,21 +42,21 @@ export function WritingThemesCard({ summary, limit = 8 }: WritingThemesCardProps
       </View>
 
       {!summary.ready ? (
-        <Text variant="body" color="textFaint">
+        <Text variant="body" color="textMuted">
           {summary.entries === 0
             ? 'Nothing written here yet.'
-            : `${summary.entries} written so far — ${summary.shortfall} more before themes mean anything.`}
+            : `${summary.entries} written so far, ${summary.shortfall} more before themes mean anything.`}
         </Text>
       ) : (
         <>
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             {summary.entries} entries · {summary.words} words · usually about {summary.typicalWords}{' '}
             words at a time
           </Text>
 
           {shown.length === 0 ? (
-            <Text variant="body" color="textFaint">
-              Nothing recurring yet — no word has come up on three separate days.
+            <Text variant="body" color="textMuted">
+              Nothing recurring yet. No word has come up on three separate days.
             </Text>
           ) : (
             <>
@@ -67,7 +67,7 @@ export function WritingThemesCard({ summary, limit = 8 }: WritingThemesCardProps
                     style={[styles.chip, { backgroundColor: theme.colors.backgroundDim }]}
                   >
                     <Text variant="body">{t.term}</Text>
-                    <Text variant="caption" color="textFaint">
+                    <Text variant="caption" color="textMuted">
                       {t.days}d
                     </Text>
                   </View>

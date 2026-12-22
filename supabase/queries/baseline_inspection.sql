@@ -19,7 +19,7 @@
 -- `supabase/queries/` is a migration — `db push` only reads `migrations/`, so
 -- this file is never applied.
 --
--- Answers §5 of docs/RESEARCH-AUDIT.md: what history exists, and how much of
+-- Answers §5 of the research audit (git: ed03860:docs/RESEARCH-AUDIT.md): what history exists, and how much of
 -- the pre-baseline `wellness_checkins` series is imputed rather than reported
 -- (§3.4).
 -- ============================================================================

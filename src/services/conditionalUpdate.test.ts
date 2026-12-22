@@ -10,10 +10,15 @@ interface Row {
 }
 
 let mockServerRows: Row[] = [];
+const mockWrites: Record<string, unknown>[] = [];
+function mockWrite(row: Row, columns: Record<string, unknown>) {
+  mockWrites.push(columns);
+  Object.assign(row, columns);
+}
 
 /**
- * The slice of PostgREST these calls use: update ... eq(id) [.lte(updated_at)]
- * .select(), and select ... eq(id).maybeSingle().
+ * The slice of PostgREST these calls use: update ... match(key) with
+ * lt or lte(updated_at), and select ... match(key).maybeSingle().
  *
  * `mock`-prefixed because jest hoists the factory above every other statement
  * in the file; a plainly-named helper is undefined by the time it runs, which
@@ -22,7 +27,8 @@ let mockServerRows: Row[] = [];
 function mockSupabase() {
   return {
     from() {
-      const state: { payload?: Record<string, unknown>; id?: string; notAfter?: string } = {};
+      const state: { payload?: Record<string, unknown>; id?: string } = {};
+      let inTime = (_heldAt: string) => true;
       const builder = {
         update(payload: Record<string, unknown>) {
           state.payload = payload;
@@ -31,12 +37,16 @@ function mockSupabase() {
         select() {
           return builder;
         },
-        eq(_column: string, value: string) {
-          state.id = value;
+        match(key: { id: string }) {
+          state.id = key.id;
+          return builder;
+        },
+        lt(_column: string, value: string) {
+          inTime = (heldAt) => Date.parse(heldAt) < Date.parse(value);
           return builder;
         },
         lte(_column: string, value: string) {
-          state.notAfter = value;
+          inTime = (heldAt) => Date.parse(heldAt) <= Date.parse(value);
           return builder;
         },
         maybeSingle() {
@@ -47,11 +57,8 @@ function mockSupabase() {
         },
         then(resolve: (r: { data: Row[] | null; error: null }) => void) {
           // A bare await on the builder is the update path.
-          const match = mockServerRows.find(
-            (r) =>
-              r.id === state.id && (state.notAfter === undefined || r.updated_at <= state.notAfter),
-          );
-          if (match && state.payload) Object.assign(match, state.payload);
+          const match = mockServerRows.find((r) => r.id === state.id && inTime(r.updated_at));
+          if (match && state.payload) mockWrite(match, state.payload);
           resolve({ data: match ? [match] : [], error: null });
         },
       };
@@ -77,6 +84,7 @@ const MONDAY = '2026-09-14T09:00:00.000Z';
 const THURSDAY = '2026-09-17T09:00:00.000Z';
 
 beforeEach(() => {
+  mockWrites.length = 0;
   mockServerRows = [{ id: 't1', title: 'from Thursday', updated_at: THURSDAY }];
 });
 
@@ -127,6 +135,28 @@ describe('updateIfNotStale', () => {
       { entity: 'tasks', edit: { title: 'from Monday' } },
     );
     expect(applied).toBe(true);
+  });
+
+  it('writes nothing when the same edit arrives twice, however Postgres spells it', async () => {
+    const edit = {
+      title: 'renamed',
+      due_date: null,
+      completed_at: '2026-09-18T08:00:00.000Z',
+      steps: [{ id: 's1', title: 'one', note: undefined }],
+      updated_at: '2026-09-18T09:00:00.000Z',
+    };
+    const send = () =>
+      updateIfNotStale<Row>('tasks', 't1', edit, edit.updated_at, { entity: 'tasks', edit: {} });
+    await send();
+    Object.assign(mockServerRows[0]!, {
+      completed_at: '2026-09-18T08:00:00+00:00',
+      steps: [{ title: 'one', id: 's1' }],
+      updated_at: '2026-09-18T09:00:00+00:00',
+    });
+    mockWrites.length = 0;
+
+    expect(await send()).toMatchObject({ applied: true, row: { title: 'renamed' } });
+    expect(mockWrites).toEqual([]);
   });
 
   it('still reports a missing row the way the heal-by-create path expects', async () => {

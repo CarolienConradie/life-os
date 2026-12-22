@@ -1,13 +1,12 @@
 import { create } from 'zustand';
 
 import { reflectionService } from '@/services/reflectionService';
-import { cache, StorageKeys } from '@/services/storage';
-import { isSupabaseConfigured } from '@/services/supabase';
+import { StorageKeys } from '@/services/storage';
 import type { IntentionLived, ISODateString, Reflection } from '@/types';
-import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
+import { createId, localTimezone, todayISO } from '@/utils';
 
-import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
+import { type EntrySlice, loadEntries, restoreEntry, saveEntry } from './dayEntrySync';
 
 export interface ReflectionInput {
   mood?: number;
@@ -27,37 +26,26 @@ interface ReflectionState {
   load: () => Promise<void>;
   /** Save the reflection for `date` (default today) — see morningStore. */
   saveToday: (input: ReflectionInput, date?: ISODateString) => Promise<void>;
+  /** Put back an entry from the conflict log. See `restoreEntry`. */
+  restore: (lost: Partial<Reflection>) => Promise<void>;
 }
 
-function persist(reflections: Reflection[]) {
-  void cache.set(StorageKeys.reflections, reflections);
-}
+export const reflectionEntries: EntrySlice<Reflection> = {
+  entity: 'reflection',
+  service: () => reflectionService,
+  cacheKey: StorageKeys.reflections,
+  read: () => useReflectionStore.getState().reflections,
+  write: (reflections) => useReflectionStore.setState({ reflections }),
+  markLoaded: () => useReflectionStore.setState({ loaded: true }),
+  keyOf: (r) => r.date,
+  order: (a, b) => (a.date < b.date ? 1 : -1),
+};
 
-export const useReflectionStore = create<ReflectionState>((set, get) => ({
+export const useReflectionStore = create<ReflectionState>((_set, get) => ({
   reflections: [],
   loaded: false,
 
-  async load() {
-    const cached = await cache.get<Reflection[]>(StorageKeys.reflections);
-    if (cached) set({ reflections: cached, loaded: true });
-
-    const uid = currentUserId();
-    if (!uid || !isSupabaseConfigured) {
-      set({ loaded: true });
-      return;
-    }
-    try {
-      const remote = await reflectionService.list(uid);
-      // Natural-key LWW — see morningStore.load().
-      const merged = mergeByNaturalKey(get().reflections, remote, (r) => r.date).sort((a, b) =>
-        a.date < b.date ? 1 : -1,
-      );
-      set({ reflections: merged, loaded: true });
-      persist(merged);
-    } catch {
-      set({ loaded: true });
-    }
-  },
+  load: () => loadEntries(reflectionEntries),
 
   async saveToday(input, date) {
     const uid = currentUserId();
@@ -84,30 +72,13 @@ export const useReflectionStore = create<ReflectionState>((set, get) => ({
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
-    const next = [reflection, ...get().reflections.filter((r) => r.date !== today)];
-    set({ reflections: next });
-    persist(next);
-
-    await commitWrite({
-      entity: 'reflection',
-      kind: 'upsert',
-      recordId: reflection.id,
-      payload: reflection as unknown as Record<string, unknown>,
-      send: () => reflectionService.upsert(reflection),
-      // Overlay, don't replace — see morningStore.saveToday(). `reflections`
-      // has no columns for the evening state check-in (mood / energy) or for
-      // gratitude / tomorrowNotes, so the mapped server row comes back
-      // without them.
-      onSent: (saved) => {
-        const reconciled = mergeRemoteRow(reflection, saved as Reflection);
-        set({ reflections: [reconciled, ...get().reflections.filter((r) => r.date !== today)] });
-        persist(get().reflections);
-      },
-    });
+    await saveEntry(reflectionEntries, reflection);
   },
+
+  restore: (lost) => restoreEntry(reflectionEntries, lost),
 }));
 
-// ── Selectors ────────────────────────────────────────────────────────────────
+// Selectors
 export const selectReflectionFor = (date: ISODateString) => (s: ReflectionState) =>
   s.reflections.find((r) => r.date === date) ?? null;
 

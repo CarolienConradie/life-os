@@ -173,6 +173,7 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
         onPress={() => setOpen(false)}
       >
         <Pressable
+          focusable={false}
           onPress={(e) => e.stopPropagation()}
           style={[
             styles.panel,
@@ -187,13 +188,14 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
             <Ionicons name="search" size={18} color={theme.colors.textMuted} />
             <TextInput
               autoFocus
+              accessibilityLabel={onCreateTask ? 'Search, or add a task' : 'Search commands'}
               value={query}
               onChangeText={setQuery}
               onKeyPress={handleKey}
               placeholder={
                 onCreateTask ? 'Search, or type a new task…' : 'Type a command or search…'
               }
-              placeholderTextColor={theme.colors.textFaint}
+              placeholderTextColor={theme.colors.textMuted}
               style={[styles.input, { color: theme.colors.text }]}
             />
             <View style={[styles.kbd, { borderColor: theme.colors.border }]}>
@@ -218,7 +220,7 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
             ) : (
               grouped.map((g) => (
                 <View key={g.group}>
-                  <Text variant="label" color="textFaint" style={styles.groupLabel}>
+                  <Text variant="label" color="textMuted" style={styles.groupLabel}>
                     {g.group}
                   </Text>
                   {g.items.map((cmd) => {
@@ -290,7 +292,7 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
               </Text>
             </View>
             <View style={{ flex: 1 }} />
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               {shortcutLabel('K')} to toggle
             </Text>
           </View>
@@ -330,7 +332,6 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: INPUT_FONT_SIZE,
-    outlineStyle: 'none' as unknown as undefined,
     borderWidth: 0,
   },
   kbd: {

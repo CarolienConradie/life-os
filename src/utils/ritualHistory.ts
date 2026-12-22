@@ -20,12 +20,6 @@ export type Ritual = 'morning' | 'midday' | 'evening';
  */
 export const CATCH_UP_DAYS = 2;
 
-/** The dates a ritual can still be completed for, newest first: today plus the
- *  catch-up window. */
-export function catchUpDates(today: ISODateString = todayISO()): ISODateString[] {
-  return Array.from({ length: CATCH_UP_DAYS + 1 }, (_, i) => addDays(today, -i));
-}
-
 /** Whether `date` is still open for entry. */
 export function isCatchUpDate(date: ISODateString, today: ISODateString = todayISO()): boolean {
   return date <= today && date >= addDays(today, -CATCH_UP_DAYS);

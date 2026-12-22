@@ -159,7 +159,7 @@ export function StateCheckInScreen() {
       </View>
 
       <Text variant="serif" color="textSecondary" style={styles.subtitle}>
-        Answer what you can. Skipping a question is a real answer — leave it blank.
+        Answer what you can. Skipping a question is a real answer, so leave it blank.
       </Text>
 
       {/* Only the evening asks a retrospective half, so only the evening is
@@ -183,13 +183,14 @@ export function StateCheckInScreen() {
         <StateCheckInCard variables={variables} values={values} onChange={onChange} />
       )}
 
-      <Text variant="caption" color="textFaint" style={styles.hint}>
+      <Text variant="caption" color="textMuted" style={styles.hint}>
         {answered === 0
-          ? 'Nothing answered yet — that’s allowed. Blank is recorded as blank.'
+          ? 'Nothing answered yet, and that’s allowed. Blank is recorded as blank.'
           : `${answered} of ${variables.length} answered.`}
       </Text>
 
       <Input
+        label="Note"
         icon="chatbubble-ellipses-outline"
         placeholder={copy.note}
         value={note}

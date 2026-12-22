@@ -20,16 +20,6 @@ export function habitEnd(habit: Pick<Habit, 'endDate'>): ISODateString | null {
   return habit.endDate ?? null;
 }
 
-/** Whether `date` falls inside the habit's life: on or after its start, and
- *  not after a challenge's last day. */
-export function isLiveOn(
-  habit: Pick<Habit, 'startDate' | 'createdAt' | 'endDate'>,
-  date: ISODateString,
-): boolean {
-  const end = habitEnd(habit);
-  return habitStart(habit) <= date && (end === null || date <= end);
-}
-
 export interface ChallengeDay {
   /** 1-based day of the challenge, capped at its length. */
   day: number;

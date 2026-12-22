@@ -93,7 +93,7 @@ export function describeSyncError(err: unknown): string {
   }
 
   if (msg.includes('timeout') || msg.includes('timed out') || msg.includes('etimedout')) {
-    return 'The server took too long to answer. Your changes are safe here — try again in a moment.';
+    return 'The server took too long to answer. Your changes are safe here. Try again in a moment.';
   }
 
   if (
@@ -113,5 +113,5 @@ export function describeSyncError(err: unknown): string {
     return 'The server is unavailable right now. Your changes are saved here and will sync once it’s back.';
   }
 
-  return 'Couldn’t sync your latest changes. They’re saved on this device — tap to try again.';
+  return 'Couldn’t sync your latest changes. They’re saved on this device. Tap to try again.';
 }

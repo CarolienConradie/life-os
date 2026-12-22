@@ -107,14 +107,14 @@ const StatPill = memo(function StatPill({
         pressed && onPress ? { opacity: 0.75 } : null,
       ]}
     >
-      <Text variant="label" color="textFaint" style={styles.label}>
+      <Text variant="label" color="textMuted" style={styles.label}>
         {label}
       </Text>
       <View style={styles.valueRow}>
         <Text variant="bodyStrong" style={{ color: theme.colors.text, letterSpacing: -0.2 }}>
           {value}
         </Text>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           /{denom}
         </Text>
       </View>

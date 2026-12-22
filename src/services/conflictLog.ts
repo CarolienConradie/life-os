@@ -10,7 +10,7 @@ import type { SyncEntity } from './syncQueue';
 /**
  * What last-write-wins threw away, kept so the user can get it back.
  *
- * ── The gap this closes ─────────────────────────────────────────────────────
+ * The gap this closes
  *
  * `conditionalUpdate.updateIfNotStale` already knows when an edit loses a race:
  * it returns `applied: false` and the row the server kept. Nothing read it.
@@ -32,7 +32,7 @@ import type { SyncEntity } from './syncQueue';
  * winner's fields fully replace the loser's"). The app never said it out loud.
  * This log is where it does.
  *
- * ── What this is not ───────────────────────────────────────────────────────
+ * What this is not
  *
  * Not a merge, and not a CRDT. LWW still decides; this records the decision and
  * the discarded side so a human can overrule it. Restoring is itself an
@@ -104,7 +104,10 @@ const storedConflictSchema = z.object({
   userId: z.string().min(1),
   losingPatch: z.record(z.unknown()),
   losingEditedAt: z.string().min(1),
-  winningRow: z.record(z.unknown()),
+  // Absent on a conflict another device published. Required here, it threw those
+  // away at every launch until the server sent them again.
+  winningRow: z.record(z.unknown()).optional(),
+  shared: z.boolean().optional(),
   winningUpdatedAt: z.string().min(1),
   detectedAt: z.string().min(1),
   restoredAt: z.string().min(1).optional(),
@@ -307,12 +310,9 @@ export const useConflictLog = create<ConflictLogState>((set, get) => ({
 }));
 
 /** Conflicts for this user that have not been restored, newest first. */
-export function openConflicts(userId: string | null): SyncConflict[] {
+export function openConflicts(conflicts: SyncConflict[], userId: string | null): SyncConflict[] {
   if (!userId) return [];
-  return useConflictLog
-    .getState()
-    .conflicts.filter((c) => c.userId === userId && !c.restoredAt)
-    .reverse();
+  return conflicts.filter((c) => c.userId === userId && !c.restoredAt).reverse();
 }
 
 /**
@@ -372,6 +372,23 @@ function sameValue(a: unknown, b: unknown): boolean {
 }
 
 /**
+ * Not a disagreement anyone can act on. `updatedAt` is the thing being compared
+ * and `id` is what makes them the same record; the rest is about the save rather
+ * than what was written. A day's entry is saved whole, so its patch has these.
+ * They stay in the patch, because a restore puts them back.
+ */
+const NOT_SHOWN = new Set([
+  'id',
+  'userId',
+  'createdAt',
+  'updatedAt',
+  'recordedAt',
+  'timezone',
+  'source',
+  'durationMs',
+]);
+
+/**
  * What actually differed between the edit that lost and the row that won.
  *
  * The patch is in domain shape and the row is a database row, so the join is
@@ -398,9 +415,7 @@ export function conflictFields(
   const out: ConflictField[] = [];
   const winner = conflict.winningRow;
   for (const [field, mine] of Object.entries(conflict.losingPatch)) {
-    // Not a disagreement anyone can act on: `updatedAt` is the thing being
-    // compared, and `id` is what makes them the same record.
-    if (field === 'updatedAt' || field === 'id') continue;
+    if (NOT_SHOWN.has(field)) continue;
     // The snapshot is snake_case (a database row); the live record is already
     // in domain shape, so it needs no conversion.
     const theirs = winner ? winner[snakeOf(field)] : liveRecord?.[field];

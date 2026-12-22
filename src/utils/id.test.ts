@@ -1,4 +1,4 @@
-import { createId, isLocalId, unresolvedCategoryLabel } from './id';
+import { createId, unresolvedCategoryLabel } from './id';
 
 describe('createId', () => {
   it('returns a UUID v4 string', () => {
@@ -15,25 +15,6 @@ describe('createId', () => {
     const a = createId();
     const b = createId();
     expect(a).not.toBe(b);
-  });
-});
-
-describe('isLocalId', () => {
-  it('returns false for a client-generated id (indistinguishable from server)', () => {
-    expect(isLocalId(createId())).toBe(false);
-    expect(isLocalId(createId('task'))).toBe(false);
-  });
-
-  it('returns false for a UUID-style id', () => {
-    expect(isLocalId('a1b2c3d4-e5f6-7890-abcd-ef1234567890')).toBe(false);
-  });
-
-  it('returns false for a plain string without underscore', () => {
-    expect(isLocalId('plain')).toBe(false);
-  });
-
-  it('returns false for an empty string', () => {
-    expect(isLocalId('')).toBe(false);
   });
 });
 

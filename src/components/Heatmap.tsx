@@ -66,13 +66,13 @@ export function Heatmap({ getIntensity, weeks = 12, color, legend = true }: Heat
       </View>
       {legend && (
         <View style={styles.legend}>
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             Less
           </Text>
           {[0.15, 0.4, 0.7, 1].map((o) => (
             <View key={o} style={[styles.legendCell, { backgroundColor: color, opacity: o }]} />
           ))}
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             More
           </Text>
         </View>

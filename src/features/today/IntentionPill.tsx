@@ -49,7 +49,7 @@ export function IntentionPill({ onPress }: IntentionPillProps) {
         {intention}
       </Text>
       {onPress && (
-        <Text variant="caption" color="textFaint" style={styles.edit}>
+        <Text variant="caption" color="textMuted" style={styles.edit}>
           edit
         </Text>
       )}

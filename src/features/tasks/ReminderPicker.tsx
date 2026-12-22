@@ -70,7 +70,7 @@ export function ReminderPicker({ value, onChange, dueTime, hasDay }: ReminderPic
         </View>
       ) : (
         <Text variant="caption" color="textMuted">
-          Give it a time — or a part of the day — to be reminded on the day.
+          Give it a time, or a part of the day, to be reminded on the day.
         </Text>
       )}
       {isDayPart(dueTime) && (

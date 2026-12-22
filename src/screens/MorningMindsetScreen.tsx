@@ -189,8 +189,13 @@ export function MorningMindsetScreen() {
             />
           ))}
         </View>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={8} style={styles.skip}>
-          <Text variant="caption" color="textFaint">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.goBack()}
+          hitSlop={8}
+          style={styles.skip}
+        >
+          <Text variant="caption" color="textMuted">
             Close
           </Text>
         </Pressable>
@@ -219,6 +224,7 @@ export function MorningMindsetScreen() {
               {gratitude.map((value, i) => (
                 <Input
                   key={i}
+                  accessibilityLabel={`Gratitude ${i + 1}`}
                   icon="leaf-outline"
                   placeholder={
                     GRATITUDE_EXAMPLES[i] ? `e.g. ${GRATITUDE_EXAMPLES[i]}` : 'Something good'
@@ -227,7 +233,7 @@ export function MorningMindsetScreen() {
                   onChangeText={(t) => setGratitudeAt(i, t)}
                 />
               ))}
-              <Text variant="caption" color="textFaint" style={styles.hint}>
+              <Text variant="caption" color="textMuted" style={styles.hint}>
                 Big or small. There’s no wrong answer.
               </Text>
             </View>
@@ -235,7 +241,7 @@ export function MorningMindsetScreen() {
 
           {step.id === 'affirmations' && (
             <View style={styles.affirmations}>
-              <Text variant="caption" color="textFaint" style={styles.hint}>
+              <Text variant="caption" color="textMuted" style={styles.hint}>
                 Tap ○ on the ones you actually read. ♥ keeps one in your rotation.
               </Text>
               {pool.map((text) => {
@@ -252,6 +258,7 @@ export function MorningMindsetScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={read ? 'Marked as read' : 'Mark as read'}
                       accessibilityState={{ selected: read }}
+                      aria-pressed={read}
                     >
                       <Ionicons
                         name={read ? 'checkmark-circle' : 'ellipse-outline'}
@@ -259,7 +266,12 @@ export function MorningMindsetScreen() {
                         color={read ? theme.colors.success : theme.colors.textMuted}
                       />
                     </Pressable>
-                    <Pressable onPress={() => toggleFavorite(text)} hitSlop={8}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={fav ? 'Remove from favourites' : 'Add to favourites'}
+                      onPress={() => toggleFavorite(text)}
+                      hitSlop={8}
+                    >
                       <Ionicons
                         name={fav ? 'heart' : 'heart-outline'}
                         size={22}
@@ -272,6 +284,7 @@ export function MorningMindsetScreen() {
               <View style={styles.addRow}>
                 <Input
                   containerStyle={{ flex: 1 }}
+                  accessibilityLabel="Your own affirmation"
                   icon="add-circle-outline"
                   placeholder="Write your own affirmation"
                   value={newAffirmation}
@@ -295,6 +308,7 @@ export function MorningMindsetScreen() {
           {step.id === 'intention' && (
             <View style={styles.intention}>
               <Input
+                accessibilityLabel="Intention"
                 icon="compass-outline"
                 placeholder="Today, I want to be…"
                 value={intention}
@@ -315,8 +329,9 @@ export function MorningMindsetScreen() {
                 ))}
               </View>
               <Input
+                label="Today's focus"
                 icon="eye-outline"
-                placeholder="Today's focus — what matters most?"
+                placeholder="What matters most?"
                 value={todayFocus}
                 onChangeText={setTodayFocus}
                 multiline

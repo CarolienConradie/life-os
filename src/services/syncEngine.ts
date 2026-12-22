@@ -1,48 +1,39 @@
-import { useTasksStore } from '@/store/tasksStore';
-import type {
-  DailyStateCheckIn,
-  DayContext,
-  Habit,
-  MoodCheckIn,
-  MorningEntry,
-  Reflection,
-  RitualSkip,
-  Routine,
-  Task,
-  UiEvent,
-} from '@/types';
+import { dailyStateEntries } from '@/store/dailyStateStore';
+import { dayContextRecords } from '@/store/dayContextStore';
+import { type EntrySlice, sendEntry } from '@/store/dayEntrySync';
+import { habitRecords } from '@/store/habitsStore';
+import { moodRecords } from '@/store/moodCheckInStore';
+import { morningEntries } from '@/store/morningStore';
+import { createRow, type EditableSlice, type RecordSlice, sendEdit } from '@/store/recordSync';
+import { reflectionEntries } from '@/store/reflectionStore';
+import { sendSkip, sendUnskip } from '@/store/ritualSkipStore';
+import { routineRecords } from '@/store/routinesStore';
+import { taskRecords } from '@/store/tasksStore';
+import type { RitualSkip, UiEvent } from '@/types';
 
 import { appDayService } from './appDayService';
 import { setConflictPublisher, type SyncConflict, useConflictLog } from './conflictLog';
 import { conflictsService } from './conflictsService';
-import { dailyStateService } from './dailyStateService';
-import { dayContextService } from './dayContextService';
-import { habitsService } from './habitsService';
-import { moodService } from './moodService';
-import { morningService } from './morningService';
 import { isConnectivityError, isDuplicateKeyError, isMissingRowError } from './pgErrors';
 import { startRealtime, stopRealtime } from './realtimeSync';
-import { reflectionService } from './reflectionService';
-import { ritualSkipService } from './ritualSkipService';
-import { routinesService } from './routinesService';
 import { captureException } from './sentry';
 import { isSupabaseConfigured } from './supabase';
-import { wasConfirmedByServer } from './syncLedger';
-import type { SyncEntity, SyncOp } from './syncQueue';
+import type { RecordKey, SyncEntity, SyncOp } from './syncQueue';
 import { readyOps, useSyncQueue } from './syncQueue';
-import { tasksService } from './tasksService';
 import { uiEventsService } from './uiEventsService';
 
 /**
- * Flushes the offline sync queue.
+ * Sends what is in the outbox. Nothing else in the app writes a record to the
+ * server.
  *
- * The engine is a thin worker:
- *   1. `flush()` grabs every op that's due (nextAttemptAt <= now) for the
- *      current user.
- *   2. Each op is dispatched to the entity's service. On success, ack. On
- *      failure, schedule its next attempt using exponential backoff, capped
- *      at 30 minutes.
+ *   1. `send(record)` sends one record's waiting ops, in order. A store calls it
+ *      right after queueing a write (`commitWrite`).
+ *   2. `flush()` does the same for every record with an op that's due
+ *      (nextAttemptAt <= now): whatever the first try did not settle.
  *   3. `start(userId)` sets up a periodic tick + immediate flush.
+ *
+ * On success an op is acked. On failure its next attempt is scheduled using
+ * exponential backoff, capped at 30 minutes.
  *
  * Not a full CRDT/OT stack — it's a durable outbox with LWW conflict handling
  * on read. Fine for single-user-multi-device, which is LifeOS's model.
@@ -73,69 +64,48 @@ function payloadOf<T>(fn: (payload: T) => Promise<unknown>) {
   return (payload: SyncPayload) => fn(payload as T);
 }
 
-/** Adapt a typed (id, patch) update service call to the erased payload. */
-function patchOf<T>(fn: (id: string, patch: T) => Promise<unknown>) {
-  return (id: string, payload: SyncPayload) => fn(id, payload as T);
+type AnyRecord = { id: string };
+
+/**
+ * How a slice whose records have an id is sent.
+ *
+ * Takes a function for the slice: the stores import this module, so while the
+ * modules load the slice can still be undefined.
+ */
+function addOnly<T extends AnyRecord>(slice: () => RecordSlice<T>): EntityHandlers {
+  return {
+    create: payloadOf<T>((p) => createRow(slice(), p)),
+    remove: (id) => slice().service().remove(id),
+    restore: payloadOf<T>((p) => createRow(slice(), p)),
+  };
 }
 
+function editable<T extends AnyRecord>(slice: () => EditableSlice<T>): EntityHandlers {
+  return {
+    ...addOnly(slice),
+    update: (id, payload) => sendEdit(slice(), id, payload as Partial<T>),
+  };
+}
+
+function savedByDay<T extends AnyRecord>(slice: () => EntrySlice<T>): EntityHandlers {
+  return { upsert: payloadOf<T>((p) => sendEntry(slice(), p)) };
+}
+
+/** How every write reaches the server, the first time and any time after. */
 const HANDLERS: Record<SyncEntity, EntityHandlers> = {
-  tasks: {
-    create: payloadOf<Task>((p) => tasksService.create(p)),
-    // A queued patch for a row that never reached the server can never apply.
-    // Fall back to creating it from the local copy, so a task stranded on one
-    // device heals itself the next time the queue drains — but only if the
-    // server never had it. A row the server once confirmed and no longer has
-    // was deleted on another device, and re-creating it would undo that delete.
-    update: patchOf<Partial<Task>>(async (id, p) => {
-      try {
-        return await tasksService.update(id, p);
-      } catch (err) {
-        if (!isMissingRowError(err)) throw err;
-        const local = useTasksStore.getState().tasks.find((t) => t.id === id);
-        if (!local || (await wasConfirmedByServer('tasks', id))) throw err;
-        return await tasksService.create(local);
-      }
-    }),
-    remove: (id) => tasksService.remove(id),
-    restore: payloadOf<Task>((p) => tasksService.create(p)),
-  },
-  habits: {
-    create: payloadOf<Habit>((p) => habitsService.create(p)),
-    update: patchOf<Partial<Habit>>((id, p) => habitsService.update(id, p)),
-    remove: (id) => habitsService.remove(id),
-    restore: payloadOf<Habit>((p) => habitsService.create(p)),
-  },
-  routines: {
-    create: payloadOf<Routine>((p) => routinesService.create(p)),
-    update: patchOf<Partial<Routine>>((id, p) => routinesService.update(id, p)),
-    remove: (id) => routinesService.remove(id),
-    restore: payloadOf<Routine>((p) => routinesService.create(p)),
-  },
-  mood: {
-    // Append-only: check-ins are created and (rarely) deleted, never patched.
-    create: payloadOf<MoodCheckIn>((p) => moodService.create(p)),
-    remove: (id) => moodService.remove(id),
-    restore: payloadOf<MoodCheckIn>((p) => moodService.create(p)),
-  },
-  morning: {
-    upsert: payloadOf<MorningEntry>((p) => morningService.upsert(p)),
-  },
-  reflection: {
-    upsert: payloadOf<Reflection>((p) => reflectionService.upsert(p)),
-  },
-  // Upsert-only, keyed by (user, event_date, slot) rather than by id — see
-  // dailyStateService.upsert().
-  dailyState: {
-    upsert: payloadOf<DailyStateCheckIn>((p) => dailyStateService.upsert(p)),
-  },
+  tasks: editable(() => taskRecords),
+  habits: editable(() => habitRecords),
+  routines: editable(() => routineRecords),
+  mood: addOnly(() => moodRecords),
+  dayContext: editable(() => dayContextRecords),
+  morning: savedByDay(() => morningEntries),
+  reflection: savedByDay(() => reflectionEntries),
+  dailyState: savedByDay(() => dailyStateEntries),
   // Keyed by (user, date, ritual) rather than by id, so the delete path reads
   // the key off the payload instead of using `recordId` as a row id.
   ritualSkip: {
-    upsert: payloadOf<RitualSkip>((p) => ritualSkipService.upsert(p)),
-    remove: async (_id: string, payload: SyncPayload) => {
-      const p = payload as unknown as RitualSkip;
-      return ritualSkipService.remove(p.userId, p.date, p.ritual);
-    },
+    upsert: payloadOf<RitualSkip>((p) => sendSkip(p)),
+    remove: (_id, payload) => sendUnskip(payload as unknown as RitualSkip),
   },
   // Keyed by (user, date), and every write is a database function so the
   // merge rule (earliest open, latest open, earliest closing) is the server's
@@ -154,12 +124,6 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
       const p = payload as { date: string };
       return appDayService.reopen(p.date);
     },
-  },
-  dayContext: {
-    create: payloadOf<DayContext>((p) => dayContextService.create(p)),
-    update: patchOf<Partial<DayContext>>((id, p) => dayContextService.update(id, p)),
-    remove: (id) => dayContextService.remove(id),
-    restore: payloadOf<DayContext>((p) => dayContextService.create(p)),
   },
   // Create only. A conflict is a thing that happened; it is never edited, and
   // settling one is an `update` to `resolved_at` that the screen sends directly
@@ -219,20 +183,13 @@ function isPermanent(error: string): boolean {
 }
 
 /**
- * PostgREST error (PGRST116) for a `.single()` write that matched no rows:
- * "Cannot coerce the result to a single JSON object" (details: "The result
- * contains 0 rows"). For an outbox replay this is a no-op, not a failure:
- *   - update → the row is already gone server-side (deleted on another device,
- *     or its create never landed). No retry can ever match it, and LWW-on-read
- *     lets the next pull clear the local phantom.
- *   - create / restore / upsert → the write landed but nothing was returned
- *     (inserts are idempotent because ids are client-generated). The data is
- *     safe on the server, so ack rather than retry until retirement.
- * Retrying a 0-row write pins the sync indicator to an error the user can't
- * clear, so these are treated as success.
+ * A write that landed but came back with no row (see `isMissingRowError`).
+ * Inserts are safe to call done: ids are made on the device, so the row that is
+ * there is this one. Edits to a row the server does not have never get here;
+ * `sendEdit` settles those.
  */
 function isNoop(error: string): boolean {
-  return error.includes('Cannot coerce the result to a single JSON object');
+  return isMissingRowError(new Error(error));
 }
 
 async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -274,6 +231,63 @@ async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: st
   }
 }
 
+/**
+ * Send one claimed op and settle it in the outbox. False when it is still there,
+ * to be tried again later.
+ */
+async function attempt(op: SyncOp): Promise<boolean> {
+  const queue = useSyncQueue.getState();
+  const result = await runOne(op);
+  if (result.ok) {
+    queue.ack(op.id);
+    return true;
+  }
+  const about = { opId: op.id, entity: op.entity, kind: op.kind, recordId: op.recordId };
+
+  if (isPermanent(result.error)) {
+    // Nothing can ever run it — no handler, or a feature that no longer
+    // exists — so there is nothing to offer another try for. Drop it.
+    queue.ack(op.id);
+    captureException(new Error(`sync ${op.entity} ${op.kind} dropped: ${result.error}`), about);
+    return true;
+  }
+
+  const counts = !isConnectivityError(result.error);
+  const failures = (op.failures ?? 0) + (counts ? 1 : 0);
+
+  if (failures >= MAX_FAILURES) {
+    queue.retire(op.id, result.error);
+    captureException(
+      new Error(`sync ${op.entity} ${op.kind} set aside after ${failures}: ${result.error}`),
+      { ...about, failures, retired: true },
+    );
+    return true;
+  }
+
+  queue.fail(op.id, result.error, scheduleFor(op.attempts + 1), counts);
+  // Send only the *first* failure of a given op to Sentry so a persistent
+  // failure doesn't spam the project once per tick.
+  if (op.attempts === 0) {
+    captureException(new Error(`sync ${op.entity} ${op.kind} failed: ${result.error}`), about);
+  }
+  return false;
+}
+
+/**
+ * Send what is waiting for one record, oldest first, until none is left or one
+ * has to be tried again. Does nothing while another call is sending for the same
+ * record: that one carries on to whatever has been added since.
+ *
+ * Ignores the backoff. A flush only gets here for a record that is due, and a
+ * new change by the user is a reason to try now.
+ */
+async function send(record: RecordKey): Promise<void> {
+  for (;;) {
+    const op = useSyncQueue.getState().claim(record);
+    if (!op || !(await attempt(op))) return;
+  }
+}
+
 let flushInFlight: Promise<void> | null = null;
 
 /**
@@ -292,67 +306,7 @@ export function flush(userId: string, force = false): Promise<void> {
     if (force) {
       useSyncQueue.getState().retryAll(userId);
     }
-    const ops = readyOps(useSyncQueue.getState().ops, userId);
-    if (ops.length === 0) return;
-    for (const op of ops) {
-      useSyncQueue.getState().markInFlight(op.id);
-      let result: Awaited<ReturnType<typeof runOne>>;
-      try {
-        result = await runOne(op);
-      } finally {
-        useSyncQueue.getState().markInFlight(null);
-      }
-      if (result.ok) {
-        useSyncQueue.getState().ack(op.id);
-        continue;
-      }
-
-      const attempts = op.attempts + 1;
-
-      if (isPermanent(result.error)) {
-        // Nothing can ever run it — no handler, or a feature that no longer
-        // exists — so there is nothing to offer another try for. Drop it.
-        useSyncQueue.getState().ack(op.id);
-        captureException(new Error(`sync ${op.entity} ${op.kind} dropped: ${result.error}`), {
-          opId: op.id,
-          entity: op.entity,
-          kind: op.kind,
-          recordId: op.recordId,
-        });
-        continue;
-      }
-
-      const counts = !isConnectivityError(result.error);
-      const failures = (op.failures ?? 0) + (counts ? 1 : 0);
-
-      if (failures >= MAX_FAILURES) {
-        useSyncQueue.getState().retire(op.id, result.error);
-        captureException(
-          new Error(`sync ${op.entity} ${op.kind} set aside after ${failures}: ${result.error}`),
-          {
-            opId: op.id,
-            entity: op.entity,
-            kind: op.kind,
-            recordId: op.recordId,
-            failures,
-            retired: true,
-          },
-        );
-        continue;
-      }
-
-      useSyncQueue.getState().fail(op.id, result.error, scheduleFor(attempts), counts);
-      // Send only the *first* failure of a given op to Sentry so a persistent
-      // failure doesn't spam the project once per tick.
-      if (op.attempts === 0) {
-        captureException(new Error(`sync ${op.entity} ${op.kind} failed: ${result.error}`), {
-          opId: op.id,
-          entity: op.entity,
-          kind: op.kind,
-          recordId: op.recordId,
-        });
-      }
-    }
+    for (const op of readyOps(useSyncQueue.getState().ops, userId)) await send(op);
   })().finally(() => {
     flushInFlight = null;
   });
@@ -404,4 +358,4 @@ export function stop() {
   stopRealtime();
 }
 
-export const syncEngine = { flush, start, stop };
+export const syncEngine = { send, flush, start, stop };

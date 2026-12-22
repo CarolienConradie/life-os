@@ -13,16 +13,8 @@ type Variant =
   | 'caption'
   | 'label'
   | 'serif';
-type ColorToken =
-  | 'text'
-  | 'textSecondary'
-  | 'textMuted'
-  | 'textFaint'
-  | 'accent'
-  | 'accentDeep'
-  | 'danger'
-  | 'success'
-  | 'onPrimary';
+/** Only tokens that clear 4.5:1 as text. `textFaint` and `accent` are for icons and fills. */
+type ColorToken = 'text' | 'textSecondary' | 'textMuted' | 'accentDeep' | 'danger' | 'onPrimary';
 
 interface TextProps extends RNTextProps {
   variant?: Variant;

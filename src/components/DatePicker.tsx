@@ -70,6 +70,7 @@ export function DatePicker({
   return (
     <>
       <Pressable
+        accessibilityRole="button"
         onPress={() => setOpen(true)}
         style={[
           styles.trigger,
@@ -86,6 +87,7 @@ export function DatePicker({
         </Text>
         {value && allowClear && (
           <Pressable
+            accessibilityRole="button"
             onPress={(e) => {
               e.stopPropagation();
               onChange(undefined);
@@ -155,7 +157,14 @@ function DatePickerModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
+      {/* The close button is the named way out; the scrim is for pointers only. */}
+      <Pressable
+        focusable={false}
+        importantForAccessibility="no"
+        accessibilityElementsHidden
+        style={styles.backdrop}
+        onPress={onClose}
+      />
       <SafeAreaView edges={safeEdges('bottom')} style={styles.centerWrap} pointerEvents="box-none">
         <View
           style={[
@@ -177,6 +186,7 @@ function DatePickerModal({
           <View style={styles.quickRow}>
             {QUICK_OPTIONS().map((q) => (
               <Pressable
+                accessibilityRole="button"
                 key={q.label}
                 onPress={() => q.value && onSelect(q.value)}
                 style={[styles.quickChip, { borderColor: theme.colors.border }]}
@@ -210,7 +220,7 @@ function DatePickerModal({
 
           <View style={styles.weekdayRow}>
             {WEEKDAY_ROW(weekStart).map((w, i) => (
-              <Text key={i} variant="caption" color="textFaint" style={styles.weekdayCell}>
+              <Text key={i} variant="caption" color="textMuted" style={styles.weekdayCell}>
                 {w}
               </Text>
             ))}
@@ -225,6 +235,7 @@ function DatePickerModal({
                 const isToday = iso === today;
                 return (
                   <Pressable
+                    accessibilityRole="button"
                     key={i}
                     onPress={() => onSelect(iso)}
                     style={[
@@ -241,7 +252,7 @@ function DatePickerModal({
                         isSelected
                           ? 'onPrimary'
                           : !inMonth
-                            ? 'textFaint'
+                            ? 'textMuted'
                             : isToday
                               ? 'accentDeep'
                               : 'text'

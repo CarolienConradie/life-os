@@ -5,7 +5,7 @@
  *   node scripts/render-sounds.mjs            # all cues
  *   node scripts/render-sounds.mjs success    # one cue
  *
- * ── Why this exists ─────────────────────────────────────────────────────────
+ * Why this exists
  *
  * The sound language is designed once, as Web Audio voices. The web synthesises
  * them live; native cannot, so it plays the same voices rendered to files. That

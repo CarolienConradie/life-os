@@ -2,8 +2,6 @@ import type { Routine } from '@/types';
 
 import {
   clearStartFor,
-  isRoutineStoodDownOn,
-  isStandingInOn,
   logStart,
   logSwap,
   routineLogByDate,
@@ -69,10 +67,7 @@ describe('substitution', () => {
 
   it('resolves the inverse without a second field to disagree with', () => {
     expect(standsInFor(all, short, '2026-09-02')).toEqual([replaced]);
-    expect(isStandingInOn(all, short, '2026-09-02')).toBe(true);
-    // A Tuesday, which the short routine's own schedule does not cover — it is
-    // on the day only because it took over a slot in it.
-    expect(isStandingInOn(all, short, '2026-09-03')).toBe(false);
+    expect(standsInFor(all, short, '2026-09-03')).toEqual([]);
   });
 
   it('says nothing about a day with no swap', () => {
@@ -84,13 +79,6 @@ describe('substitution', () => {
     expect(substituteFor([replaced], replaced, '2026-09-02')).toBeUndefined();
     // Still a replacement — the record of the decision outlives the routine.
     expect(wasReplacedOn(replaced, '2026-09-02')).toBe(true);
-  });
-
-  it('stands a routine down for a replacement as well as a skip', () => {
-    expect(isRoutineStoodDownOn(replaced, '2026-09-02')).toBe(true);
-    const skippedOne = routine({ skippedDates: ['2026-09-02'] });
-    expect(isRoutineStoodDownOn(skippedOne, '2026-09-02')).toBe(true);
-    expect(isRoutineStoodDownOn(short, '2026-09-02')).toBe(false);
   });
 });
 

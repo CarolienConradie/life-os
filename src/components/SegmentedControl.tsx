@@ -41,6 +41,7 @@ export function SegmentedControl<T extends string>({
             accessibilityRole="tab"
             accessibilityLabel={segment.label}
             accessibilityState={{ selected: active }}
+            aria-selected={active}
             onPress={() => {
               haptic.select();
               onChange(segment.value);

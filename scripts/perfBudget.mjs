@@ -2,14 +2,14 @@
 // what the budget allows, decide whether the build passes and say so readably.
 // The IO — walking dist/, compressing, exiting — lives in perf-budget.mjs.
 //
-// ── Why a budget rather than a number in the README ─────────────────────────
+// Why a budget rather than a number in the README
 //
 // The README has carried bundle claims before ("the web bundle drops 17%"), and
 // a number in prose is true on the day it is written and unverified forever
 // after. A budget is the same number with a build attached to it: it fails on
 // the commit that breaks it rather than at the next time somebody measures.
 //
-// ── Why gzip is the number the budget is set on ─────────────────────────────
+// Why gzip is the number the budget is set on
 //
 // Vercel serves brotli to anything modern, so brotli is the honest figure for
 // what most people download, and it is reported. The *budget* is on gzip
@@ -68,7 +68,7 @@ export function checkBudgets(measured, budgets) {
         ok: false,
         missing: true,
         maxGzip: budget.maxGzipBytes,
-        message: `nothing matched ${budget.pattern} — the build produced no such files`,
+        message: `nothing matched ${budget.pattern}: the build produced no such files`,
       };
     }
     const ok = group.gzip <= budget.maxGzipBytes;
@@ -102,7 +102,7 @@ export function formatReport(results) {
       ? `${r.headroomPct.toFixed(1)}% under`
       : `${formatBytes(-r.headroomBytes)} OVER`;
     lines.push(
-      `  ${mark} ${r.name} — gzip ${formatBytes(r.gzip)} of ${formatBytes(r.maxGzip)} (${headroom})`,
+      `  ${mark} ${r.name}: gzip ${formatBytes(r.gzip)} of ${formatBytes(r.maxGzip)} (${headroom})`,
     );
     lines.push(
       `      ${r.fileCount} file${r.fileCount === 1 ? '' : 's'} · raw ${formatBytes(r.raw)} · brotli ${formatBytes(r.brotli)}`,

@@ -311,7 +311,7 @@ export function SettingsScreen() {
             { value: 'full', label: 'Full' },
           ]}
         />
-        <Text variant="caption" color="textFaint" style={{ marginTop: spacing.sm }}>
+        <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
           {settings.feedback.celebrationIntensity === 'off'
             ? 'No visual celebrations'
             : settings.feedback.celebrationIntensity === 'subtle'
@@ -371,7 +371,7 @@ export function SettingsScreen() {
           Planning hours
         </Text>
         <Text variant="caption" color="textMuted" style={{ marginBottom: spacing.md }}>
-          The window Plan treats as your day — it sets the free time you have left and where
+          The window Plan treats as your day. It sets the free time you have left and where
           auto-schedule places tasks.
         </Text>
         <View style={styles.planHours}>
@@ -417,6 +417,7 @@ export function SettingsScreen() {
       </Text>
       <Card padding={4} style={styles.card}>
         <Pressable
+          accessibilityRole="button"
           style={styles.toggleRow}
           onPress={() => navigation.navigate('NotificationSettings')}
         >
@@ -526,7 +527,7 @@ export function SettingsScreen() {
               {config.app.tagline}
             </Text>
           </View>
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             v1.0.0
           </Text>
         </View>
@@ -576,8 +577,8 @@ function AnalyticsSettings() {
               thing in LifeOS that sends anything anywhere but your own account,
               and what exactly leaves is the part worth being precise about. */}
         <Text variant="caption" color="textMuted">
-          Off by default. When on, Analytics sends the sentences it has already computed — the ones
-          printed on the page — to a language model, and shows the paragraph it writes back above
+          Off by default. When on, Analytics sends the sentences it has already computed (the ones
+          printed on the page) to a language model, and shows the paragraph it writes back above
           them. Your check-ins, tasks, routines and dates never leave the app; there is nothing in
           the request for a model to analyse, only wording to tidy. Anything it writes that
           introduces a figure, gives advice or claims one thing explains another is thrown away
@@ -589,7 +590,7 @@ function AnalyticsSettings() {
         <ToggleRow
           icon="footsteps-outline"
           title="Record how I use LifeOS"
-          subtitle="Screens and a few taps, to your own account — never what you write"
+          subtitle="Screens and a few taps, to your own account. Never what you write"
           value={settings.usageLogging}
           onValueChange={(v) => settings.set({ usageLogging: v })}
         />

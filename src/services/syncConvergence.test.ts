@@ -2,7 +2,7 @@
  * The property the whole sync design rests on, tested against arbitrary
  * interleavings rather than the handful anyone thought to write down.
  *
- * ── Why this exists next to syncQueue.test.ts and syncEngine.test.ts ────────
+ * Why this exists next to syncQueue.test.ts and syncEngine.test.ts
  *
  * Those suites test the rules: dedupe collapses consecutive updates, eight
  * refusals retire an op, a lost connection does not count. All true, all
@@ -17,7 +17,7 @@
  *   docs/sync.md, guarantee 4 — "The later edit wins, whichever device it came
  *   from and whenever it arrives."
  *
- * ── What is real here and what is modelled ──────────────────────────────────
+ * What is real here and what is modelled
  *
  * Real, imported, and the thing actually under test:
  *   • `updateIfNotStale` — the conditional write that decides a race
@@ -25,7 +25,8 @@
  *
  * Modelled, because they are the harness rather than the subject:
  *   • Postgres, as one row behind the same PostgREST call shape the real client
- *     makes (`.update().eq().lte().select()`, `.select().eq().maybeSingle()`)
+ *     makes (`.update().match().lt().select()`, `.select().match().maybeSingle()`),
+ *     with the trigger that decides `updated_at` (migration 0072)
  *   • a device — local copy, a queue of unsent edits, and a flush that drains it
  *
  * A model that re-implemented the merge would only prove the model agrees with
@@ -39,6 +40,13 @@ interface Row {
 }
 
 let mockServerRows: Row[] = [];
+/** The server's clock, for a history told in minutes: after all of it. */
+const mockNow = '2026-09-02T00:00:00.000Z';
+/** Migration 0072: a time that moves the row forward is kept, any other is not. */
+function mockWrite(row: Row, columns: Record<string, unknown>) {
+  const forward = String(columns.updated_at) > row.updated_at;
+  Object.assign(row, columns, !forward && { updated_at: mockNow });
+}
 
 /**
  * The slice of PostgREST these calls use. Deliberately the same harness shape as
@@ -48,7 +56,8 @@ let mockServerRows: Row[] = [];
 function mockSupabase() {
   return {
     from() {
-      const state: { payload?: Record<string, unknown>; id?: string; notAfter?: string } = {};
+      const state: { payload?: Record<string, unknown>; id?: string } = {};
+      let inTime = (_heldAt: string) => true;
       const builder = {
         update(payload: Record<string, unknown>) {
           state.payload = payload;
@@ -57,12 +66,16 @@ function mockSupabase() {
         select() {
           return builder;
         },
-        eq(_column: string, value: string) {
-          state.id = value;
+        match(key: { id: string }) {
+          state.id = key.id;
+          return builder;
+        },
+        lt(_column: string, value: string) {
+          inTime = (heldAt) => heldAt < value;
           return builder;
         },
         lte(_column: string, value: string) {
-          state.notAfter = value;
+          inTime = (heldAt) => heldAt <= value;
           return builder;
         },
         maybeSingle() {
@@ -72,11 +85,8 @@ function mockSupabase() {
           });
         },
         then(resolve: (r: { data: Row[] | null; error: null }) => void) {
-          const match = mockServerRows.find(
-            (r) =>
-              r.id === state.id && (state.notAfter === undefined || r.updated_at <= state.notAfter),
-          );
-          if (match && state.payload) Object.assign(match, state.payload);
+          const match = mockServerRows.find((r) => r.id === state.id && inTime(r.updated_at));
+          if (match && state.payload) mockWrite(match, state.payload);
           resolve({ data: match ? [match] : [], error: null });
         },
       };
@@ -128,8 +138,11 @@ function edit(device: Device, title: string, editedAt: string) {
  * does not change the local copy, and a refused write is not retried — the next
  * load is what adopts the winner. That last part is the half the old bug lived
  * in, so the model must not quietly "fix" it by assigning the returned row here.
+ *
+ * `answered: false` is the app closed before the answers came. Everything arrived,
+ * and nothing here knows it, so all of it is sent again next time.
  */
-async function flush(device: Device) {
+async function flush(device: Device, answered = true) {
   for (const queued of device.outbox) {
     await updateIfNotStale<Row>(
       'tasks',
@@ -139,7 +152,7 @@ async function flush(device: Device) {
       { entity: 'tasks', edit: { title: queued.title } },
     );
   }
-  device.outbox = [];
+  if (answered) device.outbox = [];
 }
 
 /** What a store's `load()` does: take the server list and merge by timestamp. */
@@ -154,7 +167,9 @@ function load(device: Device) {
 }
 
 /** A generated history: who edited, when, and when each device got to sync. */
-type Step = { kind: 'edit'; device: 0 | 1; minute: number } | { kind: 'flush'; device: 0 | 1 };
+type Step =
+  | { kind: 'edit'; device: 0 | 1; minute: number }
+  | { kind: 'flush'; device: 0 | 1; answered: boolean };
 
 const arbSteps: fc.Arbitrary<Step[]> = fc.array(
   fc.oneof(
@@ -166,6 +181,7 @@ const arbSteps: fc.Arbitrary<Step[]> = fc.array(
     fc.record({
       kind: fc.constant('flush' as const),
       device: fc.constantFrom(0 as const, 1 as const),
+      answered: fc.boolean(),
     }),
   ),
   { minLength: 1, maxLength: 24 },
@@ -201,7 +217,7 @@ describe('two devices converge on the latest edit', () => {
             edit(devices[step.device], title, at(step.minute));
             if (!latest || step.minute > latest.minute) latest = { minute: step.minute, title };
           } else {
-            await flush(devices[step.device]);
+            await flush(devices[step.device], step.answered);
           }
         }
 
@@ -276,7 +292,7 @@ describe('two devices converge on the latest edit', () => {
 
     expect(a.local.title).toBe(b.local.title);
     expect(a.local.title).toBe(mockServerRows[0]!.title);
-    // `.lte()` means an edit stamped at the same instant is applied rather than
+    // A different edit stamped at the same instant is applied rather than
     // dropped, so the second one to arrive is the one that stands.
     expect(mockServerRows[0]!.title).toBe('from B');
   });

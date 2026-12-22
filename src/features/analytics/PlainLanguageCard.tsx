@@ -70,7 +70,7 @@ export function PlainLanguageCard({ summary, loading }: PlainLanguageCardProps) 
       </Text>
       <View style={styles.attribution}>
         <Ionicons name="sparkles-outline" size={12} color={theme.colors.textFaint} />
-        <Text variant="caption" color="textFaint" style={styles.attributionText}>
+        <Text variant="caption" color="textMuted" style={styles.attributionText}>
           Wording by {summary.model}, over the figures below. It was given the finished sentences
           and nothing else, and anything it wrote that added a number, advised or explained was
           discarded rather than shown.

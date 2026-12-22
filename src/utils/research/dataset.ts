@@ -63,7 +63,7 @@ export interface DailyObservation {
   is_weekend: boolean;
   timezone: string | null;
 
-  // ── STATE: morning slot ───────────────────────────────────────────────────
+  // State: morning slot
   morning_mood: number | null;
   morning_energy: number | null;
   morning_stress: number | null;
@@ -73,7 +73,7 @@ export interface DailyObservation {
   morning_restedness: number | null;
   morning_connection: number | null;
 
-  // ── STATE: evening slot ───────────────────────────────────────────────────
+  // State: evening slot
   evening_mood: number | null;
   evening_energy: number | null;
   evening_stress: number | null;
@@ -86,7 +86,7 @@ export interface DailyObservation {
   evening_meaning: number | null;
   evening_connection: number | null;
 
-  // ── STATE: momentary (mood check-ins) — summarised, never merged in ───────
+  // State: momentary (mood check-ins), summarised and never merged in
   /** Every check-in that day, whichever scale it was answered on. */
   mood_checkin_count: number;
   /**
@@ -114,21 +114,21 @@ export interface DailyObservation {
   checkin_energy_mean: number | null;
   checkin_stress_mean: number | null;
 
-  // ── PRACTICE ──────────────────────────────────────────────────────────────
+  // Practice
   gratitude_completed: boolean;
   gratitude_count: number;
   affirmations_completed: boolean;
   affirmations_count: number;
 
-  // ── INTENTION ─────────────────────────────────────────────────────────────
+  // Intention
   intention_present: boolean;
   intention_length: number;
 
-  // ── REFLECTION ────────────────────────────────────────────────────────────
+  // Reflection
   reflection_completed: boolean;
   intention_lived: IntentionLived | null;
 
-  // ── BEHAVIOUR ─────────────────────────────────────────────────────────────
+  // Behaviour
   habits_scheduled: number;
   habits_completed: number;
   habits_skipped_excused: number;
@@ -158,16 +158,16 @@ export interface DailyObservation {
   first_task_completed_at: ISODateTimeString | null;
   last_task_completed_at: ISODateTimeString | null;
 
-  // ── TAGGED CONSTRUCTS (see constants/researchTags.ts) ─────────────────────
+  // TAGGED CONSTRUCTS (see constants/researchTags.ts)
   exercise_completed: boolean;
   meditation_completed: boolean;
   breathwork_completed: boolean;
   social_completed: boolean;
 
-  // ── CONTEXT ───────────────────────────────────────────────────────────────
+  // Context
   context_kinds: DayContextKind[];
 
-  // ── MISSINGNESS + PROVENANCE ──────────────────────────────────────────────
+  // MISSINGNESS + PROVENANCE
   morning_ritual_skipped: boolean;
   evening_ritual_skipped: boolean;
   morning_state_coverage: number; // 0–8 answered
@@ -418,7 +418,7 @@ export function buildResearchDataset(
     const skips = input.ritualSkips[date] ?? [];
     const appDay = appDays[date];
 
-    // ── habits ──────────────────────────────────────────────────────────────
+    // habits
     // A habit cannot have been due before it existed. Without this a habit
     // created on the last day of the window contributed a scheduled miss to
     // every earlier row — the same manufactured miss the analytics roll-up
@@ -428,7 +428,7 @@ export function buildResearchDataset(
     const excused = scheduled.filter((h) => skipOn(h, date) === 'excused');
     const owned = scheduled.filter((h) => skipOn(h, date) === 'miss');
 
-    // ── routines ────────────────────────────────────────────────────────────
+    // routines
     const jsDay = new Date(`${date}T00:00:00`).getDay();
     const routinesDue = activeRoutines.filter(
       (r) =>
@@ -452,7 +452,7 @@ export function buildResearchDataset(
       return [began.getHours() * 60 + began.getMinutes() - planned];
     });
 
-    // ── tasks ───────────────────────────────────────────────────────────────
+    // tasks
     const due = input.tasks.filter((t) => t.dueDate === date);
     const doneToday = completionsByDate.get(date) ?? [];
     const sortedCompletions = [...doneToday].sort();

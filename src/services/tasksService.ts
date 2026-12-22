@@ -2,6 +2,7 @@ import type { Task } from '@/types';
 import type { TaskRow } from '@/types/database';
 
 import { updateIfNotStale } from './conditionalUpdate';
+import { listAll } from './listAll';
 import { mapTask } from './mappers';
 import { supabase } from './supabase';
 
@@ -9,13 +10,11 @@ const TABLE = 'tasks';
 
 export const tasksService = {
   async list(userId: string): Promise<Task[]> {
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-    if (error) throw new Error(error.message);
-    return (data ?? []).map(mapTask);
+    const rows = await listAll<TaskRow>(TABLE, userId, {
+      column: 'created_at',
+      ascending: false,
+    });
+    return rows.map(mapTask);
   },
 
   async create(input: Task): Promise<Task> {

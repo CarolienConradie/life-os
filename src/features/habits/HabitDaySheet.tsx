@@ -80,17 +80,17 @@ export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: Habit
   const measured = isMeasured(live);
   const amount = measured ? dayAmount(live, date) : 0;
   const status = skip
-    ? `Skipped — ${skip === 'excused' ? 'excused' : 'owned as a miss'}${reason ? ` · ${reason.replace(/_/g, ' ')}` : ''}.`
+    ? `Skipped: ${skip === 'excused' ? 'excused' : 'owned as a miss'}${reason ? ` · ${reason.replace(/_/g, ' ')}` : ''}.`
     : measured && (amount > 0 || count > 0)
-      ? `${progressLabel(amount, live.measure!)}${done ? ' — done.' : '.'}`
+      ? `${progressLabel(amount, live.measure!)}${done ? ', done.' : '.'}`
       : count > 0
         ? spanned
           ? `${count > 1 ? `${count} logged` : 'Logged'}. ${paceLabel(live, date)}.`
           : target > 1
-            ? `${count} of ${target}${unit}${done ? ' — done.' : '.'}`
+            ? `${count} of ${target}${unit}${done ? ', done.' : '.'}`
             : 'Done.'
         : isPausedOn(live, date)
-          ? 'Paused — off the schedule this day.'
+          ? 'Paused, off the schedule this day.'
           : spanned
             ? `Nothing logged this day. ${paceLabel(live, date)}.`
             : scheduled
@@ -217,8 +217,8 @@ function QuitDay({
       : `${slipsWord(n)} recorded${
           allowance > 0
             ? n > allowance
-              ? ` — over the ${allowance} allowed.`
-              : ` — within the ${allowance} allowed.`
+              ? `, over the ${allowance} allowed.`
+              : `, within the ${allowance} allowed.`
             : '.'
         }`;
   return (

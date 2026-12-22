@@ -1,6 +1,5 @@
-import type { RecurrenceRule, Task, TaskRecurrence } from '@/types';
+import type { RecurrenceRule, Task } from '@/types';
 
-import { nextOccurrence } from './recurrence';
 import {
   firstRuleDate,
   isMonthDay,
@@ -121,40 +120,6 @@ describe('rules', () => {
 });
 
 describe('a task’s repeat', () => {
-  it('reads every preset as a rule that steps exactly as the presets did', () => {
-    // Each as the app makes them: the anchor is the due date's day, or the
-    // day a short month clamped it from.
-    const cases: [TaskRecurrence, string, number[]?, number?][] = [
-      ['daily', '2026-10-21'],
-      ['weekdays', '2026-10-24'],
-      ['weekly', '2026-10-21'],
-      ['biweekly', '2028-02-29'],
-      ['custom', '2026-10-21', [1, 3, 5]],
-      ['custom', '2026-10-25', [0, 6]],
-      ['monthly', '2026-01-31', undefined, 31],
-      ['monthly', '2027-02-28', undefined, 31],
-      ['monthly', '2026-10-21', undefined, 21],
-      ['quarterly', '2026-11-30', undefined, 30],
-      ['quarterly', '2026-05-31', undefined, 31],
-      ['yearly', '2028-02-29', undefined, 29],
-    ];
-    for (const [recurrence, due, days, anchor] of cases) {
-      let legacy = due;
-      let now = due;
-      for (let i = 0; i < 40; i += 1) {
-        legacy = nextOccurrence(legacy, recurrence, days, anchor);
-        const t = task({
-          recurrence,
-          recurrenceDays: days,
-          recurrenceAnchorDay: anchor,
-          dueDate: now,
-        });
-        now = nextDueDate(t, now)!;
-        expect([recurrence, due, i, now]).toEqual([recurrence, due, i, legacy]);
-      }
-    }
-  });
-
   it('can’t advance chosen days with none chosen, as before', () => {
     const t = task({ recurrence: 'custom', recurrenceDays: [] });
     expect(ruleOf(t)).toBeUndefined();

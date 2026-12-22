@@ -63,7 +63,7 @@ export function TaskSteps({ task, day, finished, onFinish, full = false }: TaskS
               variant={full ? 'body' : 'caption'}
               style={[
                 styles.stepTitle,
-                { color: checked ? theme.colors.textFaint : theme.colors.textSecondary },
+                { color: checked ? theme.colors.textMuted : theme.colors.textSecondary },
                 checked && { textDecorationLine: 'line-through' },
               ]}
             >

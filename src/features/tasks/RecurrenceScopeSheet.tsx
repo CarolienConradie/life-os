@@ -66,8 +66,8 @@ export function RecurrenceScopeSheet({
           subtitle={
             occurrenceSubtitle ??
             (seriesChangesToo
-              ? 'Just this one time — its date, repeat, tags and reminder still change for the whole series'
-              : 'Just this one time — the rest of the series stays as it is')
+              ? 'Just this one time. Its date, repeat, tags and reminder still change for the whole series'
+              : 'Just this one time. The rest of the series stays as it is')
           }
           onPress={() => onPick('occurrence')}
         />

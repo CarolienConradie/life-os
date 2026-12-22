@@ -73,7 +73,7 @@ function DefaultFallback({
     <View style={styles.wrap}>
       <Text variant="title">Something went sideways</Text>
       <Text variant="body" color="textMuted" style={styles.body}>
-        {scope ? `A problem crept into ${scope}. ` : ''}Tap to try again — your data is safe.
+        {scope ? `A problem crept into ${scope}. ` : ''}Tap to try again. Your data is safe.
       </Text>
       {__DEV__ && (
         <Text variant="caption" color="textMuted" style={styles.detail}>

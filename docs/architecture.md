@@ -45,10 +45,8 @@ imports a service directly.
 
 Services mostly do not import stores either, and the ones that do are the
 orchestrators rather than the I/O: `dataLoad` and `realtimeSync` exist to drive
-every store at once, and `syncEngine` reaches into `tasksStore` on one recovery
-path. That is the real shape, stated rather than tidied — this paragraph used to
-claim no service imported a store at all, which three files have contradicted for
-some time. The rule that still holds, and the one worth holding, is the other
+every store at once, and `syncEngine` sends every write, the first time and any
+time after, through the stores' own record sync (`store/recordSync.ts`). The rule that still holds, and the one worth holding, is the other
 direction: an entity service (`tasksService`, `habitsService`, …) knows about
 Supabase and nothing about state.
 
@@ -68,7 +66,8 @@ imperative navigation calls anywhere.
 
 ## Offline-first data flow
 
-Every store follows the same recipe:
+Every store follows the same recipe. It is written once: `store/recordSync.ts`
+for entities keyed by id, `store/dayEntrySync.ts` for those keyed by day.
 
 ```
 User taps a button
@@ -78,14 +77,13 @@ store.mutation()
   │
   ├─ 1. Update local state           (instant paint)
   ├─ 2. Persist to AsyncStorage      (survives cold start)
-  ├─ 3. Try to sync to Supabase      (if configured)
+  ├─ 3. Enqueue a SyncOp in syncQueue (survives being closed mid-save)
+  ├─ 4. syncEngine sends it          (removed once the server has it)
   │
   └─ On network / auth failure:
        │
-       └─ Enqueue a SyncOp in syncQueue
-          │
-          └─ syncEngine flushes on a 10s tick with
-             exponential backoff (5s → 30m cap)
+       └─ It stays queued, and syncEngine flushes on a 10s
+          tick with exponential backoff (5s → 30m cap)
 ```
 
 Reconciliation on `load()` uses last-write-wins by `updated_at` timestamp
@@ -123,7 +121,8 @@ Load-bearing choices with the "why" behind them live in
 ## Testing
 
 - Unit tests cover pure utils, selectors, and store mutations.
-- Sync layer tests mock every entity service at the module boundary.
+- `syncEngine` tests mock every entity service. `recordSync` tests stand in for
+  the Supabase client instead, so the services and their errors are the real ones.
 - Three Maestro golden flows in [`.maestro/`](../.maestro/) — demo mode, add a
   task, record a check-in. They run on an Android emulator weekly rather than
   per push ([`e2e.yml`](../.github/workflows/e2e.yml)); a Gradle build per commit

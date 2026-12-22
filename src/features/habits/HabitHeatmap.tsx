@@ -200,7 +200,7 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
       {quit ? (
         <View style={styles.legend}>
           <View style={[styles.legendCell, { backgroundColor: theme.colors.backgroundDim }]} />
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             None recorded
           </Text>
           {kinds.has('within') && (
@@ -208,25 +208,25 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
               <View
                 style={[styles.legendCell, { borderWidth: 1.5, borderColor: theme.colors.warning }]}
               />
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 Within allowance
               </Text>
             </>
           )}
           <View style={[styles.legendCell, { backgroundColor: theme.colors.warning }]} />
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             {(habit.allowance ?? 0) > 0 ? 'Over' : 'Slip'}
           </Text>
         </View>
       ) : (
         <View style={styles.legend}>
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             Less
           </Text>
           {[0.15, 0.4, 0.7, 1].map((o) => (
             <View key={o} style={[styles.legendCell, { backgroundColor: accent, opacity: o }]} />
           ))}
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             More
           </Text>
           {kinds.has('skipped') && (
@@ -237,7 +237,7 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
                   { borderWidth: 1.5, borderStyle: 'dashed', borderColor: accent },
                 ]}
               />
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 Skipped
               </Text>
             </>
@@ -250,7 +250,7 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
                   { borderWidth: 1.5, borderStyle: 'dotted', borderColor: theme.colors.textFaint },
                 ]}
               />
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 Paused
               </Text>
             </>
@@ -263,7 +263,7 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
                   { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.border },
                 ]}
               />
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 Not due
               </Text>
             </>
@@ -271,7 +271,7 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
         </View>
       )}
       {onDayPress && (
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           {quit
             ? 'Tap a day to record a slip, take one off or add a note.'
             : 'Tap a day to log it, skip it, clear it or add a note.'}
@@ -300,6 +300,7 @@ function Pager({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       style={[styles.pagerButton, { opacity: disabled ? 0.3 : 1 }]}
     >
       <Ionicons name={icon} size={16} color={theme.colors.textMuted} />

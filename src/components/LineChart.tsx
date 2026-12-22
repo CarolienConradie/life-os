@@ -138,7 +138,7 @@ export function LineChart({
       {labels && (
         <View style={styles.labels}>
           {labels.map((l, i) => (
-            <Text key={i} variant="caption" color="textFaint" style={styles.label}>
+            <Text key={i} variant="caption" color="textMuted" style={styles.label}>
               {l}
             </Text>
           ))}

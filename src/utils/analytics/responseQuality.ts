@@ -24,7 +24,7 @@ import { questionChangeNote } from './instrument';
  * they are answering quickly would change how they answer, which is the
  * measurement contaminating itself.
  *
- * ── Speeding, measured against yourself ─────────────────────────────────────
+ * Speeding, measured against yourself
  *
  * The one-shot-survey version flags anyone under a fixed pace — a second or so
  * a question. That is wrong for this instrument. Daily check-ins get faster as
@@ -38,7 +38,7 @@ import { questionChangeNote } from './instrument';
  * rushed only against **this person's own typical pace in the same window**:
  * under half of it. The window's median moves with practice, which is the point.
  *
- * ── Straight-lining ─────────────────────────────────────────────────────────
+ * Straight-lining
  *
  * Every question given the same number. Counted only on check-ins with at least
  * four answered questions, because three identical answers out of three is
@@ -47,7 +47,7 @@ import { questionChangeNote } from './instrument';
  * value on all of them is a pattern worth seeing, though not proof of anything:
  * a person can honestly feel like a six about everything.
  *
- * ── What is excluded, and said so ───────────────────────────────────────────
+ * What is excluded, and said so
  *
  * Durations are captured raw (`useAnswerTimer`), and this is where the rules
  * live, so they can change and rerun over everything already collected:
@@ -140,7 +140,7 @@ export function responsePaceFinding(
     unit: 'timed check-ins',
     gap: () =>
       pace.untimed > 0
-        ? `${pace.untimed} check-in${pace.untimed === 1 ? ' has' : 's have'} no time recorded — answered before timing began, interrupted by leaving the app, or edited afterwards — and none of those count.`
+        ? `${pace.untimed} check-in${pace.untimed === 1 ? ' has' : 's have'} no time recorded (answered before timing began, interrupted by leaving the app, or edited afterwards), and none of those count.`
         : 'Only check-ins answered in one sitting are timed.',
     statement: () => `A question usually takes about ${secondsWord(median)} to answer.`,
     figure: () => `${Math.round(median * 10) / 10} s`,
@@ -201,7 +201,7 @@ export function straightLiningFinding(
     figure: () => `${flat} of ${eligible.length}`,
     estimate: () => rateEstimate(flat, eligible.length),
     detail: () =>
-      'The questions measure different things in different directions, so a uniform answer is worth noticing — though a day that is a six about everything is a real day.',
+      'The questions measure different things in different directions, so a uniform answer is worth noticing, though a day that is a six about everything is a real day.',
   });
 }
 
@@ -289,7 +289,7 @@ function sameAnswer(
       used.length === 1
         ? `Answered ${modes[0]} on all ${n} check-ins.`
         : modes.length > 1
-          ? `Answered ${listWord(modes)} most often — each on ${top} of ${n} check-ins.`
+          ? `Answered ${listWord(modes)} most often, each on ${top} of ${n} check-ins.`
           : `Answered ${modes[0]} on ${top} of ${n} check-ins.`,
     figure: () => `${Math.round((top / n) * 100)}%`,
     estimate: () => rateEstimate(top, n, effectiveN),

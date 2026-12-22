@@ -22,7 +22,7 @@ import { isSpanCadence } from '../streak';
  * an absence or silence? Counts summed over a day cannot answer that. This
  * can, because each row is one thing that came round and what became of it.
  *
- * ── Built on the same refusals as the app ───────────────────────────────────
+ * Built on the same refusals as the app
  *
  * Periods come from `buildHabitPeriods`, so a row exists only for an occurrence
  * the app itself would count: never a day before the habit existed, never a
@@ -30,7 +30,7 @@ import { isSpanCadence } from '../streak';
  * calendar months, or stretches of N days (`period_end` says how long). The
  * notebook and the screen therefore cannot disagree about the denominator.
  *
- * ── Three columns that are null before their measurement began ──────────────
+ * Three columns that are null before their measurement began
  *
  * `app_opened` (migration 0049) and `logged_same_day` (migration 0043) only
  * exist from the day their logs started filling. Before that each is null —

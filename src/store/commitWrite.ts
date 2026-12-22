@@ -1,56 +1,44 @@
 import { isSupabaseConfigured } from '@/services/supabase';
+import { syncEngine } from '@/services/syncEngine';
 import { type SyncEntity, type SyncOpKind, useSyncQueue } from '@/services/syncQueue';
 
 import { currentUserId } from './currentUser';
 
-interface CommitWrite {
+interface Write {
   entity: SyncEntity;
   kind: SyncOpKind;
   /** The record's id in the local store, or its natural key for keyed rows. */
   recordId: string;
-  /** What a retry needs to replay the write. A delete needs nothing. */
-  payload?: Record<string, unknown>;
-  /** The Supabase call. Its result is passed back to `onSent`. */
-  send: () => Promise<unknown>;
-  /** Runs only when the write reached the server, with whatever it returned. */
-  onSent?: (result: unknown) => void;
+  /** What is sent. A delete by id needs nothing. */
+  payload?: object;
 }
 
 /**
- * Send a write, and queue it for retry if it does not land.
+ * Put writes in the outbox, then send them. Never rejects: a write that does not
+ * land stays in the outbox, and the engine tries it again.
  *
- * Every store repeated this: read the user id, do nothing when there is no
- * backend, try the call, and on any failure enqueue an op with the same five
- * fields. Twenty-odd copies of one policy is twenty-odd chances for one of
- * them to forget `lastError`, or the user id, or the `isSupabaseConfigured`
- * guard — and the guard is what keeps demo mode from queueing writes for a
- * server that was never configured.
+ * The only way a store writes to the server. All of them are in the outbox before
+ * the first is sent, so closing the app part-way loses none. How each one is sent
+ * is the engine's to know, which is why there is nothing here to say it with.
  *
- * Deliberately not used where the catch does real recovery — the heal-by-create
- * paths in tasks, habits and routines decide between re-creating a row and
- * forgetting it, which is not this policy and should stay visible where it is.
+ * Signed out, or with no backend, it does nothing: that guard is what keeps the
+ * demo from queueing writes for a server it does not have.
  */
-export async function commitWrite({
-  entity,
-  kind,
-  recordId,
-  payload,
-  send,
-  onSent,
-}: CommitWrite): Promise<void> {
+export async function commitWrite(...writes: Write[]): Promise<void> {
   const userId = currentUserId();
   if (!isSupabaseConfigured || !userId) return;
-  try {
-    const result = await send();
-    onSent?.(result);
-  } catch (err) {
-    useSyncQueue.getState().enqueue({
+  const queue = useSyncQueue.getState();
+  for (const { entity, kind, recordId, payload = {} } of writes) {
+    queue.enqueue({
       entity,
       kind,
       recordId,
       userId,
-      payload: payload ?? {},
-      lastError: (err as Error)?.message,
+      payload: payload as Record<string, unknown>,
     });
   }
+  // Last session's writes may still be loading. An older one to the same record
+  // goes first.
+  if (!queue.hydrated) await queue.hydrate();
+  for (const { entity, recordId } of writes) await syncEngine.send({ userId, entity, recordId });
 }

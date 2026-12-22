@@ -212,6 +212,7 @@ export function RoutinesScreen() {
             hitSlop={8}
             accessibilityRole="button"
             accessibilityState={{ selected: !compact }}
+            aria-pressed={!compact}
             accessibilityLabel={compact ? 'Show routine steps' : 'Hide routine steps'}
           >
             <Ionicons
@@ -235,7 +236,7 @@ export function RoutinesScreen() {
         <EmptyState
           icon="time-outline"
           title="No routines yet"
-          message="A morning reset, a wind-down before bed — sequences of small steps that carry you through the day."
+          message="A morning reset, a wind-down before bed: sequences of small steps that carry you through the day."
           actionLabel="Create a routine"
           onAction={() => navigation.navigate('RoutineBuilder')}
         />
@@ -266,7 +267,7 @@ export function RoutinesScreen() {
                       </Text>
                     </View>
                   )}
-                  <Text variant="caption" color="textFaint" style={{ marginLeft: 'auto' }}>
+                  <Text variant="caption" color="textMuted" style={{ marginLeft: 'auto' }}>
                     {meta.window}
                   </Text>
                 </View>
@@ -287,7 +288,7 @@ export function RoutinesScreen() {
                 <Text variant="label" color="textMuted">
                   On demand
                 </Text>
-                <Text variant="caption" color="textFaint" style={styles.onDemandHint}>
+                <Text variant="caption" color="textMuted" style={styles.onDemandHint}>
                   when you choose, or as a Plan B
                 </Text>
               </View>
@@ -305,6 +306,7 @@ export function RoutinesScreen() {
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: showNotToday }}
+                aria-expanded={showNotToday}
                 style={styles.notTodayToggle}
               >
                 <Text variant="caption" color="textMuted">

@@ -182,7 +182,7 @@ export function parseQuickTask(
     matched[field] = matched[field] ? `${matched[field]} ${t}` : t;
   };
 
-  // ── Priority ───────────────────────────────────────────────────────────────
+  // Priority
   if (!ignore.has('priority')) {
     s = s.replace(/\sp([1-4])\b/i, (m, n: string) => {
       result.priority = (['high', 'medium', 'low', 'none'] as TaskPriority[])[Number(n) - 1];
@@ -200,7 +200,7 @@ export function parseQuickTask(
     }
   }
 
-  // ── Category & tags (#token) ────────────────────────────────────────────────
+  // Category & tags (#token)
   // The first #token that matches a known category becomes the category; every
   // other #token becomes a free-form tag. All are stripped from the title —
   // unless that reading is turned off, when the token stays as typed.
@@ -223,7 +223,7 @@ export function parseQuickTask(
   });
   if (tags.length > 0) result.tags = normalizeTags(tags);
 
-  // ── Recurrence ───────────────────────────────────────────────────────────────
+  // Recurrence
   // Cadences require an explicit "every …" (or bare "weekdays") so common noun
   // phrases like "weekly report", "monthly fee" or "quarterly review" stay as
   // titles instead of silently becoming repeating tasks. Specific multi-word
@@ -342,7 +342,7 @@ export function parseQuickTask(
     }
   }
 
-  // ── Estimate (30m / 1h / 1h 30m) ────────────────────────────────────────────
+  // Estimate (30m / 1h / 1h 30m)
   // Parsed before time so "1h" isn't confused with a clock value. Hours and
   // minutes are matched independently and summed.
   if (!ignore.has('estimate')) {
@@ -360,7 +360,7 @@ export function parseQuickTask(
     if (estimate > 0) result.estimateMinutes = estimate;
   }
 
-  // ── Time ─────────────────────────────────────────────────────────────────────
+  // Time
   const setTime = (h: number, m: number) => {
     if (h >= 0 && h < 24 && m >= 0 && m < 60) result.dueTime = `${pad(h)}:${pad(m)}`;
   };
@@ -401,7 +401,7 @@ export function parseQuickTask(
     }
   }
 
-  // ── Date ─────────────────────────────────────────────────────────────────────
+  // Date
   // "on" or "by" before a date is part of it: "bins on Thursday" is "bins".
   let tonight = false;
   if (!ignore.has('date')) {
@@ -486,7 +486,7 @@ export function parseQuickTask(
     result.dueDate = rule.start;
   }
 
-  // ── Day part (morning / afternoon / evening) ────────────────────────────────
+  // Day part (morning / afternoon / evening)
   // A loose time slot rather than an exact clock time. "@evening" is always
   // taken, as is a qualified phrase ("in the morning", "this afternoon",
   // "tomorrow evening"); a bare "morning" is only consumed once a date is known

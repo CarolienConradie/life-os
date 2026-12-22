@@ -88,7 +88,7 @@ export function TimelineScreen() {
 
   const { blocks, unscheduled } = useMemo(() => buildDayTimeline(tasks, date), [tasks, date]);
 
-  // ── Tray → grid drag state ──────────────────────────────────────────────────
+  // Tray → grid drag state
   const gridRef = useRef<View>(null);
   const rootRef = useRef<View>(null);
   const originRef = useRef({ x: 0, y: 0 });
@@ -211,7 +211,7 @@ export function TimelineScreen() {
 
   const scheduledMinutes = blocks.reduce((s, b) => s + b.durationMinutes, 0);
 
-  // ── Day load ────────────────────────────────────────────────────────────────
+  // Day load
   // The one reckoning the weekly review uses too (`utils/dayLoad.ts`).
   // On today, only the time still ahead counts as free.
   const windowStart = isToday ? clamp(snapTo(nowMinutes), workStart, workEnd) : workStart;
@@ -337,7 +337,7 @@ export function TimelineScreen() {
           <View ref={gridRef} style={[styles.grid, { height: gridHeight }]}>
             {hours.map((h, i) => (
               <View key={h} style={[styles.hourRow, { top: i * HOUR_PX }]}>
-                <Text variant="caption" color="textFaint" style={styles.hourLabel}>
+                <Text variant="caption" color="textMuted" style={styles.hourLabel}>
                   {formatHour(h)}
                 </Text>
                 <View style={[styles.hourLine, { backgroundColor: theme.colors.borderSoft }]} />
@@ -380,7 +380,7 @@ export function TimelineScreen() {
                 >
                   <Text
                     variant="caption"
-                    color={band.replacedBy ? 'textFaint' : 'accentDeep'}
+                    color={band.replacedBy ? 'textMuted' : 'accentDeep'}
                     numberOfLines={1}
                     style={[
                       { fontWeight: '600' },
@@ -390,13 +390,13 @@ export function TimelineScreen() {
                     {band.routine.name}
                     {/* Too short for two lines: the caption joins the name. */}
                     {band.caption && height < TWO_LINE_PX ? (
-                      <Text variant="caption" color="textFaint" style={{ fontWeight: '400' }}>
+                      <Text variant="caption" color="textMuted" style={{ fontWeight: '400' }}>
                         {` · ${band.caption}`}
                       </Text>
                     ) : null}
                   </Text>
                   {band.caption && height >= TWO_LINE_PX && (
-                    <Text variant="caption" color="textFaint" numberOfLines={1}>
+                    <Text variant="caption" color="textMuted" numberOfLines={1}>
                       {band.caption}
                     </Text>
                   )}
@@ -415,7 +415,7 @@ export function TimelineScreen() {
                         >
                           <Text
                             variant="caption"
-                            color={seg.state === 'open' ? 'textMuted' : 'textFaint'}
+                            color="textMuted"
                             numberOfLines={1}
                             style={seg.state === 'done' && { textDecorationLine: 'line-through' }}
                           >
@@ -576,7 +576,7 @@ function TrayChip({
           {task.title}
         </Text>
         {task.estimateMinutes ? (
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             {formatDuration(task.estimateMinutes)}
           </Text>
         ) : null}
@@ -701,14 +701,14 @@ function TaskBlockView({
               { fontWeight: '600', color: theme.colors.text },
               block.completed && {
                 textDecorationLine: 'line-through',
-                color: theme.colors.textFaint,
+                color: theme.colors.textMuted,
               },
             ]}
           >
             {block.task.title}
           </Text>
           {baseHeight > 34 && (
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               {formatDuration(block.durationMinutes)}
             </Text>
           )}

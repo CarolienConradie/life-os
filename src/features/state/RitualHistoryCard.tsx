@@ -83,7 +83,7 @@ export function RitualHistoryCard({
         <Text variant="bodyStrong" style={{ flex: 1 }}>
           Check-in history
         </Text>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           Last {DAYS} days
         </Text>
       </View>
@@ -98,9 +98,9 @@ export function RitualHistoryCard({
               <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
                 {label}
               </Text>
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 {streak > 0 ? `${streak} in a row · ` : ''}
-                {coverage == null ? '—' : `${Math.round(coverage * 100)}% logged`}
+                {coverage == null ? '–' : `${Math.round(coverage * 100)}% logged`}
               </Text>
             </View>
 
@@ -140,10 +140,10 @@ export function RitualHistoryCard({
       })}
 
       <View style={styles.axis}>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           {shortWeekday(days[0]!.date)}
         </Text>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           Today
         </Text>
       </View>
@@ -151,7 +151,7 @@ export function RitualHistoryCard({
       <View style={styles.legend}>
         {[
           { label: 'Logged', background: theme.colors.accent },
-          { label: 'Open — tap to add', background: 'transparent', border: theme.colors.accent },
+          { label: 'Open, tap to add', background: 'transparent', border: theme.colors.accent },
           {
             label: 'Skipped',
             background: theme.colors.backgroundDim,
@@ -170,7 +170,7 @@ export function RitualHistoryCard({
                 },
               ]}
             />
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               {item.label}
             </Text>
           </View>

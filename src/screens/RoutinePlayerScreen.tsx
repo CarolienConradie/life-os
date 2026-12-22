@@ -333,7 +333,7 @@ export function RoutinePlayerScreen() {
         {standingInFor && (
           // Why this routine is on today's plan at all when its own schedule
           // does not call for it.
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             Running instead of {standingInFor.name}
           </Text>
         )}
@@ -446,7 +446,7 @@ export function RoutinePlayerScreen() {
                 ? theme.colors.success
                 : accent
           }
-          label={standsDown ? '—' : `${day.handled}/${day.total}`}
+          label={standsDown ? '–' : `${day.handled}/${day.total}`}
           caption={
             status === 'replaced'
               ? 'replaced'
@@ -664,11 +664,11 @@ export function RoutinePlayerScreen() {
               <View key={step.id} style={styles.stepRow}>
                 <View style={[styles.restingDot, { borderColor: theme.colors.border }]} />
                 <View style={styles.stepBody}>
-                  <Text variant="body" color="textFaint" numberOfLines={2}>
+                  <Text variant="body" color="textMuted" numberOfLines={2}>
                     {stepLabel(step)}
                   </Text>
                 </View>
-                <Text variant="caption" color="textFaint" style={styles.stepIndex}>
+                <Text variant="caption" color="textMuted" style={styles.stepIndex}>
                   {i + 1}
                 </Text>
               </View>
@@ -676,6 +676,7 @@ export function RoutinePlayerScreen() {
           }
           return (
             <Pressable
+              accessibilityRole="button"
               key={step.id}
               onPress={() => toggle(step.id)}
               style={[
@@ -711,7 +712,7 @@ export function RoutinePlayerScreen() {
                     style={[
                       styles.stepTitleText,
                       (done || stepSkipped) && {
-                        color: theme.colors.textFaint,
+                        color: theme.colors.textMuted,
                         textDecorationLine: done ? 'line-through' : 'none',
                       },
                     ]}
@@ -721,23 +722,23 @@ export function RoutinePlayerScreen() {
                   </Text>
                 </View>
                 {step.optional && !done && !stepSkipped && (
-                  <Text variant="caption" color="textFaint">
+                  <Text variant="caption" color="textMuted">
                     Optional
                   </Text>
                 )}
                 {step.habit && habitsById.get(step.habit.id) && !stepSkipped && (
-                  <Text variant="caption" color="textFaint" numberOfLines={1}>
+                  <Text variant="caption" color="textMuted" numberOfLines={1}>
                     {done ? 'Logged for' : 'Counts toward'} {habitsById.get(step.habit.id)!.name}
                   </Text>
                 )}
                 {stepSkipped && (
-                  <Text variant="caption" color="textFaint">
+                  <Text variant="caption" color="textMuted">
                     Skipped
                   </Text>
                 )}
               </View>
               {step.timeBlock && (
-                <Text variant="caption" color={isCurrent ? 'accentDeep' : 'textFaint'}>
+                <Text variant="caption" color={isCurrent ? 'accentDeep' : 'textMuted'}>
                   {formatClock(step.timeBlock)}
                 </Text>
               )}
@@ -748,7 +749,7 @@ export function RoutinePlayerScreen() {
                   <SkipButton onSkip={() => skip(step.id)} label={`Skip ${step.title}`} size={24} />
                 </View>
               ) : (
-                <Text variant="caption" color="textFaint" style={styles.stepIndex}>
+                <Text variant="caption" color="textMuted" style={styles.stepIndex}>
                   {i + 1}
                 </Text>
               )}

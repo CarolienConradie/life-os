@@ -28,10 +28,3 @@ export function isUuid(id: string): boolean {
 export function unresolvedCategoryLabel(id: string): string {
   return isUuid(id) ? 'Custom' : id;
 }
-
-export function isLocalId(_id: string): boolean {
-  // Both client and server ids are now UUID v4 — indistinguishable by format.
-  // Callers should rely on the sync queue / server response set to determine
-  // whether a record is pending.
-  return false;
-}

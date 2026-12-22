@@ -3,15 +3,17 @@
 How the app moves from "here is what you recorded" to "here is what you tend to
 do", without becoming the thing the research brief was written to prevent.
 
-Companion to [RESEARCH-AUDIT.md](./RESEARCH-AUDIT.md). That document covers the
-dataset; this one covers what the app is allowed to say about it.
+It covers what the app is allowed to say about the dataset. The audit of the
+dataset itself (August 2026) was retired once the instrument shipped; it is in
+git history at `ed03860:docs/RESEARCH-AUDIT.md`.
 
 > **Status (2026-09-21).** Three things this plan refers to no longer exist,
 > and it is left as written rather than quietly edited:
 >
-> - `src/utils/insights.ts` and `WeeklyReviewScreen` (§4) are gone. The engine
+> - `src/utils/insights.ts` and the old `WeeklyReviewScreen` (§4) are gone. The engine
 >   described there was removed, not reformed; what ships is the gated findings
->   in `src/utils/analytics/`.
+>   in `src/utils/analytics/`. The weekly review in the app today is the guided
+>   one added in October (`8e6ef8d`), which shows no insights.
 > - **Cycle phase** (§3's gate table, Phase D) cannot be computed. Cycle
 >   tracking was removed with the other retired modules, nothing writes
 >   `period_entries`, and the `cyclePhase` evidence gate has been deleted.

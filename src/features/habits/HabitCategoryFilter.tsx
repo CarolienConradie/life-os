@@ -86,6 +86,7 @@ export function HabitCategoryFilter({
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
+                aria-pressed={selected}
                 accessibilityLabel={`${o.label}, ${habitsWord(n)}`}
                 style={[styles.row, selected && { backgroundColor: theme.colors.backgroundDim }]}
               >

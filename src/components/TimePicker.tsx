@@ -62,6 +62,7 @@ export function TimePicker({
         </Text>
         {value && allowClear && (
           <Pressable
+            accessibilityRole="button"
             onPress={(e) => {
               e.stopPropagation();
               onChange(undefined);
@@ -117,7 +118,14 @@ function TimePickerModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
+      {/* The close button is the named way out; the scrim is for pointers only. */}
+      <Pressable
+        focusable={false}
+        importantForAccessibility="no"
+        accessibilityElementsHidden
+        style={styles.backdrop}
+        onPress={onClose}
+      />
       <SafeAreaView edges={safeEdges('bottom')} style={styles.centerWrap} pointerEvents="box-none">
         <View
           style={[
@@ -139,6 +147,7 @@ function TimePickerModal({
           <View style={styles.quickRow}>
             {QUICK_TIMES.map((t) => (
               <Pressable
+                accessibilityRole="button"
                 key={t}
                 onPress={() => onSelect(t)}
                 style={[styles.quickChip, { borderColor: theme.colors.border }]}
@@ -192,16 +201,24 @@ function Column({
   const theme = useTheme();
   return (
     <View style={styles.column}>
-      <Text variant="caption" color="textFaint" style={styles.columnCaption}>
+      <Text variant="caption" color="textMuted" style={styles.columnCaption}>
         {caption}
       </Text>
-      <ScrollView style={styles.columnScroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.columnScroll}
+        showsVerticalScrollIndicator={false}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={caption}
+      >
         {data.map((v) => {
           const active = v === selected;
           return (
             <Pressable
+              accessibilityRole="radio"
               key={v}
               onPress={() => onSelect(v)}
+              accessibilityState={{ checked: active }}
+              aria-checked={active}
               style={[styles.option, active && { backgroundColor: theme.colors.accent }]}
             >
               <Text variant="body" color={active ? 'onPrimary' : 'text'}>

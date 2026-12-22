@@ -92,10 +92,10 @@ export function DayShapeCard({
         <LegendDot color={theme.colors.info} label="Check-in" />
         <LegendDot color={theme.colors.warning} label="Evening" />
       </View>
-      <Text variant="caption" color="textFaint" style={styles.key}>
+      <Text variant="caption" color="textMuted" style={styles.key}>
         Faint dots are single readings. The solid dot is a two-hour window's average, and its bar
         the range those readings support; a hollow dot has fewer than{' '}
-        {EVIDENCE_GATES.timeOfDayBucket} readings behind it — too few to read.
+        {EVIDENCE_GATES.timeOfDayBucket} readings behind it, too few to read.
       </Text>
     </Card>
   );
@@ -135,7 +135,7 @@ function TrackChart({ track, showAxis }: { track: DayShapeTrack; showAxis: boole
   return (
     <View style={styles.track}>
       {showAxis && (
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           {track.label}
         </Text>
       )}
@@ -215,7 +215,7 @@ function TrackChart({ track, showAxis }: { track: DayShapeTrack; showAxis: boole
       </View>
       <View style={styles.axis}>
         {[6, 12, 18, 22].map((h) => (
-          <Text key={h} variant="caption" color="textFaint">
+          <Text key={h} variant="caption" color="textMuted">
             {h}:00
           </Text>
         ))}
@@ -236,7 +236,7 @@ function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <View style={styles.legendItem}>
       <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text variant="caption" color="textFaint">
+      <Text variant="caption" color="textMuted">
         {label}
       </Text>
     </View>

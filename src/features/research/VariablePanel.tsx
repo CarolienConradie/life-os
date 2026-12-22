@@ -60,19 +60,19 @@ export function VariablePanel({
         <View style={{ flex: 1 }}>
           <Text variant="bodyStrong">{label}</Text>
           {question && (
-            <Text variant="caption" color="textFaint" numberOfLines={2}>
+            <Text variant="caption" color="textMuted" numberOfLines={2}>
               {question}
             </Text>
           )}
         </View>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           n={stats.n}/{stats.ofDays}
         </Text>
       </View>
 
       {stats.n === 0 ? (
         <View style={[styles.empty, { backgroundColor: theme.colors.backgroundDim }]}>
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             Not recorded yet
           </Text>
         </View>
@@ -90,18 +90,18 @@ export function VariablePanel({
           />
 
           <View style={styles.statsRow}>
-            <Stat label="mean" value={stats.mean == null ? '—' : format(stats.mean)} />
-            <Stat label="sd" value={stats.sd == null ? '—' : format(stats.sd)} />
-            <Stat label="median" value={stats.median == null ? '—' : format(stats.median)} />
+            <Stat label="mean" value={stats.mean == null ? '–' : format(stats.mean)} />
+            <Stat label="sd" value={stats.sd == null ? '–' : format(stats.sd)} />
+            <Stat label="median" value={stats.median == null ? '–' : format(stats.median)} />
             <Stat
               label="range"
               value={
                 stats.min == null || stats.max == null
-                  ? '—'
+                  ? '–'
                   : `${format(stats.min)}–${format(stats.max)}`
               }
             />
-            <Stat label="iqr" value={stats.iqr == null ? '—' : format(stats.iqr)} />
+            <Stat label="iqr" value={stats.iqr == null ? '–' : format(stats.iqr)} />
           </View>
         </>
       )}
@@ -112,7 +112,7 @@ export function VariablePanel({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.stat}>
-      <Text variant="caption" color="textFaint">
+      <Text variant="caption" color="textMuted">
         {label}
       </Text>
       <Text variant="caption" color="textSecondary">

@@ -50,7 +50,7 @@ export function CoveragePanel({ rows }: CoveragePanelProps) {
       <View>
         <Text variant="bodyStrong">Coverage</Text>
         <Text variant="caption" color="textMuted">
-          Read this before anything else — {rows.length} days in view
+          Read this before anything else: {rows.length} days in view
         </Text>
       </View>
 
@@ -83,7 +83,7 @@ export function CoveragePanel({ rows }: CoveragePanelProps) {
                   ]}
                 />
               </View>
-              <Text variant="caption" color="textFaint" style={styles.rowValue}>
+              <Text variant="caption" color="textMuted" style={styles.rowValue}>
                 {c.answered}/{c.total}
                 {gap > 1 ? ` · gap ${gap}d` : ''}
               </Text>

@@ -30,7 +30,7 @@ import { EVIDENCE_GATES, type Finding, finding } from './gate';
  * relates a habit to mood, sleep or anything else, and nothing recommends,
  * scores or targets.
  *
- * ── The rule this module exists to state ────────────────────────────────────
+ * The rule this module exists to state
  *
  * **An occurrence that came round and was not logged is a miss.** Not a hole in
  * the dataset to be stepped around: the habit was due, nothing was recorded,
@@ -406,7 +406,7 @@ function precisionFor(row: HabitRollUp): string {
 /**
  * How the days fell: the longest run kept, and the longest gap.
  *
- * ── Why a longest run is never printed on its own ───────────────────────────
+ * Why a longest run is never printed on its own
  *
  * A maximum grows with the window. Watch a habit for thirteen weeks instead of
  * four and its best run gets longer at exactly the same daily rate, because
@@ -419,7 +419,7 @@ function precisionFor(row: HabitRollUp): string {
  * 85% is what nine days at 85% looks like; a nine-day run at 40% is a fortnight
  * that actually went differently.
  *
- * ── Why there is no leaderboard ─────────────────────────────────────────────
+ * Why there is no leaderboard
  *
  * Ranking habits by their longest streak is the one thing this is deliberately
  * not. `LoggingCalendarCard` already states the position: a streak of
@@ -442,7 +442,7 @@ function runShape(row: HabitRollUp): string {
   // every time would bury the one time it is not.
   const notable =
     kept >= chance + 2
-      ? ` — longer than the ${periodWord(row.habit, Math.round(chance))} this habit's own rate would usually throw up`
+      ? `, longer than the ${periodWord(row.habit, Math.round(chance))} this habit's own rate would usually throw up`
       : '';
   // A gap of nothing is not a gap, and "longest gap: 0 days" is a sentence
   // about something that did not happen.
@@ -629,7 +629,7 @@ function dayWord(n: number): string {
   return n === 1 ? '1 day' : `${n} days`;
 }
 
-// ── Why skips happened ───────────────────────────────────────────────────────
+// Why skips happened
 
 /** A skip reason as it reads inside a sentence — shared with routines'. */
 export const REASON_WORD: Record<HabitSkipReason, string> = {
@@ -644,7 +644,7 @@ export const REASON_WORD: Record<HabitSkipReason, string> = {
 /**
  * The reasons given for recorded skips, across every habit, as counts.
  *
- * ── The selection problem, which is the whole caveat ────────────────────────
+ * The selection problem, which is the whole caveat
  *
  * A reason exists only on a skip someone *recorded*, and recorded skips are not
  * a random sample of missed days. The silent misses — due, nothing logged
@@ -699,7 +699,7 @@ export function skipReasonFinding(
   });
 }
 
-// ── When habits get done ─────────────────────────────────────────────────────
+// When habits get done
 
 /** The clock axis a habit's time is drawn on, widened if the data needs it. */
 const DAY_START = 5 * 60;
@@ -739,7 +739,7 @@ export interface HabitTime {
 /**
  * When each habit actually gets done.
  *
- * ── What a time is, and what it is not ──────────────────────────────────────
+ * What a time is, and what it is not
  *
  * One time per day: the first completion's. A habit done eight times a day
  * would otherwise put eight points into one median, and the claim is about the

@@ -147,7 +147,7 @@ function HabitCardImpl({
                 {paceLabel(habit, viewDate)
                   .split(' · ')
                   .map((part) => (
-                    <Text key={part} variant="caption" color="textFaint" numberOfLines={1}>
+                    <Text key={part} variant="caption" color="textMuted" numberOfLines={1}>
                       {part}
                     </Text>
                   ))}

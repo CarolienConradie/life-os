@@ -72,7 +72,7 @@ export function WelcomeScreen() {
             {INVITE_ONLY_MESSAGE}
           </Text>
           <Button
-            label="Explore demo"
+            label="See it with sample data"
             variant="secondary"
             size="md"
             icon="eye-outline"

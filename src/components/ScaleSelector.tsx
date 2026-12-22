@@ -53,6 +53,7 @@ export function ScaleSelector({
             accessibilityRole="button"
             accessibilityLabel={`${label ? label + ' ' : ''}${n} of ${max}`}
             accessibilityState={{ selected: n === value }}
+            aria-pressed={n === value}
           >
             <View
               style={[

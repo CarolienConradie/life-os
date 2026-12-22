@@ -39,24 +39,42 @@ function contrast(a: string, b: string): number {
 const REQUIRED: Array<{ token: keyof ThemeColors; min: number; use: string }> = [
   { token: 'text', min: 4.5, use: 'body' },
   { token: 'textSecondary', min: 4.5, use: 'body' },
-  { token: 'textMuted', min: 4.5, use: 'captions and metadata — body text' },
-  { token: 'textFaint', min: 3, use: 'decorative only' },
+  { token: 'textMuted', min: 4.5, use: 'captions, metadata, placeholders' },
+  { token: 'textFaint', min: 3, use: 'icons, rules and fills, never words' },
   { token: 'accentDeep', min: 4.5, use: 'links and emphasis' },
-  { token: 'warning', min: 3, use: 'status icons' },
-  { token: 'danger', min: 3, use: 'status icons' },
+  { token: 'warning', min: 4.5, use: 'warning text and icons' },
+  { token: 'danger', min: 4.5, use: 'error text and the danger button' },
   { token: 'success', min: 3, use: 'status icons' },
   { token: 'info', min: 3, use: 'status icons' },
 ];
+
+/** Every ground a token is drawn on: the page, the dimmed page, cards, and muted cards. */
+const GROUNDS = ['background', 'backgroundDim', 'surface', 'surfaceMuted'] as const;
 
 describe.each([
   ['light', lightColors],
   ['dark', darkColors],
   ['e-ink', einkColors],
 ])('%s theme contrast', (_name, colors) => {
-  it.each(REQUIRED)('$token clears $min:1 on both grounds ($use)', ({ token, min }) => {
+  it.each(REQUIRED)('$token clears $min:1 on every ground ($use)', ({ token, min }) => {
     const value = colors[token] as string;
-    expect(contrast(value, colors.background)).toBeGreaterThanOrEqual(min);
-    expect(contrast(value, colors.surface)).toBeGreaterThanOrEqual(min);
+    const failing = GROUNDS.filter((ground) => contrast(value, colors[ground]) < min);
+    expect(failing).toEqual([]);
+  });
+
+  it.each([
+    ['textMuted', 'accentSoft'],
+    ['textMuted', 'dangerSoft'],
+    ['textMuted', 'warningSoft'],
+    ['accentDeep', 'accentSoft'],
+    ['danger', 'dangerSoft'],
+    ['warning', 'warningSoft'],
+  ] as const)('%s reads at 4.5:1 on %s, the fill it sits on', (token, fill) => {
+    expect(contrast(colors[token], colors[fill])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the Undo label readable on the inverted toast', () => {
+    expect(contrast(colors.accentSoft, colors.text)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

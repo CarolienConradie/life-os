@@ -51,9 +51,9 @@ export const WeekStrip = memo(function WeekStrip({ selectedDate, onSelect }: Wee
         const dayColor = isToday
           ? theme.colors.background
           : isPast
-            ? theme.colors.textFaint
+            ? theme.colors.textMuted
             : theme.colors.text;
-        const dowColor = isToday ? theme.colors.background : theme.colors.textFaint;
+        const dowColor = isToday ? theme.colors.background : theme.colors.textMuted;
 
         return (
           <Pressable
@@ -62,6 +62,7 @@ export const WeekStrip = memo(function WeekStrip({ selectedDate, onSelect }: Wee
             disabled={!onSelect}
             accessibilityRole="tab"
             accessibilityState={{ selected: isSelected }}
+            aria-selected={isSelected}
             accessibilityLabel={`${DOW_LABELS[dow]} ${dayNum}${isToday ? ', today' : ''}`}
             style={({ pressed }) => [
               styles.cell,

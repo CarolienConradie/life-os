@@ -123,7 +123,7 @@ export function RecordHeader({ coverage, days, windowLabel }: RecordHeaderProps)
         {LEGEND.filter(([k]) => kinds.has(k)).map(([kind, label]) => (
           <View key={kind} style={styles.legendItem}>
             <View style={[styles.swatch, cellStyle(kind)]} />
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               {label} · {days.filter((d) => d.kind === kind).length}
             </Text>
           </View>

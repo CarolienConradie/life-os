@@ -8,7 +8,7 @@ import { phrasingSources } from '@/utils';
 /**
  * One plain-language paragraph over a set of findings, or nothing.
  *
- * ── Why the key is the sentences themselves ─────────────────────────────────
+ * Why the key is the sentences themselves
  *
  * Analytics recomputes its findings on every render — a window change, a
  * measure change, a store touch anywhere. Keying the request on the findings

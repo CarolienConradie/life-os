@@ -152,6 +152,7 @@ function Row({
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${subtitle}`}
       accessibilityState={{ selected }}
+      aria-pressed={selected}
       style={({ pressed }) => [
         styles.row,
         {

@@ -111,12 +111,6 @@ export function coverage(values: (number | null)[]): Coverage {
   };
 }
 
-/** Share of days where a boolean was true. Nulls are not possible here. */
-export function shareTrue(values: boolean[]): number | null {
-  if (values.length === 0) return null;
-  return values.filter(Boolean).length / values.length;
-}
-
 /**
  * The longest run of consecutive days with no value.
  *

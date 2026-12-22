@@ -1,18 +1,6 @@
 import { create } from 'zustand';
 
-import { isDuplicateKeyError, isMissingRowError } from '@/services/pgErrors';
-import { cache, StorageKeys } from '@/services/storage';
-import { isSupabaseConfigured } from '@/services/supabase';
-import {
-  hydrateSyncLedger,
-  noteDeletedLocally,
-  noteDeletedRemotely,
-  noteRestored,
-  noteSynced,
-  reconcileDeletions,
-  wasConfirmedByServer,
-} from '@/services/syncLedger';
-import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
+import { StorageKeys } from '@/services/storage';
 import { tasksService } from '@/services/tasksService';
 import type {
   HabitSkipReason,
@@ -21,7 +9,6 @@ import type {
   Task,
   TaskCategory,
   TaskLogEntry,
-  TaskMove,
   TaskOverride,
   TaskPriority,
   TaskRecurrence,
@@ -38,17 +25,24 @@ import {
   isTaskDoneOn,
   isTaskOpenOn,
   logForDate,
-  mergeByUpdatedAt,
   movesAfter,
   nextDueDate,
   normalizeTags,
   ruleOf,
-  splitPending,
   todayISO,
   withStepToggled,
 } from '@/utils';
 
 import { currentUserId } from './currentUser';
+import {
+  addRecord,
+  type EditableSlice,
+  editRecords,
+  forgetRecord,
+  loadRecords,
+  removeRecords,
+  restoreRecord,
+} from './recordSync';
 import { memoSelector, memoSelectorByDay } from './selectorCache';
 
 export interface NewTaskInput {
@@ -147,7 +141,7 @@ interface TasksState {
   forget: (id: string) => void;
   /** Reinserts a previously-removed task (used by the undo toast). */
   restore: (task: Task) => Promise<void>;
-  // ── Batch operations (multi-select) ────────────────────────────────────────
+  // Batch operations (multi-select)
   /** Complete every still-open task in `ids` (recurring ones log today's occurrence). */
   completeMany: (ids: string[]) => Promise<void>;
   /** Delete every task in `ids` in one local commit, then sync each removal. */
@@ -156,22 +150,40 @@ interface TasksState {
   rescheduleMany: (ids: string[], dueDate?: string) => Promise<void>;
 }
 
-function persist(tasks: Task[]) {
-  void cache.set(StorageKeys.tasks, tasks);
-}
+export const taskRecords: EditableSlice<Task> = {
+  entity: 'tasks',
+  service: () => tasksService,
+  cacheKey: StorageKeys.tasks,
+  read: () => useTasksStore.getState().tasks,
+  write: (tasks) => useTasksStore.setState({ tasks }),
+  markLoaded: () => useTasksStore.setState({ loaded: true }),
+  newest: 'first',
+};
 
 /**
- * Local-first task store. Mutations apply immediately to local state + cache,
- * then sync to Supabase in the background when configured. This keeps the UI
- * instant and fully usable offline.
+ * Every change to a task goes through here, one or many at a time.
+ *
+ * A changed due date or plan is kept as a move (0066), so every path that moves
+ * a day records it: reschedule, batch, the form, a drag.
  */
+async function editTasks(edits: ReadonlyMap<string, Partial<Task>>): Promise<void> {
+  const at = new Date().toISOString();
+  const withMoves = new Map(edits);
+  for (const task of taskRecords.read()) {
+    const patch = edits.get(task.id);
+    const moves = patch && movesAfter(task, patch, at);
+    if (moves) withMoves.set(task.id, { ...patch, moves });
+  }
+  await editRecords(taskRecords, withMoves, at);
+}
+
 /**
  * Advance a recurring task to the first occurrence it still owes, marking every
  * scheduled occurrence that passed unlogged as an owned miss.
  *
  * `log` is mutated in place; the new due date is returned.
  *
- * ── What "still owes" means, and why it is not "the next one" ───────────────
+ * What "still owes" means, and why it is not "the next one"
  *
  * A repeating task is a cadence, not a backlog. Missing Monday, Tuesday and
  * Wednesday of a daily task does not mean three sessions are owed — it means
@@ -222,51 +234,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
   tasks: [],
   loaded: false,
 
-  async load() {
-    const cached = await cache.get<Task[]>(StorageKeys.tasks);
-    if (cached) set({ tasks: cached, loaded: true });
-
-    const uid = currentUserId();
-    if (!uid || !isSupabaseConfigured) {
-      set({ loaded: true });
-      return;
-    }
-    await hydrateSyncLedger();
-    try {
-      // Settle deletions in both directions *before* merging: drop tasks deleted
-      // on another device, and ignore rows whose local delete hasn't landed yet.
-      // Without this the re-push below reads a task deleted elsewhere as one the
-      // server never received, and uploads it again.
-      const { remote, local } = reconcileDeletions(
-        'tasks',
-        await tasksService.list(uid),
-        get().tasks,
-      );
-      // Preserve locally-created records that never synced, then last-write-
-      // wins merge everything else so a fresher local edit isn't clobbered
-      // by a stale server copy.
-      const { pending } = splitPending(remote, local);
-      const merged = mergeByUpdatedAt(local, remote);
-      set({ tasks: merged, loaded: true });
-      persist(merged);
-      noteSynced(
-        'tasks',
-        remote.map((t) => t.id),
-      );
-
-      // Re-push anything the server doesn't have.
-      //
-      // This used to assume the sync engine still had a queued create for every
-      // local-only task. It doesn't always: an op the server refuses 8 times is
-      // set aside, and a signed-out or cleared queue holds nothing, so a spell of
-      // failing writes orphaned those tasks — they stayed on the device that
-      // made them, with nothing left to push them. Reconciling on load makes the
-      // orphan self-healing instead of terminal.
-      enqueueMissingCreates('tasks', pending, uid);
-    } catch {
-      set({ loaded: true });
-    }
-  },
+  load: () => loadRecords(taskRecords),
 
   async add(input) {
     const uid = currentUserId();
@@ -303,95 +271,11 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       createdAt: now,
       updatedAt: now,
     };
-    const next = [task, ...get().tasks];
-    set({ tasks: next });
-    persist(next);
-
-    if (uid && isSupabaseConfigured) {
-      try {
-        const saved = await tasksService.create(task);
-        set({ tasks: get().tasks.map((t) => (t.id === task.id ? saved : t)) });
-        persist(get().tasks);
-      } catch (err) {
-        // The row is already on the server (a previous insert landed, or a
-        // reconciliation pushed it). Nothing to retry — that's the end state
-        // this op wanted.
-        if (isDuplicateKeyError(err)) return task;
-        // Queue for background retry — no more silent drops. The message is
-        // recorded up front (not only on the first retry) so a schema mismatch
-        // like a missing column is visible in the sync indicator immediately
-        // rather than showing an unexplained "1 unsynced" for hours.
-        useSyncQueue.getState().enqueue({
-          entity: 'tasks',
-          kind: 'create',
-          recordId: task.id,
-          userId: uid,
-          payload: task as unknown as Record<string, unknown>,
-          lastError: (err as Error)?.message,
-        });
-      }
-    }
+    await addRecord(taskRecords, task);
     return task;
   },
 
-  async update(id, patch) {
-    // One timestamp for the edit, used locally, sent to the server and
-    // queued with the op — so a write that waits days in the outbox still
-    // claims the moment it was made. See services/conditionalUpdate.ts.
-    const updatedAt = new Date().toISOString();
-    // A changed due date or plan is kept as a move (0066) — here, so every
-    // path that moves a day records it: reschedule, batch, the form, a drag.
-    const current = get().tasks.find((t) => t.id === id);
-    const moves = current ? movesAfter(current, patch, updatedAt) : undefined;
-    const edit = { ...patch, ...(moves && { moves }), updatedAt };
-    const next = get().tasks.map((t) => (t.id === id ? { ...t, ...edit } : t));
-    set({ tasks: next });
-    persist(next);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      try {
-        await tasksService.update(id, edit);
-      } catch (err) {
-        // No row matched. If the server once confirmed this task, another
-        // device deleted it: the edit is moot, and so is the local copy.
-        if (isMissingRowError(err) && (await wasConfirmedByServer('tasks', id))) {
-          get().forget(id);
-          return;
-        }
-        // Otherwise its create never landed. Patching it can never succeed, so
-        // push the whole local record instead. Without this a task created while
-        // writes were failing stayed on one device forever, retrying an update
-        // against a row that doesn't exist.
-        if (isMissingRowError(err)) {
-          const local = get().tasks.find((t) => t.id === id);
-          if (local) {
-            try {
-              await tasksService.create(local);
-              return;
-            } catch (createErr) {
-              useSyncQueue.getState().enqueue({
-                entity: 'tasks',
-                kind: 'create',
-                recordId: id,
-                userId: uid,
-                payload: local as unknown as Record<string, unknown>,
-                lastError: (createErr as Error)?.message,
-              });
-              return;
-            }
-          }
-        }
-        useSyncQueue.getState().enqueue({
-          entity: 'tasks',
-          kind: 'update',
-          recordId: id,
-          userId: uid,
-          payload: edit as unknown as Record<string, unknown>,
-          lastError: (err as Error)?.message,
-        });
-      }
-    }
-  },
+  update: (id, patch) => editTasks(new Map([[id, patch]])),
 
   async toggle(id) {
     const task = get().tasks.find((t) => t.id === id);
@@ -629,20 +513,21 @@ export const useTasksStore = create<TasksState>((set, get) => ({
   },
 
   async planFor(ids, date) {
-    for (const id of ids) {
-      const task = get().tasks.find((t) => t.id === id);
+    const edits = new Map<string, Partial<Task>>();
+    for (const task of get().tasks.filter((t) => ids.includes(t.id))) {
       // A repeat is on its own days already; it has no plan of its own.
-      if (!task || isRecurring(task.recurrence) || task.plannedOn === date) continue;
-      await get().update(id, { plannedOn: date, ...(task.someday && { someday: false }) });
+      if (isRecurring(task.recurrence) || task.plannedOn === date) continue;
+      edits.set(task.id, { plannedOn: date, ...(task.someday && { someday: false }) });
     }
+    await editTasks(edits);
   },
 
   async setSomeday(ids, on) {
-    for (const id of ids) {
-      const task = get().tasks.find((t) => t.id === id);
-      if (!task || isRecurring(task.recurrence) || !!task.someday === on) continue;
-      await get().update(
-        id,
+    const edits = new Map<string, Partial<Task>>();
+    for (const task of get().tasks.filter((t) => ids.includes(t.id))) {
+      if (isRecurring(task.recurrence) || !!task.someday === on) continue;
+      edits.set(
+        task.id,
         on
           ? {
               someday: true,
@@ -652,110 +537,26 @@ export const useTasksStore = create<TasksState>((set, get) => ({
           : { someday: false },
       );
     }
+    await editTasks(edits);
   },
 
-  async reschedule(id, dueDate) {
-    // `dueDate` undefined clears the date (handled via key-presence in the
-    // service update). A date brings a parked task out of Someday.
-    const task = get().tasks.find((t) => t.id === id);
-    await get().update(id, { dueDate, ...(dueDate && task?.someday && { someday: false }) });
-  },
+  reschedule: (id, dueDate) => get().rescheduleMany([id], dueDate),
 
   async reorder(orderedIds) {
     const position = new Map(orderedIds.map((id, i) => [id, i]));
-    const now = new Date().toISOString();
-
-    // Apply the whole reorder to local state in one commit so the list doesn't
-    // visibly settle row-by-row, then persist each changed row individually
-    // (there's no bulk endpoint, and per-row updates dedupe in the sync queue).
-    const changed: { id: string; idx: number }[] = [];
-    const next = get().tasks.map((t) => {
-      const idx = position.get(t.id);
-      if (idx === undefined || t.sortIndex === idx) return t;
-      changed.push({ id: t.id, idx });
-      return { ...t, sortIndex: idx, updatedAt: now };
-    });
-    if (changed.length === 0) return;
-    set({ tasks: next });
-    persist(next);
-
-    const uid = currentUserId();
-    if (!isSupabaseConfigured || !uid) return;
-    for (const { id, idx } of changed) {
-      try {
-        await tasksService.update(id, { sortIndex: idx, updatedAt: now });
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'tasks',
-          kind: 'update',
-          recordId: id,
-          userId: uid,
-          payload: { sortIndex: idx, updatedAt: now },
-        });
-      }
+    const edits = new Map<string, Partial<Task>>();
+    for (const task of get().tasks) {
+      const idx = position.get(task.id);
+      if (idx !== undefined && task.sortIndex !== idx) edits.set(task.id, { sortIndex: idx });
     }
+    await editTasks(edits);
   },
 
-  async remove(id) {
-    const next = get().tasks.filter((t) => t.id !== id);
-    set({ tasks: next });
-    persist(next);
-    // Tombstone first: until the server stops returning this row, a load would
-    // otherwise merge it straight back in.
-    noteDeletedLocally('tasks', id);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      try {
-        await tasksService.remove(id);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'tasks',
-          kind: 'delete',
-          recordId: id,
-          userId: uid,
-          payload: {},
-        });
-      }
-    }
-  },
+  remove: (id) => removeRecords(taskRecords, [id]),
 
-  forget(id) {
-    noteDeletedRemotely('tasks', id);
-    if (!get().tasks.some((t) => t.id === id)) return;
-    const next = get().tasks.filter((t) => t.id !== id);
-    set({ tasks: next });
-    persist(next);
-  },
+  forget: (id) => forgetRecord(taskRecords, id),
 
-  async restore(task) {
-    const next = [task, ...get().tasks.filter((t) => t.id !== task.id)];
-    set({ tasks: next });
-    persist(next);
-    // Undo of a delete — lift the tombstone or the next load would re-remove it.
-    noteRestored('tasks', task.id);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      const queueRestore = () =>
-        useSyncQueue.getState().enqueue({
-          entity: 'tasks',
-          kind: 'restore',
-          recordId: task.id,
-          userId: uid,
-          payload: task as unknown as Record<string, unknown>,
-        });
-      // A delete that is still queued would otherwise run after this and
-      // remove the task again; one already on the wire must land first.
-      if (useSyncQueue.getState().withdrawDelete('tasks', task.id) === 'sending') {
-        queueRestore();
-        return;
-      }
-      try {
-        await tasksService.create(task);
-      } catch {
-        queueRestore();
-      }
-    }
-  },
+  restore: (task) => restoreRecord(taskRecords, task),
 
   async completeMany(ids) {
     // Reuse the single-task path so recurring tasks still log an occurrence and
@@ -767,78 +568,20 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     }
   },
 
-  async removeMany(ids) {
-    const idSet = new Set(ids);
-    const removed = get().tasks.filter((t) => idSet.has(t.id));
-    if (removed.length === 0) return;
-    const next = get().tasks.filter((t) => !idSet.has(t.id));
-    set({ tasks: next });
-    persist(next);
-    for (const task of removed) noteDeletedLocally('tasks', task.id);
-    const uid = currentUserId();
-    if (!isSupabaseConfigured || !uid) return;
-    for (const task of removed) {
-      try {
-        await tasksService.remove(task.id);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'tasks',
-          kind: 'delete',
-          recordId: task.id,
-          userId: uid,
-          payload: {},
-        });
-      }
-    }
-  },
+  removeMany: (ids) => removeRecords(taskRecords, ids),
 
   async rescheduleMany(ids, dueDate) {
-    const idSet = new Set(ids);
-    const now = new Date().toISOString();
-    let changed = false;
-    const unparked = new Set<string>();
-    const moved = new Map<string, TaskMove[]>();
-    const next = get().tasks.map((t) => {
-      if (!idSet.has(t.id)) return t;
-      changed = true;
-      // Kept as a move, as a single reschedule is (0066).
-      const moves = movesAfter(t, { dueDate }, now);
-      if (moves) moved.set(t.id, moves);
-      // A date brings a parked task out of Someday.
-      if (dueDate && t.someday) {
-        unparked.add(t.id);
-        return { ...t, dueDate, someday: false, updatedAt: now };
-      }
-      return { ...t, dueDate, ...(moves && { moves }), updatedAt: now };
-    });
-    if (!changed) return;
-    set({ tasks: next });
-    persist(next);
-    const uid = currentUserId();
-    if (!isSupabaseConfigured || !uid) return;
-    for (const id of ids) {
-      const patch = {
-        dueDate,
-        ...(unparked.has(id) && { someday: false }),
-        ...(moved.has(id) && { moves: moved.get(id) }),
-        updatedAt: now,
-      };
-      try {
-        await tasksService.update(id, patch);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'tasks',
-          kind: 'update',
-          recordId: id,
-          userId: uid,
-          payload: patch,
-        });
-      }
+    // `dueDate` undefined clears the date (the service goes by the key being
+    // there). A date brings a parked task out of Someday.
+    const edits = new Map<string, Partial<Task>>();
+    for (const task of get().tasks.filter((t) => ids.includes(t.id))) {
+      edits.set(task.id, { dueDate, ...(dueDate && task.someday && { someday: false }) });
     }
+    await editTasks(edits);
   },
 }));
 
-// ── Selectors ────────────────────────────────────────────────────────────────
+// Selectors
 
 /**
  * True when the task was completed today.
@@ -857,12 +600,6 @@ export function isCompletedToday(task: Task): boolean {
 export const selectDueOrOverdue = memoSelectorByDay(
   (s: TasksState) => s.tasks,
   (s: TasksState) => s.tasks.filter((t) => isTaskOpenOn(t, todayISO())),
-);
-
-/** Open tasks whose dueDate is strictly today. */
-export const selectDueToday = memoSelectorByDay(
-  (s: TasksState) => s.tasks,
-  (s: TasksState) => s.tasks.filter((t) => isTaskOpenOn(t) && t.dueDate === todayISO()),
 );
 
 /** Open tasks whose dueDate is strictly before today. */

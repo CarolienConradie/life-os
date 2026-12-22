@@ -2,7 +2,6 @@ import { addDays } from './date';
 import {
   buildRitualHistory,
   CATCH_UP_DAYS,
-  catchUpDates,
   isCatchUpDate,
   type Ritual,
   ritualCoverage,
@@ -55,8 +54,7 @@ describe('the quick check-in does not stay open', () => {
 });
 
 describe('catch-up window', () => {
-  it('covers today plus CATCH_UP_DAYS back', () => {
-    expect(catchUpDates(TODAY)).toEqual([d(0), d(1), d(2)]);
+  it('is today plus two days back', () => {
     expect(CATCH_UP_DAYS).toBe(2);
   });
 

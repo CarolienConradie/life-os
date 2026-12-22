@@ -16,6 +16,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 import { useConflictLog } from '@/services/conflictLog';
+import { useReflectionStore } from '@/store/reflectionStore';
 
 import { ConflictsScreen } from './ConflictsScreen';
 
@@ -148,5 +149,79 @@ describe('a conflict another device lost reads differently', () => {
     render(<ConflictsScreen />);
     expect(screen.getByText('Yours')).toBeTruthy();
     expect(screen.queryByText('Lost')).toBeNull();
+  });
+});
+
+describe('an entry kept one to a day', () => {
+  const lost = {
+    userId: UID,
+    date: '2026-09-13',
+    wentWell: 'a walk',
+    learned: 'pace myself',
+    intentionLived: 'partly',
+    note: null,
+    recordedAt: MONDAY,
+    timezone: 'Africa/Johannesburg',
+    createdAt: MONDAY,
+  };
+  const seedReflection = () =>
+    seed({
+      entity: 'reflection',
+      recordId: '2026-09-13',
+      losingPatch: lost,
+      winningRow: {
+        id: 'r1',
+        user_id: UID,
+        date: '2026-09-13',
+        went_well: 'a long lunch',
+        learned: 'pace myself',
+        intention_lived: 'yes',
+        note: null,
+        recorded_at: THURSDAY,
+        timezone: 'UTC',
+        created_at: THURSDAY,
+        updated_at: THURSDAY,
+      },
+    });
+
+  it('goes by its day, and shows only the answers that differ', () => {
+    seedReflection();
+    render(<ConflictsScreen />);
+
+    expect(screen.getByText('Reflection')).toBeTruthy();
+    expect(screen.getByText(/Sep 13|13 Sep/)).toBeTruthy();
+    expect(screen.getByText('What went well')).toBeTruthy();
+    expect(screen.getByText('a walk')).toBeTruthy();
+    expect(screen.getByText('a long lunch')).toBeTruthy();
+    expect(screen.getByText('Somewhat')).toBeTruthy();
+    expect(screen.queryByText('What you learned')).toBeNull();
+    expect(screen.queryByText(/Timezone|Recorded|Created|User/)).toBeNull();
+  });
+
+  it('is restored whole', async () => {
+    const restore = jest.fn(async () => {});
+    useReflectionStore.setState({ restore });
+    seedReflection();
+    render(<ConflictsScreen />);
+
+    fireEvent.press(screen.getByLabelText(/Restore your version of/));
+    await screen.findByText('Nothing was overwritten');
+
+    expect(restore).toHaveBeenCalledWith(expect.objectContaining(lost));
+  });
+
+  it('names the part of the day for a check-in', () => {
+    seed({
+      entity: 'dailyState',
+      recordId: '2026-09-13#evening',
+      losingPatch: { eventDate: '2026-09-13', slot: 'evening', mood: 3, selfTrust: 4 },
+      winningRow: { event_date: '2026-09-13', slot: 'evening', mood: 7, self_trust: 6 },
+    });
+    render(<ConflictsScreen />);
+
+    expect(screen.getByText(/, evening$/)).toBeTruthy();
+    expect(screen.getByText('Mood')).toBeTruthy();
+    expect(screen.getByText('Self-trust')).toBeTruthy();
+    expect(screen.queryByText('Slot')).toBeNull();
   });
 });

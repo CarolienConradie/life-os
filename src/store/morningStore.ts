@@ -1,13 +1,12 @@
 import { create } from 'zustand';
 
 import { morningService } from '@/services/morningService';
-import { cache, StorageKeys } from '@/services/storage';
-import { isSupabaseConfigured } from '@/services/supabase';
+import { StorageKeys } from '@/services/storage';
 import type { ISODateString, MorningEntry } from '@/types';
-import { createId, localTimezone, mergeByNaturalKey, mergeRemoteRow, todayISO } from '@/utils';
+import { createId, localTimezone, todayISO } from '@/utils';
 
-import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
+import { type EntrySlice, loadEntries, restoreEntry, saveEntry } from './dayEntrySync';
 
 export interface MorningInput {
   /**
@@ -38,45 +37,31 @@ interface MorningState {
    *  morning can be caught up within the catch-up window — see
    *  `CATCH_UP_DAYS`. */
   saveToday: (input: MorningInput, date?: ISODateString) => Promise<void>;
+  /** Put back an entry from the conflict log. See `restoreEntry`. */
+  restore: (lost: Partial<MorningEntry>) => Promise<void>;
 }
 
-function persist(entries: MorningEntry[]) {
-  void cache.set(StorageKeys.morning, entries);
-}
+export const morningEntries: EntrySlice<MorningEntry> = {
+  entity: 'morning',
+  service: () => morningService,
+  cacheKey: StorageKeys.morning,
+  read: () => useMorningStore.getState().entries,
+  write: (entries) => useMorningStore.setState({ entries }),
+  markLoaded: () => useMorningStore.setState({ loaded: true }),
+  keyOf: (e) => e.date,
+  order: (a, b) => (a.date < b.date ? 1 : -1),
+};
 
 /**
  * Morning Mindset entries — one per day (gratitude, affirmations, intention).
  * Local-first like the other journaling slices: the ritual must work offline
  * and never block on the network.
  */
-export const useMorningStore = create<MorningState>((set, get) => ({
+export const useMorningStore = create<MorningState>((_set, get) => ({
   entries: [],
   loaded: false,
 
-  async load() {
-    const cached = await cache.get<MorningEntry[]>(StorageKeys.morning);
-    if (cached) set({ entries: cached, loaded: true });
-
-    const uid = currentUserId();
-    if (!uid || !isSupabaseConfigured) {
-      set({ loaded: true });
-      return;
-    }
-    try {
-      const remote = await morningService.list(uid);
-      // Natural-key LWW: these rows carry `updated_at` since migration 0038, so
-      // a fresher local edit now wins over a stale server copy instead of the
-      // server always winning. Keyed on `date` because the client id and the
-      // server id differ for a row that hasn't synced yet.
-      const merged = mergeByNaturalKey(get().entries, remote, (e) => e.date).sort((a, b) =>
-        a.date < b.date ? 1 : -1,
-      );
-      set({ entries: merged, loaded: true });
-      persist(merged);
-    } catch {
-      set({ loaded: true });
-    }
-  },
+  load: () => loadEntries(morningEntries),
 
   async saveToday(input, date) {
     const uid = currentUserId();
@@ -107,31 +92,13 @@ export const useMorningStore = create<MorningState>((set, get) => ({
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
-    const next = [entry, ...get().entries.filter((e) => e.date !== today)];
-    set({ entries: next });
-    persist(next);
-
-    await commitWrite({
-      entity: 'morning',
-      kind: 'upsert',
-      recordId: entry.id,
-      payload: entry as unknown as Record<string, unknown>,
-      send: () => morningService.upsert(entry),
-      // Overlay, don't replace. `morning_entries` has no columns for the
-      // morning state check-in (mood / energy / sleepQuality / excitement /
-      // morningNote / todayFocus), so the mapped server row comes back
-      // without them — assigning it straight into state erased them from
-      // memory, and the persist() below wrote that loss to disk.
-      onSent: (saved) => {
-        const reconciled = mergeRemoteRow(entry, saved as MorningEntry);
-        set({ entries: [reconciled, ...get().entries.filter((e) => e.date !== today)] });
-        persist(get().entries);
-      },
-    });
+    await saveEntry(morningEntries, entry);
   },
+
+  restore: (lost) => restoreEntry(morningEntries, lost),
 }));
 
-// ── Selectors ────────────────────────────────────────────────────────────────
+// Selectors
 export const selectMorningFor = (date: ISODateString) => (s: MorningState) =>
   s.entries.find((e) => e.date === date) ?? null;
 

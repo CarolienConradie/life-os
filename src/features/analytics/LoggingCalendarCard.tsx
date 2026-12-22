@@ -72,8 +72,8 @@ export function LoggingCalendarCard({ state, moods, weeks = 12 }: LoggingCalenda
 
       <Heatmap getIntensity={intensity} weeks={weeks} color={theme.colors.accent} />
 
-      <Text variant="caption" color="textFaint" style={styles.footnote}>
-        Morning, check-in and evening count separately. Gaps are not failures — but everything above
+      <Text variant="caption" color="textMuted" style={styles.footnote}>
+        Morning, check-in and evening count separately. Gaps are not failures, but everything above
         this card is only as readable as the days behind it.
       </Text>
     </Card>

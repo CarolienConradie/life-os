@@ -58,7 +58,7 @@ export const HABIT_TEMPLATES: HabitTemplate[] = [
     targetPerPeriod: 1,
     measure: { kind: 'minutes', target: 10, unit: 'min' },
     reminderTime: 'morning',
-    why: 'Ten minutes each morning — start a timer, or log the minutes.',
+    why: 'Ten minutes each morning. Start a timer, or log the minutes.',
   },
   {
     id: 'walk',
@@ -87,7 +87,7 @@ export const HABIT_TEMPLATES: HabitTemplate[] = [
     category: 'social',
     cadence: 'perMonth',
     targetPerPeriod: 2,
-    why: 'Twice a month, any day — with how many days are left.',
+    why: 'Twice a month, any day, with how many days are left.',
   },
   {
     id: 'phone',

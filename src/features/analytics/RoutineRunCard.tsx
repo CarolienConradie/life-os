@@ -78,7 +78,7 @@ export function RoutineRunCard({ name, days, findings, steps, stepRates }: Routi
         <Text variant="bodyStrong" style={styles.title} numberOfLines={1}>
           {name}
         </Text>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           {days.length} day{days.length === 1 ? '' : 's'}
         </Text>
       </View>
@@ -109,7 +109,7 @@ export function RoutineRunCard({ name, days, findings, steps, stepRates }: Routi
         ).map(([outcome, label]) => (
           <View key={outcome} style={styles.legendItem}>
             <View style={[styles.legendSwatch, cellStyle(outcome)]} />
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               {label}
             </Text>
           </View>
@@ -176,11 +176,11 @@ function rowLabel(id: string, fallback: string): string {
   return ROW_LABELS.find(([prefix]) => id.startsWith(prefix))?.[1] ?? fallback;
 }
 
-/** Findings are titled "Morning — starting on time" so they read standalone in
+/** Findings are titled "Morning: starting on time" so they read standalone in
  *  a flat list; inside the routine's own card the name is already the heading,
  *  so it is dropped rather than printed twice on every line. */
 function shortTitle(title: string, name: string): string {
-  const prefix = `${name} — `;
+  const prefix = `${name}: `;
   const rest = title.startsWith(prefix) ? title.slice(prefix.length) : title;
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }

@@ -1,5 +1,7 @@
 import type { MoodCheckIn } from '@/types';
+import type { MoodCheckInRow } from '@/types/database';
 
+import { listAll } from './listAll';
 import { mapMoodCheckIn } from './mappers';
 import { supabase } from './supabase';
 
@@ -12,14 +14,11 @@ const TABLE = 'mood_check_ins';
  */
 export const moodService = {
   async list(userId: string): Promise<MoodCheckIn[]> {
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select('*')
-      .eq('user_id', userId)
-      .order('logged_at', { ascending: false })
-      .limit(500);
-    if (error) throw new Error(error.message);
-    return (data ?? []).map(mapMoodCheckIn);
+    const rows = await listAll<MoodCheckInRow>(TABLE, userId, {
+      column: 'logged_at',
+      ascending: false,
+    });
+    return rows.map(mapMoodCheckIn);
   },
 
   async create(input: MoodCheckIn): Promise<MoodCheckIn> {

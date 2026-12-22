@@ -48,13 +48,9 @@ export type MainTabParamList = {
 };
 
 /**
- * Routes registered for the six core experiences (Habits, Routines, Tasks,
- * Mood, Morning Review, Evening Reflection) plus the account surfaces.
- *
- * Non-core features keep their screens, stores and services in the repo — they
- * still typecheck and their tests still run — but their routes are not
- * registered, so nothing can navigate to them. Reviving one means restoring its
- * entry here and flipping `core: true` in `ALL_MODULES`. See `docs/AUDIT.md`.
+ * Routes for the six core experiences (Habits, Routines, Tasks, Mood, Morning
+ * Review, Evening Reflection) plus the account surfaces. The retired modules
+ * were deleted outright; see `ALL_MODULES` in `settingsStore.ts`.
  */
 export type AppStackParamList = {
   Tabs: NavigatorScreenParams<MainTabParamList>;

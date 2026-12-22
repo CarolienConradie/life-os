@@ -343,7 +343,7 @@ export function totalCompletions(habit: Habit): number {
   return habit.completedDates.length;
 }
 
-// ── Mutation helpers (pure) ──────────────────────────────────────────────────
+// Mutation helpers (pure)
 /** Append one completion for today. */
 export function addCompletion(
   dates: ISODateString[],

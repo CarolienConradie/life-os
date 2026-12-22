@@ -159,12 +159,12 @@ export function RoutineDetailScreen() {
           {planFrom}
         </Text>
         {!routine.onDemand && plan.start && (
-          <Text variant="caption" color="textFaint" center>
+          <Text variant="caption" color="textMuted" center>
             Reminder: {describeReminder(routine.reminder)}
           </Text>
         )}
         {backup && (
-          <Text variant="caption" color="textFaint" center>
+          <Text variant="caption" color="textMuted" center>
             Plan B: {backup.name}
           </Text>
         )}
@@ -198,7 +198,7 @@ export function RoutineDetailScreen() {
                   },
                 ]}
               >
-                <Text variant="caption" color="textFaint" style={styles.stepIndex}>
+                <Text variant="caption" color="textMuted" style={styles.stepIndex}>
                   {i + 1}
                 </Text>
                 <View style={styles.stepBody}>
@@ -245,7 +245,7 @@ export function RoutineDetailScreen() {
                   <StepExtras step={step} />
                 </View>
                 <Text variant="caption" color="textMuted">
-                  {step.durationMinutes ? `${step.durationMinutes} min` : '—'}
+                  {step.durationMinutes ? `${step.durationMinutes} min` : '–'}
                 </Text>
               </View>
             );

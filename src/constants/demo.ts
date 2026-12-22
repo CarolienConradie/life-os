@@ -29,7 +29,7 @@ export const DEMO_USER_ID = 'demo-user-000';
 export const IS_DEMO_BUILD = process.env.EXPO_PUBLIC_DEMO === '1';
 
 /** The strip across the top of every screen in the demo build. */
-export const DEMO_BANNER_TEXT = 'Demo — nothing here is saved to an account.';
+export const DEMO_BANNER_TEXT = 'Demo: nothing here is saved to an account.';
 
 /** Shown wherever the app used to offer sign-up. */
 export const INVITE_ONLY_MESSAGE =
@@ -37,4 +37,4 @@ export const INVITE_ONLY_MESSAGE =
 
 /** Where the plain-language summaries would be, in the demo build. */
 export const AI_OFF_IN_DEMO_MESSAGE =
-  'Plain-language summaries are off in the demo. They need an account and a language model, and the demo has neither — the computed findings are all here.';
+  'Plain-language summaries are off in the demo. They need an account and a language model, and the demo has neither. The computed findings are all here.';

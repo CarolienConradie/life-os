@@ -189,7 +189,7 @@ function TimerStopSheet({
     >
       <View style={styles.body}>
         <Text variant="body" color="textSecondary">
-          {`It ran for ${ran} — longer than a session usually lasts. How many minutes should go to ${dayWord}?`}
+          {`It ran for ${ran}, longer than a session usually lasts. How many minutes should go to ${dayWord}?`}
         </Text>
         <Input
           value={typed}

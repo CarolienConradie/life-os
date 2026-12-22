@@ -91,7 +91,7 @@ export function UndoToast() {
           accessibilityRole="button"
           accessibilityLabel="Undo"
         >
-          <Text variant="body" style={{ color: theme.colors.accent, fontWeight: '700' }}>
+          <Text variant="body" style={{ color: theme.colors.accentSoft, fontWeight: '700' }}>
             Undo
           </Text>
         </Pressable>

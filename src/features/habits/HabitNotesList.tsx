@@ -38,7 +38,7 @@ export function HabitNotesList({
             <Pressable
               onPress={() => onOpenDay(n.date)}
               accessibilityRole="button"
-              accessibilityLabel={`${n.date === today ? 'Today' : formatDate(n.date)}: ${n.text} — open this day`}
+              accessibilityLabel={`${n.date === today ? 'Today' : formatDate(n.date)}: ${n.text}. Open this day`}
               style={styles.row}
             >
               <Text variant="caption" color="textMuted">

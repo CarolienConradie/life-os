@@ -241,7 +241,7 @@ export function WebSidebar() {
       <ScrollView style={styles.navScroll} showsVerticalScrollIndicator={false}>
         {/* Main nav */}
         <View style={styles.navSection}>
-          <Text variant="label" color="textFaint" style={styles.sectionLabel}>
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
             NAVIGATE
           </Text>
           {NAV_ITEMS.map((item) => {
@@ -305,7 +305,7 @@ export function WebSidebar() {
           heading never sits alone. */}
         {visibleExtras.length > 0 && (
           <View style={styles.navSection}>
-            <Text variant="label" color="textFaint" style={styles.sectionLabel}>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
               LIFE
             </Text>
             {visibleExtras.map((item) => {
@@ -350,7 +350,7 @@ export function WebSidebar() {
         {/* Task lists (item 12): the first few, small, and the way to all of them. */}
         {tasksOn && (
           <View style={styles.navSection}>
-            <Text variant="label" color="textFaint" style={styles.sectionLabel}>
+            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
               LISTS
             </Text>
             {lists.slice(0, SIDEBAR_LISTS).map((l) => (
@@ -386,7 +386,7 @@ export function WebSidebar() {
       <Pressable
         onPress={() => navigation.navigate('Profile')}
         accessibilityRole="button"
-        accessibilityLabel={`${profile?.displayName ?? 'You'} — profile and settings`}
+        accessibilityLabel={`${profile?.displayName ?? 'You'}, profile and settings`}
         style={({ pressed }) => [
           styles.profileRow,
           { borderTopColor: theme.colors.borderSoft },

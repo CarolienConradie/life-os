@@ -2,12 +2,11 @@ import { create } from 'zustand';
 
 import { appDayService } from '@/services/appDayService';
 import { cache, StorageKeys } from '@/services/storage';
-import { isSupabaseConfigured } from '@/services/supabase';
 import type { AppDay, ISODateString } from '@/types';
 import { todayISO } from '@/utils';
 
 import { commitWrite } from './commitWrite';
-import { currentUserId } from './currentUser';
+import { loadSlice } from './loadSlice';
 
 /**
  * What the app knows about each date apart from its content.
@@ -61,28 +60,22 @@ export const useAppDayStore = create<AppDayState>((set, get) => ({
   days: {},
   loaded: false,
 
-  async load() {
-    const cached = await cache.get<Record<ISODateString, AppDay>>(StorageKeys.appDays);
-    if (cached) set({ days: cached, loaded: true });
-
-    const uid = currentUserId();
-    if (!uid || !isSupabaseConfigured) {
-      set({ loaded: true });
-      return;
-    }
-    try {
-      const remote = await appDayService.list(uid);
-      // Merged, not replaced, and with the same rule the server uses: a local
-      // open that has not flushed yet must survive the pull that would
-      // otherwise overwrite it with the server's older view of the day.
-      const days = { ...get().days };
-      for (const row of remote) days[row.date] = merge(days[row.date], row);
-      set({ days, loaded: true });
-      void cache.set(StorageKeys.appDays, days);
-    } catch {
-      set({ loaded: true });
-    }
-  },
+  load: () =>
+    loadSlice<Record<ISODateString, AppDay>>({
+      cacheKey: StorageKeys.appDays,
+      markLoaded: () => set({ loaded: true }),
+      paint: (days) => set({ days }),
+      pull: async (userId) => {
+        const remote = await appDayService.list(userId);
+        // Merged, not replaced, and with the same rule the server uses: a local
+        // open that has not flushed yet must survive the pull that would
+        // otherwise overwrite it with the server's older view of the day.
+        const days = { ...get().days };
+        for (const row of remote) days[row.date] = merge(days[row.date], row);
+        set({ days });
+        void cache.set(StorageKeys.appDays, days);
+      },
+    }),
 
   recordOpen(date = todayISO()) {
     const at = new Date().toISOString();
@@ -100,7 +93,6 @@ export const useAppDayStore = create<AppDayState>((set, get) => ({
       kind: 'upsert',
       recordId: date,
       payload: { date, at },
-      send: () => appDayService.recordOpen(date, at),
     });
   },
 
@@ -116,7 +108,6 @@ export const useAppDayStore = create<AppDayState>((set, get) => ({
       kind: 'update',
       recordId: date,
       payload: { date, at },
-      send: () => appDayService.close(date, at),
     });
   },
 
@@ -132,7 +123,6 @@ export const useAppDayStore = create<AppDayState>((set, get) => ({
       kind: 'delete',
       recordId: date,
       payload: { date },
-      send: () => appDayService.reopen(date),
     });
   },
 }));

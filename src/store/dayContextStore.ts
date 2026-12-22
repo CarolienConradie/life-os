@@ -2,20 +2,18 @@ import { create } from 'zustand';
 
 import { dayContextService } from '@/services/dayContextService';
 import { cache, StorageKeys } from '@/services/storage';
-import { isSupabaseConfigured } from '@/services/supabase';
-import {
-  hydrateSyncLedger,
-  noteDeletedLocally,
-  noteDeletedRemotely,
-  noteSynced,
-  reconcileDeletions,
-} from '@/services/syncLedger';
-import { enqueueMissingCreates } from '@/services/syncQueue';
 import type { DayContext, DayContextKind, ISODateString } from '@/types';
-import { createId, mergeByUpdatedAt, splitPending, todayISO } from '@/utils';
+import { createId, todayISO } from '@/utils';
 
-import { commitWrite } from './commitWrite';
 import { currentUserId } from './currentUser';
+import {
+  addRecord,
+  type EditableSlice,
+  editRecords,
+  forgetRecord,
+  loadRecords,
+  removeRecords,
+} from './recordSync';
 
 interface DayContextState {
   items: DayContext[];
@@ -28,9 +26,16 @@ interface DayContextState {
   forget: (id: string) => void;
 }
 
-function persist(items: DayContext[]) {
-  void cache.set(StorageKeys.dayContext, items);
-}
+export const dayContextRecords: EditableSlice<DayContext> = {
+  entity: 'dayContext',
+  service: () => dayContextService,
+  cacheKey: StorageKeys.dayContext,
+  read: () => useDayContextStore.getState().items,
+  write: (items) => useDayContextStore.setState({ items }),
+  markLoaded: () => useDayContextStore.setState({ loaded: true }),
+  newest: 'first',
+  shape: (items) => [...items].sort((a, b) => (a.date < b.date ? 1 : -1)),
+};
 
 /**
  * One-time rescue of the old `eventsStore` cache.
@@ -41,11 +46,12 @@ function persist(items: DayContext[]) {
  * the title as the note rather than being stranded. Runs only when the new
  * cache is empty, so it cannot re-import after the user deletes something.
  */
-async function importLegacyEvents(): Promise<DayContext[]> {
+async function importLegacyEvents(): Promise<void> {
+  if (await cache.get(StorageKeys.dayContext)) return;
   const legacy = await cache.get<{ id: string; date: string; title: string; createdAt: string }[]>(
     StorageKeys.events,
   );
-  if (!legacy || legacy.length === 0) return [];
+  if (!legacy || legacy.length === 0) return;
   const imported: DayContext[] = legacy.map((e) => ({
     id: e.id,
     userId: currentUserId() ?? 'local',
@@ -55,8 +61,7 @@ async function importLegacyEvents(): Promise<DayContext[]> {
     createdAt: e.createdAt,
     updatedAt: e.createdAt,
   }));
-  persist(imported);
-  return imported;
+  await cache.set(StorageKeys.dayContext, imported);
 }
 
 /**
@@ -70,40 +75,13 @@ async function importLegacyEvents(): Promise<DayContext[]> {
  * Several markers per day are legitimate (ill *and* travelling), so this is a
  * plain id-keyed entity rather than one-row-per-day.
  */
-export const useDayContextStore = create<DayContextState>((set, get) => ({
+export const useDayContextStore = create<DayContextState>(() => ({
   items: [],
   loaded: false,
 
   async load() {
-    const cached = await cache.get<DayContext[]>(StorageKeys.dayContext);
-    const seeded = cached ?? (await importLegacyEvents());
-    if (seeded.length > 0 || cached) set({ items: seeded, loaded: true });
-
-    const uid = currentUserId();
-    if (!uid || !isSupabaseConfigured) {
-      set({ loaded: true });
-      return;
-    }
-    await hydrateSyncLedger();
-    try {
-      // Settle deletions in both directions before merging — see tasksStore.
-      const { remote, local } = reconcileDeletions(
-        'dayContext',
-        await dayContextService.list(uid),
-        get().items,
-      );
-      const { pending } = splitPending(remote, local);
-      const merged = mergeByUpdatedAt(local, remote).sort((a, b) => (a.date < b.date ? 1 : -1));
-      set({ items: merged, loaded: true });
-      persist(merged);
-      noteSynced(
-        'dayContext',
-        remote.map((i) => i.id),
-      );
-      enqueueMissingCreates('dayContext', pending, uid);
-    } catch {
-      set({ loaded: true });
-    }
+    await importLegacyEvents();
+    await loadRecords(dayContextRecords);
   },
 
   async add(date, kind, note) {
@@ -118,64 +96,17 @@ export const useDayContextStore = create<DayContextState>((set, get) => ({
       createdAt: now,
       updatedAt: now,
     };
-    const next = [item, ...get().items];
-    set({ items: next });
-    persist(next);
-
-    await commitWrite({
-      entity: 'dayContext',
-      kind: 'create',
-      recordId: item.id,
-      payload: item as unknown as Record<string, unknown>,
-      send: () => dayContextService.create(item),
-      onSent: (saved) => {
-        set({ items: get().items.map((i) => (i.id === item.id ? (saved as DayContext) : i)) });
-        persist(get().items);
-      },
-    });
+    await addRecord(dayContextRecords, item);
   },
 
-  async update(id, patch) {
-    const now = new Date().toISOString();
-    const next = get().items.map((i) => (i.id === id ? { ...i, ...patch, updatedAt: now } : i));
-    set({ items: next });
-    persist(next);
+  update: (id, patch) => editRecords(dayContextRecords, new Map([[id, patch]])),
 
-    await commitWrite({
-      entity: 'dayContext',
-      kind: 'update',
-      recordId: id,
-      payload: patch as unknown as Record<string, unknown>,
-      send: () => dayContextService.update(id, patch),
-    });
-  },
+  forget: (id) => forgetRecord(dayContextRecords, id),
 
-  forget(id) {
-    noteDeletedRemotely('dayContext', id);
-    if (!get().items.some((i) => i.id === id)) return;
-    const next = get().items.filter((i) => i.id !== id);
-    set({ items: next });
-    persist(next);
-  },
-
-  async remove(id) {
-    const next = get().items.filter((i) => i.id !== id);
-    set({ items: next });
-    persist(next);
-    // Tombstone first: until the server stops returning this row, a load would
-    // otherwise merge it straight back in.
-    noteDeletedLocally('dayContext', id);
-
-    await commitWrite({
-      entity: 'dayContext',
-      kind: 'delete',
-      recordId: id,
-      send: () => dayContextService.remove(id),
-    });
-  },
+  remove: (id) => removeRecords(dayContextRecords, [id]),
 }));
 
-// ── Selectors ────────────────────────────────────────────────────────────────
+// Selectors
 
 /**
  * Per-`date` cache so the selector returns a **stable reference** until

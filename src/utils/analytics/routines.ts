@@ -18,7 +18,7 @@ import { REASON_WORD } from './habits';
  * recommends, scores or targets. "Began 18 minutes after the time it is planned
  * for" is an observation; "you should start earlier" is not this app's to say.
  *
- * ── What the day-by-day roll-up will and will not claim ─────────────────────
+ * What the day-by-day roll-up will and will not claim
  *
  * Two silences matter more than any of the numbers:
  *
@@ -43,7 +43,7 @@ import { REASON_WORD } from './habits';
  * was scheduled, nothing happened, and the denominator says so.
  */
 
-// ── The day-by-day roll-up ───────────────────────────────────────────────────
+// The day-by-day roll-up
 
 /**
  * What became of one routine on one day.
@@ -229,7 +229,7 @@ function dayFor(
   return day;
 }
 
-// ── Findings ─────────────────────────────────────────────────────────────────
+// Findings
 
 /** How close to the plan still counts as "on time". A stated judgement call:
  *  a quarter of an hour is roughly the resolution at which a person plans a
@@ -330,7 +330,7 @@ function startPunctuality(run: RoutineRun): Finding {
 
   return finding({
     id: `routine-punctuality-${routine.id}`,
-    title: `${routine.name} — starting on time`,
+    title: `${routine.name}: starting on time`,
     n: timed.length,
     gate: 'routineStartTime',
     unit: 'recorded starts',
@@ -389,7 +389,7 @@ function finishRate(run: RoutineRun): Finding {
 
   return finding({
     id: `routine-finish-${routine.id}`,
-    title: `${routine.name} — finishing what you start`,
+    title: `${routine.name}: finishing what you start`,
     n: begun.length,
     gate: 'routineFinish',
     unit: 'days it began',
@@ -423,7 +423,7 @@ function stopPoint(run: RoutineRun): Finding {
   return finding({
     id: `routine-stop-${routine.id}`,
     figure: () => `Step ${top![0]}`,
-    title: `${routine.name} — where it stops`,
+    title: `${routine.name}: where it stops`,
     n: stops.length,
     gate: 'routineStopPoint',
     unit: 'unfinished runs',
@@ -431,7 +431,7 @@ function stopPoint(run: RoutineRun): Finding {
       const [step, count] = top!;
       const title = routine.steps[step - 1]?.title;
       return `When it doesn't finish, it most often stops at step ${step}${
-        title ? ` — ${title}` : ''
+        title ? `: ${title}` : ''
       } (${count} of ${stops.length} unfinished runs).`;
     },
     // The step's title is the user's own writing; a model gets its number only.
@@ -467,7 +467,7 @@ function skipReasons(run: RoutineRun): Finding {
 
   return finding({
     id: `routine-skipreasons-${routine.id}`,
-    title: `${routine.name} — why it was skipped`,
+    title: `${routine.name}: why it was skipped`,
     n: reasons.length,
     // One recorded reason is one recorded reason. Nothing is being estimated.
     gate: 1,
@@ -504,7 +504,7 @@ function substitutions(run: RoutineRun, all: Routine[]): Finding {
   return finding({
     id: `routine-swaps-${routine.id}`,
     figure: () => `${replaced.length}×`,
-    title: `${routine.name} — what runs instead`,
+    title: `${routine.name}: what runs instead`,
     n: replaced.length,
     // One recorded substitution is one substitution. Nothing is being estimated.
     gate: 1,
@@ -532,7 +532,7 @@ function substitutions(run: RoutineRun, all: Routine[]): Finding {
   });
 }
 
-// ── How long a run takes ─────────────────────────────────────────────────────
+// How long a run takes
 
 /** A step decided this soon after the previous one was ticked, not timed. */
 export const BATCH_TICK_SECONDS = 15;
@@ -553,7 +553,7 @@ export interface RunTiming {
 /**
  * The clock behind one run, read off the step log's timestamps.
  *
- * ── What a step's time is, and what it is not ───────────────────────────────
+ * What a step's time is, and what it is not
  *
  * A step's duration is the gap between its decision and the one before it — or
  * the run's recorded start, for the first. Decisions are ordered by when they
@@ -661,7 +661,7 @@ function runLength(run: RoutineRun): Finding {
         unit: 'minutes' as const,
       };
     },
-    title: `${routine.name} — how long it takes`,
+    title: `${routine.name}: how long it takes`,
     n: totals.length,
     gate: 'routineFinish',
     unit: 'timed finished runs',
@@ -737,7 +737,7 @@ function stepDetail(
   return `${steps}${ticks}`;
 }
 
-// ── Each step, once a run began ──────────────────────────────────────────────
+// Each step, once a run began
 
 /**
  * How often each step was done on the runs that began.
@@ -861,7 +861,7 @@ function ratePrecision(
   const band = percentRange(rateFor(hits, days, counts));
   const carryOver =
     nEff < days.length * 0.9
-      ? ` These days carry about ${Math.round(nEff)} days' worth of independent evidence — good runs and bad ones come in stretches.`
+      ? ` These days carry about ${Math.round(nEff)} days' worth of independent evidence, because good runs and bad ones come in stretches.`
       : '';
   return `Consistent with a rate anywhere from ${band}.${carryOver}`;
 }
@@ -873,7 +873,7 @@ function driftWord(minutes: number): string {
   return rounded > 0 ? `${minutesWord(rounded)} late` : `${minutesWord(-rounded)} early`;
 }
 
-// ── Small shared arithmetic ──────────────────────────────────────────────────
+// Small shared arithmetic
 
 function median(values: number[]): number {
   if (values.length === 0) return 0;

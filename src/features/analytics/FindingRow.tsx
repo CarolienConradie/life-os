@@ -37,6 +37,7 @@ export function FindingRow({ finding, label, divider, reference }: FindingRowPro
       onPress={() => setOpen((v) => !v)}
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
+      aria-expanded={open}
       accessibilityLabel={`${label}: ${
         finding.ready ? (finding.figure ?? finding.statement) : waitingLabel(finding)
       }`}
@@ -49,17 +50,17 @@ export function FindingRow({ finding, label, divider, reference }: FindingRowPro
       ]}
     >
       <View style={styles.head}>
-        <Text variant="body" color={finding.ready ? 'text' : 'textFaint'} style={styles.label}>
+        <Text variant="body" color={finding.ready ? 'text' : 'textMuted'} style={styles.label}>
           {label}
         </Text>
-        <Text variant="bodyStrong" color={finding.ready ? 'text' : 'textFaint'}>
+        <Text variant="bodyStrong" color={finding.ready ? 'text' : 'textMuted'}>
           {finding.ready
             ? (finding.figure ?? '')
             : finding.blocked
-              ? '—'
+              ? '–'
               : `${finding.n}/${finding.needed}`}
         </Text>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           {open ? '‹' : '›'}
         </Text>
       </View>

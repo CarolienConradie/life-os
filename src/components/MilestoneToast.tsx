@@ -41,7 +41,7 @@ export function MilestoneToast() {
           <Ionicons name="flame" size={16} color={theme.colors.accent} />
           <Text variant="body" numberOfLines={2} style={styles.text}>
             <Text variant="bodyStrong">{entry.habitName}</Text>
-            {` — ${entry.mark} ${entry.unit} in a row.`}
+            {`: ${entry.mark} ${entry.unit} in a row.`}
           </Text>
         </Pressable>
       </FadeInView>

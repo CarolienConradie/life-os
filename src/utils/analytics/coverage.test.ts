@@ -58,7 +58,7 @@ describe('a day before the record begins is not a day with nothing recorded', ()
     expect(f.ready).toBe(false);
     expect(f.statement).toBeNull();
     expect(f.gap).toBe(
-      `The 30 days before this window hold 0 days of the record, which begins on ${day(12)} — a day before the record began is not a day with nothing recorded.`,
+      `The 30 days before this window hold 0 days of the record, which begins on ${day(12)}. A day before the record began is not a day with nothing recorded.`,
     );
   });
 

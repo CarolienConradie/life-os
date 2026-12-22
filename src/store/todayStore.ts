@@ -141,7 +141,7 @@ export function stopTodayTracking() {
   }
 }
 
-// ── Selectors ────────────────────────────────────────────────────────────────
+// Selectors
 
 /** Today's local ISO date, re-rendering the caller when the day rolls over. */
 export const useToday = (): ISODateString => useTodayStore((s) => s.date);

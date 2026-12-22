@@ -34,6 +34,7 @@ export function TimeBlockSheet({ visible, current, onPick, onClose }: TimeBlockS
       footer={
         current ? (
           <Pressable
+            accessibilityRole="button"
             onPress={() => {
               onPick(undefined);
               onClose();

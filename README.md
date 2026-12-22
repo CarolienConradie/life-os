@@ -1,6 +1,6 @@
 # LifeOS
 
-Local-first planner for tasks, habits, routines, check-ins and reflections — with analytics that won't claim more than the data supports.
+Local-first planner for tasks, habits, routines, check-ins and reflections, with analytics that won't claim more than the data supports.
 
 [![CI](https://github.com/CarolienConradie/life-os/actions/workflows/ci.yml/badge.svg)](https://github.com/CarolienConradie/life-os/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -9,7 +9,7 @@ Built with **Expo + React Native + TypeScript**, **React Navigation**,
 **Zustand**, **Supabase**, **React Hook Form** and **Zod**, with a
 local-first offline-capable sync layer throughout.
 
-> **Status: work in progress — and a personal passion project.** This is a solo
+> **Status: work in progress, and a personal passion project.** This is a solo
 > side project I build and use in my own time, outside of client work. I use it
 > every day, so it is genuinely alive rather than a demo, but it is not a
 > finished commercial product: there is no public release, no store listing, and
@@ -26,7 +26,7 @@ local-first offline-capable sync layer throughout.
 Four things here are worth a reviewer's time. Every number below comes from a
 command in this repo rather than from memory.
 
-**Last-write-wins keeps what it overwrote — on both devices.** When an edit from
+**Last-write-wins keeps what it overwrote, on both devices.** When an edit from
 another device lands on top of yours, the version that lost is recorded
 alongside the row that beat it, and `Profile → Overwritten edits` offers it
 back. The device that _won_ sees it too: the loser publishes the record to
@@ -35,7 +35,7 @@ never saw can be restored from either side. The race was always
 resolved correctly; the gap was that `updateIfNotStale` returned
 `applied: false` and all three callers dropped it, so an edit the user typed
 disappeared at the next load with nothing said. Restoring is an ordinary write
-with a fresh timestamp — which means it can lose its own race, and the app says
+with a fresh timestamp, which means it can lose its own race, and the app says
 so rather than leaving that in the docs.
 → [docs/sync.md](./docs/sync.md)
 
@@ -44,7 +44,7 @@ promises that the later edit wins, whichever device it came from and whenever it
 arrives. That sentence is now checked against 500 generated histories of two
 devices editing and flushing in arbitrary order, exercising the real
 `updateIfNotStale` and the real `mergeByUpdatedAt`. Removing
-`.lte('updated_at', editedAt)` — the behaviour from before commit 5deebc0 —
+`.lte('updated_at', editedAt)` (the behaviour from before commit 5deebc0)
 fails the property and shrinks the counterexample to three steps.
 → `src/services/syncConvergence.test.ts`
 
@@ -65,8 +65,8 @@ what matters is the entry chunk, and it has its own line in
 figures, each with its date and reason, and `npm run perf:budget` fails the
 build on the commit that goes over.
 
-**2,123 tests across 200 suites** and 62.7% statement coverage over all of
-`src` on 10 December 2026, with per-folder floors rather than one blended
+**2,121 tests across 200 suites** and 62.5% statement coverage over all of
+`src` on 14 December 2026, with per-folder floors rather than one blended
 number (`npm test -- --coverage` prints today's). Alongside them: a
 268-assertion pgTAP suite over row-level security, a WCAG contrast guard, a
 custom ESLint rule that rejects raw spacing and radius literals, and three
@@ -76,21 +76,27 @@ Maestro flows on an Android emulator.
 
 ## Documentation
 
-- [Architecture](./docs/architecture.md) — layers, data flow, folder
+- [Architecture](./docs/architecture.md): layers, data flow, folder
   responsibilities.
-- [Sync](./docs/sync.md) — the offline-first contract; how the queue,
+- [Sync](./docs/sync.md): the offline-first contract; how the queue,
   the engine, and LWW reconciliation fit together.
-- [Architecture Decision Records](./docs/decisions/) — Zustand,
+- [Architecture Decision Records](./docs/decisions/): Zustand,
   local-first, LWW, optional Sentry.
-- [Contributing](./CONTRIBUTING.md) — setup, workflow, conventions.
-- [Demo script](./docs/DEMO.md) — the 60-second walkthrough, and the
+- [Contributing](./CONTRIBUTING.md): setup, workflow, conventions.
+- [Demo script](./docs/DEMO.md): the 60-second walkthrough, and the
   limitations to say out loud before anyone finds them.
-- [`showcase/`](./showcase/) — a static "how it works" page and component
+- [Analytics plan](./docs/ANALYTICS-PLAN.md): what the app may say about
+  the dataset, and the evidence gates each finding waits behind.
+- [Pipeline](./docs/pipeline.md): branches, environments, CI and the Vercel
+  deploy, with what to check when devices stop syncing.
+- [Day pack](./docs/day-pack.md): the offline JSON the e-ink planner reads,
+  and the `day-pack` function that builds it.
+- [`showcase/`](./showcase/): a static "how it works" page and component
   gallery, served on its own (`node showcase/serve.mjs`, port 8799). No
   build step and no dependency on the app; it describes the shipped
   feature set, so it needs editing when that changes.
 
-Built on **Expo SDK 54** (React 19, React Native 0.81) — compatible
+Built on **Expo SDK 54** (React 19, React Native 0.81), compatible
 with the current Expo Go from the App Store / Play Store.
 
 The SDK is pinned there on purpose. Expo Go ships one SDK version, and a newer
@@ -98,7 +104,7 @@ SDK can only be run on a device through a custom development build, which needs
 a paid Apple Developer account to install on an iPhone. Staying on 54 is what
 keeps "scan the QR code and it runs on your phone" true and free. The cost is
 visible in `npm audit`: most of what it reports sits in the Expo CLI and Metro,
-is fixed only by SDK 57, and none of it ships in the app bundle — it is build
+is fixed only by SDK 57, and none of it ships in the app bundle: it is build
 tooling. Everything fixable without that jump is fixed in the lockfile.
 
 ## Requirements
@@ -121,7 +127,7 @@ cp .env.example .env      # then add your Supabase credentials (optional)
 npm start                 # press i (iOS), a (Android), or scan the QR in Expo Go
 ```
 
-The app runs **without a backend** in a local-first "demo" mode —
+The app runs **without a backend** in a local-first "demo" mode:
 every store caches to the device, so you can explore the full
 interface immediately. Connect Supabase to enable real accounts and
 cross-device sync.
@@ -156,10 +162,10 @@ One codebase, split by one build-time flag:
   its owner and the people they invite. There is no sign-up: Welcome leads with
   **Sign in** and says accounts are invite-only, and sign-up is also turned off
   in Supabase (Authentication → Sign In / Providers → _Allow new users to sign
-  up_), so the auth API refuses it too. **Explore demo** still works.
+  up_), so the auth API refuses it too. **See it with sample data** still works.
 - **The public demo** (`EXPO_PUBLIC_DEMO=1`, `npm run build:web:demo`) needs no
   account and has no backend. It opens straight into the seeded demo under the
-  banner "Demo — nothing here is saved to an account.", keeps everything in
+  banner "Demo: nothing here is saved to an account.", keeps everything in
   memory on the device, and never creates a Supabase client: Supabase and push
   count as unset whatever the environment says, any use of the client throws,
   and nothing syncs, opens a realtime channel, logs usage or asks the
@@ -199,34 +205,34 @@ red build is caught before the push.
 Unit tests cover the pure utilities, selectors, store mutations, and
 the sync layer:
 
-- `src/utils/lww.test.ts` — LWW merge policy.
-- `src/services/syncQueue.test.ts` — durable outbox with dedupe rules.
-- `src/services/syncEngine.test.ts` — flush behaviour, backoff,
+- `src/utils/lww.test.ts`: LWW merge policy.
+- `src/services/syncQueue.test.ts`: durable outbox with dedupe rules.
+- `src/services/syncEngine.test.ts`: flush behaviour, backoff,
   handler dispatch.
 - `src/store/tasksStore.test.ts`, `habitsStore.test.ts`,
-  `routinesStore.test.ts` — every mutation path + selectors.
+  `routinesStore.test.ts`: every mutation path and selectors.
 
 Coverage is measured over all of `src`, and the floors in `jest.config.js` are
-per folder — one blended number lets a well-covered utility absorb a whole
+per folder. One blended number lets a well-covered utility absorb a whole
 untested service, which is how the gap below opened in the first place.
-Measured on 10 December 2026:
+Measured on 14 December 2026:
 
 | Folder                                    | Statements | Floor |
 | ----------------------------------------- | ---------: | ----: |
 | `utils/`                                  |      94.2% |    92 |
-| `store/`                                  |      82.4% |    80 |
+| `store/`                                  |      82.2% |    80 |
 | `constants/`                              |      88.3% |    86 |
 | `services/`                               |      69.5% |    67 |
-| screens, components, features, hooks, nav |      36.5% |    34 |
-| **all of `src`**                          |  **62.7%** |     — |
+| screens, components, features, hooks, nav |      36.4% |    34 |
+| **all of `src`**                          |  **62.5%** |     – |
 
 The UI layer is the thin one and its floor says so. It is not nothing: it stops
 the untested surface growing faster than the tests for it.
 
 ### End-to-end
 
-Three golden flows in [`.maestro/`](./.maestro/) — demo mode, add a
-task, record a check-in — run via [Maestro](https://maestro.mobile.dev/).
+Three golden flows in [`.maestro/`](./.maestro/) (demo mode, add a
+task, record a check-in) run via [Maestro](https://maestro.mobile.dev/).
 
 ```bash
 npm run test:e2e
@@ -238,7 +244,7 @@ Setup and CI wiring: [`.maestro/README.md`](./.maestro/README.md).
 
 [`supabase/tests/rls.test.sql`](./supabase/tests/rls.test.sql) is a pgTAP
 suite over access control: which roles may reach each table, what realtime
-publishes, and — with table privileges widened to the worst case — that
+publishes, and (with table privileges widened to the worst case) that
 row-level security alone keeps every row to its owner.
 
 ```bash
@@ -277,7 +283,7 @@ python3 supabase/tests/generate_rls_tests.py
    their history. See **Removed modules** below.
 
 3. Apply the migrations in `supabase/migrations/` **in numeric
-   order**. Each file is safe to run repeatedly — they use
+   order**. Each file is safe to run repeatedly: they use
    `if not exists` / `add column if not exists`. Do not skip
    `0047_explicit_grants_and_realtime.sql`: it is what grants the signed-in
    role access to the app's tables, and without it a new project denies every
@@ -303,8 +309,8 @@ then scopes each row to its owner. `supabase/tests/rls.test.sql` checks both.
 
 The placeholders in `.env.example` count as unset, so copying that file and
 not editing it gives local-only mode rather than an app quietly writing to a
-host that does not exist. A _partial_ configuration — one of the two filled in,
-or a real key beside an untouched URL — is someone who meant to connect and
+host that does not exist. A _partial_ configuration (one of the two filled in,
+or a real key beside an untouched URL) is someone who meant to connect and
 missed a line, and is refused at boot (dev throws, prod logs).
 
 ### Cross-device sync
@@ -316,13 +322,13 @@ Details: [docs/sync.md](./docs/sync.md).
 
 ### Removed modules
 
-LifeOS used to carry six more features — Goals, Wellness check-ins, Cycle
+LifeOS used to carry six more features: Goals, Wellness check-ins, Cycle
 tracking, Shopping, Medication and a Life-Alignment "Insights" screen. They were
 built, then held back from the shipped scope and kept in the repo behind a
 `core: false` flag: unreachable at runtime, but still compiled, still tested,
 still imported by the core code in a dozen places.
 
-They have now been removed outright — screens, stores, services, types, demo
+They have now been removed outright: screens, stores, services, types, demo
 data and their share of the research export. What that bought:
 
 - **The core code got smaller in the places that matter.** Grace mode and the
@@ -340,7 +346,7 @@ data and their share of the research export. What that bought:
 **Nothing was dropped from the database.** The tables and their rows are
 untouched; the app simply no longer reads them. Reviving a feature means
 recovering it from git history (`git log -- src/screens/GoalsScreen.tsx`) rather
-than flipping a flag — which is the honest cost of having removed it.
+than flipping a flag, which is the honest cost of having removed it.
 
 ### Optional: Sentry crash reporting
 
@@ -353,7 +359,7 @@ npx expo install @sentry/react-native
 ```
 
 Then set `EXPO_PUBLIC_SENTRY_DSN` in `.env`. Without it the SDK is never
-imported and every call is a no-op — except a caught error in development,
+imported and every call is a no-op, except a caught error in development,
 which still prints to the console, because that is the one place anyone reads
 it. See [ADR 0004](./docs/decisions/0004-optional-sentry.md).
 
@@ -396,13 +402,13 @@ src/
 ### Research export & phrasing
 
 `data-science/` holds the offline analysis of the in-app research export
-(loader, descriptives notebook, tests — nothing there ships in the app). The
+(loader, descriptives notebook, tests; nothing there ships in the app). The
 `phrase-findings` Supabase edge function turns computed findings into one
 plain-language paragraph; the app calls it via `services/phrasingService.ts`.
 
 ### Habit reminders
 
-Habit reminders use **local notifications** (`expo-notifications`) —
+Habit reminders use **local notifications** (`expo-notifications`):
 each habit owns one scheduled notification keyed by a stable id, so
 scheduling is idempotent. Permissions are requested only when you
 enable a reminder, and all scheduling is best-effort (it fails
@@ -421,4 +427,4 @@ rather than utilitarian.
 
 ## License
 
-MIT — see [`LICENSE`](./LICENSE).
+MIT. See [`LICENSE`](./LICENSE).

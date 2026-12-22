@@ -24,7 +24,7 @@ function base() {
 
 // Reset the store between tests so each starts from a clean state.
 beforeEach(() => {
-  useSyncQueue.setState({ ops: [], retired: [], hydrated: true });
+  useSyncQueue.setState({ ops: [], retired: [], sending: new Set(), hydrated: true });
 });
 
 describe('syncQueue.hydrate', () => {
@@ -69,6 +69,20 @@ describe('syncQueue.hydrate', () => {
     await useSyncQueue.getState().hydrate();
 
     expect(useSyncQueue.getState().ops.map((o) => o.id)).toEqual(['op_yesterday', 'op_skip']);
+  });
+
+  it.each([
+    ['morning', '2026-09-15'],
+    ['reflection', '2026-09-15'],
+    ['dailyState', '2026-09-15#evening'],
+    ['reflection', H1], // queued before these were keyed by day
+  ] as const)('keeps a queued %s saved as %s across a relaunch', async (entity, recordId) => {
+    useSyncQueue.getState().enqueue({ entity, kind: 'upsert', recordId, userId: UID, payload: {} });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    useSyncQueue.setState({ ops: [], hydrated: false });
+    await useSyncQueue.getState().hydrate();
+
+    expect(useSyncQueue.getState().ops.map((o) => o.recordId)).toContain(recordId);
   });
 
   it('still drops a pre-UUID-migration id on load', async () => {
@@ -160,29 +174,35 @@ describe('syncQueue.enqueue', () => {
     expect(ops[0]!.payload).toEqual({ title: 'second', completed: true });
   });
 
-  it('folds an update after a queued create into the create payload', () => {
-    useSyncQueue.getState().enqueue({
-      ...base(),
-      kind: 'create',
-      recordId: 't1',
-      payload: { title: 'a', completed: false },
-    });
-    useSyncQueue.getState().enqueue({
-      ...base(),
-      kind: 'update',
-      recordId: 't1',
-      payload: { completed: true },
-    });
-    const ops = useSyncQueue.getState().ops;
-    expect(ops).toHaveLength(1);
-    expect(ops[0]!.kind).toBe('create');
-    expect(ops[0]!.payload).toEqual({ title: 'a', completed: true });
+  it('keeps an update apart from a queued create, which may have arrived already', () => {
+    const queue = useSyncQueue.getState();
+    queue.enqueue({ ...base(), kind: 'create', recordId: 't1', payload: { title: 'a' } });
+    queue.enqueue({ ...base(), kind: 'update', recordId: 't1', payload: { title: 'b' } });
+    expect(useSyncQueue.getState().ops.map((o) => [o.kind, o.payload.title])).toEqual([
+      ['create', 'a'],
+      ['update', 'b'],
+    ]);
   });
 
-  it('cancels a queued create when a delete for the same record arrives', () => {
-    useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 't1' });
-    useSyncQueue.getState().enqueue({ ...base(), kind: 'delete', recordId: 't1' });
-    expect(useSyncQueue.getState().ops).toHaveLength(0);
+  it('leaves only the delete of a record whose create is still queued', () => {
+    // The delete too: the create may have arrived without our hearing of it.
+    const queue = useSyncQueue.getState();
+    queue.enqueue({ ...base(), kind: 'create', recordId: 't1' });
+    queue.enqueue({ ...base(), kind: 'update', recordId: 't1', payload: { title: 'b' } });
+    queue.enqueue({ ...base(), kind: 'delete', recordId: 't1' });
+    expect(useSyncQueue.getState().ops.map((o) => o.kind)).toEqual(['delete']);
+  });
+
+  it('never merges into another account’s op for the same day', () => {
+    const entry = { ...base(), entity: 'reflection' as const, recordId: '2026-09-15' };
+    const save = (userId: string, wentWell: string) =>
+      useSyncQueue.getState().enqueue({ ...entry, kind: 'upsert', userId, payload: { wentWell } });
+    save('someone else', 'theirs');
+    save(UID, 'mine');
+    expect(useSyncQueue.getState().ops.map((o) => [o.userId, o.payload.wentWell])).toEqual([
+      ['someone else', 'theirs'],
+      [UID, 'mine'],
+    ]);
   });
 
   it('keeps a delete when there is no queued create', () => {
@@ -206,6 +226,64 @@ describe('syncQueue.enqueue', () => {
       payload: { title: 'b' },
     });
     expect(useSyncQueue.getState().ops).toHaveLength(2);
+  });
+});
+
+describe('syncQueue.claim', () => {
+  const edit = (recordId: string, title: string) =>
+    useSyncQueue.getState().enqueue({ ...base(), kind: 'update', recordId, payload: { title } });
+  const claim = (recordId: string) =>
+    useSyncQueue.getState().claim({ userId: UID, entity: 'tasks', recordId });
+
+  it('hands out one op of a record at a time, oldest first', () => {
+    edit(H1, 'first');
+    const first = claim(H1)!;
+    edit(H1, 'second');
+    expect(first.payload.title).toBe('first');
+    expect(claim(H1)).toBeNull();
+
+    useSyncQueue.getState().ack(first.id);
+    expect(claim(H1)!.payload.title).toBe('second');
+  });
+
+  it('offers the same one again after a failure, with what has joined it since', () => {
+    edit(H1, 'first');
+    useSyncQueue.getState().fail(claim(H1)!.id, 'Failed to fetch', Date.now() + 60_000, false);
+    edit(H1, 'second');
+    expect(claim(H1)).toMatchObject({ attempts: 1, payload: { title: 'second' } });
+  });
+
+  it('keeps records out of each other’s way', () => {
+    edit(H1, 'a');
+    edit(H2, 'b');
+    expect(claim(H1)!.recordId).toBe(H1);
+    expect(claim(H2)!.recordId).toBe(H2);
+    expect(claim('nothing waiting')).toBeNull();
+  });
+});
+
+describe('queued saves of a whole entry', () => {
+  const save = (wentWell: string) =>
+    useSyncQueue.getState().enqueue({
+      entity: 'reflection',
+      kind: 'upsert',
+      recordId: '2026-09-15',
+      userId: UID,
+      payload: { wentWell },
+    });
+  const texts = () => useSyncQueue.getState().ops.map((o) => o.payload.wentWell);
+
+  it('replaces the one still waiting', () => {
+    save('a walk');
+    save('a walk, and lunch');
+    expect(texts()).toEqual(['a walk, and lunch']);
+  });
+
+  it('follows the one on the wire', () => {
+    save('a walk');
+    useSyncQueue.getState().claim(useSyncQueue.getState().ops[0]!);
+    save('a walk, and lunch');
+    expect(texts()).toEqual(['a walk', 'a walk, and lunch']);
   });
 });
 
@@ -322,6 +400,24 @@ describe('selectors', () => {
     expect(selectPendingCount(null)(useSyncQueue.getState())).toBe(0);
   });
 
+  it('selectPendingCount leaves out a write on its first attempt, and any behind it', () => {
+    const queue = useSyncQueue.getState();
+    const count = () => selectPendingCount(UID)(useSyncQueue.getState());
+    const edit = (title: string) =>
+      queue.enqueue({ ...base(), kind: 'update', recordId: H1, payload: { title } });
+    edit('a');
+    const op = queue.claim(useSyncQueue.getState().ops[0]!)!;
+    edit('b');
+    expect(count()).toBe(0);
+    // Signing out now would still lose them.
+    expect(unsyncedCount(UID)).toBe(2);
+
+    queue.fail(op.id, 'Failed to fetch', Date.now(), false);
+    expect(count()).toBe(2);
+    queue.claim(op);
+    expect(count()).toBe(2); // and does not blink while it is tried again
+  });
+
   it('readyOps respects nextAttemptAt', () => {
     useSyncQueue.getState().enqueue({ ...base(), kind: 'create', recordId: 't1' });
     const opId = useSyncQueue.getState().ops[0]!.id;
@@ -430,9 +526,8 @@ describe('syncQueue.append — batches of append-only items', () => {
 
   it('never adds to the batch on the wire', () => {
     append(1);
-    useSyncQueue.getState().markInFlight(useSyncQueue.getState().ops[0]!.id);
+    useSyncQueue.getState().claim(useSyncQueue.getState().ops[0]!);
     append(2);
-    useSyncQueue.getState().markInFlight(null);
 
     expect(useSyncQueue.getState().ops).toHaveLength(2);
     expect(itemsOf(0)).toEqual([{ n: 1 }]);

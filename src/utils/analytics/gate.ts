@@ -4,7 +4,7 @@
  * Every finding the app states declares the sample it needs, and cannot render
  * its claim until it has one. See `docs/ANALYTICS-PLAN.md` §2.
  *
- * ── Why this is a module and not a set of `if`s ─────────────────────────────
+ * Why this is a module and not a set of `if`s
  *
  * Thresholds scattered through computation drift, get lowered one at a time to
  * make a card appear sooner, and end up undocumented. Collected here they are
@@ -15,7 +15,7 @@
  * deliberately stricter than checking `n` before rendering: it makes the
  * unsupported sentence unreachable rather than merely unshown.
  *
- * ── What is NOT here ────────────────────────────────────────────────────────
+ * What is NOT here
  *
  * No gate for a relationship between two variables, because the app does not
  * state one at any sample size. Multiple comparisons, autocorrelation between

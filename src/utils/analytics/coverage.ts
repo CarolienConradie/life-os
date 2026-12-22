@@ -19,7 +19,7 @@ import { longestRun } from './runs';
  * `compare.ts`, which is what keeps it inside the rule barring relationships
  * between two *variables*.
  *
- * ── Two refusals, both about the edges ──────────────────────────────────────
+ * Two refusals, both about the edges
  *
  * 1. **A day before the record begins is not a day with nothing recorded.** It
  *    is a day before the instrument existed. Without this, every new user's
@@ -31,7 +31,7 @@ import { longestRun } from './runs';
  *    roll-up holds (`./habits.ts`): a day you might still log tonight is not a
  *    day you did not log. Today counts once something is recorded in it.
  *
- * ── What a silent day was, and now is ───────────────────────────────────────
+ * What a silent day was, and now is
  *
  * A day with nothing in it used to be one thing. With `app_days` (migration
  * 0049) it is up to three, and the detail line says which:
@@ -240,7 +240,7 @@ export function coverageFinding(trend: CoverageTrend, windowDays: number): Findi
       if (!trend.recordBegins) return 'Nothing recorded yet, so there is no coverage to describe.';
       if (previous === null || previous.days < current.days) {
         const held = previous?.days ?? 0;
-        return `The ${windowDays} days before this window hold ${held} day${held === 1 ? '' : 's'} of the record, which begins on ${trend.recordBegins} — a day before the record began is not a day with nothing recorded.`;
+        return `The ${windowDays} days before this window hold ${held} day${held === 1 ? '' : 's'} of the record, which begins on ${trend.recordBegins}. A day before the record began is not a day with nothing recorded.`;
       }
       return 'Both windows need days in them before one can be stated against the other.';
     },
@@ -266,10 +266,10 @@ export function coverageFinding(trend: CoverageTrend, windowDays: number): Findi
       const band = `${signedPoints(d.low)} to ${signedPoints(d.high)}`;
       if (d.low <= 0 && d.high >= 0) {
         return Math.round(change * 100) === 0
-          ? `No change against the ${windowDays} days before — and two windows this size differ by ${band} anyway.`
-          : `${signedPoints(change)} against the ${windowDays} days before — inside the ${band} two windows this size differ by anyway.`;
+          ? `No change against the ${windowDays} days before, and two windows this size differ by ${band} anyway.`
+          : `${signedPoints(change)} against the ${windowDays} days before, inside the ${band} two windows this size differ by anyway.`;
       }
-      return `${signedPoints(change)} against the ${windowDays} days before — between ${band}, a gap two windows this size can tell from noise.`;
+      return `${signedPoints(change)} against the ${windowDays} days before (between ${band}), a gap two windows this size can tell from noise.`;
     },
     detail: () => {
       if (current.longestSilence === 0) return 'No day in this window went unrecorded.';
@@ -290,7 +290,7 @@ export function coverageFinding(trend: CoverageTrend, windowDays: number): Findi
   });
 }
 
-// ── The record, day by day ───────────────────────────────────────────────────
+// The record, day by day
 
 /**
  * What each day of the window was, for drawing as a strip.

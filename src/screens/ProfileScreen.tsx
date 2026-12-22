@@ -46,7 +46,7 @@ export function ProfileScreen() {
     return conflicts.filter((c) => c.userId === uid && !c.restoredAt).length;
   }, [conflicts]);
 
-  // ── Life analytics ─────────────────────────────────────────────────────────
+  // Life analytics
   const analytics = useMemo(() => {
     const tasksDone = tasks.filter((t) => t.completed).length;
     const bestStreak = habits.reduce((max, h) => Math.max(max, longestStreak(h)), 0);
@@ -130,7 +130,7 @@ export function ProfileScreen() {
           />
           <StatTile
             icon="happy-outline"
-            value={analytics.avgMood ? analytics.avgMood.toFixed(1) : '—'}
+            value={analytics.avgMood ? analytics.avgMood.toFixed(1) : '–'}
             label="Avg mood (7d)"
             tone={theme.colors.warning}
           />

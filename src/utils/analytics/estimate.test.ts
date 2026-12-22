@@ -5,8 +5,6 @@ import {
   expectedLongestRun,
   lag1Autocorrelation,
   mean,
-  median,
-  medianEstimate,
   medianInterval,
   percentRange,
   proportion,
@@ -157,12 +155,7 @@ describe('mean', () => {
   });
 });
 
-describe('median and its distribution-free interval', () => {
-  it('is the middle, and the midpoint of the two middles', () => {
-    expect(median([3, 1, 2])).toBe(2);
-    expect(median([4, 1, 2, 3])).toBe(2.5);
-  });
-
+describe('the distribution-free median interval', () => {
   it('uses the rank the standard table gives for n = 20', () => {
     // Table: ranks 6 and 15 for a 95% median interval at n = 20.
     const values = Array.from({ length: 20 }, (_, i) => i + 1);
@@ -181,14 +174,7 @@ describe('median and its distribution-free interval', () => {
   it('is unmoved by an extreme value, unlike a mean', () => {
     const ordinary = Array.from({ length: 20 }, (_, i) => i + 1);
     const withOutlier = [...ordinary.slice(0, 19), 10_000];
-    expect(median(withOutlier)).toBe(median(ordinary));
     expect(medianInterval(withOutlier)!.low).toBe(medianInterval(ordinary)!.low);
-  });
-
-  it('carries the n it was built from', () => {
-    const e = medianEstimate([1, 2, 3, 4, 5, 6, 7])!;
-    expect(e.value).toBe(4);
-    expect(e.n).toBe(7);
   });
 });
 

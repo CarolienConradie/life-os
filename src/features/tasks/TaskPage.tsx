@@ -401,7 +401,7 @@ export function TaskPage({
               <Text variant="body" color="textSecondary" style={{ flex: 1 }}>
                 {line.text}
               </Text>
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 {line.when}
               </Text>
             </View>
@@ -425,7 +425,7 @@ export function TaskPage({
             <Text variant="body" color="textMuted">
               Nothing recorded yet
               {task.dueDate && task.dueDate > today
-                ? ` — the first is ${dayInWords(task.dueDate)}`
+                ? `. The first is ${dayInWords(task.dueDate)}`
                 : ''}
               .
             </Text>

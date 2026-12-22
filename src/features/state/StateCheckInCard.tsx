@@ -55,8 +55,8 @@ export function StateCheckInCard({ variables, values, onChange, heading }: State
                 {v.question}
               </Text>
               {value == null ? (
-                <Text variant="caption" color="textFaint">
-                  —
+                <Text variant="caption" color="textMuted">
+                  –
                 </Text>
               ) : (
                 <Text variant="subheading" style={{ color: tone }}>
@@ -76,11 +76,11 @@ export function StateCheckInCard({ variables, values, onChange, heading }: State
             />
 
             <View style={styles.foot}>
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 {v.lowLabel}
               </Text>
               {value == null ? (
-                <Text variant="caption" color="textFaint">
+                <Text variant="caption" color="textMuted">
                   Not answered
                 </Text>
               ) : (
@@ -99,7 +99,7 @@ export function StateCheckInCard({ variables, values, onChange, heading }: State
                   </Text>
                 </Pressable>
               )}
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 {v.highLabel}
               </Text>
             </View>

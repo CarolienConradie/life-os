@@ -247,13 +247,13 @@ export function HabitDetailScreen() {
         </Text>
         {habit.archived && (
           <Text variant="caption" color="textMuted" center>
-            Archived — out of your lists, history kept.
+            Archived: out of your lists, history kept.
           </Text>
         )}
         {/* An edited schedule says when, and what it was: the days before it
             are still read by the old one (utils/habitSchedule.ts). */}
         {previous && latest && (
-          <Text variant="caption" color="textFaint" center>
+          <Text variant="caption" color="textMuted" center>
             {`Since ${formatDate(latest.from)}; before that ${cadenceLabel(previous).toLowerCase()}.`}
           </Text>
         )}
@@ -379,7 +379,7 @@ export function HabitDetailScreen() {
             sessions across its own span — never out of seven. */}
             <Stat
               label={spanned ? capitalise(spanWord(habit)) : 'This week'}
-              value={week.due > 0 ? `${week.done}/${week.due}` : '—'}
+              value={week.due > 0 ? `${week.done}/${week.due}` : '–'}
               icon="calendar-outline"
               tone={theme.colors.info}
             />

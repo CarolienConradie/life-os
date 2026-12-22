@@ -104,7 +104,7 @@ describe('aboutLines', () => {
     ).toEqual([
       'Added 3d ago',
       'Due Sunday, Oct 18 · 9:30 AM · 2d overdue',
-      'Planned for Monday, Oct 19 — not done yet',
+      'Planned for Monday, Oct 19, not done yet',
       'Reminder: at the time',
       'About 1h 30m',
       '#admin #car',

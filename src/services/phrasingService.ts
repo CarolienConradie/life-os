@@ -7,7 +7,7 @@ import { isSupabaseConfigured, supabase } from './supabase';
  * Asks the `phrase-findings` edge function for one plain-language paragraph
  * over findings the app has already computed and gated.
  *
- * ── The client does not trust the server's answer ───────────────────────────
+ * The client does not trust the server's answer
  *
  * `verifyPhrasing` runs here as well as in the function. That is not belt and
  * braces for its own sake: the function is a deploy target that can lag behind

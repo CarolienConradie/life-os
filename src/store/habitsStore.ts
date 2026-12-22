@@ -2,17 +2,7 @@ import { create } from 'zustand';
 
 import { isManualGraceDay } from '@/hooks/useGraceMode';
 import { habitsService } from '@/services/habitsService';
-import { cache, StorageKeys } from '@/services/storage';
-import { isSupabaseConfigured } from '@/services/supabase';
-import {
-  hydrateSyncLedger,
-  noteDeletedLocally,
-  noteDeletedRemotely,
-  noteRestored,
-  noteSynced,
-  reconcileDeletions,
-} from '@/services/syncLedger';
-import { enqueueMissingCreates, useSyncQueue } from '@/services/syncQueue';
+import { StorageKeys } from '@/services/storage';
 import type {
   Habit,
   HabitCadence,
@@ -38,18 +28,15 @@ import {
   logAmount as logAmountPatch,
   logCompletionAt,
   logSlip as slipPatch,
-  mergeByUpdatedAt,
   milestoneCrossed,
   noteOn,
   pauseAround,
   periodCompletions,
-  rekeyLegacyIds,
   removeCompletion,
   removeLastAmount,
   removeLastSlip,
   resumeToday,
   shouldCelebrate,
-  splitPending,
   stackLogPatch,
   streakUnits,
   timerDay,
@@ -64,7 +51,16 @@ import {
 
 import { currentUserId } from './currentUser';
 import { useMilestoneStore } from './milestoneStore';
-import { memoSelector, memoSelectorByDay } from './selectorCache';
+import {
+  addRecord,
+  type EditableSlice,
+  editRecords,
+  forgetRecord,
+  loadRecords,
+  removeRecords,
+  restoreRecord,
+} from './recordSync';
+import { memoSelector } from './selectorCache';
 import { useSettingsStore } from './settingsStore';
 
 export interface NewHabitInput {
@@ -211,9 +207,15 @@ function feedbackAfterLog(habit: Habit, before: number, updated: Habit | undefin
   }
 }
 
-function persist(habits: Habit[]) {
-  void cache.set(StorageKeys.habits, habits);
-}
+export const habitRecords: EditableSlice<Habit> = {
+  entity: 'habits',
+  service: () => habitsService,
+  cacheKey: StorageKeys.habits,
+  read: () => useHabitsStore.getState().habits,
+  write: (habits) => useHabitsStore.setState({ habits }),
+  markLoaded: () => useHabitsStore.setState({ loaded: true }),
+  newest: 'last',
+};
 
 /** When `completing`, returns a patch that strips any skip logged for `date` so
  *  done and skipped stay mutually exclusive. Returns `{}` (no skip change) when
@@ -231,42 +233,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
   habits: [],
   loaded: false,
 
-  async load() {
-    const cached = await cache.get<Habit[]>(StorageKeys.habits);
-    if (cached) set({ habits: cached, loaded: true });
-
-    const uid = currentUserId();
-    if (!uid || !isSupabaseConfigured) {
-      set({ loaded: true });
-      return;
-    }
-    await hydrateSyncLedger();
-    try {
-      // Settle deletions first, so a habit deleted on another device isn't read
-      // as one the server never received — and re-uploaded.
-      const { remote, local } = reconcileDeletions(
-        'habits',
-        await habitsService.list(uid),
-        get().habits,
-      );
-      // Preserve locally-created records that never synced; LWW merge the rest.
-      // Pre-UUID-migration ids get real ones first, or they can never be
-      // inserted and the queue fails on them forever.
-      const { records: merged } = rekeyLegacyIds(mergeByUpdatedAt(local, remote));
-      const { pending } = splitPending(remote, merged);
-      // Habits the server has never seen get (re-)queued so they stop being
-      // stranded on this device — see `enqueueMissingCreates`.
-      enqueueMissingCreates('habits', pending, uid);
-      set({ habits: merged, loaded: true });
-      persist(merged);
-      noteSynced(
-        'habits',
-        remote.map((h) => h.id),
-      );
-    } catch {
-      set({ loaded: true });
-    }
-  },
+  load: () => loadRecords(habitRecords),
 
   async add(input) {
     const uid = currentUserId();
@@ -324,56 +291,15 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
       createdAt: now,
       updatedAt: now,
     };
-    const next = [...get().habits, habit];
-    set({ habits: next });
-    persist(next);
-
-    if (uid && isSupabaseConfigured) {
-      try {
-        const saved = await habitsService.create(habit);
-        set({ habits: get().habits.map((h) => (h.id === habit.id ? saved : h)) });
-        persist(get().habits);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'habits',
-          kind: 'create',
-          recordId: habit.id,
-          userId: uid,
-          payload: habit as unknown as Record<string, unknown>,
-        });
-      }
-    }
+    await addRecord(habitRecords, habit);
   },
 
   async update(id, patch) {
-    // One timestamp for the edit, used locally, sent to the server and
-    // queued with the op — so a write that waits days in the outbox still
-    // claims the moment it was made. See services/conditionalUpdate.ts.
     // An edit to the schedule dates itself: the days before today keep the
     // schedule they had (see utils/habitSchedule.ts).
     const current = get().habits.find((h) => h.id === id);
-    const edit = {
-      ...patch,
-      ...(current ? withScheduleChange(current, patch, todayISO()) : {}),
-      updatedAt: new Date().toISOString(),
-    };
-    const next = get().habits.map((h) => (h.id === id ? { ...h, ...edit } : h));
-    set({ habits: next });
-    persist(next);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      try {
-        await habitsService.update(id, edit);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'habits',
-          kind: 'update',
-          recordId: id,
-          userId: uid,
-          payload: edit as unknown as Record<string, unknown>,
-        });
-      }
-    }
+    const edit = { ...patch, ...(current ? withScheduleChange(current, patch, todayISO()) : {}) };
+    await editRecords(habitRecords, new Map([[id, edit]]));
   },
 
   async toggleToday(id) {
@@ -580,11 +506,12 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
 
   async reorder(orderedIds) {
     const position = new Map(orderedIds.map((id, i) => [id, i]));
-    const changed = get().habits.filter((h) => {
+    const edits = new Map<string, Partial<Habit>>();
+    for (const h of get().habits) {
       const idx = position.get(h.id);
-      return idx !== undefined && h.sortIndex !== idx;
-    });
-    for (const h of changed) await get().update(h.id, { sortIndex: position.get(h.id)! });
+      if (idx !== undefined && h.sortIndex !== idx) edits.set(h.id, { sortIndex: idx });
+    }
+    await editRecords(habitRecords, edits);
   },
 
   async pause(id, from, until, reason) {
@@ -633,143 +560,41 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     await get().update(id, { archived: false });
   },
 
-  forget(id) {
-    noteDeletedRemotely('habits', id);
-    if (!get().habits.some((h) => h.id === id)) return;
-    const next = get().habits.filter((h) => h.id !== id);
-    set({ habits: next });
-    persist(next);
-  },
+  forget: (id) => forgetRecord(habitRecords, id),
 
-  async remove(id) {
-    const next = get().habits.filter((h) => h.id !== id);
-    set({ habits: next });
-    persist(next);
-    // Tombstone first: until the server stops returning this row, a load would
-    // otherwise merge it straight back in.
-    noteDeletedLocally('habits', id);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      try {
-        await habitsService.remove(id);
-      } catch {
-        useSyncQueue.getState().enqueue({
-          entity: 'habits',
-          kind: 'delete',
-          recordId: id,
-          userId: uid,
-          payload: {},
-        });
-      }
-    }
-  },
+  remove: (id) => removeRecords(habitRecords, [id]),
 
-  async restore(habit) {
-    const next = [...get().habits.filter((h) => h.id !== habit.id), habit];
-    set({ habits: next });
-    persist(next);
-    // Undo of a delete — lift the tombstone or the next load would re-remove it.
-    noteRestored('habits', habit.id);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      const queueRestore = () =>
-        useSyncQueue.getState().enqueue({
-          entity: 'habits',
-          kind: 'restore',
-          recordId: habit.id,
-          userId: uid,
-          payload: habit as unknown as Record<string, unknown>,
-        });
-      // A delete that is still queued would otherwise run after this and
-      // remove the habit again; one already on the wire must land first.
-      if (useSyncQueue.getState().withdrawDelete('habits', habit.id) === 'sending') {
-        queueRestore();
-        return;
-      }
-      try {
-        await habitsService.create(habit);
-      } catch {
-        queueRestore();
-      }
-    }
-  },
+  restore: (habit) => restoreRecord(habitRecords, habit),
 
   async logSkip(id, date, keepStreak, note, reason) {
-    const now = new Date().toISOString();
-    const next = get().habits.map((h) => {
-      if (h.id !== id) return h;
-      const cleaned = (h.skips ?? []).filter((s) => s.date !== date);
-      const skip: HabitSkip = { date, keepStreak, note, ...(reason && { reason }), createdAt: now };
-      return {
-        ...h,
-        // Skipping a day clears any completion for that day — done and skipped
-        // are mutually exclusive by design.
-        completedDates: h.completedDates.filter((d) => d !== date),
-        skips: [...cleaned, skip],
-        updatedAt: now,
-      };
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    const skip: HabitSkip = {
+      date,
+      keepStreak,
+      note,
+      ...(reason && { reason }),
+      createdAt: new Date().toISOString(),
+    };
+    const saved = get().update(id, {
+      // Skipping a day clears any completion for that day. Done and skipped
+      // are mutually exclusive by design.
+      completedDates: habit.completedDates.filter((d) => d !== date),
+      skips: [...(habit.skips ?? []).filter((s) => s.date !== date), skip],
     });
-    set({ habits: next });
-    persist(next);
+    // With the change on screen, not once the server has answered.
     void fireCompletionFeedback('skipped');
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      const patched = next.find((h) => h.id === id);
-      if (patched) {
-        const patch = {
-          completedDates: patched.completedDates,
-          skips: patched.skips,
-          updatedAt: now,
-        } as Partial<Habit>;
-        try {
-          await habitsService.update(id, patch);
-        } catch {
-          useSyncQueue.getState().enqueue({
-            entity: 'habits',
-            kind: 'update',
-            recordId: id,
-            userId: uid,
-            payload: patch as unknown as Record<string, unknown>,
-          });
-        }
-      }
-    }
+    await saved;
   },
 
   async clearSkip(id, date) {
-    const now = new Date().toISOString();
-    const next = get().habits.map((h) => {
-      if (h.id !== id) return h;
-      return {
-        ...h,
-        skips: (h.skips ?? []).filter((s) => s.date !== date),
-        updatedAt: now,
-      };
-    });
-    set({ habits: next });
-    persist(next);
-    const uid = currentUserId();
-    if (isSupabaseConfigured && uid) {
-      const patched = next.find((h) => h.id === id);
-      if (patched) {
-        const patch = { skips: patched.skips, updatedAt: now } as Partial<Habit>;
-        try {
-          await habitsService.update(id, patch);
-        } catch {
-          useSyncQueue.getState().enqueue({
-            entity: 'habits',
-            kind: 'update',
-            recordId: id,
-            userId: uid,
-            payload: patch as unknown as Record<string, unknown>,
-          });
-        }
-      }
-    }
+    const habit = get().habits.find((h) => h.id === id);
+    if (!habit) return;
+    await get().update(id, { skips: (habit.skips ?? []).filter((s) => s.date !== date) });
   },
 }));
 
-// ── Selectors ────────────────────────────────────────────────────────────────
+// Selectors
 export const selectActiveHabits = memoSelector(
   (s: HabitsState) => s.habits,
   (s: HabitsState) => s.habits.filter((h) => !h.archived),
@@ -783,11 +608,3 @@ export const selectArchivedHabits = memoSelector(
       .filter((h) => h.archived)
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0)),
 );
-
-export const selectHabitsDoneToday = memoSelectorByDay(
-  (s: HabitsState) => s.habits,
-  (s: HabitsState) => s.habits.filter((h) => !h.archived && isPeriodComplete(h, todayISO())),
-);
-
-export const selectHabitById = (id: string) => (s: HabitsState) =>
-  s.habits.find((h) => h.id === id) ?? null;

@@ -31,7 +31,7 @@ export function WaitBar({ n, needed, unit }: WaitBarProps) {
           ]}
         />
       </View>
-      <Text variant="caption" color="textFaint">
+      <Text variant="caption" color="textMuted">
         {n} of {needed} {unit}
       </Text>
     </View>

@@ -6,7 +6,6 @@ import {
   isCompletedToday,
   selectDashboardTasks,
   selectDueOrOverdue,
-  selectDueToday,
   selectOverdue,
   useTasksStore,
 } from './tasksStore';
@@ -53,11 +52,6 @@ describe('task selectors', () => {
     });
   });
 
-  it('selectDueToday matches only strictly-today, open tasks', () => {
-    const result = selectDueToday(useTasksStore.getState());
-    expect(result.map((t) => t.id)).toEqual(['t1']);
-  });
-
   it('selectOverdue matches only strictly-before-today, open tasks', () => {
     const result = selectOverdue(useTasksStore.getState());
     expect(result.map((t) => t.id)).toEqual(['o1']);
@@ -69,12 +63,10 @@ describe('task selectors', () => {
   });
 
   it('all selectors exclude completed tasks even when due today', () => {
-    expect(selectDueToday(useTasksStore.getState()).find((t) => t.id === 'd1')).toBeUndefined();
     expect(selectDueOrOverdue(useTasksStore.getState()).find((t) => t.id === 'd1')).toBeUndefined();
   });
 
   it('all selectors exclude tasks without a due date', () => {
-    expect(selectDueToday(useTasksStore.getState()).find((t) => t.id === 'n1')).toBeUndefined();
     expect(selectOverdue(useTasksStore.getState()).find((t) => t.id === 'n1')).toBeUndefined();
     expect(selectDueOrOverdue(useTasksStore.getState()).find((t) => t.id === 'n1')).toBeUndefined();
   });

@@ -11,7 +11,7 @@ import { todayISO } from './date';
  * `completedStepIds` knows today's progress but is wiped at midnight, so last
  * Tuesday's is unrecoverable.
  *
- * ── The rule these functions exist to enforce ───────────────────────────────
+ * The rule these functions exist to enforce
  *
  * **A missing entry means "not recorded", never "did not happen".** Every
  * completion logged before 0043 has no time and never will. Nothing here
@@ -23,7 +23,7 @@ import { todayISO } from './date';
  * Pure by design — the stores own persistence, these own the shape.
  */
 
-// ── Habit completion times ───────────────────────────────────────────────────
+// Habit completion times
 
 /**
  * Record the time of one completion.
@@ -81,22 +81,7 @@ export function unlogCompletion(
   return [...entries.slice(0, idx), ...entries.slice(idx + 1)];
 }
 
-/**
- * Completion *times* for one date, oldest first — distinct from `completionsOn`
- * in `streak.ts`, which counts how many times the habit was done that day.
- *
- * Returns fewer entries than the habit was completed that day whenever some of
- * those completions predate 0043. Callers reporting a count must count
- * `completedDates`, not this.
- */
-export function completionTimesOn(
-  log: HabitCompletion[] | undefined,
-  date: ISODateString,
-): HabitCompletion[] {
-  return (log ?? []).filter((c) => c.date === date).sort((a, b) => (a.at < b.at ? -1 : 1));
-}
-
-// ── Routine step outcomes ────────────────────────────────────────────────────
+// Routine step outcomes
 
 /**
  * Record a step's outcome for a day, replacing any earlier decision on that

@@ -173,8 +173,8 @@ export function RoutineFocus({
           <View style={styles.topSpacer} />
         </View>
         {wake === 'unavailable' && (
-          <Text variant="caption" color="textFaint" center style={styles.wake}>
-            The screen may dim — keeping it awake isn’t possible here.
+          <Text variant="caption" color="textMuted" center style={styles.wake}>
+            The screen may dim. Keeping it awake isn’t possible here.
           </Text>
         )}
 
@@ -206,7 +206,7 @@ export function RoutineFocus({
                 color={over || paused ? theme.colors.textFaint : accent}
                 label={
                   !showCount
-                    ? '—'
+                    ? '–'
                     : remaining === null
                       ? formatClockMs(clock!.elapsedMs)
                       : over

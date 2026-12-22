@@ -65,7 +65,7 @@ const context = {
 beforeEach(async () => {
   await AsyncStorage.clear();
   __resetSyncLedger();
-  useSyncQueue.setState({ ops: [], retired: [], inFlightOpId: null, hydrated: true });
+  useSyncQueue.setState({ ops: [], retired: [], sending: new Set(), hydrated: true });
   for (const fn of [...Object.values(mockMood), ...Object.values(mockContext)]) fn.mockReset();
   useMoodCheckInStore.setState({ checkIns: [], loaded: false });
   useDayContextStore.setState({ items: [], loaded: false });

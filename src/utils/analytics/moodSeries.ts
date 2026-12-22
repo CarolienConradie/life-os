@@ -14,7 +14,7 @@ import { EVIDENCE_GATES } from './gate';
  * *within-day* movement, see `buildDayShape`; that is the view this one
  * deliberately collapses.)
  *
- * ── Where the series begins ─────────────────────────────────────────────────
+ * Where the series begins
  *
  * At the first answer on the current scale, and not a day earlier. Quick
  * check-ins recorded before the scale change are 1–5 and are excluded outright

@@ -78,7 +78,7 @@ export function buildFindings(
   ];
 }
 
-// ── Time of day ──────────────────────────────────────────────────────────────
+// Time of day
 
 /**
  * The interval around one two-hour window's mean.
@@ -176,7 +176,7 @@ function lowPoint(
       const a = bucketInterval(low);
       const b = bucketInterval(runnerUp);
       if (!a || !b || separated(a, b)) return null;
-      return `Two windows are tied for lowest within the noise — ${window2h(low.hour)} and ${window2h(runnerUp.hour)} overlap, so neither is named.`;
+      return `Two windows are tied for lowest within the noise: ${window2h(low.hour)} and ${window2h(runnerUp.hour)} overlap, so neither is named.`;
     },
     precision: () => {
       const band = bucketInterval(low!);
@@ -271,7 +271,7 @@ function slotDrift(
       const parts: string[] = [];
       if (counts.morningOnly > 0) parts.push(`${counts.morningOnly} had a morning but no evening`);
       if (counts.eveningOnly > 0) parts.push(`${counts.eveningOnly} had an evening but no morning`);
-      return `${parts.join(', ')} — a day contributes nothing unless both ends are there.`;
+      return `${parts.join(', ')}. A day contributes nothing unless both ends are there.`;
     },
     // Stated in whichever direction actually dominates. Always phrasing it as
     // "higher in the evening" made a measure that reliably *falls* — stress,
@@ -294,7 +294,7 @@ function slotDrift(
   });
 }
 
-// ── Behaviour ────────────────────────────────────────────────────────────────
+// Behaviour
 
 // Habit adherence lives in `./habits.ts`. It moved out when a period stopped
 // being "a day in the window" — a habit's own cadence, its creation date and
@@ -332,7 +332,7 @@ function taskLatency(input: FindingsInput, days: number, today: ISODateString): 
     gap: () => {
       const undated = input.tasks.filter((t) => !t.dueDate && t.completedAt).length;
       return undated > 0
-        ? `${undated} completed ${undated === 1 ? 'task' : 'tasks'} in this window had no due date, so ${undated === 1 ? 'it is' : 'they are'} not counted here — a task with no due date cannot be late.`
+        ? `${undated} completed ${undated === 1 ? 'task' : 'tasks'} in this window had no due date, so ${undated === 1 ? 'it is' : 'they are'} not counted here. A task with no due date cannot be late.`
         : 'Only tasks with both a due date and a completion count.';
     },
     statement: () => {
@@ -374,7 +374,7 @@ function taskLatency(input: FindingsInput, days: number, today: ISODateString): 
   });
 }
 
-// ── Small shared arithmetic ──────────────────────────────────────────────────
+// Small shared arithmetic
 
 function median(values: number[]): number {
   if (values.length === 0) return 0;

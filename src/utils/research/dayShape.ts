@@ -11,7 +11,7 @@ import { addDays, todayISO, toISODate } from '../date';
  * energy sags after lunch, whether mood recovers by evening. Every other view
  * in the app collapses a day to one number and loses exactly that.
  *
- * ── The scale problem, and why mood is handled differently ──────────────────
+ * The scale problem, and why mood is handled differently
  *
  * `energy` and `stress` are 1–10 on both the daily state check-in and the
  * momentary mood check-in, so they share an axis honestly.

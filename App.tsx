@@ -22,8 +22,12 @@ import { setEinkPanelStyle } from '@/utils/einkPreview';
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const style = document.createElement('style');
+  // Same focus rule as GLOBAL_CSS in scripts/pwaHtml.mjs, so the dev server keeps the keyboard ring too.
   style.textContent =
-    'input:focus,textarea:focus,[contenteditable]:focus{outline:none!important}' +
+    'input:focus:not(:focus-visible),textarea:focus:not(:focus-visible),' +
+    '[contenteditable]:focus:not(:focus-visible){outline:none}' +
+    'input:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible' +
+    '{outline:2px solid currentColor;outline-offset:2px}' +
     'input,textarea{-webkit-tap-highlight-color:transparent}' +
     'html,body{background:transparent}';
   document.head.appendChild(style);
@@ -48,7 +52,7 @@ export default function App() {
     (async () => {
       await hydrateSettings();
       // The demo build has no accounts, so no Welcome or sign-in: it opens on
-      // the same seeded demo the "Explore demo" button gives the app.
+      // the same seeded demo the "See it with sample data" button gives the app.
       if (IS_DEMO_BUILD) activateDemo();
       else await initializeAuth();
       setReady(true);

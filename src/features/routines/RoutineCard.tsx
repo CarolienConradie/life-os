@@ -121,7 +121,7 @@ function RoutineCardImpl({
 
   return (
     <Card padding={compact ? 12 : 18}>
-      <Pressable onPress={onOpen}>
+      <Pressable accessibilityRole="button" onPress={onOpen}>
         <View style={styles.header}>
           <View style={[styles.timeIcon, { backgroundColor: accent + '22' }]}>
             <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={18} color={accent} />
@@ -151,7 +151,7 @@ function RoutineCardImpl({
                   answers to one question. */}
               {totalMinutes > 0 && !finish ? ` · ~${totalMinutes}m` : ''}
             </Text>
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               {day.standingInFor ? `Instead of ${day.standingInFor.name} · ` : ''}
               {startedTime && !standsDown ? `Started ${formatClock(startedTime)} · ` : ''}
               {routineScheduleLabel(routine)}
@@ -242,7 +242,7 @@ function RoutineCardImpl({
                   style={[
                     styles.stepTitle,
                     (done || stepSkipped) && {
-                      color: theme.colors.textFaint,
+                      color: theme.colors.textMuted,
                       textDecorationLine: done ? 'line-through' : 'none',
                     },
                   ]}
@@ -251,12 +251,12 @@ function RoutineCardImpl({
                   {stepLabel(step)}
                 </Text>
                 {step.optional && !done && !stepSkipped ? (
-                  <Text variant="caption" color="textFaint">
+                  <Text variant="caption" color="textMuted">
                     optional
                   </Text>
                 ) : null}
                 {step.timeBlock ? (
-                  <Text variant="caption" color="textFaint">
+                  <Text variant="caption" color="textMuted">
                     {formatClock(step.timeBlock)}
                   </Text>
                 ) : null}

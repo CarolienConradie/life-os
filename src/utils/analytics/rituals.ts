@@ -13,7 +13,7 @@ import { runsPhrase } from './runs';
  * absences to be inferred, they are decisions the person made and the app wrote
  * down.
  *
- * ── Why this is a count and never a rate ────────────────────────────────────
+ * Why this is a count and never a rate
  *
  * It would be easy to write "skipped on 6 of 30 days" — the rituals come round
  * daily, so the denominator looks obvious. It is not. A skip is only recorded
@@ -92,7 +92,7 @@ export function buildRitualFindings(
 
     return finding({
       id: `ritual-skips-${run.ritual}`,
-      title: `${run.label} — days stood down`,
+      title: `${run.label}: days stood down`,
       n: count,
       // One recorded skip is one recorded skip.
       gate: 1,
@@ -100,7 +100,7 @@ export function buildRitualFindings(
       figure: () => countWord(count),
       statement: () =>
         shape
-          ? `Stood down ${countWord(count)} in this window — ${shape}.`
+          ? `Stood down ${countWord(count)} in this window: ${shape}.`
           : `Stood down ${countWord(count)} in this window, ${count === 1 ? 'on its own' : 'each on a separate day'}.`,
       detail: () => `Last on ${run.dates[run.dates.length - 1]}.`,
     });

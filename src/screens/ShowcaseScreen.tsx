@@ -66,15 +66,15 @@ export function ShowcaseScreen() {
           <Text variant="title">Title 24</Text>
           <Text variant="heading">Heading 19</Text>
           <Text variant="subheading">Subheading 16</Text>
-          <Text variant="body">Body 15 — the workhorse; used for most UI copy.</Text>
-          <Text variant="bodyStrong">BodyStrong 15 — semibold emphasis inline.</Text>
+          <Text variant="body">Body 15: the workhorse, used for most UI copy.</Text>
+          <Text variant="bodyStrong">BodyStrong 15: semibold emphasis inline.</Text>
           <Text variant="caption" color="textMuted">
-            Caption 13 — for meta, timestamps, status.
+            Caption 13: for meta, timestamps, status.
           </Text>
-          <Text variant="label" color="textFaint">
-            LABEL 11 — uppercase eyebrows
+          <Text variant="label" color="textMuted">
+            LABEL 11: uppercase eyebrows
           </Text>
-          <Text variant="serif">Serif — reserved for reflective moments and intentions.</Text>
+          <Text variant="serif">Serif: reserved for reflective moments and intentions.</Text>
         </View>
       </ShowcaseSection>
 
@@ -134,7 +134,7 @@ export function ShowcaseScreen() {
               onToggle={() => setChecked((v) => !v)}
               accessibilityLabel="Demo checkbox"
             />
-            <Text variant="body">Checkbox — tap to toggle</Text>
+            <Text variant="body">Checkbox: tap to toggle</Text>
           </View>
           <SegmentedControl
             value={seg}
@@ -203,8 +203,8 @@ export function ShowcaseScreen() {
           <IntentionPill onPress={() => {}} />
           <WeekStrip />
         </View>
-        <Text variant="caption" color="textFaint" style={{ marginTop: spacing.sm }}>
-          IntentionPill renders empty when no morning entry is set — that's expected in dev.
+        <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
+          IntentionPill renders empty when no morning entry is set. That's expected in dev.
         </Text>
       </ShowcaseSection>
     </Screen>
@@ -223,11 +223,11 @@ function ShowcaseSection({
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
-        <Text variant="label" color="textFaint">
+        <Text variant="label" color="textMuted">
           {title.toUpperCase()}
         </Text>
         {caption ? (
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             {caption}
           </Text>
         ) : null}
@@ -255,7 +255,7 @@ function SpacingSwatches({ theme }: { theme: Theme }) {
             <Text variant="caption" color="textMuted">
               {name}
             </Text>
-            <Text variant="caption" color="textFaint">
+            <Text variant="caption" color="textMuted">
               {size}
             </Text>
           </View>
@@ -284,7 +284,7 @@ function RadiusSwatches({ theme }: { theme: Theme }) {
           <Text variant="caption" color="textMuted">
             {name}
           </Text>
-          <Text variant="caption" color="textFaint">
+          <Text variant="caption" color="textMuted">
             {r}
           </Text>
         </View>
@@ -326,7 +326,7 @@ function ColorSwatches({ theme }: { theme: Theme }) {
           <Text variant="caption" color="textMuted">
             {name}
           </Text>
-          <Text variant="caption" color="textFaint" numberOfLines={1}>
+          <Text variant="caption" color="textMuted" numberOfLines={1}>
             {hex}
           </Text>
         </View>
@@ -344,7 +344,7 @@ function TokenTile({ label, value }: { label: string; value: string }) {
         { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
       ]}
     >
-      <Text variant="label" color="textFaint">
+      <Text variant="label" color="textMuted">
         {label.toUpperCase()}
       </Text>
       <Text variant="bodyStrong">{value}</Text>

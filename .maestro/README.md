@@ -48,7 +48,7 @@ the directory and runs every `.yaml` in it.
 Flows target the app through stable `testID` props. The relevant ones
 live at:
 
-- `welcome-demo-button` — WelcomeScreen "Explore demo" button (a fresh
+- `welcome-demo-button` — WelcomeScreen "See it with sample data" button (a fresh
   launch lands here)
 - `auth-demo-button` — the same affordance on AuthScreen
 - `quick-action-{id}` — Dashboard Quick Actions: `task`, `habit`, `routine`

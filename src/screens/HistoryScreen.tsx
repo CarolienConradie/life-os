@@ -208,7 +208,7 @@ export function HistoryScreen() {
       }
       for (const skip of habit.skips ?? []) {
         upsert(skip.date).habitSkips.push(
-          `${habit.name} — ${skip.keepStreak ? 'excused' : 'missed'}`,
+          `${habit.name} (${skip.keepStreak ? 'excused' : 'missed'})`,
         );
       }
       for (const [date, text] of Object.entries(habit.notes ?? {})) {
@@ -401,7 +401,7 @@ export function HistoryScreen() {
       )}
 
       {filteredSections.length === 0 ? (
-        <Text variant="caption" color="textFaint" style={styles.noneInWindow}>
+        <Text variant="caption" color="textMuted" style={styles.noneInWindow}>
           No entries in this window.
         </Text>
       ) : (
@@ -479,7 +479,7 @@ export function HistoryScreen() {
                             </Text>
                           ) : null}
                         </View>
-                        <Text variant="caption" color="textFaint">
+                        <Text variant="caption" color="textMuted">
                           {formatClock(m.timestamp.slice(11, 16))}
                         </Text>
                       </View>
@@ -552,7 +552,7 @@ export function HistoryScreen() {
                         <Text variant="bodyStrong" numberOfLines={1} style={styles.taskTitle}>
                           {t.title}
                         </Text>
-                        <Text variant="caption" color="textFaint">
+                        <Text variant="caption" color="textMuted">
                           {TASK_STATUS[t.status].label}
                         </Text>
                       </View>

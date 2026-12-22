@@ -125,6 +125,7 @@ export function SkipButton({ onSkip, label, size = 30, color, defer = true }: Sk
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: skipping }}
+      aria-disabled={skipping}
       disabled={skipping}
     >
       <Animated.View

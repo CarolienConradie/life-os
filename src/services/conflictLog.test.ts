@@ -131,6 +131,19 @@ describe('conflictLog', () => {
     expect(useConflictLog.getState().conflicts.map((c) => c.id)).toEqual(['good-1', 'good-2']);
   });
 
+  it('keeps a conflict another device published, which has no winning row', async () => {
+    const { winningRow: _unseen, ...published } = aLostEdit();
+    await AsyncStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([{ ...published, id: 'theirs', shared: true, detectedAt: MONDAY }]),
+    );
+
+    asColdStart();
+    await useConflictLog.getState().hydrate();
+
+    expect(useConflictLog.getState().conflicts).toMatchObject([{ id: 'theirs', shared: true }]);
+  });
+
   it('starts empty rather than throwing when storage holds something that is not JSON', async () => {
     await AsyncStorage.setItem(STORAGE_KEY, 'not json at all');
     asColdStart();
@@ -153,10 +166,10 @@ describe('conflictLog', () => {
   it('hides a restored conflict from the open list but keeps it in the history', () => {
     const noted = useConflictLog.getState().note(aLostEdit())!;
 
-    expect(openConflicts(UID)).toHaveLength(1);
+    expect(openConflicts(useConflictLog.getState().conflicts, UID)).toHaveLength(1);
     useConflictLog.getState().markRestored(noted.id);
 
-    expect(openConflicts(UID)).toHaveLength(0);
+    expect(openConflicts(useConflictLog.getState().conflicts, UID)).toHaveLength(0);
     expect(useConflictLog.getState().conflicts).toHaveLength(1);
     expect(useConflictLog.getState().conflicts[0]!.restoredAt).toBeTruthy();
   });
@@ -165,9 +178,9 @@ describe('conflictLog', () => {
     useConflictLog.getState().note(aLostEdit());
     useConflictLog.getState().note(aLostEdit({ userId: OTHER, recordId: 't2' }));
 
-    expect(openConflicts(UID)).toHaveLength(1);
-    expect(openConflicts(OTHER)).toHaveLength(1);
-    expect(openConflicts(null)).toHaveLength(0);
+    expect(openConflicts(useConflictLog.getState().conflicts, UID)).toHaveLength(1);
+    expect(openConflicts(useConflictLog.getState().conflicts, OTHER)).toHaveLength(1);
+    expect(openConflicts(useConflictLog.getState().conflicts, null)).toHaveLength(0);
   });
 
   it('clears one account on sign-out and leaves the other alone', () => {
@@ -176,15 +189,18 @@ describe('conflictLog', () => {
 
     useConflictLog.getState().clearForUser(UID);
 
-    expect(openConflicts(UID)).toHaveLength(0);
-    expect(openConflicts(OTHER)).toHaveLength(1);
+    expect(openConflicts(useConflictLog.getState().conflicts, UID)).toHaveLength(0);
+    expect(openConflicts(useConflictLog.getState().conflicts, OTHER)).toHaveLength(1);
   });
 
   it('lists the newest conflict first', () => {
     useConflictLog.getState().note(aLostEdit({ recordId: 'older' }));
     useConflictLog.getState().note(aLostEdit({ recordId: 'newer', losingEditedAt: THURSDAY }));
 
-    expect(openConflicts(UID).map((c) => c.recordId)).toEqual(['newer', 'older']);
+    expect(openConflicts(useConflictLog.getState().conflicts, UID).map((c) => c.recordId)).toEqual([
+      'newer',
+      'older',
+    ]);
   });
 });
 

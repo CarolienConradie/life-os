@@ -92,7 +92,7 @@ export function ReviewList({ rows, meta, choices, resetKey }: ReviewListProps) {
               <Text
                 variant="body"
                 numberOfLines={2}
-                style={entry && { color: theme.colors.textFaint }}
+                style={entry && { color: theme.colors.textMuted }}
               >
                 {t.title}
               </Text>

@@ -578,7 +578,7 @@ export function mapReflection(row: ReflectionRow): Reflection {
     wentWell: row.went_well ?? '',
     challenged: row.challenged ?? '',
     learned: row.learned ?? '',
-    note: row.note ?? undefined,
+    note: row.note ?? null,
     recordedAt: row.recorded_at ?? row.created_at,
     timezone: row.timezone ?? undefined,
     createdAt: row.created_at,
@@ -674,7 +674,7 @@ export function mapDailyState(row: DailyStateCheckInRow): DailyStateCheckIn {
     selfTrust: row.self_trust ?? null,
     agency: row.agency ?? null,
     meaning: row.meaning ?? null,
-    note: row.note ?? undefined,
+    note: row.note ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

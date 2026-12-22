@@ -45,7 +45,7 @@ export function SlippingSheet({ visible, onClose }: SlippingSheetProps) {
         </Text>
         {rows.length === 0 ? (
           <Text variant="body" color="textMuted" style={styles.empty}>
-            Nothing slipping — every task is where you left it.
+            Nothing slipping. Every task is where you left it.
           </Text>
         ) : (
           <ReviewList

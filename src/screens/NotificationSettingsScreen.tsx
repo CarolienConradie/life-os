@@ -106,6 +106,7 @@ export function NotificationSettingsScreen() {
 
         {showPermissionWarning && (
           <Pressable
+            accessibilityRole="button"
             onPress={() => Linking.openSettings()}
             style={[styles.warning, { backgroundColor: theme.colors.warningSoft }]}
           >
@@ -172,7 +173,7 @@ export function NotificationSettingsScreen() {
           <ReminderCategory
             icon="checkmark-circle-outline"
             title="Today’s tasks"
-            subtitle="What’s due, once a day — quiet when nothing is"
+            subtitle="What’s due, once a day. Quiet when nothing is"
             enabled={prefs.tasks}
             onToggle={(v) => setReminders({ tasks: v })}
             time={prefs.tasks ? prefs.taskTime : undefined}
@@ -231,8 +232,8 @@ export function NotificationSettingsScreen() {
       )}
 
       {native && (
-        <Text variant="caption" color="textFaint" center style={styles.footer}>
-          Local notifications are limited in Expo Go — a development build delivers them fully.
+        <Text variant="caption" color="textMuted" center style={styles.footer}>
+          Local notifications are limited in Expo Go. A development build delivers them fully.
         </Text>
       )}
     </Screen>
@@ -338,7 +339,7 @@ function ThisDevice({ signedIn, onTurnedOn }: { signedIn: boolean; onTurnedOn: (
       )}
       {failed && (
         <Text variant="caption" color="textSecondary">
-          That didn’t work — check your connection and try again.
+          That didn’t work. Check your connection and try again.
         </Text>
       )}
     </Card>

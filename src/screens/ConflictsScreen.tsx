@@ -7,18 +7,26 @@ import { Divider } from '@/components/Divider';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { EVENING_STATE_VARIABLES, MORNING_STATE_VARIABLES } from '@/constants/dailyState';
+import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import {
   conflictFields,
+  openConflicts,
   restorePatch,
   type SyncConflict,
   useConflictLog,
 } from '@/services/conflictLog';
+import type { SyncEntity } from '@/services/syncQueue';
 import { currentUserId } from '@/store/currentUser';
+import { stateKey, useDailyStateStore } from '@/store/dailyStateStore';
 import { useHabitsStore } from '@/store/habitsStore';
+import { selectMorningFor, useMorningStore } from '@/store/morningStore';
+import { selectReflectionFor, useReflectionStore } from '@/store/reflectionStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
+import { dayHeading } from '@/utils';
 
 /**
  * What last-write-wins discarded, and the chance to take it back.
@@ -34,10 +42,49 @@ import { useTasksStore } from '@/store/tasksStore';
  * daily loop, for the same reason Analytics does.
  */
 
-const ENTITY_LABEL: Record<string, string> = {
-  tasks: 'Task',
-  habits: 'Habit',
-  routines: 'Routine',
+interface Kind {
+  label: string;
+  /** The record as it stands here now, if this device has it. */
+  find: (recordId: string) => object | undefined;
+  restore: (recordId: string, patch: Record<string, unknown>) => Promise<void>;
+}
+
+/** Tolerates a slice that has not loaded yet: see `liveRecord`. */
+const byId = <T extends { id: string }>(records: T[] | undefined, id: string) =>
+  records?.find((r) => r.id === id);
+
+const KINDS: Partial<Record<SyncEntity, Kind>> = {
+  tasks: {
+    label: 'Task',
+    find: (id) => byId(useTasksStore.getState().tasks, id),
+    restore: (id, patch) => useTasksStore.getState().update(id, patch),
+  },
+  habits: {
+    label: 'Habit',
+    find: (id) => byId(useHabitsStore.getState().habits, id),
+    restore: (id, patch) => useHabitsStore.getState().update(id, patch),
+  },
+  routines: {
+    label: 'Routine',
+    find: (id) => byId(useRoutinesStore.getState().routines, id),
+    restore: (id, patch) => useRoutinesStore.getState().update(id, patch),
+  },
+  // Kept one to a day: the record is a date, and the patch is the whole entry.
+  morning: {
+    label: 'Morning',
+    find: (date) => selectMorningFor(date)(useMorningStore.getState()) ?? undefined,
+    restore: (_date, entry) => useMorningStore.getState().restore(entry),
+  },
+  reflection: {
+    label: 'Reflection',
+    find: (date) => selectReflectionFor(date)(useReflectionStore.getState()) ?? undefined,
+    restore: (_date, entry) => useReflectionStore.getState().restore(entry),
+  },
+  dailyState: {
+    label: 'Check-in',
+    find: (key) => useDailyStateStore.getState().entries.find((e) => stateKey(e) === key),
+    restore: (_key, entry) => useDailyStateStore.getState().restore(entry),
+  },
 };
 
 /** Field names as the interface says them, not as the schema spells them. */
@@ -59,6 +106,17 @@ const FIELD_LABEL: Record<string, string> = {
   steps: 'Steps',
   moves: 'Moves',
   schedule: 'Schedule',
+  gratitudeList: 'Grateful for',
+  affirmationsUsed: 'Affirmations',
+  customAffirmations: 'Your own affirmations',
+  dailyIntention: 'Intention',
+  intentionLived: 'Lived by your intention',
+  wentWell: 'What went well',
+  challenged: 'What was difficult',
+  learned: 'What you learned',
+  ...Object.fromEntries(
+    [...MORNING_STATE_VARIABLES, ...EVENING_STATE_VARIABLES].map((v) => [v.id, v.label]),
+  ),
 };
 
 function fieldLabel(field: string): string {
@@ -71,11 +129,17 @@ function fieldLabel(field: string): string {
 
 /** A value as a short string. Never the raw object — this is a summary, not a log. */
 function show(value: unknown): string {
-  if (value === null || value === undefined || value === '') return '—';
-  if (Array.isArray(value)) return value.length ? value.join(', ') : '—';
+  if (value === null || value === undefined || value === '') return '–';
+  if (Array.isArray(value)) return value.length ? value.join(', ') : '–';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
+}
+
+/** The answer as its button says it, for the one field that is a choice. */
+function showField(field: string, value: unknown): string {
+  const option = field === 'intentionLived' && INTENTION_LIVED_OPTIONS.find((o) => o.id === value);
+  return option ? option.label : show(value);
 }
 
 /** When the two edits happened, in the user's own locale. */
@@ -98,6 +162,9 @@ function when(iso: string): string {
  * Falls back to the losing edit, which at least names the right thing.
  */
 function recordName(conflict: SyncConflict, live?: Record<string, unknown>): string {
+  // A day's entry goes by its day: `2026-12-20`, or `2026-12-20#evening`.
+  const [, date, slot] = /^(\d{4}-\d{2}-\d{2})(?:#(\w+))?$/.exec(conflict.recordId) ?? [];
+  if (date) return slot ? `${dayHeading(date)}, ${slot}` : dayHeading(date);
   const row = conflict.winningRow ?? live ?? {};
   const title = row.title ?? row.name ?? conflict.losingPatch.title ?? conflict.losingPatch.name;
   return typeof title === 'string' && title.trim() ? title : 'Untitled';
@@ -113,20 +180,10 @@ function recordName(conflict: SyncConflict, live?: Record<string, unknown>): str
  */
 function liveRecord(conflict: SyncConflict): Record<string, unknown> | undefined {
   if (conflict.winningRow) return undefined;
-  // Tolerates a slice that has not loaded yet: a conflict can arrive from
-  // another device before this one has pulled the records it refers to, and
-  // "no live record" is already a case the card handles.
-  const find = <T extends { id: string }>(xs: T[] | undefined) =>
-    xs?.find((x) => x.id === conflict.recordId);
-  const found =
-    conflict.entity === 'tasks'
-      ? find(useTasksStore.getState().tasks)
-      : conflict.entity === 'habits'
-        ? find(useHabitsStore.getState().habits)
-        : conflict.entity === 'routines'
-          ? find(useRoutinesStore.getState().routines)
-          : undefined;
-  return found as Record<string, unknown> | undefined;
+  // A conflict can arrive from another device before this one has pulled the
+  // records it refers to, and "no live record" is already a case the card
+  // handles.
+  return KINDS[conflict.entity]?.find(conflict.recordId) as Record<string, unknown> | undefined;
 }
 
 export function ConflictsScreen() {
@@ -135,16 +192,8 @@ export function ConflictsScreen() {
   const all = useConflictLog((s) => s.conflicts);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Subscribed through the store rather than through `openConflicts`, so a
-  // restore re-renders the list instead of leaving a stale card on screen.
-  const open = useMemo(
-    () =>
-      all
-        .filter((c) => c.userId === userId && !c.restoredAt)
-        .slice()
-        .reverse(),
-    [all, userId],
-  );
+  // Read from the subscribed list, so a restore re-renders instead of leaving a stale card.
+  const open = useMemo(() => openConflicts(all, userId), [all, userId]);
 
   const restore = useCallback(async (conflict: SyncConflict) => {
     setBusyId(conflict.id);
@@ -153,13 +202,7 @@ export function ConflictsScreen() {
       // Back through the ordinary store path: optimistic, cached, and queued
       // for retry if the network is down — a restore is not a special kind of
       // write, it is the user choosing which edit is the latest one.
-      if (conflict.entity === 'tasks') {
-        await useTasksStore.getState().update(conflict.recordId, patch);
-      } else if (conflict.entity === 'habits') {
-        await useHabitsStore.getState().update(conflict.recordId, patch);
-      } else if (conflict.entity === 'routines') {
-        await useRoutinesStore.getState().update(conflict.recordId, patch);
-      }
+      await KINDS[conflict.entity]?.restore(conflict.recordId, patch);
       useConflictLog.getState().markRestored(conflict.id);
     } finally {
       setBusyId(null);
@@ -183,7 +226,7 @@ export function ConflictsScreen() {
       <Text variant="title">Overwritten edits</Text>
       <Text variant="body" color="textMuted" style={styles.intro}>
         LifeOS keeps the most recent edit when the same thing is changed on two devices. These are
-        the edits that lost. Nothing here is still waiting to sync — the newer version is already in
+        the edits that lost. Nothing here is still waiting to sync. The newer version is already in
         place.
       </Text>
 
@@ -194,7 +237,7 @@ export function ConflictsScreen() {
         return (
           <Card key={conflict.id} style={styles.card}>
             <Text variant="label" color="textMuted">
-              {ENTITY_LABEL[conflict.entity] ?? conflict.entity}
+              {KINDS[conflict.entity]?.label ?? conflict.entity}
               {conflict.shared ? ' · from another device' : ''}
             </Text>
             <Text variant="heading">{name}</Text>
@@ -218,13 +261,13 @@ export function ConflictsScreen() {
                       <Text variant="caption" color="textMuted">
                         {conflict.shared ? 'Lost' : 'Yours'}
                       </Text>
-                      <Text variant="body">{show(f.mine)}</Text>
+                      <Text variant="body">{showField(f.field, f.mine)}</Text>
                     </View>
                     <View style={[styles.side, { backgroundColor: theme.colors.backgroundDim }]}>
                       <Text variant="caption" color="textMuted">
                         Kept
                       </Text>
-                      <Text variant="body">{show(f.theirs)}</Text>
+                      <Text variant="body">{showField(f.field, f.theirs)}</Text>
                     </View>
                   </View>
                 </View>

@@ -489,6 +489,7 @@ export function RoutineBuilderScreen() {
                     onPress={() => setType(c.id as RoutineType)}
                   />
                   <Pressable
+                    accessibilityRole="button"
                     onPress={() => {
                       if (type === c.id) setType(activeRoutineType());
                       removeCustomType(c.id);
@@ -507,7 +508,7 @@ export function RoutineBuilderScreen() {
           <View style={styles.field}>
             <Text variant="label" color="textMuted" style={styles.fieldLabel}>
               Which days?{' '}
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 {onDemand ? '(none of its own)' : days.length === 0 ? '(every day)' : ''}
               </Text>
             </Text>
@@ -533,6 +534,7 @@ export function RoutineBuilderScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={d.name}
                     accessibilityState={{ selected }}
+                    aria-pressed={selected}
                     style={[
                       styles.dayChip,
                       { borderColor: selected ? theme.colors.primary : theme.colors.border },
@@ -571,12 +573,12 @@ export function RoutineBuilderScreen() {
               <Text variant="label" color="textMuted">
                 Steps · drag to reorder
               </Text>
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 {steps.filter((s) => s.title.trim()).length}
                 {stepMinutes > 0 ? ` · ~${stepMinutes}m` : ''}
               </Text>
             </View>
-            <Text variant="caption" color="textFaint" style={styles.stepsHint}>
+            <Text variant="caption" color="textMuted" style={styles.stepsHint}>
               ★ marks an essential step (kept on a rough day). Use ± to set how long each step
               takes. Enter goes on to the next step.
             </Text>
@@ -617,7 +619,7 @@ export function RoutineBuilderScreen() {
           <View style={styles.field}>
             <Text variant="label" color="textMuted" style={styles.fieldLabel}>
               How long does it take?{' '}
-              <Text variant="caption" color="textFaint">
+              <Text variant="caption" color="textMuted">
                 {duration === undefined ? `(auto: ~${stepMinutes}m)` : ''}
               </Text>
             </Text>
@@ -656,7 +658,7 @@ export function RoutineBuilderScreen() {
                 </View>
               )}
               {planSummary && (
-                <Text variant="caption" color="textFaint" style={styles.planSummary}>
+                <Text variant="caption" color="textMuted" style={styles.planSummary}>
                   {planSummary}
                 </Text>
               )}
@@ -726,7 +728,7 @@ export function RoutineBuilderScreen() {
               )}
               {/* Why a reminder this routine asks for may still not come. */}
               {reminder?.enabled !== false && (!remindersOn || !plan.start) && (
-                <Text variant="caption" color="textFaint" style={styles.planSummary}>
+                <Text variant="caption" color="textMuted" style={styles.planSummary}>
                   {!remindersOn
                     ? 'Routine reminders are off for every routine in Settings → Notifications.'
                     : 'No time of its own to remind at: give it one under When?, or a step a time.'}
@@ -740,7 +742,7 @@ export function RoutineBuilderScreen() {
             <View style={styles.field}>
               <Text variant="label" color="textMuted" style={styles.fieldLabel}>
                 Plan B · optional{' '}
-                <Text variant="caption" color="textFaint">
+                <Text variant="caption" color="textMuted">
                   a lighter routine to swap to on a rough day
                 </Text>
               </Text>

@@ -1,10 +1,4 @@
-import {
-  coverage,
-  describe as describeStats,
-  longestGap,
-  rollingMean,
-  shareTrue,
-} from './descriptives';
+import { coverage, describe as describeStats, longestGap, rollingMean } from './descriptives';
 
 describe('describe', () => {
   it('ignores nulls rather than treating them as zero', () => {
@@ -106,15 +100,5 @@ describe('longestGap', () => {
 
   it('is 0 when nothing is missing', () => {
     expect(longestGap([1, 2, 3])).toBe(0);
-  });
-});
-
-describe('shareTrue', () => {
-  it('is the proportion of true days', () => {
-    expect(shareTrue([true, false, true, true])).toBe(0.75);
-  });
-
-  it('is null for an empty series', () => {
-    expect(shareTrue([])).toBeNull();
   });
 });

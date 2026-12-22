@@ -10,9 +10,7 @@ export type ID = string;
 export type ISODateString = string; // e.g. 2026-06-01
 export type ISODateTimeString = string; // e.g. 2026-06-01T08:30:00.000Z
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Onboarding & profile
-// ─────────────────────────────────────────────────────────────────────────────
 
 export type FocusArea =
   'health' | 'mind' | 'work' | 'relationships' | 'growth' | 'finances' | 'creativity' | 'home';
@@ -80,9 +78,7 @@ export interface CustomCategories {
   routine: CustomCategory[];
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Tasks
-// ─────────────────────────────────────────────────────────────────────────────
 
 export type TaskPriority = 'none' | 'low' | 'medium' | 'high';
 
@@ -277,9 +273,7 @@ export interface Task {
   updatedAt: ISODateTimeString;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Habits
-// ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * How a habit is scheduled. Two kinds:
@@ -526,9 +520,7 @@ export interface Habit {
   updatedAt: ISODateTimeString;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Routines
-// ─────────────────────────────────────────────────────────────────────────────
 
 /** The four built-in routine contexts. Users can also define their own —
  *  those are stored in Settings as `customRoutineTypes` and mixed in as
@@ -723,9 +715,7 @@ export interface Routine {
   updatedAt: ISODateTimeString;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Morning Mindset
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface MorningEntry {
   id: ID;
@@ -752,9 +742,7 @@ export interface MorningEntry {
   updatedAt?: ISODateTimeString;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Reflections
-// ─────────────────────────────────────────────────────────────────────────────
 
 /** Self-assessment of whether the day matched the morning intention. */
 export type IntentionLived = 'yes' | 'partly' | 'no';
@@ -777,15 +765,14 @@ export interface Reflection {
   learned: string;
   gratitude?: string[];
   tomorrowNotes?: string;
-  note?: string;
+  /** Null once cleared, which another device has to be told. */
+  note?: string | null;
   createdAt: ISODateTimeString;
   /** Server-stamped on every write (0038). */
   updatedAt?: ISODateTimeString;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Daily state check-ins (the research instrument)
-// ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Which prompted moment a state measurement was taken in.
@@ -879,14 +866,13 @@ export interface DailyStateCheckIn {
   agency: number | null;
   meaning: number | null;
 
-  note?: string;
+  /** Null once cleared, which another device has to be told. */
+  note?: string | null;
   createdAt: ISODateTimeString;
   updatedAt: ISODateTimeString;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Ritual skips + day context (the missingness and context layers)
-// ─────────────────────────────────────────────────────────────────────────────
 
 /** Which ritual a skip applies to. */
 export type SkippableRitual = 'morning' | 'midday' | 'evening';
@@ -965,9 +951,7 @@ export interface DayContext {
   updatedAt?: ISODateTimeString;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Quick mood check-ins (multiple per day)
-// ─────────────────────────────────────────────────────────────────────────────
 
 export type Emotion =
   | 'happy'
@@ -1023,9 +1007,7 @@ export interface MoodCheckIn {
   action?: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Derived / view models
-// ─────────────────────────────────────────────────────────────────────────────
 
 export interface DailyOverview {
   date: ISODateString;

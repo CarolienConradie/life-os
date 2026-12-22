@@ -130,6 +130,7 @@ export function BaselineDetail({ rows }: BaselineDetailProps) {
         onPress={() => setShowDays((v) => !v)}
         accessibilityRole="button"
         accessibilityState={{ expanded: showDays }}
+        aria-expanded={showDays}
         style={styles.toggle}
       >
         <Text variant="bodyStrong" style={{ color: theme.colors.accentDeep }}>
@@ -199,7 +200,7 @@ export function BaselineDetail({ rows }: BaselineDetailProps) {
 
           <SectionHeader
             title="Practices"
-            caption="Optional, and never prompted — done or not, per day"
+            caption="Optional, and never prompted: done or not, per day"
           />
           <View style={styles.stack}>
             <VariablePanel
@@ -244,7 +245,7 @@ export function BaselineDetail({ rows }: BaselineDetailProps) {
             />
           </View>
 
-          <Text variant="caption" color="textFaint" style={styles.footnote}>
+          <Text variant="caption" color="textMuted" style={styles.footnote}>
             Rolling means (7- and 14-day) sit on top of the daily points, never instead of them. A
             rolling line only starts once its window is full. Relationships between these variables
             belong in the exported dataset, not here.

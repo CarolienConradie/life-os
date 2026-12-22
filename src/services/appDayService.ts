@@ -1,17 +1,16 @@
 import type { AppDay, ISODateString } from '@/types';
+import type { AppDayRow } from '@/types/database';
 
+import { listAll } from './listAll';
 import { mapAppDay } from './mappers';
 import { supabase } from './supabase';
 
 const TABLE = 'app_days';
 
-/** Two years of days. One row per date; the whole series is worth having. */
-const LIST_LIMIT = 800;
-
 /**
  * The app's own record of a date — was it open, and was the day closed.
  *
- * ── Why these are functions and not upserts ─────────────────────────────────
+ * Why these are functions and not upserts
  *
  * `first_open_at` and `last_open_at` merge by `least`/`greatest`, and
  * `closed_at` by `coalesce`. Those rules commute, which is what lets two
@@ -27,14 +26,11 @@ const LIST_LIMIT = 800;
  */
 export const appDayService = {
   async list(userId: string): Promise<AppDay[]> {
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select('*')
-      .eq('user_id', userId)
-      .order('date', { ascending: false })
-      .limit(LIST_LIMIT);
-    if (error) throw new Error(error.message);
-    return (data ?? []).map(mapAppDay);
+    const rows = await listAll<AppDayRow>(TABLE, userId, {
+      column: 'date',
+      ascending: false,
+    });
+    return rows.map(mapAppDay);
   },
 
   /** The app came to the foreground on `date`. Idempotent, and safe to replay. */

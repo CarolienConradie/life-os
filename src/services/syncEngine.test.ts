@@ -76,13 +76,13 @@ jest.mock('./uiEventsService', () => ({
   uiEventsService: { insert: (...args: unknown[]) => mockUiEventsInsert(...args) },
 }));
 
-import { flush } from './syncEngine';
+import { flush, syncEngine } from './syncEngine';
 import { useSyncQueue } from './syncQueue';
 
 const UID = 'user_1';
 
 beforeEach(() => {
-  useSyncQueue.setState({ ops: [], retired: [], hydrated: true });
+  useSyncQueue.setState({ ops: [], retired: [], sending: new Set(), hydrated: true });
   mockTasksCreate.mockReset();
   mockTasksUpdate.mockReset();
   mockTasksRemove.mockReset();
@@ -496,6 +496,71 @@ describe('syncEngine.flush', () => {
     // force should reset nextAttemptAt and retry immediately
     expect(mockTasksCreate).toHaveBeenCalledTimes(1);
     expect(useSyncQueue.getState().ops).toHaveLength(0);
+  });
+});
+
+describe('syncEngine.send', () => {
+  const edit = (recordId: string, title: string) =>
+    useSyncQueue.getState().enqueue({
+      entity: 'tasks',
+      kind: 'update',
+      recordId,
+      userId: UID,
+      payload: { title },
+    });
+  const send = (recordId: string) => syncEngine.send({ userId: UID, entity: 'tasks', recordId });
+  const sent = () => mockTasksUpdate.mock.calls.map((c) => (c[1] as { title: string }).title);
+
+  it('carries on to what was added while it was sending, one at a time', async () => {
+    let answer!: () => void;
+    mockTasksUpdate
+      .mockImplementationOnce(() => new Promise<void>((r) => (answer = r)))
+      .mockResolvedValue({});
+    edit('t1', 'first');
+    const sending = send('t1');
+    edit('t1', 'second');
+    await send('t1'); // the first call has the record
+    await flush(UID); // and so does a tick
+    expect(sent()).toEqual(['first']);
+
+    answer();
+    await sending;
+    expect(sent()).toEqual(['first', 'second']);
+    expect(useSyncQueue.getState().ops).toEqual([]);
+  });
+
+  it('does not hold up another record', async () => {
+    mockTasksUpdate.mockImplementationOnce(() => new Promise(() => {})).mockResolvedValue({});
+    edit('t1', 'stuck');
+    edit('t2', 'fine');
+    void send('t1');
+    await send('t2');
+    expect(useSyncQueue.getState().ops.map((o) => o.recordId)).toEqual(['t1']);
+  });
+
+  it('tries a write in backoff again when the user changes the record', async () => {
+    mockTasksUpdate.mockRejectedValueOnce(new TypeError('Network request failed'));
+    edit('t1', 'offline');
+    await send('t1');
+    expect(useSyncQueue.getState().ops[0]!.nextAttemptAt).toBeGreaterThan(Date.now());
+
+    mockTasksUpdate.mockResolvedValue({});
+    edit('t1', 'online');
+    await send('t1');
+    expect(sent()).toEqual(['offline', 'online']);
+    expect(useSyncQueue.getState().ops).toEqual([]);
+  });
+
+  it('sends nothing more for an account that signs out meanwhile', async () => {
+    let answer!: () => void;
+    mockTasksUpdate.mockImplementationOnce(() => new Promise<void>((r) => (answer = r)));
+    edit('t1', 'first');
+    const sending = send('t1');
+    edit('t1', 'second');
+    useSyncQueue.getState().clearForUser(UID);
+    answer();
+    await sending;
+    expect(sent()).toEqual(['first']);
   });
 });
 

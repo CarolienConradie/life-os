@@ -39,7 +39,7 @@ const NO_ROW = () =>
 
 beforeEach(() => {
   for (const fn of Object.values(mockTasks)) fn.mockReset();
-  useSyncQueue.setState({ ops: [], retired: [], inFlightOpId: null, hydrated: true });
+  useSyncQueue.setState({ ops: [], retired: [], sending: new Set(), hydrated: true });
   useTasksStore.setState({ tasks: [task] });
   mockTasks.update.mockImplementation(NO_ROW);
   mockTasks.create.mockResolvedValue(task);

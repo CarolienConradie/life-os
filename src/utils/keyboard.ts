@@ -19,11 +19,6 @@ export function isAppleKeyboard(): boolean {
   return /Mac|iPhone|iPad|iPod/i.test(source);
 }
 
-/** "⌘" on Apple hardware, "Ctrl" elsewhere. */
-export function modifierKeyLabel(): string {
-  return isAppleKeyboard() ? '⌘' : 'Ctrl';
-}
-
 /** Formats a modifier shortcut for display, e.g. "⌘K" / "Ctrl+K". */
 export function shortcutLabel(key: string): string {
   return isAppleKeyboard() ? `⌘${key}` : `Ctrl+${key}`;

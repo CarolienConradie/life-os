@@ -102,10 +102,10 @@ export function RangeDot({ estimate, muted, reference, height = 22, showEnds }: 
     <View>
       {track}
       <View style={styles.ends}>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           {formatAxis(estimate.min, estimate.unit)}
         </Text>
-        <Text variant="caption" color="textFaint">
+        <Text variant="caption" color="textMuted">
           {formatAxis(estimate.max, estimate.unit)}
         </Text>
       </View>

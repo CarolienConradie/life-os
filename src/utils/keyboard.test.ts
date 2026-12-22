@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { isAppleKeyboard, modifierKeyLabel, shortcutLabel } from './keyboard';
+import { isAppleKeyboard, shortcutLabel } from './keyboard';
 
 /** The three fields `isAppleKeyboard` reads, all optional — a real `Navigator`
  *  is far larger and none of the rest matters here. */
@@ -75,14 +75,12 @@ describe('isAppleKeyboard', () => {
 describe('shortcut labels', () => {
   it('renders the Mac modifier on Apple hardware', () => {
     withHost('web', { platform: 'MacIntel' }, () => {
-      expect(modifierKeyLabel()).toBe('⌘');
       expect(shortcutLabel('K')).toBe('⌘K');
     });
   });
 
   it('renders Ctrl+ elsewhere, so the hint matches the actual keyboard', () => {
     withHost('web', { platform: 'Win32' }, () => {
-      expect(modifierKeyLabel()).toBe('Ctrl');
       expect(shortcutLabel('K')).toBe('Ctrl+K');
     });
   });

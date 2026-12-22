@@ -47,6 +47,7 @@ export function RoutineSkipWhy({ routine, date }: { routine: Routine; date: ISOD
         ))}
       </View>
       <Input
+        accessibilityLabel="Why, in your words"
         value={note}
         onChangeText={(t) => setNote(t.slice(0, SKIP_NOTE_MAX))}
         onBlur={saveNote}

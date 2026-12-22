@@ -209,7 +209,7 @@ export function TasksScreen() {
   const leftToday = day.open.length;
   const doneToday = day.done.length;
 
-  // ── Multi-select ─────────────────────────────────────────────────────────────
+  // Multi-select
   // Offered only in the section views (manual drag owns the row gesture there).
   const inSelectMode = selectMode && !manualMode;
   const visibleTaskIds = useMemo(() => {
@@ -347,7 +347,7 @@ export function TasksScreen() {
 
   // A row tap opens the task's page; it opened the edit form, so the page was
   // reachable only from ⋯ → Open. An Upcoming row brings its day along.
-  // ── The keyboard and the mouse on a desktop (item 13) ──────────────────────
+  // The keyboard and the mouse on a desktop (item 13)
   // A cursor in the list, moved with j / k and acted on with a key; ⌘-click to
   // add a task to a selection, Shift-click for a range; drag a task onto a day.
   const isFocused = useIsFocused();
@@ -569,7 +569,7 @@ export function TasksScreen() {
 
   const currentSortLabel = SORT_OPTIONS.find((o) => o.id === sort)?.label ?? 'Sort';
 
-  // ── Saved filters ────────────────────────────────────────────────────────────
+  // Saved filters
   // Only offer "Save view" once the filters differ from the plain default.
   const isNonDefaultFilter =
     view !== 'today' || category !== 'all' || sort !== 'due' || !!activeTag;
@@ -929,7 +929,7 @@ export function TasksScreen() {
           title="A clear slate"
           message={
             category === 'all'
-              ? 'Nothing here yet. Capture what’s on your mind — small steps, gently.'
+              ? 'Nothing here yet. Capture what’s on your mind: small steps, gently.'
               : 'No tasks in this category for this view.'
           }
           actionLabel="Add a task"
@@ -941,7 +941,7 @@ export function TasksScreen() {
             <Text variant="label" color="textMuted">
               Custom order
             </Text>
-            <Text variant="label" color="textFaint">
+            <Text variant="label" color="textMuted">
               Drag to rearrange
             </Text>
           </View>
@@ -988,7 +988,7 @@ export function TasksScreen() {
                 {section.title}
               </Text>
               {section.subtitle && (
-                <Text variant="label" color="textFaint">
+                <Text variant="label" color="textMuted">
                   {section.subtitle}
                   {/* The time on today's plate, with today's list rather than
                       in the header, where it wrapped at 375px. */}
@@ -1000,7 +1000,7 @@ export function TasksScreen() {
             </WebDropZone>
 
             {section.data.length === 0 ? (
-              <Text variant="caption" color="textFaint" style={styles.emptyDay}>
+              <Text variant="caption" color="textMuted" style={styles.emptyDay}>
                 {section.key === 'today' ? 'Nothing left for today' : 'Nothing planned'}
               </Text>
             ) : (
@@ -1058,7 +1058,7 @@ export function TasksScreen() {
       )}
       {/* The keys, said once, on a desktop (item 13). */}
       {isDesktop && !inSelectMode && tasksLoaded && (
-        <Text variant="caption" color="textFaint" center style={styles.keysHint}>
+        <Text variant="caption" color="textMuted" center style={styles.keysHint}>
           Keys: {TASK_KEYS_HINT}
         </Text>
       )}
@@ -1076,6 +1076,7 @@ export function TasksScreen() {
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
+                aria-pressed={selected}
                 accessibilityLabel={o.label}
                 style={({ pressed }) => [
                   styles.sortRow,
@@ -1112,7 +1113,7 @@ export function TasksScreen() {
         date={deleteOccurrence?.date ?? null}
         title={deleteOccurrence ? `Delete “${deleteOccurrence.task.title}”` : undefined}
         occurrenceVerb="Skip"
-        occurrenceSubtitle="Just this one — the rest of the series stays as it is"
+        occurrenceSubtitle="Just this one. The rest of the series stays as it is"
         seriesTitle="Delete the whole series"
         seriesSubtitle="Every occurrence and its history. Undo is in the toast."
         onClose={() => setDeleteOccurrence(null)}
@@ -1143,6 +1144,7 @@ export function TasksScreen() {
             Name this filter so you can jump back to it in one tap.
           </Text>
           <Input
+            accessibilityLabel="View name"
             value={filterName}
             onChangeText={setFilterName}
             placeholder="e.g. Work · this week"
@@ -1162,8 +1164,8 @@ export function TasksScreen() {
           {selectedRepeating > 0 && (
             <Text variant="caption" color="textMuted">
               {selectedRepeating === 1
-                ? 'The repeating task keeps its days — skip its occurrence instead.'
-                : `The ${selectedRepeating} repeating tasks keep their days — skip their occurrences instead.`}
+                ? 'The repeating task keeps its days. Skip its occurrence instead.'
+                : `The ${selectedRepeating} repeating tasks keep their days. Skip their occurrences instead.`}
             </Text>
           )}
           {[
@@ -1350,6 +1352,7 @@ function BatchAction({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       style={({ pressed }) => [
         styles.batchAction,
         { borderColor: theme.colors.border, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
