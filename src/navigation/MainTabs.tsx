@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import React from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing } from '@/constants/theme';
+import { useBottomPadding } from '@/hooks/useBottomPadding';
 import { useReminderLinks } from '@/hooks/useReminderLinks';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTabBarHeight } from '@/hooks/useTabBarHeight';
@@ -30,7 +30,7 @@ const ICONS: Record<keyof MainTabParamList, keyof typeof Ionicons.glyphMap> = {
 export function MainTabs() {
   const theme = useTheme();
   const { isWide } = useResponsive();
-  const insets = useSafeAreaInsets();
+  const bottomPadding = useBottomPadding(6);
   // A tapped reminder opens what it is about — a routine opens its player.
   useReminderLinks();
   // Tasks due today or overdue — an ambient "needs attention" count so the load
@@ -55,7 +55,7 @@ export function MainTabs() {
               borderTopWidth: 0.5,
               height: mobileTabHeight,
               paddingTop: spacing.sm,
-              paddingBottom: Math.max(insets.bottom, 6),
+              paddingBottom: bottomPadding,
             },
         tabBarLabelStyle: {
           fontSize: 11,

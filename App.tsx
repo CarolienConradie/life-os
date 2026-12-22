@@ -28,8 +28,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
     '[contenteditable]:focus:not(:focus-visible){outline:none}' +
     'input:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible' +
     '{outline:2px solid currentColor;outline-offset:2px}' +
-    'input,textarea{-webkit-tap-highlight-color:transparent}' +
-    'html,body{background:transparent}';
+    'input,textarea{-webkit-tap-highlight-color:transparent}';
   document.head.appendChild(style);
 
   // Ensure viewport-fit=cover for safe-area support on mobile web

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { darkColors, lightColors } from '../src/constants/colors';
 import {
   buildIdFrom,
   injectPwa,
@@ -56,6 +57,18 @@ describe('the exported page', () => {
   it('adds the manifest and the iOS icons', () => {
     expect(html).toContain('<link rel="manifest" href="/manifest.json" />');
     expect(html).toContain('apple-touch-icon');
+  });
+
+  it('lets iOS put the page below the status bar', () => {
+    // "black-translucent" lost the home-screen app its bottom 59pt on iOS 27.
+    expect(html).not.toContain('apple-mobile-web-app-status-bar-style');
+  });
+
+  it('is painted in the app’s own background before the app runs', () => {
+    expect(html).toContain(`html { background: ${lightColors.background}; }`);
+    expect(html).toContain(
+      `(prefers-color-scheme: dark) { html { background: ${darkColors.background}; } }`,
+    );
   });
 
   it('can be run again over its own output', () => {

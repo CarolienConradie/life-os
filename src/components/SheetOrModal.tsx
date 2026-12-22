@@ -1,11 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/IconButton';
-import { safeEdges } from '@/components/safeEdges';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
+import { useBottomPadding } from '@/hooks/useBottomPadding';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import { createFocusReturn, focusDocument } from '@/utils/focusReturn';
@@ -50,6 +49,7 @@ export function SheetOrModal({
 }: SheetOrModalProps) {
   const theme = useTheme();
   const { isWide } = useResponsive();
+  const bottomPadding = useBottomPadding(spacing.sm);
 
   // Web keyboard users: closing the sheet unmounts whatever had focus inside
   // it, dropping focus to <body>, so the next Tab starts from the top of the
@@ -153,19 +153,20 @@ export function SheetOrModal({
       />
       {/* Traps screen-reader focus inside the sheet: without it, VoiceOver
           keeps walking the dimmed screen behind the scrim. */}
-      <SafeAreaView
-        accessibilityViewIsModal
-        edges={safeEdges('bottom')}
-        style={styles.sheetWrap}
-        pointerEvents="box-none"
-      >
-        <View style={[styles.sheet, { backgroundColor: theme.colors.surface }]}>
+      <View accessibilityViewIsModal style={styles.sheetWrap} pointerEvents="box-none">
+        <View
+          testID="sheet"
+          style={[
+            styles.sheet,
+            { backgroundColor: theme.colors.surface, paddingBottom: bottomPadding },
+          ]}
+        >
           <View style={[styles.handle, { backgroundColor: theme.colors.border }]} />
           {header}
           {body}
           {footer && <View style={styles.footer}>{footer}</View>}
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }
@@ -196,7 +197,6 @@ const styles = StyleSheet.create({
     maxHeight: '92%',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    paddingBottom: spacing.sm,
   },
   handle: {
     width: 44,

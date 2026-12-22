@@ -14,6 +14,7 @@ import { Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { safeEdges } from '@/components/safeEdges';
 import { spacing } from '@/constants/theme';
+import { useBottomPadding } from '@/hooks/useBottomPadding';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -63,9 +64,14 @@ export function Screen({
   scrollEventThrottle,
 }: ScreenProps) {
   const inTabs = React.useContext(BottomTabBarHeightContext) !== undefined;
+  const homeIndicator = useBottomPadding();
   const padEdges = edges ?? defaultEdges(inTabs);
   const theme = useTheme();
   const { isWide } = useResponsive();
+  // Content that scrolls runs under the home indicator and ends clear of it.
+  // Padding the frame instead cuts it off above an empty band.
+  const scrollsToEdge = scroll && !inTabs && !isWide && padEdges.includes('bottom');
+  const framePadding = scrollsToEdge ? padEdges.filter((edge) => edge !== 'bottom') : padEdges;
   const bg = theme.colors[background];
 
   const desktopPadding = isWide && padded;
@@ -90,7 +96,7 @@ export function Screen({
 
   return (
     <SafeAreaView
-      edges={isWide ? safeEdges() : safeEdges(...padEdges)}
+      edges={isWide ? safeEdges() : safeEdges(...framePadding)}
       style={[styles.flex, { backgroundColor: bg }]}
     >
       <KeyboardAvoidingView
@@ -104,7 +110,7 @@ export function Screen({
             scrollEventThrottle={scrollEventThrottle}
             style={styles.flex}
             contentContainerStyle={[
-              styles.scrollContent,
+              { paddingBottom: spacing['2xl'] + (scrollsToEdge ? homeIndicator : 0) },
               isWide && !fluid && styles.scrollContentWide,
               contentContainerStyle,
             ]}
@@ -125,7 +131,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   padded: { paddingHorizontal: spacing.xl },
   desktopPadded: { paddingHorizontal: spacing['4xl'], paddingTop: spacing.md },
-  scrollContent: { paddingBottom: spacing['2xl'] },
   scrollContentWide: { alignItems: 'center' },
   wideContainer: { alignItems: 'center' },
 });

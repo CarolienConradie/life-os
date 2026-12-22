@@ -2,13 +2,19 @@
 // string → string function so it can be tested (scripts/pwaHtml.test.mjs)
 // without a build. scripts/inject-pwa.mjs does the file IO around it.
 
+// No `apple-mobile-web-app-status-bar-style`. With "black-translucent" iOS 27
+// starts the page at the top of the screen but keeps it the status bar's height
+// too short, and paints nothing in the last 59pt whatever the CSS says
+// (https://bugs.webkit.org/show_bug.cgi?id=313800). Without it the page starts
+// below the status bar and ends at the bottom edge. iOS reads this when the icon
+// is added, so a phone that has the app keeps the old layout until it is removed
+// and added again.
 export const HEAD_TAGS = `
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#2C2A26" />
     <meta name="description" content="A personal operating system for intentional living." />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="LifeOS" />`;
 
 // `viewport-fit=cover` is what the safe-area padding below needs. What it does
@@ -28,8 +34,14 @@ const VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover, shrin
 // banner), as it does on native. Expo's reset makes <body> 100% tall with
 // overflow hidden, so padding there reserved nothing. It only made the page
 // taller than the screen, by the home indicator's 34pt on an iPhone.
+//
+// The background is the app's own (lightColors and darkColors), painted before
+// the bundle runs. iOS colours the status bar from the first paint, and a page
+// with no background yet gave a black bar over the dark theme.
 export const GLOBAL_CSS = `
     <style id="lifeos-global">
+      html { background: #F7F6F2; }
+      @media (prefers-color-scheme: dark) { html { background: #1A1916; } }
       input:focus:not(:focus-visible),
       textarea:focus:not(:focus-visible),
       [contenteditable]:focus:not(:focus-visible) { outline: none; }

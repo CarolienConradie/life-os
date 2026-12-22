@@ -21,6 +21,7 @@ import {
   INTENTION_SUGGESTIONS,
 } from '@/constants/mindset';
 import { radius, spacing } from '@/constants/theme';
+import { useBottomPadding } from '@/hooks/useBottomPadding';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -51,6 +52,7 @@ const STEPS: { id: StepId; title: string; subtitle: string }[] = [
 
 export function MorningMindsetScreen() {
   const theme = useTheme();
+  const footerPadding = useBottomPadding(spacing.sm);
   const navigation = useNavigation();
   const route = useRoute<RouteProp<AppStackParamList, 'MorningMindset'>>();
   const today = todayISO();
@@ -342,7 +344,12 @@ export function MorningMindsetScreen() {
         </StepTransition>
       </ScrollView>
 
-      <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
+      <View
+        style={[
+          styles.footer,
+          { borderTopColor: theme.colors.border, paddingBottom: footerPadding },
+        ]}
+      >
         {stepIndex > 0 && (
           <Button
             label="Back"
@@ -396,7 +403,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

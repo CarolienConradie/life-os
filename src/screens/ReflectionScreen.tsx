@@ -15,6 +15,7 @@ import { Text } from '@/components/Text';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
 import { radius, spacing } from '@/constants/theme';
 import { DayContextPicker, MorningReviewCard } from '@/features';
+import { useBottomPadding } from '@/hooks/useBottomPadding';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -47,6 +48,7 @@ const STEPS: { id: StepId; title: string; subtitle: string }[] = [
 
 export function ReflectionScreen() {
   const theme = useTheme();
+  const footerPadding = useBottomPadding(spacing.sm);
   const navigation = useNavigation<Nav>();
   const { fire: fireFeedback } = useCompletionFeedback();
   const route = useRoute<RouteProp<AppStackParamList, 'Reflection'>>();
@@ -317,7 +319,12 @@ export function ReflectionScreen() {
         </StepTransition>
       </ScrollView>
 
-      <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
+      <View
+        style={[
+          styles.footer,
+          { borderTopColor: theme.colors.border, paddingBottom: footerPadding },
+        ]}
+      >
         {stepIndex > 0 && (
           <Button
             label="Back"
@@ -381,7 +388,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

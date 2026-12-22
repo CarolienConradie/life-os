@@ -25,6 +25,7 @@ import {
 import { StepDetailsSheet } from '@/features/routines/StepDetailsSheet';
 import { StepHabitSheet } from '@/features/routines/StepHabitSheet';
 import { nudgeStepMinutes } from '@/features/routines/stepMinutes';
+import { useBottomPadding } from '@/hooks/useBottomPadding';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
@@ -113,6 +114,7 @@ function draftKey(draft: {
 
 export function RoutineBuilderScreen() {
   const theme = useTheme();
+  const footerPadding = useBottomPadding(spacing.sm);
   const navigation = useNavigation();
   const { isWide } = useResponsive();
   const route = useRoute<BuilderRoute>();
@@ -771,7 +773,12 @@ export function RoutineBuilderScreen() {
           )}
         </ScrollView>
 
-        <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
+        <View
+          style={[
+            styles.footer,
+            { borderTopColor: theme.colors.border, paddingBottom: footerPadding },
+          ]}
+        >
           <Button label={editing ? 'Save changes' : 'Create routine'} onPress={save} />
         </View>
 
@@ -883,7 +890,6 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
 });
