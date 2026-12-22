@@ -5,7 +5,6 @@ import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type GestureResponderEvent,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -19,6 +18,7 @@ import { Divider } from '@/components/Divider';
 import { DraggableList } from '@/components/DraggableList';
 import { EmptyState } from '@/components/EmptyState';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SheetOrModal } from '@/components/SheetOrModal';

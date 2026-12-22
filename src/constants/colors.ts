@@ -22,6 +22,7 @@ const palette = {
 
   line: '#E7E4DD',
   lineSoft: '#EFEDE7',
+  track: '#DDD9D0',
 
   // Calm sage accent
   sage: '#7E9B8A',
@@ -64,6 +65,11 @@ export interface ThemeColors {
   textFaint: string;
   border: string;
   borderSoft: string;
+  /** The outline of an unticked circle and an off switch's track: 3:1 on every
+   *  ground, because it is all there is to see of the control. */
+  controlBorder: string;
+  /** The unfilled part of a ring or a bar, and a day with nothing logged. */
+  track: string;
   primary: string;
   primaryPressed: string;
   onPrimary: string;
@@ -94,6 +100,8 @@ export const lightColors: ThemeColors = {
   textFaint: palette.inkFaint,
   border: palette.line,
   borderSoft: palette.lineSoft,
+  controlBorder: palette.inkFaint,
+  track: palette.track,
   primary: palette.charcoal,
   primaryPressed: palette.charcoalSoft,
   onPrimary: palette.white,
@@ -123,6 +131,8 @@ export const darkColors: ThemeColors = {
   textFaint: '#797369',
   border: '#34322B',
   borderSoft: '#2C2A24',
+  controlBorder: '#797369',
+  track: '#4A473E',
   primary: '#F2F0EA',
   primaryPressed: '#DAD7CE',
   onPrimary: '#1A1916',
@@ -162,10 +172,12 @@ export const einkColors: ThemeColors = {
   textSecondary: '#262626',
   textMuted: '#4D4D4D',
   textFaint: '#737373',
-  // Mid-grey rather than dark: it is also every switch's "off" track, which has
-  // to read as plainly lighter than the near-black "on" one.
   border: '#808080',
   borderSoft: '#8C8C8C',
+  // Mid-grey rather than dark: a switch's "off" track has to read as plainly
+  // lighter than the near-black "on" one.
+  controlBorder: '#808080',
+  track: '#CCCCCC',
   primary: '#000000',
   primaryPressed: '#333333',
   onPrimary: '#FFFFFF',

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet } from 'react-native';
+import { Animated, Easing, StyleSheet } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
@@ -163,7 +164,7 @@ export function Checkbox({
             width: size,
             height: size,
             borderRadius: size / 2,
-            borderColor: checked ? accent : theme.colors.border,
+            borderColor: checked ? accent : theme.colors.controlBorder,
             backgroundColor: 'transparent',
             transform: [{ scale }],
           },

@@ -3,7 +3,6 @@ import React, { memo, useRef, useState } from 'react';
 import {
   Animated,
   type GestureResponderEvent,
-  Pressable,
   type PressableStateCallbackType,
   StyleSheet,
   View,
@@ -11,6 +10,7 @@ import {
 import { Swipeable } from 'react-native-gesture-handler';
 
 import { Checkbox } from '@/components/Checkbox';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { PRIORITY_BY_ID, repeatLabel } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';

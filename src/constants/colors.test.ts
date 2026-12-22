@@ -41,6 +41,7 @@ const REQUIRED: Array<{ token: keyof ThemeColors; min: number; use: string }> = 
   { token: 'textSecondary', min: 4.5, use: 'body' },
   { token: 'textMuted', min: 4.5, use: 'captions, metadata, placeholders' },
   { token: 'textFaint', min: 3, use: 'icons, rules and fills, never words' },
+  { token: 'controlBorder', min: 3, use: 'unticked circles and off switches' },
   { token: 'accentDeep', min: 4.5, use: 'links and emphasis' },
   { token: 'warning', min: 4.5, use: 'warning text and icons' },
   { token: 'danger', min: 4.5, use: 'error text and the danger button' },

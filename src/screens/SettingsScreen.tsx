@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
-import { Alert, Platform, Pressable, Share, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -10,6 +10,7 @@ import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { Switch } from '@/components/Switch';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { config } from '@/constants/config';
@@ -624,12 +625,7 @@ function ToggleRow({
           {subtitle}
         </Text>
       </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-        thumbColor={theme.colors.surface}
-      />
+      <Switch accessibilityLabel={title} value={value} onValueChange={onValueChange} />
     </View>
   );
 }
@@ -660,12 +656,7 @@ function ModuleRow({
           {title}
         </Text>
       </View>
-      <Switch
-        value={enabled}
-        onValueChange={onToggle}
-        trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-        thumbColor={theme.colors.surface}
-      />
+      <Switch accessibilityLabel={title} value={enabled} onValueChange={onToggle} />
     </View>
   );
 }

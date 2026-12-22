@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
@@ -9,6 +9,7 @@ import { Chip } from '@/components/Chip';
 import { DatePicker } from '@/components/DatePicker';
 import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
+import { Switch } from '@/components/Switch';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import {
@@ -827,21 +828,16 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                         ? 'Pick a time above to enable'
                         : isDayPart(reminderTime)
                           ? 'A loose time of day, shown on the agenda without a notification'
-                          : // Said rather than silently stored: nothing fires in a
-                            // browser yet, and a switch that does nothing is a lie.
-                            Platform.OS === 'web'
-                            ? 'Saved for the phone app. The web app can’t send reminders yet'
-                            : cadence === 'perMonth' || cadence === 'perDays'
-                              ? 'A nudge near the end, only while it’s short'
-                              : 'A nudge on the days it’s due, until it’s done'}
+                          : cadence === 'perMonth' || cadence === 'perDays'
+                            ? 'A nudge near the end, only while it’s short'
+                            : 'A nudge on the days it’s due, until it’s done'}
                     </Text>
                   </View>
                   <Switch
+                    accessibilityLabel="Remind me"
                     value={reminderEnabled}
                     onValueChange={setReminderEnabled}
                     disabled={!reminderTime || isDayPart(reminderTime)}
-                    trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-                    thumbColor={theme.colors.surface}
                   />
                 </View>
 

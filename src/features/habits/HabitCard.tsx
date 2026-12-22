@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { HabitIcon } from '@/components/HabitIcon';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { radius, spacing } from '@/constants/theme';
@@ -242,11 +243,7 @@ function HabitCardImpl({
               style={[
                 styles.dot,
                 {
-                  backgroundColor: filled
-                    ? accent
-                    : asked
-                      ? theme.colors.backgroundDim
-                      : 'transparent',
+                  backgroundColor: filled ? accent : asked ? theme.colors.track : 'transparent',
                   opacity: filled ? 0.45 + 0.55 * intensity : 1,
                   borderColor: isToday ? accent : asked ? 'transparent' : theme.colors.border,
                   borderWidth: isToday ? 1.5 : asked ? 0 : StyleSheet.hairlineWidth,

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { type RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   type HandlerStateChangeEvent,
@@ -54,6 +54,9 @@ const MIN_RENDER_MIN = 22;
 /** Drag snaps to this grid, in minutes. */
 const SNAP = 15;
 const DAY_MINUTES = 24 * 60;
+/** How long a scroll position is left alone before coming back to Plan returns
+ *  to the present. */
+const PLACE_AGAIN_MS = 60 * 60_000;
 /** Gutter width expressed as a % of grid width, so lane maths can use % widths. */
 const GUTTER_PCT = 14;
 
@@ -141,6 +144,21 @@ export function TimelineScreen() {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const showNow = isToday && nowMinutes >= startMin && nowMinutes <= endHour * 60;
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
+
+  // Today opens at the present, a third of the way down. The grid starts at
+  // seven, so an evening's plan used to open on a morning that was over.
+  const gridScrollRef = useRef<ScrollView>(null);
+  const placed = useRef({ height: 0, at: 0 });
+  const showPresent = useCallback(() => {
+    const at = new Date();
+    const minutes = at.getHours() * 60 + at.getMinutes();
+    if (!isToday || minutes < startMin || minutes > endHour * 60) return;
+    if (placed.current.height === 0 || at.getTime() - placed.current.at < PLACE_AGAIN_MS) return;
+    placed.current.at = at.getTime();
+    const y = (minutes - startMin) * PX_PER_MIN - placed.current.height / 3;
+    gridScrollRef.current?.scrollTo({ y: Math.max(0, y), animated: false });
+  }, [isToday, startMin, endHour]);
+  useFocusEffect(showPresent);
 
   function catColor(task: Task): string {
     return lists.find((l) => l.id === task.category)?.color ?? theme.colors.textMuted;
@@ -330,6 +348,11 @@ export function TimelineScreen() {
 
         {/* Grid */}
         <ScrollView
+          ref={gridScrollRef}
+          onLayout={(e) => {
+            placed.current.height = e.nativeEvent.layout.height;
+            showPresent();
+          }}
           style={styles.gridScroll}
           contentContainerStyle={styles.gridScrollContent}
           showsVerticalScrollIndicator={false}

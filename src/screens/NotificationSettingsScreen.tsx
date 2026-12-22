@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
+import { Switch } from '@/components/Switch';
 import { Text } from '@/components/Text';
 import { REMINDER_TIME_PRESETS } from '@/constants/reminders';
 import { radius, spacing } from '@/constants/theme';
@@ -97,10 +98,9 @@ export function NotificationSettingsScreen() {
             </Text>
           </View>
           <Switch
+            accessibilityLabel="All reminders"
             value={prefs.enabled}
             onValueChange={toggleMaster}
-            trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-            thumbColor={theme.colors.surface}
           />
         </View>
 
@@ -135,8 +135,6 @@ export function NotificationSettingsScreen() {
             <Switch
               value={prefs.badge}
               onValueChange={(v) => setReminders({ badge: v })}
-              trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-              thumbColor={theme.colors.surface}
               accessibilityLabel="Count on the app icon"
             />
           </View>
@@ -158,10 +156,9 @@ export function NotificationSettingsScreen() {
                 </Text>
               </View>
               <Switch
+                accessibilityLabel="Adaptive timing"
                 value={prefs.adaptive}
                 onValueChange={(v) => setReminders({ adaptive: v })}
-                trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-                thumbColor={theme.colors.surface}
               />
             </View>
           </Card>
@@ -378,13 +375,7 @@ function ReminderCategory({
             {subtitle}
           </Text>
         </View>
-        <Switch
-          accessibilityLabel={title}
-          value={enabled}
-          onValueChange={onToggle}
-          trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-          thumbColor={theme.colors.surface}
-        />
+        <Switch accessibilityLabel={title} value={enabled} onValueChange={onToggle} />
       </View>
 
       {adaptiveLabel && (

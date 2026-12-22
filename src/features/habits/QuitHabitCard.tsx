@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { HabitIcon } from '@/components/HabitIcon';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { radius, spacing } from '@/constants/theme';

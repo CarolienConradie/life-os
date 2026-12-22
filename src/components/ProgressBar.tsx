@@ -21,7 +21,7 @@ export function ProgressBar({ progress, color, trackColor, height = 8 }: Progres
         {
           height,
           borderRadius: height / 2,
-          backgroundColor: trackColor ?? theme.colors.backgroundDim,
+          backgroundColor: trackColor ?? theme.colors.track,
         },
       ]}
     >

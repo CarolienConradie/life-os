@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -9,6 +9,7 @@ import { HabitIcon } from '@/components/HabitIcon';
 import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
+import { Switch } from '@/components/Switch';
 import { Text } from '@/components/Text';
 import {
   cadenceLabel,
@@ -453,10 +454,9 @@ export function HabitDetailScreen() {
                   </Text>
                 </View>
                 <Switch
+                  accessibilityLabel="Reminder"
                   value={habit.reminderEnabled}
                   onValueChange={toggleReminder}
-                  trackColor={{ true: theme.colors.accent, false: theme.colors.border }}
-                  thumbColor={theme.colors.surface}
                 />
               </View>
               {habit.reminderEnabled && (

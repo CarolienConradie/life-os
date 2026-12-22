@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { Pressable } from '@/components/Pressable';
 import { ScaleSelector } from '@/components/ScaleSelector';
 import { Text } from '@/components/Text';
 import { STATE_SCALE_MAX, STATE_SCALE_MIN, type StateVariable } from '@/constants/dailyState';

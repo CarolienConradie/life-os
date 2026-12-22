@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { spacing } from '@/constants/theme';
 import { useGraceMode } from '@/hooks/useGraceMode';

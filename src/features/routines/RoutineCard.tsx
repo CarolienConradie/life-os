@@ -164,7 +164,6 @@ function RoutineCardImpl({
             {onEdit && (
               <Pressable
                 onPress={onEdit}
-                hitSlop={8}
                 style={styles.actionBtn}
                 accessibilityRole="button"
                 accessibilityLabel={`Edit ${routine.name}`}
@@ -175,7 +174,6 @@ function RoutineCardImpl({
             {onDuplicate && (
               <Pressable
                 onPress={onDuplicate}
-                hitSlop={8}
                 style={styles.actionBtn}
                 accessibilityRole="button"
                 accessibilityLabel={`Duplicate ${routine.name}`}
@@ -186,7 +184,6 @@ function RoutineCardImpl({
             {onDelete && (
               <Pressable
                 onPress={onDelete}
-                hitSlop={8}
                 style={styles.actionBtn}
                 accessibilityRole="button"
                 accessibilityLabel={`Delete ${routine.name}`}
@@ -216,7 +213,7 @@ function RoutineCardImpl({
                     hitSlop={6}
                     accessibilityRole="button"
                     accessibilityLabel={`${step.title} skipped. Tap to undo.`}
-                    style={[styles.skipDot, { borderColor: theme.colors.border }]}
+                    style={[styles.skipDot, { borderColor: theme.colors.controlBorder }]}
                   >
                     <Ionicons name="pause" size={12} color={theme.colors.textMuted} />
                   </Pressable>
@@ -330,7 +327,7 @@ function RoutineCardImpl({
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  actions: { flexDirection: 'row', gap: spacing.xs },
+  actions: { flexDirection: 'row', alignItems: 'center' },
   nameLink: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -338,7 +335,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   nameText: { flexShrink: 1 },
-  actionBtn: { padding: spacing.xs },
+  actionBtn: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center' },
   timeIcon: {
     width: 38,
     height: 38,

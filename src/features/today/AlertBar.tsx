@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -179,7 +180,7 @@ export function AlertBar({
       icon: 'alert-circle-outline',
       tone: theme.colors.danger,
       title: overdueCount === 1 ? '1 task is overdue' : `${overdueCount} tasks overdue`,
-      subtitle: 'They\u2019re still waiting for you.',
+      subtitle: `${overdueCount === 1 ? 'It’s' : 'They’re'} still waiting for you.`,
       viewLabel: 'View',
       onView: onViewTasks,
       dismissLabel: 'Dismiss',
@@ -411,7 +412,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing['xs+'],
     borderRadius: radius.full,
   },
-  // A 16px icon is a 16px target on the web, where hitSlop does nothing.
-  dismiss: { minWidth: 24, minHeight: 24, alignItems: 'center', justifyContent: 'center' },
+  dismiss: { minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' },
   dismissText: { fontWeight: '600' },
 });
