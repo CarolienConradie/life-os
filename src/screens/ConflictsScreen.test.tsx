@@ -153,9 +153,10 @@ describe('a conflict another device lost reads differently', () => {
 });
 
 describe('an entry kept one to a day', () => {
+  // Days before either edit, so in no time zone is an edit made on it too.
   const lost = {
     userId: UID,
-    date: '2026-09-13',
+    date: '2026-09-10',
     wentWell: 'a walk',
     learned: 'pace myself',
     intentionLived: 'partly',
@@ -167,12 +168,12 @@ describe('an entry kept one to a day', () => {
   const seedReflection = () =>
     seed({
       entity: 'reflection',
-      recordId: '2026-09-13',
+      recordId: '2026-09-10',
       losingPatch: lost,
       winningRow: {
         id: 'r1',
         user_id: UID,
-        date: '2026-09-13',
+        date: '2026-09-10',
         went_well: 'a long lunch',
         learned: 'pace myself',
         intention_lived: 'yes',
@@ -189,7 +190,7 @@ describe('an entry kept one to a day', () => {
     render(<ConflictsScreen />);
 
     expect(screen.getByText('Reflection')).toBeTruthy();
-    expect(screen.getByText(/Sep 13|13 Sep/)).toBeTruthy();
+    expect(screen.getByText(/Sep 10|10 Sep/)).toBeTruthy();
     expect(screen.getByText('What went well')).toBeTruthy();
     expect(screen.getByText('a walk')).toBeTruthy();
     expect(screen.getByText('a long lunch')).toBeTruthy();

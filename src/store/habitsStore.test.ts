@@ -3,6 +3,7 @@ import {
   addDays,
   dayAmount,
   isPeriodComplete,
+  localDayOf,
   loggedOn,
   periodCompletions,
   resetCelebrated,
@@ -576,13 +577,16 @@ describe('timing a minutes habit', () => {
   const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
   it('logs the minutes from the start time when it stops, and clears the timer', async () => {
-    const h = minutesHabit({ timerStartedAt: minutesAgo(25) });
+    const startedAt = minutesAgo(25);
+    // Yesterday, when this runs just after midnight.
+    const startDay = localDayOf(startedAt);
+    const h = minutesHabit({ timerStartedAt: startedAt });
     useHabitsStore.setState({ habits: [h] });
     await useHabitsStore.getState().stopTimer(h.id);
     const after = useHabitsStore.getState().habits[0]!;
-    expect(dayAmount(after, todayISO())).toBe(25);
+    expect(dayAmount(after, startDay)).toBe(25);
     expect(after.timerStartedAt).toBeUndefined();
-    expect(isPeriodComplete(after, todayISO())).toBe(true);
+    expect(isPeriodComplete(after, startDay)).toBe(true);
   });
 
   it('credits the day the session began, whatever day it stops on', async () => {
