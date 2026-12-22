@@ -4,22 +4,22 @@ Status: the fixes are in the working tree and nothing is committed. The usage li
 
 ## Outcome per finding
 
-| #   | Outcome    | Note |
-| --- | ---------- | ---- |
-| 1   | Fixed      | All 156 em dash strings in `src/` rewritten. Lone empty-value markers are now an en dash (`–`). The export notes and the data-science fixture were changed together. |
-| 2–5 | Fixed      | Contrast tokens adjusted; text moved off `textFaint`; `colors.test.ts` now checks every ground and the soft fills. |
-| 6   | Fixed      | `CommandPalette` outline restored. The real cause was wider: `App.tsx` injected `input:focus{outline:none!important}`. It now uses the same `:focus-visible` rule as `scripts/pwaHtml.mjs`. Checked in the demo build: a 2px ring shows. |
-| 7–9 | Fixed      | Inputs, swatches and picker backdrops named or hidden. |
-| 10  | Fixed      | `IconButton` is 44×44. |
-| 11  | Fixed      | Both showcase pages have a `<main>`. |
-| 12  | Fixed      | README, CONTRIBUTING, DEMO and showcase copy have no em dashes (the perf-budget script output changed to match DEMO). |
-| 13  | Fixed      | "Explore demo" is now "See it with sample data". |
-| 14  | Fixed      | All 16 placeholder-only inputs now have a label. |
-| 15  | Fixed      | 149 banner comment lines in `src/`, `scripts/` and `supabase/functions` are now plain one-line comments. Migrations were left alone. |
-| 16  | Not changed | Long comments carry real reasons; trimming them is file-by-file work, not a sweep. |
-| 17  | Fixed      | 22 dead functions removed with their tests. |
-| 18  | Wrong, reverted | The four `knip.json` ignores are still needed (app.json plugins, the optional Sentry import, jsdom). |
-| 19–21 | Fixed    | Finished docs deleted (they remain in git history at `ed03860`). The ANALYTICS-PLAN note is corrected. README now links the analytics plan, pipeline and day pack. |
+| #     | Outcome         | Note                                                                                                                                                                                                                                     |
+| ----- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Fixed           | All 156 em dash strings in `src/` rewritten. Lone empty-value markers are now an en dash (`–`). The export notes and the data-science fixture were changed together.                                                                     |
+| 2–5   | Fixed           | Contrast tokens adjusted; text moved off `textFaint`; `colors.test.ts` now checks every ground and the soft fills.                                                                                                                       |
+| 6     | Fixed           | `CommandPalette` outline restored. The real cause was wider: `App.tsx` injected `input:focus{outline:none!important}`. It now uses the same `:focus-visible` rule as `scripts/pwaHtml.mjs`. Checked in the demo build: a 2px ring shows. |
+| 7–9   | Fixed           | Inputs, swatches and picker backdrops named or hidden.                                                                                                                                                                                   |
+| 10    | Fixed           | `IconButton` is 44×44.                                                                                                                                                                                                                   |
+| 11    | Fixed           | Both showcase pages have a `<main>`.                                                                                                                                                                                                     |
+| 12    | Fixed           | README, CONTRIBUTING, DEMO and showcase copy have no em dashes (the perf-budget script output changed to match DEMO).                                                                                                                    |
+| 13    | Fixed           | "Explore demo" is now "See it with sample data".                                                                                                                                                                                         |
+| 14    | Fixed           | All 16 placeholder-only inputs now have a label.                                                                                                                                                                                         |
+| 15    | Fixed           | 149 banner comment lines in `src/`, `scripts/` and `supabase/functions` are now plain one-line comments. Migrations were left alone.                                                                                                     |
+| 16    | Not changed     | Long comments carry real reasons; trimming them is file-by-file work, not a sweep.                                                                                                                                                       |
+| 17    | Fixed           | 22 dead functions removed with their tests.                                                                                                                                                                                              |
+| 18    | Wrong, reverted | The four `knip.json` ignores are still needed (app.json plugins, the optional Sentry import, jsdom).                                                                                                                                     |
+| 19–21 | Fixed           | Finished docs deleted (they remain in git history at `ed03860`). The ANALYTICS-PLAN note is corrected. README now links the analytics plan, pipeline and day pack.                                                                       |
 
 ## Found during verification (new)
 
