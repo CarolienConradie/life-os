@@ -198,11 +198,10 @@ export function buildSections(
     // `isTaskOpenOn` rather than `!t.completed`: a recurring occurrence that has
     // been skipped, missed or already ticked today is not still waiting, and
     // this view used to list it as though it were — which is precisely where it
-    // disagreed with the Today card.
+    // disagreed with Today.
     //
     // Each row reads as its occurrence does (`taskAsOn`): one occurrence moved
-    // to 18:00 said 18:00 on the Today card and Up next, and the series' 07:00
-    // here.
+    // to 18:00 said 18:00 in Up next, and the series' 07:00 here.
     //
     // Today is what's due today and what's planned for it (0065) — a plan puts
     // a task on the day without touching its due date. An overdue one stays in
@@ -250,7 +249,7 @@ export function buildSections(
     // the repeating half, completing one from Today made it vanish (its due
     // date rolls forward, and `completed` stays false) with no confirmation.
     //
-    // "Done today" is `doneEntryOn`, the reading the Today card takes: the
+    // "Done today" is `doneEntryOn`, the reading Today's counts take: the
     // day's own tick, or a later day ticked ahead today. Asking only about the
     // day's own left a task done ahead in no section here while Today showed
     // it done — the two pages disagreeing about one task.

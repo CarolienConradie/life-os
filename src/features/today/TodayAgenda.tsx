@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
+import { Pressable } from '@/components/Pressable';
+import { Skeleton } from '@/components/Skeleton';
 import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
@@ -30,8 +32,12 @@ import type { AgendaItem } from './agenda';
 
 interface TodayAgendaProps {
   items: AgendaItem[];
+  /** False while the day's items are still being read — see the render below. */
+  loaded: boolean;
   today: string;
   onOpenRoutine: (id: string) => void;
+  /** Opens the "run something else / skip" sheet for this routine. */
+  onSwapRoutine: (routine: Routine) => void;
   onOpenTask: (task: Task) => void;
   onToggleTask: (task: Task) => void;
   onOpenHabit: (habit: Habit) => void;
@@ -53,8 +59,10 @@ interface TodayAgendaProps {
  */
 export function TodayAgenda({
   items,
+  loaded,
   today,
   onOpenRoutine,
+  onSwapRoutine,
   onOpenTask,
   onToggleTask,
   onOpenHabit,
@@ -68,6 +76,16 @@ export function TodayAgenda({
   onSkipReflection,
 }: TodayAgendaProps) {
   const theme = useTheme();
+
+  // "You're all caught up" is a promise about the day, so it waits until the
+  // day has been read.
+  if (items.length === 0 && !loaded) {
+    return (
+      <Card padding={spacing.lg}>
+        <Skeleton width="60%" height={14} />
+      </Card>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -96,6 +114,7 @@ export function TodayAgenda({
             item={item}
             today={today}
             onOpenRoutine={onOpenRoutine}
+            onSwapRoutine={onSwapRoutine}
             onOpenTask={onOpenTask}
             onToggleTask={onToggleTask}
             onOpenHabit={onOpenHabit}
@@ -118,6 +137,7 @@ function AgendaRow({
   item,
   today,
   onOpenRoutine,
+  onSwapRoutine,
   onOpenTask,
   onToggleTask,
   onOpenHabit,
@@ -129,7 +149,7 @@ function AgendaRow({
   onOpenReflection,
   onSkipMorning,
   onSkipReflection,
-}: { item: AgendaItem; today: string } & Omit<TodayAgendaProps, 'items' | 'today'>) {
+}: { item: AgendaItem; today: string } & Omit<TodayAgendaProps, 'items' | 'loaded' | 'today'>) {
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
   const lists = useTaskLists();
@@ -232,6 +252,18 @@ function AgendaRow({
             </Text>
           )}
         </View>
+        <Pressable
+          onPress={() => onSwapRoutine(routine)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`Run something else instead of ${routine.name}`}
+          style={({ pressed }) => [
+            styles.swapBtn,
+            pressed && { opacity: theme.interaction.pressedOpacity },
+          ]}
+        >
+          <Ionicons name="swap-horizontal" size={16} color={theme.colors.textFaint} />
+        </Pressable>
         <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
       </Pressable>
     );
@@ -348,6 +380,8 @@ const styles = StyleSheet.create({
   },
   body: { flex: 1, gap: spacing['2xs'] },
   skipBtn: { padding: spacing.xs },
+  // As big as the skip button and its padding on the other rows.
+  swapBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   empty: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   emptyIcon: {
     width: 38,

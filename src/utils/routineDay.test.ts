@@ -1,11 +1,6 @@
 import type { Routine } from '@/types';
 
-import {
-  routineDayState,
-  routineTallyCaption,
-  tallyRoutineDays,
-  withDailyReset,
-} from './routineDay';
+import { routineDayState, tallyRoutineDays, withDailyReset } from './routineDay';
 
 // Wednesday 14 October 2026.
 const DAY = '2026-10-14';
@@ -126,7 +121,7 @@ describe('the day’s routines as a count', () => {
   const state = (patch: Partial<Routine>, all: Routine[] = []) =>
     routineDayState(mk(patch), all, DAY);
 
-  it('takes a skip, a swap and a stop out of both halves, and names them', () => {
+  it('takes a skip, a swap and a stop out of both halves, and counts them apart', () => {
     const tally = tallyRoutineDays([
       state({ completedStepIds: ['s1', 's2', 's3'] }),
       state({}),
@@ -138,15 +133,5 @@ describe('the day’s routines as a count', () => {
       }),
     ]);
     expect(tally).toEqual({ done: 1, counted: 2, skipped: 1, replaced: 1, stopped: 1 });
-    expect(routineTallyCaption(tally)).toBe(
-      '1 of 2 done · 1 skipped · 1 swapped · 1 stopped early',
-    );
-  });
-
-  it('says only what was set aside when nothing is left to count', () => {
-    const tally = tallyRoutineDays([
-      state({ swapLog: [{ date: DAY, withRoutineId: 'x', at: at('07:00') }] }),
-    ]);
-    expect(routineTallyCaption(tally)).toBe('1 swapped');
   });
 });

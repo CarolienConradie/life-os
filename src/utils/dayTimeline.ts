@@ -75,7 +75,7 @@ export interface DayTask {
  * The tasks that belong on `date`, each as the occurrence it is.
  *
  * Today is the day every surface has to agree on, so it is read from the same
- * buckets as the Today card, the Tasks tab and Up next: everything still owed
+ * buckets as the Tasks tab, Up next and Today at a glance: everything still owed
  * (overdue included — it is today's work now) and everything done today. This
  * used to ask only "due exactly on this date", so an overdue task was on Today
  * and Up next but could not be placed on the plan, and a repeating task ticked

@@ -202,12 +202,6 @@ export function isTaskOpenOn(task: Task, date: ISODateString = todayISO()): bool
   return owesOn(task, date) || isPlannedOn(task, date);
 }
 
-/** Handled either way — done or set aside. What the day-order comparators sink
- *  to the bottom of a list. */
-export function isTaskHandledOn(task: Task, date: ISODateString = todayISO()): boolean {
-  return isTaskDoneOn(task, date) || isTaskSetAsideOn(task, date);
-}
-
 /** Every task that belongs on `date`'s list, in its bucket. */
 export function bucketTasksForDay(tasks: Task[], date: ISODateString = todayISO()): TaskDayBuckets {
   const buckets: TaskDayBuckets = { open: [], skipped: [], done: [] };
@@ -225,7 +219,7 @@ export function bucketTasksForDay(tasks: Task[], date: ISODateString = todayISO(
  * earlier day it is overdue from). Undefined for a task with none of these.
  *
  * Every surface that shows today's version of a task, or edits "only this
- * one", has to agree on which occurrence that is. Today's card read it as
+ * one", has to agree on which occurrence that is. Today once read it as
  * today, the Tasks tab not at all, and the edit form as the series' next due
  * date — so an occurrence changed in one place read differently in the next.
  */

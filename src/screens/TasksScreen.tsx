@@ -205,9 +205,9 @@ export function TasksScreen() {
 
   const hasAny = manualMode ? manualTasks.length > 0 : sections.some((s) => s.data.length > 0);
 
-  // Today's counts, the ones the tab badge and the Today card show. This said
+  // Today's counts, the ones the tab badge and Today at a glance show. This said
   // "8 open" — every task not completed, next week's and every repeating task
-  // included — beside a badge of 4 and a card's "2 of 6 done".
+  // included — beside a badge of 4.
   const day = useMemo(() => bucketTasksForDay(tasks, today), [tasks, today]);
   const leftToday = day.open.length;
   const doneToday = day.done.length;
@@ -241,7 +241,7 @@ export function TasksScreen() {
     setSelectedIds(new Set());
   }
   // Batch actions happen at once and can be undone from the toast, like a
-  // single delete on the Today card — no "This can't be undone" to answer first.
+  // single delete — no "This can't be undone" to answer first.
   async function batchComplete() {
     animateLayout();
     // Only the ones still open: one already done today would be un-ticked.

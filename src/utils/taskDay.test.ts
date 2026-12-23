@@ -232,3 +232,54 @@ describe('done on a day', () => {
     expect(isTaskDoneOn(task, '2026-09-02')).toBe(true);
   });
 });
+
+describe('the day’s buckets', () => {
+  const TODAY = '2026-09-02';
+  const ids = (tasks: Task[]) => {
+    const { open, skipped, done } = bucketTasksForDay(tasks, TODAY);
+    return {
+      open: open.map((t) => t.id),
+      skipped: skipped.map((t) => t.id),
+      done: done.map((t) => t.id),
+    };
+  };
+  /** A repeat already decided today, its due date rolled on. */
+  const decided = (status: 'completed' | 'skipped' | 'missed'): Task => ({
+    ...base,
+    id: status,
+    recurrence: 'daily',
+    dueDate: '2026-09-03',
+    completionLog: [{ date: TODAY, status, completedAt: local(TODAY, 9) }],
+  });
+
+  it('holds what is due or overdue as open, and leaves later work out', () => {
+    expect(
+      ids([
+        { ...base, id: 'overdue', dueDate: '2026-08-30' },
+        { ...base, id: 'today', dueDate: TODAY },
+        { ...base, id: 'later', dueDate: '2026-09-04' },
+        { ...base, id: 'undated', recurrence: 'none', dueDate: undefined },
+      ]),
+    ).toEqual({ open: ['overdue', 'today'], skipped: [], done: [] });
+  });
+
+  it('keeps a repeat done today on the day after its due date rolls on', () => {
+    expect(ids([decided('completed')])).toEqual({ open: [], skipped: [], done: ['completed'] });
+  });
+
+  it('files a skip and a miss as set aside, not as waiting', () => {
+    expect(ids([decided('skipped'), decided('missed')])).toEqual({
+      open: [],
+      skipped: ['skipped', 'missed'],
+      done: [],
+    });
+  });
+
+  it('leaves out a finished task with no day to its name', () => {
+    expect(ids([{ ...base, recurrence: 'none', dueDate: TODAY, completed: true }])).toEqual({
+      open: [],
+      skipped: [],
+      done: [],
+    });
+  });
+});

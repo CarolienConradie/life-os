@@ -124,8 +124,8 @@ export function buildAgenda({
     });
   }
 
-  // Tasks still waiting today, from the same rule the Today card, the Tasks tab
-  // and the Plan tab read (`isTaskOpenOn`). This had a filter of its own that
+  // Tasks still waiting today, from the same rule the Tasks tab and the Plan
+  // tab read (`isTaskOpenOn`). This had a filter of its own that
   // dropped a task once anything about it was settled today — so catching up
   // yesterday's daily task took today's off the queue while every other
   // surface still showed it owed.

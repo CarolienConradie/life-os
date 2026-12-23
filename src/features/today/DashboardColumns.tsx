@@ -31,7 +31,7 @@ export interface DashboardColumnsProps {
   blocks: Partial<Record<string, React.ReactNode>>;
   /** Desktop left rail — reflective artifacts (gratitude, affirmation, intention). */
   left: string[];
-  /** Desktop centre — the day's working surface (up next, tasks, habits, …). */
+  /** Desktop centre — the day's working surface. */
   center: string[];
   /** Desktop right rail — quick actions, mood, statistics. */
   right: string[];

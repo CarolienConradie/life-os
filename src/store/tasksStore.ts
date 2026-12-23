@@ -17,7 +17,6 @@ import type {
 } from '@/types';
 import {
   anchorDayFor,
-  bucketTasksForDay,
   createId,
   doneEntriesOn,
   fireCompletionFeedback,
@@ -606,30 +605,6 @@ export const selectDueOrOverdue = memoSelectorByDay(
 export const selectOverdue = memoSelectorByDay(
   (s: TasksState) => s.tasks,
   (s: TasksState) => s.tasks.filter((t) => isTaskOpenOn(t) && t.dueDate && t.dueDate < todayISO()),
-);
-
-/**
- * Tasks for the dashboard "Today's tasks" card: everything due today or overdue,
- * plus anything completed today (recurring tasks bump their due date forward on
- * completion, so they'd otherwise fall out). Completed ones demote to the bottom
- * so a finished day stays visible without burying what's still open.
- */
-/**
- * Today's list for the dashboard: open, then set aside, then done.
- *
- * The skipped ones are new here. They were filtered out entirely, which meant a
- * recurring task you had skipped vanished from Today while still sitting on the
- * Tasks tab — two pages disagreeing about the same day. Showing them, marked as
- * skipped, is also the honest record: deciding not to do something is a
- * decision, and a list that hides it is a list that says the day was emptier
- * than it was.
- */
-export const selectDashboardTasks = memoSelectorByDay(
-  (s: TasksState) => s.tasks,
-  (s: TasksState) => {
-    const { open, skipped, done } = bucketTasksForDay(s.tasks, todayISO());
-    return [...open, ...skipped, ...done];
-  },
 );
 
 /** Every distinct tag in use, sorted — powers tag suggestions and the filter. */

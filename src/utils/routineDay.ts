@@ -172,15 +172,3 @@ export function tallyRoutineDays(states: RoutineDayState[]): RoutineDayTally {
   }
   return tally;
 }
-
-/** "1 of 2 done · 1 swapped". */
-export function routineTallyCaption(t: RoutineDayTally): string {
-  return [
-    t.counted > 0 ? `${t.done} of ${t.counted} done` : null,
-    t.skipped > 0 ? `${t.skipped} skipped` : null,
-    t.replaced > 0 ? `${t.replaced} swapped` : null,
-    t.stopped > 0 ? `${t.stopped} stopped early` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}

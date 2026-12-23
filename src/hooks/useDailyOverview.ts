@@ -30,26 +30,22 @@ export function useDailyOverview(): DailyOverview {
 
   return useMemo(() => {
     // A skipped habit is *handled*, not outstanding — so it leaves both halves
-    // of the count, the way Up next and the habits card already treat it.
+    // of the count, the way Up next and the Habits tab already treat it.
     // Counting it in the denominator alone made skipping look like falling
     // behind: the ring dropped and "9/25" stayed 25, which is the opposite of
     // what the escape hatch is for.
     //
-    // Scoped to habits actually *scheduled* today, the way the habits card
+    // Scoped to habits actually *scheduled* today, the way the Habits tab
     // counts them. Counting every tracked habit put a weekly habit that isn't
-    // due until Saturday into today's denominator, so the glance read "4/7"
-    // over a card reading "4 of 6 done".
+    // due until Saturday into today's denominator.
     const activeHabits = habits.filter(
       (h) => !h.archived && isHabitDueOn(h, today) && !skipOn(h, today),
     );
     const habitsCompleted = activeHabits.filter((h) => isPeriodComplete(h, today)).length;
-    // Tasks come from the same buckets the Today card and the Tasks tab read,
-    // so the headline number and the list underneath it cannot disagree. This
-    // used to filter inline — `!completed && !isCompletedToday && dueDate <=
-    // today` — which was a fourth definition of "today's list" and counted
-    // rows the card had already settled: a task set aside for today still
-    // showed as due, so the hero read "1/8" above a card reading "1 of 5
-    // done · 2 skipped".
+    // Tasks come from the same buckets the Tasks tab reads, so the two cannot
+    // disagree. This used to filter inline — `!completed && !isCompletedToday
+    // && dueDate <= today` — which was a fourth definition of "today's list"
+    // and counted a task set aside for today as still due.
     const { open, done } = bucketTasksForDay(tasks, today);
     // Routines due today, read the way every routine surface reads them. One
     // skipped, swapped out or stopped early leaves both halves, as a skipped
@@ -64,8 +60,8 @@ export function useDailyOverview(): DailyOverview {
 
     return {
       date: today,
-      // Skipped tasks are in neither half, the same rule the habits count and
-      // the card's caption follow: a day you decided not to do something is
+      // Skipped tasks are in neither half, the same rule the habits count
+      // follows: a day you decided not to do something is
       // handled, not outstanding.
       tasksDue: open.length,
       tasksCompleted: done.length,
