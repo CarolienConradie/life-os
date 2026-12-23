@@ -15,7 +15,7 @@ interface NavigatorWithWakeLock {
 }
 
 /**
- * Keep the screen on while `active` — the routine player in focus mode, where a
+ * Keep the screen on while `active`: the routine player in focus mode, where a
  * half-awake person shouldn't have to tap the phone to keep the countdown in
  * view.
  *
@@ -59,7 +59,7 @@ export function useWakeLock(active: boolean): WakeLockState {
           if (!cancelled) setState('off');
         });
       } catch {
-        // Refused — low battery, a policy, a browser that has the API and
+        // Refused: low battery, a policy, a browser that has the API and
         // won't use it. Said, not hidden.
         if (!cancelled) setState('unavailable');
       }

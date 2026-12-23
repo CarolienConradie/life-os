@@ -9,7 +9,7 @@ import { type Finding, finding } from './gate';
  * Every state check-in has carried the IANA timezone it was answered in since
  * migration 0039, and nothing read it back. A run of days in another zone is a
  * trip, and a trip is the most common explanation for a cluster of misses that
- * otherwise reads as a collapse — which is why it belongs on the record view,
+ * otherwise reads as a collapse, which is why it belongs on the record view,
  * next to the coverage it explains.
  *
  * What this deliberately does not do
@@ -17,13 +17,13 @@ import { type Finding, finding } from './gate';
  * It does not compare the away days with any others. "Habits were logged on
  * 40% of away days against 85% at home" is a relationship between two
  * variables, and `docs/ANALYTICS-PLAN.md` §2 keeps those off the phone at every
- * sample size — a trip is also exactly the kind of confounded comparison the
+ * sample size: a trip is also exactly the kind of confounded comparison the
  * rule exists for (the trip, the jet lag, the disrupted routine and the week
  * that prompted the trip all arrive together). The export carries each day's
  * timezone, so the notebook can do it with the caveats attached.
  *
  * **It only sees trips that cross a timezone.** A week in Cape Town from
- * Johannesburg is the same zone and leaves no trace here — which is why the
+ * Johannesburg is the same zone and leaves no trace here, which is why the
  * day-context `travel` tag exists alongside it, and why the absence of this
  * card says nothing about whether the person was away.
  *
@@ -67,7 +67,7 @@ export function placeOf(zone: string): string {
 }
 
 /**
- * A count of away days, and where. Null when there were none — the absence of
+ * A count of away days, and where. Null when there were none: the absence of
  * a trip is not a finding, and a card saying so would be a line of page about
  * nothing.
  */

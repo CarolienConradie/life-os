@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 /**
- * How long a form has been open and in front of the person — or null when that
+ * How long a form has been open and in front of the person, or null when that
  * number would not mean what it says.
  *
  * Starts on mount. Returns null from `elapsed()` once the app has left the

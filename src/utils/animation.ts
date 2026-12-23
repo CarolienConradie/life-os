@@ -34,7 +34,7 @@ void (async () => {
  * react-native-web has no native animation thread, so a native-driven
  * animation there never ticks and the view is frozen at its *initial* value.
  * For anything animating opacity or scale from 0 that means content is
- * permanently invisible (or permanently shrunken) on web — a whole class of
+ * permanently invisible (or permanently shrunken) on web: a whole class of
  * bug we hit repeatedly: `FadeInView` (which blanked the dashboard's Up Next
  * section), `UndoToast` (undo silently unavailable), and the habit stepper.
  *
@@ -44,7 +44,7 @@ void (async () => {
 export const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 /**
- * Animate the next layout commit with a soft ease — used before list mutations
+ * Animate the next layout commit with a soft ease: used before list mutations
  * (complete, delete, reschedule, sort) so rows settle smoothly rather than
  * snapping. Call immediately before the state update.
  *

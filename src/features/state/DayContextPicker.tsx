@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -16,7 +17,7 @@ interface ContextOption {
 
 /**
  * The closed set, in the order they're offered. `other` is last and carries the
- * long tail — the note field is where the detail goes.
+ * long tail: the note field is where the detail goes.
  */
 export const CONTEXT_OPTIONS: ContextOption[] = [
   { kind: 'illness', label: 'Unwell', icon: 'thermometer-outline' },
@@ -43,7 +44,7 @@ interface DayContextPickerProps {
  * variables the analysis can condition on. Multi-select, because ill *and*
  * travelling is two facts about one day.
  *
- * Phrased as a neutral observation, not a judgement — "Anything unusual about
+ * Phrased as a neutral observation, not a judgement: "Anything unusual about
  * today?" rather than anything that implies a day needs an excuse.
  */
 export function DayContextPicker({ selected, onToggle }: DayContextPickerProps) {

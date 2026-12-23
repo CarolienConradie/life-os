@@ -11,7 +11,7 @@ contract that makes that possible.
    change is in memory _and_ in AsyncStorage. It survives a crash.
 2. **No write is silently dropped.** Every write is stored in the queue before it
    is sent, and leaves it only once the server has answered. If Supabase is
-   unreachable it is retried — for as long as the connection stays down. If the
+   unreachable it is retried, for as long as the connection stays down. If the
    app is closed while it is on the wire, it is sent again on the next launch. A
    write the _server_ refuses eight times is set
    aside rather than deleted, and the sync chip offers to try it again.
@@ -23,7 +23,7 @@ contract that makes that possible.
    if the server already holds something newer.
 
    They used to disagree. An update stamped `updated_at` with the clock at the
-   moment it was _sent_, and applied unconditionally — so an edit made offline
+   moment it was _sent_, and applied unconditionally, so an edit made offline
    on Monday and flushed on Friday arrived claiming Friday and overwrote a real
    Thursday edit from another device. The older change won by syncing later,
    which is the opposite of this guarantee. See
@@ -50,7 +50,7 @@ contract that makes that possible.
   devices; it will silently overwrite conflicting edits from a second author.
 - **Field-level merging.** If both sides edit the same record, the winner's
   fields fully replace the loser's. A CRDT would be needed otherwise. The
-  loser is **kept** rather than discarded — see "The conflict log" below.
+  loser is **kept** rather than discarded, see "The conflict log" below.
 - **Two tabs offline at once.** Each web tab holds the queue in memory and stores
   its own copy over the other's. A tab closed before its writes are sent can lose
   them from the queue; they stay on the device.
@@ -64,13 +64,13 @@ invisible. `updateIfNotStale` returned `applied: false` and the row that won;
 all three callers destructured `const { row } = …` and dropped the flag, and the
 stores dropped the return value. So:
 
-1. phone, offline on Monday — edit a task's title
-2. laptop, online on Thursday — edit the same title
+1. phone, offline on Monday: edit a task's title
+2. laptop, online on Thursday: edit the same title
 3. phone reconnects on Friday and flushes
 
 Step 3 is refused, which is guarantee 4 working as intended. But the phone went
 on showing Monday's title until the next `load()`, where `mergeByUpdatedAt`
-preferred the server's row and replaced it — so the edit vanished on an
+preferred the server's row and replaced it, so the edit vanished on an
 unrelated refresh, with nothing recorded and nothing said.
 
 `src/services/conflictLog.ts` keeps what was discarded: the losing patch, the row
@@ -103,14 +103,14 @@ back. A few things worth knowing about it:
   reader renders a shared conflict as "the live record, against `losing_patch`",
   and `conflictFields` takes the live record for exactly that case.
 
-  Publishing goes through the outbox like any other write — a conflict is
+  Publishing goes through the outbox like any other write: a conflict is
   detected the instant a flush gets an answer, which is when the connection is
   least reliable. If it never lands, the local record is still there; the shared
   copy is the broadcast, not the guarantee.
 
   A refused write is retried on the backoff schedule and loses again each time,
-  so the row's natural key is `(user, entity, record, losing_edited_at)` — the
-  key of the _event_ — and the publish is an upsert that ignores duplicates.
+  so the row's natural key is `(user, entity, record, losing_edited_at)`, the
+  key of the _event_, and the publish is an upsert that ignores duplicates.
 
 A conflict is only possible with Supabase configured and a real account signed
 in. There are none in demo mode, because there is no server to race.
@@ -127,7 +127,7 @@ interface SyncOp {
   entity: SyncEntity; // 'tasks' | 'habits' | 'dailyState' | 'ritualSkip' | …
   kind: SyncOpKind; // 'create' | 'update' | 'delete' | 'restore' | 'upsert'
   recordId: string; // the domain record id
-  userId: string; // owner — cleared on sign-out
+  userId: string; // owner, cleared on sign-out
   payload: Record<string, unknown>;
   attempts: number; // incremented on each failure; drives the backoff
   failures?: number; // failures the server returned; a lost connection doesn't count
@@ -168,7 +168,7 @@ the conflict log, though nothing was lost.
   so a later edit is queued behind it, and a delete follows an in-flight create.
 - **One record, one op at a time.** When a record has two queued ops, only the
   older is eligible (`readyOps`). The newer one waits even if the older is in
-  backoff — otherwise the retry would overwrite the newer edit.
+  backoff, otherwise the retry would overwrite the newer edit.
 - **An upsert replaces a queued upsert** for the same record. It carries the
   whole entry, so the earlier one has nothing to add.
 
@@ -310,7 +310,7 @@ behaves the same whether it is sent now or an hour later.
 ## Auth lifecycle
 
 - On `hydrateFromSession(session)` the auth store calls
-  `syncEngine.start(session.user.id)` — before fetching the profile, so an
+  `syncEngine.start(session.user.id)`, before fetching the profile, so an
   offline start still loads the queue, starts the tick and listens for other
   devices.
 - **Opening with no network.** Past the access token's hour, supabase-js cannot
@@ -322,7 +322,7 @@ behaves the same whether it is sent now or an hour later.
 - **Writes before the queue loads** are merged behind the stored ops, never
   written over them; the first such write starts the load itself.
 - **Signing out.** Settings first gives queued changes up to 3 s to sync, then
-  confirms with the count still unsynced (queued plus set aside) — "Sign out
+  confirms with the count still unsynced (queued plus set aside): "Sign out
   and discard" when that count is not zero, because sign-out clears this
   device: `syncEngine.stop()`, `clearForUser(uid)`, the ledger and the cache.
   With no connection, supabase-js keeps the stored session when its sign-out
@@ -338,9 +338,9 @@ behaves the same whether it is sent now or an hour later.
 | routines   | ✓                 | LWW               | ✓                         |
 | mood       | ✓ (append-only)   | union by id       | ✓                         |
 | dayContext | ✓                 | LWW               | ✓                         |
-| morning    | ✓ (upsert)        | LWW (natural key) | — no deletes              |
-| reflection | ✓ (upsert)        | LWW (natural key) | — no deletes              |
-| dailyState | ✓ (upsert)        | LWW (natural key) | — no deletes              |
+| morning    | ✓ (upsert)        | LWW (natural key) | no deletes                |
+| reflection | ✓ (upsert)        | LWW (natural key) | no deletes                |
+| dailyState | ✓ (upsert)        | LWW (natural key) | no deletes                |
 | ritualSkip | ✓ (upsert/delete) | union by key      | ledger, no re-push        |
 
 The ledger (`syncLedger.ts`) is what lets a load tell a record deleted on
@@ -350,8 +350,8 @@ id-keyed store uses both. `ritualSkip` uses the ledger under the key
 `date#ritual`, so a skip undone on one device comes off the others. That key can
 come back, unlike an id, so the mark is lifted once the delete lands.
 
-`ritualSkip` deletes are keyed by `(user, date, ritual)` rather than by row id —
-the client may never have seen the server's id — so its queue op carries the key
+`ritualSkip` deletes are keyed by `(user, date, ritual)` rather than by row id,
+the client may never have seen the server's id, so its queue op carries the key
 in `recordId` and the handler reads it off the payload. That is why
 `EntityHandlers.remove` takes a payload argument; every id-keyed handler ignores
 it.
@@ -370,8 +370,8 @@ Ops for a retired entity are dropped on hydrate instead.
 
 ## Testing
 
-- `src/utils/lww.test.ts` — merge policy behaviours.
-- `src/services/syncQueue.test.ts` — enqueue dedupe, claim/ack/fail, per-user
+- `src/utils/lww.test.ts`: merge policy behaviours.
+- `src/services/syncQueue.test.ts`: enqueue dedupe, claim/ack/fail, per-user
   clear, selectors.
 - `src/store/closedMidSave.test.ts`: the app closed while a write is on the wire,
   both when it never arrived and when only the answer was lost.
@@ -386,7 +386,7 @@ Ops for a retired entity are dropped on hydrate instead.
 - `src/services/recordRoundTrip.test.ts`: every field of a task, habit and
   routine survives a create. Adding a field to the type fails the typecheck here
   until it is covered.
-- `src/services/syncEngine.test.ts` — flush success/failure paths per op
+- `src/services/syncEngine.test.ts`: flush success/failure paths per op
   kind, coalescing, backoff scheduling, user-scoping.
 
 Run with `npm test`.

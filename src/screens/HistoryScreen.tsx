@@ -66,7 +66,7 @@ const TASK_STATUS: Record<
 > = {
   completed: { icon: 'checkmark-circle', label: 'Done' },
   skipped: { icon: 'pause-circle', label: 'Skipped' },
-  // Written by the roll-forward for an occurrence nobody decided about — an
+  // Written by the roll-forward for an occurrence nobody decided about: an
   // absence, as an untouched habit day is, not a verdict in red.
   missed: { icon: 'ellipse-outline', label: 'Passed' },
 };
@@ -84,7 +84,7 @@ interface DaySection {
   completedRoutines: string[];
   /** Names of habits completed on this day ("Habit ×3" for multi-count days). */
   completedHabits: string[];
-  /** Habit skips: "Habit — excused" / "Habit — missed". */
+  /** Habit skips: "Habit, excused" / "Habit, missed". */
   habitSkips: string[];
   /** Notes written about the day: "Habit: the note". */
   habitNotes: string[];
@@ -124,7 +124,7 @@ export function HistoryScreen() {
   // History is a join over several stores; it is only trustworthy once the two
   // that carry most of its rows have loaded. Showing "Nothing here yet" before
   // then tells the user their history is empty when it simply hasn't arrived.
-  // Both hooks must run unconditionally — `&&` between two hook calls
+  // Both hooks must run unconditionally: `&&` between two hook calls
   // short-circuits the second one out of the render.
   const tasksLoaded = useTasksStore((st) => st.loaded);
   const habitsLoaded = useHabitsStore((st) => st.loaded);
@@ -187,7 +187,7 @@ export function HistoryScreen() {
       }
       return s;
     };
-    // Group by the stored local `date` — not the UTC timestamp — so check-ins
+    // Group by the stored local `date`, not the UTC timestamp, so check-ins
     // land on the day the user actually logged them.
     for (const c of checkIns) upsert(c.date).moods.push(c);
     for (const m of mornings) {
@@ -286,7 +286,7 @@ export function HistoryScreen() {
             onPress={() => navigation.goBack()}
             accessibilityLabel="Go back"
           />
-          <Text variant="title" style={styles.headerTitle}>
+          <Text variant="title" heading={1} style={styles.headerTitle}>
             History
           </Text>
         </View>
@@ -304,7 +304,7 @@ export function HistoryScreen() {
             onPress={() => navigation.goBack()}
             accessibilityLabel="Go back"
           />
-          <Text variant="title" style={styles.headerTitle}>
+          <Text variant="title" heading={1} style={styles.headerTitle}>
             History
           </Text>
           <IconButton
@@ -327,14 +327,16 @@ export function HistoryScreen() {
     <Screen scroll>
       <View style={styles.header}>
         {/* History moved off the tab bar to the stack, so it now needs its own
-            way back — a tab never did. */}
+            way back: a tab never did. */}
         <IconButton
           icon="chevron-back"
           onPress={() => navigation.goBack()}
           accessibilityLabel="Go back"
         />
         <View style={{ flex: 1 }}>
-          <Text variant="title">History</Text>
+          <Text variant="title" heading={1}>
+            History
+          </Text>
           <Text variant="caption" color="textMuted">
             Mood · habits · tasks · routines · reflection
           </Text>
@@ -359,10 +361,10 @@ export function HistoryScreen() {
             // clear the skip first so the day stops reading as declined.
             unskipRitual(ritual, date);
             // The quick check-in is only ever openable for today, so it needs no
-            // date — it records the moment it is answered in.
+            // date: it records the moment it is answered in.
             if (ritual === 'midday') navigation.navigate('QuickMood');
             // The strip tracks *check-ins*, so filling in a gap means the
-            // check-in for that day — not the gratitude or the reflection,
+            // check-in for that day, not the gratitude or the reflection,
             // which are optional practices and were never what this cell was
             // counting.
             else navigation.navigate('StateCheckIn', { slot: ritual, date });

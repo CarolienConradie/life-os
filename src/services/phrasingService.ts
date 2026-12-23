@@ -14,25 +14,25 @@ import { isSupabaseConfigured, supabase } from './supabase';
  * the app, and the last check before anything reaches a screen belongs on the
  * device that owns the screen. Both import the same rules
  * (`supabase/functions/_shared/phrasingRules.ts`), and only the sentences are
- * sent — the function uses its own instruction, so none travels with them.
+ * sent: the function uses its own instruction, so none travels with them.
  *
  * The function also enforces a per-user daily allowance; past it the call
  * fails and, like every other failure, simply produces no paragraph.
  *
- * Every failure — not configured, offline, rejected, malformed — returns null
+ * Every failure (not configured, offline, rejected, malformed) returns null
  * and the view shows the computed sentences instead. There is no error state to
  * surface: the paragraph is an addition to a page that is already complete
  * without it, so its absence is not a fault to report.
  *
  * `functions.invoke` attaches the current session's token, and the function
- * refuses anything else — so the demo account, which has no session, gets
+ * refuses anything else, so the demo account, which has no session, gets
  * `unavailable` and no paragraph. That is the right outcome twice over: demo
  * figures are generated, and generated figures are not worth an API call.
  */
 
 export interface PhrasedSummary {
   text: string;
-  /** Which model wrote it, for the attribution line. Never hidden — a sentence
+  /** Which model wrote it, for the attribution line. Never hidden: a sentence
    *  a machine wrote should say so. */
   model: string;
 }

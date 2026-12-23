@@ -7,7 +7,7 @@ import { EVIDENCE_GATES } from './gate';
 /**
  * The day-of-week profile: what a Monday tends to look like, against a Sunday.
  *
- * Single-variable by construction — this is one measure sliced by the calendar,
+ * Single-variable by construction: this is one measure sliced by the calendar,
  * not two things related to each other, so it stays on the right side of the
  * rule in `docs/ANALYTICS-PLAN.md` §2.
  *
@@ -54,7 +54,7 @@ export interface WeekdayProfile {
    *
    * Naming the lowest of seven weekdays is choosing the smallest of seven noisy
    * numbers, and the smallest of seven noisy numbers is small partly because it
-   * is noisy — the multiple-comparisons shape `docs/ANALYTICS-PLAN.md` §2 bars
+   * is noisy: the multiple-comparisons shape `docs/ANALYTICS-PLAN.md` §2 bars
    * between variables, arriving inside one. `highest` and `lowest` are set only
    * when the matching flag holds as well as the gate, so six weeks of data does
    * not entitle the app to a winner it cannot distinguish.
@@ -68,14 +68,14 @@ export interface WeekdayProfile {
   /** Only set when `nameable`. */
   highest: WeekdayBar | null;
   lowest: WeekdayBar | null;
-  /** The thinnest weekday's count — what the wait is actually blocked on. */
+  /** The thinnest weekday's count, what the wait is actually blocked on. */
   weakest: number;
   /**
    * Which weekdays those are, Monday-first, and how far each still has to go.
    *
    * `weakest` alone says how long the wait is; this says where it is. A
    * description of the dataset's own coverage, which is the audit side of
-   * `docs/ANALYTICS-PLAN.md` §1 — not an instruction to go and fill it in,
+   * `docs/ANALYTICS-PLAN.md` §1, not an instruction to go and fill it in,
    * which §3 rule 3 bans.
    */
   thinnest: { labels: string[]; n: number; shortfall: number };
@@ -93,8 +93,8 @@ export interface WeekdayInput {
 /**
  * Build the profile over the last `days` days.
  *
- * A day contributes **one** observation — the mean of everything recorded that
- * day — rather than one per check-in. Otherwise a Saturday with four check-ins
+ * A day contributes **one** observation: the mean of everything recorded that
+ * day, rather than one per check-in. Otherwise a Saturday with four check-ins
  * would outvote a Saturday with one, and the bars would describe how often you
  * open the app on a weekend rather than how a weekend feels.
  */
@@ -117,7 +117,7 @@ export function buildWeekdayProfile(
 
   for (const entry of input.state) add(entry.eventDate, entry[measure]);
   for (const m of input.moods) {
-    // Pre-0041 check-ins hold a hardcoded 5 for energy and stress — never asked,
+    // Pre-0041 check-ins hold a hardcoded 5 for energy and stress, never asked,
     // so never counted. Their mood is on a 1–5 scale and is left out too rather
     // than rescaled into a value it never had.
     if ((m.moodScale ?? 5) !== 10) continue;
@@ -214,7 +214,7 @@ export function weekdayOverlapNote(profile: WeekdayProfile): string | null {
 }
 
 /**
- * "Tue and Sun, 2 each" — the thinnest weekdays named, not just counted.
+ * "Tue and Sun, 2 each": the thinnest weekdays named, not just counted.
  *
  * An observation about coverage. It deliberately stops short of saying what to
  * do with it: naming the days is the audit (`docs/ANALYTICS-PLAN.md` §1), and

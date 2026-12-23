@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { HabitIcon } from '@/components/HabitIcon';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
@@ -23,7 +24,7 @@ interface StepHabitSheetProps {
 /**
  * Which habit a routine step counts toward (habit stacking).
  *
- * One tap for a habit counted in taps or in minutes — a step in minutes counts
+ * One tap for a habit counted in taps or in minutes: a step in minutes counts
  * its own length. A habit measured in an amount asks once how much the step is
  * worth ("1 glass = 250 ml"), because nothing else could say.
  */

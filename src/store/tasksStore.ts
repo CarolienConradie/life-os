@@ -71,7 +71,7 @@ export interface NewTaskInput {
 const MAX_ROLL_GUARD = 60;
 
 /** The task with its day-of-month anchor filled in, for a preset that predates
- *  the anchor — so its repeat reads from the intended day, not a clamped one. */
+ *  the anchor, so its repeat reads from the intended day, not a clamped one. */
 const withAnchor = (task: Task, anchor: number | undefined): Task =>
   task.recurrenceAnchorDay === undefined && anchor !== undefined
     ? { ...task, recurrenceAnchorDay: anchor }
@@ -106,12 +106,12 @@ interface TasksState {
   updateOccurrence: (id: string, date: ISODateString, patch: TaskOverride) => Promise<void>;
   /**
    * Undo an occurrence: drop its log entry and rewind the due date to it.
-   * The counterpart to `logOccurrence` — without it a completed occurrence
+   * The counterpart to `logOccurrence`, without it a completed occurrence
    * could only be re-completed, never unchecked.
    */
   clearOccurrence: (id: string, date: ISODateString) => Promise<void>;
   /** Un-tick a repeating task for `date`: every entry that makes it done that
-   *  day — its own and any ticked ahead — cleared at once. */
+   *  day, its own and any ticked ahead, cleared at once. */
   untickDay: (id: string, date: ISODateString) => Promise<void>;
   reschedule: (id: string, dueDate?: string) => Promise<void>;
   /** Tick a step for `day` (see `stepDay`), or un-tick it. Never finishes the
@@ -119,7 +119,7 @@ interface TasksState {
   toggleStep: (id: string, stepId: string, day: ISODateString) => Promise<void>;
   /** Add a step at the end. */
   addStep: (id: string, title: string) => Promise<void>;
-  /** Take a step out into a task of its own — the parent's category, and a
+  /** Take a step out into a task of its own: the parent's category, and a
    *  one-off parent's plan. Resolves with the new task. */
   stepToTask: (id: string, stepId: string) => Promise<Task | null>;
   /**
@@ -185,7 +185,7 @@ async function editTasks(edits: ReadonlyMap<string, Partial<Task>>): Promise<voi
  * What "still owes" means, and why it is not "the next one"
  *
  * A repeating task is a cadence, not a backlog. Missing Monday, Tuesday and
- * Wednesday of a daily task does not mean three sessions are owed — it means
+ * Wednesday of a daily task does not mean three sessions are owed: it means
  * three days went by. So actioning one occurrence rolls all the way to the
  * present rather than one period at a time, and the days in between are
  * recorded as misses rather than quietly deleted or left pending.
@@ -206,8 +206,8 @@ function advanceToPending(
   today: ISODateString,
   now: string,
 ): ISODateString | null {
-  // "Every!" (0067): one occurrence at a time, the next counted from today —
-  // when it was done or set aside — so nothing in between was ever owed.
+  // "Every!" (0067): one occurrence at a time, the next counted from today,
+  // when it was done or set aside, so nothing in between was ever owed.
   if (ruleOf(task)?.fromDone) {
     return nextDueDate(task, from, { doneOn: today, logged: log.length });
   }
@@ -217,7 +217,7 @@ function advanceToPending(
     if (next === null) return null; // the repeat has ended
     if (next === cursor) break; // degenerate rule that can't advance
     cursor = next;
-    // Already decided — keep going, whichever way it was decided.
+    // Already decided: keep going, whichever way it was decided.
     if (log.some((e) => e.date === cursor)) continue;
     // Scheduled, unlogged, and the day is gone: an owned miss.
     if (cursor < today) {
@@ -294,7 +294,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       const today = todayISO();
       // Done today, so the row shows a ticked box (`isCompletedToday`), and a
       // tap on a ticked box is an un-tick. It used to complete the *next*
-      // occurrence instead — the due date had already rolled to tomorrow — so
+      // occurrence instead, the due date had already rolled to tomorrow, so
       // tapping a finished task quietly did tomorrow's too. An un-tick clears
       // everything that makes it done today, so one tap always unchecks it.
       const doneToday = doneEntriesOn(task, today);
@@ -360,7 +360,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
 
     // Roll clamping to the intended day-of-month, not the previous (possibly
     // clamped) due date. Legacy tasks created before the anchor existed derive
-    // one from their current due date — the best we can do without the original
+    // one from their current due date: the best we can do without the original
     // day, and it's persisted below so it can't drift further.
     const anchor = task.recurrenceAnchorDay ?? anchorDayFor(task.recurrence, task.dueDate ?? date);
 
@@ -369,14 +369,14 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       completed: false,
       completedAt: null,
     };
-    // A later occurrence decided ahead of one still owed — next Thursday
-    // skipped from Upcoming while today's is waiting — is recorded on its own
+    // A later occurrence decided ahead of one still owed, next Thursday
+    // skipped from Upcoming while today's is waiting, is recorded on its own
     // day and moves nothing. Rolling from it used to carry the series past
     // today and every day in between, so they vanished with no entry at all.
     // The series steps over the decided day when it gets there:
     // `advanceToPending` passes dates already in the log.
     if (!task.dueDate || date <= task.dueDate) {
-      // Same reconcile-to-the-present roll completing uses — see `advanceToPending`.
+      // Same reconcile-to-the-present roll completing uses, see `advanceToPending`.
       const cursor = advanceToPending(nextLog, date, withAnchor(task, anchor), todayISO(), now);
       // A repeat that has ended (0067) is done, at its last occurrence.
       if (cursor === null) {
@@ -390,7 +390,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
       patch.recurrenceAnchorDay = anchor;
     }
     await get().update(id, patch);
-    // Skipped and missed both get the calm "set aside" acknowledgement — an
+    // Skipped and missed both get the calm "set aside" acknowledgement: an
     // occurrence you decided against still deserves a reply, not silence.
     if (status === 'completed') void fireCompletionFeedback('taskComplete');
     else void fireCompletionFeedback('skipped');
@@ -402,7 +402,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const next = { ...(task.overrides ?? {}) };
     const merged = { ...(next[date] ?? {}), ...patch };
     // Drop keys that match the series again, and the whole entry once it is
-    // empty — an override that says nothing is just noise to sync and read.
+    // empty: an override that says nothing is just noise to sync and read.
     for (const [k, v] of Object.entries(merged)) {
       if (v === undefined || v === (task as unknown as Record<string, unknown>)[k]) {
         delete (merged as Record<string, unknown>)[k];
@@ -440,7 +440,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const log = (task.completionLog ?? []).filter((e) => e.date !== date);
     const patch: Partial<Task> = { completionLog: log };
     // The occurrence is pending again, so the series is due at the earliest
-    // unhandled date — which is this one if it precedes the current due date.
+    // unhandled date, which is this one if it precedes the current due date.
     if (isRecurring(task.recurrence) && (!task.dueDate || date < task.dueDate)) {
       patch.dueDate = date;
     }
@@ -586,7 +586,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
  * True when the task was completed today.
  *
  * Delegates to `isTaskDoneOn`, which is where every surface's idea of "done
- * today" now lives — this used to be a second copy, and the Tasks tab had a
+ * today" now lives: this used to be a second copy, and the Tasks tab had a
  * third. Kept as a named export because it reads better at the call sites and
  * a lot of them exist.
  */
@@ -607,7 +607,7 @@ export const selectOverdue = memoSelectorByDay(
   (s: TasksState) => s.tasks.filter((t) => isTaskOpenOn(t) && t.dueDate && t.dueDate < todayISO()),
 );
 
-/** Every distinct tag in use, sorted — powers tag suggestions and the filter. */
+/** Every distinct tag in use, sorted: powers tag suggestions and the filter. */
 export const selectAllTags = memoSelector(
   (s: TasksState) => s.tasks,
   (s: TasksState) => {

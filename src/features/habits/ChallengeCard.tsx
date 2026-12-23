@@ -11,8 +11,8 @@ import type { Habit } from '@/types';
 import { challengeProgress, formatDate, habitStart, isQuitHabit, todayISO } from '@/utils';
 
 /**
- * A challenge on its habit's screen: how far in, how it is going, and — once
- * its last day has passed — the result, and what next. Carrying on drops the
+ * A challenge on its habit's screen: how far in, how it is going, and, once
+ * its last day has passed: the result, and what next. Carrying on drops the
  * end; the days already counted stay as they were.
  */
 export function ChallengeCard({

@@ -141,6 +141,25 @@ describe('focus return', () => {
     expect(row.focus).toHaveBeenCalledTimes(1);
   });
 
+  it('gives up when something else opens while it is still trying', () => {
+    const f = fakeDoc();
+    const row = f.element('row');
+    const field = f.element('field');
+    const clock = frames();
+    f.doc.activeElement = row;
+    const closing = createFocusReturn();
+    closing.capture(f.doc);
+
+    f.trapFocusOn(field); // still on screen, holding focus
+    closing.restore({ doc: f.doc, schedule: clock.schedule });
+    createFocusReturn().capture(f.doc);
+    f.trapFocusOn(null);
+    f.doc.activeElement = field;
+    clock.run();
+
+    expect(f.doc.activeElement).toBe(field);
+  });
+
   it('does not touch focus that is already in the right place', () => {
     const f = fakeDoc();
     const row = f.element('row');

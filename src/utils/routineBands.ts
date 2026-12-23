@@ -19,14 +19,14 @@ import { stepsFor } from './routineSteps';
 /**
  * A routine on the Plan tab's day: where it sits, how long it is, and its steps.
  *
- * Once run, the band is the run: its recorded start, and its real length — to
+ * Once run, the band is the run: its recorded start, and its real length, to
  * the last step decided, or, for one under way today, to where the clock says
  * it will end. Before that it is the day's plan: its planned start, and the
  * length of the steps that day asks for. A past day reads its start log, never
  * the plan, so a morning begun at 7:40 sits at 7:40 a week later.
  *
- * With nothing to give a length — no steps with minutes, no length of its own
- * — the band is drawn short and says so, rather than a 45-minute guess that
+ * With nothing to give a length: no steps with minutes, no length of its own:
+ * the band is drawn short and says so, rather than a 45-minute guess that
  * booked time the routine never claimed.
  */
 export interface RoutineBandSegment {
@@ -47,11 +47,11 @@ export interface RoutineBand {
   lengthUnknown: boolean;
   /** A second line: how it went, or what happened to it. */
   caption?: string;
-  /** The routine that took its slot — the band stays, as a trace of the plan. */
+  /** The routine that took its slot: the band stays, as a trace of the plan. */
   replacedBy?: Routine;
   /** Here only because it stood in for another routine. */
   standingInFor?: Routine;
-  /** The day's steps by their planned minutes — empty unless every one has a
+  /** The day's steps by their planned minutes: empty unless every one has a
    *  length, since a part-sized band would draw some steps as nothing. */
   segments: RoutineBandSegment[];
 }
@@ -85,7 +85,7 @@ export function routineBands(
     const replacedBy = substituteFor(routines, r, date);
 
     const logged = startOn(r.startLog, date);
-    // Not started: its own plan — or, standing in, the slot it took over. An
+    // Not started: its own plan, or, standing in, the slot it took over. An
     // on-demand Plan B has no time of its own to sit at.
     const startClock = logged
       ? clockOf(logged.at)
@@ -99,7 +99,7 @@ export function routineBands(
     const total = finished ? runTiming(r, date).totalMinutes : undefined;
     const decisions = stepEventsOn(r.stepLog, date);
     const lastDecision = decisions[decisions.length - 1];
-    // Under way now — not left hours ago, when the clock's "ends at" is only
+    // Under way now, not left hours ago, when the clock's "ends at" is only
     // now plus what's left, and would stretch the band across the afternoon.
     const clock = logged && date === today && !finished ? routineClock(r, now, date) : null;
     const running = !!clock && !clock.left;

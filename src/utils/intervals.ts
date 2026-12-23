@@ -1,12 +1,12 @@
 /**
  * Interval maths for the timeline's day-load summary: what is occupied, what is
  * free, and how much of the day is left. React-free and store-free, so the gap
- * arithmetic is trivial to unit-test — the same discipline as `dayTimeline.ts`.
+ * arithmetic is trivial to unit-test: the same discipline as `dayTimeline.ts`.
  *
  * This file used to be `autoSchedule.ts` and also held a greedy first-fit
  * placer behind the timeline's "Fill day" button. That button was removed, and
  * a scheduler nothing calls is a scheduler nobody maintains, so it went with
- * it. What is left is the half the free-time read-out still depends on — hence
+ * it. What is left is the half the free-time read-out still depends on, hence
  * the rename: the file now says what it does.
  *
  * All times are minutes-from-midnight.

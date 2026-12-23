@@ -1,5 +1,5 @@
 /**
- * Generates LifeOS app icons as PNGs — no native image tooling required.
+ * Generates LifeOS app icons as PNGs: no native image tooling required.
  * A calm brand mark: a sage dot on charcoal (or transparent for overlays).
  *
  *   node scripts/generate-icons.js
@@ -132,7 +132,7 @@ function fullIcon(radiusRatio) {
 const outDir = path.join(__dirname, '..', 'assets');
 fs.mkdirSync(outDir, { recursive: true });
 
-// All full-bleed icons use the polished fullIcon design — charcoal bg with a
+// All full-bleed icons use the polished fullIcon design: charcoal bg with a
 // large sage circle + subtle cream reflection. These fill the canvas so macOS
 // and iOS can apply their natural rounded-corner masking cleanly.
 const full = fullIcon(0.35);

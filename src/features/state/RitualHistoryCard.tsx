@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -20,14 +21,14 @@ import {
 const DAYS = 14;
 
 interface RitualHistoryCardProps {
-  /** Morning check-ins (recorded state), not written gratitude — see
+  /** Morning check-ins (recorded state), not written gratitude, see
    *  `RitualHistoryInput`. */
   morningCheckIns: { date: ISODateString }[];
   checkIns?: { date: ISODateString }[];
   eveningCheckIns: { date: ISODateString }[];
   skips: Record<string, Ritual[]>;
   today: ISODateString;
-  /** Open a ritual for a specific date — only called for `open` days. */
+  /** Open a ritual for a specific date, only called for `open` days. */
   onOpen: (ritual: Ritual, date: ISODateString) => void;
 }
 
@@ -36,7 +37,7 @@ interface RitualHistoryCardProps {
  * morning or evening can be caught up.
  *
  * This is a **coverage** display, not a scoreboard. During baseline the point is
- * to know how complete the dataset is, not to be encouraged — so there is no
+ * to know how complete the dataset is, not to be encouraged, so there is no
  * celebration when the run grows, no warning when it is about to lapse, and no
  * target to hit. The streak is stated the way any other observation is.
  */
@@ -73,7 +74,7 @@ export function RitualHistoryCard({
       case 'open':
         return { background: 'transparent', border: theme.colors.accent };
       case 'missed':
-        return { background: theme.colors.backgroundDim };
+        return { background: theme.colors.track };
     }
   }
 
@@ -114,7 +115,7 @@ export function RitualHistoryCard({
                     key={day.date}
                     disabled={!openable}
                     onPress={() => onOpen(ritual, day.date)}
-                    hitSlop={2}
+                    hitSlop={{ top: 10, bottom: 10 }}
                     style={styles.cellHit}
                     accessibilityRole={openable ? 'button' : 'image'}
                     accessibilityLabel={`${label} ${day.date}: ${status}${
@@ -157,7 +158,7 @@ export function RitualHistoryCard({
             background: theme.colors.backgroundDim,
             border: theme.colors.textFaint,
           },
-          { label: 'Missed', background: theme.colors.backgroundDim },
+          { label: 'Missed', background: theme.colors.track },
         ].map((item) => (
           <View key={item.label} style={styles.legendItem}>
             <View

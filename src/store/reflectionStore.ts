@@ -24,7 +24,7 @@ interface ReflectionState {
   reflections: Reflection[];
   loaded: boolean;
   load: () => Promise<void>;
-  /** Save the reflection for `date` (default today) — see morningStore. */
+  /** Save the reflection for `date` (default today), see morningStore. */
   saveToday: (input: ReflectionInput, date?: ISODateString) => Promise<void>;
   /** Put back an entry from the conflict log. See `restoreEntry`. */
   restore: (lost: Partial<Reflection>) => Promise<void>;

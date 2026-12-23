@@ -8,7 +8,7 @@ import { supabase } from './supabase';
 const TABLE = 'mood_check_ins';
 
 /**
- * Mood check-ins are **append-only** — several per day are expected and each is
+ * Mood check-ins are **append-only**: several per day are expected and each is
  * a distinct moment, so there's no upsert-by-day here (unlike morning and
  * reflection). `date` carries the local calendar day; `logged_at` the instant.
  */

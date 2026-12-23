@@ -3,14 +3,14 @@ import type { Habit, ISODateString } from '@/types';
 import { isSpanCadence } from './streak';
 
 /**
- * Streak milestones — the moment of delight, and only the moment.
+ * Streak milestones: the moment of delight, and only the moment.
  *
  * Marks, not a ladder: 7 and 30 because people count in weeks and months, 66
  * because it is the median time to automaticity in the one study people cite
- * (Lally et al., 2010 — the range ran from 18 to 254 days, so it is a landmark,
+ * (Lally et al., 2010: the range ran from 18 to 254 days, so it is a landmark,
  * not a promise), and 100 because it is 100. A weekly habit's streak is in
  * weeks, so it gets its own marks: a month, a quarter, half a year, a year. A
- * monthly one's is in months — a quarter, half a year, a year, two — and a
+ * monthly one's is in months (a quarter, half a year, a year, two) and a
  * stretch habit's counts its stretches on the week marks.
  *
  * `streakMilestone` existed in the feedback module from the start and nothing

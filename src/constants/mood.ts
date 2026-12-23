@@ -8,7 +8,7 @@
  * argument rather than assuming one.
  *
  * The five faces remain, as *labels* for ranges of the scale. An emoji is a
- * description, not a measurement — mapping a 1–10 value onto one of five faces
+ * description, not a measurement: mapping a 1–10 value onto one of five faces
  * for display loses nothing, whereas storing that mapping would.
  */
 
@@ -33,7 +33,7 @@ export const MOOD_SCALE_MAX = 10;
 
 /** The scale the quick check-in used before it moved onto the ritual's. Rows
  *  written then have no `mood_scale` column value of their own, so a missing
- *  scale means this one — never the current one. */
+ *  scale means this one, never the current one. */
 export const LEGACY_MOOD_SCALE = 5;
 
 /**
@@ -41,7 +41,7 @@ export const LEGACY_MOOD_SCALE = 5;
  *
  * Prefers the emotions actually recorded ("tired", "anxious and tired") over the
  * 1-5 scale word. The scale can only ever say "low", which flattened five
- * distinct one-tap moods — Tired, Anxious, Frustrated, Calm, Happy — into three
+ * distinct one-tap moods (Tired, Anxious, Frustrated, Calm, Happy) into three
  * vague words, and made two of them indistinguishable in the log.
  */
 export function describeMood(checkIn: {
@@ -64,7 +64,7 @@ export function describeMood(checkIn: {
 /**
  * The face for a mood value, resolved against the scale it was answered on.
  *
- * Display only. A 1–10 answer maps onto one of five faces, which is lossy — but
+ * Display only. A 1–10 answer maps onto one of five faces, which is lossy, but
  * it is lossy in the label, not in the stored number, and the number is what
  * analysis reads. `scale` defaults to 5 so a caller that has not been taught
  * about scales keeps its old behaviour rather than silently misreading legacy
@@ -108,7 +108,7 @@ export const EMOTIONS: { id: Emotion; label: string }[] = [
  * The five one-tap mood cards.
  *
  * `emotion` is the card's identity; `mood` is only its position on the 1-5
- * scale and is deliberately NOT unique (Tired and Anxious are both a 2 — they
+ * scale and is deliberately NOT unique (Tired and Anxious are both a 2: they
  * are equally "low", they are not the same feeling). Selection and storage must
  * key on `emotion`: keying on `mood` made tapping Tired light up Anxious too,
  * and saving only the number meant History could only ever say "Feeling low".

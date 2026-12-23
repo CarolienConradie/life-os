@@ -15,7 +15,7 @@ const TABLE = 'ritual_skips';
  * a reflection gets skipped are not a random sample of days.
  *
  * Keyed by `(user_id, date, ritual)`, so an unskip is a delete on that key
- * rather than an id lookup — the client may never have seen the server's id.
+ * rather than an id lookup: the client may never have seen the server's id.
  */
 export const ritualSkipService = {
   async list(userId: string): Promise<RitualSkip[]> {
@@ -44,7 +44,7 @@ export const ritualSkipService = {
     return mapRitualSkip(data);
   },
 
-  /** Remove by natural key — an unskip. */
+  /** Remove by natural key: an unskip. */
   async remove(userId: string, date: string, ritual: SkippableRitual): Promise<void> {
     const { error } = await supabase
       .from(TABLE)

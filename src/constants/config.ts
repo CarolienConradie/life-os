@@ -7,7 +7,7 @@ import { IS_DEMO_BUILD } from './demo';
  *
  * Supabase credentials are read from public env vars (EXPO_PUBLIC_*) with a
  * fallback to the `extra` block in app.json. Both are safe to ship in a client
- * bundle — the anon key is designed for public use behind row-level security.
+ * bundle: the anon key is designed for public use behind row-level security.
  *
  * The app supports a fully local "no backend" mode: with both values empty,
  * `isSupabaseConfigured` is false and every service short-circuits before
@@ -15,7 +15,7 @@ import { IS_DEMO_BUILD } from './demo';
  * empty, so copying that file and not editing it gives local-only mode rather
  * than a working-looking app writing to a host that does not exist. Partial
  * configuration (only one of URL/key present) is a *misconfiguration* and is
- * refused — it would otherwise silently swallow every write.
+ * refused: it would otherwise silently swallow every write.
  */
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, string>;
 
@@ -25,7 +25,7 @@ const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, string>;
  * `cp .env.example .env` is the documented first step and the credentials are
  * optional, so a great many people will run with the file exactly as copied.
  * Left alone, `https://your-project-ref.supabase.co` is a perfectly valid https
- * URL with a non-empty host — the app would call it "configured" and send every
+ * URL with a non-empty host: the app would call it "configured" and send every
  * write to a host that does not exist, which is the silent data loss the checks
  * below exist to prevent. An unedited placeholder means "no backend yet".
  */
@@ -54,7 +54,7 @@ const rawKey = IS_DEMO_BUILD
   ? ''
   : unlessPlaceholder(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? extra.supabaseAnonKey ?? '');
 
-/** localhost / 127.0.0.1 / ::1 — the only hosts allowed to speak plain http. */
+/** localhost / 127.0.0.1 / ::1: the only hosts allowed to speak plain http. */
 function isLoopback(hostname: string): boolean {
   const h = hostname.replace(/^\[|\]$/g, '');
   return h === 'localhost' || h === '127.0.0.1' || h === '::1';
@@ -66,8 +66,8 @@ function isLoopback(hostname: string): boolean {
  * The exception exists for one specific, documented workflow: `supabase start`
  * runs the whole stack in Docker and serves it over **http** on 127.0.0.1.
  * Requiring https outright meant the app could not be pointed at a local stack
- * at all, so anything needing a real backend — two devices racing an edit, the
- * conflict log, row-level security in a browser — could only be exercised
+ * at all, so anything needing a real backend: two devices racing an edit, the
+ * conflict log, row-level security in a browser: could only be exercised
  * against a hosted project with real data in it. That is a bad place to have to
  * test, and it is why those paths went unexercised.
  *
@@ -121,7 +121,7 @@ export const config = {
   },
   app: {
     name: 'LifeOS',
-    tagline: 'A personal operating system for intentional living.',
+    tagline: 'Tasks, habits, routines and a short daily check-in, in one place.',
   },
 } as const;
 

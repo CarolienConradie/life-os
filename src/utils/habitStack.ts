@@ -12,7 +12,7 @@ import { addCompletion, isPeriodComplete, removeCompletion } from './streak';
  * one of the two places. Now a step can point at a habit, and ticking it logs
  * the habit for the day.
  *
- * Every log a step makes carries `via` — the routine and step — so the step's
+ * Every log a step makes carries `via`, the routine and step, so the step's
  * own log, and only that, can be taken back when it is un-ticked: a habit also
  * logged by hand that day keeps the hand-logged entry. Skipping a step logs
  * nothing on the habit; a skipped step is a decision about the routine, not
@@ -51,7 +51,7 @@ export function stackedBy(habit: Habit, date: ISODateString, via: RoutineStepRef
   );
 }
 
-/** The step that logged the habit on `date`, if one did — "Done in Morning flow". */
+/** The step that logged the habit on `date`, if one did: "Done in Morning flow". */
 export function stackedOn(habit: Habit, date: ISODateString): RoutineStepRef | undefined {
   return (
     (habit.completionLog ?? []).find((e) => e.date === date && e.via)?.via ??

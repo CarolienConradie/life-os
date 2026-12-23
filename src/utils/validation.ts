@@ -1,13 +1,13 @@
 import { z } from 'zod';
 
 /**
- * Zod schemas — the contract for every validated form. Paired with React Hook
+ * Zod schemas: the contract for every validated form. Paired with React Hook
  * Form via a small resolver in `utils/resolver.ts` so we avoid an extra
  * dependency.
  *
  * A schema belongs here when a form actually resolves against it. Five others
- * used to sit alongside these — for the check-in, the morning ritual, the
- * evening reflection, the profile and the retired wellness log — none of which
+ * used to sit alongside these, for the check-in, the morning ritual, the
+ * evening reflection, the profile and the retired wellness log: none of which
  * was ever wired to a resolver. An unenforced schema is worse than none: it
  * reads as the contract while the screen quietly saves whatever it likes, and
  * it drifts the moment a measure is added. Those screens hold their own state

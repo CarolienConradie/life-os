@@ -12,7 +12,7 @@
 export const HEAD_TAGS = `
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#2C2A26" />
-    <meta name="description" content="A personal operating system for intentional living." />
+    <meta name="description" content="Tasks, habits, routines and a short daily check-in, in one place." />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="LifeOS" />`;
@@ -23,12 +23,8 @@ export const HEAD_TAGS = `
 // ignored them since iOS 10 anyway, so they only ever bit Android users.
 const VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no';
 
-// `outline: none` on :focus used to hide the browser's focus ring from everyone,
-// including keyboard users, who then had no way to see where they were. Hide it
-// only for pointer focus (:focus-visible is what the browser sets when a ring is
-// warranted), and draw a clear one when it is. `currentColor` contrasts with the
-// field's own background in both themes. A field that is a box round its input
-// draws the ring on the box (src/components/ringed.ts), not a second one inside.
+// Focus rings and hover belong to the app, which adds them when it starts
+// (src/utils/webStyles.ts). This is only what must be right before then.
 //
 // No safe-area padding on <body>: the app clears the notch and the home
 // indicator itself (src/components/safeEdges.ts, the tab bar, the demo
@@ -43,15 +39,6 @@ export const GLOBAL_CSS = `
     <style id="lifeos-global">
       html { background: #F7F6F2; }
       @media (prefers-color-scheme: dark) { html { background: #1A1916; } }
-      input:focus:not(:focus-visible),
-      textarea:focus:not(:focus-visible),
-      [contenteditable]:focus:not(:focus-visible) { outline: none; }
-      input:focus-visible,
-      textarea:focus-visible,
-      [contenteditable]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-      [data-ringed] input:focus-visible,
-      [data-ringed] textarea:focus-visible { outline: none; }
-      input, textarea { -webkit-tap-highlight-color: transparent; }
     </style>`;
 
 // Its own file rather than an inline <script>, so the Content-Security-Policy in

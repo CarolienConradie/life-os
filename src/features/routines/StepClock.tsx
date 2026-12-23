@@ -17,7 +17,7 @@ import {
 } from '@/utils';
 
 /** How late a step's end can be noticed and still count as seen live. Past
- *  this — the screen was off, the app away — there is no chime and no tick. */
+ *  this (the screen was off, the app away) there is no chime and no tick. */
 const LIVE_MS = 5_000;
 
 const hhmm = (ms: number) => {
@@ -25,7 +25,7 @@ const hhmm = (ms: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-/** "About 4 minutes left" — read once, not every second. */
+/** "About 4 minutes left": read once, not every second. */
 function spoken(ms: number): string {
   const minutes = Math.max(1, Math.round(Math.abs(ms) / 60_000));
   return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
@@ -34,7 +34,7 @@ function spoken(ms: number): string {
 interface StepClockProps {
   routine: Routine;
   accent: string;
-  /** Tick the step whose time is up — only called when auto-advance is on. */
+  /** Tick the step whose time is up, only called when auto-advance is on. */
   onTimeUp?: (stepId: string) => void;
 }
 
@@ -48,7 +48,7 @@ interface StepClockProps {
  * ran out while nobody was looking just shows its overrun: no chime late, and
  * no completion recorded that nobody saw.
  *
- * Over time reads "+2:10 over" in a quiet colour — a fact, not a warning.
+ * Over time reads "+2:10 over" in a quiet colour: a fact, not a warning.
  */
 export function StepClock({ routine, accent, onTimeUp }: StepClockProps) {
   const theme = useTheme();

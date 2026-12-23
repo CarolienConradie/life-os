@@ -14,7 +14,7 @@ import type {
 import { todayISO } from '@/utils';
 import { buildLogByDate } from '@/utils/taskHistory';
 
-/** Raw slices the History screen already renders — exported as CSV for
+/** Raw slices the History screen already renders: exported as CSV for
  *  spreadsheet / data-analysis tooling. */
 export interface HistoryExportData {
   checkIns: MoodCheckIn[];
@@ -60,7 +60,7 @@ function toRow(date: ISODateString, row: Omit<CsvRow, 'date'>): CsvRow {
 }
 
 /**
- * Build a tidy long-format CSV of the History data — one row per artifact
+ * Build a tidy long-format CSV of the History data: one row per artifact
  * occurrence (mood check-in, morning, reflection, habit
  * completion/skip, task log, routine completion/skip). Rows are sorted
  * chronologically by day then creation time so the output analyses cleanly in
@@ -260,7 +260,7 @@ export function buildHistoryCSV(data: HistoryExportData): string {
 
 const EXPORT_FILENAME = (date: ISODateString) => `lifeos-history-${date}.csv`;
 
-/** Download the History CSV — a browser download on web, the native share sheet
+/** Download the History CSV: a browser download on web, the native share sheet
  *  on iOS/Android. Returns false if nothing was exported (no rows). */
 export async function exportHistoryCSV(data: HistoryExportData): Promise<boolean> {
   const csv = buildHistoryCSV(data);

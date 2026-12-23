@@ -8,7 +8,7 @@
  *
  * Thresholds scattered through computation drift, get lowered one at a time to
  * make a card appear sooner, and end up undocumented. Collected here they are
- * still judgement calls — but *stated* ones, changed deliberately.
+ * still judgement calls, but *stated* ones, changed deliberately.
  *
  * `finding()` takes the claim as a thunk and only invokes it once the gate
  * passes, so a below-threshold statement is never even constructed. This is
@@ -28,13 +28,13 @@
  * Minimum observations per finding shape.
  *
  * These are conservative on purpose. A number here is not a statistical
- * guarantee — it is the point below which a statement stops being worth making
+ * guarantee: it is the point below which a statement stops being worth making
  * about a single person's month.
  */
 export const EVIDENCE_GATES = {
   /** A mean of one variable. */
   mean: 5,
-  /** A spread (SD) — needs more than a centre does. */
+  /** A spread (SD): needs more than a centre does. */
   spread: 8,
   /** Quartiles / IQR. */
   quartiles: 12,
@@ -53,14 +53,14 @@ export const EVIDENCE_GATES = {
    * *both* ends were recorded.
    *
    * Higher than `mean` because the quantity is a proportion of days rather than
-   * a centre, and a proportion out of six days can only land on six values —
+   * a centre, and a proportion out of six days can only land on six values:
    * it looks precise and is not.
    */
   pairedSlots: 12,
   /** A habit's adherence rate, counted in scheduled occurrences. */
   habitAdherence: 10,
   /** A routine's run rate, counted in scheduled days. Same shape and same
-   *  threshold as a habit's — both are "did the thing come round, and did you
+   *  threshold as a habit's, both are "did the thing come round, and did you
    *  do it". */
   routineAdherence: 10,
   /**
@@ -74,7 +74,7 @@ export const EVIDENCE_GATES = {
    */
   routineStartTime: 8,
   /** Finishing rate, counted in the days a routine actually began. Lower than
-   *  the run rate because its denominator is a subset of one — gating it at 10
+   *  the run rate because its denominator is a subset of one: gating it at 10
    *  would mean a routine had to be *started* ten times before the app would
    *  say anything about finishing it. */
   routineFinish: 6,
@@ -96,8 +96,8 @@ export const EVIDENCE_GATES = {
    */
   coverageCompare: 10,
   /**
-   * The response-quality audit — typical pace per question, and how often every
-   * question got the same answer — counted in check-ins that qualify.
+   * The response-quality audit: typical pace per question, and how often every
+   * question got the same answer: counted in check-ins that qualify.
    *
    * Twelve, the same as `quartiles`, because the pace claim is a median and a
    * tail and that is the quartile shape. The straight-lining rate shares it so
@@ -141,7 +141,7 @@ export interface FindingSpec {
   id: string;
   /** What the finding is about, shown whether or not it is ready. */
   title: string;
-  /** Observations actually used — not days elapsed, not rows scanned. */
+  /** Observations actually used, not days elapsed, not rows scanned. */
   n: number;
   gate: GateKey | number;
   /**
@@ -152,7 +152,7 @@ export interface FindingSpec {
   /** Optional supporting figures, same gating. */
   detail?: () => string;
   /**
-   * How precisely the data pins the claim down — an interval, in words.
+   * How precisely the data pins the claim down: an interval, in words.
    *
    * Separate from `detail` because it answers a different question and deserves
    * its own line on every card: `statement` says what was observed, `detail`
@@ -161,11 +161,11 @@ export interface FindingSpec {
    * claim cannot acquire a confidence interval on its way to the screen.
    *
    * The gate and this are complements, not substitutes. The gate is a cliff on
-   * purpose — a pre-declared minimum is a rule rather than a judgement made per
-   * card — and the interval is the continuous thing underneath it.
+   * purpose: a pre-declared minimum is a rule rather than a judgement made per
+   * card, and the interval is the continuous thing underneath it.
    */
   precision?: () => string;
-  /** The headline figure — "86%", "12:00–14:00", "15 of 24". Same gating. */
+  /** The headline figure: "86%", "12:00–14:00", "15 of 24". Same gating. */
   figure?: () => string;
   /** The claim's number with its range, for drawing. Same gating. */
   estimate?: () => FindingEstimate;
@@ -173,8 +173,8 @@ export interface FindingSpec {
    * A reason the claim cannot be made *even with enough observations*, or null.
    *
    * Sample size is not the only thing that can stop a sentence being true. The
-   * claims that pick a winner out of a field — the lowest weekday out of seven,
-   * the lowest two-hour window out of eight — are choosing the smallest of
+   * claims that pick a winner out of a field: the lowest weekday out of seven,
+   * the lowest two-hour window out of eight: are choosing the smallest of
    * several noisy numbers, which is the multiple-comparisons shape
    * `docs/ANALYTICS-PLAN.md` §2 bars between variables, arriving inside one. A
    * winner that is not separated from the runner-up is not a winner, however
@@ -194,7 +194,7 @@ export interface FindingSpec {
   /** What `n` counts, for the waiting message: "days", "check-ins", … */
   unit?: string;
   /**
-   * What the missing observations would have to be — the shape of the hole,
+   * What the missing observations would have to be: the shape of the hole,
    * not what to do about it.
    *
    * The exact mirror of `statement`: that one is invoked only once the gate
@@ -205,7 +205,7 @@ export interface FindingSpec {
    * Phrased as an observation about the dataset, because that is all it is
    * allowed to be. "The thinnest weekdays are Tuesday and Sunday, 2 each" is
    * coverage, which `docs/ANALYTICS-PLAN.md` §1 puts on the audit side. "Log a
-   * check-in on Tuesday" is a nudge, which §3 rule 3 bans outright — and the
+   * check-in on Tuesday" is a nudge, which §3 rule 3 bans outright, and the
    * difference between those two sentences is the whole of this feature.
    */
   gap?: () => string;
@@ -232,7 +232,7 @@ export interface Finding {
   estimate: FindingEstimate | null;
   /**
    * Why the claim is withheld despite having the observations for it. Null
-   * when it is not — which is the usual case.
+   * when it is not, which is the usual case.
    */
   blocked: string | null;
   unit: string;
@@ -280,11 +280,12 @@ export function finding(spec: FindingSpec): Finding {
   };
 }
 
-/** "needs 3 more days" — the copy shown in place of an ungated claim. */
+/** "needs 3 more days": the copy shown in place of an ungated claim. */
 export function waitingLabel(f: Finding): string {
   return `needs ${f.shortfall} more ${f.shortfall === 1 ? singular(f.unit) : f.unit}`;
 }
 
+/** One of a unit: "days" is "day", "skips with a reason" is "skip with a reason". */
 function singular(unit: string): string {
-  return unit.endsWith('s') ? unit.slice(0, -1) : unit;
+  return unit.replace(/s(?= (?:with|in|on|that|it) |$)/, '');
 }

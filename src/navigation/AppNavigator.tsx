@@ -96,6 +96,18 @@ const SHEET_SCREENS: Record<SheetRoute, React.ComponentType> = {
   Reflection: ReflectionScreen,
 };
 
+/** What the browser tab says while each is open. Without one it shows the route's code name. */
+const SHEET_TITLES: Record<SheetRoute, string> = {
+  TaskDetail: 'Task',
+  HabitDetail: 'Habit',
+  RoutineDetail: 'Routine',
+  RoutineBuilder: 'Routine steps',
+  StateCheckIn: 'Check-in',
+  QuickMood: 'Mood check-in',
+  MorningMindset: 'Morning mindset',
+  Reflection: 'Evening reflection',
+};
+
 /** Wrap each screen with the persistent desktop layout (sidebar + palette) when the
  * viewport is wide. Rendered INSIDE the Stack.Navigator via `screenLayout` so
  * `useNavigation`/`useNavigationState` still work inside WebSidebar. */
@@ -139,22 +151,47 @@ export function AppNavigator() {
     >
       <Stack.Screen name="Tabs" component={MainTabs} />
       <Stack.Screen name="Profile" component={ProfileScreen} />
-      <Stack.Screen name="RoutinePlayer" component={RoutinePlayerScreen} />
-      <Stack.Screen name="TaskHistory" component={TaskHistoryScreen} />
-      <Stack.Screen name="WeeklyReview" component={WeeklyReviewScreen} />
+      <Stack.Screen
+        name="RoutinePlayer"
+        component={RoutinePlayerScreen}
+        options={{ title: 'Routine' }}
+      />
+      <Stack.Screen
+        name="TaskHistory"
+        component={TaskHistoryScreen}
+        options={{ title: 'Task history' }}
+      />
+      <Stack.Screen
+        name="WeeklyReview"
+        component={WeeklyReviewScreen}
+        options={{ title: 'Weekly review' }}
+      />
       <Stack.Screen name="Lists" component={ListsScreen} />
-      <Stack.Screen name="TaskList" component={TaskListScreen} />
+      <Stack.Screen name="TaskList" component={TaskListScreen} options={{ title: 'List' }} />
       <Stack.Screen name="History" component={HistoryScreen} />
       <Stack.Screen name="Analytics" component={AnalyticsScreen} />
-      <Stack.Screen name="Conflicts" component={ConflictsScreen} />
+      <Stack.Screen
+        name="Conflicts"
+        component={ConflictsScreen}
+        options={{ title: 'Overwritten edits' }}
+      />
       {/* No animation of its own: the tray slides, the screen under it stays. */}
       <Stack.Group screenOptions={{ presentation: 'transparentModal', animation: 'none' }}>
         {SHEET_ROUTES.map((name) => (
-          <Stack.Screen key={name} name={name} component={SHEET_SCREENS[name]} />
+          <Stack.Screen
+            key={name}
+            name={name}
+            component={SHEET_SCREENS[name]}
+            options={{ title: SHEET_TITLES[name] }}
+          />
         ))}
       </Stack.Group>
       <Stack.Screen name="Settings" component={SettingsScreen} />
-      <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
+      <Stack.Screen
+        name="NotificationSettings"
+        component={NotificationSettingsScreen}
+        options={{ title: 'Reminders' }}
+      />
       {/* Dev-only design system gallery. Never registered in production. */}
       {__DEV__ && <Stack.Screen name="Showcase" component={ShowcaseScreen} />}
     </Stack.Navigator>

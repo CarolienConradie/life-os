@@ -15,9 +15,9 @@ import { useAuthStore } from '@/store/authStore';
  *
  * Three triggers, and all three are the same event seen from different angles:
  *
- *   • mount — the cold start, which `useForegroundSync` deliberately skips
- *   • `AppState` 'active' — a background → foreground return
- *   • a change of local day — the app left open past midnight, which
+ *   • mount: the cold start, which `useForegroundSync` deliberately skips
+ *   • `AppState` 'active': a background → foreground return
+ *   • a change of local day: the app left open past midnight, which
  *     `todayStore` already tracks for exactly this class of problem
  *
  * The store writes at most once per day, so this is cheap to call often: later

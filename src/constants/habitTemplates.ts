@@ -4,8 +4,8 @@ import type { HabitCadence, HabitCategory, HabitMeasure } from '@/types';
  * Starting points in the composer: a habit with a schedule that suits it,
  * filled in for the person to change rather than created for them.
  *
- * Each one shows a different way a habit can be kept — an amount, minutes,
- * sessions in a week, fixed days, twice a month, a habit being broken — so the
+ * Each one shows a different way a habit can be kept: an amount, minutes,
+ * sessions in a week, fixed days, twice a month, a habit being broken, so the
  * list doubles as a quiet tour of what the composer can do. Nothing here is
  * advice about how often a person *should* do anything; `why` only says what
  * the schedule means.

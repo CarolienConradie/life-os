@@ -4,8 +4,8 @@ import { formatClock } from './date';
 import { dayPartLabel, isDayPart, reminderClock } from './dayParts';
 
 /**
- * A task's reminders (migration 0068): its own list, or — for a task from
- * before lists — the one `reminderEnabled` stood for, at the time.
+ * A task's reminders (migration 0068): its own list, or, for a task from
+ * before lists: the one `reminderEnabled` stood for, at the time.
  */
 export function remindersOf(task: Pick<Task, 'reminders' | 'reminderEnabled'>): TaskReminder[] {
   // The switch still rules the standing ones: turned off on a client from
@@ -32,7 +32,7 @@ export function pendingSnoozes(reminders: TaskReminder[], now: Date): string[] {
 /**
  * How a task stores a set of reminders: `reminderEnabled` says whether it has
  * one, for a client from before 0068; `reminders` is written only when there's
- * more than "at the time" to say — so a task like that syncs before 0068, as
+ * more than "at the time" to say, so a task like that syncs before 0068, as
  * every task did.
  */
 export function storedReminders(

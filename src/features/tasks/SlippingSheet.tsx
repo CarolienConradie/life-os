@@ -19,8 +19,8 @@ interface SlippingSheetProps {
 
 /**
  * The tasks that keep moving (migration 0066): moved three times or more, or
- * overdue for over a week. Asked about calmly — plan it for today, park it, or
- * let it go — rather than left to go a little redder each day.
+ * overdue for over a week. Asked about calmly: plan it for today, park it, or
+ * let it go, rather than left to go a little redder each day.
  *
  * The rows are taken as the sheet opens and stay put; each says what was
  * chosen, with its own undo (`ReviewList`).

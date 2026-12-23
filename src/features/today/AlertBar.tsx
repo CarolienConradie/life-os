@@ -18,7 +18,7 @@ import { addDays } from '@/utils';
 interface AlertBarProps {
   today: string;
   onViewTasks: () => void;
-  /** Opens the morning **check-in** — the 30-second one, not the mindset
+  /** Opens the morning **check-in**: the 30-second one, not the mindset
    *  practice. The practice is never prompted; see `StateCheckInScreen`. */
   onViewMorning: () => void;
   /** Opens the evening check-in, likewise. */
@@ -28,7 +28,7 @@ interface AlertBarProps {
   onSkipRitual: (kind: SkippableRitual, date: string) => void;
   /** Undo a skip so the ritual becomes reachable again the same day. */
   onUnskipRitual: (kind: SkippableRitual, date: string) => void;
-  /** Open the evening check-in for a past day — the one that asks about the day
+  /** Open the evening check-in for a past day: the one that asks about the day
    *  as a whole, which is what a day being filled in after the fact needs. */
   onViewDay: (date: string) => void;
   /** Record that a past day had nothing more to log. */
@@ -62,7 +62,7 @@ interface Alert {
   /**
    * Spell the second action out instead of drawing it as a ✕.
    *
-   * The ✕ reads as "clear this row", which is true of every other alert here —
+   * The ✕ reads as "clear this row", which is true of every other alert here:
    * `Skip` records a ritual skip, but it is also a decision about a prompt the
    * person is looking at. "Nothing to log" is a statement about a day that is
    * already over, and an unlabelled ✕ would have people writing a record of
@@ -76,7 +76,7 @@ interface Alert {
  *
  * Renders the task alert and the ritual alert as **independent** slots. They
  * used to share one if/else chain, which meant a single overdue task hid the
- * "Start your morning" prompt for the whole day — and because the task
+ * "Start your morning" prompt for the whole day, and because the task
  * dismissal resets daily, a long-overdue task suppressed the ritual prompt
  * every single day. The two are unrelated concerns and neither should be able
  * to mask the other.
@@ -118,7 +118,7 @@ export function AlertBar({
   const middaySkipped = useRitualSkipStore(selectRitualSkipped('midday', today));
   const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
   // Read from the same slot the midday prompt writes to. This used to ask the
-  // mood store whether any check-in happened to fall between 11:00 and 18:00 —
+  // mood store whether any check-in happened to fall between 11:00 and 18:00:
   // a different table from the one the button filled in, so answering the
   // prompt did not always dismiss it, and a mood logged at lunch for another
   // reason did.
@@ -126,12 +126,12 @@ export function AlertBar({
   // ...and treat a reading taken shortly *before* the window as answering it.
   //
   // Midday asks the momentary block and nothing else, so a check-in at 10:55
-  // has already answered all four of its questions — but the window opens at
+  // has already answered all four of its questions, but the window opens at
   // 11:00, and without this the app asked again ten minutes later. "You just
   // told me" is the one thing a prompt has to know.
   //
   // Deliberately not applied to the evening prompt: that one asks about the
-  // day as a whole — loneliness, meaning, agency — which no earlier reading
+  // day as a whole (loneliness, meaning, agency) which no earlier reading
   // covers, so a late-afternoon check-in must not silence it.
   const entries = useDailyStateStore((s) => s.entries);
   const answeredLate = entries.some(
@@ -150,7 +150,7 @@ export function AlertBar({
   const isMidday = timeSlot === 'midday' || timeSlot === 'afternoon';
   // The morning prompt keeps morning hours. Past 11:00 the greeting already
   // says "Good afternoon", and a bar still asking you to start your morning is
-  // no longer a prompt — it is a reproach for a window that has closed. The
+  // no longer a prompt: it is a reproach for a window that has closed. The
   // ritual itself stays open all day: it moves to the Morning quick action,
   // which is reachable whatever the hour.
   const isMorning = timeSlot === 'morning';
@@ -158,12 +158,12 @@ export function AlertBar({
   // yesterday, unaccounted for
   // The day before, with nothing recorded against it at all. Until this row
   // existed the app could not tell that apart from a day the person was simply
-  // not here — and every adherence rate in the app reads a blank day as a day
+  // not here, and every adherence rate in the app reads a blank day as a day
   // the thing did not happen, which is only true if they were here to not do it.
   //
   // Two answers, and both of them record something: fill the day in, or say
   // there was nothing to log. Dismissing records nothing, which is also an
-  // answer — the open log already knows the app was here.
+  // answer: the open log already knows the app was here.
   const yesterday = addDays(today, -1);
   const yesterdayClosed = useAppDayStore(selectDayClosed(yesterday));
   const yesterdayStates = useDailyStateStore((s) =>
@@ -355,7 +355,7 @@ function AlertRow({ alert }: { alert: Alert }) {
             pressed && { opacity: 0.7 },
           ]}
         >
-          <Text variant="caption" style={{ color: alert.tone, fontWeight: '700' }}>
+          <Text variant="caption" style={{ fontWeight: '700' }}>
             {alert.viewLabel}
           </Text>
         </Pressable>

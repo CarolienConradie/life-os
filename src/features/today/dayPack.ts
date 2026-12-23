@@ -25,17 +25,17 @@ import { type AgendaItem, compareAgendaItems, routineSlotTime } from './agenda.t
 
 /**
  * The day pack: the next week of what's due, as one JSON document, for a
- * device that works offline from it — the e-ink planner. Served by the
+ * device that works offline from it: the e-ink planner. Served by the
  * `day-pack` Edge Function; the format is set out in docs/day-pack.md.
  *
  * Nothing here decides what is due. Each day is read by the same functions
- * the app reads it with — `habitsForDay`, `routineDayState`, `tasksOnDay` —
+ * the app reads it with (`habitsForDay`, `routineDayState`, `tasksOnDay`)
  * and ordered by Up next's own comparator, so a device holding a pack cannot
  * disagree with the phone about the day. Schedules arrive resolved: a device
  * never sees a repeat rule, only the days it lands on.
  *
  * Bump the version for a change a device already reading the pack would
- * misread — a field renamed, removed or changed in meaning. A new field is not
+ * misread: a field renamed, removed or changed in meaning. A new field is not
  * one: readers ignore what they don't know.
  */
 export const DAY_PACK_VERSION = 1;

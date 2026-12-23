@@ -47,7 +47,9 @@ export function AuthScreen() {
   return (
     <Screen scroll narrow>
       <View style={styles.header}>
-        <Text variant="title">Welcome back</Text>
+        <Text variant="title" heading={1}>
+          Welcome back
+        </Text>
         <Text variant="body" color="textSecondary">
           Sign in to pick up where you left off.
         </Text>
@@ -93,6 +95,7 @@ export function AuthScreen() {
               label="Password"
               icon="lock-closed-outline"
               placeholder="Your password"
+              autoComplete="current-password"
               secureTextEntry
               value={value}
               onBlur={onBlur}
@@ -129,10 +132,6 @@ export function AuthScreen() {
           testID="auth-demo-button"
         />
       </View>
-
-      <Text variant="caption" color="textMuted" center style={styles.legal}>
-        By continuing you agree to keep your life a little more intentional.
-      </Text>
     </Screen>
   );
 }
@@ -143,5 +142,4 @@ const styles = StyleSheet.create({
   form: { gap: spacing.lg },
   serverError: { marginTop: -4 },
   submit: { marginTop: spacing.xs },
-  legal: { marginTop: spacing['4xl'] },
 });

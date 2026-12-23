@@ -1,6 +1,6 @@
 // The pure half of the bundle-size budget: given what the build produced and
 // what the budget allows, decide whether the build passes and say so readably.
-// The IO — walking dist/, compressing, exiting — lives in perf-budget.mjs.
+// The IO (walking dist/, compressing, exiting) lives in perf-budget.mjs.
 //
 // Why a budget rather than a number in the README
 //
@@ -13,7 +13,7 @@
 //
 // Vercel serves brotli to anything modern, so brotli is the honest figure for
 // what most people download, and it is reported. The *budget* is on gzip
-// because it is the floor — every browser gets at least this — and because
+// because it is the floor (every browser gets at least this) and because
 // brotli's ratio moves with the compressor's version, which would make the
 // threshold drift for reasons that have nothing to do with the app.
 
@@ -21,8 +21,8 @@
  * Does this file belong to this budget?
  *
  * `relPath` is slash-separated and relative to dist/. Enough glob for the
- * handful of patterns a budget file needs — `*` within one path segment, `**​/`
- * across them — rather than taking a dependency for it.
+ * handful of patterns a budget file needs (`*` within one path segment, `**​/`
+ * across them) rather than taking a dependency for it.
  *
  * Built in **one pass**. Expanding `**​/` to a regex and then expanding `*`
  * separately rewrites the `.*` the first step just produced, which silently
@@ -111,7 +111,7 @@ export function formatReport(results) {
   return lines.join('\n');
 }
 
-/** Whether the whole run passed. Empty results fail — see `checkBudgets`. */
+/** Whether the whole run passed. Empty results fail: see `checkBudgets`. */
 export function passed(results) {
   return results.length > 0 && results.every((r) => r.ok);
 }

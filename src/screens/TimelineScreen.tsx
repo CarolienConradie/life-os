@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import {
   type HandlerStateChangeEvent,
   PanGestureHandler,
@@ -12,6 +12,7 @@ import {
 } from 'react-native-gesture-handler';
 
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { Screen } from '@/components/Screen';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
@@ -60,8 +61,8 @@ const PLACE_AGAIN_MS = 60 * 60_000;
 /** Gutter width expressed as a % of grid width, so lane maths can use % widths. */
 const GUTTER_PCT = 14;
 
-/* The working window the auto-scheduler fills into — and the free-time
-   baseline — now comes from settings (`dateTimePrefs.dayStartMinutes` /
+/* The working window the auto-scheduler fills into, and the free-time
+   baseline, now comes from settings (`dateTimePrefs.dayStartMinutes` /
    `dayEndMinutes`) rather than a hard-coded 09:00–21:00. */
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -106,7 +107,7 @@ export function TimelineScreen() {
     label: string;
   } | null>(null);
 
-  // Each routine on the day: its plan, or — once run — the run itself, read
+  // Each routine on the day: its plan, or, once run, the run itself, read
   // off its logs (`utils/routineBands.ts`). Skipped is gone from the plan;
   // replaced stays, as a trace of what was meant to happen. Redrawn each
   // minute so a run under way grows toward its end.
@@ -171,7 +172,7 @@ export function TimelineScreen() {
   /**
    * Every timeline edit funnels through here. A one-off task is written
    * straight through, onto the day being looked at; a repeating one asks
-   * first, because writing to the task would move every future occurrence —
+   * first, because writing to the task would move every future occurrence,
    * which is what dragging used to do, silently.
    *
    * A repeating task's date is never part of the edit. Its occurrence keeps
@@ -181,7 +182,7 @@ export function TimelineScreen() {
    */
   function applyEdit(task: Task, occurrenceDate: ISODateString, patch: TaskOverride) {
     if (!isRecurring(task.recurrence)) {
-      // Placing a one-off on a day it isn't due plans it there (0065) — an
+      // Placing a one-off on a day it isn't due plans it there (0065): an
       // overdue task given a time today stays overdue, honestly, rather than
       // having its deadline moved to make the plan right.
       void update(task.id, task.dueDate === date ? patch : { ...patch, plannedOn: date });
@@ -194,7 +195,7 @@ export function TimelineScreen() {
     if (!pendingEdit) return;
     const { task, occurrenceDate, patch } = pendingEdit;
     if (scope === 'series') void update(task.id, patch);
-    // The occurrence the block is — not the series' next due date, which put
+    // The occurrence the block is, not the series' next due date, which put
     // a drag on Thursday's block onto today's.
     else void updateOccurrence(task.id, occurrenceDate, patch);
     setPendingEdit(null);
@@ -246,11 +247,11 @@ export function TimelineScreen() {
       <View ref={rootRef} onLayout={measureOrigin} style={styles.root}>
         {/* Header */}
         <View style={styles.header}>
-          {/* A tab has nothing to go back to — the day arrows below are the
+          {/* A tab has nothing to go back to: the day arrows below are the
               navigation here. */}
           <View style={{ width: 40 }} />
           <View style={styles.headerCenter}>
-            <Text variant="heading">
+            <Text variant="heading" heading={1}>
               {isToday ? 'Today' : formatLongDate(new Date(`${date}T00:00:00`))}
             </Text>
             {scheduledMinutes > 0 && (
@@ -375,6 +376,7 @@ export function TimelineScreen() {
               return (
                 <Pressable
                   key={`routine-${band.routine.id}`}
+                  hitSlop={0}
                   // Today's band opens the routine to run; another day's, its
                   // page, with that day among its runs.
                   onPress={() =>
@@ -713,6 +715,9 @@ function TaskBlockView({
         <View style={[styles.blockAccent, { backgroundColor: color }]} />
         <Pressable
           onPress={onPress}
+          // Drawn to scale, so a short block is a short target. A bigger one would
+          // cover the block beside it.
+          hitSlop={0}
           style={styles.blockBody}
           accessibilityRole="button"
           accessibilityLabel={`${block.task.title}, ${formatDuration(block.durationMinutes)}. Drag to reschedule.`}
@@ -736,8 +741,8 @@ function TaskBlockView({
             </Text>
           )}
         </Pressable>
-        {/* Resize handle. It spans the block's bottom 16px — more than half of
-            a 30-minute block — so a tap that lands on it opens the task as a
+        {/* Resize handle. It spans the block's bottom 16px, more than half of
+            a 30-minute block, so a tap that lands on it opens the task as a
             tap on the body does; only a drag resizes. As a plain view it took
             the tap and did nothing, and a short block could not be opened. */}
         <PanGestureHandler
@@ -748,6 +753,7 @@ function TaskBlockView({
         >
           <Pressable
             onPress={onPress}
+            hitSlop={0}
             style={styles.resizeHandle}
             accessible={false}
             importantForAccessibility="no-hide-descendants"
@@ -801,6 +807,7 @@ const styles = StyleSheet.create({
   trayLabel: { marginLeft: spacing['2xs'] },
   trayRow: { gap: spacing.sm, paddingRight: spacing.sm, paddingBottom: spacing.xs },
   trayChip: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing['xs+'],

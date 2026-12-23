@@ -7,7 +7,7 @@ import { addDays, todayISO, toISODate } from '../date';
  * check-in placed on one time-of-day axis.
  *
  * The three surfaces measure overlapping things at different moments, so
- * plotting them together is the only way to see *within-day* movement — whether
+ * plotting them together is the only way to see *within-day* movement, whether
  * energy sags after lunch, whether mood recovers by evening. Every other view
  * in the app collapses a day to one number and loses exactly that.
  *
@@ -20,7 +20,7 @@ import { addDays, todayISO, toISODate } from '../date';
  * before it are on a 1–5 scale and carry `moodScale: 5`; those are returned as
  * a **separate track** rather than rescaled. Multiplying 1–5 by two produces
  * values that can only land on 2/4/6/8/10, which reads as a coarser, more
- * volatile series than it is and inflates its variance — the defect that put
+ * volatile series than it is and inflates its variance: the defect that put
  * quantised values into the historical `wellness_checkins` rows. The split
  * therefore disappears on its own as the legacy rows age out of the window.
  *
@@ -40,7 +40,7 @@ export interface DayShapePoint {
   source: DayShapeSource;
   date: ISODateString;
   /**
-   * True when the time is nominal rather than observed — a catch-up entry
+   * True when the time is nominal rather than observed: a catch-up entry
    * answered on a later day has a `recordedAt` that says nothing about when the
    * day actually felt that way, so it is pinned to the slot's typical hour and
    * flagged rather than dropped.
@@ -54,7 +54,7 @@ export interface DayShapeTrack {
   scaleMin: number;
   scaleMax: number;
   points: DayShapePoint[];
-  /** Hourly means across the window — the typical day, not any single one. */
+  /** Hourly means across the window: the typical day, not any single one. */
   buckets: {
     hour: number;
     mean: number;
@@ -62,7 +62,7 @@ export interface DayShapeTrack {
     /**
      * Sample standard deviation inside the bucket, so a caller can say how
      * firmly the bucket's mean is located. Null below two readings, where
-     * there is no spread to measure — which is not a spread of zero.
+     * there is no spread to measure, which is not a spread of zero.
      */
     sd: number | null;
   }[];
@@ -91,7 +91,7 @@ function hourOf(iso: string): number {
 /**
  * When a state check-in should be placed on the clock.
  *
- * `recordedAt` is the real answer time and is the right x-position — but only
+ * `recordedAt` is the real answer time and is the right x-position, but only
  * when the entry describes the day it was written on. A catch-up entry answered
  * at 09:00 about the previous evening would otherwise draw an "evening" point in
  * the morning.
@@ -185,7 +185,7 @@ export function buildDayShape(
   ];
 
   // Only mood can have a legacy track, and only until those rows age out of the
-  // window — at which point the chart quietly becomes a single series.
+  // window, at which point the chart quietly becomes a single series.
   if (legacyMoodPoints.length > 0) {
     tracks.push({
       key: 'legacy',
@@ -205,7 +205,7 @@ export function buildDayShape(
  *
  * The other half of "what differs through the day": the hourly means show the
  * typical arc, this shows whether a given day rose or fell, and by how much.
- * Only days with *both* ends answered can contribute — a day missing one has no
+ * Only days with *both* ends answered can contribute: a day missing one has no
  * delta, and treating a missing evening as "no change" would invent one.
  *
  * Deliberately the two bookends only. A midday reading sits between them and
@@ -217,8 +217,8 @@ export function buildDayShape(
  *
  * Same scan, counting what the filter drops. A paired-slot finding that is not
  * ready is usually waiting on half-recorded days rather than on empty ones, and
- * "12 had a morning but no evening" is a fact about the dataset's coverage —
- * the audit side of docs/ANALYTICS-PLAN.md §1 — where "record an evening" would
+ * "12 had a morning but no evening" is a fact about the dataset's coverage:
+ * the audit side of docs/ANALYTICS-PLAN.md §1, where "record an evening" would
  * be a nudge, which §3 rule 3 bans.
  */
 export function slotCoverage(

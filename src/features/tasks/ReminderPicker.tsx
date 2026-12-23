@@ -9,7 +9,7 @@ import type { TaskReminder } from '@/types';
 import { formatClock, isDayPart, reminderClock, reminderWords } from '@/utils';
 
 interface ReminderPickerProps {
-  /** The standing reminders chosen — no snoozes. */
+  /** The standing reminders chosen: no snoozes. */
   value: TaskReminder[];
   onChange: (reminders: TaskReminder[]) => void;
   /** The task's time: a lead time needs one; a part of the day's is its start. */
@@ -31,7 +31,7 @@ export function orderedReminders(reminders: TaskReminder[]): TaskReminder[] {
 
 /**
  * A task's reminders, in the form (migration 0068): at the time, or some
- * minutes before it — any of them — and the day before at a time of your
+ * minutes before it, any of them, and the day before at a time of your
  * choosing. A part of the day reminds at its start. It was one switch, "at the
  * time", and only for an exact time.
  */

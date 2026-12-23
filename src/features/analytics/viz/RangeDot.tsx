@@ -8,12 +8,12 @@ import type { FindingEstimate } from '@/utils';
 
 interface RangeDotProps {
   estimate: FindingEstimate;
-  /** Drawn quieter — a claim still waiting, or one that is context. */
+  /** Drawn quieter: a claim still waiting, or one that is context. */
   muted?: boolean;
   /** A reference value to mark on the axis: zero for a difference, a plan. */
   reference?: number;
   height?: number;
-  /** Print the axis ends under the track — for a range drawn on its own,
+  /** Print the axis ends under the track, for a range drawn on its own,
    *  without a shared axis to read it against. */
   showEnds?: boolean;
 }
@@ -24,8 +24,8 @@ const INSET = 7;
 /**
  * The unit of the whole screen: a value, and the range the data supports.
  *
- * Every number on Analytics used to arrive as a sentence — "logged on 24 of 28
- * days (86%), consistent with anywhere from 69% to 94%" — and the second half,
+ * Every number on Analytics used to arrive as a sentence: "logged on 24 of 28
+ * days (86%), consistent with anywhere from 69% to 94%", and the second half,
  * which is the half that matters, was the half nobody read. Drawn, the range is
  * the first thing seen: a short bar is a number the data pins down, a long one
  * is a number it barely does, and two habits at the same rate with different

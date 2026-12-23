@@ -8,8 +8,8 @@ import { requiredStepsFor, stepsFor } from './routineSteps.ts';
 /**
  * Where one routine stands today, as every surface should read it.
  *
- * Five places used to work this out for themselves — the Routines tab card, the
- * player, Today's routines, Up next and the day's progress — and they disagreed.
+ * Five places used to work this out for themselves: the Routines tab card, the
+ * player, Today's routines, Up next and the day's progress, and they disagreed.
  * A routine swapped out for its Plan B read "6/6 done" on its card, with a full
  * green bar, because the swap marked every step handled as bookkeeping and the
  * card only knew how to count steps. The sidebar then reported it as the day's
@@ -32,7 +32,7 @@ export const NEW_DAY: Pick<Routine, 'completedStepIds' | 'skippedStepIds'> & {
  *
  * `completedStepIds`, `skippedStepIds`, `skippedOn` and `startedAt` describe one
  * day, stamped by `lastCompletedOn`. Anything that reads them must read them
- * through this, or a step ticked last night is still ticked this morning — and
+ * through this, or a step ticked last night is still ticked this morning, and
  * the first tap of the day adopts the rest of yesterday as today's.
  *
  * Returns the same object when nothing needs clearing, so a selector built on it
@@ -81,7 +81,7 @@ export interface RoutineDayState {
   due: boolean;
   /** Settled for the day: nothing left to ask of it. */
   settled: boolean;
-  /** What ran in its place, when replaced — undefined if since deleted. */
+  /** What ran in its place, when replaced: undefined if since deleted. */
   replacedBy?: Routine;
   /** The routine it is running instead of, when standing in. */
   standingInFor?: Routine;
@@ -154,7 +154,7 @@ export interface RoutineDayTally {
 
 /**
  * The day's routines as a count, the way habits count theirs: a routine set
- * aside on purpose — skipped, swapped or stopped early — leaves both halves of
+ * aside on purpose (skipped, swapped or stopped early) leaves both halves of
  * "N of M done" and is named instead. Counting a swapped-out routine as done
  * claimed a routine that never ran; counting it as not done made the swap look
  * like falling behind.

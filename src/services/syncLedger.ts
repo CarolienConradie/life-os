@@ -6,14 +6,14 @@ import type { SyncEntity } from './syncQueue';
  * The bookkeeping that makes deletions survive a round trip.
  *
  * Rows are hard-deleted, so a record simply *missing* from a server list is
- * ambiguous — it could be either of two opposite things:
+ * ambiguous: it could be either of two opposite things:
  *
  *   • never synced (created here, the push hasn't landed) → keep it, push it
  *   • deleted on another device                          → drop it locally
  *
  * `mergeByUpdatedAt` names this exact fork and leaves it to the caller; nothing
  * was deciding it, so every caller took the first branch. A task deleted on the
- * phone was therefore *re-created* from the desktop's cache on the next load —
+ * phone was therefore *re-created* from the desktop's cache on the next load:
  * deletes appeared not to sync at all, and the ghost came back on both devices.
  *
  * This ledger supplies the missing signal, per device, with two id sets:
@@ -26,7 +26,7 @@ import type { SyncEntity } from './syncQueue';
  *
  * A local ledger rather than `deleted_at` tombstones: no migration, no
  * server change, and no rows to garbage-collect. The trade-off is that it is
- * per-device — a device that has never seen a record cannot know it was
+ * per-device: a device that has never seen a record cannot know it was
  * deleted, which is fine because it has nothing to resurrect. If cross-device
  * delete history is ever needed for its own sake, tombstones are the upgrade.
  */
@@ -124,7 +124,7 @@ export interface Reconciled<T> {
   remote: T[];
   /** Local records, minus those deleted on another device. */
   local: T[];
-  /** Ids dropped as deleted elsewhere — for logging/tests. */
+  /** Ids dropped as deleted elsewhere, for logging/tests. */
   ghosts: string[];
 }
 
@@ -146,7 +146,7 @@ export function reconcileDeletions<T extends { id: string }>(
   const b = bucket(entity);
   const tombstoned = new Set(b.deleted);
 
-  // Our delete hasn't reached the server yet — ignore the row it still returns.
+  // Our delete hasn't reached the server yet: ignore the row it still returns.
   const liveRemote = tombstoned.size ? remote.filter((r) => !tombstoned.has(r.id)) : remote;
   const remoteIds = new Set(liveRemote.map((r) => r.id));
 
@@ -160,7 +160,7 @@ export function reconcileDeletions<T extends { id: string }>(
 
   // A tombstone is only needed while the server still returns the row; once the
   // delete has landed it has done its job. Ghosts stop being ours to track.
-  // (Checked against the raw list — `liveRemote` has the tombstones removed.)
+  // (Checked against the raw list: `liveRemote` has the tombstones removed.)
   const stillNeeded = b.deleted.filter((id) => remote.some((r) => r.id === id));
   const prunedSynced = ghosts.length ? b.synced.filter((id) => !ghosts.includes(id)) : b.synced;
   if (stillNeeded.length !== b.deleted.length || prunedSynced.length !== b.synced.length) {
@@ -178,7 +178,7 @@ export function clearSyncLedger(): void {
   void AsyncStorage.removeItem(STORAGE_KEY).catch(() => {});
 }
 
-/** Test seam — resets the in-memory ledger. */
+/** Test seam: resets the in-memory ledger. */
 export function __resetSyncLedger(next: Ledger = {}): void {
   ledger = next;
   hydrated = true;

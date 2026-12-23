@@ -16,7 +16,7 @@ interface LoggingCalendarCardProps {
 }
 
 /**
- * What you recorded, day by day — the instrument's own log rather than yours.
+ * What you recorded, day by day: the instrument's own log rather than yours.
  *
  * Sequential encoding on a single hue, because the quantity is a magnitude
  * (nothing / one moment / two / all three) with a natural order and no
@@ -25,7 +25,7 @@ interface LoggingCalendarCardProps {
  *
  * This is the one place in the app where a streak is honest. A streak of
  * completed habits invites gaming the habit; a streak of *recording* invites
- * recording, which is the behaviour this screen actually depends on — and the
+ * recording, which is the behaviour this screen actually depends on, and the
  * gaps are the point as much as the runs, because everything above this card is
  * only as readable as the days behind it.
  */

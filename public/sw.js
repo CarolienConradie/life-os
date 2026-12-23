@@ -1,9 +1,9 @@
-// LifeOS service worker — network-first for the app shell, cache-first for the
+// LifeOS service worker: network-first for the app shell, cache-first for the
 // content-hashed build output, and one cache per build so old ones are deleted
 // rather than kept forever.
 //
 // `__BUILD_ID__` is replaced at build time with the bundle's content hash
-// (scripts/pwaHtml.mjs). Left unreplaced — serving public/ directly in dev —
+// (scripts/pwaHtml.mjs). Left unreplaced (serving public/ directly in dev),
 // it is simply a constant, and everything below still works.
 const BUILD_ID = '__BUILD_ID__';
 const CACHE = `lifeos-${BUILD_ID}`;
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
         return res;
       }
 
-      // Everything else — the HTML shell, the manifest, icons — has a stable
+      // Everything else (the HTML shell, the manifest, icons) has a stable
       // URL, so the network is the only way to learn it changed.
       try {
         const res = await fetch(req);
@@ -78,7 +78,7 @@ self.addEventListener('push', (event) => {
   } catch {
     message = { body: event.data ? event.data.text() : '' };
   }
-  // With the badge on, the count for this moment — so the icon is never left
+  // With the badge on, the count for this moment, so the icon is never left
   // showing yesterday's. Best effort: a browser without badging ignores it.
   if (typeof message.badge === 'number' && self.navigator.setAppBadge) {
     const badge =
@@ -96,7 +96,7 @@ self.addEventListener('push', (event) => {
   );
 });
 
-// A tap opens the app at what the reminder is about — a routine's reminder
+// A tap opens the app at what the reminder is about: a routine's reminder
 // carries `/?routine=<id>`. A window already open is focused and handed the
 // link (useReminderLinks), rather than reloaded; otherwise the app opens at it.
 self.addEventListener('notificationclick', (event) => {

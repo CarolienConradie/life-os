@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/Chip';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
@@ -19,7 +20,7 @@ interface TimeBlockSheetProps {
 /**
  * Assigns a time block to a routine step: the common half-hour presets, plus a
  * picker for anything else. Preset-only chips made times like 06:40 or 07:15
- * simply unrepresentable — you had to round your real routine to the nearest
+ * simply unrepresentable: you had to round your real routine to the nearest
  * offered slot.
  */
 export function TimeBlockSheet({ visible, current, onPick, onClose }: TimeBlockSheetProps) {

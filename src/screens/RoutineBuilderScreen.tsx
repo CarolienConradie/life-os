@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useRoute } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { DurationPicker } from '@/components/DurationPicker';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
@@ -67,7 +68,7 @@ const TIME_MODES: { id: TimeMode; label: string }[] = [
   { id: 'doneBy', label: 'Done by' },
 ];
 
-/** What the builder would save, as one comparable string — so leaving can tell
+/** What the builder would save, as one comparable string, so leaving can tell
  *  an edited routine from an untouched one. Blank rows don't count. */
 function draftKey(draft: {
   name: string;
@@ -146,7 +147,7 @@ export function RoutineBuilderScreen() {
   const [type, setType] = useState<RoutineType>(initial?.type ?? activeRoutineType());
   const [days, setDays] = useState<number[]>(initial?.days ?? []);
   const [onDemand, setOnDemand] = useState(!!initial?.onDemand);
-  // Its own reminder (0063); undefined is the default — on, at the start.
+  // Its own reminder (0063); undefined is the default, on, at the start.
   const [reminder, setReminder] = useState<RoutineReminder | undefined>(initial?.reminder);
   const remindersOn = useSettingsStore((s) => s.reminders.routines);
   const oneMessage = useSettingsStore((s) => s.reminders.daily);
@@ -155,7 +156,7 @@ export function RoutineBuilderScreen() {
   );
   const [duration, setDuration] = useState<number | undefined>(initial?.duration);
   // The routine's own time: none (its steps' earliest, else the type's), a
-  // start, or a done-by — one at most.
+  // start, or a done-by, one at most.
   const [timeMode, setTimeMode] = useState<TimeMode>(initial?.timeMode ?? 'auto');
   const [timeValue, setTimeValue] = useState<string | undefined>(initial?.timeValue);
   const startTime = timeMode === 'start' ? timeValue : undefined;
@@ -233,7 +234,7 @@ export function RoutineBuilderScreen() {
       ),
     );
   }
-  /** Enter in a step's title: on to the next step — the empty one below if
+  /** Enter in a step's title: on to the next step, the empty one below if
    *  there is one, else a new one. A blank title stays where it is. */
   function submitTitle(key: string) {
     const index = steps.findIndex((s) => s.key === key);
@@ -346,7 +347,7 @@ export function RoutineBuilderScreen() {
 
   const currentTime = steps.find((s) => s.key === timeForKey)?.timeBlock;
   // What the chosen time works out to today, from the steps and length as
-  // drafted — the same plan the player and Today read, so a step on other days
+  // drafted: the same plan the player and Today read, so a step on other days
   // or an optional one is left out of it here too.
   const plan = routinePlan({
     type,
@@ -592,7 +593,7 @@ export function RoutineBuilderScreen() {
           />
         </View>
 
-        {/* The routine's own time — none for one with no day of its own. */}
+        {/* The routine's own time: none for one with no day of its own. */}
         {!onDemand && (
           <View style={styles.field}>
             <Text variant="label" color="textMuted" style={styles.fieldLabel}>
@@ -626,7 +627,7 @@ export function RoutineBuilderScreen() {
           </View>
         )}
 
-        {/* Its reminder — none for a routine with no day of its own. */}
+        {/* Its reminder: none for a routine with no day of its own. */}
         {!onDemand && (
           <View style={styles.field}>
             <Text variant="label" color="textMuted" style={styles.fieldLabel}>
@@ -704,9 +705,9 @@ export function RoutineBuilderScreen() {
         {backupOptions.length > 0 && (
           <View style={styles.field}>
             <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-              Plan B · optional{' '}
+              Plan B{' '}
               <Text variant="caption" color="textMuted">
-                a lighter routine to swap to on a rough day
+                (optional: a lighter routine for a rough day)
               </Text>
             </Text>
             <View style={styles.chips}>
@@ -774,7 +775,8 @@ const styles = StyleSheet.create({
   field: { marginBottom: spacing['2xl'] },
   fieldLabel: { marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
-  templates: { gap: spacing.sm, paddingRight: spacing.md },
+  // The padding keeps each chip's 44px tap area inside the scroller, which clips.
+  templates: { gap: spacing.sm, paddingRight: spacing.md, paddingVertical: spacing.xs },
   templateWhy: { marginTop: spacing.sm, marginLeft: spacing['2xs'] },
   customChipWrap: { position: 'relative' },
   removeBtn: {

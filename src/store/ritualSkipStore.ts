@@ -20,7 +20,7 @@ import { currentUserId } from './currentUser';
 import { loadSlice } from './loadSlice';
 
 /**
- * Per-day record of rituals the user chose to skip — the morning start and
+ * Per-day record of rituals the user chose to skip: the morning start and
  * evening reflection. Life happens; a skipped ritual drops off Today's agenda
  * for that date rather than nagging.
  *
@@ -28,7 +28,7 @@ import { loadSlice } from './loadSlice';
  * device-local on the reasoning that a skip is a transient "not today" signal.
  * That is true for the UI and false for the research: a day with no entry is
  * ambiguous between "declined" and "never opened the app", and missingness here
- * is not random — the days a reflection gets skipped are disproportionately the
+ * is not random: the days a reflection gets skipped are disproportionately the
  * hard ones. Losing that distinction on a device change loses the only thing
  * that separates a decision from an absence.
  *
@@ -62,7 +62,7 @@ function keyed(skips: Record<string, Ritual[]>): Keyed[] {
  * Send a skip change, through the outbox.
  *
  * The natural key is (user, date, ritual), so the queue's `recordId` is that
- * key rather than a row id — the client may never have seen the server's id,
+ * key rather than a row id: the client may never have seen the server's id,
  * and a delete has to be expressible without one.
  */
 async function push(kind: 'upsert' | 'delete', ritual: Ritual, date: string): Promise<void> {

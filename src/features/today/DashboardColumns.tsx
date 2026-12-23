@@ -7,21 +7,21 @@ import { spacing } from '@/constants/theme';
  * The dashboard's responsive layout engine.
  *
  * The screen defines every card once, keyed by a stable id, and hands this
- * component three ordered lists of ids — one per desktop column. Given a target
+ * component three ordered lists of ids: one per desktop column. Given a target
  * `columns` count (1, 2, or 3) it decides how those logical columns collapse:
  *
  *   3 → three columns: side rails fixed, centre flexes
- *   2 → two balanced columns — left rail folds into the centre
+ *   2 → two balanced columns: left rail folds into the centre
  *   1 → a single stack in reading order (`mobileOrder`)
  *
  * The count is driven by the *measured* content width (see the screen), not the
- * window width — the dashboard renders beside a 240px sidebar on web, so window
+ * window width: the dashboard renders beside a 240px sidebar on web, so window
  * width overstates the room available and would force a cramped two-column
  * layout into a sliver.
  *
  * This replaces the previous hand-rolled pairing logic, where each section
  * asked whether its neighbour had already rendered it. Placement is now data, so
- * a card can never render twice or silently vanish depending on user ordering —
+ * a card can never render twice or silently vanish depending on user ordering:
  * the failure mode called out in the audit (H3). Unknown or `null` blocks (a
  * card that opted out for the current state) are skipped.
  */
@@ -29,11 +29,11 @@ export interface DashboardColumnsProps {
   columns: 1 | 2 | 3;
   /** Card node for each id. A missing/`null` entry is skipped. */
   blocks: Partial<Record<string, React.ReactNode>>;
-  /** Desktop left rail — reflective artifacts (gratitude, affirmation, intention). */
+  /** Desktop left rail: reflective artifacts (gratitude, affirmation, intention). */
   left: string[];
-  /** Desktop centre — the day's working surface. */
+  /** Desktop centre: the day's working surface. */
   center: string[];
-  /** Desktop right rail — quick actions, mood, statistics. */
+  /** Desktop right rail: quick actions, mood, statistics. */
   right: string[];
   /**
    * Single-stack order for the 1-column layout. Defaults to
@@ -87,10 +87,10 @@ export function DashboardColumns({
   return renderStack(order, 'single');
 }
 
-/** Rail width — the Up Next rail is generously wider than a sidebar strip so
+/** Rail width: the Up Next rail is generously wider than a sidebar strip so
  *  the agenda (with its time gutter and action buttons) has room to breathe. */
 const RAIL_WIDTH = 460;
-/** Narrowest either column gets in the two-column layout — about a phone's
+/** Narrowest either column gets in the two-column layout: about a phone's
  *  content width, which every card already has to fit. Narrower than this the
  *  cards squeeze instead of wrapping: a title breaks onto three lines and a
  *  trailing badge spills over the card's edge. */
@@ -100,7 +100,7 @@ const TWO_COLUMN_GAP = spacing.xl;
 /** Content width at which two columns first fit at their minimums. Below it
  *  the screen should ask for one column. */
 export const TWO_COLUMN_MIN_WIDTH = MIN_COLUMN_WIDTH * 2 + TWO_COLUMN_GAP;
-/** The centre column grows to fill, but no wider than this — beyond it the
+/** The centre column grows to fill, but no wider than this: beyond it the
  *  working column reads too airy on ultrawide monitors. The whole three-column
  *  group is centred (see `rowThree`) so the leftover space splits evenly rather
  *  than pooling on the right. */

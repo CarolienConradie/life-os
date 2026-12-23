@@ -30,7 +30,7 @@ export function MorningReviewCard({ onStartMorning }: { onStartMorning: () => vo
           Morning review
         </Text>
         <Text variant="body" color="textMuted" style={styles.emptyText}>
-          You haven’t set your morning mindset today. It’s never too late to ground yourself.
+          You haven’t written this morning’s page. You still can.
         </Text>
         <Button
           label="Open morning mindset"

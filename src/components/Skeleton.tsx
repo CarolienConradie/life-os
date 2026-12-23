@@ -58,7 +58,7 @@ export function Skeleton({ width = '100%', height = 16, radius = 8, style }: Ske
   );
 }
 
-/** A card-shaped skeleton with a couple of lines — handy for list placeholders. */
+/** A card-shaped skeleton with a couple of lines: handy for list placeholders. */
 export function SkeletonCard() {
   const theme = useTheme();
   return (
@@ -82,7 +82,7 @@ export function SkeletonCard() {
  *
  * Screens used to render straight from empty to populated. With a local-first
  * store that is usually instantaneous, so the placeholder is deliberately
- * cheap — but on a cold start or a slow restore it is the difference between a
+ * cheap, but on a cold start or a slow restore it is the difference between a
  * blank screen that looks broken and one that looks busy.
  */
 export function SkeletonList({ count = 3 }: { count?: number }) {

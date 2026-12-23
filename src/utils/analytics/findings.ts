@@ -17,7 +17,7 @@ import { EVIDENCE_GATES, type Finding, finding } from './gate';
 import { buildHabitFindings } from './habits';
 
 /**
- * The findings list — fixed in code, computed the same way every time.
+ * The findings list: fixed in code, computed the same way every time.
  *
  * This is the pre-registration rule from `docs/ANALYTICS-PLAN.md` §2 made
  * literal: the app computes *this* set and gates each one, rather than
@@ -26,7 +26,7 @@ import { buildHabitFindings } from './habits';
  * something the data can do on its own.
  *
  * Every finding here is about **one variable**. Nothing relates two, at any
- * sample size — see the gate module for why.
+ * sample size, see the gate module for why.
  *
  * A finding below its threshold is still returned. The wait is the point: "needs
  * 9 more days" says something about the dataset, while omitting the card would
@@ -50,7 +50,7 @@ export interface FindingsInput {
  * The screen lets you pick one and keeps it across its views, so the findings
  * have to follow it. They used to be hardcoded to energy and mood respectively,
  * which meant a page you had switched to "Stress" still opened with a sentence
- * about your energy — the subject silently changing under the reader.
+ * about your energy: the subject silently changing under the reader.
  */
 export type FindingMeasure = 'mood' | 'energy' | 'stress';
 
@@ -85,7 +85,7 @@ export function buildFindings(
  *
  * Readings inside a bucket come from different days at the same hour, so they
  * carry far less day-to-day correlation than a daily series does and no
- * effective-sample correction is applied — the thing that would correlate them
+ * effective-sample correction is applied: the thing that would correlate them
  * is the week, not the night before.
  */
 function bucketInterval(bucket: { mean: number; n: number; sd: number | null }) {
@@ -167,7 +167,7 @@ function lowPoint(
     /**
      * The lowest of eight windows is the smallest of eight noisy numbers, and
      * the smallest of eight noisy numbers is low partly because it is noisy.
-     * The window is named only when its interval clears the next one's —
+     * The window is named only when its interval clears the next one's:
      * non-overlap, which is stricter than a test of the difference and is the
      * conservative direction for a claim picked out of a field.
      */
@@ -195,7 +195,7 @@ function lowPoint(
   if (total < EVIDENCE_GATES.timeOfDayClaim) {
     return finding({ ...spec, n: total, gate: 'timeOfDayClaim' });
   }
-  // Plenty of readings overall, but scattered — no single window is dense
+  // Plenty of readings overall, but scattered: no single window is dense
   // enough to name yet, so the shortfall reported is that window's, not the
   // total's. A reader with 40 readings spread thinly should be told which
   // number is actually holding the claim back.
@@ -274,8 +274,8 @@ function slotDrift(
       return `${parts.join(', ')}. A day contributes nothing unless both ends are there.`;
     },
     // Stated in whichever direction actually dominates. Always phrasing it as
-    // "higher in the evening" made a measure that reliably *falls* — stress,
-    // most evenings — read as "higher on 0 of 26 days", which is true, useless,
+    // "higher in the evening" made a measure that reliably *falls* (stress,
+    // most evenings) read as "higher on 0 of 26 days", which is true, useless,
     // and briefly baffling.
     statement: () => {
       const [word, count] = higher >= lower ? ['higher', higher] : ['lower', lower];
@@ -297,7 +297,7 @@ function slotDrift(
 // Behaviour
 
 // Habit adherence lives in `./habits.ts`. It moved out when a period stopped
-// being "a day in the window" — a habit's own cadence, its creation date and
+// being "a day in the window": a habit's own cadence, its creation date and
 // the day still in progress all decide the denominator, and that is a roll-up
 // rather than a loop.
 
@@ -306,7 +306,7 @@ function slotDrift(
  *
  * Median rather than mean: one task finished three weeks late would drag an
  * average into describing nothing that ever happens. Only tasks with both a due
- * date and a completion time count — an undated task cannot be late.
+ * date and a completion time count: an undated task cannot be late.
  */
 function taskLatency(input: FindingsInput, days: number, today: ISODateString): Finding {
   const from = addDays(today, -(days - 1));
@@ -325,7 +325,7 @@ function taskLatency(input: FindingsInput, days: number, today: ISODateString): 
     n: lags.length,
     gate: 'taskLatency',
     unit: 'completed dated tasks',
-    // Why this one waits is almost never "not enough tasks" — it is tasks
+    // Why this one waits is almost never "not enough tasks": it is tasks
     // finished without a due date, which cannot be late and so cannot count.
     // Saying only "needs 4 more" invites the reasonable but wrong conclusion
     // that the app is not seeing the work.

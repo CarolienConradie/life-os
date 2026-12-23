@@ -11,7 +11,7 @@ import { bucketTasksForDay, occurrenceOnDay } from './taskDay.ts';
  * with overlapping blocks assigned side-by-side lanes.
  *
  * React-free and store-free, so the placement + lane maths are trivial to
- * unit-test — the same discipline as `agenda.ts` and `taskViews.ts`.
+ * unit-test: the same discipline as `agenda.ts` and `taskViews.ts`.
  */
 
 /** A task with a time-of-day but no estimate occupies this many minutes. */
@@ -22,12 +22,12 @@ export const MIN_BLOCK_MINUTES = 20;
 export interface TimelineBlock {
   key: string;
   task: Task;
-  /** The occurrence the block is — for a repeating task owed from an earlier
+  /** The occurrence the block is, for a repeating task owed from an earlier
    *  day, that day. An edit to "only this one" is written against it. */
   occurrenceDate: ISODateString;
   /** Minutes from midnight where the block starts (from the task's due time). */
   startMinutes: number;
-  /** Estimate, or the default — the block's true length (not the render floor). */
+  /** Estimate, or the default: the block's true length (not the render floor). */
   durationMinutes: number;
   /** Column index within an overlap cluster, and how many columns that cluster has. */
   lane: number;
@@ -76,13 +76,13 @@ export interface DayTask {
  *
  * Today is the day every surface has to agree on, so it is read from the same
  * buckets as the Tasks tab, Up next and Today at a glance: everything still owed
- * (overdue included — it is today's work now) and everything done today. This
+ * (overdue included: it is today's work now) and everything done today. This
  * used to ask only "due exactly on this date", so an overdue task was on Today
  * and Up next but could not be placed on the plan, and a repeating task ticked
  * today vanished while a one-off ticked today stayed as a done block.
  *
  * Any other day is read from its schedule and its log. An occurrence set aside
- * for the day is no longer part of its plan — skipping said "not today", and
+ * for the day is no longer part of its plan: skipping said "not today", and
  * leaving it on the timeline just asks again. One done that day stays, as done.
  * (`missed` stays visible: it's unresolved, not dismissed.)
  *
@@ -163,7 +163,7 @@ export function buildDayTimeline(tasks: Task[], date: ISODateString): DayTimelin
     const task = resolveOccurrence(series, occurrenceDate);
     const start = minutesOfDay(task.dueTime);
     if (start === null) {
-      // A finished task with no time isn't something to place — keep it out of
+      // A finished task with no time isn't something to place: keep it out of
       // the "needs scheduling" tray. (Timed completed tasks still render as a
       // done block, below.)
       if (!completed) unscheduled.push({ task, occurrenceDate });

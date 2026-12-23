@@ -22,7 +22,7 @@ export function canBadge(): boolean {
 
 /**
  * The number on the app icon: habits still to do today, and nothing at all at
- * zero — or ever, unless asked for (Settings → Reminders, off by default).
+ * zero, or ever, unless asked for (Settings → Reminders, off by default).
  *
  * Set here while the app is open, from the same count as the day's "4 of 6";
  * while it is closed, each reminder that arrives carries the count for its own

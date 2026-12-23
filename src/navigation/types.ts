@@ -3,8 +3,8 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { StateSlot } from '@/types';
 
 /**
- * Navigation contract for the whole app. Three top-level zones — auth,
- * onboarding, and the main app — are swapped by `RootNavigator` based on auth
+ * Navigation contract for the whole app. Three top-level zones: auth,
+ * onboarding, and the main app: are swapped by `RootNavigator` based on auth
  * state, so each param list stays small and focused.
  */
 
@@ -19,11 +19,11 @@ export type OnboardingStackParamList = {
 
 /**
  * The five daily destinations. Anything reached from a screen rather than lived
- * in — profile, settings, detail views — belongs on `AppStackParamList`, not
+ * in (profile, settings, detail views) belongs on `AppStackParamList`, not
  * here.
  *
- * History used to sit here as a sixth tab. It is retrospective — you open it
- * deliberately, not in the course of a day — so it was taking primary space on
+ * History used to sit here as a sixth tab. It is retrospective: you open it
+ * deliberately, not in the course of a day, so it was taking primary space on
  * the strength of being a noun rather than a habit, and crowding five labels
  * that are used daily. It now lives on the stack, reached from Profile (and
  * from the sidebar on desktop, where there is vertical room for it).
@@ -63,12 +63,12 @@ export type AppStackParamList = {
   RoutinePlayer: {
     routineId: string;
     /** Focus mode is open. A param rather than screen state, so it survives
-     *  the screen re-mounting — crossing the desktop breakpoint does that. */
+     *  the screen re-mounting: crossing the desktop breakpoint does that. */
     focus?: boolean;
   };
   /** Optional ISO date so a missed ritual can be caught up within the
    *  catch-up window (see `CATCH_UP_DAYS`). Defaults to today. */
-  /** The 30-second state check-in, on its own — see `StateCheckInScreen` for
+  /** The 30-second state check-in, on its own, see `StateCheckInScreen` for
    *  why it is not a step inside the rituals any more. All three prompted
    *  moments come here; `slot` is the only thing that differs. */
   StateCheckIn: { slot: StateSlot; date?: string };
@@ -90,7 +90,7 @@ export type AppStackParamList = {
   /** Every task list (item 12), and one list's page. */
   Lists: undefined;
   TaskList: { listId: string };
-  /** Retrospective stats. Opened deliberately, so not a tab — see above. */
+  /** Retrospective stats. Opened deliberately, so not a tab, see above. */
   History: undefined;
   /** What the log adds up to, plus the baseline audit that qualifies it.
    *  Deliberately outside the daily loop. */

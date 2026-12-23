@@ -18,7 +18,7 @@ interface RecordHeaderProps {
 /**
  * What every other number on the page stands on, at the top of the page.
  *
- * One figure — how much of the window was recorded — and one strip of the
+ * One figure, how much of the window was recorded, and one strip of the
  * window's days, coloured by what each one was. The strip is the point: a
  * coverage of 86% that is four scattered days is ordinary life, and the same
  * 86% as four days in a row is a week the instrument did not see. And since
@@ -43,7 +43,7 @@ export function RecordHeader({ coverage, days, windowLabel }: RecordHeaderProps)
       case 'recorded':
         return { backgroundColor: theme.colors.accent };
       // An outline in the accent: answered, and empty. A tint of the accent
-      // read as dark grey on the dark theme — a blank, which is the one thing
+      // read as dark grey on the dark theme: a blank, which is the one thing
       // a closed day is not.
       case 'closed':
         return {

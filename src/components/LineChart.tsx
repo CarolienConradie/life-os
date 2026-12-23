@@ -19,7 +19,7 @@ interface LineChartProps {
   height?: number;
   labels?: string[];
   /**
-   * A horizontal band behind the lines — where a summary of them plausibly
+   * A horizontal band behind the lines, where a summary of them plausibly
    * sits, with a line at its centre. Drawn first, so the data stays on top.
    */
   band?: { low: number; high: number; mid: number; color: string };

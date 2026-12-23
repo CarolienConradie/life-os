@@ -17,7 +17,7 @@ interface FadeInViewProps {
  * Fades + lifts its children into place on mount. Used to stagger dashboard
  * sections for a calm, composed entrance.
  *
- * Renders instantly — no animation — when Reduce Motion is on, **and on web**.
+ * Renders instantly, no animation, when Reduce Motion is on, **and on web**.
  *
  * The web case is a correctness guard, not a preference. This view starts at
  * `opacity: 0`, so the content is only visible if the animation actually

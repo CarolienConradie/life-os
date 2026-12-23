@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/Chip';
 import { DatePicker } from '@/components/DatePicker';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { ruleLabel } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
@@ -54,7 +55,7 @@ const WEEKDAYS = [
 
 /**
  * The form's repeat (migration 0067): the common presets as chips, and
- * "Custom…" for the rest — every N days, weeks, months or years; on chosen
+ * "Custom…" for the rest: every N days, weeks, months or years; on chosen
  * weekdays, a date, the nth or last weekday, or the last day; counted from the
  * schedule or from when it's done; ending never, on a date, or after N times.
  * The line under it says the rule back in words.

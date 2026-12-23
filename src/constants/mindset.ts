@@ -1,5 +1,5 @@
 /**
- * Content and helpers for the Morning Mindset ritual — gratitude, affirmations,
+ * Content and helpers for the Morning Mindset ritual: gratitude, affirmations,
  * and a daily intention. The voice here is calm and grounding by design.
  */
 import type { IntentionLived } from '@/types';
@@ -53,7 +53,7 @@ export function affirmationPool(custom: string[] = [], favorites: string[] = [])
 }
 
 /**
- * A stable "affirmation of the day" — drawn from favourites if the user has any,
+ * A stable "affirmation of the day": drawn from favourites if the user has any,
  * otherwise the defaults. Deterministic per date so it doesn't flicker.
  */
 export function affirmationOfTheDay(
@@ -62,7 +62,7 @@ export function affirmationOfTheDay(
   favorites: string[] = [],
 ): string {
   // Prefer favourites, then defaults. (A values-derived tier sat between them
-  // until the Values module was removed — see `affirmationPool`.)
+  // until the Values module was removed, see `affirmationPool`.)
   const pool = favorites.length > 0 ? favorites : DEFAULT_AFFIRMATIONS;
   const seed = [...date].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   return pool[seed % pool.length] ?? DEFAULT_AFFIRMATIONS[0]!;
@@ -81,6 +81,6 @@ export const INTENTION_LIVED_OPTIONS: {
 ];
 
 /**
- * Keyword buckets for affirmation themes — used to surface insights like
+ * Keyword buckets for affirmation themes: used to surface insights like
  * "You often use affirmations related to discipline and focus."
  */

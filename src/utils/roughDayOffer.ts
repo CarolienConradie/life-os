@@ -20,7 +20,7 @@ import { requiredStepsFor } from './routineSteps';
  *
  * It comes up when you open a routine 15 minutes or more after its start
  * (`ON_TIME_MINUTES`, the line Analytics draws for "on time"), or any time at
- * all past it when the routine has a done-by — that is an edge, not a habit; when
+ * all past it when the routine has a done-by: that is an edge, not a habit; when
  * a run under way is heading past its done-by, or 15 minutes past its plan
  * without one; and after two steps set aside in a row. It offers essentials
  * only, Plan B, or keep going, and the player shows it once a run.
@@ -29,7 +29,7 @@ import { requiredStepsFor } from './routineSteps';
  * routine type's default 7:00 puts a morning routine in the day, but nobody
  * picked it, and "running 40 min behind" a time you never set is a scold.
  *
- * Hours away from the plan — a morning routine opened after lunch — it says
+ * Hours away from the plan, a morning routine opened after lunch, it says
  * nothing: that is a different part of the day, not a late start.
  */
 
@@ -110,8 +110,8 @@ function whyOffer(
 
 /**
  * The last two decisions of the day were each one step set aside. Steps decided
- * together share a moment — essentials only sets aside every non-essential
- * step at once — and that is one choice, not a run of skips.
+ * together share a moment: essentials only sets aside every non-essential
+ * step at once, and that is one choice, not a run of skips.
  */
 function twoSetAsideInARow(routine: Routine, date: ISODateString): boolean {
   const decisions: RoutineStepEvent[][] = [];

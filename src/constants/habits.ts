@@ -34,7 +34,7 @@ export const HABIT_CATEGORY_BY_ID: Record<HabitCategory, HabitCategoryMeta> =
 
 /** Common reminder times offered as presets (24h 'HH:mm'). Day-part tokens
  *  ("morning"/"afternoon"/"evening") schedule the habit loosely without a
- *  notification — they place it in the day's agenda, not on the clock. */
+ *  notification: they place it in the day's agenda, not on the clock. */
 export const REMINDER_TIMES: { value: string; label: string }[] = [
   { value: 'morning', label: 'Morning' },
   { value: 'afternoon', label: 'Afternoon' },
@@ -89,12 +89,12 @@ export function formatReminderTime(time?: string): string {
 }
 
 /**
- * How often a habit is due, in words — "Every day", "Mon, Wed, Fri",
+ * How often a habit is due, in words: "Every day", "Mon, Wed, Fri",
  * "3 walks a week", "The last Sunday of the month".
  *
  * Rows used to fall back to a hardcoded "Daily habit" whenever there was no
  * streak to show, and the detail screen printed "Weekly" or "Daily" and nothing
- * else — so a Monday/Wednesday/Friday gym session read as a daily one you had
+ * else, so a Monday/Wednesday/Friday gym session read as a daily one you had
  * missed, and its reminder as one that fired every day. Every surface that
  * names a schedule reads this.
  *
@@ -158,13 +158,13 @@ export function cadenceLabel(habit: {
 }
 
 /**
- * How many times a due day asks for, when it is more than once — "8 glasses a
+ * How many times a due day asks for, when it is more than once: "8 glasses a
  * day", "3× each time". Null for a once-a-day habit and for a span one (a
  * week, a month, N days), whose target is already in `cadenceLabel`.
  *
  * "Each time" rather than "a day" for the cadences that skip days: a monthly
- * habit with a target of 3 needs three on its one due day, which "3× per month"
- * — what the composer used to say — promised otherwise.
+ * habit with a target of 3 needs three on its one due day, which "3× per month",
+ * what the composer used to say, promised otherwise.
  */
 export function timesLabel(habit: {
   cadence: HabitCadence;

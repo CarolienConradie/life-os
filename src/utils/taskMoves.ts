@@ -12,8 +12,8 @@ export const SLIPPING_OVERDUE_DAYS = 7;
  * The moves an edit makes (migration 0066), appended to the task's, or
  * undefined when it makes none. A move is a one-off's due date or plan going
  * from one day to another, or taken off. Not a move: a first date, parking it
- * in Someday (a decision, not a slip), a done task's dates, a repeat's schedule
- * — and an edit that sets `moves` itself, as an undo does.
+ * in Someday (a decision, not a slip), a done task's dates, a repeat's schedule,
+ * and an edit that sets `moves` itself, as an undo does.
  *
  * A task rescheduled four times used to look exactly like one never moved.
  */
@@ -46,7 +46,7 @@ export function movesAfter(
   return added.length > 0 ? [...(current.moves ?? []), ...added] : undefined;
 }
 
-/** "Moved 4× · first due Oct 2" — its first date, due if it ever had one moved. */
+/** "Moved 4× · first due Oct 2": its first date, due if it ever had one moved. */
 export function movesLabel(task: Task): string | undefined {
   const moves = task.moves ?? [];
   if (moves.length === 0) return undefined;
@@ -57,7 +57,7 @@ export function movesLabel(task: Task): string | undefined {
 
 /**
  * Slipping: an open one-off moved `SLIPPING_MOVES` times or more, or overdue
- * for over `SLIPPING_OVERDUE_DAYS`. Not one parked, nor one planned for today —
+ * for over `SLIPPING_OVERDUE_DAYS`. Not one parked, nor one planned for today:
  * that's already decided.
  */
 export function isSlipping(task: Task, today: ISODateString): boolean {

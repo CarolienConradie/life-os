@@ -8,7 +8,7 @@ import { createScreenTimer, releaseUsage } from '@/store/usageLog';
 /**
  * Times each screen for the usage log (see `usageLog`), and returns what
  * `NavigationContainer` needs for it: a ref to ask which screen is in front,
- * and the two moments to ask — when navigation is first ready, and after every
+ * and the two moments to ask, when navigation is first ready, and after every
  * change.
  *
  * Leaving the foreground ends the view on screen and sends the batch being

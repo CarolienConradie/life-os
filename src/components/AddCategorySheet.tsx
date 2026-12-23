@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { HABIT_COLORS } from '@/constants/prompts';
+import { Pressable } from '@/components/Pressable';
+import { colorName, HABIT_COLORS } from '@/constants/prompts';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { CustomCategory } from '@/store/settingsStore';
@@ -108,7 +109,11 @@ export function AddCategorySheet({ visible, onClose, onAdd, noun = 'category' }:
                   },
                 ]}
               >
-                <Ionicons name={ic} size={18} color={active ? color : theme.colors.textMuted} />
+                <Ionicons
+                  name={ic}
+                  size={18}
+                  color={active ? theme.colors.text : theme.colors.textMuted}
+                />
               </Pressable>
             );
           })}
@@ -123,7 +128,7 @@ export function AddCategorySheet({ visible, onClose, onAdd, noun = 'category' }:
               key={c}
               onPress={() => setColor(c)}
               accessibilityRole="radio"
-              accessibilityLabel={`Colour ${c}`}
+              accessibilityLabel={`Colour: ${colorName(c)}`}
               accessibilityState={{ checked: color === c }}
               aria-checked={color === c}
               style={[
@@ -153,6 +158,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1.5,
   },
-  colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['sm+'] },
-  swatch: { width: 30, height: 30, borderRadius: radius.full, borderWidth: 2 },
+  colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  swatch: { width: 32, height: 32, borderRadius: radius.full, borderWidth: 2 },
 });

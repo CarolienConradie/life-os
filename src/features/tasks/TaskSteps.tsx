@@ -16,7 +16,7 @@ import { stepToTaskWithUndo } from './taskUndo';
 
 interface TaskStepsProps {
   task: Task;
-  /** The day the steps are ticked for — `stepDay`. */
+  /** The day the steps are ticked for: `stepDay`. */
   day: ISODateString;
   /** Whether the task itself is done for `day`: then nothing is offered. */
   finished: boolean;
@@ -28,7 +28,7 @@ interface TaskStepsProps {
 
 /**
  * A task's steps, to tick where you are: opened out under its row, or on its
- * page. Ticking the last one never finishes the task — it asks. The first
+ * page. Ticking the last one never finishes the task: it asks. The first
  * steps did finish a one-off on their own, and could only be ticked two taps
  * deep, inside the edit form or the page.
  */
@@ -48,7 +48,7 @@ export function TaskSteps({ task, day, finished, onFinish, full = false }: TaskS
   }
 
   return (
-    <View style={[styles.wrap, !full && styles.compact]}>
+    <View style={!full && styles.compact}>
       {steps.map((step) => {
         const checked = isStepDone(task, step, day);
         return (
@@ -73,7 +73,6 @@ export function TaskSteps({ task, day, finished, onFinish, full = false }: TaskS
             {full && (
               <Pressable
                 onPress={() => void stepToTaskWithUndo(task.id, step.id)}
-                hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel={`Make “${step.title}” a task of its own`}
                 style={({ pressed }) => [styles.promote, pressed && { opacity: 0.6 }]}
@@ -122,12 +121,11 @@ export function TaskSteps({ task, day, finished, onFinish, full = false }: TaskS
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
   // Under the row's title, past its checkbox.
   compact: { paddingLeft: spacing['6xl'], paddingRight: spacing.md, paddingBottom: spacing.md },
-  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 32 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
   stepTitle: { flex: 1 },
-  promote: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  promote: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   offer: {
     flexDirection: 'row',
     alignItems: 'center',

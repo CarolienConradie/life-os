@@ -18,7 +18,7 @@ interface MoodOverTimeCardProps {
  *
  * The series starts at the first answer on the current 1–10 scale. Check-ins
  * from before the scale change are excluded rather than converted or drawn
- * alongside — see `buildMoodSeries`. They are still stored and still exported;
+ * alongside, see `buildMoodSeries`. They are still stored and still exported;
  * they are simply not part of this measurement.
  *
  * The average is stated as days, not answers: a day checked in on three times
@@ -75,7 +75,7 @@ export function MoodOverTimeCard({ series }: MoodOverTimeCardProps) {
             {series.avgRange.high.toFixed(1)}.
             {/* The carry-over is mentioned only when it actually cost something.
                 Stating it on a series without it read "wider because of
-                carry-over — worth 24 independent days" out of 24. */}
+                carry-over: worth 24 independent days" out of 24. */}
             {series.effectiveDays != null && series.effectiveDays < series.count * 0.9
               ? ` It is wider than ${series.count} days alone would give, because one day's mood carries into the next. Together they are worth about ${Math.round(series.effectiveDays)} independent days.`
               : ''}

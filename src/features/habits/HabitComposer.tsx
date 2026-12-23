@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { DatePicker } from '@/components/DatePicker';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Switch } from '@/components/Switch';
 import { Text } from '@/components/Text';
@@ -93,7 +94,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   // When it starts counting, and for a challenge how many days it runs
   // (migration 0059). Null: no end.
   const [startDate, setStartDate] = useState(todayISO());
-  // The starter the form was last filled from, if any — only to say why its
+  // The starter the form was last filled from, if any, only to say why its
   // schedule is what it is.
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [challengeDays, setChallengeDays] = useState<number | null>(null);
@@ -233,7 +234,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
       nthWeek: cadence === 'nthWeekday' ? nthWeek : undefined,
       nthWeekday: cadence === 'nthWeekday' ? nthWeekday : undefined,
       // The time is the habit's slot in the day and is kept whether or not it
-      // notifies — clearing it with the switch left the habit unorderable.
+      // notifies: clearing it with the switch left the habit unorderable.
       // A day part never notifies (the scheduler skips it), so a reminder needs
       // both the switch and a concrete clock time.
       reminderEnabled: reminderEnabled && !!reminderTime && !isDayPart(reminderTime),
@@ -717,7 +718,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                 {!measuring && (
                   <Field
                     // A target is counted per period: the span for a span habit, the
-                    // day for a daily one, and each due day for the rest — a "day of
+                    // day for a daily one, and each due day for the rest, a "day of
                     // month" 3 means three on its one day, never three across it.
                     label={`Target · ${target}${unit ? ` ${unit}` : '×'} ${
                       cadence === 'weekly'
@@ -784,7 +785,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                   </Field>
                 )}
 
-                {/* When it happens — always offered. This is the habit's slot in the
+                {/* When it happens, always offered. This is the habit's slot in the
                 day: it orders Today and the Habits tab, and it is deliberately
                 separate from whether the habit notifies. */}
                 <Field label="When">
@@ -806,7 +807,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                       />
                     ))}
                   </View>
-                  {/* The presets are shortcuts, not the whole vocabulary — a habit
+                  {/* The presets are shortcuts, not the whole vocabulary: a habit
                   at 06:40 has to be expressible too. */}
                   <View style={styles.customTimeRow}>
                     <TimePicker
@@ -819,7 +820,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                 </Field>
 
                 {/* Reminders are a separate question, and only a concrete clock time
-                can carry one — a day part has no moment to fire at. */}
+                can carry one: a day part has no moment to fire at. */}
                 <View style={styles.reminderHeader}>
                   <View style={{ flex: 1 }}>
                     <Text variant="bodyStrong">Remind me</Text>
@@ -841,7 +842,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
                   />
                 </View>
 
-                {/* Which day the weekly cadence lands on — a property of the
+                {/* Which day the weekly cadence lands on: a property of the
                 schedule, not of the reminder, so it is always offered. */}
                 {cadence === 'weekly' && (
                   <Field label="Day">
@@ -875,7 +876,7 @@ export function HabitComposer({ visible, onClose, habit }: HabitComposerProps) {
   );
 }
 
-/** The Monday after today — "start the week fresh". */
+/** The Monday after today: "start the week fresh". */
 function nextMonday(): string {
   const today = todayISO();
   const dow = new Date(`${today}T00:00:00`).getDay();
@@ -909,10 +910,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1.5,
   },
-  colorRow: { flexDirection: 'row', gap: spacing.md },
-  swatch: { width: 34, height: 34, borderRadius: radius.full, borderWidth: 2 },
   customTimeRow: { marginTop: spacing['sm+'], flexDirection: 'row' },
-  templates: { gap: spacing.sm, paddingRight: spacing.md },
+  // The padding keeps each chip's 44px tap area inside the scroller, which clips.
+  templates: { gap: spacing.sm, paddingRight: spacing.md, paddingVertical: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
   stepBtn: {

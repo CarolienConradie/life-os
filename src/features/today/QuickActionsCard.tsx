@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -11,7 +12,6 @@ export interface QuickAction {
   id: string;
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
-  tone: string;
   onPress: () => void;
 }
 
@@ -30,7 +30,7 @@ interface QuickActionsCardProps {
  * Tappable shortcuts, grouped by what kind of act they are.
  *
  * This was one undifferentiated row of six, which mixed *capturing* something
- * (a task, a habit) with *recording how you are* (a check-in, a reflection) —
+ * (a task, a habit) with *recording how you are* (a check-in, a reflection):
  * three kinds of thing you scan past looking for one. Two short labelled rows
  * cost a line of type and let you look at only the half you came for.
  */
@@ -43,7 +43,7 @@ export function QuickActionsCard({ groups }: QuickActionsCardProps) {
       {present.map((group) => (
         <View key={group.id} style={styles.group}>
           <Text variant="caption" color="textMuted" style={styles.groupLabel}>
-            {group.label.toUpperCase()}
+            {group.label}
           </Text>
           <ScrollView
             horizontal
@@ -63,7 +63,7 @@ export function QuickActionsCard({ groups }: QuickActionsCardProps) {
                   pressed && { opacity: 0.7 },
                 ]}
               >
-                <Ionicons name={action.icon} size={18} color={action.tone} />
+                <Ionicons name={action.icon} size={18} color={theme.colors.textSecondary} />
                 <Text
                   variant="caption"
                   style={{ color: theme.colors.textSecondary, fontWeight: '600' }}
@@ -83,12 +83,13 @@ export function QuickActionsCard({ groups }: QuickActionsCardProps) {
 const styles = StyleSheet.create({
   card: { gap: spacing['md+'] },
   group: { gap: spacing.xs },
-  groupLabel: { letterSpacing: 0.6, paddingHorizontal: spacing.xs },
+  groupLabel: { fontWeight: '600', paddingHorizontal: spacing.xs },
   row: {
     flexDirection: 'row',
     gap: spacing.sm,
   },
   cell: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,

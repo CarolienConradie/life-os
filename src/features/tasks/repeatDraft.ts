@@ -4,7 +4,7 @@ import { isMonthDay, ruleOf } from '@/utils';
 
 /**
  * The form's repeat, as it's being chosen (migration 0067): a preset chip, or
- * the builder — every N days / weeks / months / years, on which days, counted
+ * the builder: every N days / weeks / months / years, on which days, counted
  * from the schedule or from when it's done, and when it ends. Pure, so the
  * form only renders it.
  */
@@ -22,7 +22,7 @@ export interface RepeatDraft {
   weekdays: number[];
   monthOn: MonthOn;
   /** The rule's own day of the month, kept while the due date is that day
-   *  clamped — the 31st stays the 31st when it's due on the 28th. */
+   *  clamped: the 31st stays the 31st when it's due on the 28th. */
   monthDay?: number;
   fromDone: boolean;
   ends: RepeatEnds;

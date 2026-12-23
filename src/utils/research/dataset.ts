@@ -30,7 +30,7 @@ import { isHabitDueOn, isPeriodComplete, skipOn } from '../streak';
 /**
  * The research dataset: one row per local calendar day.
  *
- * Implemented once, here, as a pure function — not as a `daily_logs` table and
+ * Implemented once, here, as a pure function, not as a `daily_logs` table and
  * not as a SQL view. LifeOS is local-first and must work offline, so the
  * dataset has to be derivable on-device from the stores; the export is this
  * function's output serialised. A second SQL implementation would be a second
@@ -94,7 +94,7 @@ export interface DailyObservation {
    * days answered before it, null when there were no check-ins.
    *
    * On the rare day that mixes both, only the current-scale rows are
-   * summarised — averaging a 1–5 and a 1–10 answer together would produce a
+   * summarised: averaging a 1–5 and a 1–10 answer together would produce a
    * number that is on neither scale.
    */
   mood_scale: number | null;
@@ -104,7 +104,7 @@ export interface DailyObservation {
   mood_first_at: ISODateTimeString | null;
   mood_last_at: ISODateTimeString | null;
   /**
-   * Energy and stress as reported *in check-ins* — the middle of the day, which
+   * Energy and stress as reported *in check-ins*: the middle of the day, which
    * neither ritual can see.
    *
    * Null before migration 0041: those columns were written as a hardcoded 5 on
@@ -139,7 +139,7 @@ export interface DailyObservation {
   routines_completed: number;
   routines_skipped: number;
   /** Routines stood down that day because a different one ran in their place.
-   *  Disjoint from `routines_skipped` — the slot was used, so pooling the two
+   *  Disjoint from `routines_skipped`: the slot was used, so pooling the two
    *  would make a person who always runs *something* indistinguishable from one
    *  who runs nothing. Fills forward only, from migration 0045. */
   routines_replaced: number;
@@ -179,7 +179,7 @@ export interface DailyObservation {
   /**
    * Milliseconds the check-in screen was open and foregrounded before saving
    * (migration 0050), raw. Null for an interrupted or edited check-in and for
-   * anything before timing began — never estimated. The rules for what counts
+   * anything before timing began, never estimated. The rules for what counts
    * as rushed or left open live in `utils/analytics/responseQuality.ts`; the
    * export carries the measurement so a notebook can apply its own.
    */
@@ -193,7 +193,7 @@ export interface DailyObservation {
    *
    * The column every other missingness column needed: a day with nothing in it
    * is only evidence about behaviour if the person was there to record
-   * something. `null`, not `false`, for any day before the open log began —
+   * something. `null`, not `false`, for any day before the open log began:
    * absence of a row is not absence of the person.
    */
   app_opened: boolean | null;
@@ -421,7 +421,7 @@ export function buildResearchDataset(
     // habits
     // A habit cannot have been due before it existed. Without this a habit
     // created on the last day of the window contributed a scheduled miss to
-    // every earlier row — the same manufactured miss the analytics roll-up
+    // every earlier row: the same manufactured miss the analytics roll-up
     // refuses (`utils/analytics/habits.ts`), in the file the notebook reads.
     const scheduled = activeHabits.filter((h) => habitStart(h) <= date && isHabitDueOn(h, date));
     const completed = scheduled.filter((h) => isPeriodComplete(h, date));
@@ -440,7 +440,7 @@ export function buildResearchDataset(
     const routinesSkipped = routinesDue.filter((r) => (r.skippedDates ?? []).includes(date));
     const routinesReplaced = routinesDue.filter((r) => !!swapOn(r, date));
     // Start times only exist from migration 0045, and only for a day the
-    // routine actually began — a day it was skipped or replaced contributes
+    // routine actually began: a day it was skipped or replaced contributes
     // nothing here rather than a zero.
     const routineDrifts = activeRoutines.flatMap((r) => {
       if ((r.skippedDates ?? []).includes(date) || swapOn(r, date)) return [];
@@ -588,7 +588,7 @@ function csvCell(value: unknown): string {
  * Wide-format CSV: one row per day, one column per variable.
  *
  * Booleans go out as 1/0 and nulls as empty fields, which is what pandas'
- * `read_csv` wants — an empty field becomes `NaN`, and the column keeps a
+ * `read_csv` wants: an empty field becomes `NaN`, and the column keeps a
  * numeric dtype instead of turning into a string of "true"/"false"/"".
  */
 export function toResearchCSV(rows: DailyObservation[]): string {
@@ -599,7 +599,7 @@ export function toResearchCSV(rows: DailyObservation[]): string {
 
 export { RESEARCH_CONSTRUCTS };
 
-/** 'HH:mm' → minutes past midnight, or null for anything unparseable — so a
+/** 'HH:mm' → minutes past midnight, or null for anything unparseable, so a
  *  malformed time drops out of the drift rather than becoming midnight, which
  *  would export every start as twelve hours late. */
 function minutesOfClock(hhmm: string | undefined): number | null {
@@ -612,7 +612,7 @@ function minutesOfClock(hhmm: string | undefined): number | null {
   return hours * 60 + mins;
 }
 
-/** Median, or null for an empty set — never 0, which would read as "started
+/** Median, or null for an empty set, never 0, which would read as "started
  *  exactly on time" on a day with no start at all. */
 function medianOf(values: number[]): number | null {
   if (values.length === 0) return null;

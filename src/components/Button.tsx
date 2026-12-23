@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, ViewStyle } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { interaction, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';

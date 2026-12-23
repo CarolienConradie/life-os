@@ -15,7 +15,7 @@ export function AuthNavigator() {
       <Stack.Screen
         name="Auth"
         component={AuthScreen}
-        options={{ animation: 'slide_from_right' }}
+        options={{ animation: 'slide_from_right', title: 'Sign in' }}
       />
     </Stack.Navigator>
   );

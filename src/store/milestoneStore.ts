@@ -3,7 +3,7 @@ import { create } from 'zustand';
 export interface Milestone {
   habitName: string;
   mark: number;
-  /** "days", "weeks", "months", "stretches of 10 days" — `streakUnits`. */
+  /** "days", "weeks", "months", "stretches of 10 days": `streakUnits`. */
   unit: string;
 }
 

@@ -3,13 +3,13 @@ import type { Habit, HabitAmount, HabitMeasure, ISODateString } from '@/types';
 import { todayISO } from './date.ts';
 
 /**
- * Habits measured in an amount — "2,000 ml", "20 pages", "30 minutes" —
+ * Habits measured in an amount ("2,000 ml", "20 pages", "30 minutes")
  * rather than counted in taps (migration 0051).
  *
  * The amounts live in `amountLog`; `completedDates` holds a day exactly once
  * when that day's total reaches the target, and not at all when it falls
- * short. Everything that counts days — the streak, every rate, Analytics, the
- * export — reads `completedDates` and needs to know nothing about amounts.
+ * short. Everything that counts days: the streak, every rate, Analytics, the
+ * export: reads `completedDates` and needs to know nothing about amounts.
  * These helpers are the only place the two are kept in step.
  */
 
@@ -62,7 +62,7 @@ export function removeLastAmount(
 }
 
 /**
- * Keep `completedDates` and `completionLog` in step with a new amount log —
+ * Keep `completedDates` and `completionLog` in step with a new amount log,
  * for the day that changed, and only that day. Re-reading every day would
  * un-complete any day done before the habit was measured, which has a
  * completion and no amounts.
@@ -120,7 +120,7 @@ export function progressLabel(value: number, measure: HabitMeasure): string {
 
 /**
  * The amounts offered as one-tap chips: a quarter, a half and the whole target
- * rounded to numbers people actually log, and — once a day has started —
+ * rounded to numbers people actually log, and, once a day has started,
  * exactly what is left. Minutes get the usual blocks instead.
  *
  * Fixed fractions rather than amounts learned from the log, on purpose: a chip

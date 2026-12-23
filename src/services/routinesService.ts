@@ -21,7 +21,7 @@ export const routinesService = {
     const { data, error } = await supabase
       .from(TABLE)
       .insert({
-        // id passed through — client generates a valid UUID v4 so the id is
+        // id passed through: client generates a valid UUID v4 so the id is
         // consistent regardless of direct or sync-engine retry.
         id: input.id,
         user_id: input.userId,

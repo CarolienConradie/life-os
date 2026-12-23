@@ -27,7 +27,7 @@ interface ProgressRingProps {
 }
 
 /**
- * Circular progress indicator — the quiet hero of the app. The arc fills with a
+ * Circular progress indicator: the quiet hero of the app. The arc fills with a
  * gentle ease whenever the value changes (and snaps instantly when the user has
  * Reduce Motion enabled).
  */

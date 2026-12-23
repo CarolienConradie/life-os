@@ -2,11 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
@@ -20,7 +21,7 @@ import { useTasksStore } from '@/store/tasksStore';
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
 /**
- * Every task list (item 12): in their order — moved up or down here — each
+ * Every task list (item 12): in their order, moved up or down here, each
  * with what's open in it; a new one; and the archived, folded away. A list
  * opens its own page.
  */
@@ -117,7 +118,7 @@ export function ListsScreen() {
     <Screen scroll narrow>
       <View style={styles.header}>
         <IconButton icon="chevron-back" onPress={close} accessibilityLabel="Go back" />
-        <Text variant="title" style={{ flex: 1 }}>
+        <Text variant="title" heading={1} style={{ flex: 1 }}>
           Lists
         </Text>
       </View>

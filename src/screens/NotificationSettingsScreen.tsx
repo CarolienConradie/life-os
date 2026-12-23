@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { Screen } from '@/components/Screen';
 import { Switch } from '@/components/Switch';
 import { Text } from '@/components/Text';
@@ -59,7 +60,7 @@ export function NotificationSettingsScreen() {
         onPress={() => navigation.goBack()}
         accessibilityLabel="Go back"
       />
-      <Text variant="title" style={{ flex: 1 }}>
+      <Text variant="title" heading={1} style={{ flex: 1 }}>
         Reminders
       </Text>
       <View style={{ width: 40 }} />
@@ -71,7 +72,7 @@ export function NotificationSettingsScreen() {
       {header}
 
       <Text variant="body" color="textMuted" style={styles.intro}>
-        Gentle nudges, on your terms. Turn on what helps and ignore the rest.
+        Turn on only the ones you would act on.
       </Text>
 
       {/* The web app: reminders arrive by push, browser by browser. The
@@ -94,7 +95,7 @@ export function NotificationSettingsScreen() {
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">All reminders</Text>
             <Text variant="caption" color="textMuted">
-              Master switch for every nudge
+              Turns every reminder on or off
             </Text>
           </View>
           <Switch
@@ -183,7 +184,7 @@ export function NotificationSettingsScreen() {
               <Card padding={16} style={styles.card}>
                 <View style={styles.masterRow}>
                   <View style={[styles.icon, { backgroundColor: theme.colors.backgroundDim }]}>
-                    <Ionicons name="sparkles-outline" size={18} color={theme.colors.accentDeep} />
+                    <Ionicons name="time-outline" size={18} color={theme.colors.accentDeep} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text variant="bodyStrong">Adaptive timing</Text>
@@ -222,7 +223,7 @@ export function NotificationSettingsScreen() {
               <ReminderCategory
                 icon="pulse-outline"
                 title="Daily check-in"
-                subtitle="How are you, really?"
+                subtitle="A few questions about how you feel"
                 enabled={prefs.checkin}
                 onToggle={(v) => setReminders({ checkin: v })}
                 time={prefs.checkin && !prefs.adaptive ? prefs.checkinTime : undefined}
@@ -236,7 +237,7 @@ export function NotificationSettingsScreen() {
               <ReminderCategory
                 icon="moon-outline"
                 title="Daily reflection"
-                subtitle="Close the day with intention"
+                subtitle="A few lines about how the day went"
                 enabled={prefs.reflection}
                 onToggle={(v) => setReminders({ reflection: v })}
                 time={prefs.reflection && !prefs.adaptive ? prefs.reflectionTime : undefined}

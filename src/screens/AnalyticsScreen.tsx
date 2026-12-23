@@ -2,10 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Text } from '@/components/Text';
@@ -90,21 +91,21 @@ type Measure = 'mood' | 'energy' | 'stress';
 
 type ViewKey = 'findings' | 'patterns' | 'behaviour' | 'words' | 'record';
 
-/** The views that are *about* a measure. The rest — what you did, what you
- *  wrote, what was recorded — have no measure to be about. */
+/** The views that are *about* a measure. The rest, what you did, what you
+ *  wrote, what was recorded: have no measure to be about. */
 const MEASURE_VIEWS = new Set<ViewKey>(['findings', 'patterns']);
 
 /**
  * Five questions, not eight.
  *
- * The day, the week and the trend were three separate tabs asking one question
- * — how does this measure move — sliced three ways, and splitting them put a
+ * The day, the week and the trend were three separate tabs asking one question,
+ * how does this measure move, sliced three ways, and splitting them put a
  * control between a reader and the next slice of the same thought. They are one
  * view with three sections now. Habits and routines were likewise two tabs for
  * one question: what did you actually do.
  *
- * Eight chips also did not fit: the strip scrolled, and "The record" — the view
- * that says whether anything else on the page is readable — was the one off the
+ * Eight chips also did not fit: the strip scrolled, and "The record", the view
+ * that says whether anything else on the page is readable: was the one off the
  * end of it.
  */
 const VIEWS: { key: ViewKey; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
@@ -116,26 +117,26 @@ const VIEWS: { key: ViewKey; label: string; icon: keyof typeof Ionicons.glyphMap
 ];
 
 /**
- * Analytics — one question at a time.
+ * Analytics: one question at a time.
  *
  * The first version of this screen put everything it could compute on one
  * page: an arc, eight finding cards, a weekday chart, a trend, a comparison, a
  * heatmap and the whole baseline audit, top to bottom. Every part of it was
- * true and the sum was unreadable — a wall you scroll past rather than a thing
+ * true and the sum was unreadable: a wall you scroll past rather than a thing
  * you read. Volume is not depth.
  *
  * So the page asks you to *choose*, twice, and then says one thing:
  *
- *   1. **A view** — the day's shape, the week's shape, the trend, what you
+ *   1. **A view**: the day's shape, the week's shape, the trend, what you
  *      actually did, what you wrote, or the record behind all of it.
- *   2. **A measure**, on the three views that are about one — mood, energy or
+ *   2. **A measure**, on the three views that are about one: mood, energy or
  *      stress. It carries between them, so "how is my energy" stays the subject
  *      while you look at it three ways, and it is absent from the views that
  *      never read it rather than sitting there implying otherwise.
  *
  * Each view opens with **one sentence in plain language** and then the single
  * chart that sentence came from. The n, the gates and the caveats are still
- * there, underneath, in small type — a claim built on six observations must
+ * there, underneath, in small type: a claim built on six observations must
  * still look thinner than one built on sixty. What changed is the order: the
  * finding first, its arithmetic second, rather than a stack of arithmetic you
  * are left to interpret.
@@ -268,7 +269,7 @@ export function AnalyticsScreen() {
   const findingById = (id: string) => findings.find((f) => f.id === id) ?? null;
   const habitFindings = findings.filter((f) => f.id.startsWith('habit-adherence-'));
   const statementFindings = findings.filter((f) => !f.id.startsWith('habit-adherence-'));
-  // Scheduled habits the time plot has nothing to draw for — not done in the
+  // Scheduled habits the time plot has nothing to draw for, not done in the
   // window, or done only before tick times were kept. Named under the plot, so
   // a shorter list than the one above it is explained rather than a puzzle.
   const timed = new Set(habitTimes.map((f) => f.id.replace('habit-time-', '')));
@@ -310,14 +311,16 @@ export function AnalyticsScreen() {
           accessibilityLabel="Go back"
         />
         <View style={{ flex: 1 }}>
-          <Text variant="title">Analytics</Text>
+          <Text variant="title" heading={1}>
+            Analytics
+          </Text>
           <Text variant="caption" color="textMuted">
             What the log adds up to
           </Text>
         </View>
       </View>
 
-      {/* The view comes first — it is the question. The measure follows it, and
+      {/* The view comes first: it is the question. The measure follows it, and
           only where it applies. */}
       <ScrollView
         horizontal
@@ -362,7 +365,7 @@ export function AnalyticsScreen() {
 
       {/* Mood, energy and stress are the subject of the day, week and trend
           views and of nothing else. It used to sit at the top of the page,
-          above the view chips, which implied it governed all six — so "What you
+          above the view chips, which implied it governed all six, so "What you
           did" and "The record" appeared to be filtered by a measure they never
           read. A control that changes nothing is worse than a missing one:
           it teaches you the page is lying. */}
@@ -443,7 +446,7 @@ export function AnalyticsScreen() {
 
       {view === 'patterns' && (
         <View style={styles.stack}>
-          {/* One question — how does this measure move — sliced three ways, in
+          {/* One question, how does this measure move, sliced three ways, in
               the order the slices get harder to see: the day you can feel, the
               week you might have noticed, the drift you cannot. */}
           <Section label="Through the day">
@@ -593,7 +596,7 @@ export function AnalyticsScreen() {
           <RecordHeader coverage={coverage} days={recordDays} windowLabel={windowLabel} />
           {/* Follows the window control, in whole weeks. */}
           <LoggingCalendarCard state={stateEntries} moods={checkIns} weeks={Math.ceil(days / 7)} />
-          {/* Context for the blanks — trips, stood-down rituals — then how the
+          {/* Context for the blanks (trips, stood-down rituals) then how the
               answers were given. No tile when there is nothing to say: the
               absence of a decision is not a finding. */}
           {(awayFinding || ritualFindings.length > 0) && (
@@ -724,7 +727,7 @@ function timeRows(findings: (Finding & { reminder?: number })[]): ForestRow[] {
   }));
 }
 
-/** A routine's steps as plot rows — none until the step log has seen a run
+/** A routine's steps as plot rows: none until the step log has seen a run
  *  that began, since a card of empty rows says nothing the strip does not. */
 function stepRowsFor(run: RoutineRun): ForestRow[] {
   const rates = stepRates(run);
@@ -732,7 +735,7 @@ function stepRowsFor(run: RoutineRun): ForestRow[] {
 }
 
 /**
- * Findings as plot rows: the figure, its range, and — opened — the statement,
+ * Findings as plot rows: the figure, its range, and, opened, the statement,
  * how sure, and what it was made of. The statement leads because it carries
  * the count the percentage was made from ("6 on 15 of 23"), which the row
  * itself has no room for.
@@ -836,7 +839,7 @@ function Section({
   return (
     <View style={styles.section}>
       <Text variant="label" color="textMuted">
-        {label.toUpperCase()}
+        {label}
       </Text>
       {note ? (
         <Text variant="caption" color="textMuted" style={styles.headlineDetail}>
@@ -849,7 +852,7 @@ function Section({
 }
 
 /**
- * How to read any of this — the short version, on the page rather than in the
+ * How to read any of this: the short version, on the page rather than in the
  * repository.
  *
  * Three ideas do most of the work on this screen and none of them is obvious
@@ -862,7 +865,7 @@ function HowToRead() {
   return (
     <View style={styles.howTo}>
       <Text variant="label" color="textMuted">
-        HOW TO READ THIS
+        How to read this
       </Text>
       <Text variant="caption" color="textMuted" style={styles.howToLine}>
         <Text variant="caption" color="textMuted">
@@ -915,7 +918,7 @@ function HowToRead() {
  * Takes either a `Finding` (and uses its gated statement) or a sentence
  * directly. When the finding is not ready, the fallback describes what the view
  * *shows* rather than claiming anything, and the wait moves to the small line
- * underneath — so the page never leads with a number it cannot support.
+ * underneath, so the page never leads with a number it cannot support.
  */
 function Headline({
   finding,
@@ -951,7 +954,7 @@ function Headline({
   );
 }
 
-/** "Rain, coffee and Sam come up most in your gratitude." — or null when no
+/** "Rain, coffee and Sam come up most in your gratitude.", or null when no
  *  source has cleared its threshold yet. */
 function writingHeadline(summaries: ReturnType<typeof buildWritingSummaries>): string | null {
   const richest = summaries
@@ -962,7 +965,7 @@ function writingHeadline(summaries: ReturnType<typeof buildWritingSummaries>): s
   const list =
     top.length > 1 ? `${top.slice(0, -1).join(', ')} and ${top[top.length - 1]}` : top[0];
   // The terms are lowercased for counting, so the sentence has to put its own
-  // capital back — otherwise the headline opens mid-word.
+  // capital back, otherwise the headline opens mid-word.
   const sentence = `${list} come up most in ${richest.label.toLowerCase()}.`;
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
@@ -971,7 +974,7 @@ function writingHeadline(summaries: ReturnType<typeof buildWritingSummaries>): s
  * The trend's headline, read off the interval rather than the bare difference.
  *
  * This used to say "0.3 higher than the previous 30 days" for any delta over
- * 0.05 — which on a 1–10 self-report is the noise floor several times over, and
+ * 0.05, which on a 1–10 self-report is the noise floor several times over, and
  * invited a reader to see a trend in two windows that would differ by that much
  * with nothing having moved. Now: if the interval spans zero, the windows are
  * not told apart, and the sentence says so; if it does not, the direction is
@@ -1035,7 +1038,7 @@ const styles = StyleSheet.create({
  * The routines view's opening sentence.
  *
  * Leads with whichever routine has the most days behind it and a ready run
- * rate — not with the best or the worst one, which would be a verdict dressed
+ * rate, not with the best or the worst one, which would be a verdict dressed
  * as a summary. Null when nothing has cleared its gate yet, so the view falls
  * back to describing itself.
  */

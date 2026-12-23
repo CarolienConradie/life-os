@@ -32,7 +32,7 @@ import type { AgendaItem } from './agenda';
 
 interface TodayAgendaProps {
   items: AgendaItem[];
-  /** False while the day's items are still being read — see the render below. */
+  /** False while the day's items are still being read, see the render below. */
   loaded: boolean;
   today: string;
   onOpenRoutine: (id: string) => void;
@@ -53,8 +53,8 @@ interface TodayAgendaProps {
 
 /**
  * The Today "Up next" agenda: one time-ordered queue merging routines, tasks,
- * habits and rituals. Each row keeps its native control — a routine opens, a
- * task checks off, a habit uses the shared stepper — so the surface reads as one
+ * habits and rituals. Each row keeps its native control: a routine opens, a
+ * task checks off, a habit uses the shared stepper, so the surface reads as one
  * timeline rather than four stacked lists.
  */
 export function TodayAgenda({
@@ -97,7 +97,7 @@ export function TodayAgenda({
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">You're all caught up</Text>
             <Text variant="caption" color="textMuted">
-              Nothing left on the timeline. Enjoy the open space.
+              Nothing left for today.
             </Text>
           </View>
         </View>
@@ -154,7 +154,7 @@ function AgendaRow({
   const { isCompleting, complete } = useCompletionGrace();
   const lists = useTaskLists();
 
-  /** `defer` false for skips that only open a confirmation sheet — see
+  /** `defer` false for skips that only open a confirmation sheet, see
    *  `SkipButton`. */
   const skipButton = (onPress: () => void, label: string, defer = true) => (
     <View style={styles.skipBtn}>
@@ -163,7 +163,7 @@ function AgendaRow({
   );
 
   // Sized off the caption it holds, so "anytime" and "7:00 AM" stay on one line
-  // when the type is larger (the e-ink preview) — a fixed 52 wrapped them.
+  // when the type is larger (the e-ink preview): a fixed 52 wrapped them.
   const gutter = (
     <View style={{ width: theme.typography.caption.fontSize * GUTTER_EMS }}>
       {item.time ? (
@@ -183,6 +183,7 @@ function AgendaRow({
     const tone = morning ? theme.colors.accent : theme.colors.warning;
     return (
       <Pressable
+        holdsControls
         onPress={morning ? onOpenMorning : onOpenReflection}
         style={({ pressed }) => [
           styles.row,
@@ -225,6 +226,7 @@ function AgendaRow({
     const minutes = routineTotalMinutes(routine);
     return (
       <Pressable
+        holdsControls
         onPress={() => onOpenRoutine(routine.id)}
         style={({ pressed }) => [
           styles.row,
@@ -254,7 +256,6 @@ function AgendaRow({
         </View>
         <Pressable
           onPress={() => onSwapRoutine(routine)}
-          hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={`Run something else instead of ${routine.name}`}
           style={({ pressed }) => [
@@ -262,7 +263,7 @@ function AgendaRow({
             pressed && { opacity: theme.interaction.pressedOpacity },
           ]}
         >
-          <Ionicons name="swap-horizontal" size={16} color={theme.colors.textFaint} />
+          <Ionicons name="swap-horizontal" size={16} color={theme.colors.textMuted} />
         </Pressable>
         <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
       </Pressable>
@@ -271,12 +272,13 @@ function AgendaRow({
 
   if (item.kind === 'task') {
     const { task } = item;
-    // Its list by its own name, as the Tasks tab shows it — this read "Task"
+    // Its list by its own name, as the Tasks tab shows it: this read "Task"
     // for every custom one.
     const category = lists.find((l) => l.id === task.category);
     const overdue = !!task.dueDate && task.dueDate < today;
     return (
       <Pressable
+        holdsControls
         onPress={() => onOpenTask(task)}
         style={({ pressed }) => [
           styles.row,
@@ -313,6 +315,7 @@ function AgendaRow({
   const unit = habit.unit ? ` ${habit.unit}` : '';
   return (
     <Pressable
+      holdsControls
       onPress={() => onOpenHabit(habit)}
       style={({ pressed }) => [
         styles.row,
@@ -394,7 +397,7 @@ const styles = StyleSheet.create({
 
 /**
  * A routine not yet started, once its planned start has passed: when starting
- * now would finish, and against its done-by — the same sentence the player
+ * now would finish, and against its done-by: the same sentence the player
  * says. Before that, its length; the gutter already says when.
  */
 function RoutinePlanCaption({ routine, fallback }: { routine: Routine; fallback: string }) {

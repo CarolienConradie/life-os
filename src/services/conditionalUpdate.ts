@@ -10,14 +10,14 @@ import type { SyncEntity } from './syncQueue';
  * The problem this solves: an `update` used to stamp `updated_at` with the
  * clock at *send* time and apply unconditionally. An edit made offline on
  * Monday and flushed on Friday therefore arrived stamped Friday and overwrote a
- * genuine Thursday edit from another device — the older change winning because
+ * genuine Thursday edit from another device: the older change winning because
  * it synced later, which is the opposite of what docs/sync.md promises and of
  * what the load-time merge does.
  *
  * So the edit carries its own timestamp, and the write is conditional on the
  * server not already holding something newer. That makes last-write-wins mean
  * *written* last rather than *sent* last, and makes it agree with
- * `mergeByUpdatedAt` — the two used to disagree, one honouring edit order and
+ * `mergeByUpdatedAt`: the two used to disagree, one honouring edit order and
  * the other arrival order.
  */
 export interface ConditionalUpdate<Row> {
@@ -41,7 +41,7 @@ export interface ConditionalUpdate<Row> {
  * `conflict` is what a lost edit is filed under. It is required rather than
  * optional on purpose: this function is the only place in the app that learns an
  * edit was discarded, and an optional argument here would mean a new caller
- * silently goes back to losing writes without a record — which is exactly the
+ * silently goes back to losing writes without a record, which is exactly the
  * state this replaced.
  */
 export interface ConflictContext {
@@ -50,7 +50,7 @@ export interface ConflictContext {
    * The edit in **domain** shape, not the snake_case payload on the wire.
    *
    * This is what a restore replays, and it goes back through the same
-   * `store.update(id, patch)` any other edit does — so it has to be the shape
+   * `store.update(id, patch)` any other edit does, so it has to be the shape
    * that takes. Keeping the DB payload here instead would mean the restore path
    * needed its own snake-to-camel conversion that nothing else in the app uses,
    * which is a second mapping to keep correct for no gain.

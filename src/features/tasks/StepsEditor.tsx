@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { INPUT_FONT_SIZE, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { TaskStep } from '@/types';
@@ -15,7 +16,7 @@ interface StepsEditorProps {
 
 /**
  * The form's steps: rename, remove, add. Ticking them is for the row and the
- * page, where the work is — a step keeps whatever ticks it has while edited.
+ * page, where the work is: a step keeps whatever ticks it has while edited.
  */
 export function StepsEditor({ value, onChange }: StepsEditorProps) {
   const theme = useTheme();
@@ -67,7 +68,7 @@ export function StepsEditor({ value, onChange }: StepsEditorProps) {
   );
 }
 
-/** Trimmed, with blank ones dropped — an emptied row never saves. Undefined
+/** Trimmed, with blank ones dropped: an emptied row never saves. Undefined
  *  when none are left. */
 export function cleanSteps(steps: TaskStep[]): TaskStep[] | undefined {
   const kept = steps

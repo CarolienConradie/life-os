@@ -25,7 +25,7 @@ interface UndoState {
 
 /**
  * Handle for the auto-dismiss timer. Module-level because only one toast is
- * ever shown, and the timer must be cancellable from `push`/`dismiss`/`undo` —
+ * ever shown, and the timer must be cancellable from `push`/`dismiss`/`undo`:
  * previously each push left its timer running forever, so a burst of deletes
  * accumulated timers that each held their entry's closure alive.
  */
@@ -44,7 +44,7 @@ function clearDismissTimer() {
 
 /**
  * A tiny global toast queue for "you can undo that" prompts. Only one entry
- * shows at a time — a new push replaces the old one (accepting the previous
+ * shows at a time: a new push replaces the old one (accepting the previous
  * delete as committed).
  */
 export const useUndoStore = create<UndoState>((set, get) => ({

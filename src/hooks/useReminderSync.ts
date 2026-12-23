@@ -16,7 +16,7 @@ import { localTimezone } from '@/utils';
 
 /**
  * Keeps scheduled reminders reconciled with the user's data and preferences.
- * Re-syncs (debounced) whenever the reminder prefs, habits or routines change —
+ * Re-syncs (debounced) whenever the reminder prefs, habits or routines change:
  * reading the latest check-in / reflection history at sync time so adaptive
  * times stay current without re-running on every mood check-in.
  *
@@ -63,8 +63,8 @@ export function useReminderSync() {
       };
       void reminderScheduler.sync(snapshot);
       // The push plan, from the same computation, for the server to send from
-      // (migration 0058). Every signed-in device uploads it — a habit done on
-      // the laptop takes its reminder off the phone — and an unchanged plan is
+      // (migration 0058). Every signed-in device uploads it, a habit done on
+      // the laptop takes its reminder off the phone, and an unchanged plan is
       // not sent again. Not in the demo, which has no account to send to.
       if (useAuthStore.getState().session) {
         pushService.uploadPlan(pushPlan(snapshot)).catch((err: unknown) => {

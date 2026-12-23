@@ -1,7 +1,8 @@
 import React, { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { FadeInView } from '@/components/FadeInView';
+import { Pressable } from '@/components/Pressable';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
@@ -9,7 +10,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 export interface DashboardHeroProps {
   loaded: boolean;
-  /** Unused after the §7 redesign — the giant ring was demoted. Kept in props
+  /** Unused after the §7 redesign: the giant ring was demoted. Kept in props
    *  for API stability while callers migrate. */
   dayProgress?: number;
   tasksCompleted: number;
@@ -23,7 +24,7 @@ export interface DashboardHeroProps {
 /**
  * Compact two-pill stat row (Tasks / Habits). Replaces the previous 92-point
  * progress ring so Up Next can own the top of Today. Each pill is a small info
- * tile with a numeric value, a caption, and a hairline progress bar — never
+ * tile with a numeric value, a caption, and a hairline progress bar, never
  * louder than the queue above it.
  */
 export const DashboardHero = memo(function DashboardHero({
@@ -107,7 +108,7 @@ const StatPill = memo(function StatPill({
         pressed && onPress ? { opacity: 0.75 } : null,
       ]}
     >
-      <Text variant="label" color="textMuted" style={styles.label}>
+      <Text variant="label" color="textMuted">
         {label}
       </Text>
       <View style={styles.valueRow}>
@@ -138,10 +139,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     gap: spacing.xs,
-  },
-  label: {
-    fontSize: 10,
-    letterSpacing: 1,
   },
   valueRow: {
     flexDirection: 'row',

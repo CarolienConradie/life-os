@@ -1,25 +1,18 @@
-import React, { createContext, useContext, useEffect, useId, useRef } from 'react';
-import {
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import React, { createContext, useContext, useEffect, useId } from 'react';
+import { Modal, Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { Toasts } from '@/components/Toasts';
 import { radius, spacing } from '@/constants/theme';
 import { useBottomPadding } from '@/hooks/useBottomPadding';
+import { useFocusReturn } from '@/hooks/useFocusReturn';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useSheetDrag } from '@/hooks/useSheetDrag';
 import { useTheme } from '@/hooks/useTheme';
 import { useOpenSheetsStore } from '@/store/openSheetsStore';
-import { createFocusReturn, focusDocument } from '@/utils/focusReturn';
 
 /** The tray something is drawn in, if it is in one. */
 const InSheet = createContext<string | null>(null);
@@ -37,8 +30,8 @@ interface SheetOrModalProps {
    *
    * Off by default because the composers bring their own `ScrollView` (often a
    * `KeyboardAwareScrollView`), and nesting two would break both. Any sheet
-   * whose height depends on the user's data — a list of routines to swap to, a
-   * set of actions — should turn this on: the card is capped at 88/92% of the
+   * whose height depends on the user's data: a list of routines to swap to, a
+   * set of actions: should turn this on: the card is capped at 88/92% of the
    * screen and clips, so without it the last rows are simply unreachable.
    */
   scroll?: boolean;
@@ -84,20 +77,7 @@ export function SheetOrModal({
   const { isWide } = useResponsive();
   const bottomPadding = useBottomPadding(spacing.sm);
 
-  // Web keyboard users: closing the sheet unmounts whatever had focus inside
-  // it, dropping focus to <body>, so the next Tab starts from the top of the
-  // page. Note the control that opened the sheet, and give focus back to it.
-  //
-  // The capture happens during the opening *render*, deliberately: no DOM
-  // change has been committed yet, so the focused element is still the control
-  // the user activated. By the time any effect here runs, the sheet's first
-  // field has already taken focus in a layout effect. See utils/focusReturn.
-  const focusReturn = useRef(createFocusReturn()).current;
-  const wasOpen = useRef(false);
-  if (Platform.OS === 'web' && visible && !wasOpen.current) {
-    focusReturn.capture(focusDocument());
-  }
-  wasOpen.current = visible;
+  const focusReturn = useFocusReturn(visible);
   useEffect(() => {
     if (Platform.OS !== 'web' || !visible) return;
     return () => focusReturn.restore();
@@ -138,7 +118,7 @@ export function SheetOrModal({
 
   const header = (
     <View style={styles.header}>
-      <Text variant="heading" style={styles.title}>
+      <Text variant="heading" heading={2} style={styles.title}>
         {title}
       </Text>
       <View style={styles.headerRight}>
@@ -161,16 +141,17 @@ export function SheetOrModal({
         transparent
         animationType={reduced ? 'none' : 'fade'}
         onRequestClose={onClose}
+        aria-label={title}
       >
-        {/* The backdrop is a *sibling* of the card, never its parent — the same
+        {/* The backdrop is a *sibling* of the card, never its parent: the same
             shape the mobile branch below already uses.
 
             It used to wrap the card, which on react-native-web made every field
             in every composer a descendant of a real focusable
             `<button aria-label="Close">`. That put a dismiss control in the tab
             order ahead of the form it contained, so a Tab out of a field could
-            land on it and the next Space or Enter would close the sheet mid-edit
-            — and it nested interactive elements inside a button, which is
+            land on it and the next Space or Enter would close the sheet mid-edit,
+            and it nested interactive elements inside a button, which is
             invalid HTML the console was already flagging. The inner
             `stopPropagation` only ever patched the mouse half of that problem;
             keyboard activation of an ancestor button does not propagate, so
@@ -180,7 +161,7 @@ export function SheetOrModal({
             and a full-screen second control labelled "Close" only adds a focus
             stop that can be activated without the user seeing what they hit. */}
         <Pressable
-          focusable={false}
+          tabIndex={-1}
           importantForAccessibility="no"
           accessibilityElementsHidden
           style={[styles.backdrop, dimming]}
@@ -215,9 +196,10 @@ export function SheetOrModal({
       transparent
       animationType={reduced ? 'none' : 'slide'}
       onRequestClose={onClose}
+      aria-label={title}
     >
       <Pressable
-        focusable={false}
+        tabIndex={-1}
         importantForAccessibility="no"
         accessibilityElementsHidden
         style={[styles.backdrop, dimming, fade]}

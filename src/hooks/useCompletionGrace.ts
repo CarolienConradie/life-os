@@ -11,7 +11,7 @@ export const GRACE_MS = 450;
  * Keeps a just-completed row mounted until its checkbox animation has visibly
  * finished. `complete(id, action)` flips the row into the "completing" state
  * immediately (so the Checkbox renders checked and animates), then defers
- * `action` — the store mutation that removes the row — by `GRACE_MS`. Without
+ * `action`, the store mutation that removes the row, by `GRACE_MS`. Without
  * the delay, the row unmounts on the next render and the check never plays.
  */
 export function useCompletionGrace() {

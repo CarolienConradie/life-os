@@ -16,9 +16,9 @@ import { USE_NATIVE_DRIVER } from '@/utils/animation';
  * The two tones exist because the rituals are not the same gesture, and had
  * been moving identically:
  *
- *   `lift`   — morning. Content rises a little as it arrives. Brisk, forward,
+ *   `lift`: morning. Content rises a little as it arrives. Brisk, forward,
  *              the day opening up.
- *   `settle` — evening. Slower, and content descends rather than rises, coming
+ *   `settle`: evening. Slower, and content descends rather than rises, coming
  *              to rest. No brisk motion at the end of a day.
  *
  * Reduce-motion drops the travel and keeps the fade, which is the substitute
@@ -34,7 +34,7 @@ interface StepTransitionProps {
   style?: ViewStyle;
 }
 
-/** How far content travels, in points. Small — this is a shift, not a slide. */
+/** How far content travels, in points. Small: this is a shift, not a slide. */
 const TRAVEL = 10;
 
 export function StepTransition({ stepKey, tone = 'lift', children, style }: StepTransitionProps) {

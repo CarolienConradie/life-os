@@ -19,7 +19,7 @@ export function overdueForReview(tasks: Task[], today: ISODateString): Task[] {
     .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!));
 }
 
-/** Waiting with no day — undated, and unplanned or planned for a day gone by —
+/** Waiting with no day (undated, and unplanned or planned for a day gone by)
  *  and parked, newest first. One-offs only: a repeat is on its own days. */
 export function sweepForReview(
   tasks: Task[],
@@ -54,7 +54,7 @@ export interface DoneItem {
   date: ISODateString;
 }
 
-/** What got done in the seven days to today, newest first — each done day of a
+/** What got done in the seven days to today, newest first: each done day of a
  *  repeat, and each one-off, on the day it counts for. */
 export function doneThisWeek(tasks: Task[], today: ISODateString): DoneItem[] {
   const from = addDays(today, -6);

@@ -13,7 +13,7 @@ import { WaitBar } from './viz/WaitBar';
 
 interface FindingTileProps {
   finding: Finding;
-  /** A picture that says more than the range — a day curve, a strip. */
+  /** A picture that says more than the range: a day curve, a strip. */
   visual?: React.ReactNode;
   /** Draw a reference on the range: zero for a change, the plan for a time. */
   reference?: number;
@@ -30,19 +30,19 @@ interface FindingTileProps {
  *   2. the range, drawn,
  *   3. the headline figure,
  *   4. one line of claim,
- *   5. "How sure?" — the interval in words and what the number was built from,
+ *   5. "How sure?": the interval in words and what the number was built from,
  *      one tap away instead of always in the way.
  *
  * Three states, each drawn differently so they cannot be mistaken for each
  * other at a glance: **stated** (accent range and figure), **waiting** (a
  * neutral bar filling toward the evidence gate), and **blocked** (enough
- * observations, claim withheld — no bar, because nothing is filling).
+ * observations, claim withheld: no bar, because nothing is filling).
  */
 export function FindingTile({ finding, visual, reference }: FindingTileProps) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
-  // "How sure?" only where there is an interval to be sure about. A count —
-  // "stood down 3 times" — has none, and the toggle would promise one.
+  // "How sure?" only where there is an interval to be sure about. A count,
+  // "stood down 3 times", has none, and the toggle would promise one.
   const toggle = !finding.ready ? 'Why waiting?' : finding.precision ? 'How sure?' : 'Details';
   const extra = finding.ready
     ? [finding.precision, finding.detail].filter(Boolean)

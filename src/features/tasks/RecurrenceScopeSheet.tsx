@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
@@ -15,10 +16,10 @@ interface RecurrenceScopeSheetProps {
   date: string | null;
   /** What is being changed, for the sheet's title (e.g. "Move Gym session"). */
   title?: string;
-  /** The edit also changes what only the series has — its date, repeat, tags
-   *  or reminder — which apply to the whole series whichever is picked. */
+  /** The edit also changes what only the series has: its date, repeat, tags
+   *  or reminder, which apply to the whole series whichever is picked. */
   seriesChangesToo?: boolean;
-  /** The two rows' words, when the choice isn't an edit — a delete asks
+  /** The two rows' words, when the choice isn't an edit: a delete asks
    *  "skip this one, or delete the series". */
   occurrenceSubtitle?: string;
   seriesTitle?: string;
@@ -34,7 +35,7 @@ interface RecurrenceScopeSheetProps {
  * whole series.
  *
  * A recurring task is a single record, so every edit silently hit every future
- * occurrence — moving today's session an hour later moved all of them, with no
+ * occurrence: moving today's session an hour later moved all of them, with no
  * warning and no way back. This is the fork in the road; picking "this
  * occurrence" writes a per-date override instead of touching the series.
  */

@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { Checkbox } from '@/components/Checkbox';
+import { Pressable } from '@/components/Pressable';
 import { ProgressRing } from '@/components/ProgressRing';
 import { motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -42,10 +43,10 @@ interface HabitStepperProps {
  * The habit completion control, shared by the card, dashboard summary and
  * detail screen so the interaction is identical everywhere.
  *
- *   single-target (1×): a check circle — tap toggles done/undone.
- *   multi-target (n×):   a progress ring showing `done/target` — tap increments,
+ *   single-target (1×): a check circle, tap toggles done/undone.
+ *   multi-target (n×):   a progress ring showing `done/target`, tap increments,
  *                        long-press decrements.
- *   measured (2,000 ml): a ring filling with the day's amount — tap opens the
+ *   measured (2,000 ml): a ring filling with the day's amount, tap opens the
  *                        amount sheet, long-press takes off the last amount.
  *                        The sheet lives here, so every surface that shows a
  *                        habit can log an amount without wiring it up.
@@ -94,7 +95,7 @@ export function HabitStepper({
     scale.setValue(0.86);
     // Native gets the spring; web gets an equivalent eased timing. A JS-driven
     // spring does not reliably tick on react-native-web and could leave the
-    // control stranded at 0.86 — a timing always lands on its `toValue`, so the
+    // control stranded at 0.86: a timing always lands on its `toValue`, so the
     // pop is available everywhere instead of only on device.
     const anim = USE_NATIVE_DRIVER
       ? Animated.spring(scale, {
@@ -135,7 +136,7 @@ export function HabitStepper({
       }`;
 
   const handlePress = () => {
-    // A skipped/missed day is "handled" — tapping it undoes the skip (back to
+    // A skipped/missed day is "handled": tapping it undoes the skip (back to
     // pending) rather than logging a completion on top of it.
     if (dashed) {
       onClearSkip?.();
@@ -154,8 +155,8 @@ export function HabitStepper({
         : theme.colors.onPrimary;
 
   // A skipped/missed day keeps its own dashed marker (Checkbox has no skip
-  // state), and multi-target habits keep the progress ring. Everything else —
-  // the common single-target "one tap = done" case — reuses the shared Checkbox
+  // state), and multi-target habits keep the progress ring. Everything else,
+  // the common single-target "one tap = done" case, reuses the shared Checkbox
   // so habits and tasks complete with the exact same control and animation.
   if (dashed) {
     return (

@@ -14,7 +14,7 @@ import {
 
 /**
  * Speaks in focus mode, when this device has it switched on: each step's name
- * and length as it comes up — the first one too, as focus opens — and "Five
+ * and length as it comes up (the first one too, as focus opens) and "Five
  * minutes left" once per step when the countdown passes five minutes live.
  * Not while paused, and not for a run left long ago. Stops when focus closes.
  */

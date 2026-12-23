@@ -2,13 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
 import { HabitIcon } from '@/components/HabitIcon';
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Screen } from '@/components/Screen';
 import { SkipButton } from '@/components/SkipButton';
@@ -103,7 +104,7 @@ export function RoutinePlayerScreen() {
   );
   const meta = useRoutineTypeMeta(routine?.type);
   // A step's time is up while the player is on screen: with auto-advance on,
-  // tick it — read fresh from the store, so a step ticked by hand a moment
+  // tick it, read fresh from the store, so a step ticked by hand a moment
   // earlier is never un-ticked by the timer.
   const autoAdvanceStep = useCallback(
     (stepId: string) => {
@@ -151,7 +152,7 @@ export function RoutinePlayerScreen() {
     ? (routines.find((r) => r.id === routine.backupRoutineId) ?? null)
     : null;
   const inLite = isEssentialsOnly(routine);
-  // How the run went, once it is done — nothing when there is no honest length.
+  // How the run went, once it is done: nothing when there is no honest length.
   const finish = status === 'done' ? runFinish(routine, today) : null;
   // The way through on a rough day, offered once a run. Not for a routine
   // standing in for another: that is already the way through.
@@ -256,7 +257,7 @@ export function RoutinePlayerScreen() {
   }
 
   /** "That's all of it today": the steps left stay undecided, and the routine
-   *  stops asking. Recorded as a run that began — not as a skip. */
+   *  stops asking. Recorded as a run that began, not as a skip. */
   function stopHere() {
     const { handled, total } = day;
     haptic.light();
@@ -284,7 +285,7 @@ export function RoutinePlayerScreen() {
         <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
         <View style={styles.headerActions}>
           {/* Editing from inside the player, rather than only from the list.
-              A step you want to change is a step you are standing on — closing
+              A step you want to change is a step you are standing on: closing
               the routine, finding it again and opening the builder is three
               moves for a one-word edit. */}
           <IconButton
@@ -325,7 +326,9 @@ export function RoutinePlayerScreen() {
         <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
           <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={24} color={accent} />
         </View>
-        <Text variant="title">{routine.name}</Text>
+        <Text variant="title" heading={1}>
+          {routine.name}
+        </Text>
         <Text variant="caption" color="textMuted">
           {meta.label}
           {totalMinutes > 0 ? ` · ~${totalMinutes} min` : ` · ${meta.window}`}
@@ -489,7 +492,7 @@ export function RoutinePlayerScreen() {
                   ? finishLine(finish)
                   : day.skipped > 0
                     ? `Done. ${day.completed} ${day.completed === 1 ? 'step' : 'steps'}, ${day.skipped} set aside.`
-                    : 'Beautifully done. Every step honoured.'}
+                    : 'Every step done.'}
               </Text>
             </>
           ) : current ? (
@@ -623,7 +626,7 @@ export function RoutinePlayerScreen() {
               selected={autoAdvance}
               onPress={() => setAutoAdvance(!autoAdvance)}
             />
-            {/* Spoken step names in focus mode — offered only where this
+            {/* Spoken step names in focus mode: offered only where this
                 device can speak. */}
             {canSpeak && (
               <ControlPill
@@ -676,7 +679,9 @@ export function RoutinePlayerScreen() {
           }
           return (
             <Pressable
+              holdsControls
               accessibilityRole="button"
+              accessibilityLabel={done ? `Untick ${step.title}` : `Tick ${step.title}`}
               key={step.id}
               onPress={() => toggle(step.id)}
               style={[
@@ -790,7 +795,7 @@ export function RoutinePlayerScreen() {
   );
 }
 
-/** When to start, or how starting now lands against the routine's time —
+/** When to start, or how starting now lands against the routine's time:
  *  redrawn each minute, so "Start by 7:27" turns into "Starting now finishes
  *  8:06, 6 min past 8:00" on its own. */
 function PlanLine({ routine }: { routine: Routine }) {

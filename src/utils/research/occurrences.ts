@@ -15,8 +15,8 @@ import { isSpanCadence } from '../streak';
 /**
  * The missingness dataset: one row per scheduled habit occurrence.
  *
- * The day-grain dataset (`dataset.ts`) carries counts — habits scheduled,
- * completed, skipped excused, skipped owned — which is the right shape for
+ * The day-grain dataset (`dataset.ts`) carries counts: habits scheduled,
+ * completed, skipped excused, skipped owned, which is the right shape for
  * relating a day to a day and the wrong one for the question the study brief
  * actually asks: *which* occurrences go missing, and is a missed one a decision,
  * an absence or silence? Counts summed over a day cannot answer that. This
@@ -26,15 +26,15 @@ import { isSpanCadence } from '../streak';
  *
  * Periods come from `buildHabitPeriods`, so a row exists only for an occurrence
  * the app itself would count: never a day before the habit existed, never a
- * period still in progress, and a span habit in whole spans — Mon–Sun weeks,
+ * period still in progress, and a span habit in whole spans: Mon–Sun weeks,
  * calendar months, or stretches of N days (`period_end` says how long). The
  * notebook and the screen therefore cannot disagree about the denominator.
  *
  * Three columns that are null before their measurement began
  *
  * `app_opened` (migration 0049) and `logged_same_day` (migration 0043) only
- * exist from the day their logs started filling. Before that each is null —
- * unknown — never false. A completion ticked on a later day is deliberately
+ * exist from the day their logs started filling. Before that each is null:
+ * unknown, never false. A completion ticked on a later day is deliberately
  * stored with no time (`completionLog.ts`), so once timing began an untimed
  * completion *is* a back-dated one; before it began, an untimed completion is
  * simply untimed. The log's start is taken across every habit on the account,
@@ -45,7 +45,7 @@ import { isSpanCadence } from '../streak';
  */
 
 export type OccurrenceOutcome =
-  /** Done — the target for the period met. */
+  /** Done: the target for the period met. */
   | 'logged'
   /** Some of a multi-count target, nothing recorded about the rest. */
   | 'partial'

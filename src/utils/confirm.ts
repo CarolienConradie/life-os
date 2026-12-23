@@ -24,7 +24,7 @@ export function answerConfirmsWith(ask: AskOnScreen): () => void {
 /**
  * Cross-platform confirmation dialog.
  *
- * `Alert.alert` with multiple buttons **does not work on react-native-web** —
+ * `Alert.alert` with multiple buttons **does not work on react-native-web**:
  * RNW maps it to `window.alert`, which renders a single OK button and drops
  * every handler. Destructive confirmations therefore did nothing at all on web,
  * our primary deploy target: tapping "Delete" opened a dialog whose Delete
@@ -36,7 +36,7 @@ export function answerConfirmsWith(ask: AskOnScreen): () => void {
  * user affirms.
  *
  * Named `confirmDialog` rather than `confirm` so it can never be confused
- * with — or silently fall through to — the DOM global.
+ * with, or silently fall through to, the DOM global.
  *
  * Use this instead of `Alert.alert` for anything the user must agree to.
  * One-way notices (no choice to make) can still use `Alert.alert`, which

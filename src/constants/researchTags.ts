@@ -2,14 +2,14 @@
  * Maps your own habits and routine steps onto research constructs.
  *
  * The target dataset wants `exercise`, `meditation`, `breathwork` and
- * `social_activity`, but LifeOS has no first-class idea of any of them — they
+ * `social_activity`, but LifeOS has no first-class idea of any of them: they
  * exist only as habits, routine steps and tasks you named yourself. Rather than
  * add a column and a picker to every habit (a schema change, plus a UI decision
  * on day one of baseline), the mapping lives here: explicit, auditable, and
  * revisable without a migration.
  *
  * **This file is data, not logic.** Edit it as your habits change. If the
- * mapping stabilises, a `habits.research_tag` column is the natural next step —
+ * mapping stabilises, a `habits.research_tag` column is the natural next step,
  * but not before there is evidence it needs one.
  *
  * Matching is by lowercased substring against the habit or step name, so

@@ -9,7 +9,7 @@
  *
  * The sound language is designed once, as Web Audio voices. The web synthesises
  * them live; native cannot, so it plays the same voices rendered to files. That
- * arrangement was already true — but the rendering was done by hand, off the
+ * arrangement was already true, but the rendering was done by hand, off the
  * record, which meant the only way to change a sound on both platforms was to
  * change the code and then reproduce an offline step nobody had written down.
  *
@@ -62,7 +62,7 @@ function wave(type, phase) {
 /**
  * The Web Audio envelope, sample by sample: a linear ramp from silence to
  * `volume` over `attack`, then `exponentialRampToValueAtTime(0.001, duration)`
- * — which is a geometric decay between those two endpoints, not a linear one.
+ * (which is a geometric decay between those two endpoints, not a linear one).
  */
 function envelope(t, { duration, volume = 0.15, attack = 0.012 }) {
   if (t < attack) return (t / attack) * volume;
@@ -86,7 +86,7 @@ function render(voices) {
   }
 
   // A short fade at the very end. The voices decay to 0.001 rather than to
-  // zero, and stopping on a non-zero sample is a step — the same click the
+  // zero, and stopping on a non-zero sample is a step: the same click the
   // attack ramp exists to avoid, arriving at the other end of the note.
   const fade = Math.min(Math.round(0.008 * SAMPLE_RATE), frames);
   for (let i = 0; i < fade; i++) samples[frames - fade + i] *= 1 - i / fade;
@@ -132,5 +132,5 @@ for (const cue of cues) {
   const wav = toWav(render(voices));
   const path = join(OUT_DIR, `${cue}.wav`);
   writeFileSync(path, wav);
-  console.log(`${cue}.wav — ${(wav.length / 1024).toFixed(1)} KB`);
+  console.log(`${cue}.wav: ${(wav.length / 1024).toFixed(1)} KB`);
 }

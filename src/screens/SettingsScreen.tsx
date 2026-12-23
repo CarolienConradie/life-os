@@ -2,12 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
-import { Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Switch } from '@/components/Switch';
@@ -49,7 +50,7 @@ import { signOutConfirmation } from '@/utils/signOutConfirmation';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
-/** Length of a "go easy on me" window — a week, so it covers a bad patch
+/** Length of a "go easy on me" window: a week, so it covers a bad patch
  *  without becoming a setting the user forgets is on. */
 const GRACE_DAYS = 7;
 
@@ -58,7 +59,7 @@ const SIGN_OUT_FLUSH_MS = 3_000;
 
 export function SettingsScreen() {
   const theme = useTheme();
-  // A year of daily rows — the whole baseline, plus room for it to grow.
+  // A year of daily rows: the whole baseline, plus room for it to grow.
   const research = useResearchDataset(365);
   const navigation = useNavigation<Nav>();
   const settings = useSettingsStore();
@@ -204,7 +205,9 @@ export function SettingsScreen() {
           onPress={() => navigation.goBack()}
           accessibilityLabel="Go back"
         />
-        <Text variant="title">Settings</Text>
+        <Text variant="title" heading={1}>
+          Settings
+        </Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -320,9 +323,9 @@ export function SettingsScreen() {
         />
         <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
           {settings.feedback.celebrationIntensity === 'off'
-            ? 'No visual celebrations'
+            ? 'Nothing moves on milestones'
             : settings.feedback.celebrationIntensity === 'subtle'
-              ? 'Gentle animations on milestones'
+              ? 'A small animation on milestones'
               : 'Confetti and celebratory effects'}
         </Text>
       </Card>

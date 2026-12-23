@@ -24,12 +24,12 @@ import { useTasksStore } from '@/store/tasksStore';
  *     catches it (every store is idempotent via `loaded`).
  *
  * Every store's `load()` is a last-write-wins merge, so re-running this is safe
- * at any time — including the foreground refresh that converges devices — and
+ * at any time, including the foreground refresh that converges devices, and
  * never clobbers a local edit the sync queue hasn't pushed yet.
  *
  * Also clears cache entries left behind by the removed modules (goals,
  * wellness, cycle, shopping, medication, values). Those keys are no longer
- * written, so nothing would ever read or evict them again — on a device that
+ * written, so nothing would ever read or evict them again, on a device that
  * used those screens they would sit on disk indefinitely.
  */
 export async function loadAllSlices(): Promise<void> {
@@ -43,7 +43,7 @@ export async function loadAllSlices(): Promise<void> {
   void useDailyStateStore.getState().load();
   void useRitualSkipStore.getState().load();
 
-  // Deferred wave — everything else, after the first paint.
+  // Deferred wave: everything else, after the first paint.
   // `setTimeout(_, 0)` is enough on RN; the render commit runs first.
   await new Promise<void>((resolve) => {
     setTimeout(() => {

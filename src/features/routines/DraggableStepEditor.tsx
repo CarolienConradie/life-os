@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Animated, StyleSheet, TextInput, View } from 'react-native';
 import {
   PanGestureHandler,
   type PanGestureHandlerGestureEvent,
@@ -9,6 +9,7 @@ import {
 } from 'react-native-gesture-handler';
 
 import { HabitIcon } from '@/components/HabitIcon';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { INPUT_FONT_SIZE, motion, radius, spacing } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -49,7 +50,7 @@ interface DraggableStepEditorProps {
   onToggleEssential: (key: string) => void;
   /** Enter in a step's title: the parent adds or moves to the next step. */
   onSubmitTitle?: (key: string) => void;
-  /** Move a step one place up (-1) or down (1) — the path for a keyboard or a
+  /** Move a step one place up (-1) or down (1): the path for a keyboard or a
    *  screen reader, which can't drag. */
   onMove: (key: string, direction: 1 | -1) => void;
   /** Show the move buttons. Screen readers get the moves as actions anyway;
@@ -94,7 +95,7 @@ function move<T>(arr: T[], from: number, to: number): T[] {
  * (so the title stays editable and outer scroll is preserved). The dragged row
  * follows the finger while its neighbours slide out of the way; the new order
  * is committed on release. Built on RN Animated + gesture-handler's legacy pan
- * handler — no Reanimated dependency.
+ * handler: no Reanimated dependency.
  */
 export function DraggableStepEditor({
   steps,
@@ -148,7 +149,7 @@ export function DraggableStepEditor({
       let target = 0;
       if (a < h && i > a && i <= h) target = -ROW_H;
       else if (a > h && i >= h && i < a) target = ROW_H;
-      // The dragged row follows the finger and is left alone — that is direct
+      // The dragged row follows the finger and is left alone: that is direct
       // manipulation, not decoration. What is animated here is the *other*
       // rows sliding aside to open a gap, which is decorative, so under
       // reduce-motion they snap to their new position instead.
@@ -266,7 +267,6 @@ export function DraggableStepEditor({
                 />
                 <Pressable
                   onPress={() => onDelete(row.key)}
-                  hitSlop={6}
                   style={styles.deleteBtn}
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${name}`}
@@ -279,7 +279,6 @@ export function DraggableStepEditor({
                 {/* Essential star */}
                 <Pressable
                   onPress={() => onToggleEssential(row.key)}
-                  hitSlop={6}
                   accessibilityRole="button"
                   accessibilityLabel={`Essential: ${name}`}
                   accessibilityState={{ selected: !!row.essential }}
@@ -296,7 +295,6 @@ export function DraggableStepEditor({
                 {/* Time */}
                 <Pressable
                   onPress={() => onSetTime(row.key)}
-                  hitSlop={6}
                   style={styles.metaChip}
                   accessibilityRole="button"
                   accessibilityLabel={
@@ -314,10 +312,9 @@ export function DraggableStepEditor({
                   )}
                 </Pressable>
 
-                {/* The habit it counts toward — its icon once linked. */}
+                {/* The habit it counts toward: its icon once linked. */}
                 <Pressable
                   onPress={() => onSetHabit(row.key)}
-                  hitSlop={6}
                   style={styles.metaChip}
                   accessibilityRole="button"
                   accessibilityLabel={
@@ -346,7 +343,6 @@ export function DraggableStepEditor({
                     the rest is set. */}
                 <Pressable
                   onPress={() => onMore(row.key)}
-                  hitSlop={6}
                   style={styles.metaChip}
                   accessibilityRole="button"
                   accessibilityLabel={`More about ${name}${detailsLabel(row)}`}
@@ -366,7 +362,7 @@ export function DraggableStepEditor({
                 <View style={styles.durationGroup}>
                   <Pressable
                     onPress={() => onAdjustDuration(row.key, -1)}
-                    hitSlop={6}
+                    hitSlop={{ top: 8, bottom: 8, left: 4, right: 14 }}
                     accessibilityRole="button"
                     accessibilityLabel={`Shorter: ${name}, ${minutesLabel(row.durationMinutes)}`}
                     style={styles.durBtn}
@@ -378,7 +374,7 @@ export function DraggableStepEditor({
                   </Text>
                   <Pressable
                     onPress={() => onAdjustDuration(row.key, 1)}
-                    hitSlop={6}
+                    hitSlop={{ top: 8, bottom: 8, left: 14, right: 4 }}
                     accessibilityRole="button"
                     accessibilityLabel={`Longer: ${name}, ${minutesLabel(row.durationMinutes)}`}
                     style={styles.durBtn}
@@ -392,7 +388,7 @@ export function DraggableStepEditor({
                     <Pressable
                       onPress={() => onMove(row.key, -1)}
                       disabled={first}
-                      hitSlop={6}
+                      hitSlop={{ top: 8, bottom: 8 }}
                       accessibilityRole="button"
                       accessibilityLabel={`Move ${name} up`}
                       accessibilityState={{ disabled: first }}
@@ -404,7 +400,7 @@ export function DraggableStepEditor({
                     <Pressable
                       onPress={() => onMove(row.key, 1)}
                       disabled={last}
-                      hitSlop={6}
+                      hitSlop={{ top: 8, bottom: 8 }}
                       accessibilityRole="button"
                       accessibilityLabel={`Move ${name} down`}
                       accessibilityState={{ disabled: last }}
@@ -438,13 +434,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowBody: { flex: 1, justifyContent: 'center', paddingRight: spacing['sm+'], gap: spacing['xs+'] },
+  rowBody: { flex: 1, justifyContent: 'center', paddingRight: spacing['sm+'], gap: spacing.sm },
   rowTop: { flexDirection: 'row', alignItems: 'center' },
   // `minHeight` rather than a bare line of text: on the web the input element
-  // is the target, and one line of 15px text is 18px tall — under the minimum,
+  // is the target, and one line of 15px text is 18px tall, under the minimum,
   // and a click beside the text landed on the row instead of the field.
   input: { flex: 1, minHeight: 24, fontSize: INPUT_FONT_SIZE, paddingVertical: 0 },
-  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  rowMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
   metaChip: {
     minWidth: 34,
     height: 28,
@@ -461,7 +457,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  durValue: { minWidth: 30, textAlign: 'center' },
+  // Taps on the number go to the button nearer the finger.
+  durValue: { pointerEvents: 'none', minWidth: 30, textAlign: 'center' },
   moveGroup: { flexDirection: 'row', marginLeft: 'auto' },
   moveOff: { opacity: 0.3 },
   deleteBtn: {

@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { PRIORITY_BY_ID } from '@/constants/tasks';
@@ -41,7 +42,7 @@ import { changeTasksWithUndo, deleteTasksWithUndo, snoozeWithUndo } from './task
 interface TaskPageProps {
   visible: boolean;
   taskId: string;
-  /** A repeat's occurrence the page was opened from — what Skip and Edit's
+  /** A repeat's occurrence the page was opened from, what Skip and Edit's
    *  "only this one" mean. */
   date?: ISODateString;
   onClose: () => void;
@@ -51,7 +52,7 @@ interface TaskPageProps {
 
 /**
  * A task, all of it, with what you can do to it: its notes with their links,
- * its dates — added, due, planned, done — and for a repeat, how its last
+ * its dates (added, due, planned, done) and for a repeat, how its last
  * occurrences went. Every action is on the page and can be undone. It opens
  * over the list it came from, the same way its edit form does.
  *
@@ -94,13 +95,13 @@ export function TaskPage({ visible, taskId, date, onClose, fromReminder = false 
   const history = repeating ? occurrenceHistory(task, today) : null;
 
   // What the one button does, said plainly. A repeating task is never
-  // `completed`, so this offered "Mark complete" on one already done today —
+  // `completed`, so this offered "Mark complete" on one already done today,
   // and the tap un-ticked it.
   const action: {
     label: string;
     icon: keyof typeof Ionicons.glyphMap;
     variant: 'primary' | 'ghost';
-    /** The toast after the tap — a tick that moves a repeat on leaves this
+    /** The toast after the tap: a tick that moves a repeat on leaves this
      *  button saying something else, so the way back is there. */
     done: string;
   } = !repeating

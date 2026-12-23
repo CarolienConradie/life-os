@@ -1,7 +1,7 @@
 /**
  * The Tasks tab's keys on a desktop (item 13): move through the list and act on
  * the task under the cursor without reaching for the mouse. A key with ⌘, Ctrl
- * or Alt is left alone — those belong to the browser and the palette — and
+ * or Alt is left alone, those belong to the browser and the palette, and
  * typing in a field is typing, as in routines' focus keys.
  */
 
@@ -54,7 +54,7 @@ export function taskKeyAction(input: TaskKeyInput): TaskKeyAction | null {
   return KEYS[input.key] ?? KEYS[input.key.toLowerCase()] ?? null;
 }
 
-/** Every id from `from` to `to` in `ids`' order, both ends included — a
+/** Every id from `from` to `to` in `ids`' order, both ends included: a
  *  shift-click's range. Just `to` when `from` isn't among them. */
 export function rangeBetween(ids: string[], from: string, to: string): string[] {
   const a = ids.indexOf(from);

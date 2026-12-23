@@ -13,8 +13,7 @@ import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Text } from '@/components/Text';
 import { FOCUS_AREAS, WELLNESS_PRIORITIES } from '@/constants/options';
-import { radius, spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
+import { spacing } from '@/constants/theme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useConflictLog } from '@/services/conflictLog';
 import { useAuthStore } from '@/store/authStore';
@@ -28,7 +27,6 @@ import { longestStreak } from '@/utils';
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
 export function ProfileScreen() {
-  const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const profile = useAuthStore((s) => s.profile);
 
@@ -37,7 +35,7 @@ export function ProfileScreen() {
   const reflections = useReflectionStore((s) => s.reflections);
   const checkIns = useMoodCheckInStore((s) => s.checkIns);
 
-  // Shown with its count when there is one, and without when there is not —
+  // Shown with its count when there is one, and without when there is not,
   // rather than hidden on zero, which would make the feature undiscoverable
   // until the day it already mattered.
   const conflicts = useConflictLog((s) => s.conflicts);
@@ -77,7 +75,7 @@ export function ProfileScreen() {
           onPress={() => navigation.goBack()}
           accessibilityLabel="Go back"
         />
-        <Text variant="title" style={{ flex: 1 }}>
+        <Text variant="title" heading={1} style={{ flex: 1 }}>
           Profile
         </Text>
         <IconButton
@@ -100,47 +98,20 @@ export function ProfileScreen() {
         </View>
       </Card>
 
-      {/* Life analytics */}
+      {/* Counts */}
       <View style={styles.section}>
-        <SectionHeader title="Life analytics" caption="Your quiet progress" />
-        <View style={styles.statGrid}>
-          <StatTile
-            icon="checkmark-done-outline"
-            value={`${analytics.tasksDone}`}
-            label="Tasks done"
-            tone={theme.colors.info}
-          />
-          <StatTile
-            icon="flame-outline"
-            value={`${analytics.bestStreak}`}
-            label="Best streak"
-            tone={theme.colors.danger}
-          />
-          <StatTile
-            icon="repeat-outline"
-            value={`${analytics.habitsActive}`}
-            label="Active habits"
-            tone={theme.colors.accent}
-          />
-          <StatTile
-            icon="moon-outline"
-            value={`${analytics.reflections}`}
-            label="Reflections"
-            tone={theme.colors.accentDeep}
-          />
-          <StatTile
-            icon="happy-outline"
+        <SectionHeader title="So far" />
+        <Card padding={16} style={styles.counts}>
+          <Count label="Tasks done" value={`${analytics.tasksDone}`} />
+          <Count label="Best habit streak" value={`${analytics.bestStreak}`} />
+          <Count label="Active habits" value={`${analytics.habitsActive}`} />
+          <Count label="Reflections" value={`${analytics.reflections}`} />
+          <Count label="Check-ins" value={`${checkIns.length}`} />
+          <Count
+            label="Average mood, last 7 days"
             value={analytics.avgMood ? analytics.avgMood.toFixed(1) : '–'}
-            label="Avg mood (7d)"
-            tone={theme.colors.warning}
           />
-          <StatTile
-            icon="pulse-outline"
-            value={`${checkIns.length}`}
-            label="Check-ins"
-            tone={theme.colors.success}
-          />
-        </View>
+        </Card>
       </View>
 
       {/* Focus areas */}
@@ -153,12 +124,7 @@ export function ProfileScreen() {
             </Text>
           ) : (
             focusLabels.map((f) => (
-              <Chip
-                key={f!.id}
-                label={f!.label}
-                icon={f!.icon as keyof typeof Ionicons.glyphMap}
-                selected
-              />
+              <Chip key={f!.id} label={f!.label} icon={f!.icon as keyof typeof Ionicons.glyphMap} />
             ))
           )}
         </View>
@@ -174,13 +140,7 @@ export function ProfileScreen() {
             </Text>
           ) : (
             wellnessLabels.map((w) => (
-              <Chip
-                key={w!.id}
-                label={w!.label}
-                icon={w!.icon as keyof typeof Ionicons.glyphMap}
-                tone={theme.colors.info}
-                selected
-              />
+              <Chip key={w!.id} label={w!.label} icon={w!.icon as keyof typeof Ionicons.glyphMap} />
             ))
           )}
         </View>
@@ -233,29 +193,16 @@ export function ProfileScreen() {
   );
 }
 
-function StatTile({
-  icon,
-  value,
-  label,
-  tone,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  value: string;
-  label: string;
-  tone: string;
-}) {
+function Count({ label, value }: { label: string; value: string }) {
   return (
-    <Card padding={16} style={styles.statTile}>
-      <View style={[styles.statIcon, { backgroundColor: tone + '1A' }]}>
-        <Ionicons name={icon} size={16} color={tone} />
-      </View>
-      <Text variant="title" style={styles.statValue}>
-        {value}
-      </Text>
-      <Text variant="caption" color="textMuted">
+    <View style={styles.count}>
+      <Text variant="body" color="textSecondary">
         {label}
       </Text>
-    </Card>
+      <Text variant="bodyStrong" style={styles.countValue}>
+        {value}
+      </Text>
+    </View>
   );
 }
 
@@ -275,33 +222,9 @@ const styles = StyleSheet.create({
   },
   identityText: { flex: 1, gap: spacing.xs },
   section: { marginTop: spacing['2xl'], gap: spacing.md },
-  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing['sm+'] },
-  reviewCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing['md+'],
-    marginTop: spacing.md,
-  },
-  reviewIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Three to a row. A fixed 31.5% plus two gaps came to the full width of a
-  // phone, so rounding pushed the third tile onto its own row and left the
-  // right third of every row empty. A smaller base that grows to fill fits.
-  statTile: { flexGrow: 1, flexBasis: '30%', gap: spacing['xs+'] },
-  statIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing['2xs'],
-  },
-  statValue: { fontSize: 22 },
+  counts: { gap: spacing.md },
+  count: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  countValue: { fontVariant: ['tabular-nums'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   settingsBtn: { marginTop: spacing['3xl'] },
 });

@@ -7,7 +7,7 @@ import { currentStreak } from '@/utils';
 
 /**
  * Returns a streak function that forgives days you were not expected to show
- * up — a habit's run isn't broken by a week you explicitly asked the app to go
+ * up: a habit's run isn't broken by a week you explicitly asked the app to go
  * easy on you.
  *
  * Cycle phase used to be a second source of forgiveness here, unioned with the

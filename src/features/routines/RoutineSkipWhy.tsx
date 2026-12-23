@@ -11,7 +11,7 @@ import type { ISODateString, Routine } from '@/types';
 import { SKIP_NOTE_MAX, skipNoteOn } from '@/utils';
 
 /**
- * Why it was skipped — asked after the skip, never before it, so letting a
+ * Why it was skipped: asked after the skip, never before it, so letting a
  * routine go stays one tap. Optional and never preselected: no reason is a
  * legitimate answer, and tapping the chosen one again clears it. The note is
  * kept when the field is left.

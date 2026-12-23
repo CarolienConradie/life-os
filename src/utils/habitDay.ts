@@ -16,7 +16,7 @@ import {
 } from './streak.ts';
 
 /**
- * Which habits a day holds, and what became of each — the one answer every
+ * Which habits a day holds, and what became of each: the one answer every
  * surface reads.
  *
  * The Habits screen used to list every active habit on every day, while the
@@ -34,7 +34,7 @@ import {
 /**
  * Whether the habit's own schedule, and its age, put it on `date`.
  *
- * A habit cannot be due before it existed — the same refusal Analytics makes —
+ * A habit cannot be due before it existed, the same refusal Analytics makes,
  * so a habit made on Friday is not "missed" on the Wednesday before when you
  * look back along the day strip. Archived habits are not this function's
  * business: their past was scheduled, and the detail screen still reads it.
@@ -99,7 +99,7 @@ export function habitsForDay(habits: Habit[], date: ISODateString): HabitDay {
   return day;
 }
 
-/** Habits still to do on `date` — due, not done, not set aside — the number
+/** Habits still to do on `date` (due, not done, not set aside) the number
  *  on the app icon. Quit, paused and finished habits owe nothing. */
 export function openCount(habits: Habit[], date: ISODateString): number {
   const c = dayCount(habitsForDay(habits, date));
@@ -121,7 +121,7 @@ export function dayCount(day: HabitDay): { done: number; of: number; skipped: nu
  * on all three is "3 of 3", not "3/7". Skipped days leave the count, as they do
  * on the day itself. A weekly habit counts its sessions against its target.
  *
- * `due` covers the whole week, including days still ahead — "1 of 3 this week"
+ * `due` covers the whole week, including days still ahead: "1 of 3 this week"
  * on a Tuesday is the honest reading of a habit with two sessions to come.
  */
 export function weekProgress(habit: Habit, date: ISODateString): { done: number; due: number } {
@@ -150,7 +150,7 @@ export interface SpanProgress {
 }
 
 /**
- * Where a span habit stands in the span containing `date` — the arithmetic
+ * Where a span habit stands in the span containing `date`: the arithmetic
  * behind "1 of 3 this month · 12 days left". Null for a day-by-day habit.
  */
 export function spanProgress(
@@ -169,7 +169,7 @@ export function spanProgress(
   };
 }
 
-/** "this week", "this month", "these 10 days" — or "that …" for a span that
+/** "this week", "this month", "these 10 days", or "that …" for a span that
  *  is over. Empty for a day-by-day habit. */
 export function spanWord(habit: Habit, current = true): string {
   const h = habitAsOf(habit, todayISO());

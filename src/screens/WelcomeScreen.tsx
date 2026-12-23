@@ -17,10 +17,14 @@ import { activateDemo } from '@/utils/activateDemo';
 type Nav = NativeStackNavigationProp<AuthStackParamList, 'Welcome'>;
 
 const PILLARS = [
-  { icon: 'checkmark-circle-outline', label: 'Tasks', copy: 'Hold what matters, gently.' },
-  { icon: 'repeat-outline', label: 'Habits', copy: 'Build a rhythm that lasts.' },
-  { icon: 'time-outline', label: 'Routines', copy: 'Shape your mornings and nights.' },
-  { icon: 'sparkles-outline', label: 'Reflection', copy: 'End each day with intention.' },
+  {
+    icon: 'checkmark-circle-outline',
+    label: 'Tasks',
+    copy: 'Sorted into lists, with a date only if it needs one.',
+  },
+  { icon: 'repeat-outline', label: 'Habits', copy: 'Tick one off on each day it is due.' },
+  { icon: 'time-outline', label: 'Routines', copy: 'Steps you can follow, morning and night.' },
+  { icon: 'moon-outline', label: 'Reflection', copy: 'A few lines at the end of the day.' },
 ] as const;
 
 export function WelcomeScreen() {
@@ -35,12 +39,12 @@ export function WelcomeScreen() {
           <View style={[styles.mark, { borderColor: theme.colors.accent }]}>
             <View style={[styles.dot, { backgroundColor: theme.colors.accent }]} />
           </View>
-          <Text variant="display" style={styles.title}>
-            A calmer way{'\n'}to live on purpose.
+          <Text variant="display" heading={1} style={styles.title}>
+            Your day,{'\n'}on one page.
           </Text>
           <Text variant="body" color="textSecondary" style={styles.subtitle}>
-            LifeOS brings your tasks, habits, routines and reflections into one quiet, considered
-            space.
+            LifeOS keeps your tasks, habits, routines and reflections together, on your phone and
+            your computer.
           </Text>
         </View>
 

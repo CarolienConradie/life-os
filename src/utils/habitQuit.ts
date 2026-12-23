@@ -9,7 +9,7 @@ import { habitStart } from './habitLife';
  * Everything else in the app reads "done is good, silence is a miss". For a
  * habit being broken that reading is backwards: the good day is the one with
  * nothing in it. So a quit habit logs slips, in its own `slipLog`, and is
- * never due — `isHabitDueOn` says no — which keeps it out of the day's count,
+ * never due, `isHabitDueOn` says no, which keeps it out of the day's count,
  * the streak, the rates, the research export and the reminders in one place.
  *
  * And the honest word is *recorded*. A day with no slip logged is a day with
@@ -27,7 +27,7 @@ export function slipsOn(habit: Pick<Habit, 'slipLog'>, date: ISODateString): num
   return n;
 }
 
-/** Whether `date` went past the allowance — any slip, when there is none. */
+/** Whether `date` went past the allowance: any slip, when there is none. */
 export function isOverOn(
   habit: Pick<Habit, 'slipLog' | 'allowance'>,
   date: ISODateString,
@@ -54,7 +54,7 @@ export interface QuitRun {
 
 /**
  * The counter on a quit habit, by calendar day: a slip yesterday is "1 day",
- * one today is "0". `best` is the highest the counter has ever shown — the
+ * one today is "0". `best` is the highest the counter has ever shown: the
  * morning of each day a slip later came, and today.
  */
 export function quitRun(habit: Habit, asOf: ISODateString = todayISO()): QuitRun {

@@ -105,7 +105,7 @@ interface HabitsState {
   /** Add one completion for `date` (default today), capped at the period target
    *  so a stepper can't overshoot 8/8. No-op once the period is complete. */
   increment: (id: string, date?: string) => Promise<void>;
-  /** Log a day all the way to its target in one write — "done", for a habit
+  /** Log a day all the way to its target in one write: "done", for a habit
    *  counted several times. A no-op once the period is complete. */
   fillDate: (id: string, date: string) => Promise<void>;
   /** Remove every completion and any skip recorded for a day: "nothing
@@ -120,8 +120,8 @@ interface HabitsState {
   unlogFromStep: (id: string, via: RoutineStepRef) => Promise<void>;
   /** Minutes habits: start a timer now. */
   startTimer: (id: string) => Promise<void>;
-  /** Stop the running timer and log its minutes — or `minutes`, when the
-   *  person corrected them — against the day it began. */
+  /** Stop the running timer and log its minutes, or `minutes`, when the
+   *  person corrected them: against the day it began. */
   stopTimer: (id: string, minutes?: number) => Promise<void>;
   /** Stop the running timer and log nothing. */
   discardTimer: (id: string) => Promise<void>;
@@ -143,7 +143,7 @@ interface HabitsState {
   ) => Promise<void>;
   /** Put a habit back on its schedule today. */
   resume: (id: string) => Promise<void>;
-  /** The same pause for every active habit being built — a holiday. A quit
+  /** The same pause for every active habit being built: a holiday. A quit
    *  habit has nothing due to pause. */
   pauseAll: (from: string, until: string | null, reason?: HabitPauseReason) => Promise<void>;
   resumeAll: () => Promise<void>;
@@ -179,7 +179,7 @@ interface HabitsState {
   restore: (habit: Habit) => Promise<void>;
 }
 
-/** The streak as the screens show it — grace window included — so a milestone
+/** The streak as the screens show it, grace window included, so a milestone
  *  is announced at the number the flame next to the habit says. */
 function shownStreak(habit: Habit): number {
   const { graceFrom, graceUntil } = useSettingsStore.getState();
@@ -191,7 +191,7 @@ function shownStreak(habit: Habit): number {
 
 /**
  * The cue after a log: the milestone, if this log just took the streak past
- * one, else the ordinary tick — one cue, not two on top of each other.
+ * one, else the ordinary tick: one cue, not two on top of each other.
  */
 function feedbackAfterLog(habit: Habit, before: number, updated: Habit | undefined) {
   const mark = updated ? milestoneCrossed(updated, before, shownStreak(updated)) : null;
@@ -342,7 +342,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     // Cap at the period target: for a daily 8× habit that's 8 per day, for a
     // weekly 3× habit that's 3 per week. `isPeriodComplete` encodes both.
     if (isPeriodComplete(habit, date)) return;
-    // A measured habit has no "one more" — an increment completes its day.
+    // A measured habit has no "one more": an increment completes its day.
     if (isMeasured(habit)) return get().fillDate(id, date);
     const before = shownStreak(habit);
     await get().update(id, {
@@ -416,7 +416,7 @@ export const useHabitsStore = create<HabitsState>((set, get) => ({
     if (!(value > 0)) return get().discardTimer(id);
     const before = shownStreak(habit);
     // One write: the minutes in, the timer cleared. Logged as live on the day
-    // it began — it was timed, not back-dated — even when it ran past midnight.
+    // it began (it was timed, not back-dated) even when it ran past midnight.
     await get().update(id, {
       ...logAmountPatch(habit, day, value, now, day),
       ...clearSkipPatch(true, habit, day),

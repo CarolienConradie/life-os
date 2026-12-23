@@ -21,7 +21,7 @@ export const ROUTINE_TYPES: RoutineTypeMeta[] = [
   {
     id: 'morning',
     label: 'Morning',
-    description: 'Start the day with intention',
+    description: 'Before the day starts',
     icon: 'sunny-outline',
     color: '#7E9B8A',
     window: 'Before 11am',
@@ -64,8 +64,8 @@ export const ROUTINE_TYPE_BY_ID: Record<string, RoutineTypeMeta> = ROUTINE_TYPES
  * Fallback meta for user-defined routine types that aren't in ROUTINE_TYPES.
  * Callers should try customRoutineTypes from Settings first, then this.
  *
- * Custom type ids are generated uuids, so title-casing the id — which is what
- * this used to do unconditionally — printed a raw uuid as the routine's label
+ * Custom type ids are generated uuids, so title-casing the id, which is what
+ * this used to do unconditionally: printed a raw uuid as the routine's label
  * and group header whenever the category itself hadn't arrived yet. "Custom"
  * is vague but honest; the real label appears as soon as the profile syncs.
  */

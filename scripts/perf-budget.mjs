@@ -39,7 +39,7 @@ async function measure(files, pattern) {
   for (const rel of matched) {
     const buf = await readFile(path.join(dist, rel));
     raw += buf.byteLength;
-    // Level 9 and brotli quality 11 — what a CDN serves from its cache, not
+    // Level 9 and brotli quality 11: what a CDN serves from its cache, not
     // what it compresses on the fly, so the number is the one a repeat visitor
     // actually downloads.
     gzip += gzipSync(buf, { level: 9 }).byteLength;

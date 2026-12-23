@@ -1,7 +1,7 @@
 // Post-export PWA injector. Expo's web export doesn't add a manifest or service
 // worker, so after `expo export --platform web` we copy the PWA assets from
 // public/ into dist/ (or the folder given as the first argument) and inject the head + SW registration into index.html.
-// Idempotent — safe to run repeatedly.
+// Idempotent: safe to run repeatedly.
 //
 // The HTML itself lives in pwaHtml.mjs, which has tests; this file is the IO.
 import { readFile, writeFile, readdir, copyFile, access } from 'node:fs/promises';
@@ -34,7 +34,7 @@ async function exists(p) {
 
 const indexPath = path.join(dist, 'index.html');
 if (!(await exists(indexPath))) {
-  console.error(`✗ ${outDir}/index.html not found — run \`expo export --platform web\` first.`);
+  console.error(`✗ ${outDir}/index.html not found: run \`expo export --platform web\` first.`);
   process.exit(1);
 }
 
@@ -56,9 +56,9 @@ const swPath = path.join(dist, 'sw.js');
 if (await exists(swPath)) {
   const buildId = buildIdFrom(html);
   await writeFile(swPath, stampServiceWorker(await readFile(swPath, 'utf8'), buildId));
-  if (!buildId) console.warn('! no hashed bundle found — the service worker cache is unversioned');
+  if (!buildId) console.warn('! no hashed bundle found: the service worker cache is unversioned');
 }
 
 // 4. Head tags, global CSS and the registration script tag.
 await writeFile(indexPath, injectPwa(html));
-console.log('✓ PWA injected — manifest, icons, theme-color, and service worker registered.');
+console.log('✓ PWA injected: manifest, icons, theme-color, and service worker registered.');

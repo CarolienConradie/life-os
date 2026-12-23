@@ -10,7 +10,7 @@ import { EVIDENCE_GATES } from './gate';
  *
  * The morning ritual, the quick check-in and the evening ritual all ask about
  * mood on a 1–10 scale, so they are one series. A day with several answers is
- * their mean — a summary of the day, not a claim about any one moment. (For
+ * their mean: a summary of the day, not a claim about any one moment. (For
  * *within-day* movement, see `buildDayShape`; that is the view this one
  * deliberately collapses.)
  *
@@ -20,7 +20,7 @@ import { EVIDENCE_GATES } from './gate';
  * check-ins recorded before the scale change are 1–5 and are excluded outright
  * rather than converted: a 4 meant "good" on the old scale and "below
  * middling" on the new one, and doubling the old values would produce a series
- * that can only land on even numbers — coarser and more volatile than what was
+ * that can only land on even numbers: coarser and more volatile than what was
  * actually recorded.
  *
  * The old rows are still stored, still exported, and still carry `mood_scale`
@@ -35,12 +35,12 @@ export interface MoodSeriesInput {
 
 export interface MoodSeries {
   dates: ISODateString[];
-  /** Sparse axis labels — first, middle, last. */
+  /** Sparse axis labels: first, middle, last. */
   labels: string[];
   /** Daily means on the current 1–10 scale. Null on days with no answer. */
   values: (number | null)[];
   avg: number | null;
-  /** Days contributing, not answers — the series is one point per day. */
+  /** Days contributing, not answers: the series is one point per day. */
   count: number;
   /**
    * Where the average plausibly sits, on the *effective* number of days. Null
@@ -50,7 +50,7 @@ export interface MoodSeries {
   avgRange: ConfidenceInterval | null;
   /**
    * True when there are enough days for an average but too few *independent*
-   * ones to say where it sits — the days move together so strongly that the
+   * ones to say where it sits: the days move together so strongly that the
    * range is unbounded. Distinct from `avgRange` being null below the gate:
    * that is "not yet", this is "these days cannot pin it down".
    */
@@ -97,7 +97,7 @@ export function buildMoodSeries(
   };
 
   for (const c of input.checkIns) {
-    // A row with no scale predates the change, so it is 1–5 — never the
+    // A row with no scale predates the change, so it is 1–5, never the
     // current scale by default.
     if ((c.moodScale ?? LEGACY_MOOD_SCALE) !== MOOD_SCALE_MAX) continue;
     add(c.date, c.mood);

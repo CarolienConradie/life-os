@@ -7,7 +7,7 @@ import type { AppStackParamList } from '@/navigation/types';
 import { reminderLink } from '@/utils/reminderLink';
 
 /**
- * Opens what a tapped reminder points at — a routine's player, or a task — on
+ * Opens what a tapped reminder points at (a routine's player, or a task) on
  * the web app.
  *
  * Two ways in. A tap that opens the app cold arrives with the link in the

@@ -17,7 +17,7 @@ export const dailyStateService = {
   },
 
   /**
-   * Save by `(user_id, event_date, slot)` — one check-in per slot per day.
+   * Save by `(user_id, event_date, slot)`: one check-in per slot per day.
    *
    * The client id is deliberately *not* sent, matching morningService /
    * reflectionService: on a conflict the row keeps its existing PK, so

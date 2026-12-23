@@ -115,7 +115,7 @@ export function HabitsScreen() {
   const allPaused = day.paused.length > 0 && day.due.length === 0 && day.notDue.length === 0;
   const holiday = allPaused ? pauseAround(day.paused[0]!, selectedDate) : null;
 
-  // The row moves when the hold expires, not when it was tapped — so the
+  // The row moves when the hold expires, not when it was tapped, so the
   // reorder is what gets animated, rather than an already-settled list.
   useEffect(() => {
     if (linger.size === 0) return;
@@ -125,7 +125,7 @@ export function HabitsScreen() {
     };
   }, [linger, preserveScroll]);
 
-  // Skips leave both halves of the count and are named beside it — the same
+  // Skips leave both halves of the count and are named beside it: the same
   // rule and the same numbers as the Dashboard, because it is the same call.
   const count = dayCount(day);
   const ratio = count.of ? count.done / count.of : 0;
@@ -161,10 +161,12 @@ export function HabitsScreen() {
     <Screen scroll {...anchorProps}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text variant="title">Habits</Text>
+          <Text variant="title" heading={1}>
+            Habits
+          </Text>
           <Text variant="body" color="textMuted">
             {allHabits.length === 0
-              ? 'Build your rhythm'
+              ? 'None yet'
               : day.due.length === 0
                 ? `Nothing due ${isViewingToday ? 'today' : 'that day'}`
                 : `${count.done} of ${count.of} ${isViewingToday ? 'today' : 'done'}${skippedNote}`}
@@ -297,14 +299,12 @@ export function HabitsScreen() {
           />
           <View style={styles.summaryText}>
             <Text variant="heading">
-              {ratio >= 1 ? 'Beautifully done.' : ratio > 0 ? 'In motion.' : 'A fresh start.'}
+              {ratio >= 1 ? 'All done' : `${count.of - count.done} to go`}
             </Text>
             <Text variant="body" color="textMuted">
               {ratio >= 1
-                ? isViewingToday
-                  ? 'Every habit honoured today.'
-                  : 'Every habit honoured that day.'
-                : 'Small, repeatable actions compound. Tap a habit to open it.'}
+                ? `Every habit ${isViewingToday ? 'today' : 'that day'}.`
+                : 'Tap a habit to open it.'}
               {count.skipped > 0 ? ` ${count.skipped} set aside.` : ''}
             </Text>
           </View>
@@ -360,7 +360,7 @@ export function HabitsScreen() {
         <EmptyState
           icon="repeat-outline"
           title="No habits yet"
-          message="Choose one small thing you'd like to do consistently. Start with just one."
+          message="Pick one small thing you want to do regularly."
           actionLabel="Create a habit"
           onAction={() => setComposerOpen(true)}
         />
@@ -388,8 +388,8 @@ export function HabitsScreen() {
               Nothing scheduled {isViewingToday ? 'today' : 'that day'}.
             </Text>
           )}
-          {/* Habits not scheduled this day: still loggable — a walk on an off
-              day is still a walk — but folded away, and out of the count. */}
+          {/* Habits not scheduled this day: still loggable, a walk on an off
+              day is still a walk, but folded away, and out of the count. */}
           {notDue.length > 0 && (
             <Pressable
               onPress={() => {
@@ -413,7 +413,7 @@ export function HabitsScreen() {
           )}
           {showNotDue && notDue.map(renderCard)}
           {/* Paused habits: off the schedule and out of the count, but still
-              here to log or resume — a pause is not an archive. */}
+              here to log or resume, a pause is not an archive. */}
           {paused.length > 0 && !allPaused && (
             <Pressable
               onPress={() => {
@@ -438,7 +438,7 @@ export function HabitsScreen() {
           )}
           {(showPaused || allPaused) && paused.map(renderCard)}
           {/* Challenges past their last day: owed nothing, kept for their
-              result — and to carry on with, from the habit itself. */}
+              result, and to carry on with, from the habit itself. */}
           {ended.length > 0 && (
             <Pressable
               onPress={() => {
@@ -477,7 +477,7 @@ export function HabitsScreen() {
               ),
             )}
           {/* Habits being broken: their own section, because nothing in the
-              list above — the count, the ring, "done" — means the same for them. */}
+              list above (the count, the ring, "done") means the same for them. */}
           {quitting.length > 0 && (
             <View style={styles.section}>
               <Text variant="label" color="textMuted" style={styles.sectionHeader}>
@@ -553,8 +553,8 @@ export function HabitsScreen() {
   );
 }
 
-/** A day's habits, already in order, grouped by part of the day — morning,
- *  afternoon, evening, anytime — keeping the order within each. Empty parts
+/** A day's habits, already in order, grouped by part of the day: morning,
+ *  afternoon, evening, anytime: keeping the order within each. Empty parts
  *  drop out. */
 function sectionsOf(habits: Habit[]) {
   return HABIT_DAY_PARTS.map(({ id, label }) => ({
@@ -579,8 +579,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // `flexGrow` + `space-between` let the strip fill the column on a wide screen
-  // — 14 fixed 44px cells left a visible gap on the right while every card
+  // `flexGrow` + `space-between` let the strip fill the column on a wide screen:
+  // 14 fixed 44px cells left a visible gap on the right while every card
   // beneath spanned the full width. On a phone the days overflow, `flexGrow`
   // does nothing, and it scrolls as before.
   dayStrip: {

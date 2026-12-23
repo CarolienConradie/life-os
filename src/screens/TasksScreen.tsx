@@ -116,7 +116,7 @@ export function TasksScreen() {
   const today = useToday();
 
   // View / sort / category persist across visits (settings store); search is
-  // deliberately transient — a stale query on return would just hide tasks.
+  // deliberately transient: a stale query on return would just hide tasks.
   const taskPrefs = useSettingsStore((s) => s.taskPrefs);
   const setTaskPrefs = useSettingsStore((s) => s.setTaskPrefs);
   const view = taskPrefs.view as TaskView;
@@ -190,7 +190,7 @@ export function TasksScreen() {
   );
 
   /**
-   * Custom order renders one flat, draggable list instead of date sections —
+   * Custom order renders one flat, draggable list instead of date sections:
    * dragging between "Overdue" and "Today" buckets would be meaningless, and
    * the manual index is a single global order. Recurring *occurrences* are
    * derived rows with no stable identity to persist, so only real tasks appear.
@@ -206,8 +206,8 @@ export function TasksScreen() {
   const hasAny = manualMode ? manualTasks.length > 0 : sections.some((s) => s.data.length > 0);
 
   // Today's counts, the ones the tab badge and Today at a glance show. This said
-  // "8 open" — every task not completed, next week's and every repeating task
-  // included — beside a badge of 4.
+  // "8 open" (every task not completed, next week's and every repeating task
+  // included) beside a badge of 4.
   const day = useMemo(() => bucketTasksForDay(tasks, today), [tasks, today]);
   const leftToday = day.open.length;
   const doneToday = day.done.length;
@@ -241,7 +241,7 @@ export function TasksScreen() {
     setSelectedIds(new Set());
   }
   // Batch actions happen at once and can be undone from the toast, like a
-  // single delete — no "This can't be undone" to answer first.
+  // single delete: no "This can't be undone" to answer first.
   async function batchComplete() {
     animateLayout();
     // Only the ones still open: one already done today would be un-ticked.
@@ -289,7 +289,7 @@ export function TasksScreen() {
     if ('task' in item) {
       const id = item.task.id;
       // An occurrence row always re-completed, so a done occurrence could never
-      // be unchecked. Tapping a completed one now clears it instead — and on
+      // be unchecked. Tapping a completed one now clears it instead, and on
       // Today's done row, everything that made it done today, as the Today
       // card's un-tick does.
       if (item.log?.status === 'completed') {
@@ -310,8 +310,8 @@ export function TasksScreen() {
   /**
    * Skip a recurring task shown as a whole row (Today / All / Overdue / manual
    * views, where recurring tasks aren't expanded into occurrences). Synthesises
-   * the occurrence for its current due date so the same skip sheet — and the
-   * same roll-forward logic — applies as in the Upcoming view.
+   * the occurrence for its current due date so the same skip sheet, and the
+   * same roll-forward logic: applies as in the Upcoming view.
    */
   function handleTaskSkip(task: Task) {
     const date = task.dueDate ?? today;
@@ -363,7 +363,7 @@ export function TasksScreen() {
     () => (manualMode ? manualTasks : sections.flatMap((s) => s.data)),
     [manualMode, manualTasks, sections],
   );
-  // A task that leaves the list — done, moved — passes the cursor to the next.
+  // A task that leaves the list (done, moved) passes the cursor to the next.
   useEffect(() => {
     if (!cursor) return;
     const at = flatItems.findIndex((i) => keyOf(i) === cursor);
@@ -446,7 +446,7 @@ export function TasksScreen() {
   }, [isFocused, sheetOpen]);
 
   /** A row clicked: ⌘ or Ctrl adds it to a selection, Shift takes the range
-   *  from the last one; otherwise it opens — or, selecting, is ticked. */
+   *  from the last one; otherwise it opens, or, selecting, is ticked. */
   function onRowPress(item: Task, e?: GestureResponderEvent) {
     const mods = e?.nativeEvent as unknown as
       { shiftKey?: boolean; metaKey?: boolean; ctrlKey?: boolean } | undefined;
@@ -490,7 +490,7 @@ export function TasksScreen() {
   }
 
   // What a row does, behind one ref that never changes: each row is memoised,
-  // and a fresh set of callbacks every render — a cursor move, a task opened —
+  // and a fresh set of callbacks every render (a cursor move, a task opened)
   // used to re-render every row in the list.
   const rowActions = useRef<RowActions>(null!);
   rowActions.current = {
@@ -512,7 +512,7 @@ export function TasksScreen() {
     nav.navigate('TaskDetail', { taskId: task.id, date });
   }
 
-  // Actions-menu (⋯) callbacks — reuse the same handlers the swipe actions do,
+  // Actions-menu (⋯) callbacks: reuse the same handlers the swipe actions do,
   // resolving each SectionItem to its underlying task.
   function onActionOpen(item: SectionItem) {
     if ('task' in item) openTask(item.task, item.date);
@@ -564,7 +564,7 @@ export function TasksScreen() {
   }
 
   // NB: this used to be an `Alert.alert` action sheet, which react-native-web
-  // renders as a bare `window.alert` with no buttons — making sort unreachable
+  // renders as a bare `window.alert` with no buttons, making sort unreachable
   // on web, our primary deploy target. A sheet works on every platform.
   function openSort() {
     setSortSheetOpen(true);
@@ -615,7 +615,7 @@ export function TasksScreen() {
 
   return (
     <Screen scroll>
-      {/* Selection bar — replaces the normal header/controls while selecting */}
+      {/* Selection bar: replaces the normal header/controls while selecting */}
       {inSelectMode && (
         <View style={styles.header}>
           <Pressable
@@ -628,7 +628,9 @@ export function TasksScreen() {
             <Ionicons name="close" size={20} color={theme.colors.textSecondary} />
           </Pressable>
           <View style={{ flex: 1, marginLeft: spacing.md }}>
-            <Text variant="title">{selectedIds.size} selected</Text>
+            <Text variant="title" heading={1}>
+              {selectedIds.size} selected
+            </Text>
           </View>
           <Pressable onPress={toggleSelectAll} hitSlop={8} accessibilityRole="button">
             <Text variant="bodyStrong" color="accentDeep">
@@ -669,7 +671,9 @@ export function TasksScreen() {
           {/* Header */}
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <Text variant="title">Tasks</Text>
+              <Text variant="title" heading={1}>
+                Tasks
+              </Text>
               {/* Short enough to stay on one line beside four buttons at 375px. */}
               <Text variant="body" color="textMuted">
                 {doneToday === 0
@@ -860,7 +864,7 @@ export function TasksScreen() {
                 </Pressable>
               </View>
 
-              {/* Tag filter — only shown once the user has any tags */}
+              {/* Tag filter, only shown once the user has any tags */}
               {allTags.length > 0 && (
                 <View style={styles.tagRow}>
                   <ChipStrip>
@@ -881,7 +885,7 @@ export function TasksScreen() {
                 </View>
               )}
 
-              {/* Saved views — recall a named filter in one tap, or save the current one */}
+              {/* Saved views: recall a named filter in one tap, or save the current one */}
               {(savedFilters.length > 0 || isNonDefaultFilter) && (
                 <View style={styles.tagRow}>
                   <ChipStrip>
@@ -958,10 +962,10 @@ export function TasksScreen() {
       ) : !hasAny ? (
         <EmptyState
           icon={view === 'today' ? 'cafe-outline' : 'calendar-outline'}
-          title="A clear slate"
+          title="No tasks here"
           message={
             category === 'all'
-              ? 'Nothing here yet. Capture what’s on your mind: small steps, gently.'
+              ? 'Add the next thing you need to do. It only needs a name.'
               : 'No tasks in this category for this view.'
           }
           actionLabel="Add a task"
@@ -1260,7 +1264,7 @@ interface RowActions {
 
 /**
  * One row of a section: a task, or one day of a repeating one. Memoised, with
- * callbacks that only change with the item, so it re-renders when it changes —
+ * callbacks that only change with the item, so it re-renders when it changes,
  * not whenever the list does.
  */
 const SectionRow = memo(function SectionRow({
@@ -1339,7 +1343,7 @@ const SectionRow = memo(function SectionRow({
 /**
  * A row of chips: scrolled sideways with a finger, wrapped onto more lines
  * under a mouse. A wheel scrolls up and down, so on a laptop the chips past the
- * edge — the later lists, Lists itself — were out of reach.
+ * edge (the later lists, Lists itself) were out of reach.
  */
 function ChipStrip({ children }: { children: React.ReactNode }) {
   if (hasMouse) return <View style={[styles.filterRow, styles.filterWrap]}>{children}</View>;
@@ -1496,7 +1500,8 @@ const styles = StyleSheet.create({
   },
   saveSheet: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md, gap: spacing.md },
   filterScrollWrap: { flex: 1, minWidth: 0 },
-  filterRow: { gap: spacing.sm, paddingRight: spacing.sm },
+  // The padding keeps each chip's 44px tap area inside the scroller, which clips.
+  filterRow: { gap: spacing.sm, paddingRight: spacing.sm, paddingVertical: spacing.xs },
   filterWrap: { flexDirection: 'row', flexWrap: 'wrap' },
   sortBtn: {
     flexDirection: 'row',

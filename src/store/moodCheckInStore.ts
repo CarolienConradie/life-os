@@ -42,7 +42,7 @@ interface MoodCheckInState {
  * Backfills the local `date` on check-ins written before the field existed.
  *
  * Those entries only carried a UTC `timestamp`, and the app compared its UTC
- * prefix against a *local* date — so evening check-ins were filed a day late
+ * prefix against a *local* date, so evening check-ins were filed a day late
  * (and after-midnight ones a day early). Converting the stored instant to its
  * local calendar day recovers the day the user actually meant.
  */
@@ -79,7 +79,7 @@ export const useMoodCheckInStore = create<MoodCheckInState>(() => ({
       id: createId('mood'),
       userId: uid ?? 'local',
       timestamp: now.toISOString(),
-      // The local day, not the UTC one — see `withLocalDate`.
+      // The local day, not the UTC one, see `withLocalDate`.
       date: todayISO(),
       mood: input.mood,
       // Everything written from here on is on the ritual's ten-point scale.

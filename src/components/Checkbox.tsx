@@ -7,6 +7,7 @@ import { motion } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
+import { readableOn } from '@/utils/color';
 import { haptic } from '@/utils/haptics';
 
 /** How long the checkmark takes to pop out and vanish on uncheck. */
@@ -18,7 +19,7 @@ interface CheckboxProps {
   color?: string;
   size?: number;
   /**
-   * Accessible name — required, for the same reason `IconButton`'s is. A
+   * Accessible name: required, for the same reason `IconButton`'s is. A
    * checkbox with state but no name announces "checkbox, not checked" and
    * leaves the user to guess what it belongs to.
    */
@@ -85,7 +86,7 @@ export function Checkbox({
         } else {
           // Uncheck: pop the checkmark out fully before it disappears instead
           // of snapping it off, so the removal reads as a deliberate motion.
-          // The fill stays opaque until the checkmark is gone — fading it in
+          // The fill stays opaque until the checkmark is gone: fading it in
           // parallel made a white check vanish against the light surface the
           // moment the accent went transparent, so the animation was invisible.
           Animated.parallel([
@@ -118,7 +119,7 @@ export function Checkbox({
             ]),
             Animated.sequence([
               // Wait for the checkmark's pop-out above to finish before the
-              // fill starts fading — expressed as the sum of that sequence
+              // fill starts fading: expressed as the sum of that sequence
               // rather than a hard 360 so retuning either token keeps the two
               // halves in step.
               Animated.delay(CHECK_EXIT_MS),
@@ -142,13 +143,7 @@ export function Checkbox({
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={accessibilityLabel}
-      // Both spellings on purpose. `accessibilityState` is what native reads;
-      // react-native-web does not translate it to `aria-checked`, so on the web
-      // build these announced as an unlabelled state-less checkbox. RN maps the
-      // `aria-*` form on native too, so passing both is safe and covers both.
       accessibilityState={{ checked }}
-      aria-checked={checked}
-      hitSlop={10}
       onPress={() => {
         if (haptics) {
           if (!checked) haptic.success();
@@ -184,7 +179,11 @@ export function Checkbox({
           ]}
         />
         <Animated.View style={{ transform: [{ scale: checkScale }] }}>
-          <Ionicons name="checkmark" size={size * 0.6} color={theme.colors.onPrimary} />
+          <Ionicons
+            name="checkmark"
+            size={size * 0.6}
+            color={readableOn(accent, theme.colors.onPrimary, 3)}
+          />
         </Animated.View>
       </Animated.View>
     </Pressable>

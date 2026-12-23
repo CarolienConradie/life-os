@@ -13,7 +13,7 @@ export function toISODate(date: Date = new Date()): ISODateString {
  *
  * Timestamps are stored in UTC (`toISOString()`), so their first ten characters
  * are the *UTC* day. Compared with a local date that files anything done after
- * local midnight under yesterday east of UTC — 00:00–02:00 in South Africa —
+ * local midnight under yesterday east of UTC, 00:00–02:00 in South Africa,
  * and anything done in the evening under tomorrow west of it. Use this, never
  * `timestamp.slice(0, 10)` or `timestamp.startsWith(date)`.
  */
@@ -73,11 +73,11 @@ export function relativeDay(date?: ISODateString | null): string {
 }
 
 /**
- * Formats a date that has already happened — a completion, a log entry.
+ * Formats a date that has already happened: a completion, a log entry.
  *
  * `relativeDay` is a *due-date* formatter: it says "16d overdue" because being
  * late is meaningful for work you still owe. Applied to a completion date that
- * reads "Done 16d overdue", which is nonsense — the thing is finished, it can't
+ * reads "Done 16d overdue", which is nonsense: the thing is finished, it can't
  * be late. This says how long ago instead.
  */
 export function pastDay(date?: ISODateString | null): string {

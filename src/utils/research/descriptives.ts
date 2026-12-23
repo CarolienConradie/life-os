@@ -2,7 +2,7 @@
  * Descriptive statistics for the baseline phase.
  *
  * Everything here is deliberately plain: counts, spread, and rolling means. No
- * correlations, no regressions, no trend tests, no significance — the baseline
+ * correlations, no regressions, no trend tests, no significance: the baseline
  * question is "what does my normal actually look like", and inferential
  * statistics on 14 days of autocorrelated self-report would produce confident
  * numbers that mean very little.
@@ -18,7 +18,7 @@ function present(values: (number | null)[]): number[] {
 }
 
 export interface Descriptives {
-  /** How many days actually had a value — read this before reading the rest. */
+  /** How many days actually had a value: read this before reading the rest. */
   n: number;
   /** How many days were in the window, answered or not. */
   ofDays: number;
@@ -28,7 +28,7 @@ export interface Descriptives {
   min: number | null;
   max: number | null;
   median: number | null;
-  /** Interquartile range — spread that a single unusual day cannot inflate. */
+  /** Interquartile range: spread that a single unusual day cannot inflate. */
   iqr: number | null;
 }
 
@@ -50,7 +50,7 @@ export function describe(values: (number | null)[]): Descriptives {
   const sorted = [...xs].sort((a, b) => a - b);
   const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
   // Sample SD, not population: these are a sample of days, not every day that
-  // will ever exist. Undefined at n=1 rather than reported as 0 — one
+  // will ever exist. Undefined at n=1 rather than reported as 0: one
   // observation has unknown spread, not no spread.
   const sd =
     xs.length < 2
@@ -72,8 +72,8 @@ export function describe(values: (number | null)[]): Descriptives {
 /**
  * Trailing rolling mean over `window` days.
  *
- * A position is `null` until the window is genuinely full. The alternative —
- * averaging whatever happens to be there — makes the first points of the line
+ * A position is `null` until the window is genuinely full. The alternative:
+ * averaging whatever happens to be there: makes the first points of the line
  * noisier than the rest while looking exactly as confident, which is the kind
  * of chart that invents a trend.
  *

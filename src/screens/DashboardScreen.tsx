@@ -50,12 +50,12 @@ import { animateLayout, formatLongDate, greeting } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
-/** Column count from the *measured* content width (not the window — the
+/** Column count from the *measured* content width (not the window: the
  *  dashboard sits beside a 240px sidebar on web, and `Screen` caps its content
  *  at 960px minus 64px padding ≈ 896px, so three columns must fit within that
  *  ceiling). */
 function columnsForWidth(width: number): 1 | 2 | 3 {
-  // Capped at two columns — three read too squashed beside the sidebar. Two
+  // Capped at two columns: three read too squashed beside the sidebar. Two
   // only once both fit at their minimum: the old 620px cut-off left the main
   // column 140–180px beside the agenda rail, and its cards spilled into it.
   if (width >= TWO_COLUMN_MIN_WIDTH) return 2;
@@ -106,7 +106,7 @@ export function DashboardScreen() {
   // time-of-day subscription alone would never fire the rollover).
   const today = useToday();
   // The agenda's ritual rows are the *check-ins*, so "done" is a recorded state
-  // entry — not a page of gratitude. The writing practices never appear as
+  // entry, not a page of gratitude. The writing practices never appear as
   // something outstanding on the timeline.
   const morningDone = useDailyStateStore(selectStateFor(today, 'morning'));
   const reflectionDone = useDailyStateStore(selectStateFor(today, 'evening'));
@@ -169,7 +169,7 @@ export function DashboardScreen() {
    * disagree about which check-in is current.
    *
    * All three go to the same screen. The middle of the day used to open the
-   * separate mood check-in instead — different questions, a different table,
+   * separate mood check-in instead: different questions, a different table,
    * and a different-looking screen behind a button that said the same word.
    */
   const onOpenSlotCheckIn = useCallback(() => {
@@ -295,21 +295,18 @@ export function DashboardScreen() {
             id: 'task',
             icon: 'add-circle-outline',
             label: 'Add task',
-            tone: theme.colors.info,
             onPress: openComposer,
           },
           {
             id: 'habit',
             icon: 'repeat-outline',
             label: 'Add habit',
-            tone: theme.colors.accent,
             onPress: openHabitComposer,
           },
           {
             id: 'routine',
             icon: 'time-outline',
             label: 'Add routine',
-            tone: theme.colors.success,
             onPress: onOpenRoutineBuilder,
           },
         ],
@@ -318,7 +315,7 @@ export function DashboardScreen() {
         id: 'record',
         label: 'Record',
         actions: [
-          // One door, resolved against the clock — the morning check-in, the
+          // One door, resolved against the clock: the morning check-in, the
           // midday one, the evening one. There used to be two buttons here,
           // "Check in" and "Log mood", which asked the same three questions on
           // the same scales and differed only in which table they wrote to.
@@ -328,30 +325,26 @@ export function DashboardScreen() {
             id: 'checkin',
             icon: 'pulse-outline',
             label: 'Check in',
-            tone: theme.colors.accentDeep,
             onPress: onOpenSlotCheckIn,
           },
-          // Named for the act, not the hour. "Morning" means nothing at 3pm —
+          // Named for the act, not the hour. "Morning" means nothing at 3pm,
           // and writing a gratitude at 3pm is exactly the case these exist for.
           {
             id: 'gratitude',
             icon: 'partly-sunny-outline',
             label: 'Gratitude',
-            tone: theme.colors.warning,
             onPress: onOpenMorning,
           },
           {
             id: 'reflect',
             icon: 'moon-outline',
             label: 'Reflect',
-            tone: theme.colors.accent,
             onPress: onOpenReflection,
           },
         ],
       },
     ],
     [
-      theme,
       openComposer,
       openHabitComposer,
       onOpenRoutineBuilder,
@@ -388,7 +381,7 @@ export function DashboardScreen() {
       <View style={styles.section}>
         <SectionHeader
           title="Up next"
-          caption={agenda.length > 0 ? 'overdue first, then by time' : undefined}
+          caption={agenda.length > 0 ? 'Overdue first, then by time' : undefined}
         />
         {agendaNode}
       </View>
@@ -399,7 +392,7 @@ export function DashboardScreen() {
     morning: <MorningArtifacts onWrite={onOpenMorning} />,
 
     // The evening's optional half. Renders only in the evening, and only until
-    // something is written — the check-in is what the day actually needs, and
+    // something is written: the check-in is what the day actually needs, and
     // it is prompted elsewhere.
     reflection: <EveningReflectionCard onOpen={onOpenReflection} />,
 
@@ -438,14 +431,14 @@ export function DashboardScreen() {
   //    already done or skipped is on their tabs.
   //
   //    The morning's artifacts lead on every layout. The intention you set this
-  //    morning is the one thing on this screen you wrote to be *re-read* — it
+  //    morning is the one thing on this screen you wrote to be *re-read*: it
   //    only works as a reminder if it is the first thing you meet when you open
   //    the app, and it renders nothing at all until the ritual is done, so on a
   //    morning before the ritual the agenda still leads.
   //
   //    Up Next follows it on mobile: it answers "what do I do now", which is
   //    the question the screen exists to answer, and it previously lived only
-  //    behind a header icon — off-screen and undiscovered. Quick actions stay
+  //    behind a header icon, off-screen and undiscovered. Quick actions stay
   //    high because capture has to be fast; there is no FAB on this
   //    layout.
   const left = ['morning', 'reflection', 'stats', 'quickActions'];
@@ -463,7 +456,7 @@ export function DashboardScreen() {
             <Text variant="caption" color="textMuted">
               {formatLongDate()}
             </Text>
-            <Text variant="title">
+            <Text variant="title" heading={1}>
               {greeting()}, {firstName}.
             </Text>
           </View>

@@ -36,14 +36,14 @@ interface ReviewListProps {
   /** What a row says under its title before anything is chosen. */
   meta: (task: Task) => string;
   choices: ReviewChoice[];
-  /** A new value starts the list over — a sheet opened again. */
+  /** A new value starts the list over: a sheet opened again. */
   resetKey?: unknown;
 }
 
 /**
  * Tasks to decide about, one row each: plan for today, park in Someday, keep,
  * or let go. A decided row stays where it was, says what was chosen, and has
- * its own Undo — the app's toast sits behind a sheet. Slipping and the weekly
+ * its own Undo: the app's toast sits behind a sheet. Slipping and the weekly
  * review both ask this way.
  */
 export function ReviewList({ rows, meta, choices, resetKey }: ReviewListProps) {

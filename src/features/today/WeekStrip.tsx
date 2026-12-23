@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -119,8 +120,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   dow: {
-    fontSize: 10,
-    letterSpacing: 1.2,
+    fontSize: 11,
   },
   day: {
     fontSize: 14,

@@ -240,7 +240,7 @@ function parseMoves(raw: unknown): TaskMove[] | undefined {
 const CLOCK = /^\d{2}:\d{2}$/;
 
 /** A task's reminders from the jsonb column (0068), each kept only when
- *  whole. Absent before the migration, or for "at the time" alone — which
+ *  whole. Absent before the migration, or for "at the time" alone, which
  *  `reminder_enabled` says. */
 function parseReminders(raw: unknown): TaskReminder[] | undefined {
   if (!Array.isArray(raw)) return undefined;
@@ -600,7 +600,7 @@ const CONTEXT_KINDS: DayContextKind[] = [
 ];
 
 /** The app's own record of a date. Null columns stay absent rather than
- *  becoming an empty string or an epoch — "never opened" is an observation. */
+ *  becoming an empty string or an epoch, "never opened" is an observation. */
 export function mapAppDay(row: AppDayRow): AppDay {
   return {
     date: row.date,
@@ -642,7 +642,7 @@ export function mapDayContext(row: DayContextRow): DayContext {
 /**
  * `null` is carried through deliberately: it means the question was not
  * answered. Coalescing a missing measure to a mid-scale number would make an
- * unanswered item indistinguishable from a reported one — the exact defect that
+ * unanswered item indistinguishable from a reported one: the exact defect that
  * put imputed values into the historical `wellness_checkins` rows.
  */
 export function mapDailyState(row: DailyStateCheckInRow): DailyStateCheckIn {

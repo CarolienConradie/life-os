@@ -5,7 +5,7 @@ import { createId } from '@/utils';
 import type { DraftStepRow } from './DraggableStepEditor';
 
 /** The routine's own time in the builder: none (its steps' earliest, else the
- *  type's), a start, or a done-by — one at most. */
+ *  type's), a start, or a done-by: one at most. */
 export type TimeMode = 'auto' | 'start' | 'doneBy';
 
 /** What the builder edits, before it is a routine. */
@@ -28,8 +28,8 @@ export interface RoutineDraft {
  * A routine as the builder edits it. With `copy`, the start of a new one:
  * "(copy)" on the name and a fresh id on every step, so ticking a step of one
  * never reads as the other's, and saving makes a second routine rather than
- * touching the first. Everything else carries over — steps, lengths,
- * essentials, habit links, days, its time and its Plan B — to change before
+ * touching the first. Everything else carries over: steps, lengths,
+ * essentials, habit links, days, its time and its Plan B, to change before
  * saving.
  */
 export function draftFromRoutine(routine: Routine, { copy = false } = {}): RoutineDraft {

@@ -23,7 +23,7 @@ interface StateCheckInCardProps {
 
 /**
  * The daily state questionnaire, rendered as one scrollable stack of compact
- * 1–10 rows — the whole slot in a single thumb-scroll rather than a page each.
+ * 1–10 rows: the whole slot in a single thumb-scroll rather than a page each.
  *
  * Two rules here are measurement rules, not styling choices:
  *
@@ -60,14 +60,12 @@ export function StateCheckInCard({ variables, values, onChange, heading }: State
                   –
                 </Text>
               ) : (
-                <Text variant="subheading" style={{ color: tone }}>
-                  {value}
-                </Text>
+                <Text variant="subheading">{value}</Text>
               )}
             </View>
 
             <ScaleSelector
-              // 0 fills no segments — the visual form of "not answered".
+              // 0 fills no segments: the visual form of "not answered".
               value={value ?? 0}
               onChange={(n) => onChange(v.id, n)}
               min={STATE_SCALE_MIN}
@@ -111,7 +109,7 @@ export function StateCheckInCard({ variables, values, onChange, heading }: State
   );
 }
 
-/** How many of `variables` have an answer — drives the "skip is fine" copy and
+/** How many of `variables` have an answer: drives the "skip is fine" copy and
  *  the guard that stops an all-blank slot being written as a row. */
 export function answeredIn(variables: StateVariable[], values: StateValues): number {
   return variables.filter((v) => values[v.id] != null).length;

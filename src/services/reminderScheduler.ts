@@ -44,7 +44,7 @@ import { notifications } from './notifications';
  * the daily tasks / check-in / reflection nudges. Adaptive mode learns the
  * check-in and reflection times from when the user actually logs them.
  *
- * Reconciliation is "cancel all, then reschedule the desired set" — simple and
+ * Reconciliation is "cancel all, then reschedule the desired set": simple and
  * always correct (this app owns every scheduled notification).
  */
 
@@ -86,7 +86,7 @@ export function learnedTime(timestamps: string[], fallback: string): string {
 
 /** How far ahead habit reminders are laid down. The set is rebuilt whenever a
  *  habit or a preference changes and on the first open of each new day
- *  (`useReminderSync`), so a week is ample — and a person who hasn't opened
+ *  (`useReminderSync`), so a week is ample, and a person who hasn't opened
  *  the app in a week stops being nudged, which is the right way for a
  *  reminder to fail. */
 export const HABIT_REMINDER_DAYS = 7;
@@ -132,7 +132,7 @@ function routineDayShape(routine: Routine, routines: Routine[], date: ISODateStr
 const capitalised = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 /** "6 steps, about 63 min. Short on time? Essentials take 18 min, or Ten-minute
- *  reset." — the short ways through, named where the nudge is read. */
+ *  reset.": the short ways through, named where the nudge is read. */
 function routineReminderBody(routine: Routine, routines: Routine[], date: ISODateString): string {
   const { n, minutes, shorter } = routineDayShape(routine, routines, date);
   const lead = `${n} ${n === 1 ? 'step' : 'steps'}${minutes > 0 ? `, about ${minutes} min` : ''}.`;
@@ -157,10 +157,10 @@ function routineFollowUpBody(routine: Routine, routines: Routine[], date: ISODat
  * at a time of its own (`routineTime`, with a second table of type defaults)
  * rather than the time the day plans and measures the routine against. Now the
  * time is `routinePlannedTime`, the one every other surface reads, and today's
- * reminder is left out as soon as the routine is under way or settled —
+ * reminder is left out as soon as the routine is under way or settled:
  * started, finished, skipped, swapped or stopped.
  *
- * A routine with no planned time — a custom type whose steps carry no times —
+ * A routine with no planned time, a custom type whose steps carry no times,
  * has nothing to fire at, and is not given an invented one.
  */
 export function routineReminderPlan(
@@ -186,7 +186,7 @@ export function routineReminderPlan(
       if (Number.isNaN(start.getTime())) continue;
       // Its own settings (0063): a lead time before the start, and an opt-in
       // nudge after it. Starting the routine rebuilds the plan, and today's
-      // nudge goes with the reminder — the line above.
+      // nudge goes with the reminder: the line above.
       const lead = r.reminder?.leadMinutes ?? 0;
       const when = new Date(start.getTime() - lead * 60_000);
       if (when > now) {
@@ -221,15 +221,15 @@ export function routineReminderPlan(
  *
  * One-off reminders on the dates a habit is due, rather than one repeating
  * alarm per habit. The repeating alarm could only say "every day" or "every
- * Monday", so a Monday–Wednesday–Friday habit nudged seven days a week — and
+ * Monday", so a Monday–Wednesday–Friday habit nudged seven days a week, and
  * it could not know the habit was already done, so it nudged after that too.
  * Here a date is laid down only if the habit's own schedule calls for it, and
  * today's is left out once the habit is done or a skip is recorded.
  *
  * A habit with a target across a span has no due day to fire on. A weekly one
  * fires on its chosen weekday, as it always has. One per month or per stretch
- * of days fires only near the end of a span still short of its target — when
- * the days left are no more than twice what is still needed — so "twice a
+ * of days fires only near the end of a span still short of its target, when
+ * the days left are no more than twice what is still needed, so "twice a
  * month" is not a nudge on thirty days.
  *
  * Pure, and the single answer to "what should fire when" for habits: the
@@ -255,7 +255,7 @@ export function habitReminderPlan(habits: Habit[], now: Date = new Date()): Plan
         : span
           ? span.daysLeft !== null && span.daysLeft <= 2 * (span.target - span.done)
           : isScheduledOn(h, date);
-      // Paused: not due, so not reminded — weekly habits too, whose reminder
+      // Paused: not due, so not reminded, weekly habits too, whose reminder
       // goes by weekday rather than by the schedule check.
       if (!onItsDay || isPausedOn(h, date)) continue;
       // Done, or set aside on purpose: nothing to nudge about.
@@ -305,7 +305,7 @@ function owedOn(task: Task, date: ISODateString): boolean {
 }
 
 /** The one day a one-off's own reminder is for: the day it's planned, while
- *  that's still ahead, else its due date — once, not on both. */
+ *  that's still ahead, else its due date, once, not on both. */
 function reminderDayOf(task: Task, today: ISODateString): ISODateString | undefined {
   return task.plannedOn && task.plannedOn >= today ? task.plannedOn : task.dueDate;
 }
@@ -316,7 +316,7 @@ function reminderDayOf(task: Task, today: ISODateString): ISODateString | undefi
  *
  * The id carries the date, as habits' and routines' do. It didn't, and the
  * server sends an id only once (`replace_push_plan` ignores an id it already
- * holds, and keeps a sent one for two days) — so once a repeating task's
+ * holds, and keeps a sent one for two days), so once a repeating task's
  * reminder had gone, the next occurrence's was dropped, and a one-off moved
  * after its reminder fired was never reminded again.
  *
@@ -386,7 +386,7 @@ export function taskReminderPlan(tasks: Task[], now: Date = new Date()): Planned
   return planned.sort((a, b) => a.when.getTime() - b.when.getTime());
 }
 
-/** "Water the plants, Review project proposal and 2 more" — enough to know
+/** "Water the plants, Review project proposal and 2 more": enough to know
  *  what the day holds without opening it. */
 function namesOf(tasks: Task[]): string {
   const titles = tasks.map((t) => t.title.trim()).filter(Boolean);
@@ -400,7 +400,7 @@ function namesOf(tasks: Task[]): string {
  * today's list is done.
  *
  * It used to be one repeating "A quiet moment to plan what matters today",
- * every day — on empty days, on finished ones — and a repeating notification
+ * every day (on empty days, on finished ones) and a repeating notification
  * cannot know either. A day ahead can only count what is due on it; today also
  * counts what is still waiting from earlier.
  */
@@ -526,7 +526,7 @@ export const reminderScheduler = {
    * Runs one at a time. Each run cancels everything and then schedules its set
    * one native call at a time, so two overlapping runs used to interleave: the
    * newer run's cancel landed mid-way through the older one, which then kept
-   * scheduling from its stale snapshot — a reminder switched off could stay on.
+   * scheduling from its stale snapshot: a reminder switched off could stay on.
    * Now a run waits for the previous one, and a run that a newer snapshot has
    * superseded stops at its next step; the newer run starts from a clean slate.
    */
@@ -545,7 +545,7 @@ let syncing: Promise<void> = Promise.resolve();
 /**
  * One reminder the app should have, as either platform can lay it down: an
  * instant, or a time every day. Built by `reminderPlan`, the single answer to
- * "what should fire when" — the phone's local notifications read it, and so
+ * "what should fire when": the phone's local notifications read it, and so
  * does the web push plan (`pushPlan`), so the two cannot disagree.
  */
 export type PlanItem =
@@ -557,7 +557,7 @@ export type PlanItem =
       minute: number;
       title: string;
       body: string;
-      /** Days already handled — today's check-in made, a routine done. A
+      /** Days already handled: today's check-in made, a routine done. A
        *  repeating local notification cannot skip a day; a dated push can. */
       skip: ISODateString[];
     };
@@ -600,7 +600,7 @@ export function reminderPlan(s: ReminderSnapshot, now: Date = new Date()): PlanI
       hour,
       minute,
       title: 'Daily check-in',
-      body: 'How are you, really? Take a breath and notice.',
+      body: 'A few questions about how you feel.',
       skip: s.checkIns.some((c) => c.date === today) ? [today] : [],
     });
   }
@@ -613,7 +613,7 @@ export function reminderPlan(s: ReminderSnapshot, now: Date = new Date()): PlanI
       hour,
       minute,
       title: 'Daily reflection',
-      body: 'Close the day with intention.',
+      body: 'A few lines about how the day went.',
       skip: s.reflections.some((r) => r.date === today) ? [today] : [],
     });
   }
@@ -627,7 +627,7 @@ export interface PushReminder {
   title: string;
   body: string;
   url: string;
-  /** With the badge on: habits still to do on its day, as of now — so a
+  /** With the badge on: habits still to do on its day, as of now, so a
    *  morning's first reminder resets the icon from last night's count. */
   badge?: number;
 }
@@ -680,7 +680,7 @@ export const PUSH_PLAN_CAP = 300;
 const NATIVE_PENDING_CAP = 64;
 
 async function reconcile(s: ReminderSnapshot, superseded: () => boolean): Promise<void> {
-  // Nothing to schedule with — and nothing to cancel — on the web app.
+  // Nothing to schedule with, and nothing to cancel, on the web app.
   if (!notifications.isSupported()) return;
   notifications.configure();
   const status = await notifications.getPermissionStatus();

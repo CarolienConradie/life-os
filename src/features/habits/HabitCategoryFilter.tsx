@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORIES } from '@/constants/habits';
@@ -14,13 +15,13 @@ import type { Habit } from '@/types';
 type Option = { id: string; label: string; icon: string; color?: string };
 
 /**
- * Which habits the list shows, as one button that opens a list — not a row
+ * Which habits the list shows, as one button that opens a list, not a row
  * of chips.
  *
  * The chip row showed four categories at phone width and scrolled the rest
  * out of sight, and every custom category made it longer. One button says
  * what is showing ("Health · 3"), the list says what each category holds, and
- * the last row adds a category — the way to "more" was only in the composer.
+ * the last row adds a category: the way to "more" was only in the composer.
  */
 export function HabitCategoryFilter({
   habits,

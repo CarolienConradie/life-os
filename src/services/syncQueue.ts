@@ -26,7 +26,7 @@ import { createId } from '@/utils/id';
  * in as someone else therefore leaves the previous account's unsent work alone
  * rather than posting it to the new one.
  *
- * No PII lives here beyond what the domain payload itself contains — the same
+ * No PII lives here beyond what the domain payload itself contains: the same
  * trust boundary as AsyncStorage generally. `signOutConfirmation` is what tells
  * the user how many writes are outstanding before they sign out.
  */
@@ -116,7 +116,7 @@ export interface SyncOp {
   id: string;
   entity: SyncEntity;
   kind: SyncOpKind;
-  /** The record id in the local store — same id whether it's a client-generated
+  /** The record id in the local store: same id whether it's a client-generated
    *  optimistic id or a real server one. */
   recordId: string;
   /** userId of the account that queued this op. On sign-in we drop ops that
@@ -127,7 +127,7 @@ export interface SyncOp {
   payload: Record<string, unknown>;
   attempts: number;
   /** Failures the server actually returned. Unlike `attempts`, a lost
-   *  connection does not add to this — only these count toward retirement. */
+   *  connection does not add to this, only these count toward retirement. */
   failures?: number;
   createdAt: string;
   /** Milliseconds since epoch. Set by the engine after a failure to hold the
@@ -143,8 +143,8 @@ export interface SyncOp {
  * Everything here arrives from AsyncStorage, which is only ever as trustworthy
  * as the last write to it: a build killed mid-write, a downgrade, an older
  * schema. `JSON.parse(...) as SyncOp[]` believed all of it, so one malformed
- * entry either threw inside `hydrate` — losing the whole queue, every unsent
- * change on the device, silently — or reached the engine missing fields it
+ * entry either threw inside `hydrate`: losing the whole queue, every unsent
+ * change on the device, silently, or reached the engine missing fields it
  * dereferences. Parsing per op means a bad entry costs that one op.
  */
 const storedOpSchema = z.object({
@@ -263,7 +263,7 @@ interface SyncQueueState {
 }
 
 // Until the stored queue has loaded, a write would replace it with only what
-// this session has queued so far — silently losing every op from last session.
+// this session has queued so far: silently losing every op from last session.
 // `hydrate` merges the two and writes once it lands.
 function persist(ops: SyncOp[]) {
   if (!useSyncQueue.getState().hydrated) return;
@@ -344,8 +344,8 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
   },
 
   enqueue(op) {
-    // Normally the engine loads the queue at sign-in. A write can arrive first —
-    // a cold start with no network — and must not wait for, or overwrite, it.
+    // Normally the engine loads the queue at sign-in. A write can arrive first,
+    // a cold start with no network, and must not wait for, or overwrite, it.
     if (!get().hydrated) void get().hydrate();
     const { ops, sending } = get();
     // One on the wire is out of reach: a change merged into it would be
@@ -382,7 +382,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
     const now = Date.now();
     const { sending } = get();
     // Not one on the wire: what it carries is already sent. Nor one the server
-    // has refused — a batch that will never land would take these with it. One
+    // has refused: a batch that will never land would take these with it. One
     // that only lost its connection is fine to grow: the service skips events
     // that landed, so the retry sends just the rest.
     const open = [...get().ops]
@@ -508,7 +508,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
  * Re-queue creates for records the server has never seen.
  *
  * A store's `load()` merges its cache with the remote list, and any local record
- * absent from that list is preserved — but preserving it is not the same as
+ * absent from that list is preserved, but preserving it is not the same as
  * *sending* it. If the original create failed and its queued op was lost (signed
  * out, storage cleared, or the record was created before sign-in so no op was
  * ever queued), the record lived on that one device forever: present on the
@@ -520,7 +520,7 @@ export const useSyncQueue = create<SyncQueueState>((set, get) => ({
  * Records whose id isn't a uuid are skipped: Postgres rejects them outright, so
  * queueing one produces an op that fails on every retry and parks an "invalid
  * uuid" error in the sync indicator forever. Callers should run
- * `rekeyLegacyIds` first so such records get a real id and do sync — this guard
+ * `rekeyLegacyIds` first so such records get a real id and do sync: this guard
  * is the backstop, not the mechanism.
  *
  * Ops already queued for a record are left alone, so this is safe to call on
@@ -578,7 +578,7 @@ export function unsyncedCount(userId: string | null): number {
  * Ops ready to attempt right now: due (nextAttemptAt <= now) and first in line
  * for their record.
  *
- * Two ops for one record can coexist — an edit queued while the earlier op was
+ * Two ops for one record can coexist: an edit queued while the earlier op was
  * on the wire, or an edit made before the create landed. The later one must wait
  * for the earlier to land: if the earlier
  * op failed into backoff and the later one ran first, the retry would then

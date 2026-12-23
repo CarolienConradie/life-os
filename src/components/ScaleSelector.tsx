@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';
@@ -49,7 +50,7 @@ export function ScaleSelector({
               onChange(n);
             }}
             style={styles.segmentHit}
-            hitSlop={4}
+            hitSlop={0}
             accessibilityRole="button"
             accessibilityLabel={`${label ? label + ' ' : ''}${n} of ${max}`}
             accessibilityState={{ selected: n === value }}
@@ -73,10 +74,8 @@ export function ScaleSelector({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.xs },
-  // The bar stays 12px; the thing you press is 24. Ten segments sit shoulder to
-  // shoulder, so the "small targets are fine if they're far apart" allowance
-  // does not apply here — each one has to be big enough on its own. `hitSlop`
-  // is no help: react-native-web ignores it.
-  segmentHit: { flex: 1, minHeight: 24, justifyContent: 'center' },
+  // Ten of these share a phone's width, so each is about 30px wide and cannot
+  // be 44. The height makes up for it.
+  segmentHit: { flex: 1, minHeight: 44, justifyContent: 'center' },
   segment: { height: 12, borderRadius: radius.full, width: '100%' },
 });

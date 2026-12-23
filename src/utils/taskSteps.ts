@@ -4,14 +4,14 @@ import { isRecurring } from './recurrence';
 
 /**
  * A task's steps, per occurrence. A one-off's step is done once ticked. A
- * repeat's step is done only for the occurrence it was ticked for — `doneOn` is
- * that occurrence's date — so the next one starts fresh with nothing to reset.
+ * repeat's step is done only for the occurrence it was ticked for: `doneOn` is
+ * that occurrence's date, so the next one starts fresh with nothing to reset.
  * The first steps lived on the series as a plain flag, and a repeat's ticks
  * never cleared.
  */
 
-/** The day steps are ticked for: a repeat's occurrence — the one a row or page
- *  is about, else the one owed next — and for a one-off, today. */
+/** The day steps are ticked for: a repeat's occurrence, the one a row or page
+ *  is about, else the one owed next, and for a one-off, today. */
 export function stepDay(
   task: Task,
   today: ISODateString,

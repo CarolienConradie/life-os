@@ -2,7 +2,7 @@
  * The demo account's id.
  *
  * Lives here rather than in `utils/demoSeed` so the stores can recognise the
- * demo user without importing ninety days of fixture data — and so the one
+ * demo user without importing ninety days of fixture data, and so the one
  * place that decides "is this a real account?" is a constant, not a string
  * repeated across the store layer.
  */
@@ -18,7 +18,7 @@ export const DEMO_USER_ID = 'demo-user-000';
  *   - The public demo (`npm run build:web:demo`, EXPO_PUBLIC_DEMO=1): no
  *     account and no backend at all. It opens straight into the seeded demo,
  *     keeps everything in memory on the device, and never creates a Supabase
- *     client — `constants/config` treats Supabase as unset whatever the
+ *     client: `constants/config` treats Supabase as unset whatever the
  *     environment says, and `services/supabase` hands out a client that throws
  *     on any use.
  *

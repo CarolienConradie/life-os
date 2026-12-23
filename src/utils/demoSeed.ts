@@ -29,7 +29,7 @@ import { toISODate } from './date';
 import { createId } from './id';
 const now = new Date().toISOString();
 
-// Local days, like every date the app itself writes — a UTC slice put the demo's
+// Local days, like every date the app itself writes: a UTC slice put the demo's
 // "today" on yesterday for anyone opening it just after local midnight.
 function daysAgo(n: number): string {
   const d = new Date();
@@ -61,7 +61,7 @@ function nextOn(days: number[]): string {
 const HISTORY_DAYS = 90;
 
 /**
- * Deterministic value noise — mulberry32 keyed by (stream, day).
+ * Deterministic value noise: mulberry32 keyed by (stream, day).
  *
  * `Math.random()` would reseed the whole demo on every page load: the mood
  * curve would be a different shape each time, and no two screenshots of the
@@ -100,8 +100,8 @@ function atTime(dayIndex: number, hour: number, minute: number): string {
  * Days with no self-report at all.
  *
  * A flat 100% coverage would be a lie about what adherence looks like, and it
- * would leave the coverage panel — the one thing the baseline dashboard asks
- * you to read *first* — with nothing to say. These line up with the day-context
+ * would leave the coverage panel: the one thing the baseline dashboard asks
+ * you to read *first*, with nothing to say. These line up with the day-context
  * markers below: the flu, the trip, the deadline crunch.
  */
 const MISSED_RITUAL_DAYS = new Set([4, 17, 18, 19, 31, 46, 47, 55, 68, 69, 70, 83]);
@@ -116,16 +116,16 @@ const MISSED_RITUAL_DAYS = new Set([4, 17, 18, 19, 31, 46, 47, 55, 68, 69, 70, 8
  */
 const UNOPENED_DAYS = new Set([18, 19, 69, 70]);
 
-/** Missed days the person later recorded as having had nothing to log —
+/** Missed days the person later recorded as having had nothing to log:
  *  silence converted into an answer. */
 const CLOSED_DAYS = [17, 46, 55];
 
-/** Days where the ritual was explicitly set aside rather than silently dropped
- *  — the distinction the missingness layer exists to record. */
+/** Days where the ritual was explicitly set aside rather than silently dropped:
+ *  the distinction the missingness layer exists to record. */
 const SKIPPED_MORNINGS = [4, 31, 68];
 const SKIPPED_EVENINGS = [17, 46, 69];
 /** The midday slot is the newest prompt and the easiest to let slide, so it is
- *  seeded thinner than the bookends — roughly two days in three. */
+ *  seeded thinner than the bookends: roughly two days in three. */
 const SKIPPED_MIDDAYS = [1, 5, 8, 11, 14, 20, 23, 27, 33, 38, 44, 51, 57, 62, 66, 74, 79, 86];
 
 // Profile
@@ -172,7 +172,7 @@ const PAST_TASK_TITLES = [
  * Not decoration: `taskLatency` on Analytics needs 15 completed dated tasks
  * before it will say anything, Task history is empty without them, and the
  * weekly review has nothing to review. A third of them are completed a day or
- * two after they were due, because that is what the latency measure is *for* —
+ * two after they were due, because that is what the latency measure is *for*:
  * a log where everything lands exactly on its due date measures nothing.
  */
 const demoTaskHistory: Task[] = (() => {
@@ -303,7 +303,7 @@ export const demoTasks: Task[] = [
     recurrence: 'none',
     dueDate: today,
     // A timed, reminder-backed task so the demo shows what a scheduled task
-    // looks like — every other seed task is date-only.
+    // looks like: every other seed task is date-only.
     dueTime: '09:00',
     reminderEnabled: true,
     // Two reminders (0068): at the time, and fifteen minutes before.
@@ -412,7 +412,7 @@ export const demoTasks: Task[] = [
     category: 'personal',
     priority: 'low',
     recurrence: 'weekly',
-    // Overdue and unhandled — the state the "set aside" fix is about. Skipping
+    // Overdue and unhandled: the state the "set aside" fix is about. Skipping
     // an occurrence that is already past files the decision under *its* date,
     // not today's, which used to drop the task out of every section at once:
     // no longer overdue because the due date had rolled forward, and not set
@@ -496,8 +496,8 @@ export const demoTasks: Task[] = [
  * Ninety days of a habit at roughly `adherence` (0–1), ending in the state the
  * demo wants on screen today.
  *
- * The recent run is kept unbroken — a habit card's streak flame reads the last
- * few days, and a demo whose every streak is 1 shows nothing — while the misses
+ * The recent run is kept unbroken: a habit card's streak flame reads the last
+ * few days, and a demo whose every streak is 1 shows nothing, while the misses
  * land in the older history, where they belong: a habit never once missed in
  * three months is not a demo, it's a fantasy. Deterministic, like the rest of
  * the record.
@@ -546,7 +546,7 @@ function buildMultiHistory(
 }
 
 /** Days set aside on purpose, mostly lining up with the illness and travel
- *  markers — so the streak logic's excused/owned distinction is visible in the
+ *  markers, so the streak logic's excused/owned distinction is visible in the
  *  demo rather than only in the tests. */
 function habitSkips(entries: [number, boolean, string, HabitSkipReason?][]): HabitSkip[] {
   return entries.map(([dayIndex, keepStreak, note, reason]) => ({
@@ -703,7 +703,7 @@ export const demoHabits: Habit[] = [
     color: '#B5763F',
     category: 'movement',
     // Scheduled days rather than daily, so a habit that is simply *not due*
-    // today appears in the demo — the case the Today filters exist for.
+    // today appears in the demo: the case the Today filters exist for.
     cadence: 'specificDays',
     scheduleDays: [1, 3, 5],
     targetPerPeriod: 1,
@@ -722,7 +722,7 @@ export const demoHabits: Habit[] = [
     icon: 'body-outline',
     color: '#7C8AA5',
     category: 'wellness',
-    // Set down three weeks ago, with its history kept — so the Archived list
+    // Set down three weeks ago, with its history kept, so the Archived list
     // and its Restore have something to show.
     cadence: 'daily',
     targetPerPeriod: 1,
@@ -786,8 +786,8 @@ demoHabits.push(
 );
 
 /** Two habits with a target across a span other than a week, so "on pace"
- *  has something to say: a call twice a month — on the 6th and the 21st, one
- *  short in the month before last, and so far one this month — and swimming
+ *  has something to say: a call twice a month, on the 6th and the 21st, one
+ *  short in the month before last, and so far one this month, and swimming
  *  three times in every ten days, in stretches from the day it began. */
 {
   const calls: string[] = [];
@@ -802,7 +802,7 @@ demoHabits.push(
       calls.push(date);
     }
   }
-  // Every third day, which puts three or four in each stretch — except two
+  // Every third day, which puts three or four in each stretch, except two
   // dropped six weeks back, so one stretch fell short and the run restarted.
   const swims: string[] = [];
   for (let i = HISTORY_DAYS - 1; i >= 1; i--) {
@@ -848,7 +848,7 @@ demoHabits.push(
 }
 
 /** A thirty-day challenge eleven days in (migration 0059): made today-ish,
- *  counting from when it started, one day missed — so the card says "Day 12
+ *  counting from when it started, one day missed, so the card says "Day 12
  *  of 30" and the detail screen "10 of 11 kept so far". */
 demoHabits.push({
   id: createId('hab'),
@@ -886,7 +886,7 @@ demoHabits.push({
 }
 
 /** Journal used to be a weekday habit and has been every day for the last
- *  month — so the detail screen shows a schedule that changed, and the days
+ *  month, so the detail screen shows a schedule that changed, and the days
  *  before it are still read as weekdays. */
 {
   const journal = demoHabits.find((h) => h.name === 'Journal')!;
@@ -902,7 +902,7 @@ demoHabits.push({
 }
 
 /** A holiday three weeks ago: Exercise paused for five days, with nothing
- *  logged on them — so the heatmap and the rate show what a pause looks like. */
+ *  logged on them, so the heatmap and the rate show what a pause looks like. */
 {
   const exercise = demoHabits.find((h) => h.name === 'Exercise')!;
   const from = daysAgo(24);
@@ -915,8 +915,8 @@ demoHabits.push({
  * When each demo habit was actually done, from the day completion timing began.
  *
  * Without it the demo could only ever show "When habits get done" as waiting.
- * Each habit lands near its own hour — meditation just after its 07:00
- * reminder, the journal late in the evening, reading at bedtime — with real
+ * Each habit lands near its own hour: meditation just after its 07:00
+ * reminder, the journal late in the evening, reading at bedtime, with real
  * spread, and about one day in eight is ticked the next morning instead, so it
  * carries no time: the case the finding has to count without placing. Timing
  * "began" sixty days ago, so the older completions are untimed for the other
@@ -975,7 +975,7 @@ function routineHistory(stream: number, adherence: number): ISODateString[] {
 }
 
 /**
- * When each of those runs actually began — the `start_log` from migration 0045.
+ * When each of those runs actually began: the `start_log` from migration 0045.
  *
  * A start is only recorded for a day the routine ran, and the drift is skewed
  * late rather than centred: a demo where every morning begins exactly on the
@@ -1009,7 +1009,7 @@ export const demoRoutines: Routine[] = [
     days: [],
     steps: steps([
       // Two essentials, so a rough morning's "Essentials" has something to
-      // keep — with none marked, Lite mode never appeared in the demo.
+      // keep, with none marked, Lite mode never appeared in the demo.
       ['Wake up + make bed', 3, 'essential'],
       ['Meditation', 10],
       ['Stretch & movement', 15],
@@ -1056,7 +1056,7 @@ const eveningRoutine = demoRoutines[1]!;
 morningRoutine.completedStepIds = morningRoutine.steps.slice(0, 3).map((s) => s.id);
 morningRoutine.lastCompletedOn = today;
 
-// A third routine that exists mainly to be run *instead of* the morning one —
+// A third routine that exists mainly to be run *instead of* the morning one:
 // the rough-day Plan B, and the only way the substitution finding has anything
 // to describe.
 const resetRoutine: Routine = {
@@ -1088,7 +1088,7 @@ const meditationStep = morningRoutine.steps.find((s) => s.title === 'Meditation'
 meditationStep.habit = { id: demoHabits.find((h) => h.name === 'Morning meditation')!.id };
 // A step's details, so the demo shows each: an emoji, a note and a link on the
 // meditation, a stretch on Mondays, Wednesdays and Fridays only, and a review
-// that is optional — done most mornings, never asked for.
+// that is optional, done most mornings, never asked for.
 Object.assign(meditationStep, {
   emoji: '🧘',
   note: 'Ten slow breaths before anything else.',
@@ -1108,14 +1108,14 @@ morningRoutine.skipLog = [
 ] satisfies Routine['skipLog'];
 
 // Four rough mornings where the short routine took over. Recorded as
-// substitutions, not skips — the slot was used.
+// substitutions, not skips: the slot was used.
 const swapDays = [daysAgo(6), daysAgo(13), daysAgo(24), daysAgo(38)];
 morningRoutine.swapLog = swapDays.map((date) => ({
   date,
   withRoutineId: resetRoutine.id,
   at: `${date}T07:20:00.000Z`,
 }));
-// A day that was replaced — or skipped — was not also completed, or the record
+// A day that was replaced, or skipped, was not also completed, or the record
 // contradicts itself the moment anything reads both.
 const morningNotRun = new Set([...swapDays, ...(morningRoutine.skippedDates ?? [])]);
 morningRoutine.completedDates = (morningRoutine.completedDates ?? []).filter(
@@ -1167,8 +1167,8 @@ eveningRoutine.startLog = routineStarts(83, eveningRoutine.completedDates ?? [],
 /**
  * Step decisions with real gaps between them, for every finished run.
  *
- * Each step takes its planned time stretched by a run-to-run factor — the
- * stretch and the shower overrun, the one-minute steps do not — and every
+ * Each step takes its planned time stretched by a run-to-run factor: the
+ * stretch and the shower overrun, the one-minute steps do not, and every
  * fifth run is batch-ticked at the end instead, which is how a routine gets
  * logged on a busy morning and the case the timing refuses to read as five
  * steps taking no time. Without a step log the run-length finding could only
@@ -1218,7 +1218,7 @@ function stepLog(
   });
 }
 // The stretch is the step a rushed morning drops, and reading the one a late
-// evening does — each skipped on finished runs too, which a stopping point
+// evening does: each skipped on finished runs too, which a stopping point
 // alone would never show.
 morningRoutine.stepLog = stepLog(
   morningRoutine,
@@ -1234,7 +1234,7 @@ eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === '
  * This morning, under way: begun at 07:05 (or half an hour ago, this early),
  * three steps done. The three used to be ticked with no start and no step log
  * behind them, so the player asked for a start time over a run it showed in
- * progress — and "Stop here" had no run to stop.
+ * progress, and "Stop here" had no run to stop.
  */
 {
   const midnight = new Date(`${today}T00:00:00`).getTime();
@@ -1263,7 +1263,7 @@ eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === '
 /**
  * The pages behind the demo's measured habit: each completed day made of one
  * or two sittings that reach twenty, a few days read part-way and left short,
- * and today begun — twelve pages so far — so the ring shows a day in progress.
+ * and today begun, twelve pages so far, so the ring shows a day in progress.
  */
 {
   const reading = demoHabits.find((h) => h.name === 'Read')!;
@@ -1298,7 +1298,7 @@ eveningRoutine.stepLog = stepLog(eveningRoutine, 95, (step) => (step.title === '
       log.push({ date, value: 4 + Math.round((noise(99, i) + 1) * 2), at: null });
     }
   }
-  // This morning's sit was the Meditation step in Morning flow — the habit's
+  // This morning's sit was the Meditation step in Morning flow: the habit's
   // card says so.
   log.push({
     date: today,
@@ -1334,7 +1334,7 @@ const AFFIRMATIONS = [
   'Progress matters more than perfection.',
 ];
 
-/** Two months of completed morning rituals — what History reads, and what the
+/** Two months of completed morning rituals, what History reads, and what the
  *  research dataset counts as ritual coverage. The two most recent days are
  *  written by hand below; these fill in behind them. */
 const demoMorningHistory: MorningEntry[] = (() => {
@@ -1452,14 +1452,14 @@ export const demoReflections: Reflection[] = [
 
 // Baseline instrument data
 //
-// Everything above is "what today looks like". This section is the *record* —
-// three months of it — and it exists because half the product is unreadable
+// Everything above is "what today looks like". This section is the *record*,
+// three months of it, and it exists because half the product is unreadable
 // without one: History has nothing to show, the baseline dashboard's coverage
 // panel divides by zero, and every finding on Analytics sits below its evidence
 // gate (`utils/analytics/gate.ts` wants 20 observations to name a time-of-day
 // peak, and 6 per weekday to name a weekday). Ninety days clears all of them.
 //
-// The numbers are generated, not typed out, but they are **deterministic** —
+// The numbers are generated, not typed out, but they are **deterministic**,
 // see `noise` below. The demo therefore looks the same on every load, which is
 // what makes a screenshot, a bug report or a design review about it mean
 // anything.
@@ -1502,11 +1502,11 @@ function answered(stream: number, dayIndex: number): boolean {
   return noise(stream + 40, dayIndex) > -0.84;
 }
 
-/** Check-ins answered in a rush — under a second a question. */
+/** Check-ins answered in a rush: under a second a question. */
 const RUSHED_CHECK_IN_DAYS = new Set([3, 11, 26, 40]);
 
 /**
- * How long a demo check-in took, in milliseconds — or null.
+ * How long a demo check-in took, in milliseconds, or null.
  *
  * Seeded with the practice effect every daily instrument shows: about five
  * seconds a question three months ago, settling to about two and a half now.
@@ -1569,7 +1569,7 @@ function stateEntry(
   };
 }
 
-/** Ninety days of morning, midday and evening check-ins — the research
+/** Ninety days of morning, midday and evening check-ins: the research
  *  instrument's actual output, and the input every panel on the baseline
  *  dashboard reads. */
 export const demoDailyState: DailyStateCheckIn[] = (() => {
@@ -1585,7 +1585,7 @@ export const demoDailyState: DailyStateCheckIn[] = (() => {
         stateEntry(i, 'morning', {
           mood: clamp10(mood - 0.2),
           // Morning energy is mostly last night's sleep, plus a little of the
-          // day's own mood — the relationship a reader should be able to see.
+          // day's own mood: the relationship a reader should be able to see.
           energy: clamp10(sleep * 0.7 + mood * 0.3 - 0.3),
           stress: clamp10(stress - 0.4),
           anxiety: answered(1, i) ? clamp10(stress - 0.9 + noise(4, i)) : null,
@@ -1676,7 +1676,7 @@ export const demoMoodCheckIns: MoodCheckIn[] = (() => {
     const stress = stressBase(i);
     slots.forEach(([hour, minute], slotIndex) => {
       // The midday slot is the one people skip, so it is present about two days
-      // in three — which is also what makes the buckets differ in size.
+      // in three, which is also what makes the buckets differ in size.
       if (slotIndex === 1 && noise(17, i) < -0.3) return;
       // A dip through the early afternoon, recovering by evening.
       const shift = slotIndex === 0 ? -0.1 : slotIndex === 1 ? -0.8 : 0.6;

@@ -15,7 +15,7 @@ export type { CustomCategories, CustomCategory };
 
 /**
  * Pushes the user's categories up to their profile so a second device resolves
- * the same ids. Registered by `registerCustomCategoriesSync` at bootstrap —
+ * the same ids. Registered by `registerCustomCategoriesSync` at bootstrap:
  * injected rather than imported so this store stays free of a dependency on the
  * auth store (which reads *this* store when a profile arrives).
  */
@@ -52,7 +52,7 @@ export function registerTaskViewsSync(push: TaskViewsPusher) {
  */
 let demoSnapshot: EverySetting | null = null;
 
-/** Sends a change to the account — never from the demo, which has none. */
+/** Sends a change to the account, never from the demo, which has none. */
 function pushToAccount<T>(push: ((value: T) => void) | null, value: T) {
   if (!demoSnapshot) push?.(value);
 }
@@ -71,8 +71,8 @@ function isSavedTaskFilter(
   );
 }
 
-/** The task lists with one changed: its entry patched, or — for a built-in
- *  not changed before — an entry made for it from its defaults. */
+/** The task lists with one changed: its entry patched, or, for a built-in
+ *  not changed before: an entry made for it from its defaults. */
 function withListChange(
   custom: CustomCategory[],
   id: string,
@@ -116,15 +116,15 @@ export type AppModule = 'tasks' | 'habits' | 'routines' | 'morning' | 'evening';
 /**
  * The module registry.
  *
- * LifeOS revolves around six experiences — Habits, Routines, Tasks, Mood,
- * Morning Review and Evening Reflection — and Mood is unconditional (it has no
+ * LifeOS revolves around six experiences: Habits, Routines, Tasks, Mood,
+ * Morning Review and Evening Reflection, and Mood is unconditional (it has no
  * flag), so the five modules below are the whole surface area.
  *
  * This list used to carry six more (Goals, Wellness, Cycle, Shopping,
  * Medication, Insights) marked `core: false`, along with their screens, stores
  * and services. They were unreachable by construction and stayed in the repo as
  * a revival path; they have now been removed outright. Reviving one means
- * recovering it from git history rather than flipping a flag — which is the
+ * recovering it from git history rather than flipping a flag, which is the
  * honest cost, and it stops the codebase carrying a second product's worth of
  * code that nothing runs.
  */
@@ -149,8 +149,8 @@ const KNOWN_MODULES = new Set<string>(ALL_MODULES.map((m) => m.id));
 
 /**
  * Drops any id that is no longer a module. Applied on hydrate and on every
- * toggle, so a preference stored by an older build — which could name Goals,
- * Cycle, Wellness, Shopping, Medication or Insights — cannot resurrect a
+ * toggle, so a preference stored by an older build, which could name Goals,
+ * Cycle, Wellness, Shopping, Medication or Insights: cannot resurrect a
  * feature whose code is gone. Takes `string[]` because that is what a stale
  * cache actually holds; the type says otherwise and the cache does not care.
  */
@@ -172,7 +172,7 @@ export interface TaskPrefs {
 export const DEFAULT_TASK_PREFS: TaskPrefs = { view: 'today', sort: 'due', category: 'all' };
 
 /**
- * Routines-screen density. 'compact' collapses each routine to one line — a
+ * Routines-screen density. 'compact' collapses each routine to one line: a
  * scannable index of the day's anchors; 'detailed' keeps every step inline so
  * they can be ticked off without opening the player. Compact is the default:
  * a handful of multi-step routines turned the screen into a wall of steps that
@@ -182,7 +182,7 @@ export type RoutineDensity = 'compact' | 'detailed';
 export const DEFAULT_ROUTINE_DENSITY: RoutineDensity = 'compact';
 
 /** A named, one-tap snapshot of the Tasks-screen filters (view + category + sort
- *  + tag). Search is never captured — it's a transient query, not a view. */
+ *  + tag). Search is never captured: it's a transient query, not a view. */
 export interface SavedTaskFilter {
   id: string;
   name: string;
@@ -221,7 +221,7 @@ export interface DashboardSectionPref {
 
 /**
  * Sections that still exist. A preference stored by an older build can name
- * `suggestions`, `cycle` or `goals` — all removed with their features — so the
+ * `suggestions`, `cycle` or `goals`, all removed with their features, so the
  * effective list is filtered against this rather than trusted. Takes a `string`
  * for the same reason `coreOnly` does: a stale cache holds whatever it held.
  */
@@ -257,7 +257,7 @@ interface Settings {
   /**
    * Shows the app as it would look on a 7.8-inch black-and-white e-ink planner:
    * greyscale, no shadows, no motion, larger type. A design preview for the
-   * device, so it stays on this device — the cache only, never the profile.
+   * device, so it stays on this device: the cache only, never the profile.
    * `?eink=1` / `?eink=0` in the address bar flips it too.
    */
   einkPreview: boolean;
@@ -267,13 +267,13 @@ interface Settings {
   lastQuarterlyReviewAt?: string;
   reviewSnoozedUntil?: string;
   /**
-   * "Go easy on me" — ISO date of the last day grace applies (inclusive).
+   * "Go easy on me": ISO date of the last day grace applies (inclusive).
    *
    * Grace used to be derived purely from cycle phase, which meant it could
    * never turn on in the shipped app: period logging lives on a retired route,
    * so `cycleStore` was always empty and the streak forgiveness never fired.
-   * This is the manual input — available to everyone, whether or not they
-   * track a cycle — and it composes with the cycle-derived signal rather than
+   * This is the manual input: available to everyone, whether or not they
+   * track a cycle, and it composes with the cycle-derived signal rather than
    * replacing it.
    *
    * Stored as an explicit `[graceFrom, graceUntil]` window rather than an end
@@ -296,11 +296,11 @@ interface Settings {
   dashboardSections: DashboardSectionPref[];
   taskPrefs: TaskPrefs;
   savedTaskFilters: SavedTaskFilter[];
-  /** When the saved views were last changed here — the newer copy, this or the
+  /** When the saved views were last changed here: the newer copy, this or the
    *  account's, wins at sign-in (0070). */
   savedTaskFiltersUpdatedAt?: string;
   routineDensity: RoutineDensity;
-  /** The routine player ticks a timed step when its time is up and moves on —
+  /** The routine player ticks a timed step when its time is up and moves on,
    *  only while the player is on screen. Off by default; this device only. */
   routineAutoAdvance: boolean;
   /** Routine id → the day its rough-day offer was answered (an option taken,
@@ -318,20 +318,20 @@ interface Settings {
    * feature in the app that sends anything to a third party, and a default-on
    * switch would make that decision on the user's behalf. What leaves is the
    * finished sentences, figures included, with anything the user wrote (routine
-   * names, step titles) left out — no records, no dates, no raw data. Even so,
+   * names, step titles) left out: no records, no dates, no raw data. Even so,
    * "some text goes to Google" is a choice to be asked about, not assumed.
    */
   plainLanguageSummaries: boolean;
   /**
-   * Whether this device records how the app is used — which screens and for
-   * how long, and a few named taps — to the account's own `ui_events` (0071).
+   * Whether this device records how the app is used, which screens and for
+   * how long, and a few named taps, to the account's own `ui_events` (0071).
    * Never content. On by default; off stops it here at once. This device only.
    */
   usageLogging: boolean;
   /**
    * The account these settings were last signed into with (`claimFor`). A
-   * sign-out this tab never ran — another tab's, or a session the server
-   * ended — leaves that account's settings here, and the next sign-in's
+   * sign-out this tab never ran: another tab's, or a session the server
+   * ended: leaves that account's settings here, and the next sign-in's
    * merges would carry them to whoever it is.
    */
   accountId?: string;
@@ -371,7 +371,7 @@ interface SettingsState extends Settings {
   putOffWeeklyReview: (until: string) => void;
   markQuarterlyReviewed: () => void;
   addTaskCategory: (cat: CustomCategory) => void;
-  /** Change a task list (item 12) — a built-in too, kept as an entry with its
+  /** Change a task list (item 12): a built-in too, kept as an entry with its
    *  own id: its name, colour, sections, order, or archived. */
   updateTaskList: (
     id: string,
@@ -401,7 +401,7 @@ interface SettingsState extends Settings {
   /** Out of the demo: settings back to what they were when it began. */
   leaveDemo: () => void;
   /** Signed out of an account: every setting back to its default, in memory
-   *  only — sign-out has just emptied the cache. */
+   *  only: sign-out has just emptied the cache. */
   clearForSignOut: () => void;
   /** An account signing in, before its merges: another account's settings go
    *  back to the defaults first; its own, or none's, are kept. */
@@ -765,7 +765,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     // Kept in memory, the account's lists, views and reminder prefs reached the
     // next account's profile at its sign-in, and the next write put them back
     // in the cache. Every setting, the optional ones too: the saved views' date
-    // left behind would still be pushed. Theme and e-ink preview go as well —
+    // left behind would still be pushed. Theme and e-ink preview go as well,
     // after sign-out a reload, with the cache gone, shows the defaults anyway.
     demoSnapshot = null;
     set(settingsOf(DEFAULTS));
@@ -775,8 +775,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const owner = get().accountId;
     if (owner === accountId) return;
     // Its own stay, so a change whose push was dropped still goes up at this
-    // sign-in. None's — this device's from before this was recorded, or since
-    // a sign-out here cleared them — are taken over, as before.
+    // sign-in. None's (this device's from before this was recorded, or since
+    // a sign-out here cleared them) are taken over, as before.
     if (owner) set(settingsOf(DEFAULTS));
     set({ accountId });
     persist(get());

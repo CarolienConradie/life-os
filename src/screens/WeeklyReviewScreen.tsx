@@ -2,10 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
@@ -43,7 +44,7 @@ type Nav = NativeStackNavigationProp<AppStackParamList>;
 const STEPS = ['Overdue', 'Slipping', 'The week ahead', 'Anytime and Someday', 'What got done'];
 
 /**
- * A guided weekly review: five short questions, one screen each — what's
+ * A guided weekly review: five short questions, one screen each, what's
  * overdue, what keeps moving, what the week ahead holds against its free time,
  * what's waiting with no day, and what got done. Each decision has its undo;
  * nothing is scored. Finishing records the review, so Today stops offering it
@@ -71,7 +72,9 @@ export function WeeklyReviewScreen() {
       <View style={styles.header}>
         <IconButton icon="close" onPress={close} accessibilityLabel="Close the review" />
         <View style={{ flex: 1 }}>
-          <Text variant="title">Weekly review</Text>
+          <Text variant="title" heading={1}>
+            Weekly review
+          </Text>
           <Text variant="caption" color="textMuted">
             {step + 1} of {STEPS.length} · {STEPS[step]}
           </Text>
@@ -209,7 +212,9 @@ function OverdueStep() {
           { borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
         ]}
       >
-        <Text variant="heading">{task.title}</Text>
+        <Text variant="heading" heading={2}>
+          {task.title}
+        </Text>
         <Text variant="caption" color="textMuted">
           Due {midSentence(dayHeading(due))} · {relativeDay(due)}
           {repeating ? ' · a repeat' : ''}
@@ -384,7 +389,7 @@ function DoneStep() {
   }
   return (
     <View style={styles.step}>
-      <Text variant="heading">
+      <Text variant="heading" heading={2}>
         {done.length} {done.length === 1 ? 'thing' : 'things'} done this week
       </Text>
       {done.map((d) => (

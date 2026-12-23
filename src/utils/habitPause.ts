@@ -5,8 +5,8 @@ import { addDays, todayISO } from './date.ts';
 /**
  * Pausing a habit: a stretch it is off its schedule (migration 0053).
  *
- * `isHabitDueOn` asks `isPausedOn` first, so a paused day is not due anywhere —
- * the day's list, the streak, the reminders, every rate and Analytics — from
+ * `isHabitDueOn` asks `isPausedOn` first, so a paused day is not due anywhere:
+ * the day's list, the streak, the reminders, every rate and Analytics, from
  * that one check. The pause itself is kept rather than turned into skips, so a
  * holiday reads as a holiday and not as a fortnight of decisions.
  */
@@ -50,7 +50,7 @@ export function addPause(
 
 /**
  * The patch that resumes a habit today. A pause already under way ends
- * yesterday — the days it covered stay paused, because they were — and one
+ * yesterday (the days it covered stay paused, because they were) and one
  * that has not started yet is dropped. Earlier pauses are history and stay.
  */
 export function resumeToday(

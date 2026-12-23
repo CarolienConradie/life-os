@@ -9,7 +9,7 @@ import { routinePlannedTime, routineStartedTimeOn } from '@/utils/routineStatus.
 import { isTaskOpenOn, taskAsOn } from '@/utils/taskDay.ts';
 
 /**
- * Pure builder for the Today "Up next" agenda — a single time-ordered queue that
+ * Pure builder for the Today "Up next" agenda: a single time-ordered queue that
  * merges routines, tasks, habits and the day's rituals. Kept free of React and
  * stores so the ordering is trivial to unit-test.
  *
@@ -28,7 +28,7 @@ export type AgendaItem =
 /**
  * A routine's representative time, in order of what the day actually knows:
  *
- *   1. when it really started on `date` — the first step ticked stamps
+ *   1. when it really started on `date`: the first step ticked stamps
  *      `startedAt`, and once a routine is underway the schedule should show
  *      where it landed rather than where it was planned;
  *   2. its earliest step time;
@@ -45,8 +45,8 @@ export function routineAgendaTime(routine: Routine, date?: ISODateString): strin
 }
 
 /**
- * Where a due routine sits in the day: `routineAgendaTime`, or — for a
- * stand-in with no time of its own (an on-demand Plan B) — the slot of the
+ * Where a due routine sits in the day: `routineAgendaTime`, or, for a
+ * stand-in with no time of its own (an on-demand Plan B): the slot of the
  * routine it stands in for.
  */
 export function routineSlotTime(
@@ -76,13 +76,13 @@ export interface BuildAgendaInput {
   phase: TimeOfDay;
   morningDone: boolean;
   reflectionDone: boolean;
-  /** Rituals the user skipped today — dropped from the agenda. */
+  /** Rituals the user skipped today: dropped from the agenda. */
   morningSkipped?: boolean;
   eveningSkipped?: boolean;
   /**
    * Habit ids to keep in the list even though they've been resolved, so the
    * row survives long enough for its control to finish animating. See
-   * `useLinger` — without it the last tap on a habit makes the row vanish
+   * `useLinger`, without it the last tap on a habit makes the row vanish
    * mid-animation, which reads as a glitch rather than a completion.
    */
   linger?: ReadonlySet<string>;
@@ -110,9 +110,9 @@ export function buildAgenda({
   for (const r of routines) {
     if (!r.active || r.steps.length === 0) continue;
     // Due on its own days, or standing in: a stand-in earns its place in the
-    // day from the slot it took over, not from its own schedule — "run the
+    // day from the slot it took over, not from its own schedule, "run the
     // Saturday reset instead" on a Tuesday is a Tuesday routine for exactly one
-    // Tuesday. Settled — finished, skipped, swapped out or stopped early — is
+    // Tuesday. Settled (finished, skipped, swapped out or stopped early) is
     // gone from the queue. One reading, shared with every routine surface.
     const day = routineDayState(r, routines, today);
     if (!day.due || day.settled) continue;
@@ -126,7 +126,7 @@ export function buildAgenda({
 
   // Tasks still waiting today, from the same rule the Tasks tab and the Plan
   // tab read (`isTaskOpenOn`). This had a filter of its own that
-  // dropped a task once anything about it was settled today — so catching up
+  // dropped a task once anything about it was settled today, so catching up
   // yesterday's daily task took today's off the queue while every other
   // surface still showed it owed.
   for (const t of tasks) {
@@ -136,7 +136,7 @@ export function buildAgenda({
     items.push({ key: `task-${t.id}`, kind: 'task', time: resolved.dueTime, task: resolved });
   }
 
-  // Habits due today that aren't done or skipped — from the same selector the
+  // Habits due today that aren't done or skipped, from the same selector the
   // Habits tab and the Dashboard read, so all three agree on what is due.
   const habitDay = habitsForDay(habits, today);
   const lingering = (h: Habit) => !!linger?.has(h.id);
@@ -170,7 +170,7 @@ export function compareAgendaItems(today: ISODateString) {
     const ao = overdueSince(a);
     const bo = overdueSince(b);
     if (!!ao !== !!bo) return ao ? -1 : 1;
-    // Both overdue: oldest first — the longer it has waited, the worse.
+    // Both overdue: oldest first, the longer it has waited, the worse.
     if (ao && bo && ao !== bo) return ao < bo ? -1 : 1;
 
     // Timed items first, ascending; timeless items after, by kind then title.

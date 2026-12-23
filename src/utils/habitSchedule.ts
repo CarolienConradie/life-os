@@ -5,8 +5,8 @@ import { habitStart } from './habitLife.ts';
 /**
  * A habit's schedule as it was on a day (migration 0054).
  *
- * Every reader of "was this day due" — the streak, the day's list, the rates,
- * Analytics, the reminders — asks `isHabitDueOn`, and `isHabitDueOn` asks
+ * Every reader of "was this day due": the streak, the day's list, the rates,
+ * Analytics, the reminders: asks `isHabitDueOn`, and `isHabitDueOn` asks
  * `habitAsOf` first. So an edit to the schedule changes the days from the edit
  * on and leaves the days before it as they were: a daily habit made
  * Monday–Wednesday–Friday today still owes last month's Tuesdays.
@@ -46,7 +46,7 @@ function scheduleOf(habit: Habit, from: ISODateString): HabitSchedule {
 
 /**
  * The habit with the schedule in force on `date`. From the latest logged
- * change on, that is the habit as it is now — its own columns are the truth for
+ * change on, that is the habit as it is now: its own columns are the truth for
  * today, and a log that drifted from them must not override them.
  */
 export function habitAsOf(habit: Habit, date: ISODateString): Habit {
@@ -108,7 +108,7 @@ export function withScheduleChange(
   return { scheduleLog: [...log.filter((e) => e.from < today), scheduleOf(next, today)] };
 }
 
-/** Days within (from, to] the schedule changed — for saying so beside a rate. */
+/** Days within (from, to] the schedule changed, for saying so beside a rate. */
 export function scheduleChangesWithin(
   habit: Habit,
   from: ISODateString,

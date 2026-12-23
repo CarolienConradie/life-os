@@ -20,7 +20,7 @@ export type WellnessPriority =
 
 export type TimeOfDay = 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
 
-/** A loose time-of-day slot (tasks & habits) — an alternative to an exact clock
+/** A loose time-of-day slot (tasks & habits): an alternative to an exact clock
  *  time. Stored in the same `dueTime` / `reminderTime` string field as the
  *  tokens below, so no schema change. */
 export type DayPart = 'morning' | 'afternoon' | 'evening';
@@ -61,13 +61,13 @@ export interface CustomCategory {
   color: string;
   /**
    * Tasks' lists (item 12): an entry with a built-in's id is that built-in as
-   * you've changed it — renamed, recoloured, reordered, archived. Archived:
+   * you've changed it: renamed, recoloured, reordered, archived. Archived:
    * off the chips, the sidebar and the form, its tasks kept.
    */
   archived?: boolean;
   /** Where it sits among the lists; absent, after the built-ins in turn. */
   order?: number;
-  /** A list's sections, in order — headings its tasks can sit under. */
+  /** A list's sections, in order: headings its tasks can sit under. */
   sections?: string[];
 }
 
@@ -113,7 +113,7 @@ export interface RecurrenceRule {
   weekday?: number;
   /** "Every!": the next one counted from the day it's done, not the grid. */
   fromDone?: boolean;
-  /** The first occurrence — the grid's anchor. A year's month is its month. */
+  /** The first occurrence: the grid's anchor. A year's month is its month. */
   start: ISODateString;
   /** The last day it may fall on. */
   until?: ISODateString;
@@ -134,7 +134,7 @@ export type TaskRecurrence =
 
 /**
  * A checkable step of a task. A one-off's step is done once ticked; a repeat's
- * only for the occurrence it was ticked for, so the next one starts fresh — the
+ * only for the occurrence it was ticked for, so the next one starts fresh: the
  * first steps lived on the series, and ticks never reset.
  */
 export interface TaskStep {
@@ -148,7 +148,7 @@ export interface TaskStep {
 /**
  * One reminder for a task (migration 0068): some minutes before its time (0 is
  * at the time; a day part's time is its start), the day before at a clock time,
- * or once — a snooze.
+ * or once: a snooze.
  */
 export type TaskReminder =
   | { kind: 'before'; minutes: number }
@@ -183,7 +183,7 @@ export interface TaskLogEntry {
 
 /**
  * The fields a single occurrence of a recurring task may diverge on. Kept to
- * presentation/scheduling detail — recurrence itself is a property of the
+ * presentation/scheduling detail: recurrence itself is a property of the
  * series, so it can never be overridden for one date.
  */
 export type TaskOverride = Partial<
@@ -221,21 +221,21 @@ export interface Task {
    */
   recurrenceAnchorDay?: number;
   /**
-   * The repeat as a rule (0067), when it's more than a preset can say — or
+   * The repeat as a rule (0067), when it's more than a preset can say, or
    * saved from the form since rules existed. `recurrence` keeps the nearest
    * preset, so a client from before still reads something sensible.
    */
   recurrenceRule?: RecurrenceRule;
   completed: boolean;
   completedAt?: ISODateTimeString | null;
-  /** Log of past occurrences for recurring tasks — completed, skipped, or missed. */
+  /** Log of past occurrences for recurring tasks: completed, skipped, or missed. */
   completionLog?: TaskLogEntry[];
   /**
    * Per-occurrence edits for a recurring task, keyed by the occurrence's
    * scheduled date.
    *
    * A recurring task is one record, so editing it used to change every
-   * occurrence — there was no way to say "just move *today's* gym session an
+   * occurrence: there was no way to say "just move *today's* gym session an
    * hour later". Rather than splitting the series into detached copies (which
    * would orphan the completion log and break streaks), an occurrence carries a
    * thin patch applied on read. Absent key = the occurrence matches the series.
@@ -257,7 +257,7 @@ export interface Task {
   /**
    * The day you mean to do it, apart from when it's due (migration 0065). A
    * plan isn't a deadline: a day planned and passed doesn't make the task
-   * overdue. One-offs only — a repeat is on its own days already.
+   * overdue. One-offs only: a repeat is on its own days already.
    */
   plannedOn?: ISODateString;
   /** Parked for later (migration 0065): no due date, no plan, off the dated
@@ -278,9 +278,9 @@ export interface Task {
 /**
  * How a habit is scheduled. Two kinds:
  *
- *   • day by day — `daily`, `specificDays`, `interval`, `monthly`,
+ *   • day by day: `daily`, `specificDays`, `interval`, `monthly`,
  *     `nthWeekday`: each due day owes `targetPerPeriod`;
- *   • across a span — `weekly` (a Mon–Sun week), `perMonth` (a calendar
+ *   • across a span: `weekly` (a Mon–Sun week), `perMonth` (a calendar
  *     month), `perDays` (back-to-back stretches of `intervalDays` days from
  *     `intervalStartDate`): the span owes `targetPerPeriod`, on any of its days.
  *     `isSpanCadence` tells them apart.
@@ -323,7 +323,7 @@ export interface HabitSkip {
   /** Optional short reason. */
   note?: string;
   /**
-   * Optional, and absent on every skip recorded before it existed — which is
+   * Optional, and absent on every skip recorded before it existed, which is
    * not the same as `other`. A reason nobody was asked for is not a reason.
    */
   reason?: HabitSkipReason;
@@ -333,7 +333,7 @@ export interface HabitSkip {
 /**
  * One logged habit completion, with the time it was tapped.
  *
- * Parallel to `Habit.completedDates` — one entry per completion, so a date may
+ * Parallel to `Habit.completedDates`: one entry per completion, so a date may
  * repeat for a multi-count habit. Entries only exist from the day this shipped
  * (migration 0043): a completion with no entry has an *unknown* time, which is
  * not the same as a completion at midnight and must never be treated as one.
@@ -342,12 +342,12 @@ export interface HabitCompletion {
   date: ISODateString;
   /** When complete was tapped. */
   at: ISODateTimeString;
-  /** Set when a routine step logged it (habit stacking) — so the habit can say
+  /** Set when a routine step logged it (habit stacking), so the habit can say
    *  where it was done, and un-ticking the step takes back exactly this. */
   via?: RoutineStepRef;
 }
 
-/** One step of one routine — where a habit-stacked log came from. */
+/** One step of one routine, where a habit-stacked log came from. */
 export interface RoutineStepRef {
   routineId: ID;
   stepId: ID;
@@ -355,7 +355,7 @@ export interface RoutineStepRef {
 
 /**
  * What a measured habit aims for on a due day (migration 0051): "2,000 ml",
- * "20 pages", "30 minutes". At least, never at most — an at-most target would
+ * "20 pages", "30 minutes". At least, never at most: an at-most target would
  * read a day with nothing recorded as a success.
  */
 export interface HabitMeasure {
@@ -370,7 +370,7 @@ export interface HabitMeasure {
 export interface HabitAmount {
   date: ISODateString;
   value: number;
-  /** When it was logged; null when back-dated to an earlier day — done, with
+  /** When it was logged; null when back-dated to an earlier day: done, with
    *  no claim about when. */
   at: ISODateTimeString | null;
   /** Set when a routine step logged it. See `HabitCompletion.via`. */
@@ -428,12 +428,12 @@ export interface Habit {
   targetPerPeriod: number; // completions per period: e.g. 1/day, 3/week
   /**
    * Optional unit for a multi-count habit, e.g. 'min', 'glasses', 'pages',
-   * 'reps'. Purely a display label — progress is still counted in whole
+   * 'reps'. Purely a display label: progress is still counted in whole
    * completions toward `targetPerPeriod`. Undefined reads as plain "times".
    */
   unit?: string;
   /**
-   * Completion history as a multiset of ISO dates — one entry per logged
+   * Completion history as a multiset of ISO dates: one entry per logged
    * completion. A date may repeat when `targetPerPeriod > 1`, which is how
    * progress and streaks are derived. (For the common 1×/day habit this is just
    * the set of days completed.)
@@ -450,7 +450,7 @@ export interface Habit {
   /**
    * Completion times, parallel to `completedDates`. Undoing a completion drops
    * its entry. Shorter than `completedDates` for any habit that predates
-   * migration 0043 — the difference is unrecorded time, not missing
+   * migration 0043: the difference is unrecorded time, not missing
    * completions.
    */
   completionLog?: HabitCompletion[];
@@ -522,7 +522,7 @@ export interface Habit {
 
 // Routines
 
-/** The four built-in routine contexts. Users can also define their own —
+/** The four built-in routine contexts. Users can also define their own:
  *  those are stored in Settings as `customRoutineTypes` and mixed in as
  *  additional string values, so the effective set is
  *  `RoutineType | string`. Consumers should tolerate unknown ids. */
@@ -545,7 +545,7 @@ export interface RoutineStep {
   habit?: { id: ID; amount?: number };
   /** A line of detail, shown under the step in the player (≤ 280 characters). */
   note?: string;
-  /** A link opened from the step — a playlist, a guided meditation. http(s) only. */
+  /** A link opened from the step: a playlist, a guided meditation. http(s) only. */
   url?: string;
   /** Shown and can be done, but never asked for: a run finishes without it. */
   optional?: boolean;
@@ -557,7 +557,7 @@ export interface RoutineStep {
 }
 
 /**
- * One step outcome on one day — the history that `completedStepIds` throws
+ * One step outcome on one day: the history that `completedStepIds` throws
  * away at midnight.
  *
  * Recorded from migration 0043 onward. A step with no entry for a day was
@@ -566,13 +566,13 @@ export interface RoutineStep {
 export interface RoutineStepEvent {
   date: ISODateString;
   stepId: ID;
-  /** Completed, or explicitly skipped — a recorded decision, not an absence. */
+  /** Completed, or explicitly skipped: a recorded decision, not an absence. */
   status: 'completed' | 'skipped';
   at: ISODateTimeString;
 }
 
 /**
- * One day a routine was started, and when — the history `startedAt` throws away
+ * One day a routine was started, and when: the history `startedAt` throws away
  * at midnight.
  *
  * `plannedTime` is captured *at the time of the run*, not derived later: a
@@ -581,7 +581,7 @@ export interface RoutineStepEvent {
  * were measured against.
  *
  * Recorded from migration 0045 onward. A day with no entry was not started, or
- * predates the log — the two are told apart by the date, never guessed.
+ * predates the log: the two are told apart by the date, never guessed.
  */
 export interface RoutineStart {
   date: ISODateString;
@@ -590,11 +590,11 @@ export interface RoutineStart {
   /** The clock time the day's plan called for, 'HH:mm'. Absent when the routine
    *  had no planned time at all. */
   plannedTime?: string;
-  /** Set when this run stood in for another routine — see `RoutineSwap`. */
+  /** Set when this run stood in for another routine, see `RoutineSwap`. */
   insteadOfRoutineId?: ID;
   /**
    * When the run was ended early on purpose ("Stop here"). The steps left are
-   * undecided — an absence, not a skip — and the routine stops asking for the
+   * undecided (an absence, not a skip) and the routine stops asking for the
    * rest of the day. Held on the day's start entry because a stop only exists
    * for a run that began; JSONB, so no column.
    */
@@ -608,7 +608,7 @@ export interface RoutineStart {
   pauses?: { from: ISODateTimeString; to?: ISODateTimeString }[];
   extendMs?: Record<ID, number>;
   /**
-   * The start was not pressed but taken from the first tick — which is the end
+   * The start was not pressed but taken from the first tick, which is the end
    * of step 1, not its beginning. Step 1 then has no time of its own.
    */
   inferred?: boolean;
@@ -618,7 +618,7 @@ export interface RoutineStart {
  * One day this routine was stood down in favour of a different one.
  *
  * Distinct from a plain skip on purpose. "I did the 10-minute reset instead" is
- * a substitution — the slot in the day was used, by something else — and
+ * a substitution (the slot in the day was used, by something else) and
  * filing it as a skip would make the day read as emptier than it was and lose
  * the only record of what actually happened in that slot.
  *
@@ -632,7 +632,7 @@ export interface RoutineSwap {
   at: ISODateTimeString;
 }
 
-/** A routine's own reminder settings — see `utils/routineReminder.ts`. */
+/** A routine's own reminder settings, see `utils/routineReminder.ts`. */
 export interface RoutineReminder {
   /** Off silences this routine alone; the account switch still covers all. */
   enabled: boolean;
@@ -642,7 +642,7 @@ export interface RoutineReminder {
   followUpMinutes?: number;
 }
 
-/** Why a routine was skipped on a day (migration 0064) — the habits' closed
+/** Why a routine was skipped on a day (migration 0064): the habits' closed
  *  list, and an optional note. Only for a day it was skipped. */
 export interface RoutineSkipNote {
   date: ISODateString;
@@ -661,16 +661,16 @@ export interface Routine {
   /** Step ids completed today, reset daily. */
   completedStepIds: ID[];
   /** Step ids explicitly skipped today, reset daily. A step is either completed
-   *  or skipped, never both — skipping counts as "handled" for progress. */
+   *  or skipped, never both: skipping counts as "handled" for progress. */
   skippedStepIds?: ID[];
   lastCompletedOn?: ISODateString;
   /** Set to today's date when user explicitly skips the routine. Reset daily. */
   skippedOn?: ISODateString;
-  /** History of explicit whole-routine skips (one ISO date per skip) — keeps a
+  /** History of explicit whole-routine skips (one ISO date per skip): keeps a
    *  day-by-day log for History even after `skippedOn` resets. */
   skippedDates?: ISODateString[];
   /** History of whole-routine completions (one ISO date per day the routine was
-   *  fully handled) — keeps a day-by-day log for History even after the daily
+   *  fully handled): keeps a day-by-day log for History even after the daily
    *  reset clears `completedStepIds`. A date appears at most once. */
   completedDates?: ISODateString[];
   /**
@@ -678,7 +678,7 @@ export interface Routine {
    * day; re-deciding a step replaces its entry rather than appending a second.
    */
   stepLog?: RoutineStepEvent[];
-  /** ISO timestamp of when today's run was started; reset daily. Editable —
+  /** ISO timestamp of when today's run was started; reset daily. Editable:
    *  "started at 6am" or corrected to 7 when life happens. */
   startedAt?: ISODateTimeString;
   /** Per-day start times, kept across the daily reset. One entry per day;
@@ -692,7 +692,7 @@ export interface Routine {
    *  back to the sum of step durations. */
   durationMinutes?: number;
   /**
-   * The routine's own time, 'HH:mm' — one of the two at most (migration 0061).
+   * The routine's own time, 'HH:mm': one of the two at most (migration 0061).
    * `startTime`: when it starts. `doneBy`: when it has to be finished, the
    * start worked back from its length. Neither: the earliest step time, else
    * the type's default. See `routinePlan`.
@@ -701,7 +701,7 @@ export interface Routine {
   doneBy?: string;
   /**
    * No day of its own (migration 0062): it runs when chosen, or standing in
-   * for another, and is never due — so never on today's list, never reminded,
+   * for another, and is never due, so never on today's list, never reminded,
    * never missed. `days` is ignored while it is set; an empty `days` already
    * means every day, which is why this is its own field.
    */
@@ -722,7 +722,7 @@ export interface MorningEntry {
   userId: ID;
   /** The local calendar day this entry is **about**. */
   date: ISODateString;
-  /** When it was written — differs from `date` on a catch-up entry (0039). */
+  /** When it was written: differs from `date` on a catch-up entry (0039). */
   recordedAt?: ISODateTimeString;
   /** IANA zone it was written in, when the platform reports one. */
   timezone?: string;
@@ -752,7 +752,7 @@ export interface Reflection {
   userId: ID;
   /** The local calendar day this reflection is **about**. */
   date: ISODateString;
-  /** When it was written — differs from `date` on a catch-up entry (0039). */
+  /** When it was written: differs from `date` on a catch-up entry (0039). */
   recordedAt?: ISODateTimeString;
   timezone?: string;
   mood?: number; // 1–5 (emoji scale)
@@ -778,7 +778,7 @@ export interface Reflection {
  * Which prompted moment a state measurement was taken in.
  *
  * `midday` was added last. The middle of the day is the part neither bookend
- * can see, and it used to be recorded — when it was recorded at all — through a
+ * can see, and it used to be recorded, when it was recorded at all, through a
  * separate mood check-in that asked its own questions and wrote to its own
  * table. Three prompts that all say "check in" have to mean the same thing, so
  * midday is a slot here like the other two.
@@ -815,12 +815,12 @@ export type StateMeasure =
  * A self-reported psychological STATE, measured once per slot per day.
  *
  * Deliberately distinct from the PRACTICE (gratitude, affirmations), the
- * INTENTION and the REFLECTION that share the same rituals — those live in
+ * INTENTION and the REFLECTION that share the same rituals: those live in
  * `morning_entries` and `reflections` and answer different questions.
  *
  * **Every measure is `number | null`, never optional-undefined.** `null` is a
  * value here: it means the question was shown and not answered. Nothing is ever
- * defaulted to a mid-scale number — an unanswered item that reads as a 6 is
+ * defaulted to a mid-scale number: an unanswered item that reads as a 6 is
  * indistinguishable from a reported 6, which is how imputed values got into the
  * historical `wellness_checkins` rows.
  *
@@ -833,7 +833,7 @@ export interface DailyStateCheckIn {
   /** The **local** calendar day the state refers to. */
   eventDate: ISODateString;
   slot: StateSlot;
-  /** The instant the answer was given — diverges from `eventDate` on any
+  /** The instant the answer was given: diverges from `eventDate` on any
    *  retrospective entry, which is exactly what we need to be able to detect. */
   recordedAt: ISODateTimeString;
   /** IANA zone the answer was given in, when the platform can report it. */
@@ -842,8 +842,8 @@ export interface DailyStateCheckIn {
   /**
    * Milliseconds the check-in screen was open and in the foreground before it
    * was saved (migration 0050). Null is the normal case, not an error: an entry
-   * that predates it, one interrupted by the app going to the background — where
-   * elapsed time stops being time spent — or an edit of an earlier answer,
+   * that predates it, one interrupted by the app going to the background, where
+   * elapsed time stops being time spent, or an edit of an earlier answer,
    * which keeps the duration of the answer it edits.
    */
   durationMs?: number | null;
@@ -880,7 +880,7 @@ export type SkippableRitual = 'morning' | 'midday' | 'evening';
 /**
  * A recorded decision not to do a ritual on a given day.
  *
- * The point of storing this at all is that "no entry" is ambiguous — declined
+ * The point of storing this at all is that "no entry" is ambiguous: declined
  * and never-opened are different observations, and the days a reflection gets
  * skipped are not a random sample of days.
  */
@@ -914,7 +914,7 @@ export interface AppDay {
 
 /**
  * One thing the app saw itself used for (migration 0071): a screen in view and
- * for how long, or a named control tapped. Never content — `name` is an id from
+ * for how long, or a named control tapped. Never content: `name` is an id from
  * the app's own code, not anything on the screen or typed into it.
  */
 export interface UiEvent {
@@ -935,7 +935,7 @@ export type DayContextKind =
   'illness' | 'travel' | 'deadline' | 'social' | 'conflict' | 'holiday' | 'good_event' | 'other';
 
 /**
- * A contextual marker for a day — the thing that explains an outlier.
+ * A contextual marker for a day: the thing that explains an outlier.
  *
  * Several per day are legitimate (ill *and* travelling), so this is not keyed
  * one-per-day. Deliberately minimal: one row, one day, one tag, an optional
@@ -975,7 +975,7 @@ export interface MoodCheckIn {
    * The **local** calendar day this check-in belongs to (YYYY-MM-DD).
    *
    * `timestamp` is UTC, so deriving the day from it misfiles check-ins made
-   * either side of local midnight — a 20:00 check-in in UTC-5 lands on
+   * either side of local midnight: a 20:00 check-in in UTC-5 lands on
    * *tomorrow*, a 00:30 check-in in UTC+2 vanishes from *today*. Storing the
    * local day explicitly is the same pattern `morning_entries` and
    * `reflections` already use.
@@ -989,7 +989,7 @@ export interface MoodCheckIn {
    */
   mood: number;
   /**
-   * The scale `mood` was answered on — 5 for check-ins predating migration
+   * The scale `mood` was answered on: 5 for check-ins predating migration
    * 0041, 10 for everything since, matching the morning and evening rituals.
    */
   moodScale: 5 | 10;
@@ -997,9 +997,9 @@ export interface MoodCheckIn {
   /** Per-emotion intensity 1–5, keyed by emotion, e.g. { anxious: 4 }. */
   emotionLevels?: Partial<Record<Emotion, number>>;
   /** 1–10. Null when not asked. Rows with `moodScale: 5` predate the question
-   *  and hold a hardcoded 5 — treat those as unanswered. */
+   *  and hold a hardcoded 5: treat those as unanswered. */
   energy: number | null;
-  /** 1–10. Null when not asked — see `energy`. */
+  /** 1–10. Null when not asked, see `energy`. */
   stress: number | null;
   note?: string;
   cause?: string;

@@ -10,7 +10,7 @@
                           │ hooks, features
 ┌─────────────────────────▼────────────────────────────────────┐
 │                       features/                              │  composition
-│    (TaskRow, HabitCard, IntentionPill, UpNextSection, …)     │
+│    (TaskRow, HabitCard, TodayAgenda, …)                      │
 └─────────────────────────┬────────────────────────────────────┘
                           │
 ┌─────────────────────────▼────────────────────────────────────┐
@@ -25,7 +25,7 @@
 
 ┌──────────────────────────────────────────────────────────────┐
 │                         store/                               │  state
-│    (Zustand stores — one per domain slice)                   │
+│    (Zustand stores, one per domain slice)                    │
 └─────────────────────────┬────────────────────────────────────┘
                           │
 ┌─────────────────────────▼────────────────────────────────────┐
@@ -61,7 +61,7 @@ Supabase and nothing about state.
 | `authenticated` + `!onboardingComplete` | `OnboardingScreen` |
 | `authenticated` + `onboardingComplete`  | `AppNavigator`     |
 
-Sign-in, sign-out, and token expiry all re-route automatically — no
+Sign-in, sign-out, and token expiry all re-route automatically: no
 imperative navigation calls anywhere.
 
 ## Offline-first data flow
@@ -101,7 +101,7 @@ copy. Details: [docs/sync.md](./sync.md).
 | `store/`      | Zustand stores, one per domain; selectors sit next to their store  |
 | `services/`   | Network I/O, storage, notifications, sync engine, crash reporting  |
 | `hooks/`      | Cross-cutting hooks that don't warrant their own store             |
-| `utils/`      | Pure functions — dates, IDs, streak math, LWW merge                |
+| `utils/`      | Pure functions: dates, IDs, streak math, LWW merge                 |
 | `constants/`  | Design tokens, options tables, static config                       |
 | `types/`      | Domain models + DB row shapes                                      |
 
@@ -110,12 +110,12 @@ copy. Details: [docs/sync.md](./sync.md).
 Load-bearing choices with the "why" behind them live in
 [docs/decisions/](./decisions/). Highlights:
 
-- **Zustand over Redux / TanStack Query** — small stores, no boilerplate, no
+- **Zustand over Redux / TanStack Query**: small stores, no boilerplate, no
   hard dependency on a network layer. Fine for a single-user personal OS.
-- **Local-first over online-first** — the ritual must work in a subway.
-- **Last-write-wins conflict policy** — same human on both devices means LWW
+- **Local-first over online-first**: the ritual must work in a subway.
+- **Last-write-wins conflict policy**: same human on both devices means LWW
   is a fair trade for zero coordination overhead; a CRDT would be overkill.
-- **Sentry is optional** — Expo Go can't host native crash-reporting, so the
+- **Sentry is optional**: Expo Go can't host native crash-reporting, so the
   wrapper silently no-ops when `EXPO_PUBLIC_SENTRY_DSN` is absent.
 
 ## Testing
@@ -123,7 +123,7 @@ Load-bearing choices with the "why" behind them live in
 - Unit tests cover pure utils, selectors, and store mutations.
 - `syncEngine` tests mock every entity service. `recordSync` tests stand in for
   the Supabase client instead, so the services and their errors are the real ones.
-- Three Maestro golden flows in [`.maestro/`](../.maestro/) — demo mode, add a
+- Three Maestro golden flows in [`.maestro/`](../.maestro/): demo mode, add a
   task, record a check-in. They run on an Android emulator weekly rather than
   per push ([`e2e.yml`](../.github/workflows/e2e.yml)); a Gradle build per commit
   is not worth the free runner minutes for three smoke tests.

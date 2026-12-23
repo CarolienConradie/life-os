@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   type LayoutChangeEvent,
-  Pressable,
   ScrollView,
   StyleSheet,
   type TextInput,
@@ -17,6 +16,7 @@ import { Chip } from '@/components/Chip';
 import { DatePicker } from '@/components/DatePicker';
 import { DurationPicker } from '@/components/DurationPicker';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
@@ -75,7 +75,7 @@ interface TaskComposerProps {
   onClose: () => void;
   /** When provided, the composer edits this task instead of creating one. */
   task?: Task | null;
-  /** For a repeating task, the occurrence the edit was opened from — an
+  /** For a repeating task, the occurrence the edit was opened from: an
    *  Upcoming row's day. Defaults to the occurrence its row stands for today. */
   occurrenceDate?: ISODateString;
   /** Default a brand-new task's due date to today (e.g. quick-add from home). */
@@ -137,7 +137,7 @@ export function TaskComposer({
   const [repeat, setRepeat] = useState<RepeatDraft>(() => presetDraft('none', todayISO()));
   const repeatTouched = useRef(false);
   const [due, setDue] = useState<string | undefined>(undefined);
-  // Parked (0065): no date at all, apart from "No date" — not now, not lost.
+  // Parked (0065): no date at all, apart from "No date", not now, not lost.
   const [someday, setSomeday] = useState(false);
   const [dueTime, setDueTime] = useState<string | undefined>(undefined);
   // The standing reminders chosen (0068); a snooze on the task is kept as is.
@@ -269,7 +269,7 @@ export function TaskComposer({
     onPick: takeRemembered,
   });
 
-  // Gone at once, back from the toast — no "This can't be undone" to answer.
+  // Gone at once, back from the toast: no "This can't be undone" to answer.
   function deleteNow() {
     if (!task) return;
     close();
@@ -277,7 +277,7 @@ export function TaskComposer({
   }
 
   /** The repeat's fields for the save. Untouched, a repeat stays exactly as it
-   *  opened — a preset keeps its own path, so editing a title never writes a
+   *  opened: a preset keeps its own path, so editing a title never writes a
    *  rule. Touched, or on a task with a rule, it's a rule (0067), with the
    *  nearest preset beside it and the due date on its first day. */
   function repeatFields(): Pick<
@@ -321,7 +321,7 @@ export function TaskComposer({
   }
 
   /** The reminders as stored (0068): `reminderEnabled` for "has one", and the
-   *  list only when there's more to say than at the time — or it had one. */
+   *  list only when there's more to say than at the time, or it had one. */
   function reminderFields(): Pick<NewTaskInput, 'reminderEnabled' | 'reminders'> {
     const opened = openedWith.current;
     const snoozes = (opened?.reminders ?? []).filter((r) => r.kind === 'once');
@@ -358,11 +358,11 @@ export function TaskComposer({
         someday: someday && !due && repeatPart.recurrence === 'none',
       }),
     };
-    // Close the sheet immediately — the underlying stores apply optimistically
+    // Close the sheet immediately: the underlying stores apply optimistically
     // to local state and cache, so the UI reflects the change right away.
     // Any Supabase round-trip happens in the background.
     if (editing && task) {
-      // Editing a repeating task is ambiguous — ask before writing, since
+      // Editing a repeating task is ambiguous: ask before writing, since
       // saving to the task itself rewrites every future occurrence. Nothing
       // changed, nothing to ask.
       if (repeating && openedWith.current) {

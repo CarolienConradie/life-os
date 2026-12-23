@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { Pressable } from '@/components/Pressable';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Text } from '@/components/Text';
 import { EVENING_STATE_VARIABLES, MORNING_STATE_VARIABLES } from '@/constants/dailyState';
@@ -26,8 +27,8 @@ const asPercent = (n: number) => `${Math.round(n * 100)}%`;
  *
  * This was its own screen ("Baseline"), sitting beside Analytics in the nav and
  * asking the reader to choose between two pages before knowing which question
- * they had. The *jobs* are still distinct — Analytics states findings, this
- * audits whether the dataset behind them is trustworthy — but that is a reading
+ * they had. The *jobs* are still distinct: Analytics states findings, this
+ * audits whether the dataset behind them is trustworthy, but that is a reading
  * order, not two destinations, so it now lives at the bottom of Analytics as
  * the section you drop into when a number surprises you.
  *
@@ -65,7 +66,7 @@ export function BaselineDetail({ rows }: BaselineDetailProps) {
 
       {/* Every measure at a glance, each on the axis it shares with its
           neighbours: the average as a dot, the range it plausibly sits in as a
-          bar — corrected for day-to-day carry-over, since these are daily
+          bar, corrected for day-to-day carry-over, since these are daily
           series. Tap a row for its count and its most common answer. */}
       <SectionHeader
         title="Every measure, averaged"
@@ -276,14 +277,14 @@ const RATE = {
 };
 
 /**
- * One measure as a plot row: its average with an effective-n interval, and —
- * in the detail — its count and its most common answer.
+ * One measure as a plot row: its average with an effective-n interval, and,
+ * in the detail: its count and its most common answer.
  *
  * The most common answer is the cheapest check there is on a self-report
  * series, and the one the retired wellness check-in failed: about two thirds of
  * its rows sat on the form's defaults, never actually answered. A measure whose
  * modal answer is most of its days is worth a second look before anything is
- * read into its average, so the share is stated rather than flagged — whether
+ * read into its average, so the share is stated rather than flagged, whether
  * it is a steady truth or a thumb on the same spot is not the app's to say.
  */
 function overviewRow(

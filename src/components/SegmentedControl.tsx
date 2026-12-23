@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';
@@ -37,7 +38,7 @@ export function SegmentedControl<T extends string>({
             key={segment.value}
             // A segmented control is a tab set: the role makes the group
             // navigable, and `selected` is the only cue that the active
-            // segment is active — it is otherwise carried by background alone.
+            // segment is active, it is otherwise carried by background alone.
             accessibilityRole="tab"
             accessibilityLabel={segment.label}
             accessibilityState={{ selected: active }}

@@ -14,7 +14,7 @@ import { compareHabitsByPlace, formatTimeLabel, HABIT_DAY_PARTS, habitDayPart } 
 /**
  * Putting habits in your own order, a part of the day at a time.
  *
- * Every active habit, whatever the category filter or the day says — an
+ * Every active habit, whatever the category filter or the day says: an
  * order is one order, and reordering a filtered slice would leave its
  * positions colliding with the habits it could not see. Within each part of
  * the day: drag the handle, or use the arrows, which work from a keyboard and

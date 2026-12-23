@@ -6,7 +6,7 @@ import { todayISO } from './date.ts';
  * The two per-day routine logs added by migration 0045: when a routine actually
  * started, and which days it was stood down for a different one.
  *
- * Both exist for the same reason `step_log` does — the live fields are wiped at
+ * Both exist for the same reason `step_log` does: the live fields are wiped at
  * midnight. `startedAt` knows this morning began at 07:12 and nothing knows
  * last Tuesday's. And a swap had no record at all: picking "run the short one
  * instead" opened the other player and left the day's plan untouched, so the
@@ -20,7 +20,7 @@ import { todayISO } from './date.ts';
  * happens to have run the same morning. A substitution is only a substitution
  * because the user said so.
  *
- * Pure by design — the store owns persistence, this owns the shape.
+ * Pure by design: the store owns persistence, this owns the shape.
  */
 
 // Start times
@@ -50,7 +50,7 @@ export function logStart(
   return [...kept, next];
 }
 
-/** Drop a day's start — the day was reset, so it never began. */
+/** Drop a day's start: the day was reset, so it never began. */
 export function clearStartFor(
   log: RoutineStart[] | undefined,
   date: ISODateString = todayISO(),
@@ -101,7 +101,7 @@ export function wasReplacedOn(routine: Routine, date: ISODateString): boolean {
 /**
  * The routine that ran in `routine`'s place on `date`, resolved against the
  * list. Undefined when there was no swap, or when the substitute has since been
- * deleted — a dangling id is not a routine, and the caller should read that as
+ * deleted: a dangling id is not a routine, and the caller should read that as
  * "replaced by something no longer here" rather than crash.
  */
 export function substituteFor(
@@ -119,7 +119,7 @@ export function substituteFor(
  *
  * The inverse lookup, and the reason the swap is stored on one side only: with
  * a `standsInFor` field on the substitute as well, the two could disagree about
- * the same morning. Scanning is cheap — a person has a handful of routines, not
+ * the same morning. Scanning is cheap: a person has a handful of routines, not
  * a table of them.
  */
 export function standsInFor(routines: Routine[], routine: Routine, date: ISODateString): Routine[] {
@@ -130,7 +130,7 @@ export function standsInFor(routines: Routine[], routine: Routine, date: ISODate
  * How one day's routine outcomes read in a log: what was finished, what was
  * set aside, and what was swapped for what.
  *
- * Pure and outside the screen so the three-way split can be tested directly —
+ * Pure and outside the screen so the three-way split can be tested directly:
  * the same separation `agenda.ts` and `taskViews.ts` already use. The label for
  * a replacement is built here rather than at the render site because it is the
  * one line that has to resolve a second routine by id, and a dangling id must

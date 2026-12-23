@@ -30,7 +30,7 @@ function byTimeThenTitle(
   return aTitle.localeCompare(bTitle);
 }
 
-/** The part of the day a habit belongs to, from its time — the sections the
+/** The part of the day a habit belongs to, from its time: the sections the
  *  Habits tab groups by. No time is "anytime", which sorts last. */
 export type HabitDayPart = 'morning' | 'afternoon' | 'evening' | 'anytime';
 
@@ -90,7 +90,7 @@ export function compareHabitsForDay(
    * Ids to sort as though they were still unhandled.
    *
    * A habit sinks to the bottom the instant it is logged, which yanks the row
-   * away before its control has finished animating — the tap reads as the row
+   * away before its control has finished animating: the tap reads as the row
    * escaping rather than as completion. Holding the id here (see `useLinger`)
    * keeps it in place for a beat so the check lands where the finger is, then
    * lets it sink.

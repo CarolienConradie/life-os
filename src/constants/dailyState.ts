@@ -4,7 +4,7 @@ import type { StateMeasure } from '@/types';
  * The daily state check-in questionnaire.
  *
  * This file is both the UI's source of truth (Phase 2 renders straight from
- * these arrays) and the research variable dictionary — the `question` text is
+ * these arrays) and the research variable dictionary: the `question` text is
  * the operational definition of each variable, and changing it changes what the
  * variable means. Treat an edit here as a measurement change, not a copy tweak:
  * a variable whose wording moved mid-baseline is no longer one series.
@@ -30,14 +30,14 @@ export const STATE_SCALE_MIN = 1;
 export const STATE_SCALE_MAX = 10;
 
 /**
- * The momentary block — the four measures every slot asks, word for word.
+ * The momentary block: the four measures every slot asks, word for word.
  *
  * Defined once and shared by all three slots on purpose. `slotDeltas` compares
  * morning against evening as one series, which is only legitimate if the same
  * question was asked at both ends; before this the two slots asked "How much
  * energy do I currently have?" and "How much energy do I have right now?" and
  * the analysis quietly treated them as identical. They mean the same thing, so
- * the fix is one wording rather than two series — but note that this *is* a
+ * the fix is one wording rather than two series, but note that this *is* a
  * measurement change to the morning slot, and readings taken before it were
  * answered to the older phrasing.
  *
@@ -78,7 +78,7 @@ export const MOMENTARY_STATE_VARIABLES: StateVariable[] = [
 ];
 
 /**
- * Midday state — the momentary block and nothing else.
+ * Midday state: the momentary block and nothing else.
  *
  * The middle of the day has no retrospective half to ask about: the day is not
  * over, and it is too late to ask how you slept. Four questions is also the
@@ -87,7 +87,7 @@ export const MOMENTARY_STATE_VARIABLES: StateVariable[] = [
 export const MIDDAY_STATE_VARIABLES: StateVariable[] = [...MOMENTARY_STATE_VARIABLES];
 
 /**
- * Morning state — taken before most of the day has happened, so it reads as a
+ * Morning state: taken before most of the day has happened, so it reads as a
  * baseline for the day rather than a summary of it.
  */
 export const MORNING_STATE_VARIABLES: StateVariable[] = [
@@ -123,7 +123,7 @@ export const MORNING_STATE_VARIABLES: StateVariable[] = [
 ];
 
 /**
- * Evening state — a mix of "right now" items (mood, energy, stress, anxiety)
+ * Evening state: a mix of "right now" items (mood, energy, stress, anxiety)
  * and "about today" items. They are not the same kind of question and the
  * analytical layer should not treat them as one block: the retrospective items
  * are same-day summaries of the day's behaviour, so regressing them on that
@@ -184,7 +184,7 @@ export const EVENING_STATE_VARIABLES: StateVariable[] = [
   },
 ];
 
-/** Every measure the entity can hold, across both slots — the column list. */
+/** Every measure the entity can hold, across both slots: the column list. */
 export const ALL_STATE_MEASURES: StateMeasure[] = [
   'mood',
   'energy',

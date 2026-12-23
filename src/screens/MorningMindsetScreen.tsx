@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { StepTransition } from '@/components/StepTransition';
 import { Text } from '@/components/Text';
@@ -33,8 +34,8 @@ type StepId = 'gratitude' | 'affirmations' | 'intention';
  * The practice, without the measurement.
  *
  * The state check-in used to be step one here. It is its own screen now
- * (`StateCheckInScreen`): thirty seconds of numbers should not be gated behind
- * — or lost along with — a page of writing you may not have time for. What is
+ * (`StateCheckInScreen`): thirty seconds of numbers should not be gated behind,
+ * or lost along with, a page of writing you may not have time for. What is
  * left is the part that is genuinely optional, and it no longer prompts or
  * records a skip. You either wrote today or you did not.
  */
@@ -43,7 +44,7 @@ const STEPS: { id: StepId; title: string; subtitle: string }[] = [
   {
     id: 'affirmations',
     title: 'Affirmations',
-    subtitle: 'Read these as your own. Keep the ones that resonate with ♥.',
+    subtitle: 'Read them through. ♥ keeps the ones you want to see again.',
   },
   { id: 'intention', title: 'Intention', subtitle: INTENTION_PROMPT },
 ];
@@ -216,7 +217,7 @@ export function MorningMindsetScreen() {
           {isCatchUp ? `Catching up · ${formatDate(targetDate)}` : greeting()}
         </Text>
         <StepTransition stepKey={step.id} tone="lift">
-          <Text variant="title" style={styles.title}>
+          <Text variant="title" heading={3} style={styles.title}>
             {step.title}
           </Text>
           <Text variant="serif" color="textSecondary" style={styles.subtitle}>
@@ -320,7 +321,7 @@ export function MorningMindsetScreen() {
                 multiline
               />
               <Text variant="label" color="textMuted" style={styles.suggestLabel}>
-                A little inspiration
+                Ideas
               </Text>
               <View style={styles.chips}>
                 {INTENTION_SUGGESTIONS.map((word) => (

@@ -13,7 +13,7 @@ import { ForestPlot, type ForestRow } from './viz/ForestPlot';
 
 interface RoutineRunCardProps {
   name: string;
-  /** The window's days, oldest first — drawn as one cell each. */
+  /** The window's days, oldest first: drawn as one cell each. */
   days: RoutineDay[];
   /** This routine's findings, in the order they should be read. */
   findings: Finding[];
@@ -26,7 +26,7 @@ interface RoutineRunCardProps {
 /**
  * One routine's window: a strip of days, then what the days add up to.
  *
- * The strip is the point of the card. A rate — "run on 14 of 21" — is a summary
+ * The strip is the point of the card. A rate, "run on 14 of 21", is a summary
  * of a shape, and the shape is usually the more useful half: three skipped days
  * in a row is a week that went wrong, and three scattered across a month is
  * ordinary life, and both report as 14 of 21. Five outcomes get five weights of
@@ -56,7 +56,7 @@ export function RoutineRunCard({ name, days, findings, steps, stepRates }: Routi
       case 'skipped':
         return { backgroundColor: theme.colors.textFaint, opacity: 0.45 };
       case 'pending':
-        // Today, undecided: an outline, because it is not a miss — the day has
+        // Today, undecided: an outline, because it is not a miss, the day has
         // not finished having an outcome. A faint fill vanished on the dark
         // theme, which made today look like a gap in the strip.
         return {
@@ -66,7 +66,7 @@ export function RoutineRunCard({ name, days, findings, steps, stepRates }: Routi
         };
       default:
         // Untouched is a miss, so it has to be seen. `backgroundDim` was
-        // within a shade of the card on the dark theme — a month of misses
+        // within a shade of the card on the dark theme: a month of misses
         // drew as an empty strip.
         return { backgroundColor: theme.colors.border };
     }

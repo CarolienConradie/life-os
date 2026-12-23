@@ -6,7 +6,7 @@ const TABLE = 'ui_events';
 
 /**
  * How the app itself is used: screen views and a few named taps (migration
- * 0071). Write-only from the app — `usageLog` gathers events into one outbox op
+ * 0071). Write-only from the app: `usageLog` gathers events into one outbox op
  * and this sends the lot as one request.
  *
  * An upsert that ignores duplicates rather than an insert. A batch whose

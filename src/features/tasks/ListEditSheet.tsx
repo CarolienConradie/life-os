@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
-import { HABIT_COLORS } from '@/constants/prompts';
+import { colorName, HABIT_COLORS } from '@/constants/prompts';
 import { INPUT_FONT_SIZE, radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -25,7 +26,7 @@ interface ListEditSheetProps {
 
 /**
  * Changing a list (item 12): its name, its colour, its sections, and whether
- * it's archived — a built-in too, kept on the account as you've changed it.
+ * it's archived: a built-in too, kept on the account as you've changed it.
  * Your own lists can also be deleted; their tasks keep it, and Undo brings it
  * back.
  */
@@ -122,7 +123,7 @@ export function ListEditSheet({ list, onClose, onDeleted }: ListEditSheetProps) 
               key={c}
               onPress={() => setColor(c)}
               accessibilityRole="button"
-              accessibilityLabel={`Colour ${c}`}
+              accessibilityLabel={`Colour: ${colorName(c)}`}
               accessibilityState={{ selected: color === c }}
               aria-pressed={color === c}
               style={[
@@ -200,8 +201,8 @@ export function ListEditSheet({ list, onClose, onDeleted }: ListEditSheetProps) 
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg, gap: spacing.md },
-  colors: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  swatch: { width: 30, height: 30, borderRadius: radius.full, borderWidth: 2 },
+  colors: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  swatch: { width: 32, height: 32, borderRadius: radius.full, borderWidth: 2 },
   section: { flexDirection: 'row', alignItems: 'center', gap: spacing['sm+'] },
   sectionInput: { flex: 1, fontSize: INPUT_FONT_SIZE, paddingVertical: spacing.xs },
   danger: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },

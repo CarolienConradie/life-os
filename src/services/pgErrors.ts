@@ -3,7 +3,7 @@
  *
  * `.update(...).select('*').single()` asks PostgREST to coerce the result to
  * one object. When the UPDATE matches zero rows it can't, and returns
- * PGRST116 — "Cannot coerce the result to a single JSON object".
+ * PGRST116: "Cannot coerce the result to a single JSON object".
  *
  * For a local-first app that means one specific thing: the record never
  * reached the server. Its create failed (or was lost), so every later edit
@@ -31,7 +31,7 @@ export function isMissingRowError(err: unknown): boolean {
  * it as an error pins the sync indicator to a failure the user cannot clear and
  * eventually retires the op.
  *
- * Only meaningful for create/restore/upsert — an update can't collide.
+ * Only meaningful for create/restore/upsert: an update can't collide.
  */
 export function isDuplicateKeyError(err: unknown): boolean {
   const msg = (err as Error)?.message ?? '';
@@ -70,14 +70,14 @@ export function isConnectivityError(err: unknown): boolean {
 /**
  * Turns a sync failure into something a person can act on.
  *
- * The sync indicator used to print the raw driver string — "Cannot coerce the
+ * The sync indicator used to print the raw driver string: "Cannot coerce the
  * result to a single JSON object", or a bare `TypeError: Failed to fetch`.
  * That tells the user nothing about what to do, and reads as the app being
  * broken rather than the network being out.
  *
  * Each branch answers two questions: what happened, and is there anything to
  * do about it. Where there is nothing to do, the message says so plainly
- * rather than implying the user should act — writes are queued locally, so
+ * rather than implying the user should act: writes are queued locally, so
  * "not synced yet" is genuinely safe.
  */
 export function describeSyncError(err: unknown): string {

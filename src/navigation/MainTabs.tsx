@@ -31,9 +31,9 @@ export function MainTabs() {
   const theme = useTheme();
   const { isWide } = useResponsive();
   const bottomPadding = useBottomPadding(6);
-  // A tapped reminder opens what it is about — a routine opens its player.
+  // A tapped reminder opens what it is about: a routine opens its player.
   useReminderLinks();
-  // Tasks due today or overdue — an ambient "needs attention" count so the load
+  // Tasks due today or overdue: an ambient "needs attention" count so the load
   // is visible from any tab, not only on the Tasks screen.
   const dueCount = useTasksStore(selectDueOrOverdue).length;
 
@@ -89,6 +89,7 @@ export function MainTabs() {
         name="Tasks"
         component={TasksScreen}
         options={{
+          title: 'Tasks',
           tabBarBadge: dueCount > 0 ? dueCount : undefined,
           tabBarBadgeStyle: {
             backgroundColor: theme.colors.accentDeep,
@@ -97,8 +98,8 @@ export function MainTabs() {
           },
         }}
       />
-      <Tab.Screen name="Habits" component={HabitsScreen} />
-      <Tab.Screen name="Routines" component={RoutinesScreen} />
+      <Tab.Screen name="Habits" component={HabitsScreen} options={{ title: 'Habits' }} />
+      <Tab.Screen name="Routines" component={RoutinesScreen} options={{ title: 'Routines' }} />
     </Tab.Navigator>
   );
 }

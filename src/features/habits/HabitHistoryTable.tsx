@@ -17,7 +17,7 @@ interface HabitHistoryTableProps {
 }
 
 /**
- * Every habit's fortnight on one grid — a row per habit, a column per day.
+ * Every habit's fortnight on one grid: a row per habit, a column per day.
  *
  * The day cards below answer "what did I do on Tuesday". They cannot answer
  * "how is this habit going", because one habit's fortnight is spread across
@@ -29,12 +29,12 @@ interface HabitHistoryTableProps {
  * The four ways a day can be blank are drawn differently on purpose, because
  * they mean different things (see `buildHabitHistory`):
  *
- *   - filled       — done, in the habit's own colour
- *   - half-filled  — logged, but short of a multi-count target
- *   - outlined     — today, still open
- *   - dashed       — explicitly skipped: a decision, not an absence
- *   - dim          — scheduled, past, nothing recorded
- *   - empty        — not scheduled. Not a miss, and in no denominator.
+ *   - filled: done, in the habit's own colour
+ *   - half-filled: logged, but short of a multi-count target
+ *   - outlined: today, still open
+ *   - dashed: explicitly skipped: a decision, not an absence
+ *   - dim: scheduled, past, nothing recorded
+ *   - empty, not scheduled. Not a miss, and in no denominator.
  *
  * The last one is why the ratio on the right reads "4 of 6" and not "4 of 14".
  * Weekly habits show days completed instead of a ratio, since no single day was
@@ -169,7 +169,7 @@ function DayCell({ cell, color }: { cell: HabitDayCell; color: string }) {
       return <View style={[styles.cell, { backgroundColor: color }]} />;
     case 'partial':
       // Drawn as the fraction actually logged, so a 1-of-3 day never reads as
-      // a finished one — nor as a blank.
+      // a finished one, nor as a blank.
       return (
         <View style={[styles.cell, { backgroundColor: theme.colors.backgroundDim }]}>
           <View

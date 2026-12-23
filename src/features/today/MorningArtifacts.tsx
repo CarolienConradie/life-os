@@ -11,20 +11,20 @@ import { selectTodayMorning, useMorningStore } from '@/store/morningStore';
 import { todayISO } from '@/utils';
 
 interface MorningArtifactsProps {
-  /** Opens the morning mindset. Without it the card has no empty state — it
+  /** Opens the morning mindset. Without it the card has no empty state: it
    *  simply renders nothing until something is written. */
   onWrite?: () => void;
 }
 
 /**
- * The morning's intention, gratitudes and affirmation — and, before they exist,
+ * The morning's intention, gratitudes and affirmation, and, before they exist,
  * a quiet way back to writing them.
  *
  * The invitation appears **only once the morning check-in is recorded**, which
  * is what keeps it from being a chore. At that point the day's data is already
  * safe, so the card is not asking for something outstanding; it is offering the
  * optional half to someone who has finished the necessary one. It carries no
- * skip, no count and no colour, and it stays available all day — writing a
+ * skip, no count and no colour, and it stays available all day: writing a
  * gratitude at 3pm is exactly the case it exists for.
  */
 export function MorningArtifacts({ onWrite }: MorningArtifactsProps) {
@@ -42,7 +42,7 @@ export function MorningArtifacts({ onWrite }: MorningArtifactsProps) {
           </View>
           <View style={{ flex: 1 }}>
             <Text variant="caption" color="textMuted" style={styles.kicker}>
-              THIS MORNING
+              This morning
             </Text>
             <Text variant="body" color="textSecondary">
               Nothing written yet. Gratitude and an intention, when you have a minute.
@@ -66,7 +66,7 @@ export function MorningArtifacts({ onWrite }: MorningArtifactsProps) {
         </View>
         <View style={{ flex: 1 }}>
           <Text variant="caption" color="textMuted" style={styles.kicker}>
-            THIS MORNING
+            This morning
           </Text>
           {entry.dailyIntention ? (
             <Text variant="bodyStrong" numberOfLines={2}>
@@ -83,7 +83,7 @@ export function MorningArtifacts({ onWrite }: MorningArtifactsProps) {
       {gratitudes.length > 0 && (
         <View style={styles.section}>
           <Text variant="caption" color="textMuted" style={styles.kicker}>
-            GRATEFUL FOR
+            Grateful for
           </Text>
           <View style={styles.gratitudes}>
             {gratitudes.map((g, i) => (
@@ -101,7 +101,7 @@ export function MorningArtifacts({ onWrite }: MorningArtifactsProps) {
       {affirmation && (
         <View style={styles.section}>
           <Text variant="caption" color="textMuted" style={styles.kicker}>
-            AFFIRMATION
+            Affirmation
           </Text>
           <Text variant="serif" style={{ color: theme.colors.text, marginTop: spacing.xs }}>
             {affirmation}
@@ -129,9 +129,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   kicker: {
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    fontSize: 10,
+    fontWeight: '600',
     marginBottom: spacing['2xs'],
   },
   section: {

@@ -33,7 +33,7 @@ interface ScreenProps {
    * around it.
    */
   fluid?: boolean;
-  /** Handle on the scroll view — see `useScrollAnchor`. Only used with `scroll`. */
+  /** Handle on the scroll view, see `useScrollAnchor`. Only used with `scroll`. */
   scrollRef?: React.Ref<ScrollView>;
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   scrollEventThrottle?: number;
@@ -98,6 +98,7 @@ export function Screen({
     <SafeAreaView
       edges={isWide ? safeEdges() : safeEdges(...framePadding)}
       style={[styles.flex, { backgroundColor: bg }]}
+      role="main"
     >
       <KeyboardAvoidingView
         style={styles.flex}

@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
@@ -78,7 +79,8 @@ export function DatePicker({
             borderColor: theme.colors.border,
           },
         ]}
-        accessibilityLabel={label}
+        accessibilityLabel={value ? `${label}: ${buttonLabel}` : label}
+        holdsControls={!!value && allowClear}
       >
         <Ionicons name="calendar-outline" size={16} color={theme.colors.textSecondary} />
         <Text variant="body" color={value ? 'text' : 'textMuted'} style={styles.triggerLabel}>
@@ -213,7 +215,7 @@ function DatePickerModal({
                 onPress={() => onSelect(iso)}
                 style={[
                   styles.cell,
-                  isSelected && { backgroundColor: theme.colors.accent },
+                  isSelected && { backgroundColor: theme.colors.accentDeep },
                   !isSelected && isToday && { borderColor: theme.colors.accent, borderWidth: 1 },
                 ]}
                 accessibilityLabel={d.toDateString()}
@@ -259,6 +261,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+    minHeight: 44,
     alignSelf: 'flex-start',
   },
   triggerLabel: { flexShrink: 1 },

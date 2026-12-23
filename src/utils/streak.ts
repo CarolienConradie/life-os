@@ -15,8 +15,8 @@ import { isEveryNthDay, isMonthDay, isNthWeekday } from './schedule.ts';
  *
  *   • a day-by-day habit's "period" is a due day; it's complete when the day
  *     has `targetPerPeriod` completions.
- *   • a span habit's period is its span — a Mon–Sun week, a calendar month, or
- *     a stretch of N days — complete when the span has `targetPerPeriod`
+ *   • a span habit's period is its span: a Mon–Sun week, a calendar month, or
+ *     a stretch of N days: complete when the span has `targetPerPeriod`
  *     completions, on whichever of its days.
  */
 
@@ -48,8 +48,8 @@ const MIN_SPAN_DAYS = 2;
  * The span containing `date`, by the schedule in force on that date, or null
  * for a day-by-day cadence.
  *
- * A `perDays` habit's stretches run back to back from its anchor — the day it
- * was set to that schedule — the way weeks run from Monday. Fixed stretches
+ * A `perDays` habit's stretches run back to back from its anchor: the day it
+ * was set to that schedule: the way weeks run from Monday. Fixed stretches
  * rather than "any N days": a sliding window counts every completion in N
  * windows at once, so neither a streak nor a rate of them would mean what it
  * says, and "days left" would have no answer.
@@ -89,7 +89,7 @@ function target(habit: Habit): number {
   return Math.max(1, habit.targetPerPeriod);
 }
 
-/** The target in force on `date` — an edit to it reads from the edit on. */
+/** The target in force on `date`: an edit to it reads from the edit on. */
 export function targetOn(habit: Habit, date: ISODateString): number {
   return target(habitAsOf(habit, date));
 }
@@ -113,7 +113,7 @@ export function periodCompletions(habit: Habit, date: ISODateString): number {
 }
 
 /** Whether a habit is scheduled to appear on the given date. A paused day is
- *  not — the one check every surface, the streak and Analytics go through. */
+ *  not: the one check every surface, the streak and Analytics go through. */
 export function isHabitDueOn(habit: Habit, date: ISODateString): boolean {
   // A habit being broken is never owed: its good day is the empty one.
   if (habit.kind === 'quit') return false;
@@ -165,25 +165,25 @@ export function progressForPeriod(habit: Habit, date: ISODateString = todayISO()
 
 /**
  * Current streak. A day only stays in the run if you *told the app something*
- * about it — either you logged the habit, or you deliberately skipped it. A day
+ * about it, either you logged the habit, or you deliberately skipped it. A day
  * you simply left blank ends the streak.
  *
  * The rules, in the order they're applied:
- *   • an owned miss (`keepStreak: false`) ends the run — that's what owning it means
+ *   • an owned miss (`keepStreak: false`) ends the run, that's what owning it means
  *   • an excused skip (`keepStreak: true`) is invisible: neither counts nor breaks
  *   • a day that met the target counts
- *   • today is *pending*, never a miss — the day isn't over yet
+ *   • today is *pending*, never a miss: the day isn't over yet
  *   • a day the habit isn't scheduled on (per its cadence) is invisible
  *   • a grace day from `isGraceDay` (e.g. your period) bridges the run
- *   • anything else — a scheduled day left blank — ends the run
+ *   • anything else, a scheduled day left blank, ends the run
  *
  * This deliberately replaces an earlier rule that forgave one blank day and only
  * broke on two in a row. Forgiving a silent gap made the number mean "roughly
  * kept up", which is not what a streak is being read as. Skipping on purpose is
- * still free — the kindness lives there, where it's a choice you made, rather
+ * still free: the kindness lives there, where it's a choice you made, rather
  * than in guessing what a blank day meant.
  *
- * Weekly habits break only when a whole week is missed — and, like a day, a
+ * Weekly habits break only when a whole week is missed, and, like a day, a
  * week set aside on purpose (an excused skip in it, or a grace day) neither
  * counts nor breaks the run.
  */
@@ -197,7 +197,7 @@ export function skipOn(habit: Habit, date: ISODateString): 'excused' | 'miss' | 
 /**
  * A span the user set aside on purpose: an excused skip recorded in it, or a
  * grace day or paused day inside it, and no owned miss. The span counterpart
- * of an excused day — before this, a week off with an excused skip still broke
+ * of an excused day, before this, a week off with an excused skip still broke
  * a weekly run, while the same skip on a daily habit was invisible.
  */
 function spanSetAside(
@@ -268,13 +268,13 @@ export function currentStreak(
       cursor = addDays(cursor, -1);
       continue;
     }
-    // A day this habit was never scheduled on can't be a miss — without this a
+    // A day this habit was never scheduled on can't be a miss, without this a
     // Mon/Wed/Fri habit would "break" every Tuesday.
     if (!isHabitDueOn(habit, cursor)) {
       cursor = addDays(cursor, -1);
       continue;
     }
-    // Resting on a grace day (e.g. your period) — bridge it without penalty.
+    // Resting on a grace day (e.g. your period): bridge it without penalty.
     if (opts?.isGraceDay?.(cursor)) {
       cursor = addDays(cursor, -1);
       continue;
@@ -285,7 +285,7 @@ export function currentStreak(
   return count;
 }
 
-/** Longest run ever — same rules as `currentStreak`, so the two agree. */
+/** Longest run ever: same rules as `currentStreak`, so the two agree. */
 export function longestStreak(habit: Habit): number {
   if (habit.completedDates.length === 0) return 0;
 
@@ -309,7 +309,7 @@ export function longestStreak(habit: Habit): number {
     return best;
   }
 
-  // Daily: walk forward from the first completion. Mirrors `currentStreak` —
+  // Daily: walk forward from the first completion. Mirrors `currentStreak`:
   // logged or deliberately-skipped days keep a run alive, a scheduled day left
   // blank ends it.
   const sorted = [...habit.completedDates].sort();

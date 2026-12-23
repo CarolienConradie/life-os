@@ -8,13 +8,13 @@ const LINGER_MS = 700;
 /**
  * Keeps just-resolved ids in a set for a moment after they resolve.
  *
- * Some rows are filtered out of a list by their own data — a habit leaves the
+ * Some rows are filtered out of a list by their own data: a habit leaves the
  * Today agenda the instant it hits its target, before its control has finished
  * animating, so the last tap read as the row glitching out rather than being
  * completed. `useCompletionGrace` can't help here: it defers the mutation,
  * which would leave the control looking unresponsive while the user waits.
  *
- * This does the opposite — the mutation lands immediately, so the control
+ * This does the opposite: the mutation lands immediately, so the control
  * animates at once, and the *list* is asked to hold the row a beat longer.
  */
 export function useLinger(ms: number = LINGER_MS) {

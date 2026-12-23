@@ -1,9 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -11,12 +10,16 @@ import {
   View,
 } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { INPUT_FONT_SIZE, radius, spacing } from '@/constants/theme';
+import { useFocusReturn } from '@/hooks/useFocusReturn';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
 import { useOpenSheetsStore } from '@/store/openSheetsStore';
 import { shortcutLabel } from '@/utils/keyboard';
 
+import { ringedProps } from './ringed';
 import { Text } from './Text';
 
 /**
@@ -36,7 +39,7 @@ export interface Command {
   icon: keyof typeof Ionicons.glyphMap;
   group: string;
   keywords?: string[];
-  /** Offered only once something is typed — finding any task by name would
+  /** Offered only once something is typed: finding any task by name would
    *  otherwise bury the short list the empty palette opens on. */
   searchOnly?: boolean;
   onRun: () => void;
@@ -47,8 +50,8 @@ interface CommandPaletteProps {
   /** When set, a non-empty query offers a top "Create task …" row that captures
    *  whatever was typed (parsed for date/time/#tag/!priority downstream). */
   onCreateTask?: (text: string) => void;
-  /** How the capture row reads what was typed — "email Sam · Tomorrow ·
-   *  9:00 AM · Work" — so a mis-reading is seen before Enter, not after. */
+  /** How the capture row reads what was typed: "email Sam · Tomorrow ·
+   *  9:00 AM · Work", so a mis-reading is seen before Enter, not after. */
   captureLabel?: (text: string) => string;
 }
 
@@ -59,10 +62,18 @@ interface CommandPaletteProps {
 export function CommandPalette({ commands, onCreateTask, captureLabel }: CommandPaletteProps) {
   const theme = useTheme();
   const { isWide } = useResponsive();
+  const reduced = useReducedMotion();
   const { height: viewportHeight } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
+
+  // Given back only when it's dismissed: a command moves focus somewhere of its own.
+  const focusReturn = useFocusReturn(open);
+  const dismiss = useCallback(() => {
+    setOpen(false);
+    focusReturn.restore();
+  }, [focusReturn]);
 
   // Bind global ⌘K / Ctrl+K to open
   useEffect(() => {
@@ -73,14 +84,15 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
         e.preventDefault();
         // It would open behind a pop-up, and take the keys from it.
         if (useOpenSheetsStore.getState().open.length > 0) return;
-        setOpen((v) => !v);
+        if (open) dismiss();
+        else setOpen(true);
       } else if (e.key === 'Escape' && open) {
-        setOpen(false);
+        dismiss();
       }
     }
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [open]);
+  }, [open, dismiss]);
 
   // Subscribe to the imperative open signal (used by the sidebar pill).
   useEffect(() => {
@@ -103,7 +115,7 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
             .toLowerCase();
           return haystack.includes(q);
         });
-    // A non-empty query offers task capture as the first, pre-selected row —
+    // A non-empty query offers task capture as the first, pre-selected row:
     // type the task and press Enter, the classic quick-add gesture.
     if (trimmed && onCreateTask) {
       const capture: Command = {
@@ -139,18 +151,22 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
   if (!isWide || Platform.OS !== 'web') return null;
 
   // The panel is pinned near the top of the viewport, so the results list has to
-  // fit in whatever is left over — otherwise the last rows spill past the panel
+  // fit in whatever is left over, otherwise the last rows spill past the panel
   // and sit on top of the footer hints. Reserve the chrome (search row, footer,
   // bottom breathing room) and give the remainder to the scroll area.
   const topOffset = Math.min(120, Math.round(viewportHeight * 0.12));
   const resultsMaxHeight = Math.max(160, viewportHeight - topOffset - CHROME_HEIGHT);
 
   // Handles both the RN synthetic key event (native) and the DOM KeyboardEvent
-  // (web) — their shapes differ, so this is a legitimate cross-platform escape.
+  // (web): their shapes differ, so this is a legitimate cross-platform escape.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function handleKey(e: any) {
     const k = e.nativeEvent?.key ?? e.key;
-    if (k === 'ArrowDown') {
+    if (k === 'Escape') {
+      // The field keeps its keys from the listener above, and the pop-up only
+      // hears Escape itself once it has finished fading in.
+      dismiss();
+    } else if (k === 'ArrowDown') {
       e.preventDefault?.();
       setActiveIdx((i) => Math.min(i + 1, filtered.length - 1));
     } else if (k === 'ArrowUp') {
@@ -168,16 +184,24 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
   }
 
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+    <Modal
+      visible={open}
+      transparent
+      animationType={reduced ? 'none' : 'fade'}
+      onRequestClose={dismiss}
+      aria-label="Quick find"
+    >
+      {/* Beside the panel, not round it, and out of the tab order: Escape is the
+          keyboard's way out. */}
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-        style={[styles.backdrop, { paddingTop: topOffset }]}
-        onPress={() => setOpen(false)}
-      >
-        <Pressable
-          focusable={false}
-          onPress={(e) => e.stopPropagation()}
+        tabIndex={-1}
+        importantForAccessibility="no"
+        accessibilityElementsHidden
+        style={styles.backdrop}
+        onPress={dismiss}
+      />
+      <View style={[styles.wrap, { paddingTop: topOffset }]} pointerEvents="box-none">
+        <View
           style={[
             styles.panel,
             {
@@ -187,7 +211,12 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
             },
           ]}
         >
-          <View style={[styles.searchRow, { borderBottomColor: theme.colors.borderSoft }]}>
+          {/* The one field here, focused for as long as this is open: the accent
+              line under the row is its focus mark, in place of a ring. */}
+          <View
+            {...ringedProps}
+            style={[styles.searchRow, { borderBottomColor: theme.colors.accentDeep }]}
+          >
             <Ionicons name="search" size={18} color={theme.colors.textMuted} />
             <TextInput
               autoFocus
@@ -299,8 +328,8 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
               {shortcutLabel('K')} to toggle
             </Text>
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -310,9 +339,9 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
 const CHROME_HEIGHT = 134;
 
 const styles = StyleSheet.create({
-  backdrop: {
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.35)' },
+  wrap: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.35)',
     alignItems: 'center',
     justifyContent: 'flex-start',
     paddingHorizontal: spacing.xl,
@@ -330,7 +359,7 @@ const styles = StyleSheet.create({
     gap: spacing['sm+'],
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing['md+'],
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 2,
   },
   input: {
     flex: 1,

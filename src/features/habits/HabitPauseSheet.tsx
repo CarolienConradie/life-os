@@ -29,7 +29,7 @@ const REASONS: [HabitPauseReason, string][] = [
 /**
  * Pausing one habit, or all of them, for a stretch.
  *
- * Starting today or tomorrow — or a day ahead, for a holiday planned — and
+ * Starting today or tomorrow (or a day ahead, for a holiday planned) and
  * running a week, two, to a date, or until resumed. A paused habit is not
  * due: off the day's list, out of every count and rate, invisible to the
  * streak, not reminded. That is the difference from "go easy on me", which

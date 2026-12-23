@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -13,14 +14,14 @@ export interface ForestRow {
   label: string;
   /** Null when the row is still waiting for its evidence. */
   estimate: FindingEstimate | null;
-  /** The value as written at the row's end — "86%", "5.3". */
+  /** The value as written at the row's end: "86%", "5.3". */
   figure: string;
   /** Shown under the row when it is tapped open; the first is also what a
    *  screen reader announces after the figure. */
   details?: string[];
   /** Drawn quieter: context rather than the subject. */
   muted?: boolean;
-  /** A mark for this row alone — a habit's reminder time. */
+  /** A mark for this row alone: a habit's reminder time. */
   reference?: number;
 }
 
@@ -28,7 +29,7 @@ interface ForestPlotProps {
   rows: ForestRow[];
   /** Tick labels along the shared axis, as [value, label]. */
   ticks: [number, string][];
-  /** The axis every row shares — required so the rows line up. */
+  /** The axis every row shares: required so the rows line up. */
   min: number;
   max: number;
   reference?: number;
@@ -40,7 +41,7 @@ const FIGURE_WIDTH = 52;
 const INSET = 7;
 
 /**
- * Several estimates on one shared axis — the standard way to show many numbers
+ * Several estimates on one shared axis: the standard way to show many numbers
  * that each come with a range, and the reason this screen has one.
  *
  * Habits used to be a list of bars, each filled to its rate. A bar says "how
@@ -48,7 +49,7 @@ const INSET = 7;
  * long runs and one logged every other day drew the same bar. Here each row is
  * a dot and its range against the others: where the dot sits is the rate, how
  * long the line is says how much the data pins it down, and where two lines
- * overlap the two numbers cannot be told apart — which is exactly the rule the
+ * overlap the two numbers cannot be told apart, which is exactly the rule the
  * weekday profile uses before naming a day.
  *
  * Rows are in the caller's order and never re-sorted by value. Sorting by rate
@@ -153,7 +154,7 @@ export function ForestPlot({ rows, ticks, min, max, reference, emptyLabel }: For
 }
 
 const styles = StyleSheet.create({
-  row: { paddingVertical: spacing.sm, gap: spacing.xs },
+  row: { minHeight: 44, paddingVertical: spacing.sm, gap: spacing.xs, justifyContent: 'center' },
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 22 },
   label: { width: LABEL_WIDTH },
   plot: { flex: 1, minHeight: 18, justifyContent: 'center' },

@@ -21,7 +21,7 @@ export const tasksService = {
     // Only the columns this task actually uses are sent.
     //
     // This used to write every column unconditionally, which made a single
-    // missing column (an unapplied migration) reject the whole insert — so no
+    // missing column (an unapplied migration) reject the whole insert, so no
     // task could sync at all, silently, while every other entity kept working.
     // Optional fields are omitted when unset, so a task that doesn't use a
     // newer field is unaffected by whether its column exists yet.
@@ -96,7 +96,7 @@ export const tasksService = {
     // `recurrence_days` is NOT NULL with a '{}' default. An explicit null
     // overrides the default and is rejected (23502), which silently blocked
     // every task write for a non-custom recurrence. Clearing it means "no
-    // specific days" — an empty array, not null.
+    // specific days": an empty array, not null.
     if ('recurrenceDays' in patch) payload.recurrence_days = patch.recurrenceDays ?? [];
     if ('recurrenceAnchorDay' in patch)
       payload.recurrence_anchor_day = patch.recurrenceAnchorDay ?? null;

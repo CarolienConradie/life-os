@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -18,7 +19,7 @@ interface FindingRowProps {
 
 /**
  * A finding as one compact row, for a card that holds several on different
- * scales — a routine's run rate (a share), start time (minutes) and stopping
+ * scales: a routine's run rate (a share), start time (minutes) and stopping
  * point (a step) cannot share an axis, so each carries its own range.
  *
  * Same three states as `FindingTile` and the same "tap for how sure" contract,
@@ -78,7 +79,7 @@ export function FindingRow({ finding, label, divider, reference }: FindingRowPro
 }
 
 const styles = StyleSheet.create({
-  row: { paddingVertical: spacing.sm, gap: spacing.xs },
+  row: { minHeight: 44, paddingVertical: spacing.sm, gap: spacing.xs, justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   label: { flex: 1 },
   line: { lineHeight: 18 },

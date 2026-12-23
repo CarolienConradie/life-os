@@ -15,18 +15,18 @@ import type { SyncEntity } from './syncQueue';
  * `conditionalUpdate.updateIfNotStale` already knows when an edit loses a race:
  * it returns `applied: false` and the row the server kept. Nothing read it.
  * Every caller destructured `const { row } = ...` and dropped the flag, and the
- * stores dropped the return value entirely — so the sequence below lost a real
+ * stores dropped the return value entirely, so the sequence below lost a real
  * edit at three layers without a word:
  *
  *   1. phone, offline on Monday: edit a task's title
  *   2. laptop, online on Thursday: edit the same task's title
  *   3. phone reconnects on Friday and flushes
  *
- * Step 3 is refused, correctly — Thursday is newer than Monday, and that is the
+ * Step 3 is refused, correctly: Thursday is newer than Monday, and that is the
  * guarantee docs/sync.md makes. But the phone kept showing Monday's title until
  * the next `load()`, when `mergeByUpdatedAt` preferred the server's row and
- * replaced it. The user's edit then vanished at an unrelated moment — a
- * refresh, a foreground, a relaunch — with no explanation and no record.
+ * replaced it. The user's edit then vanished at an unrelated moment: a
+ * refresh, a foreground, a relaunch, with no explanation and no record.
  *
  * docs/sync.md's "What we don't guarantee" has always admitted this ("the
  * winner's fields fully replace the loser's"). The app never said it out loud.
@@ -36,13 +36,13 @@ import type { SyncEntity } from './syncQueue';
  *
  * Not a merge, and not a CRDT. LWW still decides; this records the decision and
  * the discarded side so a human can overrule it. Restoring is itself an
- * ordinary write with a fresh timestamp — see `restorePatch` — which means a
+ * ordinary write with a fresh timestamp, see `restorePatch`, which means a
  * restore can lose its own race if the other device is still editing. That is
  * the honest behaviour for this policy rather than a gap in it.
  *
  * Local to the device that lost, like `syncLedger`: no migration, no table, and
  * nothing extra reaching the server. The trade-off is that the laptop never
- * learns the phone's edit existed, which is fine — the phone is where the
+ * learns the phone's edit existed, which is fine: the phone is where the
  * recovery has to happen, because the phone is where the text was typed.
  */
 
@@ -54,7 +54,7 @@ export interface SyncConflict {
   /** The account that lost the race. Cleared with the rest on sign-out. */
   userId: string;
   /**
-   * The edit that lost — the column/value pairs actually sent, so the list can
+   * The edit that lost: the column/value pairs actually sent, so the list can
    * show what would have changed rather than a whole row the user never saw.
    */
   losingPatch: Record<string, unknown>;
@@ -63,7 +63,7 @@ export interface SyncConflict {
   /**
    * The row the server kept, as it stood when the race was lost.
    *
-   * Only on a conflict *this* device recorded — it saw the winning row in the
+   * Only on a conflict *this* device recorded: it saw the winning row in the
    * refusal. A conflict published by another device deliberately carries none:
    * the winner is the live record, which this device can read for itself, and a
    * snapshot would go stale the moment anything edits it again. See
@@ -72,7 +72,7 @@ export interface SyncConflict {
   winningRow?: Record<string, unknown>;
   /** True when this arrived from another device rather than being seen here. */
   shared?: boolean;
-  /** The winner's `updated_at` — what the comparison turned on. */
+  /** The winner's `updated_at`, what the comparison turned on. */
   winningUpdatedAt: string;
   detectedAt: string;
   /** Set once the user has put the losing version back. Kept, not deleted, so
@@ -140,7 +140,7 @@ interface ConflictLogState {
    * Pull the conflicts other devices published, and merge them in.
    *
    * Local wins on id: this device's own record of a race it lost carries the
-   * winning row it actually saw, and the shared row deliberately does not — see
+   * winning row it actually saw, and the shared row deliberately does not, see
    * conflictsService. A remote row for a race *another* device lost is new
    * information and is added.
    */
@@ -152,7 +152,7 @@ interface ConflictLogState {
 
 /**
  * Until the stored history has loaded, writing would replace it with only what
- * this session has recorded — silently dropping every conflict from before the
+ * this session has recorded: silently dropping every conflict from before the
  * launch. `hydrate` merges the two and writes once it lands. Same guard, and the
  * same reason, as `syncQueue.persist`.
  */
@@ -168,7 +168,7 @@ let hydrating: Promise<void> | null = null;
  * How a recorded conflict reaches the other device.
  *
  * Injected rather than imported so this module keeps no dependency on the sync
- * queue — `conditionalUpdate` already reaches in here, and a cycle between the
+ * queue: `conditionalUpdate` already reaches in here, and a cycle between the
  * two would be a real one. `setConflictPublisher` is called once at startup.
  */
 let publish: (conflict: SyncConflict) => void = () => {};
@@ -298,7 +298,7 @@ export const useConflictLog = create<ConflictLogState>((set, get) => ({
     const conflicts = get().conflicts.filter((c) => c.id !== id);
     set({ conflicts });
     persist(conflicts);
-    // Dismissing is a decision too — the other device should not keep asking.
+    // Dismissing is a decision too: the other device should not keep asking.
     void conflictsService.resolve(id).catch(() => {});
   },
 
@@ -322,7 +322,7 @@ export function openConflicts(conflicts: SyncConflict[], userId: string | null):
  * lost is that its timestamp was older than the server's, so replaying it
  * unchanged would lose the same comparison again and the restore would appear
  * to do nothing. Re-stamping is what makes the user's "I meant this one" the
- * latest write — which is the same rule the rest of the system runs on, applied
+ * latest write, which is the same rule the rest of the system runs on, applied
  * to a decision a human just made.
  */
 export function restorePatch(conflict: SyncConflict): Record<string, unknown> {
@@ -349,7 +349,7 @@ function snakeOf(camel: string): string {
  *
  * A patch omits a field it did not touch (`undefined`); Postgres returns an
  * empty array for a `not null default '{}'` column and `null` for a nullable
- * one. All three mean the same thing to a reader, and all three render as "—".
+ * one. All three mean the same thing to a reader, and all three render as "–".
  */
 function isBlank(v: unknown): boolean {
   if (v === null || v === undefined || v === '') return true;
@@ -359,9 +359,9 @@ function isBlank(v: unknown): boolean {
 function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   // Both empty, differently spelled. Without this the first run of the real
-  // two-device demo listed "Recurrence days — Yours: — · Kept: —" as a
+  // two-device demo listed "Recurrence days: Yours: · Kept: " as a
   // disagreement, because the patch omitted the field and the server returned
-  // `[]`. A row where both sides read "—" makes the whole list less believable.
+  // `[]`. A row where both sides read "–" makes the whole list less believable.
   if (isBlank(a) && isBlank(b)) return true;
   // Arrays and plain objects (tags, recurrenceDays, overrides) are compared by
   // value: two equal tag lists are not a disagreement to show the user.
@@ -393,7 +393,7 @@ const NOT_SHOWN = new Set([
  *
  * The patch is in domain shape and the row is a database row, so the join is
  * camel-to-snake. That conversion is confined to this function, which is for
- * *display* only — nothing writes through it. A restore replays
+ * *display* only: nothing writes through it. A restore replays
  * `conflict.losingPatch` as it stands, which is already the shape
  * `store.update` takes.
  *
@@ -405,7 +405,7 @@ const NOT_SHOWN = new Set([
 export function conflictFields(
   conflict: SyncConflict,
   /**
-   * The record as it stands now, in domain shape — used when the conflict has
+   * The record as it stands now, in domain shape: used when the conflict has
    * no `winningRow` of its own, which is every conflict another device
    * published. The winner is simply the live record, and reading it here is
    * why the shared row does not carry a snapshot that would go stale.

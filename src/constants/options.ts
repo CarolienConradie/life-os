@@ -46,7 +46,7 @@ export const FOCUS_AREAS: Option<FocusArea>[] = [
   {
     id: 'finances',
     label: 'Finances',
-    description: 'Budget, saving, intention',
+    description: 'Budget and saving',
     icon: 'wallet-outline',
   },
   {
@@ -72,19 +72,4 @@ export const WELLNESS_PRIORITIES: Option<WellnessPriority>[] = [
   { id: 'nutrition', label: 'Nutrition', description: 'Nourishment', icon: 'nutrition-outline' },
   { id: 'focus', label: 'Focus', description: 'Mental clarity', icon: 'eye-outline' },
   { id: 'connection', label: 'Connection', description: 'Social wellbeing', icon: 'heart-outline' },
-];
-
-export interface RoutineTimeOption {
-  id: 'morning' | 'midday' | 'afternoon' | 'evening' | 'night';
-  label: string;
-  range: string;
-  icon: string;
-}
-
-export const ROUTINE_TIMES: RoutineTimeOption[] = [
-  { id: 'morning', label: 'Morning', range: '6–9am', icon: 'sunny-outline' },
-  { id: 'midday', label: 'Midday', range: '11am–1pm', icon: 'partly-sunny-outline' },
-  { id: 'afternoon', label: 'Afternoon', range: '2–5pm', icon: 'cafe-outline' },
-  { id: 'evening', label: 'Evening', range: '6–9pm', icon: 'moon-outline' },
-  { id: 'night', label: 'Night', range: '9pm+', icon: 'bed-outline' },
 ];

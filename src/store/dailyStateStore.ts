@@ -16,7 +16,7 @@ import { currentUserId } from './currentUser';
 import { type EntrySlice, loadEntries, restoreEntry, saveEntry } from './dayEntrySync';
 
 /** What a ritual submits. An absent measure is normalised to an explicit
- *  `null` — "shown and not answered" — never to a default number. */
+ *  `null`, "shown and not answered", never to a default number. */
 export type DailyStateInput = Partial<Record<StateMeasure, number | null>> & {
   note?: string;
   /** How long the screen was open and foregrounded; null when interrupted. */
@@ -61,7 +61,7 @@ export const dailyStateEntries: EntrySlice<DailyStateCheckIn> = {
 };
 
 /**
- * Daily state check-ins — the research instrument.
+ * Daily state check-ins: the research instrument.
  *
  * Local-first like every other slice: the ritual must work offline and never
  * block on the network. The one rule that is specific to this store is that
@@ -94,7 +94,7 @@ export const useDailyStateStore = create<DailyStateState>((_set, get) => ({
       eventDate,
       slot,
       // The instant this answer was given. Distinct from `eventDate`, which is
-      // the day the answer is *about* — they diverge on retrospective entry.
+      // the day the answer is *about*: they diverge on retrospective entry.
       recordedAt: now,
       timezone: localTimezone(),
       source: 'manual' as StateSource,

@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { SKIP_REASONS } from '@/constants/skipReasons';
@@ -30,7 +31,7 @@ interface TaskSkipSheetProps {
  * and "owned miss" because a habit's streak turns on that choice; a task's
  * streak never counts a skip against you (`taskStreak`), so the split only
  * asked the user to grade themselves. A deliberate skip is logged as `skipped`;
- * `missed` is still a real status, but only the store writes it — for an
+ * `missed` is still a real status, but only the store writes it, for an
  * occurrence that simply passed unlogged.
  */
 export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps) {
@@ -74,7 +75,7 @@ export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps)
 
   // The store's clear, not a roll of its own: this one ignored the month
   // anchor, and set the due date to a cleared day even when it lay after the
-  // occurrence still owed — skipping everything in between.
+  // occurrence still owed, skipping everything in between.
   async function handleClear() {
     await clearOccurrence(t.id, d);
     onClose();
@@ -110,7 +111,7 @@ export function TaskSkipSheet({ task: occurrence, onClose }: TaskSkipSheetProps)
 
         {/* The closed list habits and routines share, so a task's skips can be
             counted as theirs are. Chosen before the skip and carried by it;
-            tapping the chosen one again clears it — no reason is an answer. */}
+            tapping the chosen one again clears it: no reason is an answer. */}
         <Text variant="label" color="textMuted" style={styles.noteLabel}>
           Why? (optional)
         </Text>

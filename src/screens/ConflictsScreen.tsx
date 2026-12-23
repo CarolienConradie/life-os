@@ -37,7 +37,7 @@ import { dayHeading } from '@/utils';
  *
  * Deliberately not a notification or a blocking prompt. A conflict is rare, it
  * is already resolved by the time it is recorded, and the resolution is usually
- * the one the user wants — the newest edit. Interrupting the day to confirm
+ * the one the user wants: the newest edit. Interrupting the day to confirm
  * that would be worse than the problem. It lives next to Analytics, off the
  * daily loop, for the same reason Analytics does.
  */
@@ -127,7 +127,7 @@ function fieldLabel(field: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-/** A value as a short string. Never the raw object — this is a summary, not a log. */
+/** A value as a short string. Never the raw object: this is a summary, not a log. */
 function show(value: unknown): string {
   if (value === null || value === undefined || value === '') return '–';
   if (Array.isArray(value)) return value.length ? value.join(', ') : '–';
@@ -176,7 +176,7 @@ function recordName(conflict: SyncConflict, live?: Record<string, unknown>): str
  * Every conflict another device published is one of these: the winner is the
  * live record, which this device can read for itself. Undefined when the record
  * has since been deleted, which the card handles by showing the losing version
- * alone — there is nothing left to compare it against.
+ * alone: there is nothing left to compare it against.
  */
 function liveRecord(conflict: SyncConflict): Record<string, unknown> | undefined {
   if (conflict.winningRow) return undefined;
@@ -200,7 +200,7 @@ export function ConflictsScreen() {
     try {
       const patch = restorePatch(conflict);
       // Back through the ordinary store path: optimistic, cached, and queued
-      // for retry if the network is down — a restore is not a special kind of
+      // for retry if the network is down, a restore is not a special kind of
       // write, it is the user choosing which edit is the latest one.
       await KINDS[conflict.entity]?.restore(conflict.recordId, patch);
       useConflictLog.getState().markRestored(conflict.id);
@@ -212,6 +212,9 @@ export function ConflictsScreen() {
   if (open.length === 0) {
     return (
       <Screen scroll padded>
+        <Text variant="title" heading={1}>
+          Overwritten edits
+        </Text>
         <EmptyState
           icon="git-compare-outline"
           title="Nothing was overwritten"
@@ -223,7 +226,9 @@ export function ConflictsScreen() {
 
   return (
     <Screen scroll padded>
-      <Text variant="title">Overwritten edits</Text>
+      <Text variant="title" heading={1}>
+        Overwritten edits
+      </Text>
       <Text variant="body" color="textMuted" style={styles.intro}>
         LifeOS keeps the most recent edit when the same thing is changed on two devices. These are
         the edits that lost. Nothing here is still waiting to sync. The newer version is already in

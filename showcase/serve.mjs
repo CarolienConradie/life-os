@@ -1,4 +1,4 @@
-// Minimal static file server for the LifeOS showcase — serves this folder.
+// Minimal static file server for the LifeOS showcase: serves this folder.
 // Run:  node serve.mjs   (then open http://localhost:8799)
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';

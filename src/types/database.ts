@@ -5,7 +5,7 @@
  * `index.ts`. Keeping the boundary explicit means a schema change only ripples
  * through the mappers, never the UI.
  *
- * The database also holds tables from features that were removed — goals,
+ * The database also holds tables from features that were removed: goals,
  * values, wellness, cycle, journal. They keep their rows and their owners can
  * still read them, but nothing here queries them, so nothing here types them.
  * See **Removed modules** in the README.
@@ -23,9 +23,9 @@ export interface ProfileRow {
   favorite_affirmations: string[];
   /** `{ task: CustomCategory[]; habit: CustomCategory[]; routine: CustomCategory[] }` */
   custom_categories: Record<string, unknown> | null;
-  /** Reminder preferences — migration 0058. */
+  /** Reminder preferences: migration 0058. */
   reminder_prefs?: Record<string, unknown> | null;
-  /** Saved task views — migration 0070. */
+  /** Saved task views: migration 0070. */
   task_views?: Record<string, unknown> | null;
   onboarding_complete: boolean;
   created_at: string;
@@ -93,27 +93,27 @@ export interface HabitRow {
   completed_dates: string[];
   /** JSONB array of HabitSkip: [{date, keepStreak, note?, createdAt}] */
   skips: unknown; // jsonb
-  /** JSONB array of HabitCompletion: [{date, at}] — see migration 0043. */
+  /** JSONB array of HabitCompletion: [{date, at}], see migration 0043. */
   completion_log: unknown; // jsonb
-  /** JSONB HabitMeasure, or null for a habit counted in taps — migration 0051.
+  /** JSONB HabitMeasure, or null for a habit counted in taps: migration 0051.
    *  Absent on a row read from a database that predates it. */
   measure?: unknown; // jsonb
-  /** JSONB array of HabitAmount: [{date, value, at}] — migration 0051. */
+  /** JSONB array of HabitAmount: [{date, value, at}], migration 0051. */
   amount_log?: unknown; // jsonb
-  /** Hand-chosen order within a part of the day — migration 0052. */
+  /** Hand-chosen order within a part of the day: migration 0052. */
   sort_index?: number | null;
-  /** JSONB array of HabitPause: [{from, until, reason?, createdAt}] — 0053. */
+  /** JSONB array of HabitPause: [{from, until, reason?, createdAt}], 0053. */
   pauses?: unknown; // jsonb
-  /** JSONB array of HabitSchedule — migration 0054. */
+  /** JSONB array of HabitSchedule: migration 0054. */
   schedule_log?: unknown; // jsonb
-  /** 'build' | 'quit' — migration 0055. */
+  /** 'build' | 'quit': migration 0055. */
   kind?: string | null;
   allowance?: number | null;
-  /** JSONB array of HabitSlip: [{date, at}] — migration 0055. */
+  /** JSONB array of HabitSlip: [{date, at}], migration 0055. */
   slip_log?: unknown; // jsonb
-  /** When a running timer began — migration 0056. */
+  /** When a running timer began: migration 0056. */
   timer_started_at?: string | null;
-  /** JSONB object of day → note — migration 0057. */
+  /** JSONB object of day → note: migration 0057. */
   notes?: unknown; // jsonb
   /** Migration 0059. */
   start_date?: string | null;
@@ -137,15 +137,15 @@ export interface RoutineRow {
   user_id: string;
   name: string;
   type: string;
-  days: number[] | null; // jsonb — empty = all days
+  days: number[] | null; // jsonb: empty = all days
   steps: unknown; // jsonb
   completed_step_ids: string[];
   skipped_step_ids: string[] | null;
-  /** JSONB array of RoutineStepEvent: [{date, stepId, status, at}] — see 0043. */
+  /** JSONB array of RoutineStepEvent: [{date, stepId, status, at}], see 0043. */
   step_log: unknown; // jsonb
-  /** JSONB array of RoutineStart: [{date, at, plannedTime?, insteadOfRoutineId?}] — 0045. */
+  /** JSONB array of RoutineStart: [{date, at, plannedTime?, insteadOfRoutineId?}], 0045. */
   start_log: unknown; // jsonb
-  /** JSONB array of RoutineSwap: [{date, withRoutineId, at}] — see 0045. */
+  /** JSONB array of RoutineSwap: [{date, withRoutineId, at}], see 0045. */
   swap_log: unknown; // jsonb
   last_completed_on: string | null;
   skipped_on: string | null;
@@ -172,7 +172,7 @@ export interface MorningEntryRow {
   id: string;
   user_id: string;
   date: string;
-  /** When the entry was written — differs from `date` on catch-up (0039). */
+  /** When the entry was written: differs from `date` on catch-up (0039). */
   recorded_at?: string | null;
   timezone?: string | null;
   gratitude_list: string[];
@@ -212,7 +212,7 @@ export interface MoodCheckInRow {
   emotions: string[];
   /** JSONB map of emotion → intensity (1–5). */
   emotion_levels: unknown;
-  /** Nullable since 0041 — see the column comment. */
+  /** Nullable since 0041, see the column comment. */
   energy: number | null;
   stress: number | null;
   note: string | null;
@@ -266,7 +266,7 @@ export interface DailyStateCheckInRow {
   source: string;
   /** Migration 0050. Absent on a row read from a database that predates it. */
   duration_ms?: number | null;
-  // Every measure is nullable — null means "not answered", never a default.
+  // Every measure is nullable: null means "not answered", never a default.
   mood: number | null;
   energy: number | null;
   stress: number | null;

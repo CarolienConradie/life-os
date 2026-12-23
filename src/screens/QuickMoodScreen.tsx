@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { ScaleSelector } from '@/components/ScaleSelector';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
@@ -17,7 +18,7 @@ import { haptic } from '@/utils';
 const LEVELS = [1, 2, 3, 4, 5];
 
 /**
- * Mood check-in — a single calm screen. Pick an overall mood, tag any emotions
+ * Mood check-in: a single calm screen. Pick an overall mood, tag any emotions
  * with an intensity (for trend analytics), and optionally jot the reason. No
  * "what will you do about it" step; longer thoughts belong in the journal.
  */
@@ -32,7 +33,7 @@ export function QuickMoodScreen() {
   const [picked, setPicked] = useState<(typeof QUICK_MOODS)[number] | null>(null);
   // Mood, energy and stress are asked here on the same 1–10 scales as the
   // morning and evening rituals, so the three points of the day are one series
-  // rather than three that merely sound alike. Null until answered — the card
+  // rather than three that merely sound alike. Null until answered: the card
   // above names the feeling, it does not score it.
   const [mood, setMood] = useState<number | null>(null);
   const [energy, setEnergy] = useState<number | null>(null);
@@ -112,7 +113,7 @@ export function QuickMoodScreen() {
           />
         </View>
 
-        {/* What the feeling is — the card names it, it does not score it. */}
+        {/* What the feeling is: the card names it, it does not score it. */}
         <Text variant="label" color="textMuted" style={styles.sectionLabel}>
           What is it? · optional
         </Text>

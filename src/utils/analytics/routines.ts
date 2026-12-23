@@ -12,8 +12,8 @@ import { REASON_WORD } from './habits';
 /**
  * What routines actually did, day by day.
  *
- * Everything here is **one variable about one routine** — a count, a rate, a
- * median — per `docs/ANALYTICS-PLAN.md`. Nothing relates a routine to mood,
+ * Everything here is **one variable about one routine**: a count, a rate, a
+ * median: per `docs/ANALYTICS-PLAN.md`. Nothing relates a routine to mood,
  * sleep, the weather or anything else, at any sample size, and nothing
  * recommends, scores or targets. "Began 18 minutes after the time it is planned
  * for" is an observation; "you should start earlier" is not this app's to say.
@@ -23,7 +23,7 @@ import { REASON_WORD } from './habits';
  * Two silences matter more than any of the numbers:
  *
  * 1. **Nothing before the routine existed is counted.** A routine created on
- *    Friday has one scheduled day in a 30-day window, not thirty — otherwise
+ *    Friday has one scheduled day in a 30-day window, not thirty, otherwise
  *    every new routine opens its life with four weeks of manufactured misses.
  *
  * 2. **A day with no start time is not a day with no start.** Start times only
@@ -39,7 +39,7 @@ import { REASON_WORD } from './habits';
  *    in the instrument rather than in the routine.
  *
  * Everything else that came round unrecorded *is* counted as a miss. An
- * untouched day is not a hole in the dataset to be stepped around — the routine
+ * untouched day is not a hole in the dataset to be stepped around: the routine
  * was scheduled, nothing happened, and the denominator says so.
  */
 
@@ -60,7 +60,7 @@ export type RoutineOutcome =
   | 'replaced'
   /** Scheduled, and nothing was recorded against it at all. A miss. */
   | 'untouched'
-  /** Today, scheduled, nothing recorded *yet* — not a miss, not an outcome. */
+  /** Today, scheduled, nothing recorded *yet*, not a miss, not an outcome. */
   | 'pending';
 
 export interface RoutineDay {
@@ -70,7 +70,7 @@ export interface RoutineDay {
   scheduled: boolean;
   /** True when it was on the day only because it stood in for another routine. */
   standIn: boolean;
-  /** The clock time the plan called for, 'HH:mm' — as recorded at the time for
+  /** The clock time the plan called for, 'HH:mm', as recorded at the time for
    *  a logged start, else as the routine reads now. */
   plannedTime?: string;
   /** The clock time it actually began, 'HH:mm'. Absent when unrecorded. */
@@ -137,7 +137,7 @@ function standInDates(routines: Routine[], routine: Routine): Set<ISODateString>
  * window.
  *
  * A stand-in day is included even though the routine's own schedule does not
- * call for it — it ran, and a roll-up that omitted it would report a routine as
+ * call for it: it ran, and a roll-up that omitted it would report a routine as
  * never having been done on a Tuesday while the timeline showed it running on
  * one.
  */
@@ -199,7 +199,7 @@ function dayFor(
 
   // A day that was skipped or replaced did not begin, whatever a stale entry in
   // the log says. `skipToday` and `swapToday` both clear the day's start, so an
-  // entry surviving alongside either is a contradiction — and reading it back
+  // entry surviving alongside either is a contradiction, and reading it back
   // would count a morning that never happened as a start, and let it set the
   // median the punctuality finding reports.
   const began = outcome === 'finished' || outcome === 'started';
@@ -237,7 +237,7 @@ function dayFor(
 export const ON_TIME_MINUTES = 15;
 
 /** How many routines the list carries, most-scheduled first. Same ceiling as
- *  the habit list, for the same reason — a page you read, not one you scroll. */
+ *  the habit list, for the same reason: a page you read, not one you scroll. */
 const MAX_ROUTINE_FINDINGS = 6;
 
 export function buildRoutineFindings(
@@ -276,13 +276,13 @@ export function rankedRuns(
  * "Ran" is finished *or* begun-and-left: starting a routine and stopping at
  * step three is not the same as never starting it, and the detail line keeps
  * the two apart rather than the headline hiding one inside the other. Replaced
- * days count as neither — they are reported separately, in `substitutions`,
+ * days count as neither: they are reported separately, in `substitutions`,
  * because the honest reading of "I did the short one instead" is a different
  * event from both doing it and not.
  */
 function adherence(run: RoutineRun): Finding {
   const { routine, days } = run;
-  // Today, still undecided, is neither a run nor a miss — see refusal 3.
+  // Today, still undecided, is neither a run nor a miss, see refusal 3.
   const decided = days.filter((d) => d.outcome !== 'pending');
   const count = (outcome: RoutineOutcome) => decided.filter((d) => d.outcome === outcome).length;
   const finished = count('finished');
@@ -316,7 +316,7 @@ function adherence(run: RoutineRun): Finding {
  *
  * Median drift rather than mean: one 3am start on a bad night would drag an
  * average into describing a morning that has never happened. Counted only in
- * days where *both* the plan and the start are known — a routine with no
+ * days where *both* the plan and the start are known: a routine with no
  * planned time has nothing to be late for, and an unrecorded start is not an
  * on-time one.
  */
@@ -406,7 +406,7 @@ function finishRate(run: RoutineRun): Finding {
 }
 
 /**
- * Where an unfinished run tends to stop — the finding migration 0043 was
+ * Where an unfinished run tends to stop: the finding migration 0043 was
  * written to make possible.
  *
  * Counted only in days that began and did not finish; a day it never started
@@ -449,7 +449,7 @@ function stopPoint(run: RoutineRun): Finding {
  * The habits' finding, for one routine, with the habits' caveat: a reason
  * exists only on a skip someone recorded and stopped to explain. The days it
  * went untouched carry none, so the tally describes the explained skips, not
- * the missed days — and the detail line says so. Counts, never a rate and
+ * the missed days, and the detail line says so. Counts, never a rate and
  * never a winner; a self-reported cause is "recorded as forgot", not "forgot".
  * A skip with no reason given is not `other`. The note stays out: it is the
  * person's own writing, and nothing here counts it.
@@ -546,7 +546,7 @@ export interface RunTiming {
   totalMinutes?: number;
   /** Time from the previous decision (or the start) to a step being completed. */
   steps: { stepId: ID; minutes: number }[];
-  /** Decisions that came within seconds of the one before — ticked, not timed. */
+  /** Decisions that came within seconds of the one before: ticked, not timed. */
   batchTicks: number;
 }
 
@@ -555,7 +555,7 @@ export interface RunTiming {
  *
  * What a step's time is, and what it is not
  *
- * A step's duration is the gap between its decision and the one before it — or
+ * A step's duration is the gap between its decision and the one before it, or
  * the run's recorded start, for the first. Decisions are ordered by when they
  * were made, not by the step's position: a routine done out of order is still
  * a sequence of minutes.
@@ -563,7 +563,7 @@ export interface RunTiming {
  * Three gaps are not durations, and are set aside rather than counted:
  *
  * - **a skipped step**, whose "duration" is the time it took to decide not to;
- * - **a batch tick** — under fifteen seconds after the previous decision. A
+ * - **a batch tick**: under fifteen seconds after the previous decision. A
  *   person who does the whole routine and then ticks every step at the end
  *   produces one long gap and a row of zeros, and averaging those would report
  *   that four of five steps take no time at all;
@@ -571,7 +571,7 @@ export interface RunTiming {
  *
  * The whole run's length is the robust number of the two. Batch ticking breaks
  * the per-step times and leaves the total intact, since the total only needs
- * the start and the last decision — so the total is the claim, and the steps
+ * the start and the last decision, so the total is the claim, and the steps
  * are supporting detail, each stated only when it has six timed runs of its own.
  */
 export function runTiming(routine: Routine, date: ISODateString): RunTiming {
@@ -630,7 +630,7 @@ function plannedMinutes(routine: Routine): number | undefined {
  *
  * Median, with its order-statistic interval: run lengths are bounded below and
  * have a long right tail, and the one morning that took two hours should not
- * describe a typical one. The plan is the routine as it reads now — the start
+ * describe a typical one. The plan is the routine as it reads now: the start
  * log captures the planned clock time of each run, not its planned length.
  *
  * Per-step times go in the detail and name no "slowest step". Picking the
@@ -685,7 +685,7 @@ function runLength(run: RoutineRun): Finding {
 }
 
 /**
- * Each step's usual time against its plan, for drawing — only steps with six
+ * Each step's usual time against its plan, for drawing, only steps with six
  * timed runs of their own, the same threshold the sentence uses.
  */
 export function stepTimes(
@@ -743,11 +743,11 @@ function stepDetail(
  * How often each step was done on the runs that began.
  *
  * `stopPoint` names the one step an unfinished run most often stops at; this
- * says how every step fares, finished runs included — a step skipped on most
+ * says how every step fares, finished runs included: a step skipped on most
  * mornings that still finish is invisible to a stopping point, and it is
  * usually the more useful thing to know.
  *
- * Three outcomes, kept apart: done, skipped (a recorded decision — one at a
+ * Three outcomes, kept apart: done, skipped (a recorded decision, one at a
  * time, or all the non-essential steps at once on an essentials-only day), and
  * left undecided on a run that began and stopped before it. Only the first is
  * "done"; the split is in the detail.
@@ -836,8 +836,8 @@ export function stepRates(run: RoutineRun): Finding[] {
 /**
  * The interval behind a run rate, on the effective number of days.
  *
- * A routine's days are the most strongly carried-over series in the app —
- * mornings go well in runs and badly in runs — so the naive interval on a month
+ * A routine's days are the most strongly carried-over series in the app:
+ * mornings go well in runs and badly in runs, so the naive interval on a month
  * of them is the one most likely to read as precise when it is not.
  *
  * Neighbours are consecutive days *of the routine's schedule*. Paired on the

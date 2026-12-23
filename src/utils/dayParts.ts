@@ -5,7 +5,7 @@ import { formatClock } from './date.ts';
 /**
  * Day-part time slots for tasks and habits. A task or habit can be scheduled to
  * a loose part of the day ("Morning", "Afternoon", "Evening") instead of an
- * exact clock time — useful when you only know *when* roughly, or don't want to
+ * exact clock time: useful when you only know *when* roughly, or don't want to
  * commit to a precise moment. The token is stored in the same `dueTime` /
  * `reminderTime` string field as an HH:mm value.
  */
@@ -15,7 +15,7 @@ export interface DayPartMeta {
   label: string;
   /** Representative HH:mm used purely for ordering in the agenda / timeline. */
   time: string;
-  /** When the part begins — where its reminder comes (0068). */
+  /** When the part begins, where its reminder comes (0068). */
   start: string;
   icon: string; // Ionicons name
 }

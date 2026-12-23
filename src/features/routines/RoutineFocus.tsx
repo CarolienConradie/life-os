@@ -1,21 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useRef } from 'react';
-import {
-  Animated,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Animated, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { ProgressRing } from '@/components/ProgressRing';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
+import { useFocusReturn } from '@/hooks/useFocusReturn';
 import { useNow } from '@/hooks/useNow';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/hooks/useTheme';
@@ -52,7 +46,7 @@ interface RoutineFocusProps {
   paused: boolean;
   onDone: () => void;
   onSkip: () => void;
-  /** Shown above the controls — the rough-day offer, when there is one. */
+  /** Shown above the controls: the rough-day offer, when there is one. */
   notice?: React.ReactNode;
   onTogglePause: () => void;
   onMore: () => void;
@@ -61,12 +55,12 @@ interface RoutineFocusProps {
 
 /**
  * The player as a half-awake person needs it at 6am: one step, how long is
- * left, what comes next and when it all ends — nothing else on the screen,
+ * left, what comes next and when it all ends: nothing else on the screen,
  * the screen kept on, and the controls big and at the bottom, where a thumb
  * already is.
  *
  * A layer over the player rather than a screen of its own, so the player
- * underneath keeps its clock running — its chime and auto-advance work the
+ * underneath keeps its clock running: its chime and auto-advance work the
  * same in focus. Everything the player has besides (Edit, Lite, Plan B, Stop
  * here) is one tap away, through ✕.
  *
@@ -96,9 +90,15 @@ export function RoutineFocus({
   useStepSpeech(visible && !finished, clock?.step, clock);
   const finish = finished ? runFinish(routine) : null;
 
+  const focusReturn = useFocusReturn(visible);
+  useEffect(() => {
+    if (!visible) return;
+    return () => focusReturn.restore();
+  }, [visible, focusReturn]);
+
   // Opened with the keyboard on Done, so Space and Enter press it straight
   // away and keep pressing it step after step. Left to itself, the browser put
-  // the keyboard on the first button — Leave — and the first Space closed focus.
+  // the keyboard on the first button, Leave, and the first Space closed focus.
   useEffect(() => {
     if (!visible || Platform.OS !== 'web' || typeof document === 'undefined') return;
     const id = setTimeout(() => {
@@ -142,7 +142,7 @@ export function RoutineFocus({
 
   const step = clock?.step;
   // The steps today asks for: "Step 3 of 5" counts those, and "Then" is the
-  // next of them — an optional step or one on other days is never next.
+  // next of them, an optional step or one on other days is never next.
   const required = requiredStepsFor(routine);
   const index = step ? required.findIndex((s) => s.id === step.id) : -1;
   const handled = new Set([...routine.completedStepIds, ...(routine.skippedStepIds ?? [])]);
@@ -158,6 +158,7 @@ export function RoutineFocus({
       onRequestClose={onClose}
       animationType={reduced ? 'none' : 'fade'}
       presentationStyle="fullScreen"
+      aria-label={routine.name}
     >
       <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
         <View style={styles.top}>
@@ -190,7 +191,7 @@ export function RoutineFocus({
                   ? finishLine(finish)
                   : day.skipped > 0
                     ? `Done. ${day.completed} ${day.completed === 1 ? 'step' : 'steps'}, ${day.skipped} set aside.`
-                    : 'Beautifully done. Every step honoured.'}
+                    : 'Every step done.'}
               </Text>
             </>
           ) : step ? (
@@ -288,7 +289,7 @@ export function RoutineFocus({
 }
 
 /**
- * The finish check. It springs in — further with Celebrations on Full — and
+ * The finish check. It springs in, further with Celebrations on Full, and
  * stays still with reduced motion, animations off, Celebrations off or the
  * e-ink preview, as every celebration in the app should. The chime and the
  * haptic are the store's, under the Sounds and Haptics settings.

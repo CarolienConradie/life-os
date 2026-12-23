@@ -9,7 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  *
  * Cache versioning
  * Domain shapes evolve. When a `Task`, `Habit`, etc. gains or renames a field
- * we can't safely `JSON.parse` older payloads into the new shape — a returning
+ * we can't safely `JSON.parse` older payloads into the new shape: a returning
  * user would either crash or see corrupted state. To avoid that, every write
  * is stamped with `CACHE_VERSION`; on read we compare, and mismatched entries
  * are dropped (returning null, forcing a fresh reconcile from Supabase or an
@@ -71,7 +71,7 @@ export const cache = {
    * For the demo, which lives in memory. Its rows carry real ids, and every
    * change in it wrote its whole store here, seeds included; closed part-way
    * through, it left them for the next account to sign in, whose `load()` read
-   * them as its own rows the server had not received yet — and uploaded them.
+   * them as its own rows the server had not received yet, and uploaded them.
    */
   memoryOnly(on: boolean) {
     writesDropped = on;
@@ -82,7 +82,7 @@ export const cache = {
       const raw = await AsyncStorage.getItem(PREFIX + key);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as unknown;
-      // Legacy (pre-versioning) writes are treated as invalid and dropped —
+      // Legacy (pre-versioning) writes are treated as invalid and dropped:
       // stores will repopulate from network or start empty. This is the same
       // behaviour a cache-version bump gets and keeps the read path simple.
       if (!isEnvelope<T>(parsed)) return null;

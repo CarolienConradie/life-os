@@ -20,8 +20,8 @@ interface InputProps extends TextInputProps {
  * Themed text field with label, optional leading icon, and inline error. Plays
  * directly with React Hook Form's `Controller` (`onChangeText`/`value`).
  *
- * A screen reader gets the visible label — or the placeholder where a field has
- * no label, which is most of them — as the field's name, and the error or hint
+ * A screen reader gets the visible label, or the placeholder where a field has
+ * no label, which is most of them, as the field's name, and the error or hint
  * as its description. Without that the field announces as an unnamed text box:
  * the placeholder is only a fallback name, and it stops being read the moment
  * there is any text in the field. A caller can still pass its own
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   // `alignSelf: stretch` makes the field itself as tall as the box drawn around
-  // it. Without it the input is only as tall as one line of text — 18px on the
+  // it. Without it the input is only as tall as one line of text: 18px on the
   // web, under the 24px minimum target size, and a click on the padding around
   // it did nothing because the padding belongs to the parent view.
   input: { flex: 1, alignSelf: 'stretch', fontSize: INPUT_FONT_SIZE, padding: 0 },

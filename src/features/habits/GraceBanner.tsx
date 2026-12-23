@@ -12,7 +12,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 
 /**
  * A calm, self-hiding banner shown only while "Go easy on me" is on, to reframe
- * expectations — consistency over perfection. Pairs with grace-aware streaks so
+ * expectations: consistency over perfection. Pairs with grace-aware streaks so
  * the message is true: resting really won't break them.
  */
 export function GraceBanner() {

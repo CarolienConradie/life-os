@@ -14,7 +14,7 @@ interface WaitBarProps {
 /**
  * A claim still waiting for its evidence, drawn as progress toward the gate.
  *
- * Neutral ink only — the fill is how much of the evidence exists, which is a
+ * Neutral ink only: the fill is how much of the evidence exists, which is a
  * fact about the dataset, not a score. Paired with the count in words, so the
  * bar is never the only place the number lives.
  */

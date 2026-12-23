@@ -17,7 +17,7 @@ interface EveningReflectionCardProps {
 /**
  * The evening's optional half: a quiet way into the written reflection.
  *
- * The mirror of `MorningArtifacts`'s invitation, and it obeys the same rule —
+ * The mirror of `MorningArtifacts`'s invitation, and it obeys the same rule:
  * it invites, it never nags. No skip control, no colour that reads as a
  * warning, and it disappears the moment something is written rather than
  * turning into a tick to collect. Evening-only, because a prompt to reflect on

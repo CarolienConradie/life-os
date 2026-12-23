@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { SKIP_REASONS } from '@/constants/skipReasons';
@@ -26,8 +27,8 @@ interface HabitSkipSheetProps {
  * Small action sheet that lets the user log today's habit outcome with more
  * nuance than a single toggle:
  *   - Complete
- *   - Skip today (keep streak) — with an optional note
- *   - Skip today (miss) — same
+ *   - Skip today (keep streak), with an optional note
+ *   - Skip today (miss): same
  *   - Clear (undo any skip)
  */
 export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
@@ -52,7 +53,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
 
   const currentSkip = skipOn(habit, date);
   const isDone = isPeriodComplete(habit, date);
-  // "Keep streak" is only meaningful when there's a run to protect — a habit
+  // "Keep streak" is only meaningful when there's a run to protect: a habit
   // with no active streak can only be skipped as a miss.
   const streak = streakOf(habit);
 
@@ -65,7 +66,7 @@ export function HabitSkipSheet({ habit, date, onClose }: HabitSkipSheetProps) {
   async function markComplete() {
     if (!habit || isDone) return onClose();
     logTap('habit.tick');
-    // Done fills the day to its target — eight glasses, not one more — and
+    // Done fills the day to its target (eight glasses, not one more) and
     // clears any skip, so the two cannot coexist.
     await fillDate(habit.id, date);
     onClose();

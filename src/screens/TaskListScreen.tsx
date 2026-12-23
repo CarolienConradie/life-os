@@ -30,7 +30,7 @@ const byDue = (a: Task, b: Task) =>
 /**
  * A list's page (item 12): what's open in it, under its sections, with a +
  * that files into it; what's done, folded away. Edit changes the
- * list itself. It was a category — a chip that filtered the Tasks tab.
+ * list itself. It was a category: a chip that filtered the Tasks tab.
  */
 export function TaskListScreen() {
   const theme = useTheme();
@@ -70,7 +70,7 @@ export function TaskListScreen() {
         <IconButton icon="chevron-back" onPress={close} accessibilityLabel="Go back" />
         <View style={[styles.dot, { backgroundColor: list.color }]} />
         <View style={{ flex: 1 }}>
-          <Text variant="title" numberOfLines={1}>
+          <Text variant="title" heading={1} numberOfLines={1}>
             {list.label}
           </Text>
           <Text variant="caption" color="textMuted">

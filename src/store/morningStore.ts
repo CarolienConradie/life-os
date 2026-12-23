@@ -10,7 +10,7 @@ import { type EntrySlice, loadEntries, restoreEntry, saveEntry } from './dayEntr
 
 export interface MorningInput {
   /**
-   * @deprecated Morning STATE moved to `daily_state_checkins` in Phase 1 — the
+   * @deprecated Morning STATE moved to `daily_state_checkins` in Phase 1: the
    * ritual no longer collects these. They remain on the type and are carried
    * forward on save so historical entries keep the values they already hold.
    */
@@ -34,7 +34,7 @@ interface MorningState {
   loaded: boolean;
   load: () => Promise<void>;
   /** Save the entry for `date` (default today). A date is accepted so a missed
-   *  morning can be caught up within the catch-up window — see
+   *  morning can be caught up within the catch-up window, see
    *  `CATCH_UP_DAYS`. */
   saveToday: (input: MorningInput, date?: ISODateString) => Promise<void>;
   /** Put back an entry from the conflict log. See `restoreEntry`. */
@@ -53,7 +53,7 @@ export const morningEntries: EntrySlice<MorningEntry> = {
 };
 
 /**
- * Morning Mindset entries — one per day (gratitude, affirmations, intention).
+ * Morning Mindset entries: one per day (gratitude, affirmations, intention).
  * Local-first like the other journaling slices: the ritual must work offline
  * and never block on the network.
  */
@@ -73,8 +73,8 @@ export const useMorningStore = create<MorningState>((_set, get) => ({
       userId: uid ?? 'local',
       date: today,
       // Retired fields: carried forward from the stored entry when the caller
-      // omits them, so a re-save from the current ritual — which no longer
-      // collects them — cannot blank out a historical morning's state.
+      // omits them, so a re-save from the current ritual, which no longer
+      // collects them, cannot blank out a historical morning's state.
       mood: input.mood ?? existing?.mood,
       energy: input.energy ?? existing?.energy,
       sleepQuality: input.sleepQuality ?? existing?.sleepQuality,

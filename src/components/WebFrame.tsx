@@ -10,7 +10,7 @@ export function WebFrame({ children }: { children: React.ReactNode }) {
 
   if (!isWeb) return <>{children}</>;
 
-  // Real mobile devices get full-screen — no decorative frame. So does the
+  // Real mobile devices get full-screen: no decorative frame. So does the
   // e-ink preview: the planner runs the app edge to edge, and the preview is
   // only useful at the device's own width.
   if (isMobileWeb || theme.isEink) return <>{children}</>;

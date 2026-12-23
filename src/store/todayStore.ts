@@ -9,7 +9,7 @@ import { getTimeOfDay, todayISO } from '@/utils';
  *
  * LifeOS is a daily planner: essentially every derived value is keyed on
  * `todayISO()`. But nothing used to invalidate when the calendar day actually
- * rolled over — each "today" was computed at render or at store load and then
+ * rolled over: each "today" was computed at render or at store load and then
  * cached against a key with no time component. That one gap produced four
  * separate symptoms:
  *
@@ -18,7 +18,7 @@ import { getTimeOfDay, todayISO } from '@/utils';
  *   • the evening reflection card never appeared at 6pm
  *   • streak and heatmap boundaries drifted
  *
- * It only bites when the app stays open across a boundary — which for a PWA tab
+ * It only bites when the app stays open across a boundary, which for a PWA tab
  * or a backgrounded phone app is the normal case, not an edge case.
  *
  * This store holds the current date and time-of-day and republishes them when
@@ -26,13 +26,13 @@ import { getTimeOfDay, todayISO } from '@/utils';
  * triggers, because none alone is sufficient:
  *
  *   1. A timer aimed at the next boundary. Timers are throttled or suspended
- *      when a tab is backgrounded or a phone sleeps, so this can fire late —
+ *      when a tab is backgrounded or a phone sleeps, so this can fire late,
  *      or, for a long sleep, be dropped by the browser entirely.
  *   2. An AppState listener that re-checks whenever the app returns to the
- *      foreground — which is exactly when a suspended timer would have missed.
+ *      foreground, which is exactly when a suspended timer would have missed.
  *   3. A coarse fallback interval (`FALLBACK_INTERVAL_MS`) that re-reads the
  *      clock on a regular tick. `refresh()` is a no-op unless something changed,
- *      so a minute of these ticks costs a single `todayISO()` call — but it
+ *      so a minute of these ticks costs a single `todayISO()` call, but it
  *      catches the boundary timer being lost without the app ever leaving the
  *      foreground.
  */
@@ -40,7 +40,7 @@ import { getTimeOfDay, todayISO } from '@/utils';
 interface TodayState {
   /** Current local calendar day (YYYY-MM-DD). */
   date: ISODateString;
-  /** Current slot of the day — drives greetings and the evening ritual. */
+  /** Current slot of the day: drives greetings and the evening ritual. */
   timeOfDay: TimeOfDay;
   /** Re-read the clock and publish if anything changed. Idempotent. */
   refresh: () => void;
@@ -62,7 +62,7 @@ export const useTodayStore = create<TodayState>((set, get) => ({
   },
 }));
 
-/** Milliseconds until the next time-of-day boundary, or midnight — whichever
+/** Milliseconds until the next time-of-day boundary, or midnight: whichever
  *  comes first. Clamped so a bad clock can't schedule a zero-delay busy loop. */
 export function msUntilNextBoundary(now: Date = new Date()): number {
   const next = new Date(now);
@@ -78,7 +78,7 @@ export function msUntilNextBoundary(now: Date = new Date()): number {
 }
 
 /**
- * How often the fallback re-reads the clock. Coarse on purpose — `refresh()` is
+ * How often the fallback re-reads the clock. Coarse on purpose: `refresh()` is
  * a no-op unless the day or slot actually changed, so each tick costs a single
  * `todayISO()` call. Browsers can drop a long `setTimeout` in a backgrounded
  * tab (or throttle it down to roughly one wake-up a minute), which is exactly
@@ -113,7 +113,7 @@ function onAppStateChange(status: AppStateStatus) {
 }
 
 /**
- * Begin tracking day/time-of-day boundaries. Idempotent — safe to call from a
+ * Begin tracking day/time-of-day boundaries. Idempotent: safe to call from a
  * remounting root. Returns a teardown so tests (and hot reload) don't leak the
  * timer or the AppState subscription.
  */

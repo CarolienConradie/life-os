@@ -1,7 +1,7 @@
 import type { Habit, ISODateString } from '@/types';
 
 /**
- * A note on a day of a habit (migration 0057) — "ten minutes, on the train",
+ * A note on a day of a habit (migration 0057): "ten minutes, on the train",
  * "skipped the last set, knee". One a day, kept as written, trimmed of the
  * space around it and no longer than `NOTE_MAX`.
  *

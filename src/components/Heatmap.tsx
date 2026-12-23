@@ -17,7 +17,7 @@ interface HeatmapProps {
 }
 
 /**
- * Generic calendar heatmap — columns are weeks (Mon→Sun rows), oldest → now.
+ * Generic calendar heatmap: columns are weeks (Mon→Sun rows), oldest → now.
  * Cell opacity scales with intensity; future cells are blank. Reused for the
  * gratitude streak and other day-keyed signals.
  */

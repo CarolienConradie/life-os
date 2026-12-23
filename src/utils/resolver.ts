@@ -9,7 +9,7 @@ import type { ZodType } from 'zod';
  * on failure.
  *
  * Generic on the form shape so it slots into `useForm<FormValues>` via
- * contextual inference, while accepting any `ZodType` — this lets a schema with
+ * contextual inference, while accepting any `ZodType`: this lets a schema with
  * extra optional keys (e.g. a `dueDate` handled outside the form) pair with a
  * narrower form shape without per-call casts.
  */

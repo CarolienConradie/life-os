@@ -26,7 +26,7 @@ import { questionChangeNote } from './instrument';
  *
  * Speeding, measured against yourself
  *
- * The one-shot-survey version flags anyone under a fixed pace — a second or so
+ * The one-shot-survey version flags anyone under a fixed pace: a second or so
  * a question. That is wrong for this instrument. Daily check-ins get faster as
  * the person learns them (the practice effect is one of the most reliable
  * findings in ecological momentary assessment), and people read at different
@@ -43,7 +43,7 @@ import { questionChangeNote } from './instrument';
  * Every question given the same number. Counted only on check-ins with at least
  * four answered questions, because three identical answers out of three is
  * often just a level day. The questions measure different things in different
- * directions — mood and stress are not meant to move together — so the same
+ * directions, mood and stress are not meant to move together, so the same
  * value on all of them is a pattern worth seeing, though not proof of anything:
  * a person can honestly feel like a six about everything.
  *
@@ -52,7 +52,7 @@ import { questionChangeNote } from './instrument';
  * Durations are captured raw (`useAnswerTimer`), and this is where the rules
  * live, so they can change and rerun over everything already collected:
  *
- * - null durations — interrupted, edited, or from before migration 0050 — are
+ * - null durations (interrupted, edited, or from before migration 0050) are
  *   not timed check-ins, and are not counted as fast or slow;
  * - a screen open more than fifteen minutes in the foreground was left open,
  *   not answered slowly, and is excluded from the median and counted apart.
@@ -206,7 +206,7 @@ export function straightLiningFinding(
 }
 
 /**
- * How often each question got its single most common answer — the
+ * How often each question got its single most common answer: the
  * across-days sibling of straight-lining.
  *
  * Nothing on the check-in is defaulted, so this is not the retired wellness
@@ -221,11 +221,11 @@ export function straightLiningFinding(
  * a measure answered 7 every morning and 4 every evening would read as split
  * down the middle rather than as two constants.
  *
- * Stated for every measure, in the instrument's own order — never ranked, and
+ * Stated for every measure, in the instrument's own order, never ranked, and
  * never flagged above a cut-off, which would be a verdict on what a steady
  * answer means. One bias, stated here rather than corrected: the most common
  * answer is picked after looking, so on a short window its share runs a little
- * high — twelve answers spread evenly over ten values still put one value
+ * high: twelve answers spread evenly over ten values still put one value
  * three times.
  */
 export function sameAnswerFindings(

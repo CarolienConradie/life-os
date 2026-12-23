@@ -25,7 +25,7 @@ export const authService = {
    * The stored session, and whether its absence is only a lost connection.
    *
    * An access token lasts an hour. Past that, supabase-js has to refresh it
-   * before `getSession` returns one — and with no network the refresh fails
+   * before `getSession` returns one, and with no network the refresh fails
    * with a retryable error, returns no session, and leaves the stored session
    * in place. `offline: true` is that case: still signed in, just unreachable.
    */
@@ -42,7 +42,7 @@ export const authService = {
   },
 
   /**
-   * End the session — on this device, whether or not the server hears about it.
+   * End the session, on this device, whether or not the server hears about it.
    *
    * supabase-js asks the server to revoke the session first and, if that
    * request cannot be sent, returns an error *without* removing the stored

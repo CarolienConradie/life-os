@@ -33,7 +33,7 @@ interface HabitDaySheetProps {
   habit: Habit | null;
   date: ISODateString | null;
   onClose: () => void;
-  /** Hand over to the skip sheet for this day — reasons and notes live there. */
+  /** Hand over to the skip sheet for this day: reasons and notes live there. */
   onSkip: () => void;
   /** Hand over to the amount sheet for this day, on a measured habit. */
   onMeasure?: () => void;
@@ -45,8 +45,8 @@ interface HabitDaySheetProps {
  *
  * Before this, a day older than the Habits tab's fourteen-day strip could not
  * be touched at all, and the heatmap and the history table were read-only. A
- * day logged here is back-dated like any catch-up — done, with no claim about
- * the time — so it never rewrites how another day reads.
+ * day logged here is back-dated like any catch-up: done, with no claim about
+ * the time, so it never rewrites how another day reads.
  */
 export function HabitDaySheet({ habit, date, onClose, onSkip, onMeasure }: HabitDaySheetProps) {
   const increment = useHabitsStore((s) => s.increment);

@@ -34,7 +34,7 @@ export function UndoToast() {
   useEffect(() => {
     const target = entry ? 1 : 0;
     // The toast animates up from opacity 0, so it is only visible if the
-    // animation completes — and react-native-web does not reliably run
+    // animation completes, and react-native-web does not reliably run
     // `Animated` to completion (see FadeInView). Snap to the final value on
     // web: an un-animated toast is fine, an invisible one silently removes
     // the user's only route back from a delete.
@@ -96,9 +96,6 @@ export function UndoToast() {
             Undo
           </Text>
         </Pressable>
-        {/* `hitSlop` is a no-op on react-native-web, so the close icon was a
-            16×18 target there — under the 24px minimum, on a control that
-            disappears after a few seconds. A minimum size works on both. */}
         <Pressable
           onPress={dismiss}
           hitSlop={8}

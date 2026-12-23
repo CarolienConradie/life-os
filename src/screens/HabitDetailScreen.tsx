@@ -127,7 +127,7 @@ export function HabitDetailScreen() {
   const done = periodCompletions(habit, todayISO());
   const spanned = isSpanCadence(habit.cadence);
   const today = todayISO();
-  // A day the habit isn't scheduled on is still loggable — said, not hidden.
+  // A day the habit isn't scheduled on is still loggable: said, not hidden.
   // Short enough for the ring; the line under it gives a stretch its length.
   const periodLabel = spanned
     ? habit.cadence === 'perDays'
@@ -369,8 +369,8 @@ export function HabitDetailScreen() {
                 icon="trophy-outline"
                 tone={theme.colors.warning}
               />
-              {/* Out of the days it is scheduled this week — or a span habit's
-            sessions across its own span — never out of seven. */}
+              {/* Out of the days it is scheduled this week, or a span habit's
+            sessions across its own span, never out of seven. */}
               <Stat
                 label={spanned ? capitalise(spanWord(habit)) : 'This week'}
                 value={week.due > 0 ? `${week.done}/${week.due}` : '–'}

@@ -69,15 +69,18 @@ describe('the evening reflection', () => {
 
     expect(screen.getByText(INTENTION_QUESTION)).toBeTruthy();
     fireEvent.press(screen.getByText('Somewhat'));
-    fireEvent.changeText(screen.getByPlaceholderText('Take a breath, then write...'), 'Shipped it');
+    fireEvent.changeText(screen.getByPlaceholderText('One thing is enough'), 'Shipped it');
     fireEvent.press(screen.getByText('Continue'));
 
     fireEvent.changeText(screen.getByPlaceholderText('A small win'), 'Ran 5k');
-    fireEvent.changeText(screen.getByPlaceholderText('A lesson from today...'), 'Start earlier');
+    fireEvent.changeText(
+      screen.getByPlaceholderText('Something you would do differently, or again'),
+      'Start earlier',
+    );
     fireEvent.press(screen.getByText('Continue'));
 
     fireEvent.changeText(
-      screen.getByPlaceholderText('Anything you want to remember...'),
+      screen.getByPlaceholderText('Anything you want to remember'),
       'Call the bank',
     );
     fireEvent.press(screen.getByText('Complete reflection'));

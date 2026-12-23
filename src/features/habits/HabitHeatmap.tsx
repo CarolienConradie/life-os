@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { HABIT_CATEGORY_BY_ID } from '@/constants/habits';
 import { spacing } from '@/constants/theme';
@@ -71,7 +72,7 @@ const KIND_WORDS: Record<CellKind, string> = {
   within: 'within the allowance',
 };
 
-/** What a cell says to a screen reader — a quit habit's day is its slips —
+/** What a cell says to a screen reader, a quit habit's day is its slips,
  *  and that there is a note, which the cell's look does not show. */
 function cellWords(habit: Habit, date: ISODateString, kind: CellKind): string {
   const words = cellState(habit, date, kind);
@@ -88,8 +89,8 @@ function cellState(habit: Habit, date: ISODateString, kind: CellKind): string {
 }
 
 /**
- * A calendar of the habit — columns are weeks (oldest → now), rows are weekdays
- * (Mon → Sun) — and the way into any past day.
+ * A calendar of the habit: columns are weeks (oldest → now), rows are weekdays
+ * (Mon → Sun), and the way into any past day.
  *
  * Four looks, so the record reads without a key: logged in the habit's colour,
  * deeper for more of the day's target; a blank due day in grey; a skip as a
@@ -185,6 +186,7 @@ export function HabitHeatmap({ habit, weeks = 13, onDayPress }: HabitHeatmapProp
                 <Pressable
                   key={date}
                   onPress={() => onDayPress!(date)}
+                  hitSlop={0}
                   accessibilityRole="button"
                   accessibilityLabel={`${formatDate(date)}: ${cellWords(habit, date, kind)}`}
                   style={style}

@@ -20,7 +20,7 @@ import { todayISO } from './date';
  * plausible hour. Inventing an hour would put fabricated precision into the
  * dataset, which is the one thing the research schema is built to prevent.
  *
- * Pure by design — the stores own persistence, these own the shape.
+ * Pure by design: the stores own persistence, these own the shape.
  */
 
 // Habit completion times
@@ -44,7 +44,7 @@ export function logCompletion(
  * Log a completion **only when it happened today**.
  *
  * Ticking off Tuesday's habit on Thursday is a real completion, so it belongs
- * in `completedDates` — but "now" is Thursday evening and says nothing about
+ * in `completedDates`, but "now" is Thursday evening and says nothing about
  * when Tuesday's actually happened. Recording it anyway would put a fabricated
  * hour into the one dataset built to answer time-of-day questions, so a
  * back-dated completion is deliberately logged with no time at all.
@@ -101,7 +101,7 @@ export function logStepEvent(
   return [...kept, { date, stepId: event.stepId, status: event.status, at }];
 }
 
-/** Remove a step's entry for a day — the step was un-ticked, not re-decided. */
+/** Remove a step's entry for a day: the step was un-ticked, not re-decided. */
 export function unlogStepEvent(
   log: RoutineStepEvent[] | undefined,
   stepId: ID,
@@ -120,7 +120,7 @@ export function logStepEvents(
   return events.reduce((acc, e) => logStepEvent(acc, e, date, at), log ?? []);
 }
 
-/** Drop every entry for one day — the day was reset or the whole routine was
+/** Drop every entry for one day: the day was reset or the whole routine was
  *  skipped, so no step was individually decided. */
 export function clearStepLogFor(
   log: RoutineStepEvent[] | undefined,

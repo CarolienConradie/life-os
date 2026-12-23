@@ -4,7 +4,7 @@ import { loadAllSlices } from '@/services/dataLoad';
 import { useAuthStore } from '@/store/authStore';
 
 /**
- * Loads data slices once the user is authenticated — and again when the session
+ * Loads data slices once the user is authenticated, and again when the session
  * changes hands without that status changing: a real account signing in over
  * the demo, which finds the stores the demo seeded emptied (see
  * `registerDemoExit`), or the session arriving for an account opened offline.

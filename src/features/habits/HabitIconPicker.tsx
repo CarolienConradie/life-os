@@ -1,16 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components/Chip';
 import { firstEmoji, HabitIcon, isIconName } from '@/components/HabitIcon';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
-import { HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
+import { colorName, HABIT_COLORS, HABIT_ICONS } from '@/constants/prompts';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
-/** Every outline icon in the bundled set — the style the quick picks use. */
+/** Every outline icon in the bundled set: the style the quick picks use. */
 const ALL_ICONS = Object.keys(Ionicons.glyphMap)
   .filter((n) => n.endsWith('-outline'))
   .sort();
@@ -24,7 +25,7 @@ const SHOWN = 60;
  *
  * Twelve icons used to be the whole choice. The icon font already ships about
  * four hundred outline icons, so searching them costs nothing to download, and
- * an emoji costs less still — every phone and desktop has an emoji keyboard,
+ * an emoji costs less still: every phone and desktop has an emoji keyboard,
  * so the picker takes whatever is typed or pasted rather than shipping a list.
  */
 export function HabitIconPicker({
@@ -71,7 +72,11 @@ export function HabitIconPicker({
           },
         ]}
       >
-        <HabitIcon icon={name} size={20} color={active ? color : theme.colors.textMuted} />
+        <HabitIcon
+          icon={name}
+          size={20}
+          color={active ? theme.colors.text : theme.colors.textMuted}
+        />
       </Pressable>
     );
   };
@@ -139,7 +144,7 @@ export function HabitIconPicker({
  * Choosing a habit's colour: sixteen that read on both themes, or any hex.
  *
  * A typed colour is the user's to choose and is not checked against the
- * themes — the palette is the safe set, and says so by being the default.
+ * themes: the palette is the safe set, and says so by being the default.
  */
 export function HabitColorPicker({
   color,
@@ -155,13 +160,13 @@ export function HabitColorPicker({
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.grid}>
+      <View style={styles.swatches}>
         {swatches.map((c) => (
           <Pressable
             key={c}
             onPress={() => onChange(c)}
             accessibilityRole="button"
-            accessibilityLabel={`Colour ${c}`}
+            accessibilityLabel={`Colour: ${colorName(c)}`}
             accessibilityState={{ selected: color === c }}
             aria-pressed={color === c}
             style={[
@@ -199,5 +204,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   swatch: { width: 32, height: 32, borderRadius: radius.full, borderWidth: 2 },
 });

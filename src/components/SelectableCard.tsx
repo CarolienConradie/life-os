@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';
@@ -18,7 +19,7 @@ interface SelectableCardProps {
 
 /**
  * Multi-select tile used throughout onboarding. Selection is communicated with
- * an accent border, soft tint, and a check — calm, never loud.
+ * an accent border, soft tint, and a check: calm, never loud.
  */
 export function SelectableCard({
   title,
@@ -56,7 +57,7 @@ export function SelectableCard({
         <View
           style={[
             styles.iconWrap,
-            { backgroundColor: selected ? theme.colors.accent : theme.colors.backgroundDim },
+            { backgroundColor: selected ? theme.colors.accentDeep : theme.colors.backgroundDim },
           ]}
         >
           <Ionicons
@@ -78,8 +79,8 @@ export function SelectableCard({
         style={[
           styles.check,
           {
-            borderColor: selected ? theme.colors.accent : theme.colors.border,
-            backgroundColor: selected ? theme.colors.accent : 'transparent',
+            borderColor: selected ? theme.colors.accentDeep : theme.colors.controlBorder,
+            backgroundColor: selected ? theme.colors.accentDeep : 'transparent',
           },
         ]}
       >

@@ -28,7 +28,7 @@ const DOT = 9;
  *
  * Two dots joined by a line: the plan in neutral ink, what usually happens in
  * the accent. The length of the line is the overrun, so the steps that eat the
- * morning are visible without reading a number — and only the large ones are
+ * morning are visible without reading a number, and only the large ones are
  * labelled, because a figure on every row is a table pretending to be a chart.
  *
  * Rows stay in the routine's own order. Sorted by overrun they would rank the

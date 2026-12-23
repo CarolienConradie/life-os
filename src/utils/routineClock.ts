@@ -8,8 +8,8 @@ import { requiredStepsFor } from './routineSteps';
 
 /**
  * The clock behind the timed player, read entirely off timestamps already on
- * the record — the day's start, each step's decision, the pauses and the
- * minutes added — so it survives a reload, a locked phone and a switch to
+ * the record: the day's start, each step's decision, the pauses and the
+ * minutes added, so it survives a reload, a locked phone and a switch to
  * another device, and a test can pin it to any moment.
  *
  * A step began when the step before it was decided (or when the run started,
@@ -18,7 +18,7 @@ import { requiredStepsFor } from './routineSteps';
  */
 
 export interface RunClock {
-  /** The step on now — the first one not yet completed or skipped. */
+  /** The step on now: the first one not yet completed or skipped. */
   step: RoutineStep;
   /** When it began, in ms. */
   stepBeganAt: number;
@@ -26,12 +26,12 @@ export interface RunClock {
   elapsedMs: number;
   /** Its length plus any minutes added; null when it has no length. */
   plannedMs: number | null;
-  /** Planned minus elapsed — negative once it has run over. Null without a length. */
+  /** Planned minus elapsed: negative once it has run over. Null without a length. */
   remainingMs: number | null;
   paused: boolean;
   /** When the run finishes if every step left takes its length, from now. */
   endsAt: number;
-  /** The same with only the essential steps left — null without an essential subset. */
+  /** The same with only the essential steps left: null without an essential subset. */
   essentialsEndsAt: number | null;
   /** Steps left with no length: the projection is "at least" while any remain. */
   untimed: number;
@@ -40,7 +40,7 @@ export interface RunClock {
   left: boolean;
 }
 
-/** A step open this long was walked away from — the same line Analytics draws
+/** A step open this long was walked away from: the same line Analytics draws
  *  (`STEP_LEFT_MINUTES`), kept here as a number so the two files don't import
  *  each other. */
 const STEP_LEFT_MS = 120 * 60_000;
@@ -88,8 +88,8 @@ export function routineClock(
   const step = open[0];
   if (!step) return null;
 
-  // Setting aside a step further down takes no time — essentials only does it
-  // to every non-essential step at once — so it does not restart the step
+  // Setting aside a step further down takes no time, essentials only does it
+  // to every non-essential step at once, so it does not restart the step
   // you are on. It did: entering Lite put a step with six minutes left back
   // to its full fifteen, and pushed the finish out with it.
   const order = new Map(routine.steps.map((s, i) => [s.id, i]));
@@ -124,7 +124,7 @@ export function routineClock(
   };
 }
 
-/** "4:32", "12:05", "1:02:10" — a countdown or a count up. */
+/** "4:32", "12:05", "1:02:10": a countdown or a count up. */
 export function formatClockMs(value: number): string {
   const total = Math.round(Math.abs(value) / 1000);
   const h = Math.floor(total / 3600);
@@ -156,12 +156,12 @@ export function minutesPastDoneBy(
   return Math.round((finishAt - atOn(date, routine.doneBy)) / 60_000);
 }
 
-/** How far from a done-by still means something to say. Hours past it — a
- *  morning routine's 08:00 looked at in the evening — the comparison is gone,
+/** How far from a done-by still means something to say. Hours past it: a
+ *  morning routine's 08:00 looked at in the evening: the comparison is gone,
  *  and "655 min past 8:00" would be noise. */
 export const DONE_BY_WINDOW_MIN = 120;
 
-/** ", 6 min past 8:00 AM" / ", 4 min to spare" — or nothing, without a done-by
+/** ", 6 min past 8:00 AM" / ", 4 min to spare", or nothing, without a done-by
  *  or once it is hours away either side. */
 export function doneByPhrase(routine: Routine, past: number | undefined): string {
   if (past === undefined || !routine.doneBy || Math.abs(past) > DONE_BY_WINDOW_MIN) return '';
@@ -169,8 +169,8 @@ export function doneByPhrase(routine: Routine, past: number | undefined): string
 }
 
 /**
- * What the day's plan says about a routine not yet started: when to start, or —
- * once that has passed — when starting now would finish, and against a
+ * What the day's plan says about a routine not yet started: when to start, or,
+ * once that has passed, when starting now would finish, and against a
  * done-by, by how much. "Starting now finishes 8:06 AM, 6 min past 8:00 AM ·
  * Essentials 7:52 AM". Null when nothing places the routine in the day.
  *

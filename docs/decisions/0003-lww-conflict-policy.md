@@ -1,4 +1,4 @@
-# ADR 0003 — Last-write-wins conflict policy
+# ADR 0003: Last-write-wins conflict policy
 
 **Status**: Accepted
 **Date**: 2026-07
@@ -11,17 +11,17 @@ what "sync" actually means for the user.
 
 ## Options considered
 
-1. **Last-write-wins by `updated_at`** — one field comparison, record-
+1. **Last-write-wins by `updated_at`**: one field comparison, record-
    level replacement. Simple, unambiguous, no user-visible conflict
    dialog. Loses field-level edits from the "loser" side.
-2. **Manual conflict resolution UI** — most correct, but the concept
+2. **Manual conflict resolution UI**: most correct, but the concept
    of "resolve a task-title conflict" doesn't fit a calm daily
    planner. It's an interruption pattern.
-3. **CRDT (Yjs, Automerge)** — correct for concurrent editing; adds
+3. **CRDT (Yjs, Automerge)**: correct for concurrent editing; adds
    ~50KB of runtime, a shape constraint on every domain model, and
    significant test complexity. Overkill for a personal OS where the
    same human is on both devices.
-4. **Field-level LWW** — richer than record-level LWW, but requires a
+4. **Field-level LWW**: richer than record-level LWW, but requires a
    per-field timestamp column and a merge routine per entity. High
    ongoing cost for a small edge-case gain.
 
@@ -32,7 +32,7 @@ what "sync" actually means for the user.
 - Every domain model has `updatedAt: ISOString`.
 - On store `load()`, `mergeByUpdatedAt(local, remote)` picks per record.
 - Local-only records (client id not in the remote set) are preserved,
-  never dropped — the sync engine will land them on the next flush.
+  never dropped: the sync engine will land them on the next flush.
 
 Implementation: `src/utils/lww.ts` (fully covered by tests).
 
@@ -48,7 +48,7 @@ Implementation: `src/utils/lww.ts` (fully covered by tests).
 
 ## When to revisit
 
-- If multi-user collaboration ships, LWW is inappropriate — replace
+- If multi-user collaboration ships, LWW is inappropriate: replace
   with a CRDT (probably Yjs, given RN + web).
 - If we ever see user reports of "my note got overwritten", this ADR
   gets a rethink.

@@ -56,8 +56,8 @@ const WINDOW_DAYS = 28;
  * and its last runs one by one.
  *
  * Nothing here counts for itself. The strip and the findings are Analytics'
- * own — `buildRoutineRuns`, `buildRoutineFindings`, their gates and their
- * wording — so a routine can't read one way here and another there; and like
+ * own: `buildRoutineRuns`, `buildRoutineFindings`, their gates and their
+ * wording, so a routine can't read one way here and another there; and like
  * the habit page, it is rates with their ranges, never a score or a streak.
  */
 export function RoutineDetailScreen() {
@@ -376,7 +376,7 @@ function RunRow({ row, today, divider }: { row: RunLogRow; today: string; divide
 }
 
 /** The strip's weights, so a row and its cell read alike: one hue, filled by
- *  how much of the day the routine took up — never green and red. */
+ *  how much of the day the routine took up, never green and red. */
 function dotStyle(
   outcome: RoutineOutcome,
   colors: { accent: string; textFaint: string; border: string },
@@ -397,7 +397,7 @@ function dotStyle(
   }
 }
 
-/** Each step's done rate as plot rows — the same rows Analytics draws. */
+/** Each step's done rate as plot rows: the same rows Analytics draws. */
 function stepRows(findings: Finding[]): ForestRow[] {
   return findings.map((f) => ({
     key: f.id,

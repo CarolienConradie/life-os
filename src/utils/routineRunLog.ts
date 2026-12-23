@@ -11,8 +11,8 @@ import { isStepOn } from './routineSteps';
  * two can never give one routine two answers.
  *
  * `buildRoutineFindings` speaks for the six busiest routines; asked about one,
- * it is handed that routine and the routines its days involve — what stood in
- * for it, and what it stood in for — which is everything its findings read.
+ * it is handed that routine and the routines its days involve, what stood in
+ * for it, and what it stood in for, which is everything its findings read.
  */
 export function routinesFor(routine: Routine, routines: Routine[]): Routine[] {
   const related = new Set<string>([routine.id]);
@@ -88,7 +88,7 @@ function chosenDays(
 }
 
 /**
- * The routine's last `count` days — each one it was due or ran, newest first.
+ * The routine's last `count` days: each one it was due or ran, newest first.
  * Days nothing was recorded on are in it, saying so: a list of only the good
  * mornings would be a highlight reel, not a record.
  */

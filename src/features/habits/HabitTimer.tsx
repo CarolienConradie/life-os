@@ -40,7 +40,7 @@ function useElapsed(habit: Habit): number {
  * Start and stop a timer on a habit measured in minutes; nothing for any other.
  *
  * `chip` sits in a card's metadata row; `button` is the detail screen's. The
- * display ticks, but nothing is counted while it does — the minutes come from
+ * display ticks, but nothing is counted while it does: the minutes come from
  * the start time when it stops (`habitTimer.ts`). A stop long enough to look
  * like a timer left running asks for the minutes instead of logging them, and
  * under half a minute logs nothing.
@@ -219,7 +219,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing['2xs'],
     paddingHorizontal: spacing.sm,
-    // With the theme's 8pt hitSlop, a 44pt target.
     minHeight: 28,
     borderRadius: radius.full,
   },

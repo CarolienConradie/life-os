@@ -8,7 +8,7 @@ import { NOTE_MAX, noteOn } from '@/utils';
 /**
  * The note on one day of one habit, in the day sheet.
  *
- * Saved when the field is left and when the sheet closes — no Save button to
+ * Saved when the field is left and when the sheet closes: no Save button to
  * forget. A blank field removes the note.
  */
 export function HabitNoteField({ habit, date }: { habit: Habit; date: ISODateString }) {

@@ -2,7 +2,7 @@
  * Last-write-wins merge for offline-first reconciliation.
  *
  * When a store paints from cache then reconciles with a remote list, we can't
- * just replace local with remote — the user may have edited a record offline
+ * just replace local with remote: the user may have edited a record offline
  * more recently than the server has seen. Compare `updatedAt` per record and
  * keep whichever is fresher.
  *
@@ -25,7 +25,7 @@ export function mergeByUpdatedAt<T extends Timestamped>(local: T[], remote: T[])
     if (!existing) {
       // Local-only record; the caller should decide whether it's a pending
       // create (server hasn't seen it) or a stale ghost (server deleted it).
-      // We keep it here — deletion via server is handled by the sync queue.
+      // We keep it here: deletion via server is handled by the sync queue.
       byId.set(l.id, l);
       continue;
     }
@@ -44,7 +44,7 @@ export function mergeByUpdatedAt<T extends Timestamped>(local: T[], remote: T[])
  * behind them (the morning/evening state check-in: mood, energy, sleepQuality,
  * excitement, gratitude, tomorrowNotes…). Their mappers therefore return rows
  * where those keys are simply absent. A plain `remote` replacement silently
- * erased them — from memory *and*, once persisted, from the AsyncStorage cache
+ * erased them, from memory *and*, once persisted, from the AsyncStorage cache
  * that held the only surviving copy.
  *
  * So: remote wins for every key it actually carries (including a deliberate
@@ -64,7 +64,7 @@ export function mergeRemoteRow<T extends object>(local: T, remote: T): T {
  * Merge for the one-row-per-day slices (morning entries, reflections) whose
  * natural key is `date` and which carry no `updatedAt` to compare.
  *
- * Remote wins field-by-field where a day exists on both sides — the server copy
+ * Remote wins field-by-field where a day exists on both sides: the server copy
  * is canonical for everything it stores, but see `mergeRemoteRow` for why it
  * must not clobber the fields it doesn't. Local-only days are **kept**, which
  * is the other half of the point: these stores previously did
@@ -78,7 +78,7 @@ export function mergeRemoteRow<T extends object>(local: T, remote: T): T {
  *
  * The upsert-by-key entities (daily state check-ins, keyed by date + slot) can
  * hold a client-generated id locally and a server-generated one remotely for
- * the same logical row, so `mergeByUpdatedAt` — which joins on `id` — would
+ * the same logical row, so `mergeByUpdatedAt`, which joins on `id`, would
  * keep both and show the day twice. Joining on the natural key instead, and
  * comparing `updatedAt` to pick the winner, is the same policy applied at the
  * right grain.

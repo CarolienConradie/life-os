@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
@@ -25,7 +26,7 @@ interface RoutineSwapSheetProps {
  * "Life happens" escape hatch for a routine on the Today screen.
  *
  * A routine you can only start or ignore is brittle: on a rough morning the
- * honest answer is usually "not this one, the short one" — so this offers the
+ * honest answer is usually "not this one, the short one", so this offers the
  * configured Plan B first (surfaced by name, not hidden inside the player),
  * then every other routine scheduled today, then skipping outright.
  *
@@ -34,7 +35,7 @@ interface RoutineSwapSheetProps {
  * the day's plan still showed the original as waiting, the routine you actually
  * ran never appeared in the day at all, and by the next morning nothing
  * recorded that the swap had happened. Now the original stands down as replaced
- * — not skipped, since the slot *was* used — and the substitute takes it over,
+ * (not skipped, since the slot *was* used) and the substitute takes it over,
  * carrying the planned time it inherited and the time it actually began.
  */
 export function RoutineSwapSheet({

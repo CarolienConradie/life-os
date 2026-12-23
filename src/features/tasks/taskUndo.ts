@@ -4,7 +4,7 @@ import type { Task, TaskReminder } from '@/types';
 import { withSnooze } from '@/utils';
 
 /**
- * One undo model for tasks: act at once, then offer Undo in the toast — the
+ * One undo model for tasks: act at once, then offer Undo in the toast, the
  * way the Dashboard, routines and habits already do. The Tasks tab asked
  * "This can't be undone" before a delete, and offered nothing at all after a
  * batch complete, a reschedule or a skip.
@@ -41,7 +41,7 @@ export function deleteTasksWithUndo(ids: string[]): void {
 }
 
 /**
- * Change tasks' day — tick, skip, move — through `act`, and offer to put each
+ * Change tasks' day (tick, skip, move) through `act`, and offer to put each
  * back exactly as it was before.
  */
 export async function changeTasksWithUndo(

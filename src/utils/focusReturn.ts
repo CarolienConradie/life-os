@@ -4,7 +4,7 @@
  * Web only, and the reason it exists at all: closing a sheet unmounts whatever
  * had focus inside it, so the browser drops focus to `<body>` and the next Tab
  * starts from the top of the page. Someone who opened a composer from a row
- * halfway down a list is sent back to the top — every time.
+ * halfway down a list is sent back to the top: every time.
  *
  * react-native-web's `Modal` means to do this itself, but captures the wrong
  * element: it reads `document.activeElement` in a mount effect that runs after
@@ -16,7 +16,7 @@
  *
  *   • `capture` must run during the *render* that opens the overlay. No DOM
  *     change has been committed yet, so the focused element is still the
- *     control the user activated. Any effect is too late — a field with
+ *     control the user activated. Any effect is too late: a field with
  *     `autoFocus` takes focus in a layout effect, before every passive effect.
  *   • `restore` has to keep trying. The overlay is still on screen while it
  *     animates out, and its focus trap listens for focus in the capture phase:
@@ -53,7 +53,7 @@ export interface FocusReturn {
   restore: (options?: RestoreOptions) => void;
 }
 
-/** About half a second at 60fps — longer than the sheet's exit animation. */
+/** About half a second at 60fps: longer than the sheet's exit animation. */
 const DEFAULT_ATTEMPTS = 30;
 
 function nextFrame(callback: () => void): void {
@@ -63,11 +63,16 @@ function nextFrame(callback: () => void): void {
   else setTimeout(callback, 16);
 }
 
+/** Bumped whenever an overlay opens: a hand-back still retrying must not pull
+ *  focus out of one opened straight after. */
+let turn = 0;
+
 export function createFocusReturn(): FocusReturn {
   let opener: FocusTarget | null = null;
 
   return {
     capture(doc) {
+      turn += 1;
       opener = doc?.activeElement ?? null;
     },
 
@@ -82,8 +87,9 @@ export function createFocusReturn(): FocusReturn {
       const schedule = options.schedule ?? nextFrame;
       let left = options.attempts ?? DEFAULT_ATTEMPTS;
 
+      const mine = turn;
       const attempt = () => {
-        if (el.isConnected === false) return;
+        if (turn !== mine || el.isConnected === false) return;
         if (doc && doc.activeElement === el) return;
         el.focus?.();
         // The trap re-steals focus synchronously, inside focus(), so one read

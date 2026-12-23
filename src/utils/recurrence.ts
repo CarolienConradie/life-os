@@ -33,7 +33,7 @@ export interface TaskOccurrence {
   doneToday?: boolean;
 }
 
-/** Safety cap on occurrence expansion — a daily task across a multi-year window,
+/** Safety cap on occurrence expansion: a daily task across a multi-year window,
  *  or a guard against a degenerate rule that never advances. */
 const MAX_OCCURRENCE_STEPS = 800;
 
@@ -75,7 +75,7 @@ export function futureOccurrences(task: Task, windowDays: number): TaskOccurrenc
     // each were done on its day.
     const next = nextDueDate(task, cursor, { logged: loggedBefore + steps + 1 });
     // A rule that can't advance (e.g. custom with no selected days) returns its
-    // input, and one that has ended returns null — stop either way.
+    // input, and one that has ended returns null: stop either way.
     if (next === null || next === cursor) break;
     cursor = next;
   }
@@ -87,7 +87,7 @@ export function futureOccurrences(task: Task, windowDays: number): TaskOccurrenc
  * merged in.
  *
  * Every surface that renders one occurrence of a recurring task must read
- * through this — otherwise an occurrence edited to a different time or title
+ * through this, otherwise an occurrence edited to a different time or title
  * would keep showing the series' values. Non-recurring tasks and dates with no
  * override return the task unchanged (same reference, so memoised consumers
  * don't re-render).
@@ -106,7 +106,7 @@ export function logForDate(task: Task, date: ISODateString): TaskLogEntry | unde
 /**
  * Whether a recurring task has an occurrence on `date`. Walks the recurrence
  * grid forward from the task's current due date, so it answers "does this
- * repeat land on that day?" — used to place recurring tasks on the timeline.
+ * repeat land on that day?": used to place recurring tasks on the timeline.
  * Returns false for non-recurring or undated tasks, and for dates before the
  * task's due date.
  */

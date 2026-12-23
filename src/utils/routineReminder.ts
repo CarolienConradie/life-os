@@ -3,7 +3,7 @@ import type { RoutineReminder } from '@/types';
 /**
  * A routine's own reminder settings (migration 0063): on or off, how long before
  * its start, and an opt-in nudge after the start if it hasn't been started.
- * None set is the default — on, at the start, no nudge — always under the
+ * None set is the default (on, at the start, no nudge) always under the
  * account's routine-reminder switch in Settings.
  */
 

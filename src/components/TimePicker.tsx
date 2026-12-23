@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
@@ -28,8 +29,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /**
  * A time-of-day picker built from scrollable hour/minute columns rather than the
  * native `datetimepicker`, which doesn't render on react-native-web (our primary
- * deploy target). Emits a validated HH:mm string, so — unlike the old free-text
- * field — it can never produce an unparseable time that silently drops the
+ * deploy target). Emits a validated HH:mm string, so: unlike the old free-text
+ * field: it can never produce an unparseable time that silently drops the
  * reminder.
  */
 export function TimePicker({
@@ -52,7 +53,8 @@ export function TimePicker({
           { backgroundColor: theme.colors.surfaceMuted, borderColor: theme.colors.border },
         ]}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={value ? `${label}: ${buttonLabel}` : label}
+        holdsControls={!!value && allowClear}
       >
         <Ionicons name="time-outline" size={16} color={theme.colors.textSecondary} />
         <Text variant="body" color={value ? 'text' : 'textMuted'} style={styles.triggerLabel}>
@@ -194,7 +196,7 @@ function Column({
               onPress={() => onSelect(v)}
               accessibilityState={{ checked: active }}
               aria-checked={active}
-              style={[styles.option, active && { backgroundColor: theme.colors.accent }]}
+              style={[styles.option, active && { backgroundColor: theme.colors.accentDeep }]}
             >
               <Text variant="body" color={active ? 'onPrimary' : 'text'}>
                 {format(v)}
@@ -216,6 +218,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+    minHeight: 44,
     alignSelf: 'flex-start',
   },
   triggerLabel: { flexShrink: 1 },

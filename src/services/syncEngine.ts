@@ -35,7 +35,7 @@ import { uiEventsService } from './uiEventsService';
  * On success an op is acked. On failure its next attempt is scheduled using
  * exponential backoff, capped at 30 minutes.
  *
- * Not a full CRDT/OT stack — it's a durable outbox with LWW conflict handling
+ * Not a full CRDT/OT stack: it's a durable outbox with LWW conflict handling
  * on read. Fine for single-user-multi-device, which is LifeOS's model.
  */
 
@@ -43,7 +43,7 @@ import { uiEventsService } from './uiEventsService';
  * The queue persists payloads as JSON, so by the time an op is replayed its
  * domain type has been erased to a plain record. Handlers therefore speak this
  * shape, and the two adapters below re-apply the concrete type in exactly one
- * place per entity — instead of an `any` at every call site, which is where a
+ * place per entity, instead of an `any` at every call site, which is where a
  * wrong payload would otherwise turn into a silent server-side failure.
  */
 type SyncPayload = Record<string, unknown>;
@@ -109,7 +109,7 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   },
   // Keyed by (user, date), and every write is a database function so the
   // merge rule (earliest open, latest open, earliest closing) is the server's
-  // rather than a client's — see appDayService. Replaying any of the three is a
+  // rather than a client's, see appDayService. Replaying any of the three is a
   // no-op when it has already landed, which is what makes them safe in a queue.
   appDay: {
     upsert: async (payload: SyncPayload) => {
@@ -138,7 +138,7 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   },
 };
 
-// Backoff schedule (ms), capped at 30 minutes for very stale ops — anything
+// Backoff schedule (ms), capped at 30 minutes for very stale ops: anything
 // longer wastes battery for no realistic recovery gain.
 //
 // Indexed by the *attempt number*, which `flush` derives as `op.attempts + 1`
@@ -169,7 +169,7 @@ function scheduleFor(attempts: number): number {
  *
  * Only refusals count. A lost connection never does: being offline for a day is
  * the case a local-first app exists for, and counting those failures used to
- * discard every queued write after about 80 minutes offline — or after eight
+ * discard every queued write after about 80 minutes offline, or after eight
  * taps on "try again". Eight refusals from a server that *was* reachable means
  * the failure is structural (schema mismatch, deleted parent row, malformed
  * payload), so the op moves to the queue's set-aside list, where the sync chip
@@ -194,7 +194,7 @@ function isNoop(error: string): boolean {
 
 async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: string }> {
   const handlers = HANDLERS[op.entity];
-  // An op queued for an entity the app no longer has — a feature removed while
+  // An op queued for an entity the app no longer has: a feature removed while
   // its writes were still offline. There is nothing left to send it to, so it
   // is retired rather than retried against a missing handler.
   if (!handlers) return { ok: false, error: `retired entity ${op.entity}` };
@@ -207,13 +207,13 @@ async function runOne(op: SyncOp): Promise<{ ok: true } | { ok: false; error: st
     else if (op.kind === 'restore' && handlers.restore) await handlers.restore(op.payload);
     else if (op.kind === 'upsert' && handlers.upsert) await handlers.upsert(op.payload);
     else {
-      // Unknown handler for this entity/kind combination — permanently
+      // Unknown handler for this entity/kind combination: permanently
       // unrunnable, so it's retired immediately rather than looped forever.
       return { ok: false, error: `no handler for ${op.entity}/${op.kind}` };
     }
     return { ok: true };
   } catch (err) {
-    // Services throw Errors, but a rejection can be anything — including null,
+    // Services throw Errors, but a rejection can be anything, including null,
     // which used to throw here and abort every op still waiting in this flush.
     const raw = (err as { message?: unknown } | null | undefined)?.message;
     const message = typeof raw === 'string' ? raw : typeof err === 'string' ? err : 'unknown';
@@ -245,8 +245,8 @@ async function attempt(op: SyncOp): Promise<boolean> {
   const about = { opId: op.id, entity: op.entity, kind: op.kind, recordId: op.recordId };
 
   if (isPermanent(result.error)) {
-    // Nothing can ever run it — no handler, or a feature that no longer
-    // exists — so there is nothing to offer another try for. Drop it.
+    // Nothing can ever run it (no handler, or a feature that no longer
+    // exists) so there is nothing to offer another try for. Drop it.
     queue.ack(op.id);
     captureException(new Error(`sync ${op.entity} ${op.kind} dropped: ${result.error}`), about);
     return true;
@@ -291,13 +291,13 @@ async function send(record: RecordKey): Promise<void> {
 let flushInFlight: Promise<void> | null = null;
 
 /**
- * Attempt every due op for `userId`. Coalesces overlapping calls — if a flush
+ * Attempt every due op for `userId`. Coalesces overlapping calls, if a flush
  * is already running, callers get its promise back rather than starting a
  * second one that would race the queue.
  *
  * Pass `force = true` to bypass the backoff schedule and retry *all* pending
  * ops for the user immediately. This is used when the user taps the sync
- * indicator — they're saying "try again now" regardless of backoff.
+ * indicator: they're saying "try again now" regardless of backoff.
  */
 export function flush(userId: string, force = false): Promise<void> {
   if (!isSupabaseConfigured) return Promise.resolve();
@@ -316,7 +316,7 @@ export function flush(userId: string, force = false): Promise<void> {
 let tickHandle: ReturnType<typeof setInterval> | null = null;
 
 /**
- * Start the periodic flush loop for `userId`. Idempotent — calling twice
+ * Start the periodic flush loop for `userId`. Idempotent: calling twice
  * cancels the previous tick before starting the new one.
  *
  * Cadence: every 10 seconds. That's frequent enough that a good connection

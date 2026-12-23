@@ -6,7 +6,7 @@ import type { FindingEstimate } from './gate';
  *
  * Every claim this app has ever made is a point estimate. "Logged on 9 of 29
  * scheduled days (31%)" is true about the 29 days and silent about the only
- * question a reader has — whether 31% is what this habit *is*, or what a thin
+ * question a reader has, whether 31% is what this habit *is*, or what a thin
  * month happened to look like. The honest answer for 9 of 29 is **17% to 49%**,
  * which is a different sentence and a more useful one.
  *
@@ -15,7 +15,7 @@ import type { FindingEstimate } from './gate';
  * The gate (`./gate.ts`) decides *whether to speak*: a pre-declared minimum,
  * fixed in code, that stops the app stating a claim it has no business stating.
  * An interval decides *how loudly*. They are complements, not substitutes, and
- * adding intervals moves no threshold — a gate is a cliff by design, because
+ * adding intervals moves no threshold: a gate is a cliff by design, because
  * pre-registration has to be a rule rather than a judgement made per card.
  *
  * What is in here, and why each one
@@ -23,7 +23,7 @@ import type { FindingEstimate } from './gate';
  * 1. **Wilson score interval** for proportions, not the textbook normal one.
  *    The normal interval is wrong exactly where this app lives: small n and
  *    proportions near 0 or 1. "Completed 0 of 8" has a normal interval of width
- *    zero — it claims certainty from the thinnest possible evidence.
+ *    zero: it claims certainty from the thinnest possible evidence.
  *
  * 2. **Order-statistic intervals** for medians, which assume no distribution at
  *    all. Task latency and start-time drift are skewed and bounded; a normal
@@ -38,7 +38,7 @@ import type { FindingEstimate } from './gate';
  *    divides by √30 is too narrow by a factor that nobody can eyeball.
  *
  * 4. **A separation test**, for the claims that pick a winner out of several
- *    candidates — the lowest weekday, the lowest two-hour window. Naming the
+ *    candidates: the lowest weekday, the lowest two-hour window. Naming the
  *    smallest of seven noisy numbers is the multiple-comparisons problem the
  *    plan bars elsewhere, arriving through the front door.
  *
@@ -52,8 +52,8 @@ import type { FindingEstimate } from './gate';
  *
  * The effective-sample correction assumes the thing being measured is roughly
  * stable across the window, with day-to-day carry-over on top. A habit done
- * daily for ten days and then abandoned breaks that assumption — it is not a
- * noisy constant rate, it is two different rates — and the interval goes wide,
+ * daily for ten days and then abandoned breaks that assumption: it is not a
+ * noisy constant rate, it is two different rates, and the interval goes wide,
  * which is the right answer for the wrong reason. Wide is still the honest
  * reading: those thirty days say very little about what the rate *is*.
  *
@@ -71,7 +71,7 @@ export interface ConfidenceInterval {
 
 /** An estimate and the range the data actually supports. */
 export interface Estimated {
-  /** The point estimate — the number the app would have shown on its own. */
+  /** The point estimate: the number the app would have shown on its own. */
   value: number;
   interval: ConfidenceInterval;
   /** Observations behind it. */
@@ -97,7 +97,7 @@ export const Z_95 = 1.959964;
  * claims where Wald's is nearer 80%.
  *
  * It is still an interval for *this* proportion under the assumption that the
- * trials are exchangeable. Scheduled days are not quite that — see
+ * trials are exchangeable. Scheduled days are not quite that, see
  * `effectiveNFor`, which the callers with a daily series apply first.
  */
 export function wilson(k: number, n: number, z: number = Z_95): ConfidenceInterval {
@@ -144,8 +144,8 @@ export function rateEstimate(k: number, n: number, effectiveN?: number): Finding
  * built from each side's Wilson interval.
  *
  * Used for "this window against the one before". The two windows are disjoint
- * sets of days, which is not the same as independent — a run of bad weeks
- * straddling the boundary correlates them — so this is a floor on the
+ * sets of days, which is not the same as independent: a run of bad weeks
+ * straddling the boundary correlates them, so this is a floor on the
  * uncertainty rather than the whole of it, and the caller says so.
  */
 export function differenceInterval(
@@ -218,8 +218,8 @@ export function tQuantile95(df: number): number {
  * The interval is a pair of observed values: with the ranks chosen so that the
  * binomial tail below them is under 2.5% a side, [x₍ⱼ₎, x₍ₙ₊₁₋ⱼ₎] covers the
  * population median at least 95% of the time whatever the shape of the
- * distribution. That matters here because the quantities with medians — days
- * past due, minutes late, seconds spent answering — are skewed and bounded
+ * distribution. That matters here because the quantities with medians: days
+ * past due, minutes late, seconds spent answering: are skewed and bounded
  * below, and a normal interval around them would describe a bell curve that
  * does not exist.
  *
@@ -239,9 +239,9 @@ export function medianInterval(values: number[]): ConfidenceInterval | null {
  * The largest 1-based rank `j` whose binomial tail P(X < j) stays under 2.5%,
  * for X ~ Bin(n, ½).
  *
- * Computed exactly below n = 150 — the probabilities are built up iteratively
+ * Computed exactly below n = 150: the probabilities are built up iteratively
  * rather than through factorials, which overflow long before the sample sizes
- * do — and by normal approximation above it, where the two agree to a rank.
+ * do, and by normal approximation above it, where the two agree to a rank.
  */
 function lowerRankFor(n: number): number {
   if (n > 150) {
@@ -291,7 +291,7 @@ export function lag1Autocorrelation(series: { date: string; value: number }[]): 
   if (pairs < 3) return 0;
   // Mean cross-product over the pairs that exist, divided by the mean squared
   // deviation over every point. Dividing the sum of cross-products by the sum
-  // of squares — the textbook form — assumes every point has a successor, and
+  // of squares, the textbook form, assumes every point has a successor, and
   // would read a month with four adjacent pairs as almost uncorrelated.
   return covariance / pairs / (sumSquares / series.length);
 }
@@ -319,8 +319,8 @@ export function effectiveNOfSeries(series: { date: string; value: number }[]): n
 }
 
 /**
- * Effective n for a series whose neighbours are consecutive *positions* — a
- * habit's periods, a routine's scheduled days or its runs — whatever the
+ * Effective n for a series whose neighbours are consecutive *positions*: a
+ * habit's periods, a routine's scheduled days or its runs: whatever the
  * calendar distance between them.
  *
  * Pairing on calendar days is right for a daily self-report, where a missing
@@ -347,15 +347,15 @@ const SEQUENCE_ORIGIN = '2000-01-01';
  *
  * The reason this function exists at all: **a maximum is the worst-behaved
  * number on the page.** The longest streak in a series grows with the length of
- * the series even when nothing whatever changes about the behaviour — watch a
+ * the series even when nothing whatever changes about the behaviour: watch a
  * habit for ninety days instead of thirty and its best run gets longer, because
  * there were more chances for one, not because the habit got stronger. Printing
  * "longest run: 9 days" next to a different habit's "longest run: 5" compares
  * two observation windows as much as two habits.
  *
- * So the app never prints a longest run on its own. It prints it against this —
+ * So the app never prints a longest run on its own. It prints it against this,
  * what the habit's *own rate* would have produced by chance in a window this
- * size — which turns a number that always sounds impressive into one that
+ * size, which turns a number that always sounds impressive into one that
  * sometimes is.
  *
  * Erdős–Rényi: log base 1/p of n(1−p), plus the Euler–Mascheroni correction,
@@ -377,7 +377,7 @@ export function expectedLongestRun(n: number, p: number): number {
  * Whether the best candidate is actually separated from the next best.
  *
  * "Your energy is lowest on Tuesdays" is a claim about seven numbers, picked by
- * looking at all seven — the multiple-comparisons shape §2 bars between
+ * looking at all seven: the multiple-comparisons shape §2 bars between
  * variables, arriving inside a single one. The rule here is that a winner is
  * named only when its interval does not overlap the runner-up's.
  *

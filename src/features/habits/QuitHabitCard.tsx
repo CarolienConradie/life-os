@@ -45,7 +45,7 @@ export function quitRunLabel(habit: Habit, today: ISODateString = todayISO()): s
 /**
  * A habit being broken, on the Habits tab. The opposite shape to `HabitCard`:
  * the number that matters is days *since*, the button records a slip rather
- * than a success, and an empty day is the good one — drawn plain, because
+ * than a success, and an empty day is the good one: drawn plain, because
  * "none recorded" is all the app knows about it.
  */
 function QuitHabitCardImpl({ habit, date, onLogSlip, onRemoveSlip, onPress }: QuitHabitCardProps) {
@@ -66,7 +66,7 @@ function QuitHabitCardImpl({ habit, date, onLogSlip, onRemoveSlip, onPress }: Qu
       : `${slipsWord(slips)} ${dayWord}${allowance > 0 ? ` · ${allowance} allowed` : ''}`;
 
   return (
-    <Card onPress={onPress} padding={16}>
+    <Card onPress={onPress} padding={16} holdsControls accessibilityLabel={`Open ${habit.name}`}>
       <View style={styles.top}>
         <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
           <HabitIcon icon={habit.icon} size={20} color={accent} />

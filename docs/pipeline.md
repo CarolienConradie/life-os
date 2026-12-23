@@ -8,7 +8,7 @@
 | `feature/*`, `fix/*`, etc. (PR branches) | Preview     | Unique Vercel Preview URL per PR     |
 
 There is no `staging` branch. There was one, and this document described a
-`PR → staging → main` flow built on it — but it had been 188 commits behind
+`PR → staging → main` flow built on it, but it had been 188 commits behind
 `main` and held nothing that `main` did not, for months. A branch nobody merges
 to is not an environment; it is a thing to forget to delete. It was deleted on
 2026-09-21 (tip `ae37d50`, restorable with
@@ -22,27 +22,27 @@ to is not an environment; it is a thing to forget to delete. It was deleted on
 
 ## CI Workflow (`.github/workflows/ci.yml`)
 
-Triggers on a push to `main`, and on any open or updated PR —
+Triggers on a push to `main`, and on any open or updated PR,
 except when the change touches nothing but Markdown, `docs/`, `showcase/`,
 `.maestro/` or the licence, which cannot break a typecheck, a test or a bundle.
 
 Jobs:
 
-- `check` — typecheck, lint (warnings fail), format check, tests with coverage,
+- `check`: typecheck, lint (warnings fail), format check, tests with coverage,
   and `knip` for files, exports and dependencies nothing reaches
-- `build` — `npm run build:web`, which is what proves the Metro bundle compiles
+- `build`: `npm run build:web`, which is what proves the Metro bundle compiles
   with no Supabase configuration at all
-- `changes` → `data-science` — pytest and ruff, and only when `data-science/`
+- `changes` → `data-science`: pytest and ruff, and only when `data-science/`
   changed; setting up Python costs about a minute a React component cannot
   benefit from
 
 Two more workflows, both path- or schedule-gated:
 
-- `db.yml` — schema, every migration twice, then the pgTAP suite, when
+- `db.yml`: schema, every migration twice, then the pgTAP suite, when
   `supabase/` changes
-- `e2e.yml` — the Maestro flows on an Android emulator, weekly and on demand
+- `e2e.yml`: the Maestro flows on an Android emulator, weekly and on demand
 
-Nothing _enforces_ that these pass before a merge — see branch protection
+Nothing _enforces_ that these pass before a merge, see branch protection
 below. The pre-push hook (`npm run verify`) is what catches a red build in
 practice.
 
@@ -72,7 +72,7 @@ lives here.
 
 | Directive                                                        | Why                                                                                                                                                                                                                             |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `script-src 'self'`                                              | No inline script at all — that is why `scripts/pwaHtml.mjs` writes the service-worker registration to `sw-register.js` instead of a `<script>` block.                                                                           |
+| `script-src 'self'`                                              | No inline script at all: that is why `scripts/pwaHtml.mjs` writes the service-worker registration to `sw-register.js` instead of a `<script>` block.                                                                            |
 | `style-src 'self' 'unsafe-inline'`                               | Unavoidable: react-native-web styles elements with inline `style` attributes, and Expo's own template ships a `<style>` block.                                                                                                  |
 | `connect-src` Supabase + Sentry                                  | The REST and realtime endpoints (`https:` and `wss:`), and the Sentry ingest hosts if a DSN is configured. `*.supabase.co` rather than the project's own host because the URL is a build-time variable and this file is static. |
 | `img-src`/`media-src` `data:` and `blob:`                        | Icons and the rendered sounds are inlined by the bundler.                                                                                                                                                                       |
@@ -82,7 +82,7 @@ lives here.
 Checked against a real `npm run build:web`, served locally with exactly these
 headers: the welcome screen and demo mode both render with no CSP violation in
 the console and no blocked request. (One service-worker registration error
-appears, identically with and without the headers — it is the harness, not the
+appears, identically with and without the headers: it is the harness, not the
 policy.)
 
 **The rest.** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
@@ -90,7 +90,7 @@ policy.)
 sensor and payment API, `Cross-Origin-Opener-Policy`/`-Resource-Policy:
 same-origin`, and HSTS for two years.
 
-**If you add a service the app talks to**, add its origin to `connect-src` —
+**If you add a service the app talks to**, add its origin to `connect-src`:
 the browser fails the request silently otherwise, which reads as "sync is
 broken" rather than as a configuration error.
 
@@ -98,7 +98,7 @@ broken" rather than as a configuration error.
 
 GitHub restricts branch protection on private repositories to paid plans, so
 while this repo was private the API returned 403 and none of the rules below
-were in force. CI cannot block a merge until they are — which is also why
+were in force. CI cannot block a merge until they are, which is also why
 `paths-ignore` in ci.yml is safe: a skipped run has nothing to block. They are
 what to turn on now that the repo is public.
 
@@ -111,14 +111,14 @@ what to turn on now that the repo is public.
 
 ## Which URL actually serves LifeOS
 
-**`carolien-lifeos.vercel.app` is production** — the address to link from the
+**`carolien-lifeos.vercel.app` is production**: the address to link from the
 portfolio, the showcase and anywhere else. It serves the Expo web build
 (verified: `_expo` markers, `<title>LifeOS`).
 
 **`planner-app-lake-beta.vercel.app` is the old address, and still works.** It
 serves the same deployment, side by side, on purpose. A browser keeps each
-site's storage separately per address — the app's cache, the sign-in session
-and the sync outbox — so redirecting it straight away would strand any change
+site's storage separately per address (the app's cache, the sign-in session
+and the sync outbox) so redirecting it straight away would strand any change
 a device had not yet synced. The plan:
 
 1. On each device, open the old address and wait for the sync chip to show
@@ -129,14 +129,14 @@ a device had not yet synced. The plan:
 Until step 2 both addresses are production; nothing else needs to change.
 
 **`lifeos-app.vercel.app`, `uselifeos.vercel.app` and
-`lifeos-planner.vercel.app` are not this app** — they are other people's
+`lifeos-planner.vercel.app` are not this app**: they are other people's
 projects. "LifeOS" is a crowded name on Vercel, which is why the address
 carries a name.
 
 **`life-os.vercel.app` does not.** That domain is attached to a different Vercel
 project and currently returns the Supabase Auth starter template ("Welcome to
 Supabase"). Do not link it from the portfolio, the showcase, or anywhere else
-until it is re-imported against this repo — a visitor lands on a stranger's
+until it is re-imported against this repo: a visitor lands on a stranger's
 starter app. The check below is how to confirm either way.
 
 ## Verifying a deployment is the real PWA
@@ -144,7 +144,7 @@ starter app. The check below is how to confirm either way.
 The Expo web build is a static PWA served from `dist/` (bundle at `/_expo/static/js/web/…`).
 A deployed URL serving the **Supabase Auth Next.js starter template** instead looks
 completely different (`/_next/static/…`, "Welcome to Supabase Auth") and has no LifeOS
-tasks at all — it must not be mistaken for a deployment of this repo.
+tasks at all: it must not be mistaken for a deployment of this repo.
 
 ```sh
 # Should print Expo/PWA markers. If it prints `_next` / "Welcome to Supabase Auth",
@@ -161,14 +161,14 @@ curl -s https://carolien-lifeos.vercel.app/_expo/static/js/web/*.js | rg -o "hts
 ## Troubleshooting: devices not syncing
 
 **First check the URL both devices open.** If it serves the wrong app (see above),
-nothing the app does there relates to LifeOS — sync is meaningless until the correct
+nothing the app does there relates to LifeOS: sync is meaningless until the correct
 PWA is deployed.
 
 To fix a wrong/stale production deployment (all in the Vercel dashboard):
 
 1. Open the Vercel project that owns `life-os.vercel.app` and confirm it's linked to
    the repo `CarolienConradie/life-os` (not a Supabase-template repo). As of
-   2026-09-01 it is **not** — it still serves the template. Re-import it, or keep
+   2026-09-01 it is **not**: it still serves the template. Re-import it, or keep
    production on the `planner-app-*` URL and retire the domain.
 2. Set env vars for **Production**: `EXPO_PUBLIC_SUPABASE_URL` and
    `EXPO_PUBLIC_SUPABASE_ANON_KEY` (values in the local `.env`).
@@ -200,7 +200,7 @@ model for a one-paragraph rewrite. Off by default; the toggle is in Settings →
 Analytics. See `docs/ANALYTICS-PLAN.md` §3a for what the model is and is not
 allowed to do, and why its output is verified rather than trusted.
 
-The key lives in Supabase function secrets, never in the bundle — this app ships
+The key lives in Supabase function secrets, never in the bundle: this app ships
 as a static PWA, so anything the client holds is public.
 
 ```sh
@@ -211,9 +211,9 @@ supabase functions deploy phrase-findings
 
 Optional secrets:
 
-- `GEMINI_MODEL` — defaults to `gemini-2.5-flash`.
-- `PHRASING_DAILY_LIMIT` — paragraphs per user per day, default 30.
-- `PHRASING_ALLOWED_ORIGINS` — comma-separated browser origins allowed to call
+- `GEMINI_MODEL`: defaults to `gemini-2.5-flash`.
+- `PHRASING_DAILY_LIMIT`: paragraphs per user per day, default 30.
+- `PHRASING_ALLOWED_ORIGINS`: comma-separated browser origins allowed to call
   the function; defaults to the production URL and local Expo dev servers.
   Update it if the production domain changes.
 
@@ -224,7 +224,7 @@ allowance, counted in `phrasing_usage` by a function only `service_role` can
 run, failing closed if it cannot be checked; and the same verifier the app runs
 before any paragraph leaves the server.
 
-The free tier of the Gemini API is enough for this — one short request per
+The free tier of the Gemini API is enough for this: one short request per
 Analytics view whose findings have changed, cached for the session. Note that on
 the free tier Google may use prompts to improve its products; the app sends only
 computed sentences, never anything the user wrote.

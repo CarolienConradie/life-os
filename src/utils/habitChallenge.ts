@@ -6,7 +6,7 @@ import { type ChallengeDay, challengeDay, habitStart } from './habitLife';
 import { isOverOn, isQuitHabit } from './habitQuit';
 
 export interface ChallengeProgress extends ChallengeDay {
-  /** Periods kept so far — days, or weeks for a weekly habit — or, for a
+  /** Periods kept so far (days, or weeks for a weekly habit) or, for a
    *  habit being broken, days with nothing over the allowance recorded. */
   kept: number;
   /** Periods decided so far, out of which `kept`. */
@@ -17,7 +17,7 @@ export interface ChallengeProgress extends ChallengeDay {
  * Where a challenge stands: "Day 12 of 30 · 11 of 12 kept".
  *
  * Counted from the same periods as the rates (`buildHabitPeriods`), so a
- * challenge's score and its habit's rate agree — today undecided is out of
+ * challenge's score and its habit's rate agree: today undecided is out of
  * both halves, as everywhere else. Null for a habit with no end.
  */
 export function challengeProgress(habit: Habit, today: ISODateString): ChallengeProgress | null {

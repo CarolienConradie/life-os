@@ -65,7 +65,7 @@ async function importLegacyEvents(): Promise<void> {
 }
 
 /**
- * Contextual markers for a day — the layer that explains an outlier.
+ * Contextual markers for a day: the layer that explains an outlier.
  *
  * Without this, an unusually bad week reads as unexplained variance; with it,
  * "ill" and "deadline" are variables the analysis can condition on. It replaces
@@ -113,7 +113,7 @@ export const useDayContextStore = create<DayContextState>(() => ({
  * `items` changes.
  *
  * A bare `s.items.filter(...)` builds a new array every render, and Zustand v5
- * compares selector output by reference — so the component re-renders, which
+ * compares selector output by reference, so the component re-renders, which
  * re-runs the selector, which builds another new array. That is an infinite
  * loop, and it is the same shape as `selectRecentCheckIns` in `wellnessStore`.
  */

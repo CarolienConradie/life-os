@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { interaction, motion, radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { describeSyncError } from '@/services/pgErrors';
@@ -19,14 +20,14 @@ import { Text } from './Text';
  *
  * Two states, which used to look identical:
  *
- *   **pending** — writes are queued and will go out on their own. Calm and
+ *   **pending**: writes are queued and will go out on their own. Calm and
  *   informational; there is nothing for the user to do.
- *   **failed** — a write actually errored. Now visually distinct (danger tone,
+ *   **failed**: a write actually errored. Now visually distinct (danger tone,
  *   an alert glyph) and self-announcing, rather than a warning-coloured chip
  *   that only revealed the problem if you happened to tap it.
  *
  * The failure message is `describeSyncError`'s plain-language one. The raw
- * driver string — "Cannot coerce the result to a single JSON object" — is kept
+ * driver string, "Cannot coerce the result to a single JSON object", is kept
  * for `__DEV__` only: it was useful for debugging without a console, and
  * useless to everyone else.
  */
@@ -103,7 +104,7 @@ export function SyncIndicator() {
           pressed && { opacity: interaction.pressedSurfaceOpacity },
         ]}
       >
-        {/* State is carried by shape as well as colour — an icon change, not a
+        {/* State is carried by shape as well as colour: an icon change, not a
             hue change alone, so it survives colour-blindness and greyscale. */}
         <Ionicons
           name={failed ? 'alert-circle' : 'cloud-upload-outline'}

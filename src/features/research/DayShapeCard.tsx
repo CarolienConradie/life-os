@@ -27,7 +27,7 @@ interface DayShapeCardProps {
  * One day, flattened: morning check-in, momentary check-ins and evening
  * check-in on a shared time-of-day axis, pooled across the window.
  *
- * Answers the question no other view can — how a measure *moves through* a day,
+ * Answers the question no other view can, how a measure *moves through* a day,
  * rather than what it averaged over one. Faint dots are the individual
  * observations; the line is the mean per two-hour bucket, which is the typical
  * arc rather than any particular day.
@@ -38,7 +38,7 @@ interface DayShapeCardProps {
  * track rather than being rescaled: multiplying by two lands values only on
  * 2/4/6/8/10 and inflates the variance, the defect that put quantised numbers
  * into the old wellness rows. Check-in energy and stress from before 0041 are
- * dropped entirely — they were never asked, and every row holds a hardcoded 5.
+ * dropped entirely: they were never asked, and every row holds a hardcoded 5.
  */
 export function DayShapeCard({
   shape,
@@ -142,7 +142,7 @@ function TrackChart({ track, showAxis }: { track: DayShapeTrack; showAxis: boole
       <View onLayout={onLayout} style={{ height }}>
         {width > 0 && (
           <Svg width={width} height={height}>
-            {/* Midday reference — the axis is a clock, so it needs a landmark. */}
+            {/* Midday reference: the axis is a clock, so it needs a landmark. */}
             <Line
               x1={xFor(12)}
               y1={padY}
@@ -175,7 +175,7 @@ function TrackChart({ track, showAxis }: { track: DayShapeTrack; showAxis: boole
                     opacity={0.6}
                   />
                 )}
-                {/* Each window's mean as a dot with its range — the screen's one
+                {/* Each window's mean as a dot with its range: the screen's one
                     visual unit. A window with too few readings to pass its own
                     gate is drawn hollow: its dot is a place, not a finding. */}
                 {track.buckets
@@ -251,6 +251,6 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', gap: spacing.md },
   key: { lineHeight: 18 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  // A dot's radius comes from its own height, not the scale — see `radius.xs`.
+  // A dot's radius comes from its own height, not the scale, see `radius.xs`.
   dot: { width: spacing.sm, height: spacing.sm, borderRadius: spacing.xs },
 });

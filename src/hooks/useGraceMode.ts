@@ -4,12 +4,12 @@ import { useToday } from '@/store/todayStore';
 /**
  * Whether the app should ease up right now.
  *
- * One input: **"Go easy on me"** — an explicit choice, good until `graceUntil`.
+ * One input: **"Go easy on me"**, an explicit choice, good until `graceUntil`.
  *
  * There used to be a second, derived from cycle phase (`extra` during a period,
- * `gentle` in the late-luteal window). It could never fire in the shipped app —
+ * `gentle` in the late-luteal window). It could never fire in the shipped app:
  * period logging lived on a route that was never registered, so the store it
- * read was always empty — and it went with the rest of that feature. The manual
+ * read was always empty, and it went with the rest of that feature. The manual
  * window is what actually ran, and now it is the whole of it.
  */
 export function useGraceMode(): { active: boolean } {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 /**
- * The time, refreshed every `intervalMs` while `enabled` — and at once when the
+ * The time, refreshed every `intervalMs` while `enabled`, and at once when the
  * app comes back to the foreground, where a suspended interval would otherwise
  * show the moment it was hidden. Only what reads it redraws; the numbers it
  * drives are computed from timestamps, so a late tick changes nothing but when

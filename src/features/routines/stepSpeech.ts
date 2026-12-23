@@ -2,7 +2,7 @@ import type { RoutineStep } from '@/types';
 
 /**
  * Spoken step names in focus mode: "Shower and get ready, 15 minutes" as each
- * step comes up, and — if wanted — "Five minutes left". The browser's own
+ * step comes up, and, if wanted, "Five minutes left". The browser's own
  * speech (`speechSynthesis`), so nothing leaves the device; where it isn't
  * there, the setting isn't offered.
  */
@@ -19,8 +19,8 @@ export function speechAvailable(): boolean {
   );
 }
 
-/** What is said as a step comes up: its name, as words — no emoji, "+" and
- *  "&" as "and" — then its length. */
+/** What is said as a step comes up: its name, as words, no emoji, "+" and
+ *  "&" as "and", then its length. */
 export function stepAnnouncement(step: Pick<RoutineStep, 'title' | 'durationMinutes'>): string {
   const name = step.title
     .replace(/\s*[+&]\s*/g, ' and ')
@@ -38,7 +38,7 @@ export function crossedFiveMinutes(before: number | null, now: number): boolean 
   return before !== null && before > FIVE_MIN && now <= FIVE_MIN && now > 0;
 }
 
-/** Say it, cutting off anything still being said — the step you're on now is
+/** Say it, cutting off anything still being said: the step you're on now is
  *  the one that matters. */
 export function speak(text: string): void {
   if (!speechAvailable()) return;
@@ -46,11 +46,11 @@ export function speak(text: string): void {
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
   } catch {
-    /* speech is a convenience — never let it break the run */
+    /* speech is a convenience, never let it break the run */
   }
 }
 
-/** The last thing said, and when — kept outside any component, so a remount
+/** The last thing said, and when: kept outside any component, so a remount
  *  or a flicker of focus can't make the same step be announced twice. */
 let lastSaid: { key: string; at: number } | null = null;
 

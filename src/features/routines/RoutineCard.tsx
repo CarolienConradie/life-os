@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { memo, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Checkbox } from '@/components/Checkbox';
 import { HabitIcon } from '@/components/HabitIcon';
+import { Pressable } from '@/components/Pressable';
 import { ProgressBar } from '@/components/ProgressBar';
 import { SkipButton } from '@/components/SkipButton';
 import { Text } from '@/components/Text';
@@ -52,7 +53,7 @@ const UNDO_LABEL: Partial<Record<RoutineDayState['status'], string>> = {
 
 interface RoutineCardProps {
   routine: Routine;
-  /** Today's state, from `routineDayState` — the same reading every surface takes. */
+  /** Today's state, from `routineDayState`: the same reading every surface takes. */
   day: RoutineDayState;
   onToggleStep: (stepId: string) => void;
   /** Toggle a single step's skipped state. */
@@ -66,12 +67,10 @@ interface RoutineCardProps {
   /** Withdraw today's skip, swap or stop. */
   onUndoDay?: () => void;
   onOpen?: () => void;
-  onEdit?: () => void;
-  /** Opens the routine's page — its plan and its last runs — from its name. */
+  /** Opens the menu of what can be done to the routine itself. */
+  onMore?: () => void;
+  /** Opens the routine's page, its plan and its last runs, from its name. */
   onOpenDetail?: () => void;
-  /** Opens the builder with a copy of this routine, to change before saving. */
-  onDuplicate?: () => void;
-  onDelete?: () => void;
   onSkip?: () => void;
   /** Collapse to the header + progress bar, hiding the step list and footer.
    *  Turns the screen into a scannable index instead of a wall of steps. */
@@ -88,10 +87,8 @@ function RoutineCardImpl({
   onSwapBackup,
   onUndoDay,
   onOpen,
-  onEdit,
+  onMore,
   onOpenDetail,
-  onDuplicate,
-  onDelete,
   onSkip,
   compact = false,
 }: RoutineCardProps) {
@@ -121,7 +118,12 @@ function RoutineCardImpl({
 
   return (
     <Card padding={compact ? 12 : 18}>
-      <Pressable accessibilityRole="button" onPress={onOpen}>
+      <Pressable
+        holdsControls
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${routine.name}`}
+        onPress={onOpen}
+      >
         <View style={styles.header}>
           <View style={[styles.timeIcon, { backgroundColor: accent + '22' }]}>
             <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={18} color={accent} />
@@ -161,34 +163,14 @@ function RoutineCardImpl({
             {onSkip && day.status === 'notStarted' && (
               <SkipButton onSkip={onSkip} label={`Skip ${routine.name} today`} size={28} />
             )}
-            {onEdit && (
+            {onMore && (
               <Pressable
-                onPress={onEdit}
+                onPress={onMore}
                 style={styles.actionBtn}
                 accessibilityRole="button"
-                accessibilityLabel={`Edit ${routine.name}`}
+                accessibilityLabel={`Actions for ${routine.name}`}
               >
-                <Ionicons name="pencil-outline" size={16} color={theme.colors.textMuted} />
-              </Pressable>
-            )}
-            {onDuplicate && (
-              <Pressable
-                onPress={onDuplicate}
-                style={styles.actionBtn}
-                accessibilityRole="button"
-                accessibilityLabel={`Duplicate ${routine.name}`}
-              >
-                <Ionicons name="copy-outline" size={16} color={theme.colors.textMuted} />
-              </Pressable>
-            )}
-            {onDelete && (
-              <Pressable
-                onPress={onDelete}
-                style={styles.actionBtn}
-                accessibilityRole="button"
-                accessibilityLabel={`Delete ${routine.name}`}
-              >
-                <Ionicons name="trash-outline" size={16} color={theme.colors.danger} />
+                <Ionicons name="ellipsis-horizontal" size={18} color={theme.colors.textMuted} />
               </Pressable>
             )}
           </View>
@@ -327,15 +309,17 @@ function RoutineCardImpl({
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  actions: { flexDirection: 'row', alignItems: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   nameLink: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing['2xs'],
     alignSelf: 'flex-start',
+    // Above the line under it, which would cover the lower half of its tap area.
+    zIndex: 1,
   },
   nameText: { flexShrink: 1 },
-  actionBtn: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center' },
+  actionBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   timeIcon: {
     width: 38,
     height: 38,

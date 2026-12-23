@@ -9,7 +9,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { USE_NATIVE_DRIVER } from '@/utils/animation';
 
 /**
- * Brand moment shown while auth state resolves. A single mark that breathes —
+ * Brand moment shown while auth state resolves. A single mark that breathes:
  * setting the calm tone before anything else loads.
  */
 export function SplashScreen() {
@@ -19,8 +19,8 @@ export function SplashScreen() {
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Under reduce-motion the mark still fades in — a cross-fade is the
-    // recommended substitute for movement, not something to remove as well —
+    // Under reduce-motion the mark still fades in (a cross-fade is the
+    // recommended substitute for movement, not something to remove as well)
     // but it does not zoom. Scaling is the part that reads as motion.
     if (reduced) {
       scale.setValue(1);

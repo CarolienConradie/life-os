@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, PressableProps, StyleSheet, View, ViewStyle } from 'react-native';
+import { Platform, PressableProps, StyleSheet, View, ViewStyle } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { interaction } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';
@@ -13,9 +14,11 @@ interface CardProps {
   padding?: number;
   elevated?: boolean;
   tone?: 'surface' | 'muted';
-  /** Accessible name. Only meaningful when the card is pressable — an
+  /** Accessible name. Only meaningful when the card is pressable: an
    *  interactive card is announced as a button and needs something to say. */
   accessibilityLabel?: string;
+  /** It has buttons in it: see `Pressable`. Needs the label. */
+  holdsControls?: boolean;
 }
 
 export function Card({
@@ -27,6 +30,7 @@ export function Card({
   elevated = true,
   tone = 'surface',
   accessibilityLabel,
+  holdsControls,
 }: CardProps) {
   const theme = useTheme();
   const [hovered, setHovered] = useState(false);
@@ -51,17 +55,13 @@ export function Card({
     : {};
 
   if (!onPress && !onLongPress) {
-    return (
-      <View style={[base, hoverStyle, style]} {...webHoverProps}>
-        {children}
-      </View>
-    );
+    return <View style={[base, style]}>{children}</View>;
   }
 
   return (
     <Pressable
       // A pressable Card was the one interactive primitive with no tactile
-      // response — tapping a card felt inert next to tapping a button, which
+      // response: tapping a card felt inert next to tapping a button, which
       // read as the card not being tappable at all.
       onPress={(e) => {
         haptic.light();
@@ -73,6 +73,7 @@ export function Card({
       // class of tappable surface was invisible to a screen reader.
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      holdsControls={holdsControls}
       style={({ pressed }) => [base, hoverStyle, pressed && styles.pressed, style]}
       {...webHoverProps}
     >

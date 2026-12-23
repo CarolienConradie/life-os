@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -18,7 +19,9 @@ export function SectionHeader({ title, caption, actionLabel, onAction }: Section
   return (
     <View style={styles.row}>
       <View style={styles.titles}>
-        <Text variant="heading">{title}</Text>
+        <Text variant="heading" heading={2}>
+          {title}
+        </Text>
         {caption && (
           <Text variant="caption" color="textMuted">
             {caption}
@@ -52,8 +55,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   titles: { gap: spacing['2xs'], flex: 1 },
-  // A 44pt target drawn at its visual size: hitSlop does nothing on the web, so the
-  // padding is the target and the negative margin keeps the layout where it was.
+  // The padding makes the target and the negative margin keeps the heading's height.
   actionHit: {
     minHeight: 44,
     minWidth: 44,

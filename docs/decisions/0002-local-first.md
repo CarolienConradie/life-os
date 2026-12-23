@@ -1,4 +1,4 @@
-# ADR 0002 — Local-first data
+# ADR 0002: Local-first data
 
 **Status**: Accepted
 **Date**: 2026-07
@@ -40,10 +40,10 @@ Details of the sync protocol live in [docs/sync.md](../sync.md).
 
 ## Rejected alternatives
 
-- **Online-first with a spinner** — kills the "calm daily use" story.
-- **Local-only** — no cross-device sync makes the product feel like
+- **Online-first with a spinner**: kills the "calm daily use" story.
+- **Local-only**: no cross-device sync makes the product feel like
   a scratchpad, not a life OS.
-- **Realtime subscriptions** — Supabase Realtime is on the roadmap but
+- **Realtime subscriptions**: Supabase Realtime is on the roadmap but
   wasn't wired first because it doesn't fix the offline case; local-
   first is a prerequisite either way.
 

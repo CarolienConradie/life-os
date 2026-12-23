@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, StyleSheet, ViewStyle } from 'react-native';
+import { StyleSheet, ViewStyle } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { interaction, radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { haptic } from '@/utils/haptics';
@@ -52,7 +53,6 @@ export function IconButton({
         haptic.light();
         onPress();
       }}
-      hitSlop={8}
       style={({ pressed }) => [
         styles.base,
         {
@@ -72,7 +72,6 @@ export function IconButton({
 
 const styles = StyleSheet.create({
   base: {
-    // 44pt: hitSlop does nothing on the web, so the box itself is the target.
     width: 44,
     height: 44,
     borderRadius: radius.full,

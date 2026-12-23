@@ -7,7 +7,7 @@ import { EVIDENCE_GATES } from './gate';
 /**
  * This window against the one before it.
  *
- * Still one variable at a time — the same measure, two stretches of calendar —
+ * Still one variable at a time (the same measure, two stretches of calendar)
  * so it stays inside the rule that bars relating two *variables*. What it adds
  * is the only comparison a person actually asks for unprompted: "is this
  * different from before?"
@@ -15,7 +15,7 @@ import { EVIDENCE_GATES } from './gate';
  * Deliberately verdict-free. The delta is reported as a number and a direction
  * and nothing else: no colour for better or worse, no arrow that means good. A
  * lower stress mean is not an achievement and a lower mood mean is not a
- * failure — both are measurements, and the moment the app grades them it starts
+ * failure, both are measurements, and the moment the app grades them it starts
  * changing what it is measuring.
  */
 

@@ -13,7 +13,7 @@ import { addDays } from '@/utils';
 import { reviewDueOn, weekStartOf } from './weeklyReview';
 
 /**
- * Today's quiet offer of the weekly review, on the day the week starts — gone
+ * Today's quiet offer of the weekly review, on the day the week starts: gone
  * once it's done this week, or put off until the next.
  */
 export function WeeklyReviewCard({ onStart }: { onStart: () => void }) {

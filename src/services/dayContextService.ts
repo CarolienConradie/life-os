@@ -8,7 +8,7 @@ import { supabase } from './supabase';
 const TABLE = 'day_context';
 
 /**
- * Contextual markers for a day — illness, travel, a deadline, a conflict.
+ * Contextual markers for a day: illness, travel, a deadline, a conflict.
  *
  * Unlike the other day-scoped slices this is **not** one row per day: being ill
  * *and* travelling is two facts about the same day, and collapsing them would

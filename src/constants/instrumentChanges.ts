@@ -1,7 +1,7 @@
 import type { ISODateString, StateMeasure, StateSlot } from '@/types';
 
 /**
- * Every dated change to what the check-ins ask — the instrument-change ledger.
+ * Every dated change to what the check-ins ask: the instrument-change ledger.
  *
  * The questions live in code (`dailyState.ts`, the quick check-in), so a
  * change ships with a deploy and nothing in a stored row says which version it
@@ -14,19 +14,19 @@ import type { ISODateString, StateMeasure, StateSlot } from '@/types';
  *
  * One row per affected question, so it exports as a table. `date` is the first
  * day that may carry the new version: the day the change shipped. Readings on
- * that day can be either — the app updates when it is next opened.
+ * that day can be either: the app updates when it is next opened.
  *
  * Kept honest by `instrumentChanges.test.ts`, which snapshots the questionnaire
- * and fails on any edit to it until the snapshot is updated — and the snapshot
+ * and fails on any edit to it until the snapshot is updated, and the snapshot
  * says to add a row here first. A wording change is a measurement change, not
  * a copy tweak.
  */
 export interface InstrumentChange {
   date: ISODateString;
-  /** `wording` — the question text changed. `scale` — the answer range
-   *  changed. `added` — the question began being asked here. */
+  /** `wording`: the question text changed. `scale`: the answer range
+   *  changed. `added`: the question began being asked here. */
   kind: 'wording' | 'scale' | 'added';
-  /** `state` — the morning, midday and evening check-ins. `quick` — the quick
+  /** `state`: the morning, midday and evening check-ins. `quick`: the quick
    *  mood check-in. */
   source: 'state' | 'quick';
   /** The state check-in's slot; null for the quick check-in. */

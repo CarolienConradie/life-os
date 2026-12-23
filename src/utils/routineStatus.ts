@@ -34,7 +34,7 @@ export function routineStartedTimeOn(routine: Routine, date: ISODateString): str
 }
 
 /**
- * Default time-of-day per built-in routine type — the fallback for a routine
+ * Default time-of-day per built-in routine type: the fallback for a routine
  * whose steps carry no times at all, so it can still be placed on a schedule.
  *
  * Lives here rather than in the agenda builder because the *plan* is now read
@@ -50,7 +50,7 @@ const TYPE_TIME: Record<string, string> = {
 };
 
 /** A routine's length on `date`: its own figure if set, else the minutes of
- *  the steps that day asks for — a step on other days, or an optional one, is
+ *  the steps that day asks for: a step on other days, or an optional one, is
  *  not part of the plan. 0 when neither says. */
 export function routineLengthMinutes(routine: Routine, date: ISODateString = todayISO()): number {
   if (routine.durationMinutes && routine.durationMinutes > 0) return routine.durationMinutes;
@@ -81,12 +81,12 @@ export interface RoutinePlan {
  * When the routine is planned, in the order the routine itself says it:
  *
  *   1. its own start time (migration 0061);
- *   2. its done-by, the start worked back from its length — "I leave at 08:00"
+ *   2. its done-by, the start worked back from its length: "I leave at 08:00"
  *      on an hour's routine plans a 07:00 start;
  *   3. the earliest time on a step;
  *   4. the routine type's default.
  *
- * Undefined only for a custom type with nothing to place it — there is
+ * Undefined only for a custom type with nothing to place it: there is
  * genuinely no planned time to report, and inventing one would make every run
  * of it "on time" by construction.
  */
@@ -119,7 +119,7 @@ export function routinePlan(routine: Routine, date: ISODateString = todayISO()):
 }
 
 /**
- * The clock time ('HH:mm') the plan calls for — `routinePlan`'s start. The one
+ * The clock time ('HH:mm') the plan calls for: `routinePlan`'s start. The one
  * reading every surface takes: reminders, Up next, the Plan tab, and every
  * start recorded since migration 0045, which captures it at the time of the
  * run.

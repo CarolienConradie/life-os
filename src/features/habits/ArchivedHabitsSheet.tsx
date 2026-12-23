@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { HabitIcon } from '@/components/HabitIcon';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { cadenceLabel } from '@/constants/habits';
@@ -15,7 +16,7 @@ import { animateLayout, haptic } from '@/utils';
 interface ArchivedHabitsSheetProps {
   visible: boolean;
   onClose: () => void;
-  /** Open a habit's detail — its history is still all there. */
+  /** Open a habit's detail: its history is still all there. */
   onOpen: (habit: Habit) => void;
 }
 
@@ -24,7 +25,7 @@ interface ArchivedHabitsSheetProps {
  *
  * Archiving used to be one-way in practice: the flag was set, the habit left
  * every list, and nothing on any screen could clear it. The history was never
- * lost — archiving only hides — so restoring is one tap and brings the streak,
+ * lost, archiving only hides, so restoring is one tap and brings the streak,
  * the heatmap and every past day back with it.
  */
 export function ArchivedHabitsSheet({ visible, onClose, onOpen }: ArchivedHabitsSheetProps) {

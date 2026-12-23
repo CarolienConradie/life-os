@@ -42,7 +42,7 @@ export interface TaskSection {
 }
 
 /** How far ahead (in days) the Upcoming view expands recurring tasks. A uniform
- *  day window — not a per-task count — so every cadence shares one horizon. */
+ *  day window, not a per-task count, so every cadence shares one horizon. */
 const OCCURRENCE_WINDOW_DAYS = 45;
 
 const FAR_FUTURE = '9999-12-31';
@@ -58,7 +58,7 @@ function dueAsc(a: SectionItem, b: SectionItem): number {
   const bd = itemDate(b);
   if (ad !== bd) return ad < bd ? -1 : 1;
   // Same day: order by the time set on the task, so a day reads top-to-bottom
-  // in the order it will actually happen. Untimed work sorts after timed work —
+  // in the order it will actually happen. Untimed work sorts after timed work:
   // it has no slot to claim. (Date-only ordering left a 9am and a 5pm task in
   // arbitrary order, and disagreed with Up Next.)
   const taskA = 'task' in a ? a.task : a;
@@ -111,7 +111,7 @@ function matchesCategory(item: SectionItem, filter: CategoryFilter): boolean {
   return filter === 'all' || task.category === filter;
 }
 
-/** Completed *for* `date` — ticked that day, and not a catch-up on overdue work.
+/** Completed *for* `date`: ticked that day, and not a catch-up on overdue work.
  *  An overdue task ticked today counts for the day it was due (that is where the
  *  Completed list files it), so it does not join today's done section. */
 function completedOnDate(task: Task, date: string): boolean {
@@ -197,13 +197,13 @@ export function buildSections(
   if (view === 'today') {
     // `isTaskOpenOn` rather than `!t.completed`: a recurring occurrence that has
     // been skipped, missed or already ticked today is not still waiting, and
-    // this view used to list it as though it were — which is precisely where it
+    // this view used to list it as though it were, which is precisely where it
     // disagreed with Today.
     //
     // Each row reads as its occurrence does (`taskAsOn`): one occurrence moved
     // to 18:00 said 18:00 in Up next, and the series' 07:00 here.
     //
-    // Today is what's due today and what's planned for it (0065) — a plan puts
+    // Today is what's due today and what's planned for it (0065): a plan puts
     // a task on the day without touching its due date. An overdue one stays in
     // Overdue, planned or not.
     const onToday = open
@@ -217,7 +217,7 @@ export function buildSections(
     // This evening apart, as the day reads: what's for after work.
     const evening: SectionItem[] = onToday.filter((t) => t.dueTime === 'evening');
     const dueToday: SectionItem[] = onToday.filter((t) => t.dueTime !== 'evening');
-    // Anytime is undated and unplanned — not parked in Someday, and not
+    // Anytime is undated and unplanned, not parked in Someday, and not
     // planned for a day ahead (that one waits in Upcoming).
     const anytime: SectionItem[] = open
       .filter((t) => !t.dueDate && !t.someday && !isPlannedOn(t, today) && !upcomingDay(t, today))
@@ -230,8 +230,8 @@ export function buildSections(
     // to the entry's own date rather than to today: skipping an occurrence that
     // was already overdue files the skip under *its* date, so asking only about
     // today's log missed it entirely and the task dropped out of every section
-    // at once. The row still belongs to today — that is when the decision was
-    // made — but it has to point at the occurrence it actually settled, or the
+    // at once. The row still belongs to today, that is when the decision was
+    // made, but it has to point at the occurrence it actually settled, or the
     // skip sheet would open on a date with nothing logged against it.
     const skipped: SectionItem[] = scoped.flatMap((t) => {
       const entry = setAsideEntryOn(t, today);
@@ -252,7 +252,7 @@ export function buildSections(
     // "Done today" is `doneEntryOn`, the reading Today's counts take: the
     // day's own tick, or a later day ticked ahead today. Asking only about the
     // day's own left a task done ahead in no section here while Today showed
-    // it done — the two pages disagreeing about one task.
+    // it done: the two pages disagreeing about one task.
     const doneOneTime: SectionItem[] = scoped.filter((t) => completedOnDate(t, today));
     const doneRecurring: SectionItem[] = scoped.flatMap((t) => {
       const entry = isRecurring(t.recurrence) ? doneEntryOn(t, today) : undefined;
@@ -343,11 +343,11 @@ export function buildSections(
 
     // Expand recurring tasks into individual occurrences within a shared day
     // window. `futureOccurrences` already yields only dates after today. One
-    // decided ahead — done early or skipped — stays on its day as settled, so
+    // decided ahead, done early or skipped, stays on its day as settled, so
     // it can be seen and taken back; a done one used to vanish from here.
     //
     // A daily or weekday repeat shows once, at its next occurrence, plus any
-    // later day that differs from the series — decided ahead, or edited. One
+    // later day that differs from the series: decided ahead, or edited. One
     // row per day for 45 days buried everything else in Upcoming.
     const occurrences: TaskOccurrence[] = [];
     for (const task of recurring) {
@@ -390,7 +390,7 @@ export function buildSections(
     return sections;
   }
 
-  // All — everything in one list, grouped by status
+  // All: everything in one list, grouped by status
   const sections: TaskSection[] = [];
   if (overdue.length) {
     sections.push({
@@ -448,7 +448,7 @@ export function buildSections(
   }
   // No completed work here: Upcoming and All are lists of what's still owed,
   // ordered by date. Finished tasks have their own view, where they're grouped
-  // by the day they were done — repeating them here (truncated to 50, in a
+  // by the day they were done: repeating them here (truncated to 50, in a
   // different order) only pushed the open work off the screen.
   return sections;
 }

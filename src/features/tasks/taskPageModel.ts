@@ -116,7 +116,7 @@ export interface OccurrenceLine {
 
 export interface OccurrenceHistory {
   lines: OccurrenceLine[];
-  /** "9 of 12 done · 2 skipped · 1 passed" — counts, never a score. */
+  /** "9 of 12 done · 2 skipped · 1 passed": counts, never a score. */
   summary: string;
 }
 

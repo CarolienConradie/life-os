@@ -19,18 +19,9 @@ import { useAuthStore } from '@/store/authStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { activateDemo } from '@/utils/activateDemo';
 import { setEinkPanelStyle } from '@/utils/einkPreview';
+import { applyWebStyles } from '@/utils/webStyles';
 
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
-  const style = document.createElement('style');
-  // Same focus rule as GLOBAL_CSS in scripts/pwaHtml.mjs, so the dev server keeps the keyboard ring too.
-  style.textContent =
-    'input:focus:not(:focus-visible),textarea:focus:not(:focus-visible),' +
-    '[contenteditable]:focus:not(:focus-visible){outline:none}' +
-    'input:focus-visible,textarea:focus-visible,[contenteditable]:focus-visible' +
-    '{outline:2px solid currentColor;outline-offset:2px}' +
-    'input,textarea{-webkit-tap-highlight-color:transparent}';
-  document.head.appendChild(style);
-
   // Ensure viewport-fit=cover for safe-area support on mobile web
   const viewport = document.querySelector('meta[name="viewport"]');
   if (viewport && !viewport.getAttribute('content')?.includes('viewport-fit')) {
@@ -98,6 +89,8 @@ function ThemedRoot({ children }: { children: React.ReactNode }) {
       document.body.style.backgroundColor = theme.colors.background;
     }
   }, [theme.colors.background]);
+
+  useEffect(() => applyWebStyles(theme.colors, theme.isDark), [theme.colors, theme.isDark]);
 
   useEffect(() => setEinkPanelStyle(theme.isEink), [theme.isEink]);
 

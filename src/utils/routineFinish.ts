@@ -8,13 +8,13 @@ import { formatDuration, todayISO } from './date';
  *
  * The length is Analytics' own (`runTiming`): from the start to the last
  * decision, pauses left out, and nothing at all when the steps were ticked in
- * a batch at the end or the run was left for hours — so when there is no
+ * a batch at the end or the run was left for hours, so when there is no
  * honest length, the summary says nothing rather than guess one.
  *
  * The plan it is measured against is the steps that were done. A morning in
  * essentials only is not "20 min under plan" for having set half of it aside;
  * it is measured against the half it kept. A plan only stands when every step
- * done has a length, or — nothing set aside — the routine has a length of its
+ * done has a length, or, nothing set aside, the routine has a length of its
  * own. Over or under is a fact about the clock: the surfaces print it in the
  * same quiet colour either way.
  */

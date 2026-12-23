@@ -1,7 +1,7 @@
 /**
  * Lightweight sound system for PWA using the Web Audio API.
  *
- * Generates simple tones procedurally — no sound files needed. Works on all
+ * Generates simple tones procedurally: no sound files needed. Works on all
  * platforms that support the Web Audio API (iOS Safari, Chrome, etc.).
  * Falls back silently if AudioContext is unavailable.
  */
@@ -24,7 +24,7 @@ function getContext(): AudioContext | null {
  * Schedule work on a context that is guaranteed to be running.
  *
  * Browsers hand back a *suspended* context until a user gesture, and `resume()`
- * is async. Scheduling straight away — as this used to — puts the tone at a
+ * is async. Scheduling straight away, as this used to, puts the tone at a
  * `currentTime` that has already passed by the time the context wakes, so the
  * very first sound after a page load was always silently dropped. Deferring
  * until resume settles costs a frame and makes the first tick audible.
@@ -46,14 +46,14 @@ function withContext(play: (c: AudioContext) => void) {
  * One voice: a tone with a short fade-in and an exponential decay.
  *
  * The fade-in is not cosmetic. A gain that jumps straight to full amplitude is
- * a step discontinuity, and a step is broadband click — which is most of what
+ * a step discontinuity, and a step is broadband click, which is most of what
  * made these read as *notification beeps* rather than as an instrument. Twelve
  * milliseconds is below the threshold where the onset feels soft, but it is
  * enough to remove the click.
  *
  * `delay` is scheduled on the audio clock rather than with `setTimeout`, so the
- * voices of a chord stay locked to each other even when the main thread is busy
- * — which, on the frame where a row is being animated out, it always is.
+ * voices of a chord stay locked to each other even when the main thread is busy,
+ * which, on the frame where a row is being animated out, it always is.
  */
 interface Voice {
   frequency: number;
@@ -101,7 +101,7 @@ export const webAudio = {
    * Ticking something off: a warm two-note chime that rings out.
    *
    * This was an 880 → 1320 Hz pair of 80ms blips, which is the shape of a
-   * *notification* — high, bright, clipped, over before you have registered it.
+   * *notification*: high, bright, clipped, over before you have registered it.
    * The version below is the same gesture played like an instrument instead:
    *
    *   - lower, so it sits under speech rather than on top of it;
@@ -113,7 +113,7 @@ export const webAudio = {
    *     long without ever being in the way.
    *
    * The overlap guard in `sound.ts` deliberately frees the channel long before
-   * the tail ends — see `CUE_MS` there.
+   * the tail ends, see `CUE_MS` there.
    */
   success() {
     playVoices([
@@ -137,7 +137,7 @@ export const webAudio = {
    * Deliberately setting something down: a soft two-tone *descending* figure.
    *
    * Skipping is a valid choice, not a failure, so this is the calm mirror of
-   * `success()` rather than a buzz — quieter, lower, and falling instead of
+   * `success()` rather than a buzz: quieter, lower, and falling instead of
    * rising, so the two are never mistaken for each other.
    */
   release() {

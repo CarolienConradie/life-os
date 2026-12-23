@@ -49,7 +49,6 @@ export { AlertBar } from './today/AlertBar';
 export { DashboardColumns, TWO_COLUMN_MIN_WIDTH } from './today/DashboardColumns';
 export { DashboardHero } from './today/DashboardHero';
 export { EveningReflectionCard } from './today/EveningReflectionCard';
-export { IntentionPill } from './today/IntentionPill';
 export { MorningArtifacts } from './today/MorningArtifacts';
 export {
   type QuickAction,

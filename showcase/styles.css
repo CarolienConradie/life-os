@@ -1,9 +1,9 @@
 /* ============================================================================
-   LifeOS showcase — design tokens mirrored from the app
+   LifeOS showcase: design tokens mirrored from the app
    (src/constants/colors.ts).
 
    These are hand-copied, not imported: this page is plain static HTML with no
-   build step. They drifted once — six tokens here were the pre-accessibility
+   build step. They drifted once: six tokens here were the pre-accessibility
    values the app had already replaced, so the gallery was publishing the exact
    colours `colors.test.ts` exists to reject. A test in that file now compares
    this file against the app's palette and fails on any divergence, in both

@@ -15,14 +15,14 @@ import { runsPhrase } from './runs';
  *
  * Why this is a count and never a rate
  *
- * It would be easy to write "skipped on 6 of 30 days" — the rituals come round
+ * It would be easy to write "skipped on 6 of 30 days": the rituals come round
  * daily, so the denominator looks obvious. It is not. A skip is only recorded
  * when the person was *in the app* to press it; a day they never opened the app
  * leaves no skip and no entry, so a rate would quietly pool two different
  * things:
  *
- *   - "I was here and chose not to"  — recorded
- *   - "I was not here at all"        — indistinguishable from the above in the
+ *   - "I was here and chose not to": recorded
+ *   - "I was not here at all": indistinguishable from the above in the
  *                                      absence of a row
  *
  * which is the exact distinction the skip log exists to preserve

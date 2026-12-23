@@ -24,7 +24,7 @@ export function EmptyState({ icon, title, message, actionLabel, onAction }: Empt
       <View style={[styles.iconWrap, { backgroundColor: theme.colors.backgroundDim }]}>
         <Ionicons name={icon} size={28} color={theme.colors.textMuted} />
       </View>
-      <Text variant="heading" center>
+      <Text variant="heading" heading={2} center>
         {title}
       </Text>
       <Text variant="body" color="textMuted" center style={styles.message}>

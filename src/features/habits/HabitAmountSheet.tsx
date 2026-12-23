@@ -28,7 +28,7 @@ interface HabitAmountSheetProps {
 /**
  * Logging an amount: "+500 ml", "+15 min", or any number typed in.
  *
- * Two taps from the ring — open, then a chip — which is the most a measured
+ * Two taps from the ring (open, then a chip) which is the most a measured
  * log should ever ask. The chips are fixed fractions of the target plus, once
  * the day has started, exactly what is left; typing covers everything else.
  */

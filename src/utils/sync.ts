@@ -5,7 +5,7 @@
  * keep them visible and flush them to the server.
  *
  * Both client and server now use UUID v4 ids, so format-based checks are no
- * longer possible — only the presence-in-remote-set check is reliable.
+ * longer possible, only the presence-in-remote-set check is reliable.
  */
 import { createId, isUuid } from './id';
 
@@ -23,7 +23,7 @@ export function splitPending<T extends { id: string }>(
  *
  * Before commit 3554444 ids looked like `habit_lx3k9a2b`. Postgres rejects those
  * in a `uuid` column, so any record created back then and never synced could
- * *never* be inserted — it lived on one device forever. Simply refusing to send
+ * *never* be inserted: it lived on one device forever. Simply refusing to send
  * them keeps that data stranded, and sending them as-is makes the sync queue
  * fail on every retry ("invalid input syntax for type uuid"), which is what
  * surfaces in the sync indicator.

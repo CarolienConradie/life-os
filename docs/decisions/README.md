@@ -13,10 +13,10 @@ NNNN`) so future readers can trace the reasoning.
 
 ## Writing a new ADR
 
-Copy the shape from any existing one — a working ADR fits on one screen:
+Copy the shape from any existing one: a working ADR fits on one screen:
 
 ```
-# ADR NNNN — <title>
+# ADR NNNN: <title>
 
 **Status**: Proposed | Accepted | Superseded by NNNN
 **Date**: YYYY-MM

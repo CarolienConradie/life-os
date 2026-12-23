@@ -1,4 +1,4 @@
-// Flat-config ESLint (v9+). Lean rules — this is a personal codebase, not an
+// Flat-config ESLint (v9+). Lean rules: this is a personal codebase, not an
 // airport. Prettier owns formatting; ESLint owns correctness + import order.
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
@@ -22,7 +22,7 @@ export default [
       'public/**',
       'showcase/**',
       'scripts/**',
-      // Deno runtime — see the note in tsconfig.json.
+      // Deno runtime: see the note in tsconfig.json.
       'supabase/functions/**',
       // Other sessions' worktrees (gitignored): their copies aren't this tree,
       // and linting them failed the pre-push hook here.
@@ -66,7 +66,7 @@ export default [
       'react/prop-types': 'off',
       'react-hooks/rules-of-hooks': 'error',
       // An error, not a warning: a missing dependency is a stale value on
-      // screen, which is a bug, and REM-02 was exactly that — the reminder
+      // screen, which is a bug, and REM-02 was exactly that: the reminder
       // effect never re-ran after a timezone change. `npm run lint` also passes
       // --max-warnings 0, so a warning stops CI anyway; this says which of
       // these are defects rather than tidiness.
@@ -88,14 +88,33 @@ export default [
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'no-empty': ['warn', { allowEmptyCatch: true }],
 
-      // Design system — raw numbers where a token exists. See
+      // Design system: raw numbers where a token exists. See
       // eslint-rules/design-tokens.mjs for what it deliberately ignores.
       'lifeos/design-tokens': 'error',
     },
   },
   {
+    files: ['src/**/*.tsx'],
+    ignores: ['src/components/Pressable.tsx', '**/*.test.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Pressable'],
+              message:
+                "Use '@/components/Pressable': on the web React Native's drops hitSlop and accessibilityState.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Timestamps are stored in UTC, so their first ten characters are the UTC
-    // day — the wrong day near local midnight. Tests may still build fixtures
+    // day (the wrong day near local midnight). Tests may still build fixtures
     // this way; app code must use `localDayOf` (src/utils/date.ts).
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}'],

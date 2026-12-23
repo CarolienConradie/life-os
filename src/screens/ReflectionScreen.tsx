@@ -2,11 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { StepTransition } from '@/components/StepTransition';
 import { Text } from '@/components/Text';
@@ -35,13 +36,13 @@ type StepId = 'review' | 'gratitude' | 'tomorrow';
  * worth measuring, and the two should not stand or fall together.
  */
 const STEPS: { id: StepId; title: string; subtitle: string }[] = [
-  { id: 'review', title: "Today's review", subtitle: 'Look back on how the day unfolded.' },
+  { id: 'review', title: "Today's review", subtitle: 'How did the day go?' },
   {
     id: 'gratitude',
     title: 'Gratitude & growth',
     subtitle: 'What are you grateful for? What did you learn?',
   },
-  { id: 'tomorrow', title: 'Tomorrow', subtitle: 'Set yourself up for a good day ahead.' },
+  { id: 'tomorrow', title: 'Tomorrow', subtitle: 'Anything tomorrow should know about?' },
 ];
 
 export function ReflectionScreen() {
@@ -58,7 +59,7 @@ export function ReflectionScreen() {
 
   const existing = useReflectionStore(selectReflectionFor(targetDate));
   // Was an intention actually set this morning? "Did you live according to your
-  // intention?" is unanswerable on a day you never set one — it asks you to
+  // intention?" is unanswerable on a day you never set one: it asks you to
   // grade yourself against a standard that does not exist, which is the kind of
   // question that makes a reflection feel like an audit. The whole card is
   // hidden in that case rather than shown with a disabled state.
@@ -177,7 +178,7 @@ export function ReflectionScreen() {
           {isCatchUp ? `Catching up · ${formatDate(targetDate)}` : formatLongDate()}
         </Text>
         <StepTransition stepKey={step.id} tone="settle">
-          <Text variant="title" style={styles.title}>
+          <Text variant="title" heading={3} style={styles.title}>
             {step.title}
           </Text>
           <Text variant="serif" color="textSecondary" style={styles.subtitle}>
@@ -238,7 +239,7 @@ export function ReflectionScreen() {
               <Input
                 label="What went well?"
                 icon="sunny-outline"
-                placeholder="Take a breath, then write..."
+                placeholder="One thing is enough"
                 value={wentWell}
                 onChangeText={setWentWell}
                 multiline
@@ -276,7 +277,7 @@ export function ReflectionScreen() {
               <Input
                 label="What did you learn?"
                 icon="bulb-outline"
-                placeholder="A lesson from today..."
+                placeholder="Something you would do differently, or again"
                 value={learned}
                 onChangeText={setLearned}
                 multiline
@@ -291,7 +292,7 @@ export function ReflectionScreen() {
               <Input
                 label="Notes for tomorrow"
                 icon="document-text-outline"
-                placeholder="Anything you want to remember..."
+                placeholder="Anything you want to remember"
                 value={tomorrowNotes}
                 onChangeText={setTomorrowNotes}
                 multiline
@@ -299,7 +300,7 @@ export function ReflectionScreen() {
 
               <Input
                 label="Anything else"
-                placeholder="Let your thoughts settle here..."
+                placeholder="Whatever did not fit above"
                 value={note}
                 onChangeText={setNote}
                 multiline
@@ -314,7 +315,7 @@ export function ReflectionScreen() {
               >
                 <Ionicons name="repeat-outline" size={16} color={theme.colors.accentDeep} />
                 <Text variant="bodyStrong" color="accentDeep">
-                  See your habit rhythm
+                  See today’s habits
                 </Text>
               </Pressable>
             </View>

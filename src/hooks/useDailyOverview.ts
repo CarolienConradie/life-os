@@ -17,7 +17,7 @@ import {
 
 /**
  * Single derived snapshot of "today" used by the dashboard. Recomputes from the
- * source stores whenever any of them change, so the overview stays live — and
+ * source stores whenever any of them change, so the overview stays live, and
  * when the day changes, which none of them do at midnight: keyed on the stores
  * alone, "Today at a glance" went on showing yesterday's numbers all morning.
  */
@@ -29,7 +29,7 @@ export function useDailyOverview(): DailyOverview {
   const today = useToday();
 
   return useMemo(() => {
-    // A skipped habit is *handled*, not outstanding — so it leaves both halves
+    // A skipped habit is *handled*, not outstanding, so it leaves both halves
     // of the count, the way Up next and the Habits tab already treat it.
     // Counting it in the denominator alone made skipping look like falling
     // behind: the ring dropped and "9/25" stayed 25, which is the opposite of
@@ -43,8 +43,8 @@ export function useDailyOverview(): DailyOverview {
     );
     const habitsCompleted = activeHabits.filter((h) => isPeriodComplete(h, today)).length;
     // Tasks come from the same buckets the Tasks tab reads, so the two cannot
-    // disagree. This used to filter inline — `!completed && !isCompletedToday
-    // && dueDate <= today` — which was a fourth definition of "today's list"
+    // disagree. This used to filter inline, `!completed && !isCompletedToday
+    // && dueDate <= today`, which was a fourth definition of "today's list"
     // and counted a task set aside for today as still due.
     const { open, done } = bucketTasksForDay(tasks, today);
     // Routines due today, read the way every routine surface reads them. One
@@ -65,7 +65,7 @@ export function useDailyOverview(): DailyOverview {
       // handled, not outstanding.
       tasksDue: open.length,
       tasksCompleted: done.length,
-      // The number of habits you actually track — not the onboarding goal, so
+      // The number of habits you actually track, not the onboarding goal, so
       // an empty habit list reads 0, never a phantom target.
       habitsTarget: activeHabits.length,
       habitsCompleted,

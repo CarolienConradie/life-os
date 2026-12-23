@@ -12,7 +12,7 @@ import { formatDate } from '../date';
  * The instrument-change ledger, read back where a window crosses an entry.
  *
  * Nothing here adjusts a number. A reading answered to an older wording is
- * still a reading, and there is no honest conversion between two questions —
+ * still a reading, and there is no honest conversion between two questions,
  * so a window that crosses a change keeps every reading and says, next to the
  * figure, that it joins two instruments. The notebook can split the series at
  * the date; the screen can only say where the date is.
@@ -21,8 +21,8 @@ import { formatDate } from '../date';
 /**
  * The changes a window crosses: readings on both sides are possible.
  *
- * A change on the window's first day is not crossed — everything inside is the
- * new version — so the test is strictly after `from`.
+ * A change on the window's first day is not crossed: everything inside is the
+ * new version, so the test is strictly after `from`.
  */
 export function changesWithin(
   from: ISODateString,
@@ -71,7 +71,7 @@ export function questionChangeNote(
 
 /**
  * For a figure that pools one measure across every slot and the quick
- * check-in — the window comparison. Any change to any question feeding it is a
+ * check-in: the window comparison. Any change to any question feeding it is a
  * change to what the figure averages, including a new slot joining the pool.
  */
 export function pooledChangeNote(
@@ -131,7 +131,7 @@ const SLOT_VARIABLES = {
   evening: EVENING_STATE_VARIABLES,
 };
 
-/** True when a group of additions is everything the slot asks — a new slot. */
+/** True when a group of additions is everything the slot asks: a new slot. */
 function asksAll(slot: StateSlot, group: InstrumentChange[]): boolean {
   const asked = new Set(group.map((c) => c.measure));
   return SLOT_VARIABLES[slot].every((v) => asked.has(v.id));

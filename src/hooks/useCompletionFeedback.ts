@@ -7,7 +7,7 @@ import { celebrationPrefs, fireCompletionFeedback } from '@/utils/completionFeed
  * React-facing wrapper over `fireCompletionFeedback`.
  *
  * It used to carry its own copy of the haptic/sound switch, which drifted from
- * the store-level one — a skip could be silent on one surface and chime on
+ * the store-level one: a skip could be silent on one surface and chime on
  * another purely by which entry point a screen happened to use. Delegating
  * keeps a single definition of what each event sounds and feels like.
  */

@@ -1,7 +1,7 @@
 import type { RecurrenceRule, Task, TaskCategory, TaskPriority, TaskRecurrence } from '@/types';
 
 /**
- * Task taxonomy — categories, priorities and recurrence presented to the user.
+ * Task taxonomy: categories, priorities and recurrence presented to the user.
  * Colour + icon live here so every task surface (rows, composer, filters)
  * stays visually consistent.
  */
@@ -30,7 +30,7 @@ export const TASK_CATEGORIES: CategoryMeta[] = [
 export interface PriorityMeta {
   id: TaskPriority;
   label: string;
-  /** Sort weight — lower sorts first (higher urgency). */
+  /** Sort weight: lower sorts first (higher urgency). */
   weight: number;
   tone: 'danger' | 'warning' | 'accent' | 'textFaint';
 }
@@ -79,7 +79,7 @@ const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
  * How a task repeats, in words: "Weekly", "Every 2 weeks", and for chosen days
- * the days themselves — "Mon, Wed, Fri", week starting Monday. "Custom" said
+ * the days themselves: "Mon, Wed, Fri", week starting Monday. "Custom" said
  * nothing about when.
  */
 export function recurrenceLabel(recurrence: TaskRecurrence, days?: number[]): string {
@@ -143,7 +143,7 @@ const weekdayList = (days: number[]) =>
 /**
  * A rule in words (migration 0067): "Every 3 days", "Every 2 weeks on Tue",
  * "Monthly on the 2nd Tuesday", "Monthly on the last day", "Yearly on 14
- * October", "2 weeks after it's done" — and its end, "· until Dec 1" or
+ * October", "2 weeks after it's done", and its end, "· until Dec 1" or
  * "· 10 times".
  */
 export function ruleLabel(rule: RecurrenceRule): string {
@@ -185,7 +185,7 @@ export function ruleLabel(rule: RecurrenceRule): string {
   return words;
 }
 
-/** How a task repeats, in words — its rule when it has one, else its preset. */
+/** How a task repeats, in words: its rule when it has one, else its preset. */
 export function repeatLabel(
   task: Pick<Task, 'recurrence' | 'recurrenceDays' | 'recurrenceRule'>,
 ): string {

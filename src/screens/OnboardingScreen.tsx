@@ -8,41 +8,31 @@ import { IconButton } from '@/components/IconButton';
 import { ProgressBar } from '@/components/ProgressBar';
 import { SelectableCard } from '@/components/SelectableCard';
 import { Text } from '@/components/Text';
-import { FOCUS_AREAS, ROUTINE_TIMES, WELLNESS_PRIORITIES } from '@/constants/options';
-import { radius, spacing } from '@/constants/theme';
+import { FOCUS_AREAS, WELLNESS_PRIORITIES } from '@/constants/options';
+import { spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuthStore } from '@/store/authStore';
 import { ALL_MODULES, type AppModule, useSettingsStore } from '@/store/settingsStore';
-import type { FocusArea, TimeOfDay, WellnessPriority } from '@/types';
+import type { FocusArea, WellnessPriority } from '@/types';
 import { haptic } from '@/utils/haptics';
 
-type StepId = 'focus' | 'times' | 'habits' | 'wellness' | 'modules';
+type StepId = 'focus' | 'wellness' | 'modules';
 
 const STEPS: { id: StepId; title: string; subtitle: string }[] = [
   {
     id: 'focus',
-    title: 'Where do you want\nto invest?',
-    subtitle: "Choose the areas of life you'd like LifeOS to help you tend.",
-  },
-  {
-    id: 'times',
-    title: 'When does your\nday have shape?',
-    subtitle: "Pick the moments you'd like to anchor routines around.",
-  },
-  {
-    id: 'habits',
-    title: 'How many habits\nfeel sustainable?',
-    subtitle: 'A gentle daily target. You can always change this later.',
+    title: 'What do you want\nto focus on?',
+    subtitle: 'Pick as many as you like. They show on your profile.',
   },
   {
     id: 'wellness',
-    title: 'What does wellbeing\nmean to you?',
-    subtitle: "We'll keep these front of mind in your check-ins.",
+    title: 'What do you want\nto keep an eye on?',
+    subtitle: 'Pick as many as you like. They show on your profile.',
   },
   {
     id: 'modules',
     title: 'What would you\nlike to use?',
-    subtitle: 'Turn on the features that feel useful. You can change this anytime in Settings.',
+    subtitle: 'Turn on what you need. You can change this in Settings.',
   },
 ];
 
@@ -56,8 +46,6 @@ export function OnboardingScreen() {
 
   const [stepIndex, setStepIndex] = useState(0);
   const [focusAreas, setFocusAreas] = useState<FocusArea[]>([]);
-  const [routineTimes, setRoutineTimes] = useState<TimeOfDay[]>([]);
-  const [habitGoal, setHabitGoal] = useState(3);
   const [wellness, setWellness] = useState<WellnessPriority[]>([]);
   const [enabledModules, setEnabledModules] = useState<AppModule[]>(
     ALL_MODULES.filter((m) => m.defaultOn).map((m) => m.id),
@@ -75,14 +63,12 @@ export function OnboardingScreen() {
     switch (step.id) {
       case 'focus':
         return focusAreas.length > 0;
-      case 'times':
-        return routineTimes.length > 0;
       case 'wellness':
         return wellness.length > 0;
       default:
         return true;
     }
-  }, [step.id, focusAreas, routineTimes, wellness]);
+  }, [step.id, focusAreas, wellness]);
 
   async function next() {
     if (!isLast) {
@@ -93,8 +79,6 @@ export function OnboardingScreen() {
     settingsStore.set({ enabledModules });
     await completeOnboarding({
       focusAreas,
-      preferredRoutineTimes: routineTimes,
-      habitGoal,
       wellnessPriorities: wellness,
     });
   }
@@ -106,8 +90,8 @@ export function OnboardingScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
-      <View style={styles.topBar}>
+    <SafeAreaView role="main" style={[styles.safe, { backgroundColor: theme.colors.background }]}>
+      <View style={[styles.topBar, styles.column]}>
         {stepIndex > 0 ? (
           <IconButton icon="chevron-back" onPress={back} accessibilityLabel="Go back" />
         ) : (
@@ -121,12 +105,16 @@ export function OnboardingScreen() {
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, styles.column]}
+        showsVerticalScrollIndicator={false}
+      >
         <Text variant="caption" color="accentDeep" style={styles.kicker}>
-          {profile?.displayName ? `Hi ${profile.displayName.split(' ')[0]} ·` : ''} Let's set the
-          tone
+          {profile?.displayName
+            ? `Hi ${profile.displayName.split(' ')[0]}. A few questions first`
+            : 'A few questions first'}
         </Text>
-        <Text variant="title" style={styles.title}>
+        <Text variant="title" heading={1} style={styles.title}>
           {step.title}
         </Text>
         <Text variant="body" color="textSecondary" style={styles.subtitle}>
@@ -145,20 +133,6 @@ export function OnboardingScreen() {
                 onPress={() => toggle(focusAreas, o.id, setFocusAreas)}
               />
             ))}
-
-          {step.id === 'times' &&
-            ROUTINE_TIMES.map((o) => (
-              <SelectableCard
-                key={o.id}
-                title={o.label}
-                description={o.range}
-                icon={o.icon as keyof typeof Ionicons.glyphMap}
-                selected={routineTimes.includes(o.id)}
-                onPress={() => toggle(routineTimes, o.id, setRoutineTimes)}
-              />
-            ))}
-
-          {step.id === 'habits' && <HabitGoalStepper value={habitGoal} onChange={setHabitGoal} />}
 
           {step.id === 'wellness' &&
             WELLNESS_PRIORITIES.map((o) => (
@@ -186,50 +160,23 @@ export function OnboardingScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
-        <Button
-          label={isLast ? 'Begin' : 'Continue'}
-          onPress={next}
-          loading={busy}
-          disabled={!canAdvance}
-        />
+        <View style={[styles.column, styles.footerInner]}>
+          <Button
+            label={isLast ? 'Open LifeOS' : 'Next question'}
+            onPress={next}
+            loading={busy}
+            disabled={!canAdvance}
+          />
+        </View>
       </View>
     </SafeAreaView>
   );
 }
 
-function HabitGoalStepper({ value, onChange }: { value: number; onChange: (n: number) => void }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={[
-        styles.stepper,
-        { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-      ]}
-    >
-      <IconButton
-        icon="remove"
-        tone="soft"
-        onPress={() => onChange(Math.max(1, value - 1))}
-        accessibilityLabel="One fewer habit a day"
-      />
-      <View style={styles.stepperValue}>
-        <Text variant="display">{value}</Text>
-        <Text variant="caption" color="textMuted">
-          habit{value === 1 ? '' : 's'} a day
-        </Text>
-      </View>
-      <IconButton
-        icon="add"
-        tone="soft"
-        onPress={() => onChange(Math.min(12, value + 1))}
-        accessibilityLabel="One more habit a day"
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  // One readable column on a desktop, the full width of a phone.
+  column: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -237,25 +184,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
   },
-  iconSpacer: { width: 40, height: 40 },
+  iconSpacer: { width: 44, height: 44 },
   progressWrap: { flex: 1 },
   content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing['4xl'] },
   kicker: { marginBottom: spacing.sm, fontWeight: '600' },
   title: { marginBottom: spacing.sm },
   subtitle: { marginBottom: spacing['3xl'], maxWidth: 340 },
   options: { gap: spacing['sm+'] },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing['3xl'],
-    paddingVertical: spacing['3xl'],
-    borderRadius: radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  stepperValue: { alignItems: 'center', gap: spacing['2xs'] },
+  footerInner: { paddingHorizontal: spacing.xl },
   footer: {
-    paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     paddingBottom: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,

@@ -38,7 +38,7 @@ export function useResearchDataset(days: number) {
   const today = useToday();
   // The study has two participants. Tagging every row with the account it came
   // from is what lets the two exports be pooled without losing whose day is
-  // whose — and RLS plus the client-side build mean an export can only ever
+  // whose, and RLS plus the client-side build mean an export can only ever
   // contain the signed-in subject's own rows.
   const subjectId = useAuthStore((s) => s.session?.user.id ?? s.profile?.id ?? null);
 

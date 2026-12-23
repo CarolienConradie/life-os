@@ -3,6 +3,7 @@ import React, { memo, useRef, useState } from 'react';
 import {
   Animated,
   type GestureResponderEvent,
+  Platform,
   type PressableStateCallbackType,
   StyleSheet,
   View,
@@ -54,7 +55,7 @@ interface TaskRowProps {
   onReschedule?: () => void;
   /** Skip action shown in swipe-left for recurring occurrences. */
   onSkip?: () => void;
-  /** Opens an actions menu — the non-swipe path to reschedule/skip/edit/delete,
+  /** Opens an actions menu: the non-swipe path to reschedule/skip/edit/delete,
    *  so these are reachable with a mouse or keyboard (web) and discoverable on
    *  every platform. When omitted, no menu affordance is shown. */
   onMore?: () => void;
@@ -106,7 +107,7 @@ function TaskRowImpl({
   const category = resolveList(task.category, lists, theme.colors.textMuted);
   const priority = PRIORITY_BY_ID[task.priority] ?? { tone: 'textFaint' as const };
   // `RECURRENCE_BY_ID` is built from RECURRENCE_OPTIONS, which has no 'custom'
-  // entry (the composer offers it via a separate chip) — so a custom-repeat task
+  // entry (the composer offers it via a separate chip), so a custom-repeat task
   // would otherwise dereference `undefined.label` and crash the row. Fall back.
   const repeatWords = repeatLabel(task);
 
@@ -118,8 +119,8 @@ function TaskRowImpl({
     ? occurrenceLog?.status === 'completed'
     : task.completed || isCompletedToday(task);
   // Settled for this day, whichever way it was settled: done, set aside, or
-  // owned as missed. Skipped rows used to render exactly like open ones — full
-  // contrast, no strike — so a decision you had already made kept reading as a
+  // owned as missed. Skipped rows used to render exactly like open ones (full
+  // contrast, no strike) so a decision you had already made kept reading as a
   // line still waiting to be ticked. The checkbox stays empty (it was not done)
   // and the label says which; the strike just stops it asking.
   const settled =
@@ -136,7 +137,7 @@ function TaskRowImpl({
       ? theme.colors.accentDeep
       : theme.colors.textMuted;
 
-  // Skip applies to any recurring task — whether shown as an expanded occurrence
+  // Skip applies to any recurring task, whether shown as an expanded occurrence
   // (Upcoming view) or as a whole row on its current due date (Today / All /
   // Overdue). Reschedule is for one-time tasks; a recurring task moves forward
   // by skipping/completing, so it swaps the reschedule slot for skip.
@@ -189,14 +190,16 @@ function TaskRowImpl({
     );
   };
 
+  // Drawn behind the row before any swipe, so the web would tab to buttons nobody
+  // can see. The ⋯ menu has the same actions for the keyboard and screen readers.
   const renderRightActions = () => (
-    <View style={styles.rightActions}>
+    <View style={styles.rightActions} aria-hidden={Platform.OS === 'web'}>
       {showSkip && (
         <ActionButton
           label={`Skip ${task.title}`}
           icon="pause-outline"
           bg={theme.colors.accentSoft}
-          fg={theme.colors.accent}
+          fg={theme.colors.accentDeep}
           onPress={() => {
             close();
             onSkip?.();
@@ -255,8 +258,10 @@ function TaskRowImpl({
         rightThreshold={40}
         overshootLeft={false}
         overshootRight={false}
-        renderLeftActions={selectable ? undefined : renderLeftActions}
-        renderRightActions={selectable || !hasRightActions ? undefined : renderRightActions}
+        renderLeftActions={selectable || hasMouse ? undefined : renderLeftActions}
+        renderRightActions={
+          selectable || hasMouse || !hasRightActions ? undefined : renderRightActions
+        }
         onSwipeableWillOpen={
           selectable
             ? undefined
@@ -270,6 +275,7 @@ function TaskRowImpl({
         }
       >
         <Pressable
+          holdsControls={!!(selectable || onPress)}
           onPress={selectable ? onToggleSelect : onPress}
           nativeID={rowId}
           // A named target rather than an unlabeled "generic" one: what a tap on
@@ -369,7 +375,7 @@ function TaskRowImpl({
                 <View style={styles.metaItem}>
                   <Ionicons name="calendar-outline" size={12} color={theme.colors.textMuted} />
                   <Text variant="caption" color="textMuted">
-                    {/* A handled occurrence is history, not something owed —
+                    {/* A handled occurrence is history, not something owed:
                       "overdue" would be meaningless on it. */}
                     {effectiveCompleted || occurrenceLog
                       ? pastDay(occurrenceDate)
@@ -412,7 +418,7 @@ function TaskRowImpl({
                 </View>
               )}
               {/* The roll-forward's record of a day nobody decided about: an
-                absence, as an untouched habit day is — not a verdict in red. */}
+                absence, as an untouched habit day is, not a verdict in red. */}
               {occurrenceLog?.status === 'missed' && (
                 <View style={styles.metaItem}>
                   <Ionicons name="ellipse-outline" size={12} color={theme.colors.textFaint} />
@@ -424,7 +430,7 @@ function TaskRowImpl({
               {/* Only when it was finished on some *other* day. A struck-through
                 title under a filled checkbox already says "done", and "Done
                 Today" on today's list said it a second time in the row where it
-                carried the least — the date is worth printing exactly when it
+                carried the least: the date is worth printing exactly when it
                 is not the one you are looking at. */}
               {effectiveCompleted && !isOccurrence && task.completedAt && !completedToday && (
                 <View style={styles.metaItem}>
@@ -524,7 +530,6 @@ function TaskRowImpl({
             {onMore && !selectable && (
               <Pressable
                 onPress={onMore}
-                hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel={`Actions for ${task.title}`}
                 style={({ pressed }) => [styles.moreBtn, pressed && { opacity: 0.6 }]}
@@ -558,6 +563,7 @@ function ActionButton({
   return (
     <Pressable
       onPress={onPress}
+      tabIndex={Platform.OS === 'web' ? -1 : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
       style={[styles.actionBtn, { backgroundColor: bg }]}

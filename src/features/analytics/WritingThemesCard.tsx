@@ -16,7 +16,7 @@ interface WritingThemesCardProps {
 }
 
 /**
- * One written source — its themes, and how much of it there is.
+ * One written source: its themes, and how much of it there is.
  *
  * The themes are chips rather than a chart because the quantity attached to
  * each ("11 days") is the point, and a bar chart of word counts invites reading

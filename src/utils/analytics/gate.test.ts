@@ -58,6 +58,18 @@ describe('the evidence gate', () => {
     expect(waitingLabel(f)).toBe('needs 1 more day');
   });
 
+  it('says one of a unit whose plural is not its last word', () => {
+    const waiting = (unit: string) =>
+      waitingLabel({ shortfall: 1, unit } as Parameters<typeof waitingLabel>[0]);
+    expect(waiting('skips with a reason')).toBe('needs 1 more skip with a reason');
+    expect(waiting('readings in a second two-hour window')).toBe(
+      'needs 1 more reading in a second two-hour window',
+    );
+    expect(waiting('days it began')).toBe('needs 1 more day it began');
+    expect(waiting('runs that began')).toBe('needs 1 more run that began');
+    expect(waiting('completed dated tasks')).toBe('needs 1 more completed dated task');
+  });
+
   it('accepts a literal threshold as well as a named one', () => {
     expect(gateFor(7)).toBe(7);
     expect(gateFor('spread')).toBe(EVIDENCE_GATES.spread);

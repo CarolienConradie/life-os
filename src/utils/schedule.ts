@@ -8,8 +8,8 @@ import { addDays, daysBetween } from './date.ts';
  * or last weekday. Habits keep their own pauses, schedule history and span
  * targets around it; tasks build their repeat rules on it.
  *
- * Tasks had presets walked forward from the current due date — no every-3-days,
- * no 2nd Tuesday, and moving a weekly task's date moved its weekday for good —
+ * Tasks had presets walked forward from the current due date: no every-3-days,
+ * no 2nd Tuesday, and moving a weekly task's date moved its weekday for good,
  * while the habits engine beside them already knew all of this.
  */
 
@@ -22,7 +22,7 @@ export function isEveryNthDay(anchor: ISODateString, date: ISODateString, n: num
   return diff >= 0 && diff % Math.max(1, n) === 0;
 }
 
-/** Day `monthDay` of its month, clamped to a shorter month's last day — the
+/** Day `monthDay` of its month, clamped to a shorter month's last day: the
  *  31st is the 30th in April, not skipped. `-1` is the last day. */
 export function isMonthDay(date: ISODateString, monthDay: number): boolean {
   const d = dayOf(date);
@@ -30,7 +30,7 @@ export function isMonthDay(date: ISODateString, monthDay: number): boolean {
   return d.getDate() === (monthDay < 0 ? last : Math.min(monthDay, last));
 }
 
-/** The `nth` (1–4) `weekday` of its month — "2nd Tuesday" — or, for `-1`, the
+/** The `nth` (1–4) `weekday` of its month, "2nd Tuesday", or, for `-1`, the
  *  last one. */
 export function isNthWeekday(date: ISODateString, nth: number, weekday: number): boolean {
   const d = dayOf(date);
@@ -88,7 +88,7 @@ function onItsDayOfMonth(rule: RecurrenceRule, date: ISODateString): boolean {
   return isMonthDay(date, rule.monthDay ?? dayOf(rule.start).getDate());
 }
 
-/** How far ahead one step of a rule can be, in days — the search's bound. */
+/** How far ahead one step of a rule can be, in days: the search's bound. */
 function horizonOf(rule: RecurrenceRule): number {
   const every = stepOf(rule);
   switch (rule.freq) {
@@ -103,7 +103,7 @@ function horizonOf(rule: RecurrenceRule): number {
   }
 }
 
-/** The first day after `from` the rule lands on, or null when there is none —
+/** The first day after `from` the rule lands on, or null when there is none:
  *  the rule's end has passed. */
 export function nextRuleDate(rule: RecurrenceRule, from: ISODateString): ISODateString | null {
   const bound = horizonOf(rule);
@@ -118,8 +118,8 @@ export function nextRuleDate(rule: RecurrenceRule, from: ISODateString): ISODate
 }
 
 /**
- * A task's repeat as a rule: its own, or — for a task from before rules
- * (migration 0067) — its preset read as one, from its current due date as the
+ * A task's repeat as a rule: its own, or, for a task from before rules
+ * (migration 0067): its preset read as one, from its current due date as the
  * presets always were. Undefined for a one-off, an undated repeat, and chosen
  * days with none chosen.
  */
@@ -159,8 +159,8 @@ export function ruleOf(
 }
 
 /**
- * The occurrence after `from`, for a task's repeat. `doneOn` — the day it was
- * done — is where an "every!" repeat counts its next one from. `logged` is how
+ * The occurrence after `from`, for a task's repeat. `doneOn`: the day it was
+ * done: is where an "every!" repeat counts its next one from. `logged` is how
  * many occurrences are already logged, for a repeat that ends after N times.
  *
  * Returns `from` itself for a repeat that can't advance (chosen days with none

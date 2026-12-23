@@ -18,8 +18,8 @@ import { loadSlice } from './loadSlice';
  *
  *   • **Opens** are recorded automatically on every foreground. They exist for
  *     days nothing else does, which is the whole point.
- *   • **Closing a day** is a recorded decision — "I have looked at yesterday and
- *     there is nothing more to log for it" — offered the morning after, never
+ *   • **Closing a day** is a recorded decision: "I have looked at yesterday and
+ *     there is nothing more to log for it": offered the morning after, never
  *     prompted during a day still being lived.
  *
  * Fills forward only. Nothing can reconstruct whether the app was opened last

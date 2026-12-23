@@ -17,11 +17,11 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { motion, radius, spacing, type Theme } from '@/constants/theme';
-import { IntentionPill, WeekStrip } from '@/features';
+import { WeekStrip } from '@/features';
 import { useTheme } from '@/hooks/useTheme';
 
 /**
- * Component gallery — a live catalog of every primitive, feature composite,
+ * Component gallery: a live catalog of every primitive, feature composite,
  * and token used across the app. Rendered in-app rather than as a separate
  * Storybook build so it always mirrors production styles; gated behind
  * __DEV__ + a Profile screen entry so it doesn't ship to end users.
@@ -72,7 +72,7 @@ export function ShowcaseScreen() {
             Caption 13: for meta, timestamps, status.
           </Text>
           <Text variant="label" color="textMuted">
-            LABEL 11: uppercase eyebrows
+            Label 13: names a group of controls
           </Text>
           <Text variant="serif">Serif: reserved for reflective moments and intentions.</Text>
         </View>
@@ -184,7 +184,7 @@ export function ShowcaseScreen() {
         <EmptyState
           icon="sunny-outline"
           title="Nothing due"
-          message="A clear, open day. Add something small to nudge the week forward."
+          message="Nothing is planned for today."
           actionLabel="Add a task"
           onAction={() => {}}
         />
@@ -200,12 +200,8 @@ export function ShowcaseScreen() {
 
       <ShowcaseSection title="Today · composites">
         <View style={{ gap: spacing.md }}>
-          <IntentionPill onPress={() => {}} />
           <WeekStrip />
         </View>
-        <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
-          IntentionPill renders empty when no morning entry is set. That's expected in dev.
-        </Text>
       </ShowcaseSection>
     </Screen>
   );
@@ -224,7 +220,7 @@ function ShowcaseSection({
     <View style={styles.section}>
       <View style={styles.sectionHead}>
         <Text variant="label" color="textMuted">
-          {title.toUpperCase()}
+          {title}
         </Text>
         {caption ? (
           <Text variant="caption" color="textMuted">
@@ -345,7 +341,7 @@ function TokenTile({ label, value }: { label: string; value: string }) {
       ]}
     >
       <Text variant="label" color="textMuted">
-        {label.toUpperCase()}
+        {label}
       </Text>
       <Text variant="bodyStrong">{value}</Text>
     </View>

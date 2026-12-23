@@ -32,7 +32,7 @@ const STYLE_ID = 'lifeos-eink-preview';
  * What the theme can't reach, on web. The panel shows no colour at all, so a
  * habit's own colour, an emoji or a photo turns grey on it too; the filter
  * shows that honestly rather than pretending the data has no hue. And CSS
- * transitions — the web hover and press effects — are stopped outright, since
+ * transitions, the web hover and press effects, are stopped outright, since
  * the panel can't play them. On the root element the filter leaves fixed
  * positioning alone, so sheets and toasts still sit where they should.
  */

@@ -23,11 +23,11 @@ interface SkipButtonProps {
   /**
    * Whether pressing this *is* the skip.
    *
-   * `true` (default) — the row is about to disappear, so the button fills in
+   * `true` (default): the row is about to disappear, so the button fills in
    * and holds for `SKIP_GRACE_MS` before handing over, letting the gesture
    * finish on screen.
    *
-   * `false` — the press only opens a confirmation sheet. Filling in would
+   * `false`: the press only opens a confirmation sheet. Filling in would
    * claim something that hasn't happened yet, and delaying would just make the
    * sheet feel slow, so the button gives the press nudge and gets out of the
    * way.
@@ -41,8 +41,8 @@ interface SkipButtonProps {
  * Skipping used to be the one interaction with no feedback at all: the row
  * simply vanished, which reads as a glitch rather than a decision. Choosing
  * *not* to do something is still a choice worth acknowledging, so this mirrors
- * the checkbox — a fill sweeps in, the arrow nudges forward and settles into a
- * "set aside" state — and only then hands control back to the caller.
+ * the checkbox: a fill sweeps in, the arrow nudges forward and settles into a
+ * "set aside" state, and only then hands control back to the caller.
  *
  * Sound and haptics are deliberately *not* fired here. The stores own that (see
  * `fireCompletionFeedback`), so a skip is heard once, whether it came from this
@@ -80,7 +80,7 @@ export function SkipButton({ onSkip, label, size = 30, color, defer = true }: Sk
               }),
             ]
           : []),
-        // The arrow travels the way the action does — forward, past it.
+        // The arrow travels the way the action does: forward, past it.
         Animated.sequence([
           Animated.timing(nudge, {
             toValue: 5,
@@ -151,7 +151,7 @@ export function SkipButton({ onSkip, label, size = 30, color, defer = true }: Sk
           <Ionicons
             name="play-skip-forward"
             size={size * 0.52}
-            color={skipping ? theme.colors.onPrimary : theme.colors.textFaint}
+            color={skipping ? theme.colors.onPrimary : theme.colors.textMuted}
           />
         </Animated.View>
       </Animated.View>

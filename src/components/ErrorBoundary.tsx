@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { radius, spacing } from '@/constants/theme';
 
 import { Text } from './Text';
@@ -71,9 +72,12 @@ function DefaultFallback({
 }) {
   return (
     <View style={styles.wrap}>
-      <Text variant="title">Something went sideways</Text>
+      <Text variant="title" heading={1}>
+        This page stopped working
+      </Text>
       <Text variant="body" color="textMuted" style={styles.body}>
-        {scope ? `A problem crept into ${scope}. ` : ''}Tap to try again. Your data is safe.
+        {scope ? `The problem is in ${scope}. ` : ''}Your data is safe. Try again, and if it keeps
+        happening, reload the app.
       </Text>
       {__DEV__ && (
         <Text variant="caption" color="textMuted" style={styles.detail}>

@@ -18,7 +18,7 @@ interface CoveragePanelProps {
 }
 
 /**
- * How complete the dataset is — deliberately the first thing on the screen.
+ * How complete the dataset is: deliberately the first thing on the screen.
  *
  * During baseline this matters more than any value in it. A mean over three
  * answered days is not a description of a fortnight, and a variable that looks

@@ -21,14 +21,14 @@ interface PlainLanguageCardProps {
  * Two things this card is careful about, both of which are the reason it can
  * exist on a page governed by `docs/ANALYTICS-PLAN.md` at all:
  *
- * 1. **It says a machine wrote it, by name.** Not a disclaimer in settings — on
+ * 1. **It says a machine wrote it, by name.** Not a disclaimer in settings, on
  *    the card, under the words. A sentence that reads like the app's own voice
  *    while carrying a model's phrasing is the one shape this feature must not
  *    take.
  * 2. **It never stands alone.** The computed findings are directly below it,
  *    unchanged, and this card renders nothing at all when the paragraph is
  *    missing or was rejected. So the page is complete without it, and the
- *    paragraph is a way in rather than a replacement — which is what keeps the
+ *    paragraph is a way in rather than a replacement, which is what keeps the
  *    numbers, not the prose, as the thing of record.
  */
 export function PlainLanguageCard({ summary, loading }: PlainLanguageCardProps) {
@@ -41,7 +41,7 @@ export function PlainLanguageCard({ summary, loading }: PlainLanguageCardProps) 
     return (
       <Card padding={16} style={styles.card} tone="muted">
         <View style={styles.attribution}>
-          <Ionicons name="sparkles-outline" size={12} color={theme.colors.textFaint} />
+          <Ionicons name="create-outline" size={12} color={theme.colors.textFaint} />
           <Text variant="caption" color="textMuted" style={styles.attributionText}>
             {AI_OFF_IN_DEMO_MESSAGE}
           </Text>
@@ -69,7 +69,7 @@ export function PlainLanguageCard({ summary, loading }: PlainLanguageCardProps) 
         {summary.text}
       </Text>
       <View style={styles.attribution}>
-        <Ionicons name="sparkles-outline" size={12} color={theme.colors.textFaint} />
+        <Ionicons name="create-outline" size={12} color={theme.colors.textFaint} />
         <Text variant="caption" color="textMuted" style={styles.attributionText}>
           Wording by {summary.model}, over the figures below. It was given the finished sentences
           and nothing else, and anything it wrote that added a number, advised or explained was

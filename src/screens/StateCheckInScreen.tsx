@@ -2,10 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
+import { Pressable } from '@/components/Pressable';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import {
@@ -34,7 +35,7 @@ type CheckInRoute = RouteProp<AppStackParamList, 'StateCheckIn'>;
  *
  * Kept as one table because the three prompts have to stay the same screen.
  * They used to diverge: morning and evening opened this, while the midday
- * reminder opened the separate mood check-in — a different set of questions
+ * reminder opened the separate mood check-in: a different set of questions
  * writing to a different table, under a button that also said "Check in".
  */
 const SLOT_VARIABLES: Record<StateSlot, StateVariable[]> = {
@@ -62,7 +63,7 @@ const SLOT_COPY: Record<StateSlot, { when: string; note: string }> = {
  * The daily state check-in, on its own.
  *
  * This used to be step one of a four-step ritual, with gratitude, affirmations
- * and an intention behind it — which made the cheapest and most valuable part
+ * and an intention behind it, which made the cheapest and most valuable part
  * of the day's record hostage to the most expensive. On a morning with no time
  * or no appetite for journalling you skipped the whole thing, and the numbers
  * went with it. The brief already notes that skipped days are disproportionately
@@ -93,7 +94,7 @@ export function StateCheckInScreen() {
   const isCatchUp = targetDate !== today;
 
   // One screen for all three prompts. The midday slot asks the momentary block
-  // and nothing else — see `constants/dailyState.ts` for why.
+  // and nothing else, see `constants/dailyState.ts` for why.
   const variables = SLOT_VARIABLES[slot];
   const existing = useDailyStateStore(selectStateFor(targetDate, slot));
   const saveState = useDailyStateStore((s) => s.save);
@@ -127,7 +128,7 @@ export function StateCheckInScreen() {
   }
 
   const copy = SLOT_COPY[slot];
-  // The optional practice each slot opens onto. Midday has none — the middle of
+  // The optional practice each slot opens onto. Midday has none: the middle of
   // the day is the one prompt with nothing longer behind it, which is most of
   // why it is worth asking at all.
   const practice =
@@ -202,7 +203,7 @@ export function StateCheckInScreen() {
           multiline
         />
 
-        {/* The door to the longer practice, for the days you want it — offered,
+        {/* The door to the longer practice, for the days you want it: offered,
           never required, and never a thing left undone if you close here. */}
         {practice ? (
           <Pressable

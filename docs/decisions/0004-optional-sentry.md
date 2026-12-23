@@ -1,4 +1,4 @@
-# ADR 0004 — Optional Sentry integration
+# ADR 0004: Optional Sentry integration
 
 **Status**: Accepted
 **Date**: 2026-07
@@ -24,10 +24,10 @@ no-op otherwise.
 
 The wrapper is called from:
 
-- `App.tsx` — `initSentry()` on boot.
-- `ErrorBoundary` — `captureException` in `componentDidCatch`.
-- `authStore` — `setUser` on sign-in, `setUser(null)` on sign-out.
-- `syncEngine` — `captureException` on the _first_ failure of each op
+- `App.tsx`: `initSentry()` on boot.
+- `ErrorBoundary`: `captureException` in `componentDidCatch`.
+- `authStore`: `setUser` on sign-in, `setUser(null)` on sign-out.
+- `syncEngine`: `captureException` on the _first_ failure of each op
   (persistent failures don't spam the project).
 
 ## Consequences
@@ -38,7 +38,7 @@ The wrapper is called from:
   the wrapper's header.
 - **TypeScript can't type-check against Sentry's real types** because
   they're behind a dynamic require. The wrapper types the module as
-  `any` locally — small blast radius, worth the portability.
+  `any` locally: small blast radius, worth the portability.
 - **We forgo Sentry's Expo integration `sentry-expo`.** It was
   deprecated in favour of the RN SDK; using it would be tech debt on
   arrival.

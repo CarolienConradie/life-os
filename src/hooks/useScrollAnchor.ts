@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
 
-/** How long to hold the offset — long enough to cover the re-sort + focus restore. */
+/** How long to hold the offset: long enough to cover the re-sort + focus restore. */
 const PIN_DURATION_MS = 250;
 
 /**
@@ -9,7 +9,7 @@ const PIN_DURATION_MS = 250;
  *
  * Skipping or completing a habit re-sorts the list so the row drops to the
  * bottom. On web the closing sheet then restores focus to that row, and the
- * browser scrolls the (now bottom-most) element into view — the page jumps to
+ * browser scrolls the (now bottom-most) element into view: the page jumps to
  * the end of the list and the user has to scroll back up every time.
  *
  * `preserveScroll()` snapshots the current offset and re-pins it for a few

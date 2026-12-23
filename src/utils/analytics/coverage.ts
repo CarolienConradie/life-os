@@ -15,7 +15,7 @@ import { longestRun } from './runs';
  * `docs/ANALYTICS-PLAN.md` §1 puts coverage on the audit side for that reason,
  * and Phase C asks for this one in both places.
  *
- * Still one variable, two stretches of calendar — the same shape as
+ * Still one variable, two stretches of calendar: the same shape as
  * `compare.ts`, which is what keeps it inside the rule barring relationships
  * between two *variables*.
  *
@@ -36,11 +36,11 @@ import { longestRun } from './runs';
  * A day with nothing in it used to be one thing. With `app_days` (migration
  * 0049) it is up to three, and the detail line says which:
  *
- *   • **closed** — the person looked at the day and recorded that there was
+ *   • **closed**: the person looked at the day and recorded that there was
  *     nothing more to log. An answer, not a gap.
- *   • **not opened** — the app was never in the foreground. The rate below is
+ *   • **not opened**: the app was never in the foreground. The rate below is
  *     still true and it is not about that day's behaviour.
- *   • neither — here, and said nothing.
+ *   • neither: here, and said nothing.
  *
  * The two counts overlap (a day is closed the morning after, so a day can be
  * both) and are stated as separate facts rather than as a partition, which is
@@ -71,7 +71,7 @@ export interface CoverageWindow {
   longestSilence: number;
   /** Of the unrecorded days, those closed as having nothing to log. */
   closed: number;
-  /** Of the unrecorded days, those the app was never opened on — counted only
+  /** Of the unrecorded days, those the app was never opened on: counted only
    *  from the day the open log itself begins. */
   notOpened: number;
 }
@@ -104,7 +104,7 @@ function windowFor(
   appDays: Record<ISODateString, AppDay>,
   openLogBegins: ISODateString | null,
 ): CoverageWindow {
-  // Nothing recorded, ever. Not thirty silent days — thirty days before the
+  // Nothing recorded, ever. Not thirty silent days: thirty days before the
   // instrument existed, which is refusal 1 at its limit. Reading them as 0%
   // coverage would be the one case where this finding states a number about a
   // dataset that has not started.
@@ -130,7 +130,7 @@ function windowFor(
     const known = appDays[date];
     if (known?.closedAt) closed += 1;
     // A day before the open log began has no row, and no row is not an
-    // absence — it is a day nothing was watching.
+    // absence: it is a day nothing was watching.
     if (openLogBegins !== null && date >= openLogBegins && !known?.firstOpenAt) notOpened += 1;
   }
   return {
@@ -173,13 +173,13 @@ export function buildCoverage(
  * What the window control's "4 weeks" actually holds, in one line.
  *
  * Every count on the page is out of fewer days than the control's label more
- * often than not, and the reader is left to do the subtraction — usually
+ * often than not, and the reader is left to do the subtraction, usually
  * wrongly, reading the shortfall as missed days. Two things shorten a window
  * for everything on the page at once, so they are said here rather than in
  * every finding: a record that starts inside the window (thirteen weeks of a
  * five-week-old record is five weeks), and today, which is never a miss while
- * it is still going. What shortens one finding only — a habit younger than the
- * window — that finding says itself.
+ * it is still going. What shortens one finding only: a habit younger than the
+ * window: that finding says itself.
  */
 export function windowCaption(
   trend: CoverageTrend,
@@ -223,7 +223,7 @@ function rate(w: CoverageWindow): number {
  *
  * Deliberately verdict-free, like the window comparison it is modelled on: a
  * direction and two counts, no colour for better or worse. A month with less in
- * it is a month with less in it — the app does not get to call that a lapse, and
+ * it is a month with less in it: the app does not get to call that a lapse, and
  * the moment it does it starts changing what it is measuring.
  */
 export function coverageFinding(trend: CoverageTrend, windowDays: number): Finding {
@@ -251,7 +251,7 @@ export function coverageFinding(trend: CoverageTrend, windowDays: number): Findi
     statement: () =>
       `Something was recorded on ${current.logged} of ${current.days} days (${rate(current)}%), against ${previous!.logged} of ${previous!.days} (${rate(previous!)}%) in the ${windowDays} days before.`,
     /**
-     * The gap between the two windows, with its interval — which is the only
+     * The gap between the two windows, with its interval, which is the only
      * part of this card that answers "has anything actually changed".
      *
      * Two months of thirty days each put a difference of under about fifteen
@@ -298,12 +298,12 @@ export function coverageFinding(trend: CoverageTrend, windowDays: number): Findi
  * The same classification the notebook uses (`analysis/missingness.py`), so
  * the screen and the analysis call a day the same thing:
  *
- * - `recorded` — a state or mood check-in;
- * - `closed` — nothing, and later recorded as having nothing to log;
- * - `absent` — nothing, and the app was not opened;
- * - `silent` — nothing, the app was opened, nothing said;
- * - `unknown` — nothing, before the open log began;
- * - `today` — not over yet, and not a silent day until it is.
+ * - `recorded`: a state or mood check-in;
+ * - `closed`: nothing, and later recorded as having nothing to log;
+ * - `absent`: nothing, and the app was not opened;
+ * - `silent`: nothing, the app was opened, nothing said;
+ * - `unknown`: nothing, before the open log began;
+ * - `today`, not over yet, and not a silent day until it is.
  *
  * Days before the record begins are left out entirely rather than drawn as
  * blanks: a strip that opened with a month of grey before the first check-in

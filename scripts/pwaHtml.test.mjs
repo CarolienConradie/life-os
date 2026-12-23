@@ -41,15 +41,6 @@ describe('the exported page', () => {
     expect(viewport(html)).toContain('width=device-width');
   });
 
-  it('hides the focus ring from the mouse, not from the keyboard', () => {
-    expect(html).toContain('input:focus-visible');
-    expect(html).toContain('outline: 2px solid currentColor');
-    // Except inside a box that draws the ring itself.
-    expect(html).toContain('[data-ringed] input:focus-visible');
-    // The old rule hid it from everyone, and won every specificity fight.
-    expect(html).not.toContain('outline: none !important');
-  });
-
   it('registers the service worker from a file, so the CSP needs no inline script', () => {
     expect(html).toContain(`<script src="/${SW_REGISTER_PATH}" defer></script>`);
     expect(html).not.toMatch(/<script>[^<]/);
@@ -101,7 +92,7 @@ describe('the service worker', () => {
 
   it('deletes the caches of every earlier build, including the old fixed name', () => {
     // 'lifeos-v1' never changed, so each deploy piled a new bundle into the
-    // same cache and removed nothing — every version the device had ever seen
+    // same cache and removed nothing: every version the device had ever seen
     // stayed on it until someone cleared site data.
     expect(source).toContain("n.startsWith('lifeos-')");
     expect(source).toContain('caches.delete(n)');

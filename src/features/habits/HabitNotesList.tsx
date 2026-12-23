@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { spacing } from '@/constants/theme';
 import type { Habit, ISODateString } from '@/types';
@@ -12,7 +13,7 @@ const SHOWN = 5;
 
 /**
  * The latest notes on a habit, newest first; each opens its day. Nothing at
- * all until there is a note — the heatmap's hint says where they are written.
+ * all until there is a note: the heatmap's hint says where they are written.
  */
 export function HabitNotesList({
   habit,

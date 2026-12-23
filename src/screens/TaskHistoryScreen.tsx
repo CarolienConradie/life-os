@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { Divider } from '@/components/Divider';
 import { EmptyState } from '@/components/EmptyState';
 import { IconButton } from '@/components/IconButton';
+import { Pressable } from '@/components/Pressable';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { SKIP_REASON_LABEL } from '@/constants/skipReasons';
@@ -143,7 +144,9 @@ export function TaskHistoryScreen() {
           accessibilityLabel="Go back"
         />
         <View style={{ flex: 1 }}>
-          <Text variant="title">Task History</Text>
+          <Text variant="title" heading={1}>
+            Task history
+          </Text>
         </View>
       </View>
 
@@ -197,7 +200,7 @@ export function TaskHistoryScreen() {
           onPress={prevMonth}
           accessibilityLabel="Previous month"
         />
-        <Text variant="heading">
+        <Text variant="heading" heading={2}>
           {MONTHS[month]} {year}
         </Text>
         <IconButton
@@ -247,7 +250,7 @@ export function TaskHistoryScreen() {
                 style={[
                   styles.dayCell,
                   isSelected && {
-                    backgroundColor: theme.colors.accentDeep + '22',
+                    backgroundColor: theme.colors.accentSoft,
                     borderRadius: radius.sm,
                   },
                 ]}
@@ -415,6 +418,7 @@ const styles = StyleSheet.create({
   dayCell: {
     width: '14.28%',
     aspectRatio: 1.1,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing['2xs'],

@@ -12,7 +12,7 @@ import { normalizeTags } from './tags';
  * work, high priority.
  *
  * Design rules:
- *   - Conservative. A token is only consumed when it's unambiguous — bare
+ *   - Conservative. A token is only consumed when it's unambiguous: bare
  *     numbers stay in the title ("buy 5 apples" keeps the 5), times need am/pm
  *     or a colon, categories must match a real category, and a day or a month
  *     is a whole word from a closed list. That last one was a prefix: "monthly"
@@ -21,13 +21,13 @@ import { normalizeTags } from './tags';
  *   - Pure and dependency-light so it's trivial to unit-test. Dates resolve
  *     against the local day (via the same helpers the rest of the app uses).
  *   - Order matters: priority/category first, then recurrence, then time, then
- *     date — each strips its match so later matchers see a cleaner string.
+ *     date: each strips its match so later matchers see a cleaner string.
  *   - Every reading says what it consumed (`matched`), and any reading can be
  *     turned off (`ignore`): a capture's chips undo one reading at a time, and
  *     the words go back into the title.
  */
 
-/** A reading the parser can make — one chip in a capture's preview. */
+/** A reading the parser can make: one chip in a capture's preview. */
 export type QuickField =
   'priority' | 'category' | 'tags' | 'recurrence' | 'estimate' | 'time' | 'date';
 
@@ -114,7 +114,7 @@ const words = (table: Record<string, number>) =>
     .join('|');
 const WD = words(WEEKDAY);
 /** Without a lead-in ("on", "by", "next", "this") "sat" and "sun" are words
- *  first — "sat down with Sam", "sun cream" — so only they need one. */
+ *  first ("sat down with Sam", "sun cream") so only they need one. */
 const WD_BARE = words(
   Object.fromEntries(Object.entries(WEEKDAY).filter(([w]) => w !== 'sat' && w !== 'sun')),
 );
@@ -202,7 +202,7 @@ export function parseQuickTask(
 
   // Category & tags (#token)
   // The first #token that matches a known category becomes the category; every
-  // other #token becomes a free-form tag. All are stripped from the title —
+  // other #token becomes a free-form tag. All are stripped from the title,
   // unless that reading is turned off, when the token stays as typed.
   const tags: string[] = [];
   s = s.replace(/\s#([a-z0-9_-]+)/gi, (m, token: string) => {
@@ -259,7 +259,7 @@ export function parseQuickTask(
           return { freq: 'month', every: 1, nth, weekday: weekdayOf(m[2]!)! };
         },
       },
-      // "every 3 days", "every other day", "every 6 weeks", "every 2 months" —
+      // "every 3 days", "every other day", "every 6 weeks", "every 2 months",
       // what a preset already says ("every 2 weeks", "every other week") stays
       // one.
       {
@@ -302,7 +302,7 @@ export function parseQuickTask(
       }
     }
     if (!result.recurrence && !ruleDraft) {
-      // "every other tue" — every two weeks, on that day.
+      // "every other tue": every two weeks, on that day.
       const other = new RegExp(`\\severy\\s+other\\s+(${WD})s?\\b`, 'i');
       const om = s.match(other);
       if (om) {
@@ -388,7 +388,7 @@ export function parseQuickTask(
         },
       );
       if (matched === s) {
-        // 6pm / at 6 pm (no minutes) — only with am/pm, to avoid eating bare numbers
+        // 6pm / at 6 pm (no minutes), only with am/pm, to avoid eating bare numbers
         matched = s.replace(/\s(?:at\s+)?(\d{1,2})\s*(am|pm)\b/i, (m, h: string, ap: string) => {
           const hour = (Number(h) % 12) + (ap.toLowerCase() === 'pm' ? 12 : 0);
           setTime(hour, 0);
@@ -467,7 +467,7 @@ export function parseQuickTask(
     }
   }
 
-  // A repeat on a weekday with no explicit date starts on that weekday — part
+  // A repeat on a weekday with no explicit date starts on that weekday: part
   // of the repeat, not a date of its own.
   if (recurrenceWeekday !== undefined && !result.dueDate) {
     result.dueDate = nextWeekday(recurrenceWeekday);

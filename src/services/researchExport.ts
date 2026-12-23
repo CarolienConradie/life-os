@@ -19,7 +19,7 @@ import {
 /**
  * Export the research dataset for analysis in Python.
  *
- * The app collects; Python analyses. Nothing here computes a statistic — it
+ * The app collects; Python analyses. Nothing here computes a statistic: it
  * serialises the same `buildResearchDataset` output the in-app dashboard reads,
  * so the file and the screen can never disagree.
  */
@@ -49,7 +49,7 @@ export interface ResearchExportBundle {
   caveats: string[];
   rows: DailyObservation[];
   /**
-   * One row per scheduled habit occurrence (schema 4; `period_end` from 6) — the missingness
+   * One row per scheduled habit occurrence (schema 4; `period_end` from 6): the missingness
    * dataset. JSON only: a CSV holds one table, and the day grain is that table.
    */
   occurrence_columns: string[];
@@ -64,33 +64,33 @@ export interface ResearchExportBundle {
 }
 
 /**
- * 6 — occurrences gain `period_end`, and `period` two values: 'month' for a
+ * 6: occurrences gain `period_end`, and `period` two values: 'month' for a
  *     habit counted per calendar month and 'stretch' for one counted per
  *     stretch of N days (`period_end` says how long it ran). The day-grain
  *     `rows` are unchanged; a span habit counts in them as a weekly one always
- *     has — due every day of its span, done once the span's target is met.
- * 5 — `instrument_changes`: the dated ledger of every change to a question's
+ *     has: due every day of its span, done once the span's target is met.
+ * 5: `instrument_changes`: the dated ledger of every change to a question's
  *     wording or scale and to which questions a slot asks
  *     (`constants/instrumentChanges.ts`), one row per affected question. JSON
  *     only. Nothing in `rows` changed; the file can now say where a series
  *     joins two versions of a question.
- * 4 — a second table, `occurrences`: one row per scheduled habit occurrence,
+ * 4: a second table, `occurrences`: one row per scheduled habit occurrence,
  *     with its outcome (logged, partial, excused, owned, silent), skip reason,
  *     whether the app was opened and the day closed, and whether a completion
  *     was ticked on the day it is for. JSON only. The day-grain `rows` are
  *     unchanged.
- * 3 — five columns, all additive: `app_opened`, `first_open_at` and
+ * 3: five columns, all additive: `app_opened`, `first_open_at` and
  *     `day_closed` (migration 0049, the app's own record of each day), and
  *     `morning_state_duration_ms` / `evening_state_duration_ms` (migration 0050,
  *     raw time spent answering). Shipped without this bump at first, and the
- *     Python loader read `first_open_at` as a number — every value NaN.
+ *     Python loader read `first_open_at` as a number: every value NaN.
  *     `researchExport.fixture.test.ts` now fails when the export and the
  *     loader's fixtures disagree, which is what should have caught it.
- * 2 — mood moved to a 1–10 scale on every surface (migration 0041). The
+ * 2: mood moved to a 1–10 scale on every surface (migration 0041). The
  *     `mood_*_1to5` columns are renamed to `mood_*` and joined by `mood_scale`,
  *     and `checkin_energy_mean` / `checkin_stress_mean` are added now that
  *     check-ins genuinely ask them.
- * 1 — initial.
+ * 1: initial.
  */
 export const RESEARCH_SCHEMA_VERSION = 6;
 

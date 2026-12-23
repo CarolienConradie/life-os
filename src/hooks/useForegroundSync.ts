@@ -17,7 +17,7 @@ import { useAuthStore } from '@/store/authStore';
  *
  * Ordering matters: flush the local outbox first (force, bypassing backoff),
  * then pull. Pulling first could merge the server's *old* copy over a pending
- * local write's view — every store merges on `updatedAt`, so nothing is lost,
+ * local write's view: every store merges on `updatedAt`, so nothing is lost,
  * but pushing first means the pull sees the freshest remote state.
  */
 export function useForegroundSync() {

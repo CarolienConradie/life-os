@@ -17,6 +17,10 @@ import { AppNavigator } from './AppNavigator';
 import { AuthNavigator } from './AuthNavigator';
 import { toNavTheme } from './navTheme';
 
+/** Loading and setup are not routes, so they have no title of their own. */
+const tabTitle = (options?: { title?: string }, route?: { name: string }) =>
+  options?.title ?? route?.name ?? 'LifeOS';
+
 /**
  * Decides which zone of the app to show, purely from auth state:
  *
@@ -26,7 +30,7 @@ import { toNavTheme } from './navTheme';
  *   authed, onboarded       → App
  *
  * Keeping this a single switch (rather than imperative navigation) means auth
- * changes — sign-in, sign-out, token expiry — re-route the user automatically.
+ * changes (sign-in, sign-out, token expiry) re-route the user automatically.
  */
 export function RootNavigator() {
   const theme = useTheme();
@@ -37,10 +41,10 @@ export function RootNavigator() {
   useForegroundSync();
   useReminderSync();
   useAppBadge();
-  // Records that the app was here today — the column that exists for days
+  // Records that the app was here today: the column that exists for days
   // nothing else does. See useRecordAppOpen.
   useRecordAppOpen(useTodayStore((s) => s.date));
-  // Which screens, for how long — the usage log. See useScreenTracking.
+  // Which screens, for how long: the usage log. See useScreenTracking.
   const screens = useScreenTracking();
 
   // Track local day / time-of-day boundaries app-wide so "today" can never go
@@ -55,7 +59,7 @@ export function RootNavigator() {
    * through typing into.
    *
    * `onboardingComplete` reads `profile?.onboardingComplete ?? false`, so it
-   * silently becomes false whenever `profile` is momentarily absent — and it
+   * silently becomes false whenever `profile` is momentarily absent, and it
    * can be. `hydrateFromSession` re-runs on Supabase auth events (a token
    * refresh among them) and, if the profile fetch fails while nothing is
    * cached, it lands on `status: 'authenticated'` with a null profile. The zone
@@ -83,6 +87,7 @@ export function RootNavigator() {
     <NavigationContainer
       ref={screens.ref}
       theme={toNavTheme(theme)}
+      documentTitle={{ formatter: tabTitle }}
       onReady={screens.onReady}
       onStateChange={screens.onStateChange}
     >

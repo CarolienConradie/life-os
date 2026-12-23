@@ -7,7 +7,7 @@ export type Ritual = 'morning' | 'midday' | 'evening';
 /**
  * How far back a missed ritual can be caught up.
  *
- * Deliberately short. Self-reported state degrades quickly — "how anxious did I
+ * Deliberately short. Self-reported state degrades quickly, "how anxious did I
  * feel on Tuesday" answered on Friday is a different measurement from the one
  * answered on Tuesday, and treating them as the same series is the kind of
  * quiet error that makes a longitudinal dataset untrustworthy. Two days back
@@ -39,7 +39,7 @@ type Dated = { date: ISODateString };
 
 export interface RitualHistoryInput {
   /**
-   * Morning **check-ins** — the recorded state, not the written gratitude.
+   * Morning **check-ins**: the recorded state, not the written gratitude.
    *
    * This strip used to be built from morning entries and reflections, i.e. from
    * the writing. Since the check-in and the practice were separated, the
@@ -48,7 +48,7 @@ export interface RitualHistoryInput {
    * a day whose numbers were recorded without a word written.
    */
   morningCheckIns: Dated[];
-  /** Momentary check-ins — several a day is normal, so any one marks it done. */
+  /** Momentary check-ins: several a day is normal, so any one marks it done. */
   checkIns?: Dated[];
   eveningCheckIns: Dated[];
   /** date → skipped rituals, from `ritualSkipStore`. */
@@ -59,13 +59,13 @@ export interface RitualHistoryInput {
 /**
  * Per-day completion of the two rituals, newest first.
  *
- * The four statuses are kept distinct on purpose — they are not degrees of the
+ * The four statuses are kept distinct on purpose: they are not degrees of the
  * same thing:
  *
- *   - `done`    — an entry exists for that day.
- *   - `skipped` — explicitly declined. A recorded decision, not an absence.
- *   - `open`    — still available (today, or inside the catch-up window).
- *   - `missed`  — the window closed with no entry and no decision.
+ *   - `done`: an entry exists for that day.
+ *   - `skipped`: explicitly declined. A recorded decision, not an absence.
+ *   - `open`, still available (today, or inside the catch-up window).
+ *   - `missed`: the window closed with no entry and no decision.
  *
  * Collapsing `skipped` into `missed` would throw away the only signal that
  * separates "I chose not to" from "it never happened", and missingness is not
@@ -82,7 +82,7 @@ export function buildRitualHistory(input: RitualHistoryInput, days: number): Rit
     if (done) return 'done';
     if ((input.skips[date] ?? []).includes(ritual)) return 'skipped';
     // The morning and evening rituals ask how a *day* was, so they can be
-    // answered late. The quick check-in asks how you feel *now* — there is no
+    // answered late. The quick check-in asks how you feel *now*: there is no
     // honest way to fill one in for Tuesday on Thursday, so it closes with the
     // day rather than staying open through the catch-up window.
     const openable = ritual === 'midday' ? date === today : isCatchUpDate(date, today);
@@ -107,7 +107,7 @@ export function buildRitualHistory(input: RitualHistoryInput, days: number): Rit
  * Two deliberate choices, both about not turning this into a scoreboard:
  *
  *   - **A still-open day never breaks the run.** Today's morning being
- *     unanswered at 09:00 must not read as a zero — the day isn't over.
+ *     unanswered at 09:00 must not read as a zero: the day isn't over.
  *     Counting starts from the most recent day that is actually settled.
  *   - **A skip breaks it, like a miss.** The streak counts *observations
  *     recorded*, which is what coverage means for the dataset. An excused-skip
@@ -118,14 +118,14 @@ export function ritualStreak(history: RitualDay[], ritual: Ritual): number {
   let n = 0;
   for (const day of history) {
     const status = day[ritual];
-    if (status === 'open') continue; // not yet settled — neither breaks nor counts
+    if (status === 'open') continue; // not yet settled: neither breaks nor counts
     if (status !== 'done') break;
     n += 1;
   }
   return n;
 }
 
-/** Share of settled days in `history` on which `ritual` was completed — the
+/** Share of settled days in `history` on which `ritual` was completed: the
  *  coverage figure baseline analysis actually needs. */
 export function ritualCoverage(history: RitualDay[], ritual: Ritual): number | null {
   const settled = history.filter((d) => d[ritual] !== 'open');

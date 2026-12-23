@@ -58,7 +58,7 @@ function lastSevenDays(anchor: string): string[] {
 }
 
 /** The streak, read next to a flame: `12d`, `4w`, `3mo`, or an invitation at
- *  zero. Short on purpose — the flame already says "streak", so spelling it
+ *  zero. Short on purpose: the flame already says "streak", so spelling it
  *  out again spent half a metadata row on a word the icon had covered. A
  *  stretch habit's run is in stretches, which have no letter: "3 in a row". */
 function streakLabel(habit: Habit, streak: number): string {
@@ -97,7 +97,7 @@ function HabitCardImpl({
   const done = periodCompletions(habit, viewDate);
   const challenge = challengeLabel(habit, todayISO());
   const ended = !!habit.endDate && todayISO() > habit.endDate;
-  // This week out of the days it is scheduled — a Mon/Wed/Fri habit kept on
+  // This week out of the days it is scheduled: a Mon/Wed/Fri habit kept on
   // all three is "3 of 3", not "3/7".
   const week = weekProgress(habit, viewDate);
   const isViewingToday = viewDate === todayISO();
@@ -112,7 +112,13 @@ function HabitCardImpl({
   );
 
   return (
-    <Card onPress={onPress} onLongPress={onLongPress} padding={16}>
+    <Card
+      onPress={onPress}
+      onLongPress={onLongPress}
+      padding={16}
+      holdsControls
+      accessibilityLabel={`Open ${habit.name}`}
+    >
       <View style={styles.top}>
         <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
           <HabitIcon icon={habit.icon} size={20} color={accent} />
@@ -124,7 +130,7 @@ function HabitCardImpl({
           {/* Whole pieces that wrap as pieces: at phone width the line used to
               break inside "9:00 PM" and "1 of 7 this week". */}
           <View style={styles.metaRow}>
-            {/* The habit's slot in the day — this is what the list is ordered
+            {/* The habit's slot in the day: this is what the list is ordered
                 by, so it needs to be visible on the row. */}
             {habit.reminderTime && (
               <View style={styles.metaItem}>
@@ -143,7 +149,7 @@ function HabitCardImpl({
                   </Text>
                 </View>
                 {/* Where the span stands, and how long it has left: the whole
-                    of "on pace", said as arithmetic — two pieces, so the row
+                    of "on pace", said as arithmetic, two pieces, so the row
                     wraps between them rather than cutting the days off. */}
                 {paceLabel(habit, viewDate)
                   .split(' · ')
@@ -197,7 +203,7 @@ function HabitCardImpl({
                 </Text>
               </View>
             )}
-            {/* A minutes habit can be timed — started only on today's view, but
+            {/* A minutes habit can be timed: started only on today's view, but
                 a running one shows on any day so it is never lost track of. */}
             {canTime(habit) && (isViewingToday || isTiming(habit)) && (
               <HabitTimer habit={habit} variant="chip" />
@@ -208,7 +214,6 @@ function HabitCardImpl({
         {onLongPress && (
           <Pressable
             onPress={onLongPress}
-            hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={`More options for ${habit.name}`}
             style={styles.moreBtn}
@@ -281,7 +286,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: -4,
   },
   strip: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg },
   dot: { flex: 1, height: 8, borderRadius: radius.full },

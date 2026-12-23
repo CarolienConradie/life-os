@@ -5,7 +5,7 @@
  * the task.
  *
  * Read with a pattern rather than `URL.searchParams`, which React Native's URL
- * does not implement — the parse has to be the same wherever it runs.
+ * does not implement: the parse has to be the same wherever it runs.
  */
 export type ReminderLink =
   { kind: 'routine'; routineId: string } | { kind: 'task'; taskId: string };

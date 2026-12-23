@@ -42,7 +42,7 @@ interface AuthState {
 /**
  * How long a cold start waits for a session before opening from the cached
  * profile. With no network, supabase-js retries an expired token's refresh for
- * about 25 seconds before giving up — too long to hold the splash screen over
+ * about 25 seconds before giving up, too long to hold the splash screen over
  * data that is already on the device.
  */
 const SESSION_WAIT_MS = 3_000;
@@ -90,7 +90,7 @@ const isDemoRow = (row: unknown) =>
  *
  * Builds before the demo kept to memory wrote its stores to the cache on every
  * change, and closing the app part-way through it left them there for the next
- * account to sign in — which uploaded them as its own. Its rows are the ones
+ * account to sign in, which uploaded them as its own. Its rows are the ones
  * carrying its id. Only on a device no account is signed into: on one that is,
  * anything of the demo's has been through that account's sync already.
  */
@@ -125,7 +125,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (cached) set({ profile: cached });
 
     if (!authService.isConfigured()) {
-      // No backend wired up yet — sit on the auth screen, which explains how to
+      // No backend wired up yet: sit on the auth screen, which explains how to
       // connect Supabase. Cached profile (if any) is still available.
       set({ status: 'unauthenticated' });
       return;
@@ -133,7 +133,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     // Subscribe before asking for the session. Opened offline, the app learns
     // that the connection is back when supabase-js finally refreshes the token
-    // and reports it here — that event is what hands over to the real session.
+    // and reports it here: that event is what hands over to the real session.
     unsubscribeAuth?.();
     unsubscribeAuth = authService.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
@@ -183,7 +183,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const displayName = (session.user.user_metadata?.display_name as string) ?? '';
     // A real account taking over from the demo: what it seeded goes and
     // settings go back to what they were before it, so neither the loads nor
-    // the merges below can carry the demo's to it — nor can the fallback to
+    // the merges below can carry the demo's to it, nor can the fallback to
     // the profile in memory, should the fetch below fail.
     if (demoExit) {
       leaveDemo();

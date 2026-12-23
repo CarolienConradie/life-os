@@ -1,5 +1,11 @@
 import React from 'react';
-import { StyleProp, Text as RNText, TextProps as RNTextProps, TextStyle } from 'react-native';
+import {
+  Platform,
+  StyleProp,
+  Text as RNText,
+  TextProps as RNTextProps,
+  TextStyle,
+} from 'react-native';
 
 import { useTheme } from '@/hooks/useTheme';
 
@@ -20,6 +26,11 @@ interface TextProps extends RNTextProps {
   variant?: Variant;
   color?: ColorToken;
   center?: boolean;
+  /**
+   * The heading level this text is on its page: 1 for the page's title, 2 for a
+   * section or a pop-up's title. Lets a screen reader jump between them.
+   */
+  heading?: 1 | 2 | 3;
   style?: StyleProp<TextStyle>;
 }
 
@@ -32,7 +43,7 @@ interface TextProps extends RNTextProps {
  * becomes more readable. Reading text gets the most generous cap; the tighter
  * the variant's container, the tighter the ceiling.
  *
- * These are ceilings, not fixed sizes — everything below the cap scales
+ * These are ceilings, not fixed sizes: everything below the cap scales
  * normally, so most users never reach them.
  */
 const MAX_SCALE: Record<Variant, number> = {
@@ -47,18 +58,33 @@ const MAX_SCALE: Record<Variant, number> = {
   serif: 1.6,
 };
 
+/** Native has headings but no levels; the web needs the level to pick h1 to h3. */
+function headingProps(level: 1 | 2 | 3): object {
+  return Platform.OS === 'web'
+    ? { role: 'heading', 'aria-level': level }
+    : { accessibilityRole: 'header' };
+}
+
 /**
  * Typed typography primitive. Pulls scale from the theme so every label is
  * consistent and theme-aware. `fontFamily` is a nested object in some variants
  * (e.g. `serif`) which spreads cleanly into the style.
  */
-export function Text({ variant = 'body', color = 'text', center, style, ...rest }: TextProps) {
+export function Text({
+  variant = 'body',
+  color = 'text',
+  center,
+  heading,
+  style,
+  ...rest
+}: TextProps) {
   const theme = useTheme();
   const variantStyle = theme.typography[variant];
 
   return (
     <RNText
       maxFontSizeMultiplier={MAX_SCALE[variant]}
+      {...(heading ? headingProps(heading) : null)}
       {...rest}
       style={[
         variantStyle as TextStyle,

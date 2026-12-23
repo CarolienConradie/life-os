@@ -4,7 +4,7 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
  * Native counterpart to `webAudio`.
  *
  * The sound language was designed once, in `webAudio`, as procedurally
- * generated tones — and then only ever played on the web, because generating
+ * generated tones, and then only ever played on the web, because generating
  * tones needs the Web Audio API. On a phone the "Sounds" setting was a switch
  * that did nothing.
  *
@@ -43,7 +43,7 @@ function ensureAudioMode() {
   if (audioModeReady) return;
   audioModeReady = true;
   // Feedback sounds must never interrupt music or a podcast, and must stay
-  // silent when the phone is on silent — they are decoration, not content.
+  // silent when the phone is on silent: they are decoration, not content.
   void setAudioModeAsync({
     playsInSilentMode: false,
     shouldRouteThroughEarpiece: false,
@@ -73,7 +73,7 @@ function play(cue: NativeCue) {
     p.seekTo(0);
     p.play();
   } catch {
-    /* feedback is decoration — never let it surface as a failed action */
+    /* feedback is decoration, never let it surface as a failed action */
   }
 }
 

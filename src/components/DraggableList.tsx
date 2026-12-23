@@ -44,7 +44,7 @@ function move<T>(arr: T[], from: number, to: number): T[] {
  *
  * Only the left handle starts a drag, so row-level gestures (swipe to complete,
  * tap to edit) and outer scrolling all still work. Built on RN `Animated` +
- * gesture-handler's legacy pan handler — no Reanimated dependency, matching the
+ * gesture-handler's legacy pan handler: no Reanimated dependency, matching the
  * rest of the codebase.
  */
 export function DraggableList<T>({
@@ -101,7 +101,7 @@ export function DraggableList<T>({
       let target = 0;
       if (a < h && i > a && i <= h) target = -activeH;
       else if (a > h && i >= h && i < a) target = activeH;
-      // The dragged row follows the finger and is left alone — that is direct
+      // The dragged row follows the finger and is left alone: that is direct
       // manipulation, not decoration. What is animated here is the *other*
       // rows sliding aside to open a gap, which is decorative, so under
       // reduce-motion they snap to their new position instead.

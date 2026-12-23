@@ -96,12 +96,12 @@ interface RoutinesState {
    *  when already in essentials-only mode. No-op if no steps are marked essential. */
   toggleEssentialsOnly: (id: string) => Promise<void>;
   resetCompletion: (id: string) => Promise<void>;
-  /** Put back a day taken by `daySnapshot` — the undo for Start over. */
+  /** Put back a day taken by `daySnapshot`: the undo for Start over. */
   restoreDay: (id: string, snapshot: RoutineDaySnapshot) => Promise<void>;
   skipToday: (id: string) => Promise<void>;
   /** Withdraw today's skip; the steps already decided stay as they were. */
   unskipToday: (id: string) => Promise<void>;
-  /** Say why it was skipped on `date` (0064) — a reason from the closed list
+  /** Say why it was skipped on `date` (0064): a reason from the closed list
    *  and/or a note. Neither clears it. Only for a day it was skipped. */
   setSkipReason: (
     id: string,
@@ -151,7 +151,7 @@ export const routineRecords: EditableSlice<Routine> = {
  * A routine as today sees it. Every mutation reads through this rather than the
  * stored record: the stored one still holds yesterday's ticks until something
  * writes a new day over them, and deciding "tick or un-tick?" from yesterday's
- * list made the first tap of a morning adopt the rest of yesterday as today's —
+ * list made the first tap of a morning adopt the rest of yesterday as today's:
  * whenever the app had stayed open past midnight.
  */
 function current(routines: Routine[], id: string): Routine | undefined {
@@ -199,7 +199,7 @@ export function daySnapshot(routine: Routine): RoutineDaySnapshot {
  * Today's step lists as the day's step log records them. Undoing a skip or a
  * swap rebuilds them from here: a skip or swap made before this version wrote
  * every step into `completedStepIds` as bookkeeping and cleared the log, and
- * taking it back would otherwise have read as a finished routine — and logged
+ * taking it back would otherwise have read as a finished routine, and logged
  * one. For anything recorded since, the log and the lists already agree.
  */
 function stepsFromLog(
@@ -239,8 +239,8 @@ function withoutStop(routine: Routine, date: ISODateString): Routine['startLog']
  * Keep the habits a routine's steps count toward in step with today's ticks
  * (habit stacking): a linked step completed today has its habit logged, and
  * one no longer completed has the log it made taken back. Run after every
- * change to the day's steps — a tick, an un-tick, a skip over a done step,
- * Start over and its undo — so the habit can never disagree with the routine.
+ * change to the day's steps: a tick, an un-tick, a skip over a done step,
+ * Start over and its undo, so the habit can never disagree with the routine.
  * A step that was only skipped logs nothing on the habit.
  */
 async function syncStackedHabits(routineId: string): Promise<void> {
@@ -260,7 +260,7 @@ async function syncStackedHabits(routineId: string): Promise<void> {
   }
 }
 
-/** Whether every step is handled (completed or skipped) — the app's definition
+/** Whether every step is handled (completed or skipped): the app's definition
  *  of a routine being "done" for the day. */
 function isRoutineHandled(routine: Routine): boolean {
   // Today's steps the run asks for: one on other days, or optional, isn't.
@@ -272,7 +272,7 @@ function isRoutineHandled(routine: Routine): boolean {
 }
 
 /** The `completedDates` log a routine *should* hold today, or undefined when it
- *  already matches — so callers only write when the log changes. A day the
+ *  already matches, so callers only write when the log changes. A day the
  *  routine was explicitly skipped (`skippedOn`) is never logged as completed. */
 function nextCompletedDates(routine: Routine, today: string): string[] | undefined {
   // A replaced day is excluded for the same reason a skipped one is: whatever
@@ -358,7 +358,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   async update(id, patch) {
     // A write that opens a new day carries the cleared live state with it.
     // Otherwise stamping today's `lastCompletedOn` over a row still holding
-    // yesterday's ticks makes them today's — here, and on every device that
+    // yesterday's ticks makes them today's: here, and on every device that
     // loads the row. Fields the patch sets itself win over the cleared ones.
     const stored = get().routines.find((r) => r.id === id);
     const today = todayISO();
@@ -369,7 +369,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
 
   async saveSteps(id, steps) {
     const routine = current(get().routines, id);
-    // Prune decisions about steps that no longer exist after an edit — skips
+    // Prune decisions about steps that no longer exist after an edit: skips
     // too, or Up next counted a deleted step's skip ("7/6 steps").
     const valid = new Set(steps.map((s) => s.id));
     const patch: Partial<Routine> = {
@@ -407,7 +407,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const completedStepIds = has
       ? routine.completedStepIds.filter((sid) => sid !== stepId)
       : [...routine.completedStepIds, stepId];
-    // Completing a step clears any skip on it — completed and skipped are
+    // Completing a step clears any skip on it: completed and skipped are
     // mutually exclusive.
     const skippedStepIds = (routine.skippedStepIds ?? []).filter((sid) => sid !== stepId);
     const patch: Partial<Routine> = {
@@ -423,7 +423,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     };
     if (stoppedAtOn(routine, today)) patch.startLog = withoutStop(routine, today);
     // Auto-stamp the start time on the first action of the day, unless already
-    // set — and record it durably, since `startedAt` itself does not survive
+    // set, and record it durably, since `startedAt` itself does not survive
     // the night.
     if (!has && !startedToday(routine)) {
       const at = new Date().toISOString();
@@ -448,7 +448,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     await get().update(routineId, patch);
     await syncStackedHabits(routineId);
     // Un-ticking is a correction, not a win. The decision that finishes the
-    // routine gets the bigger celebration — every step handled, skips
+    // routine gets the bigger celebration: every step handled, skips
     // included, so a morning run in Lite mode gets its finish too. It used to
     // need every step *completed*, so one skipped step meant no finish at all.
     if (!has) {
@@ -489,8 +489,8 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   async toggleEssentialsOnly(id) {
     const routine = current(get().routines, id);
     if (!routine || settledAsWhole(routine)) return;
-    // Today's steps the run asks for: Lite leaves an optional step alone — it
-    // was never asked for — and a step on other days isn't there.
+    // Today's steps the run asks for: Lite leaves an optional step alone, it
+    // was never asked for, and a step on other days isn't there.
     const required = requiredStepsFor(routine);
     const nonEssential = required.filter((s) => !s.essential);
     if (nonEssential.length === 0 || nonEssential.length === required.length) return;
@@ -499,7 +499,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
     const leaving = isEssentialsOnly(routine);
     // Lite sets aside the non-essential steps not yet decided, and leaving it
     // takes back only those skips. It used to skip every non-essential step,
-    // done or not — so a Meditation already done this morning was re-filed as
+    // done or not, so a Meditation already done this morning was re-filed as
     // skipped, its "completed" entry in the step log overwritten. What was done
     // stays done either way.
     const affected = nonEssential.filter((s) =>
@@ -574,7 +574,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
       lastCompletedOn: today,
       skippedOn: undefined,
       skippedDates,
-      // Resetting the day withdraws today's step decisions too — the history
+      // Resetting the day withdraws today's step decisions too: the history
       // should say the day is blank, not that every step was undone.
       stepLog: clearStepLogFor(routine?.stepLog, today),
       // Same for the start and any substitution: a blank day did not begin, and
@@ -600,7 +600,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
    * Let the routine go for today.
    *
    * One decision about the routine, recorded in `skippedDates`. It used to be
-   * written as every step ticked — bookkeeping so the routine stopped asking —
+   * written as every step ticked, bookkeeping so the routine stopped asking,
    * and to clear the day's step log. Both lost what had happened: a routine
    * skipped after four steps showed all six ticked, its four real steps vanished
    * from the record, and Undo then had nothing to put back. Now the steps stay
@@ -657,7 +657,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
    * morning there was no record that either thing had happened. A swap is a
    * decision about the day, so it is written down as one.
    *
-   * Two writes, one event. The original stands down as *replaced* — not
+   * Two writes, one event. The original stands down as *replaced*, not
    * skipped: the slot was used, and filing it as a skip would lose the only
    * record of what used it. Whatever of it was already done stays on record;
    * the swap is read from `swapLog`, not from its steps. The substitute takes
@@ -667,7 +667,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
    * landed.
    *
    * A routine already finished, skipped or swapped today has nothing left to
-   * swap — before this, Plan B after a finish quietly erased the finish.
+   * swap, before this, Plan B after a finish quietly erased the finish.
    */
   async swapToday(id, substituteId) {
     const all = get().routines;
@@ -695,7 +695,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
         ...begun,
         date: today,
         at: begun?.at ?? now,
-        // The slot it inherited, not its own — a 10-minute reset run in place of
+        // The slot it inherited, not its own: a 10-minute reset run in place of
         // the 07:00 morning is measured against 07:00, because that is the time
         // the day actually asked for.
         plannedTime: routinePlannedTime(routine) ?? routinePlannedTime(substitute),
@@ -707,7 +707,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
   /**
    * Take back today's swap. The original is asked for again with whatever of
    * it was done still done. The substitute stops standing in: if nothing of it
-   * was run its start goes too — the swap stamped it, not a run — and if it was
+   * was run its start goes too (the swap stamped it, not a run) and if it was
    * run, it keeps its start, measured against its own plan again.
    */
   async unswapToday(id) {
@@ -758,7 +758,7 @@ export const useRoutinesStore = create<RoutinesState>((set, get) => ({
    * End a run early, on purpose: "that's all of it I'm doing today".
    *
    * Closing the player left the routine in Up next as "4/6 steps" for the rest
-   * of the day, and the only control that made it stop asking was Skip — which
+   * of the day, and the only control that made it stop asking was Skip, which
    * filed a run that happened as one that didn't. A stop is recorded on the
    * day's start entry; the steps left are undecided, which is exactly what
    * Analytics already reads as "begun". A run with no start entry (a start time
@@ -849,7 +849,7 @@ export const selectActiveRoutines = memoSelectorByDay(
 const byIdCache = new Map<string, { src: Routine; day: string; value: Routine }>();
 
 /**
- * One routine, as today sees it — the daily reset applied, like the list.
+ * One routine, as today sees it: the daily reset applied, like the list.
  *
  * It used to return the stored record, so the player opened from a card reading
  * "0/5" this morning showed last night's "2/5". Cached per id and day so the
@@ -873,7 +873,7 @@ export function startedToday(routine: Routine): boolean {
 }
 
 /** Today's start time as 'HH:mm', or undefined if not started today. The same
- *  reading the agenda and timeline place the routine by — one source, so the
+ *  reading the agenda and timeline place the routine by: one source, so the
  *  player's "started 07:12" and its slot on the schedule can't disagree. */
 export function startedTimeToday(routine: Routine): string | undefined {
   return routineStartedTimeOn(routine, todayISO());
@@ -885,7 +885,7 @@ export function routineTotalMinutes(routine: Routine): number {
   return routineLengthMinutes(routine);
 }
 
-/** True when at least one (but not every) step is marked essential — the
+/** True when at least one (but not every) step is marked essential: the
  *  condition under which "essentials only" mode is meaningful. */
 export function hasEssentialSubset(routine: Routine): boolean {
   const required = requiredStepsFor(routine);
@@ -896,7 +896,7 @@ export function hasEssentialSubset(routine: Routine): boolean {
 /**
  * In "essentials only" (Lite) mode: every non-essential step is decided, and
  * at least one of them was set aside. A non-essential step done before Lite
- * was turned on stays done, so "all of them skipped" — the old test — would
+ * was turned on stays done, so "all of them skipped", the old test, would
  * read a morning in Lite as not in it.
  */
 export function isEssentialsOnly(routine: Routine): boolean {

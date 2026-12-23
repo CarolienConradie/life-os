@@ -1,7 +1,7 @@
 /**
  * Lightweight unique id generator for optimistic / offline-first creation.
  * Generates a valid UUID v4 so the id can be passed through to the database
- * directly — this ensures the id is consistent between client and server
+ * directly: this ensures the id is consistent between client and server
  * regardless of whether creation was direct or via the sync engine.
  */
 export function createId(_prefix = 'id'): string {
@@ -14,14 +14,14 @@ export function createId(_prefix = 'id'): string {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Whether a string is a uuid — i.e. a generated id, not something a human
+/** Whether a string is a uuid, i.e. a generated id, not something a human
  *  typed. Used to keep raw ids out of the UI when a lookup misses. */
 export function isUuid(id: string): boolean {
   return UUID_RE.test(id);
 }
 
 /**
- * Label to show for a category id that resolved to nothing — a category created
+ * Label to show for a category id that resolved to nothing: a category created
  * on another device before it had synced, or one since deleted. Showing the id
  * itself put a raw uuid on screen where a category name belonged.
  */

@@ -24,7 +24,7 @@ import { useTasksStore } from '@/store/tasksStore';
  * The server does the scoping twice over: the owner RLS policies
  * (`auth.uid() = user_id`) decide which events are even delivered, and the
  * subscription adds a `user_id=eq.<me>` filter as defense in depth. Rows are
- * never applied from the raw payload — the event just triggers the entity's
+ * never applied from the raw payload: the event just triggers the entity's
  * normal `load()`, which runs the same last-write-wins merge every other pull
  * uses, so this cannot clobber a fresher local edit.
  *
@@ -57,7 +57,7 @@ const HANDLERS: Record<string, TableHandler> = {
     reload: () => void useMoodCheckInStore.getState().load(),
     remove: (id) => useMoodCheckInStore.getState().forget(id),
   },
-  // One-row-per-day tables are upsert-only — a DELETE just re-pulls.
+  // One-row-per-day tables are upsert-only: a DELETE just re-pulls.
   morning_entries: {
     reload: () => void useMorningStore.getState().load(),
     remove: () => void useMorningStore.getState().load(),
@@ -82,7 +82,7 @@ const HANDLERS: Record<string, TableHandler> = {
   },
   app_days: {
     reload: () => void useAppDayStore.getState().load(),
-    // Rows here are never deleted — reopening a day nulls a column. A DELETE can
+    // Rows here are never deleted: reopening a day nulls a column. A DELETE can
     // only be an account wipe, and a re-pull is the right answer to it.
     remove: () => void useAppDayStore.getState().load(),
   },
@@ -125,7 +125,7 @@ type RealtimeChannel = ReturnType<typeof supabase.channel>;
 let active: RealtimeChannel | null = null;
 
 /**
- * Subscribe to Postgres changes for the current user's tables. Idempotent —
+ * Subscribe to Postgres changes for the current user's tables. Idempotent:
  * calling twice drops the previous channel first. No-op when Supabase isn't
  * configured (the app's degraded local-only mode).
  */

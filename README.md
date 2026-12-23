@@ -373,7 +373,7 @@ picture. Quick summary:
 ```
 src/
 ├─ components/   Reusable design-system primitives
-├─ features/     Feature-specific composites (TaskRow, HabitCard, IntentionPill, …)
+├─ features/     Feature-specific composites (TaskRow, HabitCard, TodayAgenda, …)
 ├─ screens/      Route-level compositions
 ├─ navigation/   Root + auth + app + tabs
 ├─ store/        Zustand stores (one per domain slice)

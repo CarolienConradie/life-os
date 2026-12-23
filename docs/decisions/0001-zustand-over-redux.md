@@ -1,4 +1,4 @@
-# ADR 0001 — Zustand over Redux / TanStack Query
+# ADR 0001: Zustand over Redux / TanStack Query
 
 **Status**: Accepted
 **Date**: 2026-07
@@ -13,16 +13,16 @@ state that lives outside the user's own account.
 
 ## Options considered
 
-1. **Redux Toolkit** — battle-tested, opinionated, but every store here
-   would be a slice + reducers + selectors + async thunks — significant
+1. **Redux Toolkit**: battle-tested and opinionated, but every store here
+   would be a slice + reducers + selectors + async thunks. That is a lot of
    boilerplate for a single-user app, and the DevTools value is muted by
    the local-first pattern (mutations aren't waiting on the network).
-2. **TanStack Query** — great for server state, would collapse the
+2. **TanStack Query**: great for server state, would collapse the
    load-and-cache boilerplate. But it doesn't own optimistic UI state
    the way our stores need to (undo, cross-store selectors, offline
    mutations that survive a cold start), and layering it _on top of_
    Zustand for the offline queue would duplicate cache responsibilities.
-3. **Zustand** — hooks-first, no boilerplate, tiny footprint, no
+3. **Zustand**: hooks-first, no boilerplate, tiny footprint, no
    context provider needed, selectors are plain functions. Works
    comfortably alongside our own storage/sync layer.
 
@@ -31,13 +31,13 @@ state that lives outside the user's own account.
 Use **Zustand** for every store. Selectors sit in the same file as the
 store, kept as pure functions memoized via `memoSelector` for stable
 references. Server-state responsibilities (fetch, cache, retry, sync)
-are moved down into `services/syncEngine.ts` — the store layer is only
+are moved down into `services/syncEngine.ts`: the store layer is only
 responsible for what the UI reads.
 
 ## Consequences
 
 - **Store boilerplate is minimal.** New domains cost ~150 LOC apiece.
-- **Testing is easy** — stores are plain functions; tests use
+- **Testing is easy**: stores are plain functions; tests use
   `useStore.setState(...)` to seed state and drive mutations.
 - **We own the sync layer.** No off-the-shelf retry / cache. That was a
   net win: our sync layer is 300 LOC total (`syncQueue` + `syncEngine` +
@@ -52,5 +52,5 @@ responsible for what the UI reads.
   discipline starts to slip, TanStack Query would give a clearer
   separation between server and client state.
 - If multi-user collaboration lands, the sync layer needs to become a
-  CRDT — at which point a purpose-built library (Yjs, Automerge) is a
+  CRDT, at which point a purpose-built library (Yjs, Automerge) is a
   better substrate than Zustand + custom code.

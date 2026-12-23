@@ -7,8 +7,8 @@ import { isMeasured } from './habitMeasure';
  * A timer on a habit measured in minutes (migration 0056).
  *
  * Only the moment it started is stored, on the habit itself. The minutes are
- * worked out from that when it stops — never counted up by the app while it
- * runs — so closing the app, reloading it or leaving it in the background
+ * worked out from that when it stops, never counted up by the app while it
+ * runs, so closing the app, reloading it or leaving it in the background
  * loses nothing, and a timer started on the phone can be stopped on the
  * laptop. Stopping logs the minutes as an amount, like any other, against the
  * day the session began: a sit that started at 23:50 belongs to that evening.
@@ -26,7 +26,7 @@ export function isTiming(habit: Habit): boolean {
 }
 
 /** Time on the running timer, in milliseconds; 0 when none is running. A
- *  start in the future — another device's clock ahead of this one — reads 0. */
+ *  start in the future, another device's clock ahead of this one, reads 0. */
 export function timerElapsedMs(habit: Habit, now: Date = new Date()): number {
   if (!habit.timerStartedAt) return 0;
   return Math.max(0, now.getTime() - Date.parse(habit.timerStartedAt));

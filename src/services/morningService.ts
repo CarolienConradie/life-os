@@ -39,7 +39,7 @@ export const morningService = {
         affirmations_used: input.affirmationsUsed,
         custom_affirmations: input.customAffirmations,
         daily_intention: input.dailyIntention,
-        // When it was written, and where — distinct from `date`, which is the
+        // When it was written, and where: distinct from `date`, which is the
         // day it is *about* (they diverge on a catch-up entry).
         recorded_at: recordedAt,
         timezone: input.timezone ?? null,

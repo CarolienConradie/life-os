@@ -4,8 +4,8 @@ import { unresolvedCategoryLabel } from '@/utils';
 
 /**
  * Tasks' lists (item 12, option A): a task's category is its list. The eight
- * built-ins are starter lists — renamed, recoloured, reordered or archived by
- * an entry with their own id in the account's custom categories — and your own
+ * built-ins are starter lists: renamed, recoloured, reordered or archived by
+ * an entry with their own id in the account's custom categories, and your own
  * categories are your own lists. Every surface reads a list from here, so a
  * rename shows everywhere at once.
  */
@@ -54,8 +54,8 @@ export function taskLists(custom: CustomCategory[]): TaskList[] {
   return [...builtIns, ...own].sort((a, b) => a.order - b.order);
 }
 
-/** A task's list, or — for an id no list has (a list removed on another
- *  device) — a stand-in that says so. */
+/** A task's list, or, for an id no list has (a list removed on another
+ *  device): a stand-in that says so. */
 export function resolveList(id: string, lists: TaskList[], fallbackColor: string): TaskList {
   return (
     lists.find((l) => l.id === id) ?? {

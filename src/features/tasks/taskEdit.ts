@@ -6,7 +6,7 @@ import type { TaskOverride } from '@/types';
  * series. Pure, so the composer's save stays a matter of choosing a scope.
  */
 
-/** The fields one occurrence may differ on — `TaskOverride`'s keys. */
+/** The fields one occurrence may differ on: `TaskOverride`'s keys. */
 const OCCURRENCE_FIELDS = [
   'title',
   'description',
@@ -37,7 +37,7 @@ export interface TaskEditPatches {
  *
  * Only the changes, never the whole form: the form opens on the occurrence you
  * tapped, override and all, and writing every field to the series copied that
- * one day's exception — a title changed for Thursday — onto every occurrence
+ * one day's exception, a title changed for Thursday, onto every occurrence
  * when you only meant to move the time for all of them.
  */
 export function taskEditPatches(opened: NewTaskInput, saved: NewTaskInput): TaskEditPatches {

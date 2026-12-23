@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { INPUT_FONT_SIZE, radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { formatDuration } from '@/utils';
@@ -25,7 +26,7 @@ const DEFAULT_PRESETS = [5, 15, 30, 45, 60, 120];
 /**
  * Presets for the common cases plus a free field for everything else.
  *
- * Preset-only chips quietly made some durations unrepresentable — a 20-minute
+ * Preset-only chips quietly made some durations unrepresentable: a 20-minute
  * task or a 90-minute routine had to be rounded to whatever chip was nearest.
  * The custom field accepts any whole number of minutes and shows back the
  * formatted result ("1h 35m"), so the chips stay as shortcuts rather than the

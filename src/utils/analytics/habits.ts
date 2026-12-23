@@ -26,7 +26,7 @@ import { EVIDENCE_GATES, type Finding, finding } from './gate';
 /**
  * What habits actually did, period by period.
  *
- * One variable per habit — a rate — per `docs/ANALYTICS-PLAN.md`. Nothing here
+ * One variable per habit, a rate, per `docs/ANALYTICS-PLAN.md`. Nothing here
  * relates a habit to mood, sleep or anything else, and nothing recommends,
  * scores or targets.
  *
@@ -42,14 +42,14 @@ import { EVIDENCE_GATES, type Finding, finding } from './gate';
  * silence counts against you, the edges of the window decide the number:
  *
  * 1. **Nothing before the habit existed is counted.** A habit created on Friday
- *    has one scheduled day in a 30-day window, not thirty — otherwise every new
+ *    has one scheduled day in a 30-day window, not thirty, otherwise every new
  *    habit opens its life with four weeks of manufactured misses. (The routine
  *    roll-up has always done this; the habit one did not, and a week-old habit
  *    read as 3%.)
  *
  * 2. **A period still in progress is not a miss.** A habit due today, at ten in
  *    the morning, has not been missed; it has not happened yet. Today counts
- *    once it is *decided* — the target met, or a skip recorded — and until then
+ *    once it is *decided* (the target met, or a skip recorded) and until then
  *    it is out of both halves of the rate. Without this the number falls every
  *    midnight and climbs back as the day is lived, which is movement in the
  *    instrument rather than in the habit.
@@ -57,7 +57,7 @@ import { EVIDENCE_GATES, type Finding, finding } from './gate';
  * 3. **A period is the habit's own, not the calendar's.** A 3×-per-week habit
  *    is not due seven days a week, and counting it that way reported a week
  *    where every planned session happened as 43%. Its period is the week, and
- *    the window holds whole weeks only — a leading half-week would charge it
+ *    the window holds whole weeks only: a leading half-week would charge it
  *    for sessions its window never contained. The same for a month, or a
  *    stretch of N days: a 30-day window may hold no whole month at all, and
  *    then there is nothing to say yet.
@@ -65,7 +65,7 @@ import { EVIDENCE_GATES, type Finding, finding } from './gate';
 
 /** Why a planned occurrence did not happen. */
 export type HabitMiss =
-  /** A skip the user recorded and excused — the streak flows through. */
+  /** A skip the user recorded and excused: the streak flows through. */
   | 'excused'
   /** A skip the user recorded and owned. */
   | 'owned'
@@ -73,8 +73,8 @@ export type HabitMiss =
   | 'unrecorded';
 
 /**
- * One period of one habit: a day for a day-by-day cadence, its span — a
- * Mon–Sun week, a month, a stretch of N days — for a span one.
+ * One period of one habit: a day for a day-by-day cadence, its span, a
+ * Mon–Sun week, a month, a stretch of N days, for a span one.
  */
 export interface HabitPeriod {
   /** The day, or the first day of the span. */
@@ -171,7 +171,7 @@ function dailyPeriods(habit: Habit, start: ISODateString, today: ISODateString):
 }
 
 /**
- * Whole spans only — whole Mon–Sun weeks, whole months, whole stretches.
+ * Whole spans only: whole Mon–Sun weeks, whole months, whole stretches.
  *
  * A span part-way inside the window is dropped at the front and, unless it is
  * already decided, at the back: charging a habit for three sessions in a window
@@ -196,7 +196,7 @@ function spanPeriods(habit: Habit, start: ISODateString, today: ISODateString): 
     if (habit.endDate && last > habit.endDate) continue;
     const credited = Math.min(completionsBetween(habit, first, last), planned);
     const skip = skipIn(habit, first, last);
-    // Still running — today included, its last day not over — and not
+    // Still running (today included, its last day not over) and not
     // decided: pending, as an unlogged today is for a daily habit.
     if (last >= today && credited < planned && !skip) continue;
     periods.push({
@@ -237,8 +237,8 @@ export function buildHabitRollUp(
  *
  * This used to stop at the five most-scheduled, from when each habit was a
  * card of sentences and twenty of them were a page to scroll past. A habit is
- * one row of a plot now, and the cut only ever hid the habits scheduled least
- * — a weekly habit could never make the list beside five daily ones — while
+ * one row of a plot now, and the cut only ever hid the habits scheduled least,
+ * a weekly habit could never make the list beside five daily ones, while
  * saying nothing about it. Nor are they ranked: oldest first is an order that
  * does not move when a rate does, and the one the time-of-day plot under it
  * uses, so a habit sits on the same line in both.
@@ -255,8 +255,8 @@ export function rankedHabits(
 }
 
 /**
- * Span habits the window holds no whole span of — one counted per month, in a
- * four-week window — so it has no rate here and no row on the plot. Named
+ * Span habits the window holds no whole span of: one counted per month, in a
+ * four-week window, so it has no rate here and no row on the plot. Named
  * beside the plot rather than dropped from it in silence.
  */
 export function habitsWithoutWholeSpan(
@@ -279,7 +279,7 @@ export function habitsWithoutWholeSpan(
  *
  * The detail line is the point of this finding as much as the rate is. A rate
  * says how much was missed; the split says what the misses were *made of*, and
- * the largest category is almost always the silent one — due, and nothing
+ * the largest category is almost always the silent one: due, and nothing
  * recorded either way. Folding that into the excused and owned skips, or
  * leaving it out as the old wording did, made a habit nobody has thought about
  * for a fortnight indistinguishable from one deliberately set aside twice.
@@ -334,7 +334,7 @@ export function buildHabitFindings(
  * How far the rate could move, and why it is not pinned down harder.
  *
  * Two corrections, and the second is the one nobody expects. The interval is a
- * Wilson one, which behaves at the edges where this app lives — a habit done
+ * Wilson one, which behaves at the edges where this app lives: a habit done
  * every scheduled day for three weeks is not a habit with a 100% rate and no
  * uncertainty. And it is computed on the *effective* number of observations:
  * doing a habit yesterday makes doing it today more likely, so a month of
@@ -355,14 +355,14 @@ export function buildHabitFindings(
  * is moot. For one done eight times a day it is most of the story: a day with
  * all eight glasses and a day with none are two days, not sixteen independent
  * coin flips, and treating them as sixteen drew a range a third as wide as the
- * record supports. How much they go together is read from the record itself —
+ * record supports. How much they go together is read from the record itself:
  * the spread of the per-period shares against what independent times would
- * give (the quasi-binomial dispersion) — and bounded both ways: never more
+ * give (the quasi-binomial dispersion), and bounded both ways: never more
  * than the planned times, never fewer than the periods. A record that is all
  * or nothing, every period full or empty, is worth its periods and no more.
  *
  * **One period follows another.** Lag-one carry-over between consecutive
- * periods of the habit's own schedule — neighbouring weeks for a weekly habit,
+ * periods of the habit's own schedule: neighbouring weeks for a weekly habit,
  * Monday then Wednesday for a Monday–Wednesday–Friday one. Pairing on calendar
  * days instead found no neighbours at all for either and quietly skipped the
  * correction.
@@ -410,7 +410,7 @@ function precisionFor(row: HabitRollUp): string {
  *
  * A maximum grows with the window. Watch a habit for thirteen weeks instead of
  * four and its best run gets longer at exactly the same daily rate, because
- * there were more chances for one — so "longest run: 9 days" compares the
+ * there were more chances for one, so "longest run: 9 days" compares the
  * length of the observation as much as the strength of the habit, and two
  * habits' longest runs are not comparable at all unless they are the same age.
  *
@@ -426,7 +426,7 @@ function precisionFor(row: HabitRollUp): string {
  * *recording* is honest, and a streak of *doing* invites gaming the thing being
  * measured. A number stated inside one habit's own card describes it; the same
  * number in a ranked list across habits becomes a score to defend, which is the
- * target §3 rule 3 bans — arriving as a chart rather than as a sentence.
+ * target §3 rule 3 bans: arriving as a chart rather than as a sentence.
  */
 function runShape(row: HabitRollUp): string {
   const kept = longestStretch(row.periods, (p) => p.credited >= p.planned);
@@ -455,7 +455,7 @@ function runShape(row: HabitRollUp): string {
  *
  * Over the habit's own schedule, not the calendar: a weekly habit kept twelve
  * weeks running, or a Monday–Wednesday–Friday one kept on every one of them,
- * has a run of twelve. Counted in calendar days, both read "1 day" — their
+ * has a run of twelve. Counted in calendar days, both read "1 day": their
  * periods are never on neighbouring dates.
  */
 function longestStretch(periods: HabitPeriod[], test: (p: HabitPeriod) => boolean): number {
@@ -471,7 +471,7 @@ function longestStretch(periods: HabitPeriod[], test: (p: HabitPeriod) => boolea
 /**
  * What a habit counted several times a period did with each period: reached,
  * part-way, or nothing. The rate alone cannot tell not doing a habit from not
- * finishing it — 75% of glasses is six every day, or eight on three days in
+ * finishing it: 75% of glasses is six every day, or eight on three days in
  * four and none on the fourth.
  */
 function countShape(row: HabitRollUp): string {
@@ -503,20 +503,20 @@ function shortSkips(row: HabitRollUp): string | null {
 const WEEKDAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /**
- * The weekday a habit is most often missed on — named only when it stands clear.
+ * The weekday a habit is most often missed on: named only when it stands clear.
  *
  * The same discipline as the weekday profile, for the same reason: the weekday
  * with the highest miss rate is the largest of up to seven noisy proportions,
  * and the largest of seven noisy proportions is high partly because it is
  * noisy. So every weekday the habit is scheduled on needs six occurrences
- * (`weekdayClaim` — about six weeks of a daily habit, so in practice this
+ * (`weekdayClaim`: about six weeks of a daily habit, so in practice this
  * speaks in the thirteen-week window), and the winner's Wilson interval must
  * not overlap the runner-up's.
  *
  * No effective-sample correction: occurrences of one weekday are a week apart,
  * and the carry-over that thins a daily series is between neighbouring days.
  *
- * Usually returns null, which is the honest answer — most habits are not
+ * Usually returns null, which is the honest answer: most habits are not
  * missed on any particular day, and a sentence naming one anyway would be the
  * app finding a pattern because it went looking.
  */
@@ -541,13 +541,13 @@ function lapseWeekday(row: HabitRollUp): string | null {
   return `Missed most on ${WEEKDAY_NAME[top.weekday]}s (${top.missed} of ${top.n}), clear of every other weekday.`;
 }
 
-/** What `n` counts, in words — the habit's own grain, not the calendar's. */
+/** What `n` counts, in words: the habit's own grain, not the calendar's. */
 function unitWord(habit: Habit): string {
   return isSpan(habit) ? `scheduled ${periodNouns(habit)}` : 'scheduled days';
 }
 
-/** One of the habit's periods: a day, a week, or — on a schedule that skips
- *  days — a scheduled day, since a run of those is not a run of days. */
+/** One of the habit's periods: a day, a week, or, on a schedule that skips
+ *  days: a scheduled day, since a run of those is not a run of days. */
 function periodNoun(habit: Habit): string {
   if (habit.cadence === 'weekly') return 'week';
   if (habit.cadence === 'perMonth') return 'month';
@@ -567,7 +567,7 @@ function periodWord(habit: Habit, n: number): string {
   return `${n} ${n === 1 ? periodNoun(habit) : periodNouns(habit)}`;
 }
 
-/** "12 days'", "1 day's" — for "… worth of evidence". */
+/** "12 days'", "1 day's", for "… worth of evidence". */
 function worth(habit: Habit, n: number): string {
   return n === 1 ? `${periodWord(habit, 1)}'s` : `${periodWord(habit, n)}'`;
 }
@@ -605,14 +605,14 @@ function scheduleNote(habit: Habit, windowDays: number, today: ISODateString): s
   ];
 }
 
-/** Paused days are left out of the rate, and said — so "of 20" in a four-week
+/** Paused days are left out of the rate, and said, so "of 20" in a four-week
  *  window reads as a holiday, not as eight missing days. */
 function pausedNote(habit: Habit, windowDays: number, today: ISODateString): string[] {
   const n = pausedDaysBetween(habit, addDays(today, -(windowDays - 1)), today);
   return n > 0 ? [`Paused for ${dayWord(n)} in this window; those days are left out.`] : [];
 }
 
-/** Why a habit younger than the window counts fewer days than the window has —
+/** Why a habit younger than the window counts fewer days than the window has:
  *  said while it waits and, once it is stated, in its detail, since "of 12" in
  *  a four-week window otherwise reads as sixteen missing days. */
 function youngerThanWindow(row: HabitRollUp, windowDays: number, today: ISODateString): string {
@@ -631,7 +631,7 @@ function dayWord(n: number): string {
 
 // Why skips happened
 
-/** A skip reason as it reads inside a sentence — shared with routines'. */
+/** A skip reason as it reads inside a sentence: shared with routines'. */
 export const REASON_WORD: Record<HabitSkipReason, string> = {
   ill: 'ill',
   travelling: 'travelling',
@@ -647,8 +647,8 @@ export const REASON_WORD: Record<HabitSkipReason, string> = {
  * The selection problem, which is the whole caveat
  *
  * A reason exists only on a skip someone *recorded*, and recorded skips are not
- * a random sample of missed days. The silent misses — due, nothing logged
- * either way, usually the largest category (see `missSplit`) — carry no reason
+ * a random sample of missed days. The silent misses: due, nothing logged
+ * either way, usually the largest category (see `missSplit`): carry no reason
  * at all, and there is every reason to think they are disproportionately
  * "forgot". So a tally that reads "mostly no time" describes the skips people
  * stopped to explain, not the days they missed. The finding says so in its own
@@ -657,7 +657,7 @@ export const REASON_WORD: Record<HabitSkipReason, string> = {
  * Counts, never a rate and never a winner: the list is sorted, and the app does
  * not say which reason "usually" applies. A most-common category out of a
  * handful is the mode-from-few problem the stopping-point gate exists for, and a
- * self-reported cause is an attribution, not an observation — "recorded as
+ * self-reported cause is an attribution, not an observation: "recorded as
  * forgot", not "forgot".
  *
  * A skip from before reasons existed has none, which is not `other`.
@@ -729,7 +729,7 @@ export interface HabitTime {
   habit: Habit;
   /** Minutes past midnight of the first timed completion, one per day. */
   times: number[];
-  /** Completions in the window with no time, from the day timing began — so
+  /** Completions in the window with no time, from the day timing began, so
    *  ticked on a later day, not merely older than the clock. */
   untimed: number;
   /** The reminder, in minutes past midnight, when one is set. */
@@ -748,7 +748,7 @@ export interface HabitTime {
  * Only completions ticked *on the day they are for* carry a time
  * (`completionLog.ts`): ticking Tuesday's habit on Thursday is a real
  * completion, but Thursday evening says nothing about when Tuesday's happened.
- * Those are left out and counted, never placed at a plausible hour — and the
+ * Those are left out and counted, never placed at a plausible hour, and the
  * count matters, because a habit mostly ticked after the fact has a "usual
  * time" built from its few same-day days, which may not be its usual days.
  */
@@ -759,8 +759,8 @@ export function buildHabitTimes(
 ): HabitTime[] {
   const from = addDays(today, -(windowDays - 1));
   // Completion timing began on one day for the whole account (migration
-  // 0043). Before it, *every* completion is untimed — not ticked late, just
-  // older than the clock — so an untimed completion only means "back-dated"
+  // 0043). Before it, *every* completion is untimed (not ticked late, just
+  // older than the clock) so an untimed completion only means "back-dated"
   // from that day on. Counting the earlier ones would call months of ordinary
   // ticks after-the-fact.
   const timingBegins =

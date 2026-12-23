@@ -2,12 +2,12 @@ import type { SyncConflict } from './conflictLog';
 import { supabase } from './supabase';
 
 /**
- * The shared half of the conflict log — the row the *other* device reads.
+ * The shared half of the conflict log: the row the *other* device reads.
  *
  * `conflictLog` is local to the device that lost a race, which is the right
  * default and leaves one hole: the device that *won* never learns anything was
  * overwritten. If the phone's Monday edit loses to the laptop's Thursday edit,
- * only the phone can offer it back — and the phone is the one device whose user
+ * only the phone can offer it back, and the phone is the one device whose user
  * already knows what they typed.
  *
  * So the losing device also writes it here, and every other device can see it.
@@ -37,7 +37,7 @@ export interface SyncConflictRow {
   resolved_at: string | null;
 }
 
-/** A shared row as the app holds it. `winningRow` is local-only — see above. */
+/** A shared row as the app holds it. `winningRow` is local-only, see above. */
 export type SharedConflict = Omit<SyncConflict, 'winningRow'> & { shared: true };
 
 export function mapSharedConflict(row: SyncConflictRow): SharedConflict {
@@ -73,7 +73,7 @@ export const conflictsService = {
    * retried on the backoff schedule and loses again each time, so a plain
    * insert would either fail on the unique constraint or fill the table with
    * copies of one event. `ignoreDuplicates` because the first write is the
-   * truthful one — a later retry has nothing new to say.
+   * truthful one: a later retry has nothing new to say.
    */
   async publish(conflict: SyncConflict): Promise<void> {
     const { error } = await supabase.from(TABLE).upsert(
@@ -107,7 +107,7 @@ export const conflictsService = {
    * something has to clear them. An *unresolved* conflict is kept however old:
    * it holds the only copy of an edit the user has not decided about.
    *
-   * Best-effort by design — this is housekeeping, and a failure costs nothing
+   * Best-effort by design: this is housekeeping, and a failure costs nothing
    * but a few stale rows until the next load.
    */
   async prune(): Promise<void> {

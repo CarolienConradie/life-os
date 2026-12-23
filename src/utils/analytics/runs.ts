@@ -9,7 +9,7 @@ import { addDays } from '../date';
  * scattered across a month is ordinary life. Both report as six, which is why
  * every count of days in this folder that *could* describe its shape should.
  *
- * Nothing here is a finding on its own — it is the arithmetic two of them share.
+ * Nothing here is a finding on its own: it is the arithmetic two of them share.
  */
 
 /** Lengths of consecutive-day runs in a set of dates, longest first. */
@@ -31,7 +31,7 @@ export function runLengths(dates: ISODateString[]): number[] {
 /**
  * Runs described in words: "one run of 4 days and 2 single days".
  *
- * Returns null when there is nothing to say about the shape — a single day, or
+ * Returns null when there is nothing to say about the shape: a single day, or
  * days that are all separate, where naming "3 single days" after a sentence that
  * already said "3 times" is the same fact twice.
  */

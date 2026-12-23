@@ -10,7 +10,7 @@ import { phrasingSources } from '@/utils';
  *
  * Why the key is the sentences themselves
  *
- * Analytics recomputes its findings on every render — a window change, a
+ * Analytics recomputes its findings on every render: a window change, a
  * measure change, a store touch anywhere. Keying the request on the findings
  * *object* would fire a network call per render; keying it on the window or the
  * view would miss a genuine change within one. The finished sentences are the

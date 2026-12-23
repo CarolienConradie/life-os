@@ -3,7 +3,7 @@
  *
  * Signing out clears this device, including the outbox. With everything synced
  * that loses nothing, and "you can sign back in anytime" is true. With changes
- * still waiting it deletes them for good — the dialog used to say the same
+ * still waiting it deletes them for good: the dialog used to say the same
  * reassuring sentence either way, which is the one thing it must not do.
  */
 export function signOutConfirmation(unsynced: number): {

@@ -85,8 +85,8 @@ export function releaseUsage(): string | null {
 /**
  * Time on screen, one screen at a time.
  *
- * A view is recorded when it ends — at the next screen, or when the app leaves
- * the foreground — stamped with when it began, so a tap falls inside the view
+ * A view is recorded when it ends, at the next screen, or when the app leaves
+ * the foreground: stamped with when it began, so a tap falls inside the view
  * of the screen it was made on. Time in the background is not time on screen:
  * a screen left up overnight would otherwise read as a night of use. Coming
  * back starts a new view of the same screen.
@@ -103,8 +103,8 @@ export function createScreenTimer(
   }
 
   return {
-    /** The screen in front, whenever navigation settles. The same screen again
-     *  — its params changed — is the same view. */
+    /** The screen in front, whenever navigation settles. The same screen again,
+     *  its params changed, is the same view. */
     show(name: string | undefined) {
       if (!name || name === current?.name) return;
       end();

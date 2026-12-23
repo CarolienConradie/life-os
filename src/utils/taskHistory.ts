@@ -13,7 +13,7 @@ export interface HistoryEntry {
  * Map of local date → history entries.
  *
  * Recurring tasks contribute one entry per logged occurrence. One-time tasks
- * contribute a synthetic `completed` entry on the day they were finished —
+ * contribute a synthetic `completed` entry on the day they were finished,
  * without this, completing a one-time task never appeared in history, which
  * made the calendar quietly misleading (it looked like only recurring work
  * counted).
@@ -23,7 +23,7 @@ export interface HistoryEntry {
  * way `tasksStore.toggle` already logs a recurring occurrence at its due date.
  * Bucketing by the tap moment made every catch-up look like same-day work and
  * left the overdue day looking empty. Early completions keep the completion
- * date — filing them forward would put history entries in the future.
+ * date: filing them forward would put history entries in the future.
  */
 export function buildLogByDate(tasks: Task[]): Map<ISODateString, HistoryEntry[]> {
   const map = new Map<ISODateString, HistoryEntry[]>();
@@ -87,7 +87,7 @@ export interface TaskStreak {
   /** Days with something done, in a row: a day that let something pass ends it. */
   days: number;
   /** Of the last `STREAK_WINDOW` days that asked for something, how many had
-   *  something done — "18 of 21". */
+   *  something done: "18 of 21". */
   kept: number;
   asked: number;
 }
@@ -119,8 +119,8 @@ export function lapsedDays(
 
 /**
  * The flame, fairly. A day with something done adds to it; a day something due
- * was let pass with nothing done ends it; any other day — nothing due, or only
- * skips — neither adds nor breaks. It used to break on any day without a tick,
+ * was let pass with nothing done ends it; any other day: nothing due, or only
+ * skips: neither adds nor breaks. It used to break on any day without a tick,
  * so a quiet Sunday ended it, and so did a skip, which the skip sheet promises
  * isn't held against you. Today, still in progress, only ever adds.
  *

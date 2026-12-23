@@ -16,6 +16,7 @@ import {
 } from '@/constants/routines';
 import { radius, spacing } from '@/constants/theme';
 import { RoutineCard } from '@/features';
+import { RoutineActionsSheet } from '@/features/routines/RoutineActionsSheet';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
@@ -25,6 +26,7 @@ import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
 import { logTap } from '@/store/usageLog';
 import type { Routine, RoutineType } from '@/types';
 import { animateLayout, type RoutineDayState, routineDayState } from '@/utils';
+import { readableOn } from '@/utils/color';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -51,6 +53,7 @@ export function RoutinesScreen() {
   const setRoutineDensity = useSettingsStore((s) => s.setRoutineDensity);
   const compact = routineDensity === 'compact';
   const [showNotToday, setShowNotToday] = useState(false);
+  const [menuFor, setMenuFor] = useState<Routine | null>(null);
 
   const days = useMemo(() => {
     const map = new Map<string, RoutineDayState>();
@@ -85,7 +88,7 @@ export function RoutinesScreen() {
 
   /**
    * Every type that needs a group header: the built-ins, the user's custom
-   * types, and — crucially — any type a routine actually carries that neither
+   * types, and, crucially, any type a routine actually carries that neither
    * list knows about. Custom types live in device-local settings while routines
    * sync across devices, so a routine created on the phone under a custom type
    * arrives on the desktop with a type id the desktop has never seen. Without
@@ -114,7 +117,7 @@ export function RoutinesScreen() {
   }, [customTypes, byType]);
 
   function confirmDelete(routine: Routine) {
-    // Optimistic delete — the toast gives a 5s window to undo.
+    // Optimistic delete: the toast gives a 5s window to undo.
     void remove(routine.id);
     pushUndo(`Deleted "${routine.name}"`, () => {
       void restore(routine);
@@ -132,7 +135,7 @@ export function RoutinesScreen() {
   }
 
   /** Plan B from the card: recorded as a swap before the player opens, the same
-   *  as from the player or Today — navigating alone left the day's plan
+   *  as from the player or Today: navigating alone left the day's plan
    *  showing this routine still waiting while the other one ran. */
   function swapForBackup(routine: Routine, backup: Routine) {
     void swapToday(routine.id, backup.id).then(() => {
@@ -185,11 +188,9 @@ export function RoutinesScreen() {
         onSwapBackup={!opts.offDay && backup ? () => swapForBackup(routine, backup) : undefined}
         onUndoDay={() => undoDay(routine, day)}
         onOpen={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
-        onEdit={() => navigation.navigate('RoutineBuilder', { routineId: routine.id })}
-        onDuplicate={() => navigation.navigate('RoutineBuilder', { duplicateOf: routine.id })}
+        onMore={() => setMenuFor(routine)}
         onOpenDetail={() => navigation.navigate('RoutineDetail', { routineId: routine.id })}
         onSkip={opts.offDay ? undefined : () => skip(routine)}
-        onDelete={() => confirmDelete(routine)}
         compact={compact || opts.offDay}
       />
     );
@@ -201,9 +202,8 @@ export function RoutinesScreen() {
     <Screen scroll>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text variant="title">Routines</Text>
-          <Text variant="body" color="textMuted">
-            {routines.length ? 'Anchors for your day' : 'Shape your day'}
+          <Text variant="title" heading={1}>
+            Routines
           </Text>
         </View>
         {routines.length > 0 && (
@@ -237,7 +237,7 @@ export function RoutinesScreen() {
         <EmptyState
           icon="time-outline"
           title="No routines yet"
-          message="A morning reset, a wind-down before bed: sequences of small steps that carry you through the day."
+          message="A morning reset, a wind-down before bed: small steps in the same order each time."
           actionLabel="Create a routine"
           onAction={() => navigation.navigate('RoutineBuilder')}
         />
@@ -262,7 +262,10 @@ export function RoutinesScreen() {
                     <View style={[styles.nowBadge, { backgroundColor: meta.color }]}>
                       <Text
                         variant="caption"
-                        style={[styles.nowText, { color: theme.colors.onPrimary }]}
+                        style={[
+                          styles.nowText,
+                          { color: readableOn(meta.color, theme.colors.onPrimary) },
+                        ]}
                       >
                         Now
                       </Text>
@@ -328,6 +331,14 @@ export function RoutinesScreen() {
           )}
         </View>
       )}
+
+      <RoutineActionsSheet
+        routine={menuFor}
+        onClose={() => setMenuFor(null)}
+        onEdit={(r) => navigation.navigate('RoutineBuilder', { routineId: r.id })}
+        onDuplicate={(r) => navigation.navigate('RoutineBuilder', { duplicateOf: r.id })}
+        onDelete={confirmDelete}
+      />
     </Screen>
   );
 }

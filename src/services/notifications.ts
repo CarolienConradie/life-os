@@ -4,10 +4,10 @@ import { Platform } from 'react-native';
 /**
  * Low-level local-notification engine. Knows how to request permission, manage
  * the Android channel, and schedule / cancel repeating reminders by a stable
- * identifier. It has no domain knowledge — `reminderScheduler.ts` decides *what*
+ * identifier. It has no domain knowledge: `reminderScheduler.ts` decides *what*
  * to schedule; this module just does it.
  *
- * Everything is best-effort and fails silently — reminders are an enhancement,
+ * Everything is best-effort and fails silently: reminders are an enhancement,
  * never a blocker. Local notifications are limited in Expo Go (especially
  * Android); a development/production build delivers them fully.
  */
@@ -25,8 +25,8 @@ export interface ReminderContent {
 export const notifications = {
   /**
    * Whether this platform can schedule local notifications at all. expo-notifications
-   * has no scheduling on web, so on the PWA every call below would fail — silently,
-   * by design — while the settings screen offered reminders that could never fire.
+   * has no scheduling on web, so on the PWA every call below would fail: silently,
+   * by design, while the settings screen offered reminders that could never fire.
    */
   isSupported(): boolean {
     return Platform.OS !== 'web';

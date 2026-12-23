@@ -10,7 +10,7 @@ import { describe as describeStats, rollingMean } from '@/utils';
 
 interface VariablePanelProps {
   label: string;
-  /** The question as asked — the variable's operational definition. */
+  /** The question as asked: the variable's operational definition. */
   question?: string;
   values: (number | null)[];
   min: number;
@@ -35,7 +35,7 @@ const oneDp = (n: number) => n.toFixed(1);
  * meaningful when it is an artefact of two unrelated questions.
  *
  * **The raw series is never hidden.** The rolling means sit on top of the daily
- * points, not instead of them — a smoothed line alone hides how variable a
+ * points, not instead of them: a smoothed line alone hides how variable a
  * fortnight actually was, which during baseline is most of the answer.
  *
  * **`n` is always visible.** A mean of 6.4 from four days and one from forty

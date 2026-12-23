@@ -6,7 +6,7 @@ import { StyleSheet, Text } from 'react-native';
  * A habit's icon: one of the bundled icons, or any emoji.
  *
  * `habit.icon` is a string, and it is an icon name if the icon font knows it
- * and an emoji otherwise — so a habit can wear "🧘" or "🥾" without a picker
+ * and an emoji otherwise, so a habit can wear "🧘" or "🥾" without a picker
  * shipping a single emoji: every phone's keyboard already has them all. An
  * empty or unknown value falls back to sparkles rather than a blank tile.
  */
@@ -43,7 +43,7 @@ export function HabitIcon({
 
 /**
  * The first emoji in what was typed or pasted, or null. One grapheme, so a
- * family, a flag or a skin tone stays whole, and only something pictographic —
+ * family, a flag or a skin tone stays whole, and only something pictographic:
  * a letter typed into the emoji field is not an icon.
  */
 export function firstEmoji(text: string): string | null {

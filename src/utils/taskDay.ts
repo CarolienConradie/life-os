@@ -9,18 +9,18 @@ import { resolveOccurrence } from './recurrence.ts';
  * The Today card and the Tasks tab each had their own filter, and they
  * disagreed. The dashboard asked `dueDate <= today && nothing logged today`;
  * the Tasks tab asked `!completed && dueDate === today` and never looked at the
- * log at all. So a recurring task with *any* entry logged for today — a skip, a
- * miss, a catch-up completion filed under an earlier day — showed on one page
+ * log at all. So a recurring task with *any* entry logged for today: a skip, a
+ * miss, a catch-up completion filed under an earlier day: showed on one page
  * and not the other, which is not a rendering difference but two different
  * answers to the same question.
  *
  * The buckets below are that question, answered once:
  *
- *   **done** — finished today, whichever way today's finish is recorded.
- *   **skipped** — deliberately set aside for today, or logged as missed. Still
+ *   **done**: finished today, whichever way today's finish is recorded.
+ *   **skipped**: deliberately set aside for today, or logged as missed. Still
  *     on the list: a day you decided not to do something is a day that had a
  *     decision in it, and hiding it makes the list lie about what the day held.
- *   **open** — everything still waiting, due today or overdue.
+ *   **open**: everything still waiting, due today or overdue.
  *
  * A task lands in exactly one bucket, and every surface reads the same three.
  */
@@ -32,7 +32,7 @@ export interface TaskDayBuckets {
 }
 
 /**
- * Finished on `date` — the day the work *belonged to*, not the day it was ticked.
+ * Finished on `date`: the day the work *belonged to*, not the day it was ticked.
  *
  * Broader than `isTaskCompletedOn`, which only reads the occurrence log: this
  * also counts a one-off task's `completedAt`, and an occurrence ticked ahead of
@@ -40,7 +40,7 @@ export interface TaskDayBuckets {
  *
  * What it deliberately does **not** count is a catch-up. Ticking off yesterday's
  * overdue task is yesterday's work finished late, so it files under yesterday
- * everywhere — history, the Completed list, and this bucket. Counting it here
+ * everywhere: history, the Completed list, and this bucket. Counting it here
  * too padded today's done list with work today never held, and (worse) hid the
  * occurrence that had just rolled onto today behind the row it had settled.
  */
@@ -62,7 +62,7 @@ export function isTaskDoneOn(task: Task, date: ISODateString = todayISO()): bool
  *
  * All, not the first. A ticked row whose tap ticked the *next* day instead of
  * un-ticking (fixed on 15 Oct) left a task with five future days ticked that
- * morning; clearing one per tap left it ticked through four more taps — a box
+ * morning; clearing one per tap left it ticked through four more taps: a box
  * that would not uncheck.
  */
 export function doneEntriesOn(task: Task, date: ISODateString = todayISO()): TaskLogEntry[] {
@@ -71,7 +71,7 @@ export function doneEntriesOn(task: Task, date: ISODateString = todayISO()): Tas
       (e) =>
         e.status === 'completed' &&
         (e.date === date ||
-          // Ticked on `date` for an occurrence scheduled later — done ahead of
+          // Ticked on `date` for an occurrence scheduled later: done ahead of
           // time, and it is `date` that holds the doing. An entry dated
           // *earlier* is a catch-up and belongs to its own day.
           (e.date > date &&
@@ -124,8 +124,8 @@ function isRollMiss(task: Task, entry: TaskLogEntry): boolean {
  *
  * A skip is filed under the *occurrence's* date, so setting aside an occurrence
  * that was already overdue files the decision in the past. The row then answered
- * to no bucket at all — its due date had rolled forward so it was no longer
- * overdue, and today's log was empty so it was not set aside either — and a task
+ * to no bucket at all: its due date had rolled forward so it was no longer
+ * overdue, and today's log was empty so it was not set aside either, and a task
  * you had just made a decision about disappeared from the day you made it. So a
  * decision made on `date` about an earlier occurrence still shows on `date`.
  *
@@ -162,14 +162,14 @@ export function setAsideEntryOn(task: Task, date: ISODateString = todayISO()) {
   );
 }
 
-/** Set aside on `date` — deliberately skipped, or owned as missed. */
+/** Set aside on `date`: deliberately skipped, or owned as missed. */
 export function isTaskSetAsideOn(task: Task, date: ISODateString = todayISO()): boolean {
   return !!setAsideEntryOn(task, date);
 }
 
 /**
  * Planned for `date` (migration 0065): on that day's list, without being due.
- * A plan for an earlier day that wasn't done is not carried forward as owed —
+ * A plan for an earlier day that wasn't done is not carried forward as owed:
  * it isn't a deadline, so it doesn't go red; it's offered again when planning.
  */
 export function isPlannedOn(task: Task, date: ISODateString = todayISO()): boolean {
@@ -180,7 +180,7 @@ export function isPlannedOn(task: Task, date: ISODateString = todayISO()): boole
  * Still waiting on `date`: due then or earlier, or planned for it; not
  * finished, not set aside.
  *
- * A same-day action closes the day off — completing today's occurrence of a
+ * A same-day action closes the day off: completing today's occurrence of a
  * daily task rolls its due date to tomorrow, and nothing about that should put
  * it back in today's row. Settling an *earlier* occurrence does not: bringing an
  * overdue repeat current can land its next occurrence on today, and that one is
@@ -221,7 +221,7 @@ export function bucketTasksForDay(tasks: Task[], date: ISODateString = todayISO(
  * Every surface that shows today's version of a task, or edits "only this
  * one", has to agree on which occurrence that is. Today once read it as
  * today, the Tasks tab not at all, and the edit form as the series' next due
- * date — so an occurrence changed in one place read differently in the next.
+ * date, so an occurrence changed in one place read differently in the next.
  */
 export function occurrenceOnDay(
   task: Task,

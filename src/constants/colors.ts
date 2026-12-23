@@ -2,7 +2,7 @@
  * LifeOS palette.
  *
  * A warm, neutral foundation with a single calm sage accent. The goal is a
- * surface that recedes and lets content breathe — paper-like backgrounds,
+ * surface that recedes and lets content breathe: paper-like backgrounds,
  * near-black ink, and restrained colour used only to signal meaning.
  */
 
@@ -30,7 +30,7 @@ const palette = {
   sageDeep: '#587163',
   sageSoft: '#E8EFEA',
 
-  // Charcoal — used for primary actions, premium feel
+  // Charcoal: used for primary actions, premium feel
   charcoal: '#2C2A26',
   charcoalSoft: '#3C3A35',
 
@@ -153,12 +153,12 @@ export const darkColors: ThemeColors = {
 };
 
 /**
- * E-ink preview — the app on a black-and-white e-ink panel.
+ * E-ink preview: the app on a black-and-white e-ink panel.
  *
  * Every token is a neutral grey (colors.test.ts fails on any hue). The panel
  * shows about sixteen levels and tops out near 15:1 rather than 21:1, so the
  * text ramp sits darker than the light theme's: a grey that measures 4.5:1
- * here loses some of it on the glass. Paper and cards are both white — tint
+ * here loses some of it on the glass. Paper and cards are both white: tint
  * and shadow are what separated them, and neither survives the panel, so the
  * theme's heavier `borderWidth.panel` does that job instead. The soft fills
  * stay a visible grey so a selected chip or a banner still reads as one.

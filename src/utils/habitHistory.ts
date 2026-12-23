@@ -9,7 +9,7 @@ import { completionsOn, currentStreak, isHabitDueOn, isSpanCadence, skipOn } fro
  * The day-by-day list answers "what did I do on Tuesday". It cannot answer "how
  * is this habit actually going", because one habit's fortnight is scattered
  * across fourteen separate cards. A grid puts that fortnight on one line, where
- * its shape — a solid run, a ragged patch, a clean stop — is visible at a
+ * its shape (a solid run, a ragged patch, a clean stop) is visible at a
  * glance.
  *
  * Three distinctions the grid exists to preserve
@@ -17,7 +17,7 @@ import { completionsOn, currentStreak, isHabitDueOn, isSpanCadence, skipOn } fro
  * **A day the habit was not scheduled is not a missed day.** A Mon/Wed/Fri
  * habit has four unscheduled days a week; colouring those like a lapse would
  * make every non-daily habit look broken. `unscheduled` is its own status and
- * is excluded from the adherence denominator — which is why that figure reads
+ * is excluded from the adherence denominator, which is why that figure reads
  * "4 of 6" rather than "4 of 14".
  *
  * **A span habit has no per-day obligation at all.** Its target is "3 times
@@ -32,7 +32,7 @@ import { completionsOn, currentStreak, isHabitDueOn, isSpanCadence, skipOn } fro
  */
 
 export type HabitDayStatus =
-  /** Completed — the day's target was met. */
+  /** Completed: the day's target was met. */
   | 'done'
   /** Logged at least once, but short of a multi-count day's target. */
   | 'partial'
@@ -42,7 +42,7 @@ export type HabitDayStatus =
   | 'missed-owned'
   /** Scheduled, past, and nothing recorded either way. */
   | 'missed'
-  /** Scheduled for today and still open — the day is not over. */
+  /** Scheduled for today and still open: the day is not over. */
   | 'open'
   /** Not scheduled that day. Not a miss, and in no denominator. */
   | 'unscheduled';
@@ -61,7 +61,7 @@ export interface HabitDayCell {
 export interface HabitHistoryRow {
   habit: Habit;
   cells: HabitDayCell[];
-  /** Days that settled with an obligation — the adherence denominator. */
+  /** Days that settled with an obligation: the adherence denominator. */
   scheduled: number;
   /** Days something was logged. */
   completed: number;
@@ -69,7 +69,7 @@ export interface HabitHistoryRow {
   skipped: number;
   /**
    * Completed / scheduled. Null when the habit has no per-day obligation
-   * (weekly) or nothing was scheduled in the window — and a null ratio is not
+   * (weekly) or nothing was scheduled in the window, and a null ratio is not
    * 0%: a habit with no opportunity to lapse did not lapse.
    */
   adherence: number | null;
@@ -100,7 +100,7 @@ function statusFor(habit: Habit, date: ISODateString, today: ISODateString): Hab
 
   if (count > 0) {
     // A span habit's target spans its week, month or stretch, so any
-    // completion is a whole contribution on the day it happened — never a
+    // completion is a whole contribution on the day it happened, never a
     // partial one.
     if (isSpanCadence(habit.cadence)) return 'done';
     return count >= target ? 'done' : 'partial';

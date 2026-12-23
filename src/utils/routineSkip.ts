@@ -3,7 +3,7 @@ import type { ISODateString, Routine, RoutineSkipNote } from '@/types';
 
 /**
  * Why a routine was skipped (migration 0064): the habits' closed list, and a
- * note — optional, and only for a day it was skipped. A skip with no entry was
+ * note: optional, and only for a day it was skipped. A skip with no entry was
  * one nobody gave a reason for, which is not the same as "other".
  */
 
@@ -38,7 +38,7 @@ export function skipNoteOn(routine: Routine, date: ISODateString): RoutineSkipNo
   return routine.skipLog?.find((e) => e.date === date);
 }
 
-/** The log with `date`'s reason set — or taken out, when there is neither a
+/** The log with `date`'s reason set, or taken out, when there is neither a
  *  reason nor a note left to keep. */
 export function withSkipNote(
   log: RoutineSkipNote[] | undefined,

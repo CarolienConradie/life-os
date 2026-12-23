@@ -21,14 +21,14 @@ import { addDays, todayISO } from '../date';
  *
  * The second is that this is the most private text in the app, and a word
  * frequency computed on the device is text that never leaves it. A model can
- * still be added later — behind an explicit opt-in, on a key whose provider
- * does not train on the input — and it should sit *beside* this, not replace
+ * still be added later: behind an explicit opt-in, on a key whose provider
+ * does not train on the input, and it should sit *beside* this, not replace
  * it: a theme you can verify by counting is worth more than a paragraph you
  * have to trust.
  *
  * What it does
  *
- * Recurring terms, counted in **days**, not mentions — writing "coffee" three
+ * Recurring terms, counted in **days**, not mentions: writing "coffee" three
  * times on Tuesday is one Tuesday, the same one-vote-per-day rule the weekday
  * profile uses. A term has to appear on several separate days before it is
  * called recurring, because a word used twice in one entry is a sentence, not a
@@ -48,7 +48,7 @@ export interface WritingTheme {
   term: string;
   /** Distinct days the term appeared on. */
   days: number;
-  /** The shortest line it appeared in — a theme you can check against the
+  /** The shortest line it appeared in: a theme you can check against the
    *  writing it came from, rather than a word floating on its own. */
   example: string;
 }
@@ -62,7 +62,7 @@ export interface WritingSummary {
   entries: number;
   /** Total words written into it, across the window. */
   words: number;
-  /** Median words per entry — how much you tend to write, not how much in total. */
+  /** Median words per entry, how much you tend to write, not how much in total. */
   typicalWords: number;
   themes: WritingTheme[];
   ready: boolean;

@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 /**
  * Keyboard-shortcut labels that match the machine the app is actually running
- * on. The palette binds `metaKey || ctrlKey`, so both modifiers always work —
+ * on. The palette binds `metaKey || ctrlKey`, so both modifiers always work:
  * this only decides which one to *show*. Rendering "⌘K" on Windows/Linux reads
  * as a shortcut that doesn't exist here.
  */

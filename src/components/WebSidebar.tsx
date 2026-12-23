@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useNavigationState } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Pressable } from '@/components/Pressable';
 import { radius, spacing } from '@/constants/theme';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useTaskLists } from '@/hooks/useTaskLists';
@@ -22,7 +23,7 @@ import { Text } from './Text';
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
 /** The slice of a nested navigator's state the sidebar reads to highlight the
- *  active tab. Deliberately minimal — React Navigation's full state type is
+ *  active tab. Deliberately minimal: React Navigation's full state type is
  *  awkward to thread through `useNavigationState`. */
 interface NavigationSubState {
   index?: number;
@@ -67,7 +68,7 @@ const NAV_ITEMS: NavItem[] = [
  * Rows in the "Life" sidebar section. A `module` value means the row only
  * appears when that module is enabled in Settings.
  *
- * Empty while the product is scoped to its six core experiences — every row
+ * Empty while the product is scoped to its six core experiences: every row
  * this list used to hold (Goals, Cycle, Shopping, Medication, Values) belongs
  * to a retired module. Kept as the extension point: a revived feature adds its
  * row back here with its `module` id and the filter below does the rest.
@@ -84,12 +85,12 @@ const EXTRA_ITEMS: {
   { key: 'history', label: 'History', icon: 'stats-chart-outline', screen: 'History' },
   // History's companion: what the log *shows*. The baseline audit used to sit
   // beside it as a third row, which asked the reader to choose between two
-  // stats pages before knowing which question they had — it is now a section
+  // stats pages before knowing which question they had: it is now a section
   // inside Analytics.
   { key: 'analytics', label: 'Analytics', icon: 'trending-up-outline', screen: 'Analytics' },
 ];
 
-/** "1 routine" / "2 routines" — the count is announced, so it has to agree. */
+/** "1 routine" / "2 routines": the count is announced, so it has to agree. */
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
@@ -115,13 +116,13 @@ export function WebSidebar() {
    * The route the rail should highlight.
    *
    * Returns `null` rather than guessing when the tab navigator has no state of
-   * its own yet — which happens on cold start, and again on the frame you
+   * its own yet, which happens on cold start, and again on the frame you
    * return to the tabs from a stack screen like History. Guessing "first tab"
    * there is what made the highlight jump to Today for a frame on the way to
    * Habits: the page was already right, the rail was answering from a state
    * that had not been rebuilt yet.
    *
-   * The pending `screen` param covers that frame — a navigate to
+   * The pending `screen` param covers that frame: a navigate to
    * `Tabs, { screen: 'Habits' }` carries the destination before the tab
    * navigator has processed it.
    */
@@ -158,6 +159,8 @@ export function WebSidebar() {
 
   return (
     <View
+      role="navigation"
+      aria-label="Main"
       style={[
         styles.sidebar,
         { backgroundColor: theme.colors.surface, borderRightColor: theme.colors.border },
@@ -241,9 +244,6 @@ export function WebSidebar() {
       <ScrollView style={styles.navScroll} showsVerticalScrollIndicator={false}>
         {/* Main nav */}
         <View style={styles.navSection}>
-          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-            NAVIGATE
-          </Text>
           {NAV_ITEMS.map((item) => {
             const active = activeRoute === item.tab;
             return (
@@ -259,7 +259,7 @@ export function WebSidebar() {
                 // Both spellings, per the note in `Checkbox`: `accessibilityState`
                 // is what native reads, and react-native-web does not translate
                 // it. `aria-current` rather than `aria-selected` because these are
-                // navigation destinations, not options in a group — and
+                // navigation destinations, not options in a group, and
                 // `aria-selected` is not a valid attribute on a button, so it
                 // would be dropped or flagged rather than announced.
                 accessibilityState={{ selected: active }}
@@ -301,13 +301,8 @@ export function WebSidebar() {
           })}
         </View>
 
-        {/* Extra screens — hidden entirely when there are none, so the "LIFE"
-          heading never sits alone. */}
         {visibleExtras.length > 0 && (
           <View style={styles.navSection}>
-            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-              LIFE
-            </Text>
             {visibleExtras.map((item) => {
               const active = activeRoute === item.screen;
               return (
@@ -351,7 +346,7 @@ export function WebSidebar() {
         {tasksOn && (
           <View style={styles.navSection}>
             <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-              LISTS
+              Lists
             </Text>
             {lists.slice(0, SIDEBAR_LISTS).map((l) => (
               <Pressable

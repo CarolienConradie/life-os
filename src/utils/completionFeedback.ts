@@ -13,18 +13,18 @@ export type FeedbackEvent =
   | 'streakMilestone'
   | 'morningComplete'
   | 'eveningComplete'
-  /** Any of the three state check-ins — morning, midday, evening. One event so
+  /** Any of the three state check-ins: morning, midday, evening. One event so
    *  the three prompts cannot end up feeling different from each other. */
   | 'checkInComplete'
   | 'skipped'
-  /** A timed routine step's time is up — a nudge, not a verdict. */
+  /** A timed routine step's time is up: a nudge, not a verdict. */
   | 'stepTimeUp';
 
 /**
  * Completion feedback (haptic + sound), callable from anywhere.
  *
  * This used to live only in the `useCompletionFeedback` hook, so every screen
- * had to remember to fire it — and most didn't. Ticking a task off the Tasks
+ * had to remember to fire it, and most didn't. Ticking a task off the Tasks
  * tab, a habit off the Habits tab, or a step in the routine player was silent,
  * while the same action on Today made a sound. Firing from the stores instead
  * means every surface gets it by construction, including ones not written yet.
@@ -43,7 +43,7 @@ export async function fireCompletionFeedback(event: FeedbackEvent): Promise<void
         case 'stepTimeUp':
           haptic.medium();
           break;
-        // Skipping is a deliberate choice, not an achievement — acknowledge it
+        // Skipping is a deliberate choice, not an achievement: acknowledge it
         // with a light tap rather than the success pattern, so the hand can
         // tell "done" from "set aside" without looking.
         case 'skipped':
@@ -82,7 +82,7 @@ export async function fireCompletionFeedback(event: FeedbackEvent): Promise<void
         break;
     }
   } catch {
-    /* feedback is decoration — never let it surface as a failed action */
+    /* feedback is decoration, never let it surface as a failed action */
   }
 }
 

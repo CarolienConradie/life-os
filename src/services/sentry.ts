@@ -15,12 +15,12 @@
  *   4. Set `EXPO_PUBLIC_SENTRY_DSN` in `.env`.
  *
  * With DSN present, `init()` boots the SDK and `captureException` forwards to
- * it. Without, all calls short-circuit — nothing is imported, nothing crashes.
+ * it. Without, all calls short-circuit: nothing is imported, nothing crashes.
  *
  * The one thing that is *not* silent is a caught error in development, where
  * the console is the point. In a shipped app it is not a destination: nobody
- * reads it, and `context` carries whatever the failing call was working on —
- * a task's title, a reflection — so printing it there publishes the user's own
+ * reads it, and `context` carries whatever the failing call was working on:
+ * a task's title, a reflection, so printing it there publishes the user's own
  * writing to anyone with DevTools open and buys nothing.
  */
 import Constants from 'expo-constants';
@@ -33,7 +33,7 @@ const dsn =
 export const isSentryEnabled = dsn.length > 0;
 
 // Cached module reference so we require it at most once.
-// Typed as any because the package is optional — installing @sentry/react-native
+// Typed as any because the package is optional: installing @sentry/react-native
 // is left to the user (see file header), and we don't want its types to be a
 // hard build requirement.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

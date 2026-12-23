@@ -3,14 +3,14 @@ import { Platform, StyleSheet } from 'react-native';
 import { darkColors, einkColors, lightColors, ThemeColors } from './colors';
 
 /**
- * Spacing scale (4pt base). Generous by default — calm interfaces breathe.
+ * Spacing scale (4pt base). Generous by default: calm interfaces breathe.
  */
 export const spacing = {
-  /** Hairline pairing — icon-to-label, label-to-value. */
+  /** Hairline pairing: icon-to-label, label-to-value. */
   '2xs': 2,
   xs: 4,
   /** Half-steps. The scale is 4pt-based, but 6/10/14 are used ~324 times
-   *  across the app — that volume is a convention, not drift, so they are
+   *  across the app: that volume is a convention, not drift, so they are
    *  named rather than rounded away. Reach for the whole step first; a `+`
    *  step is for when a full 4pt jump is visibly too much. */
   'xs+': 6,
@@ -30,10 +30,10 @@ export const spacing = {
 } as const;
 
 /**
- * Corner radii — soft, premium.
+ * Corner radii: soft, premium.
  */
 export const radius = {
-  /** Micro-rounding for small surfaces — chart bars, heatmap cells, chips of
+  /** Micro-rounding for small surfaces: chart bars, heatmap cells, chips of
    *  a few pixels. Below this, rounding is geometric rather than stylistic:
    *  a dot or a pill sets its radius from its own height, not from here. */
   xs: 4,
@@ -112,11 +112,9 @@ export const typography = {
     fontWeight: '400' as const,
   },
   label: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: '600' as const,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase' as const,
   },
   serif: {
     fontSize: 20,
@@ -216,7 +214,7 @@ const einkBorderWidth: typeof borderWidth = { panel: 2 };
  *
  * Two axes: how *long* a change takes (`duration`) and how it *shapes* over
  * time (`easing`, expressed as a bezier tuple). Named by intent, not by
- * milliseconds — so a call site says "the sheet closes with `motion.exit`"
+ * milliseconds, so a call site says "the sheet closes with `motion.exit`"
  * rather than "with 200ms cubic-bezier(0.4, 0.0, 1, 1)". Prevents drift and
  * lets a global slow-motion toggle for accessibility live in one place.
  */
@@ -228,7 +226,7 @@ export const motion = {
     /** Screen transitions between destinations. */
     screen: 280,
     /**
-     * Content settling into place — an entrance fade, a splash hand-off. Longer
+     * Content settling into place: an entrance fade, a splash hand-off. Longer
      * than a transition because nothing is waiting on it.
      */
     deliberate: 420,
@@ -236,22 +234,22 @@ export const motion = {
      * Looping or long-running motion that is never blocking: a skeleton
      * shimmer, a progress ring filling to its resting value. These were the
      * durations (750, 800) with nowhere to live on the old four-step scale, so
-     * they stayed raw — the scale was missing a tier, not being ignored.
+     * they stayed raw: the scale was missing a tier, not being ignored.
      */
     ambient: 800,
   },
   easing: {
-    /** Default in/out — soft on both ends. */
+    /** Default in/out: soft on both ends. */
     standard: [0.4, 0.0, 0.2, 1] as const,
-    /** Element entering from off-screen — accelerates in. */
+    /** Element entering from off-screen: accelerates in. */
     enter: [0.0, 0.0, 0.2, 1] as const,
-    /** Element leaving to off-screen — decelerates out. */
+    /** Element leaving to off-screen: decelerates out. */
     exit: [0.4, 0.0, 1, 1] as const,
   },
 } as const;
 
 /**
- * Interaction tokens — small numbers that appear ad-hoc across the codebase.
+ * Interaction tokens: small numbers that appear ad-hoc across the codebase.
  * Naming them here removes the temptation to invent a slightly different
  * opacity for the next pressable and lets us tune globally.
  */
@@ -267,9 +265,9 @@ export const interaction = {
    * (0.88 / 0.92 / 0.6) and none of them used the token that existed to
    * prevent exactly that.
    */
-  /** Small, self-contained controls — icon buttons, chips, plain pressables. */
+  /** Small, self-contained controls: icon buttons, chips, plain pressables. */
   pressedOpacity: 0.6,
-  /** Large surfaces — cards, full-width buttons, list rows. */
+  /** Large surfaces: cards, full-width buttons, list rows. */
   pressedSurfaceOpacity: 0.9,
   /** Paired with `pressedSurfaceOpacity`; the surface settles rather than flashes. */
   pressedScale: 0.99,
@@ -320,7 +318,7 @@ export const darkTheme: Theme = {
 };
 
 /**
- * The app as it would look on a 7.8-inch black-and-white e-ink planner — a
+ * The app as it would look on a 7.8-inch black-and-white e-ink planner: a
  * preview for designing the device before there is one. Chosen in Settings (or
  * with `?eink=1`) and overrides the light/dark choice: the panel has one mode.
  * Motion is switched off through the reduced-motion path, not here.

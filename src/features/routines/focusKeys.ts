@@ -2,7 +2,7 @@
  * The keys focus mode answers on a desktop keyboard: Space or Enter for done,
  * S to skip, P to pause or resume, + for a minute more, Escape to leave.
  *
- * Nothing with a modifier held — ⌘K still opens the palette — and nothing
+ * Nothing with a modifier held, ⌘K still opens the palette, and nothing
  * while typing in a field, where Space is a space. Space and Enter on a button
  * press that button, as they do everywhere: done is for when no control has
  * the keyboard.

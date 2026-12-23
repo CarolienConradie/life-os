@@ -11,7 +11,7 @@ import { supabase } from './supabase';
  *
  * A closed PWA cannot schedule a notification; a push can wake it. iOS allows
  * that only to an app added to the Home Screen (16.4 and later), and every
- * browser only asks permission in answer to a tap — so `enable` is called from
+ * browser only asks permission in answer to a tap, so `enable` is called from
  * one, and asks before anything else is awaited.
  */
 
@@ -57,7 +57,7 @@ function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-/** "iPhone · Safari", "Mac · Chrome" — for telling devices apart. */
+/** "iPhone · Safari", "Mac · Chrome", for telling devices apart. */
 function deviceLabel(): string {
   const ua = navigator.userAgent;
   const device = /iPhone/.test(ua)
@@ -146,7 +146,7 @@ export const pushService = {
    */
   async uploadPlan(items: PushReminder[]): Promise<void> {
     if (!isSupabaseConfigured) return;
-    // Offline: nothing to report, and nothing marked as sent — the next change
+    // Offline: nothing to report, and nothing marked as sent, the next change
     // or the next day uploads it.
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     const body = JSON.stringify(items);

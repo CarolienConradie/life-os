@@ -1,16 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useContext } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { FadeInView } from '@/components/FadeInView';
+import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useMilestoneStore } from '@/store/milestoneStore';
 
 /**
- * A streak milestone, said once and briefly: "Morning meditation — 30 days in
+ * A streak milestone, said once and briefly: "Morning meditation, 30 days in
  * a row." At the top of the screen so it never sits on the undo toast, which
  * carries an action. Tap to dismiss; it goes on its own after a few seconds.
  *

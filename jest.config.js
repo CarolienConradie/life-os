@@ -4,7 +4,7 @@
  *   - the `@/` path alias (mirroring babel.config)
  *   - a shared setup file that resets Zustand-in-memory state between tests
  *   - a coverage focus on the "load-bearing" pure code (utils, store logic,
- *     sync layer) — component snapshots are not part of the target %.
+ *     sync layer); component snapshots are not part of the target %.
  */
 module.exports = {
   preset: 'jest-expo',
@@ -26,7 +26,7 @@ module.exports = {
   ],
   // Everything the app ships, not a chosen subset. The previous list named
   // utils, store and sync only, so a component or a screen could not lower the
-  // number — and the number was therefore not about the app.
+  // number, and the number was therefore not about the app.
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts'],
   coverageThreshold: {
     // Floors, a couple of points under what is actually covered today, so
@@ -35,7 +35,7 @@ module.exports = {
     // lines of `utils` will absorb a whole untested service.
     //
     // Note what `global` means here: Jest applies it only to files that no path
-    // threshold matched — so it is the floor for the UI layer, not for the app.
+    // threshold matched, so it is the floor for the UI layer, not for the app.
     // The whole-of-src number is 62.7% statements and is not enforced anywhere,
     // because enforcing it would let a well-covered util absorb an untested
     // screen, which is the failure mode this replaces.
