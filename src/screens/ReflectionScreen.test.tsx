@@ -2,8 +2,10 @@ jest.mock('@/services/supabase', () => ({ isSupabaseConfigured: false, supabase:
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate }),
-  useRoute: () => ({ params: undefined }),
+  useNavigation: () => ({ goBack: mockGoBack, canGoBack: () => true, navigate: mockNavigate }),
+  useNavigationState: (select: (s: unknown) => unknown) =>
+    select({ routes: [{ key: 'k', name: 'Reflection' }] }),
+  useRoute: () => ({ key: 'k', params: undefined }),
 }));
 jest.mock('@/hooks/useCompletionFeedback', () => ({
   useCompletionFeedback: () => ({ fire: jest.fn() }),
@@ -102,7 +104,7 @@ describe('the evening reflection', () => {
       ]),
     );
     fireEvent.press(screen.getByLabelText('Close'));
-    expect(mockGoBack).toHaveBeenCalled();
+    await waitFor(() => expect(mockGoBack).toHaveBeenCalled());
     expect(todays()).toBeUndefined();
     expect(useDayContextStore.getState().items).toHaveLength(1);
   });

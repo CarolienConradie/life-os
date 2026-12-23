@@ -5,9 +5,8 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
-import { Screen } from '@/components/Screen';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import {
   EVENING_STATE_VARIABLES,
@@ -20,6 +19,7 @@ import { radius, spacing } from '@/constants/theme';
 import { answeredIn, StateCheckInCard, type StateValues } from '@/features';
 import { useAnswerTimer } from '@/hooks/useAnswerTimer';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
+import { useSheetRoute } from '@/hooks/useSheetRoute';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
@@ -79,6 +79,7 @@ const SLOT_COPY: Record<StateSlot, { when: string; note: string }> = {
 export function StateCheckInScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
+  const { visible, close } = useSheetRoute();
   const route = useRoute<CheckInRoute>();
   const { fire: fireFeedback } = useCompletionFeedback();
 
@@ -122,7 +123,7 @@ export function StateCheckInScreen() {
     );
     if (then === 'mindset') navigation.replace('MorningMindset', { date: targetDate });
     else if (then === 'reflection') navigation.replace('Reflection', { date: targetDate });
-    else navigation.goBack();
+    else close();
   }
 
   const copy = SLOT_COPY[slot];
@@ -141,118 +142,105 @@ export function StateCheckInScreen() {
         : null;
 
   return (
-    <Screen scroll>
-      <View style={styles.header}>
-        <IconButton
-          icon="close"
-          tone="soft"
-          size={18}
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Close"
-        />
-        <View style={{ flex: 1 }}>
-          <Text variant="caption" color="textMuted">
-            {isCatchUp ? formatDate(targetDate) : copy.when}
-          </Text>
-          <Text variant="title">How are you?</Text>
-        </View>
-      </View>
-
-      <Text variant="serif" color="textSecondary" style={styles.subtitle}>
-        Answer what you can. Skipping a question is a real answer, so leave it blank.
-      </Text>
-
-      {/* Only the evening asks a retrospective half, so only the evening is
-          split into two cards. */}
-      {slot === 'evening' ? (
-        <View style={styles.stack}>
-          <StateCheckInCard
-            heading="Right now"
-            variables={variables.slice(0, MOMENTARY_STATE_VARIABLES.length)}
-            values={values}
-            onChange={onChange}
-          />
-          <StateCheckInCard
-            heading="About today"
-            variables={variables.slice(MOMENTARY_STATE_VARIABLES.length)}
-            values={values}
-            onChange={onChange}
-          />
-        </View>
-      ) : (
-        <StateCheckInCard variables={variables} values={values} onChange={onChange} />
-      )}
-
-      <Text variant="caption" color="textMuted" style={styles.hint}>
-        {answered === 0
-          ? 'Nothing answered yet, and that’s allowed. Blank is recorded as blank.'
-          : `${answered} of ${variables.length} answered.`}
-      </Text>
-
-      <Input
-        label="Note"
-        icon="chatbubble-ellipses-outline"
-        placeholder={copy.note}
-        value={note}
-        onChangeText={setNote}
-        multiline
-      />
-
-      <Button
-        label="Save check-in"
-        icon="checkmark"
-        testID="checkin-save"
-        onPress={() => void save()}
-        disabled={saving}
-        style={styles.save}
-      />
-
-      {/* The door to the longer practice, for the days you want it — offered,
-          never required, and never a thing left undone if you close here. */}
-      {practice ? (
-        <Pressable
-          onPress={() => void save(practice.then)}
+    <SheetOrModal
+      visible={visible}
+      onClose={close}
+      title="How are you?"
+      scroll
+      footer={
+        <Button
+          label="Save check-in"
+          icon="checkmark"
+          testID="checkin-save"
+          onPress={() => void save()}
           disabled={saving}
-          accessibilityRole="button"
-          accessibilityLabel={`Save and continue to ${
-            practice.then === 'mindset' ? 'morning mindset' : 'reflection'
-          }`}
-          style={({ pressed }) => [
-            styles.continue,
-            { borderColor: theme.colors.border },
-            pressed && { opacity: theme.interaction.pressedOpacity },
-          ]}
-        >
-          <Ionicons name={practice.icon} size={16} color={theme.colors.accentDeep} />
-          <Text variant="body" color="accentDeep" style={{ fontWeight: '600' }}>
-            {practice.label}
-          </Text>
-          <Ionicons name="arrow-forward" size={15} color={theme.colors.accentDeep} />
-        </Pressable>
-      ) : null}
-    </Screen>
+        />
+      }
+    >
+      <View style={styles.page}>
+        <Text variant="caption" color="textMuted">
+          {isCatchUp ? formatDate(targetDate) : copy.when}
+        </Text>
+
+        <Text variant="serif" color="textSecondary" style={styles.subtitle}>
+          Answer what you can. Skipping a question is a real answer, so leave it blank.
+        </Text>
+
+        {/* Only the evening asks a retrospective half, so only the evening is
+          split into two cards. */}
+        {slot === 'evening' ? (
+          <View style={styles.stack}>
+            <StateCheckInCard
+              heading="Right now"
+              variables={variables.slice(0, MOMENTARY_STATE_VARIABLES.length)}
+              values={values}
+              onChange={onChange}
+            />
+            <StateCheckInCard
+              heading="About today"
+              variables={variables.slice(MOMENTARY_STATE_VARIABLES.length)}
+              values={values}
+              onChange={onChange}
+            />
+          </View>
+        ) : (
+          <StateCheckInCard variables={variables} values={values} onChange={onChange} />
+        )}
+
+        <Text variant="caption" color="textMuted" style={styles.hint}>
+          {answered === 0
+            ? 'Nothing answered yet, and that’s allowed. Blank is recorded as blank.'
+            : `${answered} of ${variables.length} answered.`}
+        </Text>
+
+        <Input
+          label="Note"
+          icon="chatbubble-ellipses-outline"
+          placeholder={copy.note}
+          value={note}
+          onChangeText={setNote}
+          multiline
+        />
+
+        {/* The door to the longer practice, for the days you want it — offered,
+          never required, and never a thing left undone if you close here. */}
+        {practice ? (
+          <Pressable
+            onPress={() => void save(practice.then)}
+            disabled={saving}
+            accessibilityRole="button"
+            accessibilityLabel={`Save and continue to ${
+              practice.then === 'mindset' ? 'morning mindset' : 'reflection'
+            }`}
+            style={({ pressed }) => [
+              styles.continue,
+              { borderColor: theme.colors.border },
+              pressed && { opacity: theme.interaction.pressedOpacity },
+            ]}
+          >
+            <Ionicons name={practice.icon} size={16} color={theme.colors.accentDeep} />
+            <Text variant="body" color="accentDeep" style={{ fontWeight: '600' }}>
+              {practice.label}
+            </Text>
+            <Ionicons name="arrow-forward" size={15} color={theme.colors.accentDeep} />
+          </Pressable>
+        ) : null}
+      </View>
+    </SheetOrModal>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingTop: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  subtitle: { marginBottom: spacing.lg },
+  page: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
+  subtitle: { marginTop: spacing.xs, marginBottom: spacing.lg },
   stack: { gap: spacing.lg },
   hint: { marginTop: spacing.md, marginBottom: spacing.md },
-  save: { marginTop: spacing.lg },
   continue: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
     marginTop: spacing.md,
-    marginBottom: spacing['2xl'],
     paddingVertical: spacing['md+'],
     borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,

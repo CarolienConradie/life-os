@@ -1,11 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { IconButton } from '@/components/IconButton';
-import { safeEdges } from '@/components/safeEdges';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -117,71 +115,48 @@ function TimePickerModal({
   const preview = useMemo(() => formatClock(`${pad(hour)}:${pad(minute)}`), [hour, minute]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/* The close button is the named way out; the scrim is for pointers only. */}
-      <Pressable
-        focusable={false}
-        importantForAccessibility="no"
-        accessibilityElementsHidden
-        style={styles.backdrop}
-        onPress={onClose}
-      />
-      <SafeAreaView edges={safeEdges('bottom')} style={styles.centerWrap} pointerEvents="box-none">
-        <View
-          style={[
-            styles.sheet,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-          ]}
-        >
-          <View style={styles.header}>
-            <Text variant="heading">{preview}</Text>
-            <IconButton
-              icon="close"
-              onPress={onClose}
-              tone="soft"
-              size={18}
-              accessibilityLabel="Close"
-            />
-          </View>
-
-          <View style={styles.quickRow}>
-            {QUICK_TIMES.map((t) => (
-              <Pressable
-                accessibilityRole="button"
-                key={t}
-                onPress={() => onSelect(t)}
-                style={[styles.quickChip, { borderColor: theme.colors.border }]}
-              >
-                <Text variant="caption" color="textSecondary">
-                  {formatClock(t)}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <View style={styles.columns}>
-            <Column data={HOURS} selected={hour} onSelect={setHour} format={pad} caption="Hour" />
-            <Column
-              data={MINUTES}
-              selected={minute}
-              onSelect={setMinute}
-              format={pad}
-              caption="Minute"
-            />
-          </View>
-
+    <SheetOrModal
+      visible={visible}
+      onClose={onClose}
+      title={preview}
+      narrow
+      footer={
+        <View>
           <Button label="Set time" onPress={() => onSelect(`${pad(hour)}:${pad(minute)}`)} />
           {allowClear && (
-            <Button
-              label="No time"
-              variant="ghost"
-              onPress={() => onSelect(undefined)}
-              style={styles.clearBtn}
-            />
+            <Button label="No time" variant="ghost" onPress={() => onSelect(undefined)} />
           )}
         </View>
-      </SafeAreaView>
-    </Modal>
+      }
+    >
+      <View style={styles.body}>
+        <View style={styles.quickRow}>
+          {QUICK_TIMES.map((t) => (
+            <Pressable
+              accessibilityRole="button"
+              key={t}
+              onPress={() => onSelect(t)}
+              style={[styles.quickChip, { borderColor: theme.colors.border }]}
+            >
+              <Text variant="caption" color="textSecondary">
+                {formatClock(t)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View style={styles.columns}>
+          <Column data={HOURS} selected={hour} onSelect={setHour} format={pad} caption="Hour" />
+          <Column
+            data={MINUTES}
+            selected={minute}
+            onSelect={setMinute}
+            format={pad}
+            caption="Minute"
+          />
+        </View>
+      </View>
+    </SheetOrModal>
   );
 }
 
@@ -244,17 +219,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   triggerLabel: { flexShrink: 1 },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,18,15,0.4)' },
-  centerWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl },
-  sheet: {
-    width: '100%',
-    maxWidth: 340,
-    borderRadius: radius['2xl'],
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  body: { paddingHorizontal: spacing.xl, gap: spacing.md },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   quickChip: {
     paddingHorizontal: spacing.md,
@@ -267,5 +232,4 @@ const styles = StyleSheet.create({
   columnCaption: { textAlign: 'center' },
   columnScroll: { maxHeight: 200 },
   option: { paddingVertical: spacing['sm+'], alignItems: 'center', borderRadius: radius.md },
-  clearBtn: { marginTop: -4 },
 });

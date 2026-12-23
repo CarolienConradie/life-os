@@ -2,21 +2,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
-import { safeEdges } from '@/components/safeEdges';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { StepTransition } from '@/components/StepTransition';
 import { Text } from '@/components/Text';
 import { INTENTION_LIVED_OPTIONS } from '@/constants/mindset';
 import { radius, spacing } from '@/constants/theme';
 import { DayContextPicker, MorningReviewCard } from '@/features';
-import { useBottomPadding } from '@/hooks/useBottomPadding';
 import { useCompletionFeedback } from '@/hooks/useCompletionFeedback';
+import { useSheetRoute } from '@/hooks/useSheetRoute';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectContextFor, useDayContextStore } from '@/store/dayContextStore';
@@ -48,7 +46,7 @@ const STEPS: { id: StepId; title: string; subtitle: string }[] = [
 
 export function ReflectionScreen() {
   const theme = useTheme();
-  const footerPadding = useBottomPadding(spacing.sm);
+  const { visible, close } = useSheetRoute();
   const navigation = useNavigation<Nav>();
   const { fire: fireFeedback } = useCompletionFeedback();
   const route = useRoute<RouteProp<AppStackParamList, 'Reflection'>>();
@@ -118,7 +116,7 @@ export function ReflectionScreen() {
       },
       targetDate,
     );
-    navigation.goBack();
+    close();
   }
 
   function next() {
@@ -131,12 +129,13 @@ export function ReflectionScreen() {
   }
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.colors.background }]}
-      edges={safeEdges('top')}
-    >
-      <View style={styles.topBar}>
-        <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
+    <SheetOrModal
+      visible={visible}
+      onClose={close}
+      title="Evening reflection"
+      scroll
+      tall
+      headerRight={
         <View style={styles.dots}>
           {STEPS.map((s, i) => (
             <View
@@ -151,27 +150,31 @@ export function ReflectionScreen() {
             />
           ))}
         </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => navigation.goBack()}
-          hitSlop={8}
-          style={styles.skip}
-        >
-          <Text variant="caption" color="textMuted">
-            Close
-          </Text>
-        </Pressable>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
+      }
+      footer={
+        <View style={styles.footer}>
+          {stepIndex > 0 && (
+            <Button
+              label="Back"
+              variant="ghost"
+              size="md"
+              fullWidth={false}
+              onPress={() => setStepIndex((i) => i - 1)}
+            />
+          )}
+          <View style={{ flex: 1 }}>
+            <Button
+              label={isLast ? (existing ? 'Update reflection' : 'Complete reflection') : 'Continue'}
+              onPress={next}
+              loading={saving}
+            />
+          </View>
+        </View>
+      }
+    >
+      <View style={styles.content}>
         <Text variant="caption" color="accentDeep" style={styles.kicker}>
-          {isCatchUp
-            ? `Catching up · ${formatDate(targetDate)}`
-            : `${formatLongDate()} · Evening reflection`}
+          {isCatchUp ? `Catching up · ${formatDate(targetDate)}` : formatLongDate()}
         </Text>
         <StepTransition stepKey={step.id} tone="settle">
           <Text variant="title" style={styles.title}>
@@ -317,48 +320,15 @@ export function ReflectionScreen() {
             </View>
           )}
         </StepTransition>
-      </ScrollView>
-
-      <View
-        style={[
-          styles.footer,
-          { borderTopColor: theme.colors.border, paddingBottom: footerPadding },
-        ]}
-      >
-        {stepIndex > 0 && (
-          <Button
-            label="Back"
-            variant="ghost"
-            size="md"
-            fullWidth={false}
-            onPress={() => setStepIndex((i) => i - 1)}
-          />
-        )}
-        <View style={{ flex: 1 }}>
-          <Button
-            label={isLast ? (existing ? 'Update reflection' : 'Complete reflection') : 'Continue'}
-            onPress={next}
-            loading={saving}
-          />
-        </View>
       </View>
-    </SafeAreaView>
+    </SheetOrModal>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
   dots: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
   dot: { height: 7, borderRadius: radius.xs },
-  skip: { paddingHorizontal: spacing.sm },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing['4xl'] },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.xl },
   kicker: { fontWeight: '600', marginBottom: spacing.sm },
   title: { marginBottom: spacing.sm },
   subtitle: { marginBottom: spacing['3xl'], lineHeight: 28 },
@@ -382,12 +352,5 @@ const styles = StyleSheet.create({
     gap: spacing['xs+'],
     paddingVertical: spacing.sm,
   },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

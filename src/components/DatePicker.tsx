@@ -1,11 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { IconButton } from '@/components/IconButton';
-import { safeEdges } from '@/components/safeEdges';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -156,127 +155,98 @@ function DatePickerModal({
   const today = todayISO();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/* The close button is the named way out; the scrim is for pointers only. */}
-      <Pressable
-        focusable={false}
-        importantForAccessibility="no"
-        accessibilityElementsHidden
-        style={styles.backdrop}
-        onPress={onClose}
-      />
-      <SafeAreaView edges={safeEdges('bottom')} style={styles.centerWrap} pointerEvents="box-none">
-        <View
-          style={[
-            styles.sheet,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-          ]}
-        >
-          <View style={styles.header}>
-            <Text variant="heading">Pick a date</Text>
-            <IconButton
-              icon="close"
-              onPress={onClose}
-              tone="soft"
-              size={18}
-              accessibilityLabel="Close"
-            />
-          </View>
+    <SheetOrModal visible={visible} onClose={onClose} title="Pick a date" narrow scroll>
+      <View style={styles.body}>
+        <View style={styles.quickRow}>
+          {QUICK_OPTIONS().map((q) => (
+            <Pressable
+              accessibilityRole="button"
+              key={q.label}
+              onPress={() => q.value && onSelect(q.value)}
+              style={[styles.quickChip, { borderColor: theme.colors.border }]}
+            >
+              <Text variant="caption" color="textSecondary">
+                {q.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
 
-          <View style={styles.quickRow}>
-            {QUICK_OPTIONS().map((q) => (
+        <View style={styles.monthHeader}>
+          <IconButton
+            icon="chevron-back"
+            tone="soft"
+            size={16}
+            onPress={() => step(-1)}
+            accessibilityLabel="Previous month"
+          />
+          <Text variant="bodyStrong">
+            {MONTH_NAMES[viewMonth]} {viewYear}
+          </Text>
+          <IconButton
+            icon="chevron-forward"
+            tone="soft"
+            size={16}
+            onPress={() => step(1)}
+            accessibilityLabel="Next month"
+          />
+        </View>
+
+        <View style={styles.weekdayRow}>
+          {WEEKDAY_ROW(weekStart).map((w, i) => (
+            <Text key={i} variant="caption" color="textMuted" style={styles.weekdayCell}>
+              {w}
+            </Text>
+          ))}
+        </View>
+
+        <View style={styles.grid}>
+          {grid.map((d, i) => {
+            const iso = toISODate(d);
+            const inMonth = d.getMonth() === viewMonth;
+            const isSelected = iso === value;
+            const isToday = iso === today;
+            return (
               <Pressable
                 accessibilityRole="button"
-                key={q.label}
-                onPress={() => q.value && onSelect(q.value)}
-                style={[styles.quickChip, { borderColor: theme.colors.border }]}
+                key={i}
+                onPress={() => onSelect(iso)}
+                style={[
+                  styles.cell,
+                  isSelected && { backgroundColor: theme.colors.accent },
+                  !isSelected && isToday && { borderColor: theme.colors.accent, borderWidth: 1 },
+                ]}
+                accessibilityLabel={d.toDateString()}
               >
-                <Text variant="caption" color="textSecondary">
-                  {q.label}
+                <Text
+                  variant="body"
+                  color={
+                    isSelected
+                      ? 'onPrimary'
+                      : !inMonth
+                        ? 'textMuted'
+                        : isToday
+                          ? 'accentDeep'
+                          : 'text'
+                  }
+                >
+                  {d.getDate()}
                 </Text>
               </Pressable>
-            ))}
-          </View>
-
-          <View style={styles.monthHeader}>
-            <IconButton
-              icon="chevron-back"
-              tone="soft"
-              size={16}
-              onPress={() => step(-1)}
-              accessibilityLabel="Previous month"
-            />
-            <Text variant="bodyStrong">
-              {MONTH_NAMES[viewMonth]} {viewYear}
-            </Text>
-            <IconButton
-              icon="chevron-forward"
-              tone="soft"
-              size={16}
-              onPress={() => step(1)}
-              accessibilityLabel="Next month"
-            />
-          </View>
-
-          <View style={styles.weekdayRow}>
-            {WEEKDAY_ROW(weekStart).map((w, i) => (
-              <Text key={i} variant="caption" color="textMuted" style={styles.weekdayCell}>
-                {w}
-              </Text>
-            ))}
-          </View>
-
-          <ScrollView style={styles.gridScroll}>
-            <View style={styles.grid}>
-              {grid.map((d, i) => {
-                const iso = toISODate(d);
-                const inMonth = d.getMonth() === viewMonth;
-                const isSelected = iso === value;
-                const isToday = iso === today;
-                return (
-                  <Pressable
-                    accessibilityRole="button"
-                    key={i}
-                    onPress={() => onSelect(iso)}
-                    style={[
-                      styles.cell,
-                      isSelected && { backgroundColor: theme.colors.accent },
-                      !isSelected &&
-                        isToday && { borderColor: theme.colors.accent, borderWidth: 1 },
-                    ]}
-                    accessibilityLabel={d.toDateString()}
-                  >
-                    <Text
-                      variant="body"
-                      color={
-                        isSelected
-                          ? 'onPrimary'
-                          : !inMonth
-                            ? 'textMuted'
-                            : isToday
-                              ? 'accentDeep'
-                              : 'text'
-                      }
-                    >
-                      {d.getDate()}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </ScrollView>
-
-          {allowClear && (
-            <Button
-              label="No date"
-              variant="ghost"
-              onPress={() => onSelect(undefined)}
-              style={styles.clearBtn}
-            />
-          )}
+            );
+          })}
         </View>
-      </SafeAreaView>
-    </Modal>
+
+        {allowClear && (
+          <Button
+            label="No date"
+            variant="ghost"
+            onPress={() => onSelect(undefined)}
+            style={styles.clearBtn}
+          />
+        )}
+      </View>
+    </SheetOrModal>
   );
 }
 
@@ -292,29 +262,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   triggerLabel: { flexShrink: 1 },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(20,18,15,0.4)',
-  },
-  centerWrap: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.xl,
-  },
-  sheet: {
-    width: '100%',
-    maxWidth: 380,
-    borderRadius: radius['2xl'],
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+  body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, gap: spacing.md },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   quickChip: {
     paddingHorizontal: spacing.md,

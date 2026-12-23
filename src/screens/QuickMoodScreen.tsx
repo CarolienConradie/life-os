@@ -1,14 +1,14 @@
-import { useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
 import { ScaleSelector } from '@/components/ScaleSelector';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { EMOTIONS, MOOD_SCALE_MAX, QUICK_MOODS } from '@/constants/mood';
 import { radius, spacing } from '@/constants/theme';
+import { useSheetRoute } from '@/hooks/useSheetRoute';
 import { useTheme } from '@/hooks/useTheme';
 import { type MoodCheckInInput, useMoodCheckInStore } from '@/store/moodCheckInStore';
 import type { Emotion } from '@/types';
@@ -23,7 +23,7 @@ const LEVELS = [1, 2, 3, 4, 5];
  */
 export function QuickMoodScreen() {
   const theme = useTheme();
-  const navigation = useNavigation();
+  const { visible, close } = useSheetRoute();
   const addCheckIn = useMoodCheckInStore((s) => s.add);
 
   // The *card* that was picked, not just its 1-5 value: two cards can share a
@@ -78,18 +78,18 @@ export function QuickMoodScreen() {
     };
     await addCheckIn(input);
     haptic.success();
-    navigation.goBack();
+    close();
   }
 
   return (
-    <View style={[styles.safe, { backgroundColor: theme.colors.background }]}>
-      <View style={styles.topBar}>
-        <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
-        <Text variant="bodyStrong">How are you feeling?</Text>
-        <View style={{ width: 36 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <SheetOrModal
+      visible={visible}
+      onClose={close}
+      title="How are you feeling?"
+      scroll
+      footer={<Button label="Save check-in" icon="checkmark" onPress={save} disabled={!mood} />}
+    >
+      <View style={styles.content}>
         {/* The same three questions the rituals ask, on the same 1–10 scales. */}
         <View style={styles.scales}>
           <ScaleRow
@@ -221,16 +221,8 @@ export function QuickMoodScreen() {
           multiline
           style={styles.reason}
         />
-
-        <Button
-          label="Save check-in"
-          icon="checkmark"
-          onPress={save}
-          disabled={!mood}
-          style={styles.save}
-        />
-      </ScrollView>
-    </View>
+      </View>
+    </SheetOrModal>
   );
 }
 
@@ -268,15 +260,7 @@ function ScaleRow({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing['5xl'] },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.xl },
   scales: { gap: spacing.md, marginBottom: spacing.lg },
   scaleRow: { gap: 6 },
   scaleFoot: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -305,5 +289,4 @@ const styles = StyleSheet.create({
   levels: { flexDirection: 'row', alignItems: 'center', gap: spacing['xs+'] },
   levelDot: { width: 18, height: 18, borderRadius: radius.full },
   reason: { minHeight: 80, marginTop: spacing.xs },
-  save: { marginTop: spacing['3xl'] },
 });

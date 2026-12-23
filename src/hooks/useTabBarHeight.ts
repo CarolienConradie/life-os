@@ -1,5 +1,6 @@
 import { PixelRatio } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useBottomPadding } from '@/hooks/useBottomPadding';
 
 const BASE_TAB_HEIGHT = 64;
 
@@ -15,7 +16,7 @@ const BASE_TAB_HEIGHT = 64;
  * it instead of over the tab icons.
  */
 export function useTabBarHeight(): number {
-  const insets = useSafeAreaInsets();
+  const homeIndicator = useBottomPadding();
   const fontScale = Math.min(PixelRatio.getFontScale(), 1.4);
-  return BASE_TAB_HEIGHT * fontScale + insets.bottom;
+  return BASE_TAB_HEIGHT * fontScale + homeIndicator;
 }

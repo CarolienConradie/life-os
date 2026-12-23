@@ -8,14 +8,16 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { HabitIcon } from '@/components/HabitIcon';
 import { IconButton } from '@/components/IconButton';
-import { Screen } from '@/components/Screen';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { SKIP_REASON_LABEL } from '@/constants/skipReasons';
 import { radius, spacing } from '@/constants/theme';
 import { RoutineRunCard } from '@/features/analytics/RoutineRunCard';
 import type { ForestRow } from '@/features/analytics/viz/ForestPlot';
 import { StepExtras } from '@/features/routines/StepExtras';
+import { useKept } from '@/hooks/useKept';
 import { useRoutineTypeMeta } from '@/hooks/useRoutineTypeMeta';
+import { useSheetRoute } from '@/hooks/useSheetRoute';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -61,9 +63,10 @@ const WINDOW_DAYS = 28;
 export function RoutineDetailScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
+  const { visible, close } = useSheetRoute();
   const route = useRoute<DetailRoute>();
   const today = useToday();
-  const routine = useRoutinesStore(selectRoutineById(route.params.routineId));
+  const routine = useKept(useRoutinesStore(selectRoutineById(route.params.routineId)), close);
   const routines = useRoutinesStore((s) => s.routines);
   const habits = useHabitsStore((s) => s.habits);
   const meta = useRoutineTypeMeta(routine?.type);
@@ -90,18 +93,11 @@ export function RoutineDetailScreen() {
 
   if (!routine) {
     return (
-      <Screen>
-        <View style={styles.header}>
-          <IconButton
-            icon="chevron-back"
-            onPress={() => navigation.goBack()}
-            accessibilityLabel="Go back"
-          />
-        </View>
-        <Text variant="body" color="textMuted" center style={{ marginTop: spacing['5xl'] }}>
+      <SheetOrModal visible={visible} onClose={close} title="Routine">
+        <Text variant="body" color="textMuted" center style={styles.gone}>
           This routine is no longer available.
         </Text>
-      </Screen>
+      </SheetOrModal>
     );
   }
 
@@ -127,180 +123,178 @@ export function RoutineDetailScreen() {
   const rates = window ? stepRates(window.run) : [];
 
   return (
-    <Screen scroll>
-      <View style={styles.header}>
-        <IconButton
-          icon="chevron-back"
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Go back"
-        />
+    <SheetOrModal
+      visible={visible}
+      onClose={close}
+      title={routine.name}
+      scroll
+      headerRight={
         <IconButton
           icon="create-outline"
-          tone="surface"
+          tone="soft"
           size={18}
           onPress={() => navigation.navigate('RoutineBuilder', { routineId: routine.id })}
           accessibilityLabel={`Edit ${routine.name}`}
         />
-      </View>
-
-      {/* The plan */}
-      <View style={styles.identity}>
-        <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
-          <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={24} color={accent} />
-        </View>
-        <Text variant="title" center>
-          {routine.name}
-        </Text>
-        <Text variant="caption" color="textMuted" center>
-          {[meta.label, routineScheduleLabel(routine), length > 0 && `~${length} min`]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
-        <Text variant="caption" color="textMuted" center>
-          {planText}
-          {planFrom}
-        </Text>
-        {!routine.onDemand && plan.start && (
+      }
+    >
+      <View style={styles.page}>
+        {/* The plan */}
+        <View style={styles.identity}>
+          <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
+            <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={24} color={accent} />
+          </View>
           <Text variant="caption" color="textMuted" center>
-            Reminder:{' '}
-            {oneMessage && routine.reminder?.enabled !== false
-              ? 'in your daily message'
-              : describeReminder(routine.reminder)}
+            {[meta.label, routineScheduleLabel(routine), length > 0 && `~${length} min`]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
-        )}
-        {backup && (
           <Text variant="caption" color="textMuted" center>
-            Plan B: {backup.name}
+            {planText}
+            {planFrom}
           </Text>
-        )}
-      </View>
-
-      <Button
-        label="Open"
-        icon="play"
-        onPress={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
-        style={styles.open}
-      />
-
-      <View style={styles.section}>
-        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-          Steps
-          {essentials.length > 0 && essentials.length < routine.steps.length
-            ? ` · essentials ${essentialMinutes > 0 ? `${essentialMinutes} min` : essentials.length}`
-            : ''}
-        </Text>
-        <Card padding={4}>
-          {routine.steps.map((step, i) => {
-            const habit = step.habit ? habitsById.get(step.habit.id) : undefined;
-            return (
-              <View
-                key={step.id}
-                style={[
-                  styles.stepRow,
-                  i > 0 && {
-                    borderTopWidth: StyleSheet.hairlineWidth,
-                    borderTopColor: theme.colors.border,
-                  },
-                ]}
-              >
-                <Text variant="caption" color="textMuted" style={styles.stepIndex}>
-                  {i + 1}
-                </Text>
-                <View style={styles.stepBody}>
-                  <View style={styles.stepTitle}>
-                    {step.essential && (
-                      <Ionicons
-                        name="star"
-                        size={12}
-                        color={accent}
-                        accessibilityLabel="Essential"
-                      />
-                    )}
-                    <Text variant="body" numberOfLines={2} style={styles.flex}>
-                      {stepLabel(step)}
-                    </Text>
-                  </View>
-                  {(habit || step.timeBlock || step.optional || step.days?.length) && (
-                    <View style={styles.stepMeta}>
-                      {step.optional && (
-                        <Text variant="caption" color="textMuted">
-                          Optional
-                        </Text>
-                      )}
-                      {step.days?.length ? (
-                        <Text variant="caption" color="textMuted">
-                          {routineDaysLabel(step.days)} only
-                        </Text>
-                      ) : null}
-                      {step.timeBlock && (
-                        <Text variant="caption" color="textMuted">
-                          {formatClock(step.timeBlock)}
-                        </Text>
-                      )}
-                      {habit && (
-                        <View style={styles.stepTitle}>
-                          <HabitIcon icon={habit.icon} size={12} color={theme.colors.textMuted} />
-                          <Text variant="caption" color="textMuted" numberOfLines={1}>
-                            Counts toward {habit.name}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                  )}
-                  <StepExtras step={step} />
-                </View>
-                <Text variant="caption" color="textMuted">
-                  {step.durationMinutes ? `${step.durationMinutes} min` : '–'}
-                </Text>
-              </View>
-            );
-          })}
-        </Card>
-      </View>
-
-      {/* The last four weeks, as Analytics reads them. */}
-      {routine.onDemand && (
-        // A run rate needs days it was due, and an on-demand routine has none:
-        // the record is the runs themselves, below.
-        <Text variant="caption" color="textMuted" style={styles.onDemandNote}>
-          No days of its own, so no run rate: its runs, chosen or standing in, are below.
-        </Text>
-      )}
-
-      {window && !routine.onDemand && (
-        <View style={styles.section}>
-          <RoutineRunCard
-            name="Last 4 weeks"
-            days={window.run.days}
-            findings={window.findings}
-            stepRates={rates.some((f) => f.n > 0) ? stepRows(rates) : []}
-            steps={stepTimes(window.run).map((st) => ({
-              key: st.stepId,
-              label: st.title,
-              planned: st.planned,
-              usual: st.usual,
-            }))}
-          />
-        </View>
-      )}
-
-      <View style={styles.section}>
-        <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-          Last runs
-        </Text>
-        <Card padding={4}>
-          {log.length === 0 ? (
-            <Text variant="body" color="textMuted" style={styles.empty}>
-              {routine.onDemand
-                ? 'Not run yet: open it when you need it, or make it a routine’s Plan B.'
-                : 'Nothing yet: its days start counting from when it was made.'}
+          {!routine.onDemand && plan.start && (
+            <Text variant="caption" color="textMuted" center>
+              Reminder:{' '}
+              {oneMessage && routine.reminder?.enabled !== false
+                ? 'in your daily message'
+                : describeReminder(routine.reminder)}
             </Text>
-          ) : (
-            log.map((row, i) => <RunRow key={row.date} row={row} today={today} divider={i > 0} />)
           )}
-        </Card>
+          {backup && (
+            <Text variant="caption" color="textMuted" center>
+              Plan B: {backup.name}
+            </Text>
+          )}
+        </View>
+
+        <Button
+          label="Open"
+          icon="play"
+          onPress={() => navigation.navigate('RoutinePlayer', { routineId: routine.id })}
+          style={styles.open}
+        />
+
+        <View style={styles.section}>
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+            Steps
+            {essentials.length > 0 && essentials.length < routine.steps.length
+              ? ` · essentials ${essentialMinutes > 0 ? `${essentialMinutes} min` : essentials.length}`
+              : ''}
+          </Text>
+          <Card padding={4}>
+            {routine.steps.map((step, i) => {
+              const habit = step.habit ? habitsById.get(step.habit.id) : undefined;
+              return (
+                <View
+                  key={step.id}
+                  style={[
+                    styles.stepRow,
+                    i > 0 && {
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: theme.colors.border,
+                    },
+                  ]}
+                >
+                  <Text variant="caption" color="textMuted" style={styles.stepIndex}>
+                    {i + 1}
+                  </Text>
+                  <View style={styles.stepBody}>
+                    <View style={styles.stepTitle}>
+                      {step.essential && (
+                        <Ionicons
+                          name="star"
+                          size={12}
+                          color={accent}
+                          accessibilityLabel="Essential"
+                        />
+                      )}
+                      <Text variant="body" numberOfLines={2} style={styles.flex}>
+                        {stepLabel(step)}
+                      </Text>
+                    </View>
+                    {(habit || step.timeBlock || step.optional || step.days?.length) && (
+                      <View style={styles.stepMeta}>
+                        {step.optional && (
+                          <Text variant="caption" color="textMuted">
+                            Optional
+                          </Text>
+                        )}
+                        {step.days?.length ? (
+                          <Text variant="caption" color="textMuted">
+                            {routineDaysLabel(step.days)} only
+                          </Text>
+                        ) : null}
+                        {step.timeBlock && (
+                          <Text variant="caption" color="textMuted">
+                            {formatClock(step.timeBlock)}
+                          </Text>
+                        )}
+                        {habit && (
+                          <View style={styles.stepTitle}>
+                            <HabitIcon icon={habit.icon} size={12} color={theme.colors.textMuted} />
+                            <Text variant="caption" color="textMuted" numberOfLines={1}>
+                              Counts toward {habit.name}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                    )}
+                    <StepExtras step={step} />
+                  </View>
+                  <Text variant="caption" color="textMuted">
+                    {step.durationMinutes ? `${step.durationMinutes} min` : '–'}
+                  </Text>
+                </View>
+              );
+            })}
+          </Card>
+        </View>
+
+        {/* The last four weeks, as Analytics reads them. */}
+        {routine.onDemand && (
+          // A run rate needs days it was due, and an on-demand routine has none:
+          // the record is the runs themselves, below.
+          <Text variant="caption" color="textMuted" style={styles.onDemandNote}>
+            No days of its own, so no run rate: its runs, chosen or standing in, are below.
+          </Text>
+        )}
+
+        {window && !routine.onDemand && (
+          <View style={styles.section}>
+            <RoutineRunCard
+              name="Last 4 weeks"
+              days={window.run.days}
+              findings={window.findings}
+              stepRates={rates.some((f) => f.n > 0) ? stepRows(rates) : []}
+              steps={stepTimes(window.run).map((st) => ({
+                key: st.stepId,
+                label: st.title,
+                planned: st.planned,
+                usual: st.usual,
+              }))}
+            />
+          </View>
+        )}
+
+        <View style={styles.section}>
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+            Last runs
+          </Text>
+          <Card padding={4}>
+            {log.length === 0 ? (
+              <Text variant="body" color="textMuted" style={styles.empty}>
+                {routine.onDemand
+                  ? 'Not run yet: open it when you need it, or make it a routine’s Plan B.'
+                  : 'Nothing yet: its days start counting from when it was made.'}
+              </Text>
+            ) : (
+              log.map((row, i) => <RunRow key={row.date} row={row} today={today} divider={i > 0} />)
+            )}
+          </Card>
+        </View>
       </View>
-    </Screen>
+    </SheetOrModal>
   );
 }
 
@@ -417,12 +411,8 @@ function stepRows(findings: Finding[]): ForestRow[] {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: spacing.sm,
-  },
+  page: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
+  gone: { padding: spacing['3xl'] },
   identity: {
     alignItems: 'center',
     gap: spacing.xs,

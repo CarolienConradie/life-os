@@ -13,14 +13,17 @@ const SPINNER_DELAY_MS = 250;
  * screen like Analytics no longer weighs on the first paint: only the tabs do.
  * On a phone the app is one bundle anyway, the import resolves at once, and the
  * fallback is a frame of background at most.
+ *
+ * `overlay`: for a tray, which must not blank the screen it opens over.
  */
 export function lazyScreen<Props extends object>(
   load: () => Promise<React.ComponentType<Props>>,
+  { overlay = false }: { overlay?: boolean } = {},
 ): React.ComponentType<Props> {
   const Lazy = React.lazy(async () => ({ default: await load() }));
   function LazyScreen(props: Props) {
     return (
-      <Suspense fallback={<ScreenLoading />}>
+      <Suspense fallback={<ScreenLoading overlay={overlay} />}>
         <Lazy {...props} />
       </Suspense>
     );
@@ -28,7 +31,7 @@ export function lazyScreen<Props extends object>(
   return LazyScreen;
 }
 
-function ScreenLoading() {
+function ScreenLoading({ overlay }: { overlay: boolean }) {
   const theme = useTheme();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -37,7 +40,7 @@ function ScreenLoading() {
   }, []);
   return (
     <View
-      style={[styles.fill, { backgroundColor: theme.colors.background }]}
+      style={[styles.fill, !overlay && { backgroundColor: theme.colors.background }]}
       accessibilityLabel="Loading"
     >
       {slow && <ActivityIndicator color={theme.colors.textMuted} />}

@@ -4,10 +4,10 @@ import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { DemoBanner } from '@/components/DemoBanner';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { MilestoneToast } from '@/components/MilestoneToast';
-import { UndoToast } from '@/components/UndoToast';
+import { Toasts } from '@/components/Toasts';
 import { WebFrame } from '@/components/WebFrame';
 import { IS_DEMO_BUILD } from '@/constants/demo';
 import { ThemeProvider, useTheme } from '@/hooks/useTheme';
@@ -73,8 +73,8 @@ export default function App() {
           <ThemedRoot>
             <ErrorBoundary scope="App root">
               <WebFrame>{IS_DEMO_BUILD ? <DemoBanner>{app}</DemoBanner> : app}</WebFrame>
-              <UndoToast />
-              <MilestoneToast />
+              <Toasts />
+              <ConfirmSheet />
             </ErrorBoundary>
           </ThemedRoot>
         </ThemeProvider>

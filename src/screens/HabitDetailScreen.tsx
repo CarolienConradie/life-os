@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { type RouteProp, useRoute } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -8,7 +8,7 @@ import { Card } from '@/components/Card';
 import { HabitIcon } from '@/components/HabitIcon';
 import { IconButton } from '@/components/IconButton';
 import { ProgressRing } from '@/components/ProgressRing';
-import { Screen } from '@/components/Screen';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Switch } from '@/components/Switch';
 import { Text } from '@/components/Text';
 import {
@@ -31,6 +31,8 @@ import {
   HabitTimer,
 } from '@/features';
 import { useGraceStreak } from '@/hooks/useGraceStreak';
+import { useKept } from '@/hooks/useKept';
+import { useSheetRoute } from '@/hooks/useSheetRoute';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { useHabitsStore } from '@/store/habitsStore';
@@ -74,11 +76,14 @@ type DetailRoute = RouteProp<AppStackParamList, 'HabitDetail'>;
 
 export function HabitDetailScreen() {
   const theme = useTheme();
-  const navigation = useNavigation();
+  const { visible, close } = useSheetRoute();
   const route = useRoute<DetailRoute>();
   const { habitId } = route.params;
 
-  const habit = useHabitsStore((s) => s.habits.find((h) => h.id === habitId) ?? null);
+  const habit = useKept(
+    useHabitsStore((s) => s.habits.find((h) => h.id === habitId)),
+    close,
+  );
   const markComplete = useHabitsStore((s) => s.markComplete);
   const undoComplete = useHabitsStore((s) => s.undoComplete);
   const setReminder = useHabitsStore((s) => s.setReminder);
@@ -103,18 +108,11 @@ export function HabitDetailScreen() {
 
   if (!habit) {
     return (
-      <Screen>
-        <View style={styles.header}>
-          <IconButton
-            icon="chevron-back"
-            onPress={() => navigation.goBack()}
-            accessibilityLabel="Go back"
-          />
-        </View>
-        <Text variant="body" color="textMuted" center style={{ marginTop: spacing['5xl'] }}>
+      <SheetOrModal visible={visible} onClose={close} title="Habit">
+        <Text variant="body" color="textMuted" center style={styles.gone}>
           This habit is no longer available.
         </Text>
-      </Screen>
+      </SheetOrModal>
     );
   }
 
@@ -192,7 +190,7 @@ export function HabitDetailScreen() {
     pushUndo(`Archived "${name}"`, () => {
       void unarchive(id);
     });
-    navigation.goBack();
+    close();
   }
 
   function confirmDelete() {
@@ -201,7 +199,6 @@ export function HabitDetailScreen() {
     pushUndo(`Deleted "${snapshot.name}"`, () => {
       void restore(snapshot);
     });
-    navigation.goBack();
   }
 
   const reminderSummary = habit.reminderEnabled
@@ -213,335 +210,332 @@ export function HabitDetailScreen() {
     : 'Off';
 
   return (
-    <Screen scroll>
-      {/* Header */}
-      <View style={styles.header}>
-        <IconButton
-          icon="chevron-back"
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Go back"
-        />
+    <SheetOrModal
+      visible={visible}
+      onClose={close}
+      title={habit.name}
+      scroll
+      headerRight={
         <IconButton
           icon="create-outline"
-          tone="surface"
+          tone="soft"
           size={18}
           onPress={() => setEditing(true)}
           accessibilityLabel="Edit habit"
         />
-      </View>
-
-      {/* Identity */}
-      <View style={styles.identity}>
-        <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
-          <HabitIcon icon={habit.icon} size={26} color={accent} />
-        </View>
-        <Text variant="title" center>
-          {habit.name}
-        </Text>
-        <Text variant="caption" color="textMuted" center>
-          {(quitting
-            ? [category.label, 'Quitting', allowanceLabel(habit.allowance)]
-            : [category.label, cadenceLabel(habit), times]
-          )
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
-        {habit.archived && (
+      }
+    >
+      <View style={styles.page}>
+        {/* Identity */}
+        <View style={styles.identity}>
+          <View style={[styles.icon, { backgroundColor: accent + '22' }]}>
+            <HabitIcon icon={habit.icon} size={26} color={accent} />
+          </View>
           <Text variant="caption" color="textMuted" center>
-            Archived: out of your lists, history kept.
+            {(quitting
+              ? [category.label, 'Quitting', allowanceLabel(habit.allowance)]
+              : [category.label, cadenceLabel(habit), times]
+            )
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
-        )}
-        {/* An edited schedule says when, and what it was: the days before it
-            are still read by the old one (utils/habitSchedule.ts). */}
-        {previous && latest && (
-          <Text variant="caption" color="textMuted" center>
-            {`Since ${formatDate(latest.from)}; before that ${cadenceLabel(previous).toLowerCase()}.`}
-          </Text>
-        )}
-        {pause && (
-          <Card
-            padding={12}
-            style={[styles.pauseBanner, { backgroundColor: theme.colors.backgroundDim }]}
-          >
-            <Ionicons name="pause-circle-outline" size={18} color={theme.colors.textMuted} />
-            <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
-              {pauseStarted
-                ? pauseLabel(pause, formatDate)
-                : `Pausing from ${formatDate(pause.from)}${pause.until ? ` to ${formatDate(pause.until)}` : ''}`}
+          {habit.archived && (
+            <Text variant="caption" color="textMuted" center>
+              Archived: out of your lists, history kept.
             </Text>
-            <Button
-              label={pauseStarted ? 'Resume' : 'Cancel'}
-              variant="ghost"
-              size="sm"
-              fullWidth={false}
-              onPress={() => void resumeHabit(habit.id)}
-            />
-          </Card>
-        )}
-        {habit.description ? (
-          <Text variant="body" color="textSecondary" center style={styles.description}>
-            {habit.description}
-          </Text>
-        ) : null}
-      </View>
-
-      <ChallengeCard
-        habit={habit}
-        onKeepGoing={() => void updateHabit(habit.id, { endDate: undefined })}
-        onArchive={() => void confirmArchive()}
-      />
-
-      {quitting ? (
-        <QuitBody habit={habit} accent={accent} onDayPress={setOpenDay} />
-      ) : (
-        <>
-          {/* Progress + mark/undo */}
-          <Card padding={20} style={styles.progressCard}>
-            <ProgressRing
-              progress={
-                isMeasured(habit)
-                  ? Math.min(1, dayAmount(habit, today) / habit.measure.target)
-                  : progressForPeriod(habit)
-              }
-              size={108}
-              strokeWidth={9}
-              color={accent}
-              label={
-                isMeasured(habit)
-                  ? formatAmount(dayAmount(habit, today), habit.measure)
-                  : `${done}/${target}`
-              }
-              caption={
-                isMeasured(habit)
-                  ? // Short enough for the ring; the screen is already today's.
-                    `of ${formatAmount(habit.measure.target, habit.measure)}`
-                  : periodLabel
-              }
-            />
-            {spanned && (
-              <Text variant="caption" color="textMuted" center>
-                {paceLabel(habit, today)}
+          )}
+          {/* An edited schedule says when, and what it was: the days before it
+            are still read by the old one (utils/habitSchedule.ts). */}
+          {previous && latest && (
+            <Text variant="caption" color="textMuted" center>
+              {`Since ${formatDate(latest.from)}; before that ${cadenceLabel(previous).toLowerCase()}.`}
+            </Text>
+          )}
+          {pause && (
+            <Card
+              padding={12}
+              style={[styles.pauseBanner, { backgroundColor: theme.colors.backgroundDim }]}
+            >
+              <Ionicons name="pause-circle-outline" size={18} color={theme.colors.textMuted} />
+              <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
+                {pauseStarted
+                  ? pauseLabel(pause, formatDate)
+                  : `Pausing from ${formatDate(pause.from)}${pause.until ? ` to ${formatDate(pause.until)}` : ''}`}
               </Text>
-            )}
-            <View style={styles.controls}>
-              <IconButton
-                icon="remove"
-                tone="soft"
-                onPress={onUndo}
-                accessibilityLabel={
-                  isMeasured(habit) ? 'Take off the last amount' : 'Undo one completion'
+              <Button
+                label={pauseStarted ? 'Resume' : 'Cancel'}
+                variant="ghost"
+                size="sm"
+                fullWidth={false}
+                onPress={() => void resumeHabit(habit.id)}
+              />
+            </Card>
+          )}
+          {habit.description ? (
+            <Text variant="body" color="textSecondary" center style={styles.description}>
+              {habit.description}
+            </Text>
+          ) : null}
+        </View>
+
+        <ChallengeCard
+          habit={habit}
+          onKeepGoing={() => void updateHabit(habit.id, { endDate: undefined })}
+          onArchive={() => void confirmArchive()}
+        />
+
+        {quitting ? (
+          <QuitBody habit={habit} accent={accent} onDayPress={setOpenDay} />
+        ) : (
+          <>
+            {/* Progress + mark/undo */}
+            <Card padding={20} style={styles.progressCard}>
+              <ProgressRing
+                progress={
+                  isMeasured(habit)
+                    ? Math.min(1, dayAmount(habit, today) / habit.measure.target)
+                    : progressForPeriod(habit)
+                }
+                size={108}
+                strokeWidth={9}
+                color={accent}
+                label={
+                  isMeasured(habit)
+                    ? formatAmount(dayAmount(habit, today), habit.measure)
+                    : `${done}/${target}`
+                }
+                caption={
+                  isMeasured(habit)
+                    ? // Short enough for the ring; the screen is already today's.
+                      `of ${formatAmount(habit.measure.target, habit.measure)}`
+                    : periodLabel
                 }
               />
-              {isMeasured(habit) ? (
-                <Button
-                  label="Log an amount"
-                  icon="add"
-                  onPress={() => setAmountDay(today)}
-                  fullWidth={false}
-                  size="md"
-                  variant={done >= target ? 'secondary' : 'primary'}
-                />
-              ) : (
-                <Button
-                  label={done >= target ? 'Completed' : 'Mark complete'}
-                  icon={done >= target ? 'checkmark' : 'add'}
-                  onPress={onMark}
-                  fullWidth={false}
-                  size="md"
-                  variant={done >= target ? 'secondary' : 'primary'}
-                />
+              {spanned && (
+                <Text variant="caption" color="textMuted" center>
+                  {paceLabel(habit, today)}
+                </Text>
               )}
-              <IconButton
-                icon="add"
-                tone="soft"
-                onPress={isMeasured(habit) ? () => setAmountDay(today) : onMark}
-                accessibilityLabel={isMeasured(habit) ? 'Log an amount' : 'Add one completion'}
+              <View style={styles.controls}>
+                <IconButton
+                  icon="remove"
+                  tone="soft"
+                  onPress={onUndo}
+                  accessibilityLabel={
+                    isMeasured(habit) ? 'Take off the last amount' : 'Undo one completion'
+                  }
+                />
+                {isMeasured(habit) ? (
+                  <Button
+                    label="Log an amount"
+                    icon="add"
+                    onPress={() => setAmountDay(today)}
+                    fullWidth={false}
+                    size="md"
+                    variant={done >= target ? 'secondary' : 'primary'}
+                  />
+                ) : (
+                  <Button
+                    label={done >= target ? 'Completed' : 'Mark complete'}
+                    icon={done >= target ? 'checkmark' : 'add'}
+                    onPress={onMark}
+                    fullWidth={false}
+                    size="md"
+                    variant={done >= target ? 'secondary' : 'primary'}
+                  />
+                )}
+                <IconButton
+                  icon="add"
+                  tone="soft"
+                  onPress={isMeasured(habit) ? () => setAmountDay(today) : onMark}
+                  accessibilityLabel={isMeasured(habit) ? 'Log an amount' : 'Add one completion'}
+                />
+              </View>
+              {/* Minutes habits only; renders nothing for the rest. */}
+              <HabitTimer habit={habit} variant="button" />
+            </Card>
+
+            {/* Streak stats */}
+            <View style={styles.statRow}>
+              <Stat
+                label="Current"
+                value={streakText(streakOf(habit))}
+                icon="flame-outline"
+                tone={accent}
+              />
+              <Stat
+                label="Longest"
+                value={streakText(longestStreak(habit))}
+                icon="trophy-outline"
+                tone={theme.colors.warning}
+              />
+              {/* Out of the days it is scheduled this week — or a span habit's
+            sessions across its own span — never out of seven. */}
+              <Stat
+                label={spanned ? capitalise(spanWord(habit)) : 'This week'}
+                value={week.due > 0 ? `${week.done}/${week.due}` : '–'}
+                icon="calendar-outline"
+                tone={theme.colors.info}
+              />
+              <Stat
+                label="Total"
+                value={`${totalCompletions(habit)}`}
+                icon="checkmark-done-outline"
+                tone={theme.colors.success}
               />
             </View>
-            {/* Minutes habits only; renders nothing for the rest. */}
-            <HabitTimer habit={habit} variant="button" />
-          </Card>
 
-          {/* Streak stats */}
-          <View style={styles.statRow}>
-            <Stat
-              label="Current"
-              value={streakText(streakOf(habit))}
-              icon="flame-outline"
-              tone={accent}
-            />
-            <Stat
-              label="Longest"
-              value={streakText(longestStreak(habit))}
-              icon="trophy-outline"
-              tone={theme.colors.warning}
-            />
-            {/* Out of the days it is scheduled this week — or a span habit's
-            sessions across its own span — never out of seven. */}
-            <Stat
-              label={spanned ? capitalise(spanWord(habit)) : 'This week'}
-              value={week.due > 0 ? `${week.done}/${week.due}` : '–'}
-              icon="calendar-outline"
-              tone={theme.colors.info}
-            />
-            <Stat
-              label="Total"
-              value={`${totalCompletions(habit)}`}
-              icon="checkmark-done-outline"
-              tone={theme.colors.success}
-            />
-          </View>
-
-          {/* The forgiving number beside the strict one, never instead of it. A
+            {/* The forgiving number beside the strict one, never instead of it. A
           streak of 0 after one owned miss is true; so is "29 of 30", and the
           two together are the fair account. Read from the same roll-up as
           Analytics, so the two screens give one rate for one habit. */}
-          {recent && (
-            <Card padding={16} style={styles.recentCard}>
-              <Text variant="label" color="textMuted">
-                Last 30 days
-              </Text>
-              <Text variant="heading">{recent.headline}</Text>
-              {recent.lines.map((line) => (
-                <Text key={line} variant="caption" color="textMuted" style={styles.recentLine}>
-                  {line}
+            {recent && (
+              <Card padding={16} style={styles.recentCard}>
+                <Text variant="label" color="textMuted">
+                  Last 30 days
                 </Text>
-              ))}
-            </Card>
-          )}
+                <Text variant="heading">{recent.headline}</Text>
+                {recent.lines.map((line) => (
+                  <Text key={line} variant="caption" color="textMuted" style={styles.recentLine}>
+                    {line}
+                  </Text>
+                ))}
+              </Card>
+            )}
 
-          <View style={styles.graceNote}>
-            <Ionicons name="leaf-outline" size={13} color={theme.colors.textMuted} />
-            <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
-              {spanned
-                ? `Only a whole ${spanNoun(habit)} short of its target ends a streak, and the current one is still open. Pauses and skips you record don't.`
-                : "Only a due day left blank ends a streak. Days it isn't due, pauses and skips you record don't."}
-            </Text>
-          </View>
+            <View style={styles.graceNote}>
+              <Ionicons name="leaf-outline" size={13} color={theme.colors.textMuted} />
+              <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
+                {spanned
+                  ? `Only a whole ${spanNoun(habit)} short of its target ends a streak, and the current one is still open. Pauses and skips you record don't.`
+                  : "Only a due day left blank ends a streak. Days it isn't due, pauses and skips you record don't."}
+              </Text>
+            </View>
 
-          {/* History heatmap */}
-          <View style={styles.section}>
-            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-              Completion history
-            </Text>
-            <Card padding={16}>
-              <HabitHeatmap habit={habit} onDayPress={setOpenDay} />
-            </Card>
-          </View>
+            {/* History heatmap */}
+            <View style={styles.section}>
+              <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+                Completion history
+              </Text>
+              <Card padding={16}>
+                <HabitHeatmap habit={habit} onDayPress={setOpenDay} />
+              </Card>
+            </View>
 
-          <HabitNotesList habit={habit} onOpenDay={setOpenDay} />
+            <HabitNotesList habit={habit} onOpenDay={setOpenDay} />
 
-          {/* Reminder */}
-          <View style={styles.section}>
-            <Text variant="label" color="textMuted" style={styles.sectionLabel}>
-              Reminder
-            </Text>
-            <Card padding={16}>
-              <View style={styles.reminderRow}>
-                <View
-                  style={[styles.reminderIcon, { backgroundColor: theme.colors.backgroundDim }]}
-                >
-                  <Ionicons
-                    name="notifications-outline"
-                    size={18}
-                    color={theme.colors.textSecondary}
+            {/* Reminder */}
+            <View style={styles.section}>
+              <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+                Reminder
+              </Text>
+              <Card padding={16}>
+                <View style={styles.reminderRow}>
+                  <View
+                    style={[styles.reminderIcon, { backgroundColor: theme.colors.backgroundDim }]}
+                  >
+                    <Ionicons
+                      name="notifications-outline"
+                      size={18}
+                      color={theme.colors.textSecondary}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="bodyStrong">Reminder</Text>
+                    <Text variant="caption" color="textMuted">
+                      {reminderSummary}
+                    </Text>
+                  </View>
+                  <Switch
+                    accessibilityLabel="Reminder"
+                    value={habit.reminderEnabled}
+                    onValueChange={toggleReminder}
                   />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodyStrong">Reminder</Text>
-                  <Text variant="caption" color="textMuted">
-                    {reminderSummary}
-                  </Text>
-                </View>
-                <Switch
-                  accessibilityLabel="Reminder"
-                  value={habit.reminderEnabled}
-                  onValueChange={toggleReminder}
-                />
-              </View>
-              {habit.reminderEnabled && (
-                <Button
-                  label="Edit reminder time"
-                  variant="ghost"
-                  size="sm"
-                  onPress={() => setEditing(true)}
-                  style={{ marginTop: spacing.sm }}
-                />
-              )}
-            </Card>
-          </View>
-        </>
-      )}
-
-      {/* Management */}
-      <View style={styles.manage}>
-        <Button
-          label="Edit habit"
-          variant="secondary"
-          icon="create-outline"
-          onPress={() => setEditing(true)}
-        />
-        {!habit.archived && !pause && !quitting && (
-          <Button
-            label="Pause…"
-            variant="secondary"
-            icon="pause-outline"
-            onPress={() => setPausing(true)}
-          />
+                {habit.reminderEnabled && (
+                  <Button
+                    label="Edit reminder time"
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => setEditing(true)}
+                    style={{ marginTop: spacing.sm }}
+                  />
+                )}
+              </Card>
+            </View>
+          </>
         )}
-        <View style={styles.manageRow}>
-          <View style={{ flex: 1 }}>
-            {habit.archived ? (
-              <Button
-                label="Restore"
-                variant="secondary"
-                size="md"
-                onPress={() => {
-                  haptic.light();
-                  void unarchive(habit.id);
-                }}
-              />
-            ) : (
-              <Button label="Archive" variant="ghost" size="md" onPress={confirmArchive} />
-            )}
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label="Delete" variant="danger" size="md" onPress={confirmDelete} />
+
+        {/* Management */}
+        <View style={styles.manage}>
+          <Button
+            label="Edit habit"
+            variant="secondary"
+            icon="create-outline"
+            onPress={() => setEditing(true)}
+          />
+          {!habit.archived && !pause && !quitting && (
+            <Button
+              label="Pause…"
+              variant="secondary"
+              icon="pause-outline"
+              onPress={() => setPausing(true)}
+            />
+          )}
+          <View style={styles.manageRow}>
+            <View style={{ flex: 1 }}>
+              {habit.archived ? (
+                <Button
+                  label="Restore"
+                  variant="secondary"
+                  size="md"
+                  onPress={() => {
+                    haptic.light();
+                    void unarchive(habit.id);
+                  }}
+                />
+              ) : (
+                <Button label="Archive" variant="ghost" size="md" onPress={confirmArchive} />
+              )}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label="Delete" variant="danger" size="md" onPress={confirmDelete} />
+            </View>
           </View>
         </View>
-      </View>
 
-      <HabitComposer visible={editing} habit={habit} onClose={() => setEditing(false)} />
-      <HabitPauseSheet
-        visible={pausing}
-        title={`Pause ${habit.name}`}
-        onClose={() => setPausing(false)}
-        onConfirm={(from, until, reason) => void pauseHabit(habit.id, from, until, reason)}
-      />
-      <HabitDaySheet
-        habit={openDay ? habit : null}
-        date={openDay}
-        onClose={() => setOpenDay(null)}
-        onSkip={() => {
-          setSkipDay(openDay);
-          setOpenDay(null);
-        }}
-        onMeasure={() => {
-          setAmountDay(openDay);
-          setOpenDay(null);
-        }}
-      />
-      <HabitSkipSheet
-        habit={skipDay ? habit : null}
-        date={skipDay ?? today}
-        onClose={() => setSkipDay(null)}
-      />
-      <HabitAmountSheet
-        habit={amountDay ? habit : null}
-        date={amountDay ?? today}
-        onClose={() => setAmountDay(null)}
-      />
-    </Screen>
+        <HabitComposer visible={editing} habit={habit} onClose={() => setEditing(false)} />
+        <HabitPauseSheet
+          visible={pausing}
+          title={`Pause ${habit.name}`}
+          onClose={() => setPausing(false)}
+          onConfirm={(from, until, reason) => void pauseHabit(habit.id, from, until, reason)}
+        />
+        <HabitDaySheet
+          habit={openDay ? habit : null}
+          date={openDay}
+          onClose={() => setOpenDay(null)}
+          onSkip={() => {
+            setSkipDay(openDay);
+            setOpenDay(null);
+          }}
+          onMeasure={() => {
+            setAmountDay(openDay);
+            setOpenDay(null);
+          }}
+        />
+        <HabitSkipSheet
+          habit={skipDay ? habit : null}
+          date={skipDay ?? today}
+          onClose={() => setSkipDay(null)}
+        />
+        <HabitAmountSheet
+          habit={amountDay ? habit : null}
+          date={amountDay ?? today}
+          onClose={() => setAmountDay(null)}
+        />
+      </View>
+    </SheetOrModal>
   );
 }
 
@@ -710,12 +704,8 @@ function Stat({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: spacing.sm,
-  },
+  page: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
+  gone: { padding: spacing['3xl'] },
   identity: {
     alignItems: 'center',
     gap: spacing.sm,

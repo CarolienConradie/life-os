@@ -1,6 +1,6 @@
 import { Alert, Platform } from 'react-native';
 
-interface ConfirmOptions {
+export interface ConfirmOptions {
   title: string;
   message?: string;
   /** Label for the affirmative action. Defaults to "OK". */
@@ -8,6 +8,17 @@ interface ConfirmOptions {
   cancelLabel?: string;
   /** Styles the affirmative action as destructive on iOS. */
   destructive?: boolean;
+}
+
+type AskOnScreen = (options: ConfirmOptions) => Promise<boolean>;
+let askOnScreen: AskOnScreen | null = null;
+
+/** `ConfirmSheet` answers for as long as it is mounted. Returns the way out. */
+export function answerConfirmsWith(ask: AskOnScreen): () => void {
+  askOnScreen = ask;
+  return () => {
+    if (askOnScreen === ask) askOnScreen = null;
+  };
 }
 
 /**
@@ -19,8 +30,10 @@ interface ConfirmOptions {
  * our primary deploy target: tapping "Delete" opened a dialog whose Delete
  * button didn't exist, so the record was never removed.
  *
- * This routes to `window.confirm` on web and keeps the native Alert elsewhere,
- * resolving `true` only when the user affirms.
+ * On web the app asks in a tray or pop-up of its own (`ConfirmSheet`), like
+ * everything else it opens, and falls back to `window.confirm` before that is
+ * on screen. Elsewhere it keeps the native Alert. Resolves `true` only when the
+ * user affirms.
  *
  * Named `confirmDialog` rather than `confirm` so it can never be confused
  * with — or silently fall through to — the DOM global.
@@ -37,6 +50,7 @@ export function confirmDialog({
   destructive = false,
 }: ConfirmOptions): Promise<boolean> {
   if (Platform.OS === 'web') {
+    if (askOnScreen) return askOnScreen({ title, message, confirmLabel, cancelLabel, destructive });
     const text = message ? `${title}\n\n${message}` : title;
     // `window.confirm` is synchronous; wrap so callers have one async contract.
     return Promise.resolve(

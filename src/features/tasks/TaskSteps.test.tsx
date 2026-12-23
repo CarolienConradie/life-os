@@ -105,7 +105,7 @@ describe('steps on the row', () => {
 describe('steps on the page', () => {
   it('adds a step, and makes one a task of its own with an undo', async () => {
     useTasksStore.setState({ tasks: [mk()], loaded: true });
-    render(<TaskPage taskId="t" onClose={jest.fn()} />);
+    render(<TaskPage visible taskId="t" onClose={jest.fn()} />);
     expect(screen.getByText('1 of 2')).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText('Add a step'), 'Pack snacks');
@@ -133,7 +133,7 @@ describe('steps on the page', () => {
       ],
       loaded: true,
     });
-    render(<TaskPage taskId="t" onClose={jest.fn()} />);
+    render(<TaskPage visible taskId="t" onClose={jest.fn()} />);
     expect(screen.getByText('1 of 1 · today')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Finish Meal plan'));
     await waitFor(() => expect(useUndoStore.getState().entry?.message).toBe('Done “Meal plan”'));

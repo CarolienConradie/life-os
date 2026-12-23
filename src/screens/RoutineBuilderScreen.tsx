@@ -1,16 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { type RouteProp, useRoute } from '@react-navigation/native';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { DurationPicker } from '@/components/DurationPicker';
-import { IconButton } from '@/components/IconButton';
 import { Input } from '@/components/Input';
-import { safeEdges } from '@/components/safeEdges';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
 import { activeRoutineType, ROUTINE_TYPES } from '@/constants/routines';
@@ -25,8 +23,8 @@ import {
 import { StepDetailsSheet } from '@/features/routines/StepDetailsSheet';
 import { StepHabitSheet } from '@/features/routines/StepHabitSheet';
 import { nudgeStepMinutes } from '@/features/routines/stepMinutes';
-import { useBottomPadding } from '@/hooks/useBottomPadding';
 import { useResponsive } from '@/hooks/useResponsive';
+import { useSheetRoute } from '@/hooks/useSheetRoute';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { selectActiveHabits, useHabitsStore } from '@/store/habitsStore';
@@ -114,8 +112,7 @@ function draftKey(draft: {
 
 export function RoutineBuilderScreen() {
   const theme = useTheme();
-  const footerPadding = useBottomPadding(spacing.sm);
-  const navigation = useNavigation();
+  const { visible, close } = useSheetRoute();
   const { isWide } = useResponsive();
   const route = useRoute<BuilderRoute>();
   const routineId = route.params?.routineId;
@@ -174,9 +171,7 @@ export function RoutineBuilderScreen() {
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Leaving with unsaved edits asks first. Every way out — ✕, a swipe, the
-  // back gesture — goes through `beforeRemove`; a save marks itself so it
-  // leaves without asking.
+  // Leaving with unsaved edits asks first, before the tray slides away.
   const draft = draftKey({
     name,
     type,
@@ -191,24 +186,20 @@ export function RoutineBuilderScreen() {
   });
   const [initialDraft] = useState(draft);
   const dirty = draft !== initialDraft;
-  const saved = useRef(false);
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (!dirty || saved.current) return;
-        e.preventDefault();
-        void confirmDialog({
-          title: editing ? 'Discard your changes?' : 'Discard this routine?',
-          message: 'What you changed here won’t be saved.',
-          confirmLabel: 'Discard',
-          cancelLabel: 'Keep editing',
-          destructive: true,
-        }).then((discard) => {
-          if (discard) navigation.dispatch(e.data.action);
-        });
-      }),
-    [navigation, dirty, editing],
-  );
+  async function leave() {
+    if (
+      !dirty ||
+      (await confirmDialog({
+        title: editing ? 'Discard your changes?' : 'Discard this routine?',
+        message: 'What you changed here won’t be saved.',
+        confirmLabel: 'Discard',
+        cancelLabel: 'Keep editing',
+        destructive: true,
+      }))
+    ) {
+      close();
+    }
+  }
 
   /** A starter fills in the name, type, days and steps, to change from there. */
   function applyTemplate(t: RoutineTemplate) {
@@ -284,7 +275,6 @@ export function RoutineBuilderScreen() {
       setError('Add at least one step');
       return;
     }
-    saved.current = true;
     if (editing && routine) {
       await update(routine.id, {
         name: name.trim(),
@@ -351,7 +341,7 @@ export function RoutineBuilderScreen() {
         })),
       });
     }
-    navigation.goBack();
+    close();
   }
 
   const currentTime = steps.find((s) => s.key === timeForKey)?.timeBlock;
@@ -382,457 +372,405 @@ export function RoutineBuilderScreen() {
   const habitStep = steps.find((s) => s.key === habitForKey) ?? null;
 
   return (
-    <SafeAreaView
-      style={[
-        styles.safe,
-        { backgroundColor: theme.colors.background },
-        // Desktop: dim the surrounding page so the builder reads as a floating panel.
-        isWide && {
-          backgroundColor: 'rgba(20,18,15,0.4)',
-          alignItems: 'center',
-          justifyContent: 'center',
-          paddingHorizontal: spacing['2xl'],
-        },
-      ]}
-      edges={isWide ? safeEdges() : safeEdges('top')}
+    <SheetOrModal
+      visible={visible}
+      onClose={() => void leave()}
+      title={editing ? 'Edit routine' : copying ? 'Duplicate routine' : 'New routine'}
+      footer={<Button label={editing ? 'Save changes' : 'Create routine'} onPress={save} />}
     >
-      <View
-        style={[
-          isWide && {
-            width: '100%',
-            maxWidth: 620,
-            maxHeight: '88%',
-            borderRadius: radius.xl,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: theme.colors.border,
-            backgroundColor: theme.colors.surface,
-            overflow: 'hidden',
-            ...(theme.shadow.lg as object),
-          },
-          isWide ? { flexShrink: 1 } : { flex: 1 },
-        ]}
+      <ScrollView
+        scrollEnabled={!dragging}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.header}>
-          <IconButton icon="close" onPress={() => navigation.goBack()} accessibilityLabel="Close" />
-          <Text variant="heading">
-            {editing ? 'Edit routine' : copying ? 'Duplicate routine' : 'New routine'}
-          </Text>
-          <View style={{ width: 40 }} />
-        </View>
-
-        <ScrollView
-          scrollEnabled={!dragging}
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Starters, for a new routine only: a tap fills in the form below. */}
-          {!editing && !copying && (
-            <View style={styles.field}>
-              <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-                Start from
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.templates}
-                keyboardShouldPersistTaps="handled"
-              >
-                {ROUTINE_TEMPLATES.map((t) => (
-                  <Chip
-                    key={t.id}
-                    label={t.name}
-                    icon={t.icon as keyof typeof Ionicons.glyphMap}
-                    selected={templateId === t.id}
-                    onPress={() => applyTemplate(t)}
-                  />
-                ))}
-              </ScrollView>
-              {templateId && (
-                <Text variant="caption" color="textMuted" style={styles.templateWhy}>
-                  {ROUTINE_TEMPLATES.find((t) => t.id === templateId)?.why} Change anything below.
-                </Text>
-              )}
-            </View>
-          )}
-
-          <Input
-            label="Name"
-            placeholder="e.g. Morning reset"
-            value={name}
-            onChangeText={(t) => {
-              setName(t);
-              setError(null);
-            }}
-            containerStyle={styles.field}
-          />
-
+        {/* Starters, for a new routine only: a tap fills in the form below. */}
+        {!editing && !copying && (
           <View style={styles.field}>
             <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-              Routine type
+              Start from
             </Text>
-            <View style={styles.chips}>
-              {ROUTINE_TYPES.map((t) => (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.templates}
+              keyboardShouldPersistTaps="handled"
+            >
+              {ROUTINE_TEMPLATES.map((t) => (
                 <Chip
                   key={t.id}
-                  label={t.label}
+                  label={t.name}
                   icon={t.icon as keyof typeof Ionicons.glyphMap}
-                  tone={t.color}
-                  selected={type === t.id}
-                  onPress={() => setType(t.id)}
+                  selected={templateId === t.id}
+                  onPress={() => applyTemplate(t)}
                 />
               ))}
-              {customTypes.map((c) => (
-                <View key={c.id} style={styles.customChipWrap}>
-                  <Chip
-                    label={c.label}
-                    icon={c.icon as keyof typeof Ionicons.glyphMap}
-                    tone={c.color}
-                    selected={type === c.id}
-                    onPress={() => setType(c.id as RoutineType)}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      if (type === c.id) setType(activeRoutineType());
-                      removeCustomType(c.id);
-                    }}
-                    style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
-                    accessibilityLabel={`Remove ${c.label}`}
-                  >
-                    <Ionicons name="close" size={10} color={theme.colors.textMuted} />
-                  </Pressable>
-                </View>
-              ))}
-              <Chip label="Add" icon="add-outline" onPress={() => setShowAddType(true)} />
-            </View>
-          </View>
-
-          <View style={styles.field}>
-            <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-              Which days?{' '}
-              <Text variant="caption" color="textMuted">
-                {onDemand ? '(none of its own)' : days.length === 0 ? '(every day)' : ''}
+            </ScrollView>
+            {templateId && (
+              <Text variant="caption" color="textMuted" style={styles.templateWhy}>
+                {ROUTINE_TEMPLATES.find((t) => t.id === templateId)?.why} Change anything below.
               </Text>
-            </Text>
-            <View style={styles.dayChips}>
-              {DAY_OPTIONS.map((d) => {
-                const selected = !onDemand && days.includes(d.value);
-                return (
-                  <Pressable
-                    key={d.value}
-                    onPress={() => {
-                      // A day of its own makes it a scheduled routine again.
-                      if (onDemand) {
-                        setOnDemand(false);
-                        setDays([d.value]);
-                        return;
-                      }
-                      setDays((prev) =>
-                        prev.includes(d.value)
-                          ? prev.filter((v) => v !== d.value)
-                          : [...prev, d.value],
-                      );
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={d.name}
-                    accessibilityState={{ selected }}
-                    aria-pressed={selected}
-                    style={[
-                      styles.dayChip,
-                      { borderColor: selected ? theme.colors.primary : theme.colors.border },
-                      selected && { backgroundColor: theme.colors.primary + '22' },
-                    ]}
-                  >
-                    <Text
-                      variant="caption"
-                      style={{
-                        color: selected ? theme.colors.primary : theme.colors.textMuted,
-                        fontWeight: selected ? '700' : '400',
-                      }}
-                    >
-                      {d.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {/* No day of its own: a Plan B, or a routine for when it's needed. */}
-            <View style={[styles.chips, styles.onDemandRow]}>
+            )}
+          </View>
+        )}
+
+        <Input
+          label="Name"
+          placeholder="e.g. Morning reset"
+          value={name}
+          onChangeText={(t) => {
+            setName(t);
+            setError(null);
+          }}
+          containerStyle={styles.field}
+        />
+
+        <View style={styles.field}>
+          <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+            Routine type
+          </Text>
+          <View style={styles.chips}>
+            {ROUTINE_TYPES.map((t) => (
               <Chip
-                label="Only when I choose"
-                icon="hand-left-outline"
-                selected={onDemand}
-                onPress={() => {
-                  setOnDemand((v) => !v);
-                  setDays([]);
-                }}
+                key={t.id}
+                label={t.label}
+                icon={t.icon as keyof typeof Ionicons.glyphMap}
+                tone={t.color}
+                selected={type === t.id}
+                onPress={() => setType(t.id)}
               />
-            </View>
-          </View>
-
-          <View style={styles.field}>
-            <View style={styles.stepsHeader}>
-              <Text variant="label" color="textMuted">
-                Steps · drag to reorder
-              </Text>
-              <Text variant="caption" color="textMuted">
-                {steps.filter((s) => s.title.trim()).length}
-                {stepMinutes > 0 ? ` · ~${stepMinutes}m` : ''}
-              </Text>
-            </View>
-            <Text variant="caption" color="textMuted" style={styles.stepsHint}>
-              ★ marks an essential step (kept on a rough day). Use ± to set how long each step
-              takes. Enter goes on to the next step.
-            </Text>
-            <DraggableStepEditor
-              steps={steps}
-              onReorder={setSteps}
-              onEditTitle={editTitle}
-              onSetTime={(key) => setTimeForKey(key)}
-              onSetHabit={(key) => setHabitForKey(key)}
-              onMore={(key) => setDetailsForKey(key)}
-              habitsById={habitsById}
-              onDelete={deleteRow}
-              onAdjustDuration={adjustDuration}
-              onToggleEssential={toggleEssential}
-              onSubmitTitle={submitTitle}
-              onMove={moveStep}
-              showMoveButtons={isWide}
-              focusKey={focusKey}
-              onDraggingChange={setDragging}
-            />
-            <Pressable
-              onPress={() => {
-                const row = newRow();
-                setSteps((prev) => [...prev, row]);
-                setFocusKey(row.key);
-              }}
-              style={styles.addStep}
-              accessibilityRole="button"
-            >
-              <Ionicons name="add" size={18} color={theme.colors.accentDeep} />
-              <Text variant="bodyStrong" color="accentDeep">
-                Add step
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Whole-routine duration */}
-          <View style={styles.field}>
-            <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-              How long does it take?{' '}
-              <Text variant="caption" color="textMuted">
-                {duration === undefined ? `(auto: ~${stepMinutes}m)` : ''}
-              </Text>
-            </Text>
-            <DurationPicker
-              value={duration}
-              onChange={setDuration}
-              noneLabel="Auto"
-              presets={[15, 30, 45, 60, 90]}
-            />
-          </View>
-
-          {/* The routine's own time — none for one with no day of its own. */}
-          {!onDemand && (
-            <View style={styles.field}>
-              <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-                When?
-              </Text>
-              <View style={styles.chips}>
-                {TIME_MODES.map((m) => (
-                  <Chip
-                    key={m.id}
-                    label={m.label}
-                    selected={timeMode === m.id}
-                    onPress={() => setTimeMode(m.id)}
-                  />
-                ))}
-              </View>
-              {timeMode !== 'auto' && (
-                <View style={styles.timeRow}>
-                  <TimePicker
-                    value={timeValue}
-                    onChange={setTimeValue}
-                    label={timeMode === 'doneBy' ? 'Done by…' : 'Starts at…'}
-                    allowClear={false}
-                  />
-                </View>
-              )}
-              {planSummary && (
-                <Text variant="caption" color="textMuted" style={styles.planSummary}>
-                  {planSummary}
-                </Text>
-              )}
-            </View>
-          )}
-
-          {/* Its reminder — none for a routine with no day of its own. */}
-          {!onDemand && (
-            <View style={styles.field}>
-              <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-                Reminder
-              </Text>
-              <View style={styles.chips}>
+            ))}
+            {customTypes.map((c) => (
+              <View key={c.id} style={styles.customChipWrap}>
                 <Chip
-                  label="Off"
-                  selected={reminder?.enabled === false}
-                  onPress={() =>
-                    setReminder({ enabled: false, leadMinutes: reminder?.leadMinutes ?? 0 })
-                  }
+                  label={c.label}
+                  icon={c.icon as keyof typeof Ionicons.glyphMap}
+                  tone={c.color}
+                  selected={type === c.id}
+                  onPress={() => setType(c.id as RoutineType)}
                 />
-                {REMINDER_LEAD_OPTIONS.map((lead) => (
-                  <Chip
-                    key={lead}
-                    label={lead === 0 ? 'At the start' : `${lead} min before`}
-                    selected={reminder?.enabled !== false && (reminder?.leadMinutes ?? 0) === lead}
-                    onPress={() =>
-                      setReminder({
-                        enabled: true,
-                        leadMinutes: lead,
-                        ...(reminder?.followUpMinutes && {
-                          followUpMinutes: reminder.followUpMinutes,
-                        }),
-                      })
-                    }
-                  />
-                ))}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (type === c.id) setType(activeRoutineType());
+                    removeCustomType(c.id);
+                  }}
+                  style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
+                  accessibilityLabel={`Remove ${c.label}`}
+                >
+                  <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                </Pressable>
               </View>
-              {reminder?.enabled !== false && (
-                <>
-                  <Text variant="caption" color="textMuted" style={styles.reminderSub}>
-                    If it hasn’t started
-                  </Text>
-                  <View style={styles.chips}>
-                    <Chip
-                      label="No nudge"
-                      selected={!reminder?.followUpMinutes}
-                      onPress={() =>
-                        setReminder({ enabled: true, leadMinutes: reminder?.leadMinutes ?? 0 })
-                      }
-                    />
-                    {REMINDER_FOLLOW_UP_OPTIONS.map((after) => (
-                      <Chip
-                        key={after}
-                        label={`${after} min after`}
-                        selected={reminder?.followUpMinutes === after}
-                        onPress={() =>
-                          setReminder({
-                            enabled: true,
-                            leadMinutes: reminder?.leadMinutes ?? 0,
-                            followUpMinutes: after,
-                          })
-                        }
-                      />
-                    ))}
-                  </View>
-                </>
-              )}
-              {/* Why a reminder this routine asks for may still not come. */}
-              {reminder?.enabled !== false && (!remindersOn || oneMessage || !plan.start) && (
-                <Text variant="caption" color="textMuted" style={styles.planSummary}>
-                  {!remindersOn
-                    ? 'Routine reminders are off for every routine in Settings → Reminders.'
-                    : oneMessage
-                      ? 'You get one message a day, and it names this routine. For a reminder at its start, turn that off in Settings → Reminders.'
-                      : 'No time of its own to remind at: give it one under When?, or a step a time.'}
-                </Text>
-              )}
-            </View>
-          )}
-
-          {/* Backup / Plan B routine */}
-          {backupOptions.length > 0 && (
-            <View style={styles.field}>
-              <Text variant="label" color="textMuted" style={styles.fieldLabel}>
-                Plan B · optional{' '}
-                <Text variant="caption" color="textMuted">
-                  a lighter routine to swap to on a rough day
-                </Text>
-              </Text>
-              <View style={styles.chips}>
-                <Chip
-                  label="None"
-                  selected={!backupRoutineId}
-                  onPress={() => setBackupRoutineId(undefined)}
-                />
-                {backupOptions.map((r) => (
-                  <Chip
-                    key={r.id}
-                    label={r.name}
-                    selected={backupRoutineId === r.id}
-                    onPress={() => setBackupRoutineId(r.id)}
-                  />
-                ))}
-              </View>
-            </View>
-          )}
-
-          {error && (
-            <Text variant="caption" color="danger" style={styles.error}>
-              {error}
-            </Text>
-          )}
-        </ScrollView>
-
-        <View
-          style={[
-            styles.footer,
-            { borderTopColor: theme.colors.border, paddingBottom: footerPadding },
-          ]}
-        >
-          <Button label={editing ? 'Save changes' : 'Create routine'} onPress={save} />
+            ))}
+            <Chip label="Add" icon="add-outline" onPress={() => setShowAddType(true)} />
+          </View>
         </View>
 
-        <StepHabitSheet
-          step={habitStep}
-          habits={habits}
-          onPick={(link) =>
-            setSteps((prev) => prev.map((s) => (s.key === habitForKey ? { ...s, habit: link } : s)))
-          }
-          onClose={() => setHabitForKey(null)}
-        />
-        <StepDetailsSheet
-          // Keyed by step, so it opens on that step's details.
-          key={detailsForKey ?? 'closed'}
-          step={steps.find((s) => s.key === detailsForKey) ?? null}
-          onSave={(details) =>
-            setSteps((prev) =>
-              prev.map((s) => (s.key === detailsForKey ? { ...s, ...details } : s)),
-            )
-          }
-          onClose={() => setDetailsForKey(null)}
-        />
-        <TimeBlockSheet
-          visible={timeForKey !== null}
-          current={currentTime}
-          onPick={pickTime}
-          onClose={() => setTimeForKey(null)}
-        />
-        <AddCategorySheet
-          visible={showAddType}
-          onClose={() => setShowAddType(false)}
-          onAdd={(cat) => {
-            addCustomType(cat);
-            setType(cat.id as RoutineType);
-          }}
-        />
-      </View>
-    </SafeAreaView>
+        <View style={styles.field}>
+          <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+            Which days?{' '}
+            <Text variant="caption" color="textMuted">
+              {onDemand ? '(none of its own)' : days.length === 0 ? '(every day)' : ''}
+            </Text>
+          </Text>
+          <View style={styles.dayChips}>
+            {DAY_OPTIONS.map((d) => {
+              const selected = !onDemand && days.includes(d.value);
+              return (
+                <Pressable
+                  key={d.value}
+                  onPress={() => {
+                    // A day of its own makes it a scheduled routine again.
+                    if (onDemand) {
+                      setOnDemand(false);
+                      setDays([d.value]);
+                      return;
+                    }
+                    setDays((prev) =>
+                      prev.includes(d.value)
+                        ? prev.filter((v) => v !== d.value)
+                        : [...prev, d.value],
+                    );
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={d.name}
+                  accessibilityState={{ selected }}
+                  aria-pressed={selected}
+                  style={[
+                    styles.dayChip,
+                    { borderColor: selected ? theme.colors.primary : theme.colors.border },
+                    selected && { backgroundColor: theme.colors.primary + '22' },
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    style={{
+                      color: selected ? theme.colors.primary : theme.colors.textMuted,
+                      fontWeight: selected ? '700' : '400',
+                    }}
+                  >
+                    {d.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {/* No day of its own: a Plan B, or a routine for when it's needed. */}
+          <View style={[styles.chips, styles.onDemandRow]}>
+            <Chip
+              label="Only when I choose"
+              icon="hand-left-outline"
+              selected={onDemand}
+              onPress={() => {
+                setOnDemand((v) => !v);
+                setDays([]);
+              }}
+            />
+          </View>
+        </View>
+
+        <View style={styles.field}>
+          <View style={styles.stepsHeader}>
+            <Text variant="label" color="textMuted">
+              Steps · drag to reorder
+            </Text>
+            <Text variant="caption" color="textMuted">
+              {steps.filter((s) => s.title.trim()).length}
+              {stepMinutes > 0 ? ` · ~${stepMinutes}m` : ''}
+            </Text>
+          </View>
+          <Text variant="caption" color="textMuted" style={styles.stepsHint}>
+            ★ marks an essential step (kept on a rough day). Use ± to set how long each step takes.
+            Enter goes on to the next step.
+          </Text>
+          <DraggableStepEditor
+            steps={steps}
+            onReorder={setSteps}
+            onEditTitle={editTitle}
+            onSetTime={(key) => setTimeForKey(key)}
+            onSetHabit={(key) => setHabitForKey(key)}
+            onMore={(key) => setDetailsForKey(key)}
+            habitsById={habitsById}
+            onDelete={deleteRow}
+            onAdjustDuration={adjustDuration}
+            onToggleEssential={toggleEssential}
+            onSubmitTitle={submitTitle}
+            onMove={moveStep}
+            showMoveButtons={isWide}
+            focusKey={focusKey}
+            onDraggingChange={setDragging}
+          />
+          <Pressable
+            onPress={() => {
+              const row = newRow();
+              setSteps((prev) => [...prev, row]);
+              setFocusKey(row.key);
+            }}
+            style={styles.addStep}
+            accessibilityRole="button"
+          >
+            <Ionicons name="add" size={18} color={theme.colors.accentDeep} />
+            <Text variant="bodyStrong" color="accentDeep">
+              Add step
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Whole-routine duration */}
+        <View style={styles.field}>
+          <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+            How long does it take?{' '}
+            <Text variant="caption" color="textMuted">
+              {duration === undefined ? `(auto: ~${stepMinutes}m)` : ''}
+            </Text>
+          </Text>
+          <DurationPicker
+            value={duration}
+            onChange={setDuration}
+            noneLabel="Auto"
+            presets={[15, 30, 45, 60, 90]}
+          />
+        </View>
+
+        {/* The routine's own time — none for one with no day of its own. */}
+        {!onDemand && (
+          <View style={styles.field}>
+            <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+              When?
+            </Text>
+            <View style={styles.chips}>
+              {TIME_MODES.map((m) => (
+                <Chip
+                  key={m.id}
+                  label={m.label}
+                  selected={timeMode === m.id}
+                  onPress={() => setTimeMode(m.id)}
+                />
+              ))}
+            </View>
+            {timeMode !== 'auto' && (
+              <View style={styles.timeRow}>
+                <TimePicker
+                  value={timeValue}
+                  onChange={setTimeValue}
+                  label={timeMode === 'doneBy' ? 'Done by…' : 'Starts at…'}
+                  allowClear={false}
+                />
+              </View>
+            )}
+            {planSummary && (
+              <Text variant="caption" color="textMuted" style={styles.planSummary}>
+                {planSummary}
+              </Text>
+            )}
+          </View>
+        )}
+
+        {/* Its reminder — none for a routine with no day of its own. */}
+        {!onDemand && (
+          <View style={styles.field}>
+            <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+              Reminder
+            </Text>
+            <View style={styles.chips}>
+              <Chip
+                label="Off"
+                selected={reminder?.enabled === false}
+                onPress={() =>
+                  setReminder({ enabled: false, leadMinutes: reminder?.leadMinutes ?? 0 })
+                }
+              />
+              {REMINDER_LEAD_OPTIONS.map((lead) => (
+                <Chip
+                  key={lead}
+                  label={lead === 0 ? 'At the start' : `${lead} min before`}
+                  selected={reminder?.enabled !== false && (reminder?.leadMinutes ?? 0) === lead}
+                  onPress={() =>
+                    setReminder({
+                      enabled: true,
+                      leadMinutes: lead,
+                      ...(reminder?.followUpMinutes && {
+                        followUpMinutes: reminder.followUpMinutes,
+                      }),
+                    })
+                  }
+                />
+              ))}
+            </View>
+            {reminder?.enabled !== false && (
+              <>
+                <Text variant="caption" color="textMuted" style={styles.reminderSub}>
+                  If it hasn’t started
+                </Text>
+                <View style={styles.chips}>
+                  <Chip
+                    label="No nudge"
+                    selected={!reminder?.followUpMinutes}
+                    onPress={() =>
+                      setReminder({ enabled: true, leadMinutes: reminder?.leadMinutes ?? 0 })
+                    }
+                  />
+                  {REMINDER_FOLLOW_UP_OPTIONS.map((after) => (
+                    <Chip
+                      key={after}
+                      label={`${after} min after`}
+                      selected={reminder?.followUpMinutes === after}
+                      onPress={() =>
+                        setReminder({
+                          enabled: true,
+                          leadMinutes: reminder?.leadMinutes ?? 0,
+                          followUpMinutes: after,
+                        })
+                      }
+                    />
+                  ))}
+                </View>
+              </>
+            )}
+            {/* Why a reminder this routine asks for may still not come. */}
+            {reminder?.enabled !== false && (!remindersOn || oneMessage || !plan.start) && (
+              <Text variant="caption" color="textMuted" style={styles.planSummary}>
+                {!remindersOn
+                  ? 'Routine reminders are off for every routine in Settings → Reminders.'
+                  : oneMessage
+                    ? 'You get one message a day, and it names this routine. For a reminder at its start, turn that off in Settings → Reminders.'
+                    : 'No time of its own to remind at: give it one under When?, or a step a time.'}
+              </Text>
+            )}
+          </View>
+        )}
+
+        {/* Backup / Plan B routine */}
+        {backupOptions.length > 0 && (
+          <View style={styles.field}>
+            <Text variant="label" color="textMuted" style={styles.fieldLabel}>
+              Plan B · optional{' '}
+              <Text variant="caption" color="textMuted">
+                a lighter routine to swap to on a rough day
+              </Text>
+            </Text>
+            <View style={styles.chips}>
+              <Chip
+                label="None"
+                selected={!backupRoutineId}
+                onPress={() => setBackupRoutineId(undefined)}
+              />
+              {backupOptions.map((r) => (
+                <Chip
+                  key={r.id}
+                  label={r.name}
+                  selected={backupRoutineId === r.id}
+                  onPress={() => setBackupRoutineId(r.id)}
+                />
+              ))}
+            </View>
+          </View>
+        )}
+
+        {error && (
+          <Text variant="caption" color="danger" style={styles.error}>
+            {error}
+          </Text>
+        )}
+      </ScrollView>
+
+      <StepHabitSheet
+        step={habitStep}
+        habits={habits}
+        onPick={(link) =>
+          setSteps((prev) => prev.map((s) => (s.key === habitForKey ? { ...s, habit: link } : s)))
+        }
+        onClose={() => setHabitForKey(null)}
+      />
+      <StepDetailsSheet
+        // Keyed by step, so it opens on that step's details.
+        key={detailsForKey ?? 'closed'}
+        step={steps.find((s) => s.key === detailsForKey) ?? null}
+        onSave={(details) =>
+          setSteps((prev) => prev.map((s) => (s.key === detailsForKey ? { ...s, ...details } : s)))
+        }
+        onClose={() => setDetailsForKey(null)}
+      />
+      <TimeBlockSheet
+        visible={timeForKey !== null}
+        current={currentTime}
+        onPick={pickTime}
+        onClose={() => setTimeForKey(null)}
+      />
+      <AddCategorySheet
+        visible={showAddType}
+        onClose={() => setShowAddType(false)}
+        onAdd={(cat) => {
+          addCustomType(cat);
+          setType(cat.id as RoutineType);
+        }}
+      />
+    </SheetOrModal>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing['4xl'] },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.xl },
   field: { marginBottom: spacing['2xl'] },
   fieldLabel: { marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
@@ -889,10 +827,5 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  footer: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { motion, radius, spacing } from '@/constants/theme';
+import { useBottomPadding } from '@/hooks/useBottomPadding';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTabBarHeight } from '@/hooks/useTabBarHeight';
@@ -25,11 +25,11 @@ export function UndoToast() {
   const dismiss = useUndoStore((s) => s.dismiss);
   const anim = useRef(new Animated.Value(0)).current;
   const { isWide } = useResponsive();
-  const insets = useSafeAreaInsets();
+  const homeIndicator = useBottomPadding();
   const tabBarHeight = useTabBarHeight();
   // Above the phone tab bar: a fixed 24pt from the bottom put the toast over
   // the tab icons. Wide screens have no tab bar, only the home indicator.
-  const bottom = isWide ? insets.bottom + spacing.xl : tabBarHeight + spacing.md;
+  const bottom = isWide ? homeIndicator + spacing.xl : tabBarHeight + spacing.md;
 
   useEffect(() => {
     const target = entry ? 1 : 0;

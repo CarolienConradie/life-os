@@ -2,8 +2,10 @@ jest.mock('@/services/supabase', () => ({ isSupabaseConfigured: false, supabase:
 const mockGoBack = jest.fn();
 let mockParams: { date?: string } | undefined;
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ goBack: mockGoBack, navigate: jest.fn() }),
-  useRoute: () => ({ params: mockParams }),
+  useNavigation: () => ({ goBack: mockGoBack, canGoBack: () => true, navigate: jest.fn() }),
+  useNavigationState: (select: (s: unknown) => unknown) =>
+    select({ routes: [{ key: 'k', name: 'MorningMindset' }] }),
+  useRoute: () => ({ key: 'k', params: mockParams }),
 }));
 jest.mock('@/hooks/useCompletionFeedback', () => ({
   useCompletionFeedback: () => ({ fire: jest.fn() }),

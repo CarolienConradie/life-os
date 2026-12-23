@@ -181,7 +181,13 @@ export function SettingsScreen() {
         const bundle = JSON.parse(text);
         if (!bundle || typeof bundle !== 'object') throw new Error('Invalid file');
 
-        if (!window.confirm("Replace all local data with this file? This can't be undone.")) return;
+        const ok = await confirmDialog({
+          title: 'Replace all data?',
+          message: 'Everything here is replaced with what is in this file. This can’t be undone.',
+          confirmLabel: 'Replace',
+          destructive: true,
+        });
+        if (!ok) return;
         await applyImport(bundle);
       } catch (err) {
         window.alert(`Import failed: ${(err as Error).message}`);

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React from 'react';
+import React, { useContext } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { FadeInView } from '@/components/FadeInView';
 import { Text } from '@/components/Text';
@@ -23,11 +23,11 @@ export function MilestoneToast() {
   const dismiss = useMilestoneStore((s) => s.dismiss);
   // Below the status bar: a fixed 20pt put it under the clock and the
   // Dynamic Island on an iPhone.
-  const insets = useSafeAreaInsets();
+  const statusBar = useContext(SafeAreaInsetsContext)?.top ?? 0;
   if (!entry) return null;
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { top: insets.top + spacing.xl }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { top: statusBar + spacing.xl }]}>
       <FadeInView>
         <Pressable
           onPress={dismiss}

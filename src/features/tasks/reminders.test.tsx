@@ -104,7 +104,7 @@ describe('reminders in the form', () => {
 describe('remind me again, from a reminder', () => {
   it('snoozes until tonight, says so, and the toast takes it back', async () => {
     useTasksStore.setState({ tasks: [mk({ dueDate: TODAY, dueTime: '15:00' })], loaded: true });
-    render(<TaskPage taskId="t" fromReminder onClose={jest.fn()} />);
+    render(<TaskPage visible taskId="t" fromReminder onClose={jest.fn()} />);
     fireEvent.press(screen.getByLabelText('Remind me again: Tonight, 7:00 PM'));
     await waitFor(() =>
       expect(useUndoStore.getState().entry?.message).toBe('I’ll remind you tonight at 7:00 PM'),
@@ -122,14 +122,14 @@ describe('remind me again, from a reminder', () => {
 
   it('isn’t offered when not opened from a reminder, or once it’s done', () => {
     useTasksStore.setState({ tasks: [mk()], loaded: true });
-    const { unmount } = render(<TaskPage taskId="t" onClose={jest.fn()} />);
+    const { unmount } = render(<TaskPage visible taskId="t" onClose={jest.fn()} />);
     expect(screen.queryByText('Remind me again')).toBeNull();
     unmount();
     useTasksStore.setState({
       tasks: [mk({ completed: true, completedAt: new Date().toISOString() })],
       loaded: true,
     });
-    render(<TaskPage taskId="t" fromReminder onClose={jest.fn()} />);
+    render(<TaskPage visible taskId="t" fromReminder onClose={jest.fn()} />);
     expect(screen.queryByText('Remind me again')).toBeNull();
   });
 });

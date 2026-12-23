@@ -11,6 +11,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { CommandPaletteHost } from './CommandPaletteHost';
 import { lazyScreen } from './lazyScreen';
 import { MainTabs } from './MainTabs';
+import { isSheetRoute, SHEET_ROUTES, type SheetRoute } from './sheetRoutes';
 import type { AppStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -23,15 +24,17 @@ const AnalyticsScreen = lazyScreen(() =>
 const ConflictsScreen = lazyScreen(() =>
   import('@/screens/ConflictsScreen').then((m) => m.ConflictsScreen),
 );
-const HabitDetailScreen = lazyScreen(() =>
-  import('@/screens/HabitDetailScreen').then((m) => m.HabitDetailScreen),
+const HabitDetailScreen = lazyScreen(
+  () => import('@/screens/HabitDetailScreen').then((m) => m.HabitDetailScreen),
+  { overlay: true },
 );
 const HistoryScreen = lazyScreen(() =>
   import('@/screens/HistoryScreen').then((m) => m.HistoryScreen),
 );
 const ListsScreen = lazyScreen(() => import('@/screens/ListsScreen').then((m) => m.ListsScreen));
-const MorningMindsetScreen = lazyScreen(() =>
-  import('@/screens/MorningMindsetScreen').then((m) => m.MorningMindsetScreen),
+const MorningMindsetScreen = lazyScreen(
+  () => import('@/screens/MorningMindsetScreen').then((m) => m.MorningMindsetScreen),
+  { overlay: true },
 );
 const NotificationSettingsScreen = lazyScreen(() =>
   import('@/screens/NotificationSettingsScreen').then((m) => m.NotificationSettingsScreen),
@@ -39,17 +42,21 @@ const NotificationSettingsScreen = lazyScreen(() =>
 const ProfileScreen = lazyScreen(() =>
   import('@/screens/ProfileScreen').then((m) => m.ProfileScreen),
 );
-const QuickMoodScreen = lazyScreen(() =>
-  import('@/screens/QuickMoodScreen').then((m) => m.QuickMoodScreen),
+const QuickMoodScreen = lazyScreen(
+  () => import('@/screens/QuickMoodScreen').then((m) => m.QuickMoodScreen),
+  { overlay: true },
 );
-const ReflectionScreen = lazyScreen(() =>
-  import('@/screens/ReflectionScreen').then((m) => m.ReflectionScreen),
+const ReflectionScreen = lazyScreen(
+  () => import('@/screens/ReflectionScreen').then((m) => m.ReflectionScreen),
+  { overlay: true },
 );
-const RoutineBuilderScreen = lazyScreen(() =>
-  import('@/screens/RoutineBuilderScreen').then((m) => m.RoutineBuilderScreen),
+const RoutineBuilderScreen = lazyScreen(
+  () => import('@/screens/RoutineBuilderScreen').then((m) => m.RoutineBuilderScreen),
+  { overlay: true },
 );
-const RoutineDetailScreen = lazyScreen(() =>
-  import('@/screens/RoutineDetailScreen').then((m) => m.RoutineDetailScreen),
+const RoutineDetailScreen = lazyScreen(
+  () => import('@/screens/RoutineDetailScreen').then((m) => m.RoutineDetailScreen),
+  { overlay: true },
 );
 const RoutinePlayerScreen = lazyScreen(() =>
   import('@/screens/RoutinePlayerScreen').then((m) => m.RoutinePlayerScreen),
@@ -60,11 +67,13 @@ const SettingsScreen = lazyScreen(() =>
 const ShowcaseScreen = lazyScreen(() =>
   import('@/screens/ShowcaseScreen').then((m) => m.ShowcaseScreen),
 );
-const StateCheckInScreen = lazyScreen(() =>
-  import('@/screens/StateCheckInScreen').then((m) => m.StateCheckInScreen),
+const StateCheckInScreen = lazyScreen(
+  () => import('@/screens/StateCheckInScreen').then((m) => m.StateCheckInScreen),
+  { overlay: true },
 );
-const TaskDetailScreen = lazyScreen(() =>
-  import('@/screens/TaskDetailScreen').then((m) => m.TaskDetailScreen),
+const TaskDetailScreen = lazyScreen(
+  () => import('@/screens/TaskDetailScreen').then((m) => m.TaskDetailScreen),
+  { overlay: true },
 );
 const TaskHistoryScreen = lazyScreen(() =>
   import('@/screens/TaskHistoryScreen').then((m) => m.TaskHistoryScreen),
@@ -76,11 +85,17 @@ const WeeklyReviewScreen = lazyScreen(() =>
   import('@/screens/WeeklyReviewScreen').then((m) => m.WeeklyReviewScreen),
 );
 
-/**
- * Authenticated app stack: the tab bar plus the focused, single-task flows
- * (wellness check-in, reflection, settings) presented over it. The first two
- * are modal sheets — they're moments, not destinations.
- */
+const SHEET_SCREENS: Record<SheetRoute, React.ComponentType> = {
+  TaskDetail: TaskDetailScreen,
+  HabitDetail: HabitDetailScreen,
+  RoutineDetail: RoutineDetailScreen,
+  RoutineBuilder: RoutineBuilderScreen,
+  StateCheckIn: StateCheckInScreen,
+  QuickMood: QuickMoodScreen,
+  MorningMindset: MorningMindsetScreen,
+  Reflection: ReflectionScreen,
+};
+
 /** Wrap each screen with the persistent desktop layout (sidebar + palette) when the
  * viewport is wide. Rendered INSIDE the Stack.Navigator via `screenLayout` so
  * `useNavigation`/`useNavigationState` still work inside WebSidebar. */
@@ -97,13 +112,24 @@ function DesktopChrome({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * Authenticated app stack: the tab bar, the places you go to from it, and what
+ * opens on top of where you are (see `sheetRoutes.ts`).
+ */
 export function AppNavigator() {
   // Reduce Motion (and the e-ink preview, which implies it) cuts screens in
   // place rather than sliding them.
   const reduced = useReducedMotion();
   return (
     <Stack.Navigator
-      screenLayout={({ children }) => <DesktopChrome>{children}</DesktopChrome>}
+      // A tray brings no sidebar of its own: the one under it is still showing.
+      screenLayout={({ children, route }) =>
+        isSheetRoute(route.name) ? (
+          <ErrorBoundary scope="Screen">{children}</ErrorBoundary>
+        ) : (
+          <DesktopChrome>{children}</DesktopChrome>
+        )
+      }
       screenOptions={{
         headerShown: false,
         animation: reduced ? 'none' : 'slide_from_right', // consistent push feel across iOS + Android
@@ -113,10 +139,7 @@ export function AppNavigator() {
     >
       <Stack.Screen name="Tabs" component={MainTabs} />
       <Stack.Screen name="Profile" component={ProfileScreen} />
-      <Stack.Screen name="HabitDetail" component={HabitDetailScreen} />
-      <Stack.Screen name="TaskDetail" component={TaskDetailScreen} />
       <Stack.Screen name="RoutinePlayer" component={RoutinePlayerScreen} />
-      <Stack.Screen name="RoutineDetail" component={RoutineDetailScreen} />
       <Stack.Screen name="TaskHistory" component={TaskHistoryScreen} />
       <Stack.Screen name="WeeklyReview" component={WeeklyReviewScreen} />
       <Stack.Screen name="Lists" component={ListsScreen} />
@@ -124,12 +147,11 @@ export function AppNavigator() {
       <Stack.Screen name="History" component={HistoryScreen} />
       <Stack.Screen name="Analytics" component={AnalyticsScreen} />
       <Stack.Screen name="Conflicts" component={ConflictsScreen} />
-      <Stack.Group screenOptions={{ presentation: 'modal' }}>
-        <Stack.Screen name="RoutineBuilder" component={RoutineBuilderScreen} />
-        <Stack.Screen name="StateCheckIn" component={StateCheckInScreen} />
-        <Stack.Screen name="MorningMindset" component={MorningMindsetScreen} />
-        <Stack.Screen name="Reflection" component={ReflectionScreen} />
-        <Stack.Screen name="QuickMood" component={QuickMoodScreen} />
+      {/* No animation of its own: the tray slides, the screen under it stays. */}
+      <Stack.Group screenOptions={{ presentation: 'transparentModal', animation: 'none' }}>
+        {SHEET_ROUTES.map((name) => (
+          <Stack.Screen key={name} name={name} component={SHEET_SCREENS[name]} />
+        ))}
       </Stack.Group>
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />

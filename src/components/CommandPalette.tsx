@@ -14,6 +14,7 @@ import {
 import { INPUT_FONT_SIZE, radius, spacing } from '@/constants/theme';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useTheme } from '@/hooks/useTheme';
+import { useOpenSheetsStore } from '@/store/openSheetsStore';
 import { shortcutLabel } from '@/utils/keyboard';
 
 import { Text } from './Text';
@@ -70,6 +71,8 @@ export function CommandPalette({ commands, onCreateTask, captureLabel }: Command
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        // It would open behind a pop-up, and take the keys from it.
+        if (useOpenSheetsStore.getState().open.length > 0) return;
         setOpen((v) => !v);
       } else if (e.key === 'Escape' && open) {
         setOpen(false);

@@ -3,10 +3,11 @@ import React, { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { IconButton } from '@/components/IconButton';
+import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { PRIORITY_BY_ID } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
+import { useKept } from '@/hooks/useKept';
 import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import { useTasksStore } from '@/store/tasksStore';
@@ -38,14 +39,12 @@ import { TaskSteps } from './TaskSteps';
 import { changeTasksWithUndo, deleteTasksWithUndo, snoozeWithUndo } from './taskUndo';
 
 interface TaskPageProps {
+  visible: boolean;
   taskId: string;
   /** A repeat's occurrence the page was opened from — what Skip and Edit's
    *  "only this one" mean. */
   date?: ISODateString;
-  /** Leaves the page: back on the phone, close in the desktop pane. */
   onClose: () => void;
-  /** "close" for the pane beside the list; "back" for a pushed screen. */
-  closeKind?: 'back' | 'close';
   /** Opened from its reminder: offer to remind again later (0068). */
   fromReminder?: boolean;
 }
@@ -53,22 +52,20 @@ interface TaskPageProps {
 /**
  * A task, all of it, with what you can do to it: its notes with their links,
  * its dates — added, due, planned, done — and for a repeat, how its last
- * occurrences went. Every action is on the page and can be undone.
+ * occurrences went. Every action is on the page and can be undone. It opens
+ * over the list it came from, the same way its edit form does.
  *
  * It was a title, some chips and one button whose label could say the opposite
  * of what it did; and a row tap opened the edit form instead, so the page was
  * reachable only from ⋯ → Open.
  */
-export function TaskPage({
-  taskId,
-  date,
-  onClose,
-  closeKind = 'back',
-  fromReminder = false,
-}: TaskPageProps) {
+export function TaskPage({ visible, taskId, date, onClose, fromReminder = false }: TaskPageProps) {
   const theme = useTheme();
   const today = useToday();
-  const task = useTasksStore((s) => s.tasks.find((t) => t.id === taskId) ?? null);
+  const task = useKept(
+    useTasksStore((s) => s.tasks.find((t) => t.id === taskId)),
+    onClose,
+  );
   const toggle = useTasksStore((s) => s.toggle);
   const logOccurrence = useTasksStore((s) => s.logOccurrence);
   const reschedule = useTasksStore((s) => s.reschedule);
@@ -81,22 +78,13 @@ export function TaskPage({
   // Snoozed from this page, for the bar to say so (0068).
   const [snoozed, setSnoozed] = useState<string | null>(null);
 
-  const close = (
-    <IconButton
-      icon={closeKind === 'back' ? 'chevron-back' : 'close'}
-      onPress={onClose}
-      accessibilityLabel={closeKind === 'back' ? 'Go back' : 'Close'}
-    />
-  );
-
   if (!task) {
     return (
-      <View>
-        <View style={styles.header}>{close}</View>
-        <Text variant="body" color="textMuted" center style={{ marginTop: spacing['5xl'] }}>
+      <SheetOrModal visible={visible} onClose={onClose} title="Task">
+        <Text variant="body" color="textMuted" center style={styles.gone}>
           This task is no longer available.
         </Text>
-      </View>
+      </SheetOrModal>
     );
   }
 
@@ -216,10 +204,8 @@ export function TaskPage({
       label: 'Delete',
       tone: theme.colors.danger,
       onPress: () => {
-        // Gone at once, back from the toast — and off this page, which would
-        // otherwise say it is no longer available.
+        // Gone at once, back from the toast. The tray closes with it.
         deleteTasksWithUndo([task.id]);
-        onClose();
       },
     },
   ];
@@ -240,9 +226,17 @@ export function TaskPage({
       () => (repeating ? logOccurrence(task.id, day, 'completed') : toggle(task.id)),
     );
 
-  return (
-    <View>
-      <View style={styles.header}>{close}</View>
+  const page = (
+    <View style={styles.page}>
+      <View style={styles.metaRow}>
+        <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
+        <Text variant="caption" color="textMuted">
+          {category.label}
+          {/* Its section, while its list still has it (item 12). */}
+          {task.section && category.sections.includes(task.section) ? ` · ${task.section}` : ''}
+          {task.priority !== 'none' ? ` · ${priority.label} priority` : ''}
+        </Text>
+      </View>
 
       {/* Opened from its reminder and not done: when should it come back? */}
       {fromReminder && !finishedForDay && (
@@ -287,21 +281,6 @@ export function TaskPage({
           )}
         </View>
       )}
-
-      <View style={styles.titleBlock}>
-        <View style={[styles.categoryDot, { backgroundColor: category.color }]} />
-        <Text variant="title" style={styles.title}>
-          {task.title}
-        </Text>
-      </View>
-      <View style={styles.metaRow}>
-        <Text variant="caption" color="textMuted">
-          {category.label}
-          {/* Its section, while its list still has it (item 12). */}
-          {task.section && category.sections.includes(task.section) ? ` · ${task.section}` : ''}
-          {task.priority !== 'none' ? ` · ${priority.label} priority` : ''}
-        </Text>
-      </View>
 
       {task.description ? (
         <Text variant="body" color="textSecondary" style={styles.notes} selectable>
@@ -491,26 +470,21 @@ export function TaskPage({
       />
     </View>
   );
+
+  return (
+    <SheetOrModal visible={visible} onClose={onClose} title={task.title} scroll>
+      {page}
+    </SheetOrModal>
+  );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: spacing.sm,
-  },
-  titleBlock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing['sm+'],
-    marginTop: spacing.md,
-  },
+  page: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl },
+  gone: { padding: spacing['3xl'] },
   categoryDot: { width: 10, height: 10, borderRadius: radius.full },
-  title: { flex: 1 },
-  metaRow: { marginTop: spacing.xs, marginLeft: spacing.lg },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   notes: { marginTop: spacing.md },
-  completeBtn: { marginTop: spacing.xl },
+  completeBtn: { marginTop: spacing.lg },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   action: {
     flexDirection: 'row',

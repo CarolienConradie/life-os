@@ -114,7 +114,7 @@ describe('moves on screen', () => {
 
   it('lists the moves on the page, newest first', () => {
     useTasksStore.setState({ tasks: [mk({ moves: moved(2) })], loaded: true });
-    render(<TaskPage taskId="t" onClose={jest.fn()} />);
+    render(<TaskPage visible taskId="t" onClose={jest.fn()} />);
     expect(screen.getByText('2 times')).toBeTruthy();
     const lines = screen.getAllByText(/^Due Oct/).map((n) => n.props.children);
     expect(lines).toEqual(['Due Oct 2 → Oct 3', 'Due Oct 1 → Oct 2']);

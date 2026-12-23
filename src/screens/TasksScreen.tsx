@@ -40,7 +40,6 @@ import {
   SlippingSheet,
   TaskActionsSheet,
   TaskComposer,
-  TaskPage,
   TaskRow,
   TaskSkipSheet,
   type TaskView,
@@ -171,12 +170,6 @@ export function TasksScreen() {
     // had gone missing.
     setSearch('');
   }
-  const [paneTask, setPaneTask] = useState<{ id: string; date?: ISODateString } | null>(null);
-  const paneOpen = isDesktop && !!paneTask;
-  // A repeat's day is open when that day is: the series alone lit every one of
-  // its days in Upcoming.
-  const isOpenInPane = (id: string, date?: ISODateString) =>
-    paneOpen && paneTask?.id === id && (!date || paneTask.date === date);
 
   const filteredTasks = useMemo(
     () => (activeTag ? tasks.filter((t) => t.tags?.includes(activeTag)) : tasks),
@@ -413,7 +406,6 @@ export function TasksScreen() {
         return target.blur();
       }
       if (inSelectMode) return exitSelect();
-      if (paneTask) return setPaneTask(null);
       return setCursor(null);
     }
     const at = cursor ? flatItems.findIndex((i) => keyOf(i) === cursor) : -1;
@@ -521,8 +513,7 @@ export function TasksScreen() {
   };
 
   function openTask(task: Task, date?: ISODateString) {
-    if (isDesktop) setPaneTask({ id: task.id, date });
-    else nav.navigate('TaskDetail', { taskId: task.id, date });
+    nav.navigate('TaskDetail', { taskId: task.id, date });
   }
 
   // Actions-menu (⋯) callbacks — reuse the same handlers the swipe actions do,
@@ -626,7 +617,7 @@ export function TasksScreen() {
     setSaveSheetOpen(false);
   }
 
-  const list = (
+  return (
     <Screen scroll>
       {/* Selection bar — replaces the normal header/controls while selecting */}
       {inSelectMode && (
@@ -1014,7 +1005,6 @@ export function TasksScreen() {
                   task={task}
                   onToggle={() => handleToggle(task)}
                   pendingComplete={isCompleting(task.id)}
-                  selected={isOpenInPane(task.id)}
                   onPress={() => openTask(task)}
                   onEdit={() => setComposer({ open: true, task })}
                   onDelete={() => deleteTask(task)}
@@ -1076,10 +1066,7 @@ export function TasksScreen() {
                       pending={isCompleting(id)}
                       selectable={inSelectMode && !('task' in item)}
                       selected={
-                        inSelectMode && !('task' in item)
-                          ? selectedIds.has(id)
-                          : isOpenInPane(id, 'task' in item ? item.date : undefined) ||
-                            cursor === key
+                        inSelectMode && !('task' in item) ? selectedIds.has(id) : cursor === key
                       }
                       draggable={
                         isDesktop &&
@@ -1274,36 +1261,6 @@ export function TasksScreen() {
       </SheetOrModal>
     </Screen>
   );
-
-  // One tree whether or not the pane is open, so opening a task doesn't remount
-  // the list and lose its scroll.
-  return (
-    <View style={styles.split}>
-      <View style={styles.splitList}>{list}</View>
-      {paneOpen && paneTask && (
-        <View
-          style={[
-            styles.pane,
-            { borderLeftColor: theme.colors.border, backgroundColor: theme.colors.surface },
-          ]}
-        >
-          <ScrollView
-            contentContainerStyle={styles.paneContent}
-            showsVerticalScrollIndicator={false}
-          >
-            <TaskPage
-              // A fresh page per task: its sheets and edit form don't carry over.
-              key={`${paneTask.id}-${paneTask.date ?? ''}`}
-              taskId={paneTask.id}
-              date={paneTask.date}
-              closeKind="close"
-              onClose={() => setPaneTask(null)}
-            />
-          </ScrollView>
-        </View>
-      )}
-    </View>
-  );
 }
 
 /** What a row in a section can do, each given the row's item. */
@@ -1449,7 +1406,6 @@ function BatchAction({
 }
 
 const styles = StyleSheet.create({
-  split: { flex: 1, flexDirection: 'row' },
   keysHint: { marginBottom: spacing.lg },
   dropActive: { borderRadius: radius.sm },
   reviewLink: {
@@ -1460,9 +1416,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     marginTop: spacing.sm,
   },
-  splitList: { flex: 1, minWidth: 0 },
-  pane: { width: 420, borderLeftWidth: StyleSheet.hairlineWidth },
-  paneContent: { paddingHorizontal: spacing['2xl'], paddingBottom: spacing['2xl'] },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

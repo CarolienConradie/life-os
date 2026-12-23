@@ -3,7 +3,7 @@ jest.mock('@/services/supabase', () => ({
   supabase: {},
 }));
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { Linking } from 'react-native';
 
@@ -55,14 +55,14 @@ describe('TaskPage', () => {
       tasks: [mk({ description: 'Quote: https://example.com/quote. Call after 9.' })],
       loaded: true,
     });
-    render(<TaskPage taskId="t" onClose={jest.fn()} />);
+    render(<TaskPage visible taskId="t" onClose={jest.fn()} />);
     fireEvent.press(screen.getByRole('link'));
     expect(open).toHaveBeenCalledWith('https://example.com/quote');
   });
 
   it('plans a one-off for today and parks it, each with an undo', async () => {
     useTasksStore.setState({ tasks: [mk()], loaded: true });
-    render(<TaskPage taskId="t" onClose={jest.fn()} />);
+    render(<TaskPage visible taskId="t" onClose={jest.fn()} />);
     expect(screen.queryByText('Skip…')).toBeNull();
 
     fireEvent.press(screen.getByLabelText('Plan for today'));
@@ -87,7 +87,7 @@ describe('TaskPage', () => {
   it('deletes with an undo, and leaves the page', () => {
     const onClose = jest.fn();
     useTasksStore.setState({ tasks: [mk()], loaded: true });
-    render(<TaskPage taskId="t" onClose={onClose} />);
+    render(<TaskPage visible taskId="t" onClose={onClose} />);
     fireEvent.press(screen.getByLabelText('Delete'));
     expect(onClose).toHaveBeenCalled();
     expect(useTasksStore.getState().tasks).toHaveLength(0);
@@ -109,7 +109,7 @@ describe('TaskPage', () => {
       ],
       loaded: true,
     });
-    render(<TaskPage taskId="t" onClose={jest.fn()} />);
+    render(<TaskPage visible taskId="t" onClose={jest.fn()} />);
     expect(screen.getByText('Recent days')).toBeTruthy();
     expect(screen.getByText('1 of 2 done · 1 passed')).toBeTruthy();
     expect(screen.getByText('Passed')).toBeTruthy();
@@ -126,7 +126,7 @@ describe('TaskPage', () => {
 
   it('offers no Plan for today on a task already due today, nor day actions once done', () => {
     useTasksStore.setState({ tasks: [mk({ dueDate: TODAY })], loaded: true });
-    const { unmount } = render(<TaskPage taskId="t" onClose={jest.fn()} />);
+    const { unmount } = render(<TaskPage visible taskId="t" onClose={jest.fn()} />);
     expect(screen.queryByLabelText('Plan for today')).toBeNull();
     expect(screen.getByLabelText('Reschedule…')).toBeTruthy();
     unmount();
@@ -134,16 +134,26 @@ describe('TaskPage', () => {
       tasks: [mk({ completed: true, completedAt: new Date().toISOString() })],
       loaded: true,
     });
-    render(<TaskPage taskId="t" onClose={jest.fn()} />);
+    render(<TaskPage visible taskId="t" onClose={jest.fn()} />);
     expect(screen.getByText('Mark as not done')).toBeTruthy();
     expect(screen.queryByLabelText('Reschedule…')).toBeNull();
     expect(screen.queryByLabelText('Move to Someday')).toBeNull();
     expect(screen.getByText('Done today')).toBeTruthy();
   });
 
+  it('closes when the task is deleted from its edit form, still showing it on the way out', () => {
+    const onClose = jest.fn();
+    useTasksStore.setState({ tasks: [mk()], loaded: true });
+    render(<TaskPage visible taskId="t" onClose={onClose} />);
+    act(() => useTasksStore.setState({ tasks: [] }));
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.getByText('Book the plumber')).toBeTruthy();
+    expect(screen.queryByText('This task is no longer available.')).toBeNull();
+  });
+
   it('says so when the task is gone', () => {
     useTasksStore.setState({ tasks: [], loaded: true });
-    render(<TaskPage taskId="t" onClose={jest.fn()} />);
+    render(<TaskPage visible taskId="t" onClose={jest.fn()} />);
     expect(screen.getByText('This task is no longer available.')).toBeTruthy();
   });
 });
