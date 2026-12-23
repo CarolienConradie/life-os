@@ -33,7 +33,6 @@ export { TimeBlockSheet } from './routines/TimeBlockSheet';
 export { DayContextPicker } from './state/DayContextPicker';
 export { RitualHistoryCard } from './state/RitualHistoryCard';
 export { answeredIn, StateCheckInCard, type StateValues } from './state/StateCheckInCard';
-export { QuickCapture } from './tasks/QuickCapture';
 export { type RecurrenceScope, RecurrenceScopeSheet } from './tasks/RecurrenceScopeSheet';
 export { RescheduleSheet } from './tasks/RescheduleSheet';
 export { SlippingSheet } from './tasks/SlippingSheet';

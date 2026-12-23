@@ -3,7 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useMemo } from 'react';
 
 import { type Command, CommandPalette } from '@/components/CommandPalette';
-import { captureChips } from '@/features/tasks/captureChips';
+import { captureReadings } from '@/features/tasks/captureReadings';
 import { useTaskLists } from '@/hooks/useTaskLists';
 import { selectDueOrOverdue, useTasksStore } from '@/store/tasksStore';
 import { logTap } from '@/store/usageLog';
@@ -52,11 +52,11 @@ export function CommandPaletteHost() {
     [addTask, categories, navigation],
   );
 
-  // "“email Sam” · Tomorrow · 9:00 AM · Work": the capture bar's chips, in words.
+  // "“email Sam” · Tomorrow · 9:00 AM · Work": what it will create.
   const captureLabel = useCallback(
     (text: string) => {
       const parsed = parseQuickTask(text, categories);
-      const readings = captureChips(parsed, categories).map((c) => c.label);
+      const readings = captureReadings(parsed, categories);
       return [`“${parsed.title}”`, ...readings].join(' · ');
     },
     [categories],

@@ -31,7 +31,6 @@ import {
   buildSections,
   type CategoryFilter,
   makeComparator,
-  QuickCapture,
   type RecurrenceScope,
   RecurrenceScopeSheet,
   RescheduleSheet,
@@ -58,7 +57,7 @@ import { useTaskLists } from '@/hooks/useTaskLists';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
 import { type SavedTaskFilter, useSettingsStore } from '@/store/settingsStore';
-import { type NewTaskInput, selectAllTags, useTasksStore } from '@/store/tasksStore';
+import { selectAllTags, useTasksStore } from '@/store/tasksStore';
 import { useToday } from '@/store/todayStore';
 import type { ISODateString, Task, TaskCategory } from '@/types';
 import {
@@ -138,8 +137,6 @@ export function TasksScreen() {
     task: Task | null;
     /** An Upcoming row's day: the occurrence "only this one" means. */
     occurrenceDate?: ISODateString;
-    /** A capture line's draft, for its "More details". */
-    initial?: NewTaskInput;
   }>({
     open: false,
     task: null,
@@ -361,7 +358,6 @@ export function TasksScreen() {
   const cursorIndex = useRef(0);
   const anchor = useRef<string | null>(null);
   const searchRef = useRef<TextInput>(null);
-  const captureRef = useRef<TextInput>(null);
   const keyOf = (item: SectionItem) => ('task' in item ? item.key : item.id);
   const flatItems = useMemo<SectionItem[]>(
     () => (manualMode ? manualTasks : sections.flatMap((s) => s.data)),
@@ -400,7 +396,7 @@ export function TasksScreen() {
       if (!toolsShown) return setToolsOpen(true);
       return searchRef.current?.focus();
     }
-    if (action === 'capture') return captureRef.current?.focus();
+    if (action === 'add') return setComposer({ open: true, task: null });
     if (action === 'escape') {
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
         return target.blur();
@@ -726,20 +722,9 @@ export function TasksScreen() {
             </View>
           </View>
 
-          {/* Capture first: one line, read as it's typed. The + opens the full
-              form for anything a line can't say. */}
-          <View style={styles.captureWrap}>
-            <QuickCapture
-              inputRef={captureRef}
-              onMore={(draft) => setComposer({ open: true, task: null, initial: draft })}
-            />
-          </View>
-
           {toolsShown && (
             <View style={styles.searchRow}>
               <View style={styles.grow}>
-                {/* A magnifier, so it doesn't read as a second capture field
-                    under the first. */}
                 <Input
                   ref={searchRef}
                   value={search}
@@ -1170,7 +1155,6 @@ export function TasksScreen() {
         visible={composer.open}
         task={composer.task}
         occurrenceDate={composer.occurrenceDate}
-        initial={composer.initial}
         onClose={() => setComposer({ open: false, task: null })}
       />
       <RescheduleSheet
@@ -1466,7 +1450,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     marginLeft: spacing.xs,
   },
-  captureWrap: { marginBottom: spacing.md },
   planRow: {
     flexDirection: 'row',
     alignItems: 'center',

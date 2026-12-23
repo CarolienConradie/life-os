@@ -67,12 +67,11 @@ describe('the Today screen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('Profile');
   });
 
-  it('adds a task from the capture line at the top', async () => {
+  it('adds a task from its Add task button', async () => {
     render(<DashboardScreen />);
-    // The quick-actions card has an "Add a task" button too; this is the line.
-    const input = screen.getByPlaceholderText('Add a task, like “call Sam tomorrow 9am”');
-    fireEvent.changeText(input, 'Water the plants');
-    fireEvent(input, 'submitEditing');
+    fireEvent.press(screen.getByLabelText('Add task'));
+    fireEvent.changeText(screen.getByTestId('task-composer-title'), 'Water the plants');
+    fireEvent.press(screen.getByTestId('task-composer-submit'));
 
     await waitFor(() =>
       expect(useTasksStore.getState().tasks.map((t) => t.title)).toEqual(['Water the plants']),

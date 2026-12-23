@@ -62,28 +62,28 @@ describe('logTap', () => {
 
   it('records nothing once switched off', () => {
     useSettingsStore.setState({ usageLogging: false });
-    logTap('task.capture.line');
+    logTap('task.capture.form');
 
     expect(queued()).toHaveLength(0);
   });
 
   it('records nothing in the demo', () => {
     signInAs(DEMO_USER_ID);
-    logTap('task.capture.line');
+    logTap('task.capture.form');
 
     expect(queued()).toHaveLength(0);
   });
 
   it('records nothing signed out', () => {
     signInAs(null);
-    logTap('task.capture.line');
+    logTap('task.capture.form');
 
     expect(queued()).toHaveLength(0);
   });
 
   it('records nothing without a backend to send it to', () => {
     mockConfigured = false;
-    logTap('task.capture.line');
+    logTap('task.capture.form');
 
     expect(queued()).toHaveLength(0);
   });

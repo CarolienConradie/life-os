@@ -186,7 +186,7 @@ describe('the public demo build (EXPO_PUBLIC_DEMO=1)', () => {
     const task = await require('@/store/tasksStore')
       .useTasksStore.getState()
       .add({ title: 'Try the demo', category: 'personal', priority: 'low', recurrence: 'none' });
-    require('@/store/usageLog').logTap('task.capture.line');
+    require('@/store/usageLog').logTap('task.capture.form');
     const outcome = await require('@/services/phrasingService').phraseFindings([]);
 
     expect(require('@/store/tasksStore').useTasksStore.getState().tasks).toContainEqual(task);

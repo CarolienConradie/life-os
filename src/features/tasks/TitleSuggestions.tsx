@@ -21,8 +21,6 @@ interface Options {
   typed: string;
   /** The list already chosen; see `suggestTasks`. */
   chosen?: string;
-  /** A list's own page offers that list's tasks only. */
-  onlyList?: string;
   enabled?: boolean;
   onPick: (task: RememberedTask) => void;
 }
@@ -32,12 +30,9 @@ interface Options {
  * choose one, Enter to take it. With none chosen Enter is left alone, so typing
  * a title and pressing it still adds the task.
  */
-export function useTitleSuggestions({ typed, chosen, onlyList, enabled = true, onPick }: Options) {
+export function useTitleSuggestions({ typed, chosen, enabled = true, onPick }: Options) {
   const tasks = useTasksStore((s) => s.tasks);
-  const remembered = useMemo(
-    () => rememberTasks(tasks).filter((r) => !onlyList || r.category === onlyList),
-    [tasks, onlyList],
-  );
+  const remembered = useMemo(() => rememberTasks(tasks), [tasks]);
   const items = useMemo(
     () => (enabled ? suggestTasks(remembered, typed, chosen) : []),
     [enabled, remembered, typed, chosen],

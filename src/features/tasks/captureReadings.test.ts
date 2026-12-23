@@ -1,7 +1,7 @@
 import { TASK_CATEGORIES } from '@/constants/tasks';
 import { parseQuickTask } from '@/utils';
 
-import { captureChips } from './captureChips';
+import { captureReadings } from './captureReadings';
 
 // Monday 19 October 2026: "tomorrow" is Tuesday, whatever day the suite runs.
 beforeAll(() => {
@@ -14,12 +14,12 @@ afterAll(() => {
   jest.useRealTimers();
 });
 
-const chips = (line: string) =>
-  captureChips(parseQuickTask(line, TASK_CATEGORIES), TASK_CATEGORIES).map((c) => c.label);
+const readings = (line: string) =>
+  captureReadings(parseQuickTask(line, TASK_CATEGORIES), TASK_CATEGORIES);
 
-describe('captureChips', () => {
+describe('captureReadings', () => {
   it('shows every reading of a full line, in the order a task reads', () => {
-    expect(chips('email Sam tomorrow 9am #work #q4 !high 30m')).toEqual([
+    expect(readings('email Sam tomorrow 9am #work #q4 !high 30m')).toEqual([
       'Tomorrow',
       '9:00 AM',
       'Work',
@@ -30,14 +30,14 @@ describe('captureChips', () => {
   });
 
   it('shows nothing for a plain line — nothing to undo', () => {
-    expect(chips('call the plumber')).toEqual([]);
+    expect(readings('call the plumber')).toEqual([]);
   });
 
-  it('names a repeat by its days, and gives its start no chip of its own', () => {
-    expect(chips('gym every mon, wed and fri @evening')).toEqual(['Evening', 'Mon, Wed, Fri']);
+  it('names a repeat by its days, and says no day for its start', () => {
+    expect(readings('gym every mon, wed and fri @evening')).toEqual(['Evening', 'Mon, Wed, Fri']);
   });
 
   it('names a day ahead by its weekday', () => {
-    expect(chips('bins on thursday')).toEqual(['Thursday']);
+    expect(readings('bins on thursday')).toEqual(['Thursday']);
   });
 });

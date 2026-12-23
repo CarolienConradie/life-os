@@ -33,7 +33,6 @@ export type TapName =
   | 'habit.tick'
   | 'routine.step.done'
   | 'routine.step.skip'
-  | 'task.capture.line'
   | 'task.capture.form'
   | 'task.capture.palette';
 

@@ -82,11 +82,12 @@ describe('a list’s page', () => {
     expect(screen.getByText('Pick a colour')).toBeTruthy();
   });
 
-  it('files what’s captured into the list', async () => {
+  it('files what’s added from its + into the list', async () => {
     render(<TaskListScreen />);
-    fireEvent.changeText(screen.getByPlaceholderText('Add to Kitchen reno'), 'Buy grout');
+    fireEvent.press(screen.getByLabelText('Add a task to Kitchen reno'));
+    fireEvent.changeText(screen.getByTestId('task-composer-title'), 'Buy grout');
     await act(async () => {
-      fireEvent(screen.getByPlaceholderText('Add to Kitchen reno'), 'submitEditing');
+      fireEvent.press(screen.getByTestId('task-composer-submit'));
     });
     await waitFor(() =>
       expect(useTasksStore.getState().tasks.find((t) => t.title === 'Buy grout')?.category).toBe(

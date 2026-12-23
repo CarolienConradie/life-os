@@ -10,7 +10,7 @@ import { Pressable } from '@/components/Pressable';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
-import { QuickCapture, TaskRow } from '@/features';
+import { TaskComposer, TaskRow } from '@/features';
 import { ListEditSheet } from '@/features/tasks/ListEditSheet';
 import { bySection, resolveList } from '@/features/tasks/taskLists';
 import { useTaskLists } from '@/hooks/useTaskLists';
@@ -28,8 +28,8 @@ const byDue = (a: Task, b: Task) =>
   a.createdAt.localeCompare(b.createdAt);
 
 /**
- * A list's page (item 12): what's open in it, under its sections, with a
- * capture line that files into it; what's done, folded away. Edit changes the
+ * A list's page (item 12): what's open in it, under its sections, with a +
+ * that files into it; what's done, folded away. Edit changes the
  * list itself. It was a category — a chip that filtered the Tasks tab.
  */
 export function TaskListScreen() {
@@ -42,6 +42,7 @@ export function TaskListScreen() {
   const toggle = useTasksStore((s) => s.toggle);
   const updateTaskList = useSettingsStore((s) => s.updateTaskList);
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [showDone, setShowDone] = useState(false);
 
   const inList = useMemo(() => tasks.filter((t) => t.category === listId), [tasks, listId]);
@@ -85,6 +86,17 @@ export function TaskListScreen() {
           onPress={() => setEditing(true)}
           accessibilityLabel={`Edit the list ${list.label}`}
         />
+        {/* Put away: brought back first, then added to. */}
+        {!list.archived && (
+          <IconButton
+            icon="add"
+            size={24}
+            color={theme.colors.onPrimary}
+            style={{ backgroundColor: theme.colors.primary }}
+            onPress={() => setAdding(true)}
+            accessibilityLabel={`Add a task to ${list.label}`}
+          />
+        )}
       </View>
 
       {list.archived && (
@@ -104,10 +116,6 @@ export function TaskListScreen() {
           </Pressable>
         </View>
       )}
-
-      <View style={styles.capture}>
-        <QuickCapture listId={list.id} placeholder={`Add to ${list.label}`} />
-      </View>
 
       {open.length === 0 && list.sections.length === 0 ? (
         <Text variant="body" color="textMuted" center style={styles.empty}>
@@ -149,6 +157,7 @@ export function TaskListScreen() {
         </View>
       )}
 
+      <TaskComposer visible={adding} listId={list.id} onClose={() => setAdding(false)} />
       <ListEditSheet
         list={editing ? list : null}
         onClose={() => setEditing(false)}
@@ -169,7 +178,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     marginTop: spacing.md,
   },
-  capture: { marginTop: spacing.lg },
   empty: { marginTop: spacing['3xl'] },
   group: { marginTop: spacing.xl, gap: spacing.sm },
 });

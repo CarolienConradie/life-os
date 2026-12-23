@@ -16,7 +16,7 @@ export type TaskKeyAction =
   | 'reschedule'
   | 'delete'
   | 'search'
-  | 'capture'
+  | 'add'
   | 'escape';
 
 export interface TaskKeyInput {
@@ -43,7 +43,7 @@ const KEYS: Record<string, TaskKeyAction> = {
   Delete: 'delete',
   Backspace: 'delete',
   '/': 'search',
-  n: 'capture',
+  n: 'add',
   Escape: 'escape',
 };
 

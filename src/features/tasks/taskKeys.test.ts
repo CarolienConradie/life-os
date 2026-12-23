@@ -10,7 +10,7 @@ describe('the Tasks tab’s keys', () => {
     expect(taskKeyAction({ key: 't' })).toBe('planToday');
     expect(taskKeyAction({ key: 'Backspace' })).toBe('delete');
     expect(taskKeyAction({ key: '/' })).toBe('search');
-    expect(taskKeyAction({ key: 'n' })).toBe('capture');
+    expect(taskKeyAction({ key: 'n' })).toBe('add');
     expect(taskKeyAction({ key: 'q' })).toBeNull();
   });
 
