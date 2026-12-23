@@ -31,11 +31,12 @@ import {
   buildSections,
   type CategoryFilter,
   makeComparator,
-  PlanDaySheet,
   QuickCapture,
   type RecurrenceScope,
   RecurrenceScopeSheet,
   RescheduleSheet,
+  searchSections,
+  searchTerm,
   SlippingSheet,
   TaskActionsSheet,
   TaskComposer,
@@ -85,6 +86,15 @@ const SECTION_TONE: Record<
   accent: 'textMuted',
   muted: 'textMuted',
 };
+
+/** Rough time on the plate: the tasks under this heading, as each reads that
+ *  day. Of these ones: a list chosen used to keep the whole day's total. */
+function minutesIn(items: SectionItem[], day: string): number {
+  return items.reduce(
+    (sum, item) => sum + ('task' in item ? 0 : (taskAsOn(item, day).estimateMinutes ?? 0)),
+    0,
+  );
+}
 
 export function TasksScreen() {
   const theme = useTheme();
@@ -144,7 +154,6 @@ export function TasksScreen() {
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [batchRescheduleOpen, setBatchRescheduleOpen] = useState(false);
-  const [planOpen, setPlanOpen] = useState(false);
   const [slippingOpen, setSlippingOpen] = useState(false);
   // The ones that keep moving (0066), offered calmly rather than left redder.
   const slippingCount = useMemo(() => slippingTasks(tasks, today).length, [tasks, today]);
@@ -152,6 +161,16 @@ export function TasksScreen() {
   const [deleteOccurrence, setDeleteOccurrence] = useState<TaskOccurrence | null>(null);
   // On a desktop a task opens beside the list rather than over it.
   const { isDesktop } = useResponsive();
+  // On a phone the search and the filters wait behind a button: always out,
+  // they left two of the day's tasks on the screen. A desktop has the room.
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsShown = isDesktop || toolsOpen;
+  function closeTools() {
+    setToolsOpen(false);
+    // Not left on behind a closed panel, where it would only look like tasks
+    // had gone missing.
+    setSearch('');
+  }
   const [paneTask, setPaneTask] = useState<{ id: string; date?: ISODateString } | null>(null);
   const paneOpen = isDesktop && !!paneTask;
   // A repeat's day is open when that day is: the series alone lit every one of
@@ -159,27 +178,26 @@ export function TasksScreen() {
   const isOpenInPane = (id: string, date?: ISODateString) =>
     paneOpen && paneTask?.id === id && (!date || paneTask.date === date);
 
-  const filteredTasks = useMemo(() => {
-    let list = tasks;
-    if (activeTag) list = list.filter((t) => t.tags?.includes(activeTag));
-    const q = search.trim().toLowerCase().replace(/^#/, '');
-    if (q) {
-      list = list.filter(
-        (t) =>
-          t.title.toLowerCase().includes(q) ||
-          (t.description ?? '').toLowerCase().includes(q) ||
-          (t.tags ?? []).some((tag) => tag.includes(q)),
-      );
-    }
-    return list;
-  }, [tasks, search, activeTag]);
+  const filteredTasks = useMemo(
+    () => (activeTag ? tasks.filter((t) => t.tags?.includes(activeTag)) : tasks),
+    [tasks, activeTag],
+  );
+  const term = searchTerm(search);
+  const searching = term.length > 0;
   const sections = useMemo(() => {
     // `today` is read here only to make it a genuine dependency: buildSections
     // reads the current day internally, so the grouping must recompute when the
     // day rolls over at midnight.
     void today;
-    return buildSections(filteredTasks, view, category, sort);
-  }, [filteredTasks, view, category, sort, today]);
+    // A search is over everything: the tab, the list and the tag stand aside.
+    return term
+      ? searchSections(tasks, term, sort)
+      : buildSections(filteredTasks, view, category, sort);
+  }, [tasks, term, filteredTasks, view, category, sort, today]);
+  const foundCount = useMemo(
+    () => (searching ? sections.reduce((n, s) => n + s.data.length, 0) : 0),
+    [searching, sections],
+  );
 
   /**
    * Custom order renders one flat, draggable list instead of date sections —
@@ -187,7 +205,7 @@ export function TasksScreen() {
    * the manual index is a single global order. Recurring *occurrences* are
    * derived rows with no stable identity to persist, so only real tasks appear.
    */
-  const manualMode = sort === 'manual';
+  const manualMode = sort === 'manual' && !searching;
   const manualTasks = useMemo(() => {
     if (!manualMode) return [];
     return filteredTasks
@@ -201,11 +219,6 @@ export function TasksScreen() {
   // "8 open" — every task not completed, next week's and every repeating task
   // included — beside a badge of 4 and a card's "2 of 6 done".
   const day = useMemo(() => bucketTasksForDay(tasks, today), [tasks, today]);
-  // Rough time on the plate: what is left today, as each occurrence reads.
-  const todayEstimateMinutes = useMemo(
-    () => day.open.reduce((sum, t) => sum + (taskAsOn(t, today).estimateMinutes ?? 0), 0),
-    [day, today],
-  );
   const leftToday = day.open.length;
   const doneToday = day.done.length;
 
@@ -385,12 +398,15 @@ export function TasksScreen() {
     !!actionItem ||
     saveSheetOpen ||
     batchRescheduleOpen ||
-    planOpen ||
     slippingOpen ||
     !!deleteOccurrence;
   const onKeyAction = useRef<(action: TaskKeyAction, target: HTMLElement | null) => void>(() => {});
   onKeyAction.current = (action, target) => {
-    if (action === 'search') return searchRef.current?.focus();
+    if (action === 'search') {
+      // Opened by the key, the field takes the cursor as it appears.
+      if (!toolsShown) return setToolsOpen(true);
+      return searchRef.current?.focus();
+    }
     if (action === 'capture') return captureRef.current?.focus();
     if (action === 'escape') {
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
@@ -728,127 +744,206 @@ export function TasksScreen() {
             />
           </View>
 
-          {/* Search */}
-          <View style={styles.searchWrap}>
-            {/* A magnifier, so it doesn't read as a second capture field under the first. */}
-            <Input
-              ref={searchRef}
-              value={search}
-              onChangeText={setSearch}
-              placeholder="Search tasks…"
-              icon="search-outline"
-              accessibilityLabel="Search tasks"
-            />
-          </View>
-
-          {/* View switch */}
-          <View style={styles.segment}>
-            <SegmentedControl<TaskView>
-              value={view}
-              onChange={setView}
-              segments={[
-                { value: 'today', label: 'Today' },
-                { value: 'upcoming', label: 'Upcoming' },
-                { value: 'all', label: 'All' },
-                { value: 'completed', label: 'Done' },
-              ]}
-            />
-          </View>
-
-          {/* Category filter + sort */}
-          {/* Wrapped chips keep the sort at the top, beside their first line. */}
-          <View style={[styles.controls, hasMouse && styles.controlsWrapped]}>
-            <View style={styles.filterScrollWrap}>
-              <ChipStrip>
-                <Chip
-                  label="All"
-                  selected={category === 'all'}
-                  onPress={() => setCategory('all')}
+          {toolsShown && (
+            <View style={styles.searchRow}>
+              <View style={styles.grow}>
+                {/* A magnifier, so it doesn't read as a second capture field
+                    under the first. */}
+                <Input
+                  ref={searchRef}
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder="Search all your tasks"
+                  icon="search-outline"
+                  accessibilityLabel="Search all your tasks"
+                  autoFocus={!isDesktop}
+                  // Here, not in the page's keys: a field keeps its own to
+                  // itself, so Escape never reached them.
+                  onKeyPress={(e) => {
+                    if (e.nativeEvent.key !== 'Escape') return;
+                    setSearch('');
+                    searchRef.current?.blur();
+                  }}
                 />
-                {/* Your lists, in their order (item 12); archived ones aren't
-                    offered, unless it's the one chosen. */}
-                {lists
-                  .filter((l) => !l.archived || l.id === category)
-                  .map((l) => (
-                    <Chip
-                      key={l.id}
-                      label={l.label}
-                      icon={l.icon as keyof typeof Ionicons.glyphMap}
-                      tone={l.color}
-                      selected={category === l.id}
-                      onPress={() => setCategory(l.id as TaskCategory)}
-                    />
-                  ))}
-                <Chip label="Lists" icon="list-outline" onPress={() => nav.navigate('Lists')} />
-              </ChipStrip>
-            </View>
-            <Pressable
-              onPress={openSort}
-              accessibilityRole="button"
-              accessibilityLabel={`Sort: ${currentSortLabel}`}
-              style={[
-                styles.sortBtn,
-                { borderColor: theme.colors.border, backgroundColor: theme.colors.background },
-              ]}
-            >
-              <Ionicons name="swap-vertical-outline" size={15} color={theme.colors.textSecondary} />
-              <Text variant="caption" color="textSecondary" style={{ fontWeight: '600' }}>
-                {currentSortLabel}
-              </Text>
-            </Pressable>
-          </View>
-
-          {/* Tag filter — only shown once the user has any tags */}
-          {allTags.length > 0 && (
-            <View style={styles.tagRow}>
-              <ChipStrip>
-                <Chip label="All tags" selected={!activeTag} onPress={() => setTag(undefined)} />
-                {allTags.map((t) => (
-                  <Chip
-                    key={t}
-                    label={`#${t}`}
-                    selected={activeTag === t}
-                    onPress={() => setTag(activeTag === t ? undefined : t)}
-                  />
-                ))}
-              </ChipStrip>
+              </View>
+              {!isDesktop && (
+                <Pressable
+                  onPress={closeTools}
+                  style={[styles.toolsBtn, { borderColor: theme.colors.border }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close search and filters"
+                >
+                  <Ionicons name="close" size={20} color={theme.colors.textSecondary} />
+                </Pressable>
+              )}
             </View>
           )}
 
-          {/* Saved views — recall a named filter in one tap, or save the current one */}
-          {(savedFilters.length > 0 || isNonDefaultFilter) && (
-            <View style={styles.tagRow}>
-              <ChipStrip>
-                {savedFilters.map((f) => (
-                  <View key={f.id} style={styles.savedChipWrap}>
-                    <Chip
-                      label={f.name}
-                      icon="bookmark-outline"
-                      selected={filterMatches(f)}
-                      onPress={() => applyFilter(f)}
-                    />
-                    <Pressable
-                      onPress={() => removeSavedFilter(f.id)}
-                      hitSlop={6}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Delete saved view ${f.name}`}
-                      style={[styles.removeBtn, { backgroundColor: theme.colors.backgroundDim }]}
-                    >
-                      <Ionicons name="close" size={10} color={theme.colors.textMuted} />
-                    </Pressable>
-                  </View>
-                ))}
-                {isNonDefaultFilter && (
-                  <Chip label="Save view" icon="add-outline" onPress={openSaveSheet} />
-                )}
-              </ChipStrip>
+          {searching && foundCount > 0 && (
+            <Text variant="caption" color="textMuted" accessibilityLiveRegion="polite">
+              {foundCount} found in all your lists, done ones too
+            </Text>
+          )}
+
+          {!searching && (
+            <View style={styles.viewRow}>
+              <View style={styles.grow}>
+                <SegmentedControl<TaskView>
+                  value={view}
+                  onChange={setView}
+                  segments={[
+                    { value: 'today', label: 'Today' },
+                    { value: 'upcoming', label: 'Upcoming' },
+                    { value: 'all', label: 'All' },
+                    { value: 'completed', label: 'Done' },
+                  ]}
+                />
+              </View>
+              {!toolsShown && (
+                <Pressable
+                  onPress={() => setToolsOpen(true)}
+                  style={[styles.toolsBtn, { borderColor: theme.colors.border }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Search and filter"
+                >
+                  <Ionicons name="search-outline" size={20} color={theme.colors.textSecondary} />
+                </Pressable>
+              )}
             </View>
+          )}
+
+          {/* A list or a tag still chosen, said when its chips are out of
+              sight: it lasts between visits, and looked like missing tasks. */}
+          {!searching && !toolsShown && (category !== 'all' || !!activeTag) && (
+            <View style={styles.filterNote}>
+              <Text variant="caption" color="textMuted" style={styles.grow} numberOfLines={1}>
+                Showing only{' '}
+                {[categoryLabel(category), activeTag && `#${activeTag}`]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+              <Pressable
+                onPress={() => setTaskPrefs({ category: 'all', tag: undefined })}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel="Show every list"
+              >
+                <Text variant="caption" color="accentDeep">
+                  Show all
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {!searching && toolsShown && (
+            <>
+              {/* Category filter + sort */}
+              {/* Wrapped chips keep the sort at the top, beside their first line. */}
+              <View style={[styles.controls, hasMouse && styles.controlsWrapped]}>
+                <View style={styles.filterScrollWrap}>
+                  <ChipStrip>
+                    <Chip
+                      label="All"
+                      selected={category === 'all'}
+                      onPress={() => setCategory('all')}
+                    />
+                    {/* Your lists, in their order (item 12); archived ones aren't
+                    offered, unless it's the one chosen. */}
+                    {lists
+                      .filter((l) => !l.archived || l.id === category)
+                      .map((l) => (
+                        <Chip
+                          key={l.id}
+                          label={l.label}
+                          icon={l.icon as keyof typeof Ionicons.glyphMap}
+                          tone={l.color}
+                          selected={category === l.id}
+                          onPress={() => setCategory(l.id as TaskCategory)}
+                        />
+                      ))}
+                    <Chip label="Lists" icon="list-outline" onPress={() => nav.navigate('Lists')} />
+                  </ChipStrip>
+                </View>
+                <Pressable
+                  onPress={openSort}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Sort: ${currentSortLabel}`}
+                  style={[
+                    styles.sortBtn,
+                    { borderColor: theme.colors.border, backgroundColor: theme.colors.background },
+                  ]}
+                >
+                  <Ionicons
+                    name="swap-vertical-outline"
+                    size={15}
+                    color={theme.colors.textSecondary}
+                  />
+                  <Text variant="caption" color="textSecondary" style={{ fontWeight: '600' }}>
+                    {currentSortLabel}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {/* Tag filter — only shown once the user has any tags */}
+              {allTags.length > 0 && (
+                <View style={styles.tagRow}>
+                  <ChipStrip>
+                    <Chip
+                      label="All tags"
+                      selected={!activeTag}
+                      onPress={() => setTag(undefined)}
+                    />
+                    {allTags.map((t) => (
+                      <Chip
+                        key={t}
+                        label={`#${t}`}
+                        selected={activeTag === t}
+                        onPress={() => setTag(activeTag === t ? undefined : t)}
+                      />
+                    ))}
+                  </ChipStrip>
+                </View>
+              )}
+
+              {/* Saved views — recall a named filter in one tap, or save the current one */}
+              {(savedFilters.length > 0 || isNonDefaultFilter) && (
+                <View style={styles.tagRow}>
+                  <ChipStrip>
+                    {savedFilters.map((f) => (
+                      <View key={f.id} style={styles.savedChipWrap}>
+                        <Chip
+                          label={f.name}
+                          icon="bookmark-outline"
+                          selected={filterMatches(f)}
+                          onPress={() => applyFilter(f)}
+                        />
+                        <Pressable
+                          onPress={() => removeSavedFilter(f.id)}
+                          hitSlop={6}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Delete saved view ${f.name}`}
+                          style={[
+                            styles.removeBtn,
+                            { backgroundColor: theme.colors.backgroundDim },
+                          ]}
+                        >
+                          <Ionicons name="close" size={10} color={theme.colors.textMuted} />
+                        </Pressable>
+                      </View>
+                    ))}
+                    {isNonDefaultFilter && (
+                      <Chip label="Save view" icon="add-outline" onPress={openSaveSheet} />
+                    )}
+                  </ChipStrip>
+                </View>
+              )}
+            </>
           )}
         </>
       )}
 
       {/* A list chosen: its own page, with its sections (item 12). */}
-      {!inSelectMode && category !== 'all' && (
+      {!inSelectMode && !searching && toolsShown && category !== 'all' && (
         <Pressable
           onPress={() => nav.navigate('TaskList', { listId: category })}
           accessibilityRole="button"
@@ -870,59 +965,20 @@ export function TasksScreen() {
         </Pressable>
       )}
 
-      {/* Choosing what today holds, apart from what's due (0065). */}
-      {!inSelectMode && view === 'today' && tasksLoaded && (
-        <Pressable
-          onPress={() => setPlanOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Plan today"
-          accessibilityHint="Choose what you're doing today from what's waiting"
-          style={({ pressed }) => [
-            styles.planRow,
-            { borderColor: theme.colors.border },
-            pressed && { opacity: theme.interaction.pressedOpacity },
-          ]}
-        >
-          <Ionicons name="sunny-outline" size={16} color={theme.colors.accentDeep} />
-          <Text variant="bodyStrong" color="accentDeep">
-            Plan today
-          </Text>
-          <Text variant="caption" color="textMuted" style={{ flex: 1 }} numberOfLines={1}>
-            from what’s waiting
-          </Text>
-          <Ionicons name="chevron-forward" size={16} color={theme.colors.textFaint} />
-        </Pressable>
-      )}
-
-      {!inSelectMode && (view === 'today' || view === 'all') && slippingCount > 0 && (
-        <Pressable
-          onPress={() => setSlippingOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={`${slippingCount} ${slippingCount === 1 ? 'task keeps' : 'tasks keep'} moving`}
-          accessibilityHint="Plan, park or let go of the tasks that keep moving"
-          style={({ pressed }) => [
-            styles.planRow,
-            { borderColor: theme.colors.border },
-            pressed && { opacity: theme.interaction.pressedOpacity },
-          ]}
-        >
-          <Ionicons name="swap-horizontal-outline" size={16} color={theme.colors.textSecondary} />
-          <Text variant="bodyStrong" color="textSecondary">
-            {slippingCount} {slippingCount === 1 ? 'keeps' : 'keep'} moving
-          </Text>
-          <Text variant="caption" color="textMuted" style={{ flex: 1 }} numberOfLines={1}>
-            plan, park or let go
-          </Text>
-          <Ionicons name="chevron-forward" size={16} color={theme.colors.textFaint} />
-        </Pressable>
-      )}
-
       {/* Sections */}
       {/* Distinguish "still loading" from "genuinely empty": both used to render
           the empty state, so a cold start briefly told the user they had no
           tasks before their tasks appeared. */}
       {!tasksLoaded ? (
         <SkeletonList count={4} />
+      ) : !hasAny && searching ? (
+        <EmptyState
+          icon="search-outline"
+          title={`No task matches “${search.trim()}”`}
+          message="That’s every list and every day, done tasks included."
+          actionLabel="Clear search"
+          onAction={() => setSearch('')}
+        />
       ) : !hasAny ? (
         <EmptyState
           icon={view === 'today' ? 'cafe-outline' : 'calendar-outline'}
@@ -992,8 +1048,11 @@ export function TasksScreen() {
                   {section.subtitle}
                   {/* The time on today's plate, with today's list rather than
                       in the header, where it wrapped at 375px. */}
-                  {view === 'today' && section.key === 'today' && todayEstimateMinutes > 0
-                    ? ` · ~${formatDuration(todayEstimateMinutes)}`
+                  {view === 'today' &&
+                  !searching &&
+                  section.key === 'today' &&
+                  minutesIn(section.data, today) > 0
+                    ? ` · ~${formatDuration(minutesIn(section.data, today))}`
                     : ''}
                 </Text>
               )}
@@ -1037,9 +1096,33 @@ export function TasksScreen() {
         ))
       )}
 
+      {/* Under the list, not over it: the day's tasks come first. */}
+      {!inSelectMode && !searching && (view === 'today' || view === 'all') && slippingCount > 0 && (
+        <Pressable
+          onPress={() => setSlippingOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`${slippingCount} ${slippingCount === 1 ? 'task keeps' : 'tasks keep'} moving`}
+          accessibilityHint="Plan, park or let go of the tasks that keep moving"
+          style={({ pressed }) => [
+            styles.planRow,
+            { borderColor: theme.colors.border },
+            pressed && { opacity: theme.interaction.pressedOpacity },
+          ]}
+        >
+          <Ionicons name="swap-horizontal-outline" size={16} color={theme.colors.textSecondary} />
+          <Text variant="bodyStrong" color="textSecondary">
+            {slippingCount} {slippingCount === 1 ? 'keeps' : 'keep'} moving
+          </Text>
+          <Text variant="caption" color="textMuted" style={{ flex: 1 }} numberOfLines={1}>
+            plan, park or let go
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={theme.colors.textFaint} />
+        </Pressable>
+      )}
+
       {/* The weekly review, from here any day (item 11); Today offers it on the
           week's first. */}
-      {!inSelectMode && tasksLoaded && (view === 'today' || view === 'all') && (
+      {!inSelectMode && !searching && tasksLoaded && (view === 'today' || view === 'all') && (
         <Pressable
           onPress={() => nav.navigate('WeeklyReview')}
           accessibilityRole="button"
@@ -1130,7 +1213,6 @@ export function TasksScreen() {
         onPlanToday={onActionPlanToday}
         onSomeday={onActionSomeday}
       />
-      <PlanDaySheet visible={planOpen} onClose={() => setPlanOpen(false)} />
       <SlippingSheet visible={slippingOpen} onClose={() => setSlippingOpen(false)} />
 
       <SheetOrModal
@@ -1404,8 +1486,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segment: { marginBottom: spacing['md+'] },
-  searchWrap: { marginBottom: spacing.md },
+  grow: { flex: 1, minWidth: 0 },
+  viewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing['sm+'],
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  toolsBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  filterNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginLeft: spacing.xs,
+  },
   captureWrap: { marginBottom: spacing.md },
   planRow: {
     flexDirection: 'row',

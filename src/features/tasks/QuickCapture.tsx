@@ -3,6 +3,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Pressable } from '@/components/Pressable';
+import { focusRing, ringedProps } from '@/components/ringed';
 import { Text } from '@/components/Text';
 import { INPUT_FONT_SIZE, radius, spacing } from '@/constants/theme';
 import { useTaskLists } from '@/hooks/useTaskLists';
@@ -12,6 +13,8 @@ import { logTap } from '@/store/usageLog';
 import { dayInWords, haptic, parseQuickTask, type QuickField } from '@/utils';
 
 import { captureChips } from './captureChips';
+import type { RememberedTask } from './taskMemory';
+import { TitleSuggestions, useTitleSuggestions } from './TitleSuggestions';
 
 interface QuickCaptureProps {
   /** Opens the full form with what was typed, for anything the line can't say. */
@@ -45,9 +48,12 @@ export function QuickCapture({ onMore, listId, placeholder, inputRef }: QuickCap
   const own = useRef<TextInput>(null);
   const input = inputRef ?? own;
   const [text, setText] = useState('');
+  const [focused, setFocused] = useState(false);
   // Readings turned off from their chips, for this line.
   const [ignore, setIgnore] = useState<ReadonlySet<QuickField>>(new Set());
   const [added, setAdded] = useState<string | null>(null);
+  // A task added before, taken from under the line: it brings its list back.
+  const [taken, setTaken] = useState<RememberedTask | null>(null);
 
   const parsed = useMemo(
     () => parseQuickTask(text, categories, ignore),
@@ -55,12 +61,31 @@ export function QuickCapture({ onMore, listId, placeholder, inputRef }: QuickCap
   );
   const chips = useMemo(() => captureChips(parsed, categories), [parsed, categories]);
   const hasText = text.trim().length > 0;
+  // Only while the title is still that task's, and no other list was typed.
+  const from = taken && !parsed.category && parsed.title === taken.title ? taken : null;
+  const fromList = from && categories.find((c) => c.id === from.category);
+
+  function take(past: RememberedTask) {
+    // What was typed of its name is finished; a day or a time beside it stays.
+    setText((t) => (t.includes(parsed.title) ? t.replace(parsed.title, past.title) : past.title));
+    setTaken(past);
+    input.current?.focus();
+  }
+  const suggested = useTitleSuggestions({
+    typed: parsed.title,
+    chosen: parsed.category ?? fromList?.id ?? listId ?? 'personal',
+    onlyList: listId,
+    enabled: hasText && !from,
+    onPick: take,
+  });
 
   function draft(): NewTaskInput {
     return {
       title: parsed.title,
       // On a list's page, into that list unless another is named.
-      category: parsed.category ?? listId ?? 'personal',
+      category: parsed.category ?? fromList?.id ?? listId ?? 'personal',
+      section:
+        from?.section && fromList?.sections.includes(from.section) ? from.section : undefined,
       priority: parsed.priority ?? 'none',
       recurrence: parsed.recurrence ?? 'none',
       recurrenceDays: parsed.recurrenceDays,
@@ -75,6 +100,7 @@ export function QuickCapture({ onMore, listId, placeholder, inputRef }: QuickCap
   function reset() {
     setText('');
     setIgnore(new Set());
+    setTaken(null);
   }
 
   function submit() {
@@ -100,9 +126,11 @@ export function QuickCapture({ onMore, listId, placeholder, inputRef }: QuickCap
   return (
     <View style={styles.wrap}>
       <View
+        {...ringedProps}
         style={[
           styles.field,
           { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          focused && focusRing(theme.colors.accentDeep),
         ]}
       >
         <Ionicons name="add-circle-outline" size={20} color={theme.colors.textMuted} />
@@ -114,7 +142,14 @@ export function QuickCapture({ onMore, listId, placeholder, inputRef }: QuickCap
             if (added) setAdded(null);
             if (!t.trim()) setIgnore(new Set());
           }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onSubmitEditing={submit}
+          onKeyPress={(e) => {
+            // Back to the list and its keys, with what was typed left there.
+            if (e.nativeEvent.key === 'Escape') input.current?.blur();
+            else suggested.onKeyPress(e);
+          }}
           // Enter adds and keeps the keyboard up for the next one.
           blurOnSubmit={false}
           returnKeyType="done"
@@ -151,8 +186,28 @@ export function QuickCapture({ onMore, listId, placeholder, inputRef }: QuickCap
         )}
       </View>
 
-      {chips.length > 0 && (
+      <TitleSuggestions items={suggested.items} active={suggested.active} onPick={take} />
+
+      {(chips.length > 0 || fromList) && (
         <View style={styles.chips}>
+          {fromList && (
+            <Pressable
+              onPress={() => setTaken(null)}
+              accessibilityRole="button"
+              accessibilityLabel={`${fromList.label}. Tap to leave it out of that list`}
+              style={({ pressed }) => [
+                styles.chip,
+                { backgroundColor: theme.colors.accentSoft },
+                pressed && { opacity: theme.interaction.pressedOpacity },
+              ]}
+            >
+              <Ionicons name="pricetag-outline" size={12} color={theme.colors.accentDeep} />
+              <Text variant="caption" style={{ color: theme.colors.accentDeep, fontWeight: '600' }}>
+                {fromList.label}
+              </Text>
+              <Ionicons name="close" size={12} color={theme.colors.accentDeep} />
+            </Pressable>
+          )}
           {chips.map((c) => (
             <Pressable
               key={c.field}

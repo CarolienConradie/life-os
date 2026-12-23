@@ -5,6 +5,7 @@ import { StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-na
 import { INPUT_FONT_SIZE, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
+import { focusRing, ringedProps } from './ringed';
 import { Text } from './Text';
 
 interface InputProps extends TextInputProps {
@@ -33,11 +34,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
 
-  const borderColor = error
-    ? theme.colors.danger
-    : focused
-      ? theme.colors.accent
-      : theme.colors.border;
+  const borderColor = error ? theme.colors.danger : theme.colors.border;
 
   return (
     <View style={[styles.wrap, containerStyle]}>
@@ -47,6 +44,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
         </Text>
       )}
       <View
+        {...ringedProps}
         style={[
           styles.field,
           {
@@ -56,6 +54,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
             alignItems: multiline ? 'flex-start' : 'center',
             minHeight: multiline ? 96 : 52,
           },
+          focused && focusRing(error ? theme.colors.danger : theme.colors.accentDeep),
         ]}
       >
         {icon && (

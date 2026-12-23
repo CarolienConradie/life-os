@@ -44,6 +44,8 @@ describe('the exported page', () => {
   it('hides the focus ring from the mouse, not from the keyboard', () => {
     expect(html).toContain('input:focus-visible');
     expect(html).toContain('outline: 2px solid currentColor');
+    // Except inside a box that draws the ring itself.
+    expect(html).toContain('[data-ringed] input:focus-visible');
     // The old rule hid it from everyone, and won every specificity fight.
     expect(html).not.toContain('outline: none !important');
   });

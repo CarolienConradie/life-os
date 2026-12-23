@@ -2,7 +2,13 @@ import type { Task } from '@/types';
 import { bucketTasksForDay } from '@/utils';
 import { addDays, todayISO } from '@/utils/date';
 
-import { buildSections, makeComparator } from './taskViews';
+import {
+  buildSections,
+  makeComparator,
+  searchSections,
+  searchTerm,
+  type SectionItem,
+} from './taskViews';
 
 function mk(over: Partial<Task> = {}): Task {
   return {
@@ -298,5 +304,53 @@ describe('a row reads as its occurrence does', () => {
       );
       expect(days).toEqual(['2026-10-21', '2026-10-22', '2026-10-23']);
     }
+  });
+});
+
+describe('searchSections', () => {
+  const idOf = (item: SectionItem) => ('task' in item ? item.task.id : item.id);
+  const found = (typed: string, tasks: Task[]) =>
+    searchSections(tasks, searchTerm(typed), 'due').flatMap((s) => s.data.map(idOf));
+  const tomorrow = addDays(todayISO(), 1);
+
+  it('finds a task whatever day, list or tab it is in', () => {
+    const tasks = [
+      mk({ id: 'tomorrow', title: 'Call Sam', dueDate: tomorrow }),
+      mk({ id: 'undated', title: 'Gift for Sam', category: 'home' }),
+      mk({ id: 'parked', title: 'Visit Sam', someday: true }),
+      mk({ id: 'other', title: 'Groceries', dueDate: tomorrow }),
+    ];
+    expect(found('sam', tasks).sort()).toEqual(['parked', 'tomorrow', 'undated']);
+  });
+
+  it('puts the finished ones last, newest first, and says how many it left out', () => {
+    const done = Array.from({ length: 32 }, (_, i) =>
+      mk({
+        id: `d${i}`,
+        title: 'Groceries',
+        completed: true,
+        completedAt: `2026-01-${String((i % 28) + 1).padStart(2, '0')}T0${Math.floor(i / 28)}:00:00Z`,
+      }),
+    );
+    const sections = searchSections(
+      [...done, mk({ id: 'open', title: 'Groceries' })],
+      'groceries',
+      'due',
+    );
+    const last = sections.at(-1)!;
+    expect(last.title).toBe('Done');
+    expect(last.subtitle).toBe('30 of 32');
+    expect(idOf(last.data[0]!)).toBe('d27');
+    expect(sections[0]!.data.map(idOf)).toEqual(['open']);
+  });
+
+  it('looks in notes and tags too, with or without the #', () => {
+    const tasks = [
+      mk({ id: 'note', title: 'Bank', description: 'Ask about the card' }),
+      mk({ id: 'tag', title: 'Paint', tags: ['kitchen'] }),
+    ];
+    expect(found('card', tasks)).toEqual(['note']);
+    expect(found('#kitchen', tasks)).toEqual(['tag']);
+    expect(found('nothing like it', tasks)).toEqual([]);
   });
 });

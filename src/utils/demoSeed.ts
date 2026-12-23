@@ -451,8 +451,7 @@ export const demoTasks: Task[] = [
     category: 'personal',
     priority: 'medium',
     recurrence: 'none',
-    // Planned yesterday and not done: not overdue — it was never a deadline —
-    // and offered again in "Plan today".
+    // Planned yesterday and not done: not overdue, since it was never a deadline.
     plannedOn: daysAgo(1),
     completed: false,
     completedAt: null,

@@ -31,7 +31,10 @@ export function EmptyState({ icon, title, message, actionLabel, onAction }: Empt
         {message}
       </Text>
       {actionLabel && onAction && (
-        <Button label={actionLabel} onPress={onAction} fullWidth={false} size="md" />
+        // In a box of its own: a button sized to its label starts at the left.
+        <View>
+          <Button label={actionLabel} onPress={onAction} fullWidth={false} size="md" />
+        </View>
       )}
     </View>
   );

@@ -453,3 +453,44 @@ export function buildSections(
   // different order) only pushed the open work off the screen.
   return sections;
 }
+
+/** What a search shows of finished work, newest first: enough to find when
+ *  something was last done without burying what's open. */
+const FOUND_DONE_SHOWN = 30;
+
+/** A search as compared: folded, and "#home" finds the tag "home". */
+export function searchTerm(typed: string): string {
+  return typed.trim().toLowerCase().replace(/^#/, '');
+}
+
+function matchesSearch(task: Task, term: string): boolean {
+  return (
+    task.title.toLowerCase().includes(term) ||
+    (task.description ?? '').toLowerCase().includes(term) ||
+    (task.tags ?? []).some((tag) => tag.includes(term))
+  );
+}
+
+/**
+ * Every task a search finds, whatever tab, list or tag is chosen: the open ones
+ * as All groups them, then the finished. Searching inside the tab you were on
+ * answered "Nothing here yet" about a task due tomorrow.
+ */
+export function searchSections(tasks: Task[], term: string, sort: TaskSortKey): TaskSection[] {
+  const found = tasks.filter((t) => matchesSearch(t, term));
+  const done = found
+    .filter((t) => t.completed)
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
+  const sections = buildSections(found, 'all', 'all', sort === 'manual' ? 'due' : sort);
+  if (done.length) {
+    const shown = done.slice(0, FOUND_DONE_SHOWN);
+    sections.push({
+      key: 'found-done',
+      title: 'Done',
+      subtitle: shown.length < done.length ? `${shown.length} of ${done.length}` : `${done.length}`,
+      accent: 'muted',
+      data: shown,
+    });
+  }
+  return sections;
+}

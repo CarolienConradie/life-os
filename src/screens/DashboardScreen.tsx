@@ -27,7 +27,6 @@ import {
   HabitSkipSheet,
   HabitStepper,
   MorningArtifacts,
-  PlanDaySheet,
   type QuickActionGroup,
   QuickActionsCard,
   QuickCapture,
@@ -129,7 +128,6 @@ export function DashboardScreen() {
   const [skipOccurrence, setSkipOccurrence] = useState<TaskOccurrence | null>(null);
   const [actionTask, setActionTask] = useState<TaskType | null>(null);
   const [rescheduleTask, setRescheduleTask] = useState<TaskType | null>(null);
-  const [planOpen, setPlanOpen] = useState(false);
   // What a capture line had read, when its "More details" opened the form.
   const [captureDraft, setCaptureDraft] = useState<NewTaskInput | undefined>(undefined);
   const [swapRoutine, setSwapRoutine] = useState<Routine | null>(null);
@@ -510,7 +508,6 @@ export function DashboardScreen() {
         onMore={setActionTask}
         onDelete={confirmDeleteTask}
         onViewAll={onOpenTasksTab}
-        onPlan={() => setPlanOpen(true)}
       />
     ),
 
@@ -735,7 +732,6 @@ export function DashboardScreen() {
           );
         }}
       />
-      <PlanDaySheet visible={planOpen} onClose={() => setPlanOpen(false)} />
       <RescheduleSheet
         task={rescheduleTask}
         onClose={() => setRescheduleTask(null)}
@@ -759,7 +755,6 @@ function TasksBlock({
   onMore,
   onDelete,
   onViewAll,
-  onPlan,
 }: {
   /** False while the store is still restoring — see the render below. */
   loaded: boolean;
@@ -774,8 +769,6 @@ function TasksBlock({
   onMore: (task: TaskType) => void;
   onDelete: (task: TaskType) => void;
   onViewAll: () => void;
-  /** Opens "Plan today": choosing the day apart from what's due (0065). */
-  onPlan: () => void;
 }) {
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
@@ -882,22 +875,6 @@ function TasksBlock({
               </Pressable>
             )}
           </>
-        )}
-        {loaded && (
-          <Pressable
-            onPress={onPlan}
-            accessibilityRole="button"
-            accessibilityLabel="Plan today"
-            accessibilityHint="Choose what you're doing today from what's waiting"
-            style={({ pressed }) => [
-              styles.overflowRow,
-              pressed && { opacity: theme.interaction.pressedOpacity },
-            ]}
-          >
-            <Text variant="caption" color="accentDeep">
-              Plan today
-            </Text>
-          </Pressable>
         )}
       </Card>
     </View>

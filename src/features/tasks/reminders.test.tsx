@@ -59,6 +59,7 @@ describe('reminders in the form', () => {
   it('saves a lead time and the day before as a list', async () => {
     useTasksStore.setState({ tasks: [mk()], loaded: true });
     render(<TaskComposer visible task={useTasksStore.getState().tasks[0]!} onClose={jest.fn()} />);
+    fireEvent.press(screen.getByLabelText('Reminder: At the time'));
     fireEvent.press(screen.getByText('30 min before'));
     fireEvent.press(screen.getByText('The day before'));
     await save();
@@ -86,7 +87,8 @@ describe('reminders in the form', () => {
   it('turns them all off, back to no reminder', async () => {
     useTasksStore.setState({ tasks: [mk()], loaded: true });
     render(<TaskComposer visible task={useTasksStore.getState().tasks[0]!} onClose={jest.fn()} />);
-    fireEvent.press(screen.getByText('At the time'));
+    fireEvent.press(screen.getByLabelText('Reminder: At the time'));
+    fireEvent.press(screen.getAllByText('At the time').at(-1)!);
     await save();
     await waitFor(() => expect(useTasksStore.getState().tasks[0]!.reminderEnabled).toBe(false));
   });
@@ -94,6 +96,7 @@ describe('reminders in the form', () => {
   it('asks for a date before anything else', () => {
     useTasksStore.setState({ tasks: [mk({ dueDate: undefined })], loaded: true });
     render(<TaskComposer visible task={useTasksStore.getState().tasks[0]!} onClose={jest.fn()} />);
+    fireEvent.press(screen.getByLabelText(/^Reminder: /));
     expect(screen.getByText('Give it a date to be reminded.')).toBeTruthy();
   });
 });

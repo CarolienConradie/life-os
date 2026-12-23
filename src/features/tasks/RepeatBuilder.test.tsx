@@ -27,11 +27,14 @@ describe('the form’s repeat builder', () => {
     useTasksStore.setState({ tasks: [], loaded: true });
     render(<TaskComposer visible onClose={jest.fn()} defaultDueToday />);
     fireEvent.changeText(screen.getByTestId('task-composer-title'), 'Water the ferns');
+    fireEvent.press(screen.getByLabelText('More options'));
+    fireEvent.press(screen.getByLabelText('Repeat: Never'));
     fireEvent.press(screen.getByText('Custom…'));
     fireEvent.press(screen.getByText('day'));
     fireEvent.press(screen.getAllByLabelText('One more')[0]!);
     fireEvent.press(screen.getAllByLabelText('One more')[0]!);
-    expect(screen.getByText('Every 3 days')).toBeTruthy();
+    // Said on its line, and under the builder.
+    expect(screen.getByLabelText('Repeat: Every 3 days')).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByTestId('task-composer-submit'));
     });
@@ -66,7 +69,8 @@ describe('the form’s repeat builder', () => {
     });
     const task = useTasksStore.getState().tasks[0]!;
     render(<TaskComposer visible task={task} onClose={jest.fn()} />);
-    expect(screen.getByText('Weekly on Wed')).toBeTruthy();
+    // A repeat already set is in sight without opening anything.
+    expect(screen.getByLabelText('Repeat: Weekly on Wed')).toBeTruthy();
     fireEvent.changeText(screen.getByTestId('task-composer-title'), 'Gym, legs');
     await act(async () => {
       fireEvent.press(screen.getByTestId('task-composer-submit'));

@@ -90,4 +90,61 @@ describe('QuickCapture', () => {
       }),
     );
   });
+
+  describe('a task added before', () => {
+    const past = (over = {}) => ({
+      id: 'old',
+      userId: 'u',
+      title: 'Order dog food',
+      category: 'home',
+      priority: 'none' as const,
+      recurrence: 'none' as const,
+      completed: true,
+      completedAt: '2026-10-01T10:00:00.000Z',
+      createdAt: '2026-10-01T08:00:00.000Z',
+      updatedAt: '2026-10-01T08:00:00.000Z',
+      ...over,
+    });
+    const newest = () => useTasksStore.getState().tasks.find((t) => t.id !== 'old')!;
+
+    it('is offered as its name is typed, and brings its list and keeps the day', () => {
+      useTasksStore.setState({ tasks: [past()], loaded: true });
+      render(<QuickCapture />);
+      type('order tomorrow');
+      fireEvent.press(screen.getByLabelText(/^Use “Order dog food”/));
+      expect(field().props.value).toBe('Order dog food tomorrow');
+      enter();
+      expect(newest()).toMatchObject({
+        title: 'Order dog food',
+        category: 'home',
+        dueDate: '2026-10-20',
+      });
+    });
+
+    it('is taken with the arrow keys, and never by Enter alone', () => {
+      useTasksStore.setState({ tasks: [past()], loaded: true });
+      render(<QuickCapture />);
+      const key = (name: string) => {
+        const preventDefault = jest.fn();
+        fireEvent(field(), 'keyPress', { nativeEvent: { key: name }, preventDefault });
+        return preventDefault;
+      };
+      type('order');
+      expect(key('Enter')).not.toHaveBeenCalled();
+      expect(field().props.value).toBe('order');
+      key('ArrowDown');
+      expect(key('Enter')).toHaveBeenCalled();
+      expect(field().props.value).toBe('Order dog food');
+    });
+
+    it('leaves its list behind when that chip is dropped', () => {
+      useTasksStore.setState({ tasks: [past()], loaded: true });
+      render(<QuickCapture />);
+      type('order');
+      fireEvent.press(screen.getByLabelText(/^Use “Order dog food”/));
+      fireEvent.press(screen.getByLabelText(/Tap to leave it out of that list$/));
+      enter();
+      expect(newest()).toMatchObject({ title: 'Order dog food', category: 'personal' });
+    });
+  });
 });

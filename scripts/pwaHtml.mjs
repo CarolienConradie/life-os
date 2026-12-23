@@ -27,7 +27,8 @@ const VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover, shrin
 // including keyboard users, who then had no way to see where they were. Hide it
 // only for pointer focus (:focus-visible is what the browser sets when a ring is
 // warranted), and draw a clear one when it is. `currentColor` contrasts with the
-// field's own background in both themes.
+// field's own background in both themes. A field that is a box round its input
+// draws the ring on the box (src/components/ringed.ts), not a second one inside.
 //
 // No safe-area padding on <body>: the app clears the notch and the home
 // indicator itself (src/components/safeEdges.ts, the tab bar, the demo
@@ -48,6 +49,8 @@ export const GLOBAL_CSS = `
       input:focus-visible,
       textarea:focus-visible,
       [contenteditable]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+      [data-ringed] input:focus-visible,
+      [data-ringed] textarea:focus-visible { outline: none; }
       input, textarea { -webkit-tap-highlight-color: transparent; }
     </style>`;
 

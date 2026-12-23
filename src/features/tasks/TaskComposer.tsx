@@ -1,7 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import {
+  type LayoutChangeEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  type TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { AddCategorySheet } from '@/components/AddCategorySheet';
 import { Button } from '@/components/Button';
@@ -12,7 +20,7 @@ import { Input } from '@/components/Input';
 import { SheetOrModal } from '@/components/SheetOrModal';
 import { Text } from '@/components/Text';
 import { TimePicker } from '@/components/TimePicker';
-import { TASK_PRIORITIES } from '@/constants/tasks';
+import { PRIORITY_BY_ID, ruleLabel, TASK_PRIORITIES } from '@/constants/tasks';
 import { radius, spacing } from '@/constants/theme';
 import { TagInput } from '@/features/tasks/TagInput';
 import { useTaskLists } from '@/hooks/useTaskLists';
@@ -33,11 +41,14 @@ import {
   anchorDayFor,
   DAY_PARTS,
   firstRuleDate,
+  formatDuration,
+  formatTimeLabel,
   isDayPart,
   isRecurring,
   occurrenceOnDay,
   presetFor,
   remindersOf,
+  reminderWords,
   resolveOccurrence,
   sameReminders,
   standingReminders,
@@ -46,14 +57,18 @@ import {
   todayISO,
   zodResolver,
 } from '@/utils';
+import { hasMouse } from '@/utils/pointer';
 
+import { OptionRow } from './OptionRow';
 import { type RecurrenceScope, RecurrenceScopeSheet } from './RecurrenceScopeSheet';
 import { orderedReminders, ReminderPicker } from './ReminderPicker';
 import { RepeatBuilder } from './RepeatBuilder';
 import { draftFromTask, presetDraft, type RepeatDraft, ruleFromDraft } from './repeatDraft';
 import { cleanSteps, StepsEditor } from './StepsEditor';
 import { type TaskEditPatches, taskEditPatches } from './taskEdit';
+import type { RememberedTask } from './taskMemory';
 import { deleteTasksWithUndo } from './taskUndo';
+import { TitleSuggestions, useTitleSuggestions } from './TitleSuggestions';
 
 interface TaskComposerProps {
   visible: boolean;
@@ -75,7 +90,14 @@ interface FormValues {
   description: string;
 }
 
-/** Bottom-sheet composer for creating or editing a task. */
+type Option = 'time' | 'repeat' | 'reminder' | 'notes' | 'steps' | 'priority' | 'length' | 'tags';
+
+/**
+ * Bottom-sheet composer for creating or editing a task: what, when and which
+ * list, with everything else a line each under "More options". It opened on
+ * details, steps, tags and an estimate, with the date and the list a scroll
+ * below, and those two were the only ones most tasks were ever given.
+ */
 export function TaskComposer({
   visible,
   onClose,
@@ -125,24 +147,45 @@ export function TaskComposer({
   const [steps, setSteps] = useState<TaskStep[]>([]);
   const [estimate, setEstimate] = useState<number | undefined>(undefined);
   const tagSuggestions = useTasksStore(selectAllTags);
+  // Everything past what, when and which list; and the one line of it open.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [option, setOption] = useState<Option | null>(null);
+  const titleRef = useRef<TextInput>(null);
+  const { height: windowHeight } = useWindowDimensions();
+  // What was just opened is brought into view: it opens under the fold.
+  const scroller = useRef<ScrollView>(null);
+  const moreY = useRef(0);
+  const linesY = useRef(0);
+  const opening = useRef<Option | 'more' | null>(null);
 
   // Computed on each open (not at module load) so "Today"/"Tomorrow" stay
   // correct in a long-lived session that crosses midnight.
   const duePresets = useMemo(
-    () => [
-      { label: 'No date', value: undefined as string | undefined },
-      { label: 'Today', value: todayISO() },
-      { label: 'Tomorrow', value: addDays(todayISO(), 1) },
-      { label: 'In a week', value: addDays(todayISO(), 7) },
-    ],
+    () => {
+      const now = todayISO();
+      const dayAfter = addDays(now, 2);
+      return [
+        { label: 'Today', value: now },
+        { label: 'Tomorrow', value: addDays(now, 1) },
+        // By its name: "Thursday" is how the day after tomorrow is said.
+        {
+          label: new Date(`${dayAfter}T00:00:00`).toLocaleDateString(undefined, {
+            weekday: 'long',
+          }),
+          value: dayAfter,
+        },
+      ];
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [visible],
   );
 
-  const { control, handleSubmit, reset, formState } = useForm<FormValues>({
+  const { control, handleSubmit, reset, setValue, formState } = useForm<FormValues>({
     resolver: zodResolver(taskSchema.pick({ title: true, description: true })),
     defaultValues: { title: '', description: '' },
   });
+  const typedTitle = useWatch({ control, name: 'title' });
+  const notes = useWatch({ control, name: 'description' });
 
   // Re-seed every time the sheet opens (the instance persists between opens).
   // A repeating task opens on its occurrence: that day's title, time, length
@@ -186,6 +229,20 @@ export function TaskComposer({
     setSteps(opened.steps ?? []);
     setEstimate(opened.estimateMinutes);
     reset({ title: opened.title, description: seed?.description ?? '' });
+    // Folded away unless it holds something: a time or a repeat already set
+    // has to be in sight, and "More details" asked for the rest.
+    setMoreOpen(
+      (!task && !!initial) ||
+        !!opened.dueTime ||
+        opened.recurrence !== 'none' ||
+        !!opened.reminderEnabled ||
+        !!opened.description ||
+        !!opened.steps?.length ||
+        opened.priority !== 'none' ||
+        opened.estimateMinutes !== undefined ||
+        !!opened.tags?.length,
+    );
+    setOption(null);
     // Seeded once per open: a sync landing mid-edit must not reset the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, given?.id, occurrenceDate, defaultDueToday, initial, reset]);
@@ -193,6 +250,26 @@ export function TaskComposer({
   function close() {
     onClose();
   }
+
+  // A task added before: its title and its list, and nothing it wasn't asked
+  // for. A list since archived isn't chosen again.
+  function takeRemembered(past: RememberedTask) {
+    setValue('title', past.title, { shouldValidate: true });
+    const list = lists.find((l) => l.id === past.category && !l.archived);
+    if (list) {
+      setCategory(list.id);
+      setSection(past.section && list.sections.includes(past.section) ? past.section : undefined);
+    }
+    // Back in the title under a mouse, so Enter adds it. On a phone the
+    // keyboard goes, and the day and the list are in view.
+    if (hasMouse) titleRef.current?.focus();
+  }
+  const suggested = useTitleSuggestions({
+    typed: typedTitle,
+    chosen: category,
+    enabled: visible && !editing,
+    onPick: takeRemembered,
+  });
 
   // Gone at once, back from the toast — no "This can't be undone" to answer.
   function deleteNow() {
@@ -325,6 +402,24 @@ export function TaskComposer({
     close();
   }
 
+  function chooseDay(date: string | undefined) {
+    setDue(date);
+    setSomeday(false);
+  }
+  const repeatRule = ruleFromDraft(repeat, due ?? todayISO());
+  const optionRow = (name: Option) => ({
+    open: option === name,
+    onToggle: () => {
+      opening.current = option === name ? null : name;
+      setOption(option === name ? null : name);
+    },
+    onLayout: (e: LayoutChangeEvent) => {
+      if (opening.current !== name) return;
+      opening.current = null;
+      scroller.current?.scrollTo({ y: moreY.current + linesY.current + e.nativeEvent.layout.y });
+    },
+  });
+
   return (
     <>
       <SheetOrModal
@@ -357,9 +452,10 @@ export function TaskComposer({
         }
       >
         <ScrollView
+          ref={scroller}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          style={{ maxHeight: 520 }}
+          style={{ maxHeight: Math.max(520, Math.round(windowHeight * 0.62)) }}
         >
           <View style={styles.form}>
             <Controller
@@ -367,6 +463,7 @@ export function TaskComposer({
               name="title"
               render={({ field: { onChange, value, onBlur } }) => (
                 <Input
+                  ref={titleRef}
                   label="Task"
                   placeholder="What needs doing?"
                   value={value}
@@ -377,35 +474,43 @@ export function TaskComposer({
                   // Enter adds the task, as it does in the palette.
                   returnKeyType="done"
                   onSubmitEditing={handleSubmit(onSubmit)}
+                  onKeyPress={suggested.onKeyPress}
                   testID="task-composer-title"
                 />
               )}
             />
-            <Controller
-              control={control}
-              name="description"
-              render={({ field: { onChange, value, onBlur } }) => (
-                <Input
-                  label="Details"
-                  placeholder="Add detail (optional)"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  multiline
-                />
-              )}
+            <TitleSuggestions
+              items={suggested.items}
+              active={suggested.active}
+              onPick={takeRemembered}
             />
 
-            <Field label="Steps · optional">
-              <StepsEditor value={steps} onChange={setSteps} />
-            </Field>
-
-            <Field label="Tags · optional">
-              <TagInput value={tags} onChange={setTags} suggestions={tagSuggestions} />
-            </Field>
-
-            <Field label="Time estimate · optional">
-              <DurationPicker value={estimate} onChange={setEstimate} />
+            <Field label="When">
+              <View style={styles.chips}>
+                {duePresets.map((o) => (
+                  <Chip
+                    key={o.label}
+                    label={o.label}
+                    selected={!someday && due === o.value}
+                    onPress={() => chooseDay(o.value)}
+                  />
+                ))}
+                <Chip
+                  label="No date"
+                  selected={!someday && !due}
+                  onPress={() => chooseDay(undefined)}
+                />
+                {/* Parked from its ⋯ menu; here only to say so, and to undo. */}
+                {someday && <Chip label="Someday" icon="file-tray-outline" selected />}
+              </View>
+              <View style={styles.datePickerWrap}>
+                <DatePicker
+                  // Its own date only: a chip above already says "Today".
+                  value={duePresets.some((o) => o.value === due) ? undefined : due}
+                  onChange={chooseDay}
+                  label="Pick another date"
+                />
+              </View>
             </Field>
 
             {/* Its list (item 12): your lists in their order, and a section
@@ -449,101 +554,186 @@ export function TaskComposer({
               )}
             </Field>
 
-            <Field label="Priority">
-              <View style={styles.chips}>
-                {TASK_PRIORITIES.map((p) => (
-                  <Chip
-                    key={p.id}
-                    label={p.label}
-                    selected={priority === p.id}
-                    tone={theme.colors[p.tone]}
-                    onPress={() => setPriority(p.id)}
-                  />
-                ))}
-              </View>
-            </Field>
-
-            <Field label="Due">
-              <View style={styles.chips}>
-                {duePresets.map((o) => (
-                  <Chip
-                    key={o.label}
-                    label={o.label}
-                    selected={!someday && due === o.value}
-                    onPress={() => {
-                      setDue(o.value);
-                      setSomeday(false);
-                    }}
-                  />
-                ))}
-                {/* A repeat is on its own days; only a one-off can be parked. */}
-                {repeat.kind === 'none' && (
-                  <Chip
-                    label="Someday"
-                    icon="file-tray-outline"
-                    selected={someday}
-                    onPress={() => {
-                      setDue(undefined);
-                      setSomeday(true);
-                    }}
-                  />
-                )}
-              </View>
-              <View style={styles.datePickerWrap}>
-                <DatePicker
-                  value={due}
-                  onChange={(d) => {
-                    setDue(d);
-                    if (d) setSomeday(false);
-                  }}
-                  label="Pick a specific date"
-                />
-              </View>
-            </Field>
-
-            <Field label="Repeat">
-              <RepeatBuilder
-                draft={repeat}
-                due={due ?? todayISO()}
-                onChange={(next) => {
-                  repeatTouched.current = true;
-                  setRepeat(next);
-                  // A repeat is on its own days, never parked.
-                  if (next.kind !== 'none') setSomeday(false);
+            <View onLayout={(e) => (moreY.current = e.nativeEvent.layout.y)}>
+              <Pressable
+                onPress={() => {
+                  opening.current = moreOpen ? null : 'more';
+                  setMoreOpen(!moreOpen);
                 }}
-              />
-            </Field>
-
-            <Field label="Time · optional">
-              <View style={styles.chips}>
-                <Chip label="No time" selected={!dueTime} onPress={() => setDueTime(undefined)} />
-                {DAY_PARTS.map((d) => (
-                  <Chip
-                    key={d.id}
-                    label={d.label}
-                    icon={d.icon as keyof typeof Ionicons.glyphMap}
-                    selected={dueTime === d.id}
-                    onPress={() => setDueTime(d.id)}
-                  />
-                ))}
-              </View>
-              <View style={styles.datePickerWrap}>
-                <TimePicker
-                  value={isDayPart(dueTime) ? undefined : dueTime}
-                  onChange={setDueTime}
-                  label="Set a specific time"
+                accessibilityRole="button"
+                accessibilityLabel="More options"
+                accessibilityState={{ expanded: moreOpen }}
+                aria-expanded={moreOpen}
+                testID="task-composer-more"
+                style={({ pressed }) => [
+                  styles.more,
+                  pressed && { opacity: theme.interaction.pressedOpacity },
+                ]}
+              >
+                <View style={styles.moreText}>
+                  <Text variant="bodyStrong" color="accentDeep">
+                    More options
+                  </Text>
+                  {!moreOpen && (
+                    <Text variant="caption" color="textMuted">
+                      Time, repeat, reminder, notes and more
+                    </Text>
+                  )}
+                </View>
+                <Ionicons
+                  name={moreOpen ? 'chevron-up' : 'chevron-down'}
+                  size={18}
+                  color={theme.colors.accentDeep}
                 />
-              </View>
-            </Field>
+              </Pressable>
 
-            <Field label="Reminders">
-              <ReminderPicker
-                value={reminders}
-                onChange={setReminders}
-                dueTime={dueTime}
-                hasDay={!!due || repeat.kind !== 'none'}
-              />
-            </Field>
+              {moreOpen && (
+                <View
+                  onLayout={(e) => {
+                    linesY.current = e.nativeEvent.layout.y;
+                    if (opening.current !== 'more') return;
+                    opening.current = null;
+                    scroller.current?.scrollTo({ y: moreY.current });
+                  }}
+                >
+                  <OptionRow
+                    {...optionRow('time')}
+                    icon="time-outline"
+                    label="Time"
+                    value={dueTime ? formatTimeLabel(dueTime) : 'Any time'}
+                    set={!!dueTime}
+                  >
+                    <View style={styles.chips}>
+                      <Chip
+                        label="Any time"
+                        selected={!dueTime}
+                        onPress={() => setDueTime(undefined)}
+                      />
+                      {DAY_PARTS.map((d) => (
+                        <Chip
+                          key={d.id}
+                          label={d.label}
+                          icon={d.icon as keyof typeof Ionicons.glyphMap}
+                          selected={dueTime === d.id}
+                          onPress={() => setDueTime(d.id)}
+                        />
+                      ))}
+                    </View>
+                    <View style={styles.datePickerWrap}>
+                      <TimePicker
+                        value={isDayPart(dueTime) ? undefined : dueTime}
+                        onChange={setDueTime}
+                        label="Set a specific time"
+                      />
+                    </View>
+                  </OptionRow>
+                  <OptionRow
+                    {...optionRow('repeat')}
+                    icon="repeat-outline"
+                    label="Repeat"
+                    value={repeatRule ? ruleLabel(repeatRule) : 'Never'}
+                    set={!!repeatRule}
+                  >
+                    <RepeatBuilder
+                      draft={repeat}
+                      due={due ?? todayISO()}
+                      onChange={(next) => {
+                        repeatTouched.current = true;
+                        setRepeat(next);
+                        // A repeat is on its own days, never parked.
+                        if (next.kind !== 'none') setSomeday(false);
+                      }}
+                    />
+                  </OptionRow>
+                  <OptionRow
+                    {...optionRow('reminder')}
+                    icon="notifications-outline"
+                    label="Reminder"
+                    value={reminders.map((r) => reminderWords(r, dueTime)).join(', ') || 'None'}
+                    set={reminders.length > 0}
+                  >
+                    <ReminderPicker
+                      value={reminders}
+                      onChange={setReminders}
+                      dueTime={dueTime}
+                      hasDay={!!due || repeat.kind !== 'none'}
+                    />
+                  </OptionRow>
+                  <OptionRow
+                    {...optionRow('notes')}
+                    icon="document-text-outline"
+                    label="Notes"
+                    value={notes.trim() || 'None'}
+                    set={!!notes.trim()}
+                  >
+                    <Controller
+                      control={control}
+                      name="description"
+                      render={({ field: { onChange, value, onBlur } }) => (
+                        <Input
+                          accessibilityLabel="Notes"
+                          placeholder="Anything to remember about it"
+                          value={value}
+                          onChangeText={onChange}
+                          onBlur={onBlur}
+                          multiline
+                        />
+                      )}
+                    />
+                  </OptionRow>
+                  <OptionRow
+                    {...optionRow('steps')}
+                    icon="list-outline"
+                    label="Steps"
+                    value={
+                      steps.length
+                        ? `${steps.length} ${steps.length === 1 ? 'step' : 'steps'}`
+                        : 'None'
+                    }
+                    set={steps.length > 0}
+                  >
+                    <StepsEditor value={steps} onChange={setSteps} />
+                  </OptionRow>
+                  <OptionRow
+                    {...optionRow('priority')}
+                    icon="flag-outline"
+                    label="Priority"
+                    value={PRIORITY_BY_ID[priority].label}
+                    set={priority !== 'none'}
+                  >
+                    <View style={styles.chips}>
+                      {TASK_PRIORITIES.map((p) => (
+                        <Chip
+                          key={p.id}
+                          label={p.label}
+                          selected={priority === p.id}
+                          tone={theme.colors[p.tone]}
+                          onPress={() => setPriority(p.id)}
+                        />
+                      ))}
+                    </View>
+                  </OptionRow>
+                  <OptionRow
+                    {...optionRow('length')}
+                    icon="hourglass-outline"
+                    label="How long it takes"
+                    value={estimate ? formatDuration(estimate) : 'Not set'}
+                    set={!!estimate}
+                  >
+                    <DurationPicker value={estimate} onChange={setEstimate} />
+                  </OptionRow>
+                  <OptionRow
+                    {...optionRow('tags')}
+                    icon="pricetags-outline"
+                    label="Tags"
+                    value={tags.map((x) => `#${x}`).join(' ') || 'None'}
+                    set={tags.length > 0}
+                  >
+                    <TagInput value={tags} onChange={setTags} suggestions={tagSuggestions} />
+                  </OptionRow>
+                </View>
+              )}
+            </View>
           </View>
         </ScrollView>
       </SheetOrModal>
@@ -590,4 +780,6 @@ const styles = StyleSheet.create({
   fieldLabel: { marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   datePickerWrap: { marginTop: spacing.sm },
+  more: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48 },
+  moreText: { flex: 1 },
 });
