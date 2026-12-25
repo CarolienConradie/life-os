@@ -463,6 +463,12 @@ describe('batch operations', () => {
     expect(byId.c!.completed).toBe(true);
   });
 
+  it('completeMany has every task done before it waits for anything', () => {
+    useTasksStore.setState({ tasks: [mk({ id: 'a' }), mk({ id: 'b' })], loaded: true });
+    void useTasksStore.getState().completeMany(['a', 'b']);
+    expect(useTasksStore.getState().tasks.every((t) => t.completed)).toBe(true);
+  });
+
   it('removeMany deletes all listed tasks in one commit', async () => {
     useTasksStore.setState({
       tasks: [mk({ id: 'a' }), mk({ id: 'b' }), mk({ id: 'c' })],

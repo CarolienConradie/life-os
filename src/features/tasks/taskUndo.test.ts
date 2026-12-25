@@ -69,4 +69,16 @@ describe('one undo model for tasks', () => {
     await Promise.resolve();
     expect(useTasksStore.getState().tasks[0]!.dueDate).toBe(due);
   });
+
+  it('offers Undo at once, not when the server answers', () => {
+    useTasksStore.setState({ tasks: [mk({ id: 'slow' })] });
+    void changeTasksWithUndo(['slow'], 'Done “Task”', () => {
+      void useTasksStore.getState().toggle('slow');
+      return new Promise(() => {});
+    });
+    expect(useTasksStore.getState().tasks[0]!.completed).toBe(true);
+    expect(useUndoStore.getState().entry?.message).toBe('Done “Task”');
+    useUndoStore.getState().undo();
+    expect(useTasksStore.getState().tasks[0]!.completed).toBe(false);
+  });
 });

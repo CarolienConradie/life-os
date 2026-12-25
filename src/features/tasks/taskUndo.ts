@@ -43,6 +43,10 @@ export function deleteTasksWithUndo(ids: string[]): void {
 /**
  * Change tasks' day (tick, skip, move) through `act`, and offer to put each
  * back exactly as it was before.
+ *
+ * Offered as soon as `act` has begun. Every change is made on this device
+ * before `act` first waits, and what it then waits for is the server: on a slow
+ * connection the offer came long after the row had gone.
  */
 export async function changeTasksWithUndo(
   ids: string[],
@@ -50,16 +54,18 @@ export async function changeTasksWithUndo(
   act: () => Promise<void>,
 ): Promise<void> {
   const before = stored(ids);
-  await act();
-  if (before.length === 0) return;
-  useUndoStore.getState().push(
-    message,
-    () => {
-      for (const task of before) void useTasksStore.getState().revert(task);
-    },
-    undefined,
-    DAY_UNDO_ICON,
-  );
+  const saving = act();
+  if (before.length > 0) {
+    useUndoStore.getState().push(
+      message,
+      () => {
+        for (const task of before) void useTasksStore.getState().revert(task);
+      },
+      undefined,
+      DAY_UNDO_ICON,
+    );
+  }
+  await saving;
 }
 
 /** Take a step out into a task of its own; the toast puts it back as a step. */

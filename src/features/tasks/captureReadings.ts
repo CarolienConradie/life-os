@@ -1,5 +1,5 @@
-import { PRIORITY_BY_ID, repeatLabel } from '@/constants/tasks';
-import { dayHeading, formatDuration, formatTimeLabel, type ParsedQuickTask } from '@/utils';
+import { PRIORITY_BY_ID, repeatLabel, ruleLabel } from '@/constants/tasks';
+import { dayHeading, formatDuration, formatTimeLabel, type ParsedQuickTask, ruleOf } from '@/utils';
 
 interface CategoryLike {
   id: string;
@@ -21,13 +21,10 @@ export function captureReadings(parsed: ParsedQuickTask, categories: CategoryLik
   if (parsed.dueDate && parsed.matched.date) readings.push(dayHeading(parsed.dueDate));
   if (parsed.dueTime) readings.push(formatTimeLabel(parsed.dueTime));
   if (parsed.recurrence) {
-    readings.push(
-      repeatLabel({
-        recurrence: parsed.recurrence,
-        recurrenceDays: parsed.recurrenceDays,
-        recurrenceRule: parsed.recurrenceRule,
-      }),
-    );
+    const repeat = { ...parsed, recurrence: parsed.recurrence };
+    const rule = ruleOf(repeat);
+    // "Weekly on Thu": "Thu" by itself read as this Thursday, once.
+    readings.push(rule ? ruleLabel(rule) : repeatLabel(repeat));
   }
   if (parsed.category) {
     readings.push(categories.find((c) => c.id === parsed.category)?.label ?? parsed.category);

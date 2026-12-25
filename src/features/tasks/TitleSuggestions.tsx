@@ -19,6 +19,9 @@ import { type RememberedTask, rememberTasks, suggestTasks } from './taskMemory';
 
 interface Options {
   typed: string;
+  /** `typed` without its "tomorrow 9am", to look for when the whole of it
+   *  finds nothing. */
+  withoutDay?: string;
   /** The list already chosen; see `suggestTasks`. */
   chosen?: string;
   enabled?: boolean;
@@ -30,13 +33,20 @@ interface Options {
  * choose one, Enter to take it. With none chosen Enter is left alone, so typing
  * a title and pressing it still adds the task.
  */
-export function useTitleSuggestions({ typed, chosen, enabled = true, onPick }: Options) {
+export function useTitleSuggestions({
+  typed,
+  withoutDay,
+  chosen,
+  enabled = true,
+  onPick,
+}: Options) {
   const tasks = useTasksStore((s) => s.tasks);
   const remembered = useMemo(() => rememberTasks(tasks), [tasks]);
-  const items = useMemo(
-    () => (enabled ? suggestTasks(remembered, typed, chosen) : []),
-    [enabled, remembered, typed, chosen],
-  );
+  const items = useMemo(() => {
+    if (!enabled) return [];
+    const whole = suggestTasks(remembered, typed, chosen);
+    return whole.length > 0 || !withoutDay ? whole : suggestTasks(remembered, withoutDay, chosen);
+  }, [enabled, remembered, typed, withoutDay, chosen]);
   const [active, setActive] = useState(-1);
   useEffect(() => setActive(-1), [typed]);
 

@@ -28,6 +28,7 @@ import {
   TodayAgenda,
   TWO_COLUMN_MIN_WIDTH,
 } from '@/features';
+import { changeTasksWithUndo } from '@/features/tasks/taskUndo';
 import { WeeklyReviewCard } from '@/features/tasks/WeeklyReviewCard';
 import { useDailyOverview } from '@/hooks/useDailyOverview';
 import { useLinger } from '@/hooks/useLinger';
@@ -46,7 +47,7 @@ import { useTimeOfDay, useToday } from '@/store/todayStore';
 import { DAY_UNDO_ICON, useUndoStore } from '@/store/undoStore';
 import { logTap } from '@/store/usageLog';
 import type { Habit, Routine, Task as TaskType } from '@/types';
-import { animateLayout, formatLongDate, greeting } from '@/utils';
+import { animateLayout, formatLongDate, greeting, isPeriodComplete } from '@/utils';
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
 
@@ -193,10 +194,10 @@ export function DashboardScreen() {
     (habit: Habit) => navigation.navigate('HabitDetail', { habitId: habit.id }),
     [navigation],
   );
+  // A ticked row leaves the list, so this is the only way back to it from here.
   const onCompleteTask = useCallback(
-    (task: TaskType) => {
-      void toggleTask(task.id);
-    },
+    (task: TaskType) =>
+      void changeTasksWithUndo([task.id], `Done “${task.title}”`, () => toggleTask(task.id)),
     [toggleTask],
   );
   const onIncrementHabit = useCallback(
@@ -208,8 +209,13 @@ export function DashboardScreen() {
       preserveScroll();
       logTap('habit.tick');
       void incrementHabit(id);
+      // Finished, its row leaves too; until then the ring takes a tick back.
+      const habit = useHabitsStore.getState().habits.find((h) => h.id === id);
+      if (habit && isPeriodComplete(habit, today)) {
+        pushUndo(`Done “${habit.name}”`, () => void decrementHabit(id), undefined, DAY_UNDO_ICON);
+      }
     },
-    [incrementHabit, holdHabit, preserveScroll],
+    [incrementHabit, decrementHabit, holdHabit, preserveScroll, pushUndo, today],
   );
   const onDecrementHabit = useCallback((id: string) => void decrementHabit(id), [decrementHabit]);
   const onClearHabitSkip = useCallback(

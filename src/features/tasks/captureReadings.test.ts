@@ -34,7 +34,12 @@ describe('captureReadings', () => {
   });
 
   it('names a repeat by its days, and says no day for its start', () => {
-    expect(readings('gym every mon, wed and fri @evening')).toEqual(['Evening', 'Mon, Wed, Fri']);
+    expect(readings('gym every mon, wed and fri @evening')).toEqual([
+      'Evening',
+      'Weekly on Mon, Wed, Fri',
+    ]);
+    expect(readings('bins every thursday')).toEqual(['Weekly on Thu']);
+    expect(readings('stretch every day')).toEqual(['Daily']);
   });
 
   it('names a day ahead by its weekday', () => {

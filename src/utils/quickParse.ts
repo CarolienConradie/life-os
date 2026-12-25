@@ -119,6 +119,10 @@ const WD_BARE = words(
   Object.fromEntries(Object.entries(WEEKDAY).filter(([w]) => w !== 'sat' && w !== 'sun')),
 );
 const MO = words(MONTH);
+/** Where a day or an hour ends: not in "Friday's paper", "mon-fri" or
+ *  "9am-10am", where the word is part of a longer one. Taking it out of those
+ *  left "'s paper" for a title. */
+const END = "\\b(?!['’/–-])";
 
 function pad(n: number): string {
   return String(n).padStart(2, '0');
@@ -168,6 +172,14 @@ const stepOf = (word?: string) =>
 
 const weekdayOf = (word: string) =>
   WEEKDAY[word.toLowerCase().replace(/s$/, '')] ?? WEEKDAY[word.toLowerCase()];
+
+/** The commas and dashes that stood around words now taken out: "Dentist,
+ *  tomorrow, 9am" is "Dentist". */
+const tidy = (title: string) =>
+  title
+    .replace(/\s+([,;])/g, '$1')
+    .replace(/([,;])(?:\s*[,;])+/g, '$1')
+    .replace(/^[\s,;]+|(?:[\s,;]|\s[–-])+$/g, '');
 
 export function parseQuickTask(
   input: string,
@@ -374,7 +386,7 @@ export function parseQuickTask(
     } else {
       // 5:30pm / at 5:30 pm / 17:30 / 5:30
       let matched = s.replace(
-        /\s(?:at\s+)?(\d{1,2}):(\d{2})\s*(am|pm)?\b/i,
+        new RegExp(`\\s(?:at\\s+)?(\\d{1,2}):(\\d{2})\\s*(am|pm)?${END}`, 'i'),
         (m, h: string, mm: string, ap?: string) => {
           let hour = Number(h);
           if (ap) {
@@ -389,13 +401,16 @@ export function parseQuickTask(
       );
       if (matched === s) {
         // 6pm / at 6 pm (no minutes), only with am/pm, to avoid eating bare numbers
-        matched = s.replace(/\s(?:at\s+)?(\d{1,2})\s*(am|pm)\b/i, (m, h: string, ap: string) => {
-          const hour = (Number(h) % 12) + (ap.toLowerCase() === 'pm' ? 12 : 0);
-          setTime(hour, 0);
-          if (!result.dueTime) return m;
-          note('time', m);
-          return ' ';
-        });
+        matched = s.replace(
+          new RegExp(`\\s(?:at\\s+)?(\\d{1,2})\\s*(am|pm)${END}`, 'i'),
+          (m, h: string, ap: string) => {
+            const hour = (Number(h) % 12) + (ap.toLowerCase() === 'pm' ? 12 : 0);
+            setTime(hour, 0);
+            if (!result.dueTime) return m;
+            note('time', m);
+            return ' ';
+          },
+        );
       }
       s = matched;
     }
@@ -409,18 +424,21 @@ export function parseQuickTask(
     const dateRules: { re: RegExp; resolve: (m: RegExpMatchArray) => string }[] = [
       { re: /\sday\s+after\s+tomorrow\b/i, resolve: () => addDays(todayISO(), 2) },
       {
-        re: new RegExp(`\\s${lead}(tomorrow|tmrw|tmr)\\b`, 'i'),
+        re: new RegExp(`\\s${lead}(tomorrow|tmrw|tmr)${END}`, 'i'),
         resolve: () => addDays(todayISO(), 1),
       },
       {
-        re: new RegExp(`\\s${lead}(today|tonight)\\b`, 'i'),
+        re: new RegExp(`\\s${lead}(today|tonight)${END}`, 'i'),
         resolve: (m) => {
           tonight = m[1]!.toLowerCase() === 'tonight';
           return todayISO();
         },
       },
-      { re: /\snext\s+week\b/i, resolve: () => addDays(todayISO(), 7) },
-      { re: /\snext\s+month\b/i, resolve: () => addMonthsClamped(todayISO(), 1) },
+      { re: new RegExp(`\\snext\\s+week${END}`, 'i'), resolve: () => addDays(todayISO(), 7) },
+      {
+        re: new RegExp(`\\snext\\s+month${END}`, 'i'),
+        resolve: () => addMonthsClamped(todayISO(), 1),
+      },
       { re: /\sin\s+(\d+)\s+days?\b/i, resolve: (m) => addDays(todayISO(), Number(m[1])) },
       {
         re: /\sin\s+(\d+)\s+weeks?\b/i,
@@ -442,17 +460,17 @@ export function parseQuickTask(
       },
       {
         // "next mon", "on this sat"
-        re: new RegExp(`\\s${lead}(?:next|this)\\s+(${WD})\\b`, 'i'),
+        re: new RegExp(`\\s${lead}(?:next|this)\\s+(${WD})${END}`, 'i'),
         resolve: (m) => nextWeekday(weekdayOf(m[1]!)!),
       },
       {
         // "on thurs", "by sun"
-        re: new RegExp(`\\s(?:on|by)\\s+(${WD})\\b`, 'i'),
+        re: new RegExp(`\\s(?:on|by)\\s+(${WD})${END}`, 'i'),
         resolve: (m) => nextWeekday(weekdayOf(m[1]!)!),
       },
       {
         // "friday", "wed"
-        re: new RegExp(`\\s(${WD_BARE})\\b`, 'i'),
+        re: new RegExp(`\\s(${WD_BARE})${END}`, 'i'),
         resolve: (m) => nextWeekday(weekdayOf(m[1]!)!),
       },
     ];
@@ -525,6 +543,7 @@ export function parseQuickTask(
   }
 
   result.title = s.replace(/\s+/g, ' ').trim();
+  if (Object.keys(matched).length > 0) result.title = tidy(result.title);
   // If parsing consumed the whole line, keep the original as the title rather
   // than creating a nameless task.
   if (!result.title) {

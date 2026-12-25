@@ -107,4 +107,82 @@ describe('the task form', () => {
     render(<TaskComposer visible task={{ ...past, id: 'x', title: 'Gro' }} onClose={jest.fn()} />);
     expect(screen.queryByLabelText(/^Use “/)).toBeNull();
   });
+
+  describe('a day typed in the title', () => {
+    const type = (text: string) => fireEvent.changeText(title(), text);
+    const added = async (name: string) => {
+      await save();
+      await waitFor(() => expect(useTasksStore.getState().tasks).toHaveLength(2));
+      return useTasksStore.getState().tasks.find((t) => t.title === name);
+    };
+    const chosen = (label: string) =>
+      screen.getByLabelText(label).props.accessibilityState?.selected;
+
+    it('fills in the day and the time, and says so', async () => {
+      render(<TaskComposer visible onClose={jest.fn()} />);
+      type('Dentist tomorrow 9am');
+      expect(screen.getByText('Adds “Dentist” · Tomorrow · 9:00 AM')).toBeTruthy();
+      expect(chosen('Tomorrow')).toBe(true);
+      expect(chosen('Today')).toBe(false);
+      expect(title().props.value).toBe('Dentist tomorrow 9am');
+
+      expect(await added('Dentist')).toMatchObject({ dueDate: '2026-10-20', dueTime: '09:00' });
+    });
+
+    it('goes back when the words are taken out again', () => {
+      render(<TaskComposer visible onClose={jest.fn()} />);
+      type('Dentist tomorrow');
+      type('Dentist');
+      expect(chosen('Today')).toBe(true);
+      expect(screen.queryByText(/^Adds/)).toBeNull();
+    });
+
+    it('gives way to a day picked by hand, and keeps the time', async () => {
+      render(<TaskComposer visible onClose={jest.fn()} />);
+      type('Dentist tomorrow 9am');
+      fireEvent.press(screen.getByLabelText('Wednesday'));
+      expect(title().props.value).toBe('Dentist');
+      // Folded away, the time still shows.
+      expect(screen.getByText('9:00 AM')).toBeTruthy();
+      expect(await added('Dentist')).toMatchObject({ dueDate: '2026-10-21', dueTime: '09:00' });
+    });
+
+    it('keeps the words when they are part of the title', async () => {
+      render(<TaskComposer visible onClose={jest.fn()} />);
+      type('Watch Friday Night Lights');
+      fireEvent.press(screen.getByLabelText('Keep the title as typed'));
+      expect(screen.queryByText(/^Adds/)).toBeNull();
+      expect(await added('Watch Friday Night Lights')).toMatchObject({ dueDate: '2026-10-19' });
+    });
+
+    it('reads a repeat', async () => {
+      render(<TaskComposer visible onClose={jest.fn()} />);
+      type('Bins every thursday');
+      const bins = await added('Bins');
+      expect(bins).toMatchObject({ dueDate: '2026-10-22', recurrence: 'weekly' });
+      expect(bins!.recurrenceRule).toMatchObject({ freq: 'week', weekdays: [4] });
+    });
+
+    it('offers a task added before, and gives it the day typed', async () => {
+      render(<TaskComposer visible onClose={jest.fn()} />);
+      type('groc tomorrow');
+      fireEvent.press(screen.getByLabelText(/^Use “Groceries”/));
+      await save();
+      await waitFor(() => expect(useTasksStore.getState().tasks).toHaveLength(2));
+      expect(useTasksStore.getState().tasks.find((t) => t.id !== 'old')).toMatchObject({
+        title: 'Groceries',
+        category: 'home',
+        dueDate: '2026-10-20',
+      });
+    });
+
+    it('leaves a saved title alone', () => {
+      const saved: Task = { ...past, id: 'm', title: 'Monday review', completed: false };
+      useTasksStore.setState({ tasks: [saved], loaded: true });
+      render(<TaskComposer visible onClose={jest.fn()} task={saved} />);
+      expect(screen.queryByText(/^Adds/)).toBeNull();
+      type('Monday review tomorrow');
+      expect(screen.queryByText(/^Adds/)).toBeNull();
+    });
+  });
 });

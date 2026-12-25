@@ -560,11 +560,13 @@ export const useTasksStore = create<TasksState>((set, get) => ({
   async completeMany(ids) {
     // Reuse the single-task path so recurring tasks still log an occurrence and
     // roll forward correctly; only act on tasks that are still open.
-    for (const id of ids) {
-      const task = get().tasks.find((t) => t.id === id);
+    const open = get().tasks.filter(
       // Already done today is not open: toggling it would un-tick it.
-      if (task && !task.completed && !isTaskDoneOn(task)) await get().toggle(id);
-    }
+      (t) => ids.includes(t.id) && !t.completed && !isTaskDoneOn(t),
+    );
+    // Together, so all of them are done here before any is sent: one at a time,
+    // each waited for the server to answer about the one before.
+    await Promise.all(open.map((t) => get().toggle(t.id)));
   },
 
   removeMany: (ids) => removeRecords(taskRecords, ids),

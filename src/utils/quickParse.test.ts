@@ -360,4 +360,34 @@ describe('parseQuickTask', () => {
       expect(noCategory.tags).toEqual(['q4']);
     });
   });
+
+  describe('what is left of the title', () => {
+    it.each([
+      ['Dentist, 10am', 'Dentist'],
+      ['Dentist, tomorrow, 9am', 'Dentist'],
+      ['Dentist - friday', 'Dentist'],
+      ['Dentist tomorrow, bring the card', 'Dentist, bring the card'],
+      ['Tomorrow, call Sam', 'call Sam'],
+    ])('drops the commas and dashes around a date: %s', (typed, title) => {
+      expect(parseQuickTask(typed).title).toBe(title);
+    });
+
+    it.each([
+      "Read Friday's paper",
+      'Plan tomorrow’s lunch',
+      'gym mon-fri',
+      'Friday-night dinner',
+      'Block 9am-10am',
+      'Block 9:00-10:00',
+      'Milk, eggs, bread',
+    ])('leaves a day or an hour that is part of a longer word: %s', (typed) => {
+      expect(parseQuickTask(typed)).toEqual({ title: typed, matched: {} });
+    });
+
+    it('still finds the date beside one', () => {
+      const parsed = parseQuickTask("Read Friday's paper on Monday");
+      expect(parsed.title).toBe("Read Friday's paper");
+      expect(parsed.matched.date).toBe('on Monday');
+    });
+  });
 });

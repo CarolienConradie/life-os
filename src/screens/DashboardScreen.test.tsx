@@ -19,7 +19,8 @@ import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useTodayStore } from '@/store/todayStore';
-import type { Routine, Task, UserProfile } from '@/types';
+import { useUndoStore } from '@/store/undoStore';
+import type { Habit, Routine, Task, UserProfile } from '@/types';
 
 import { DashboardScreen } from './DashboardScreen';
 
@@ -65,8 +66,23 @@ const routine = (name: string): Routine =>
     updatedAt: '2026-12-01T08:00:00.000Z',
   }) as unknown as Routine;
 
+const habit = (name: string, targetPerPeriod: number): Habit =>
+  ({
+    id: name,
+    userId: 'local',
+    name,
+    category: 'health',
+    cadence: 'daily',
+    targetPerPeriod,
+    completedDates: [],
+    active: true,
+    createdAt: '2026-12-01T08:00:00.000Z',
+    updatedAt: '2026-12-01T08:00:00.000Z',
+  }) as unknown as Habit;
+
 beforeEach(() => {
   mockNavigate.mockClear();
+  useUndoStore.getState().dismiss();
   useAuthStore.setState({ profile: { displayName: 'Alex Smith' } as UserProfile });
   useHabitsStore.setState({ habits: [], loaded: true });
   useRoutinesStore.setState({ routines: [], loaded: true });
@@ -124,6 +140,52 @@ describe('the Today screen', () => {
     expect(useTasksStore.getState().tasks[0]!.completed).toBe(true);
     expect(screen.queryByText('Pay rent')).toBeNull();
     expect(screen.getByText("You're all caught up")).toBeTruthy();
+
+    // The row is gone, so the way back is offered.
+    expect(useUndoStore.getState().entry?.message).toBe('Done “Pay rent”');
+    act(() => useUndoStore.getState().undo());
+    expect(useTasksStore.getState().tasks[0]!.completed).toBe(false);
+    expect(screen.getByText('Pay rent')).toBeTruthy();
+  });
+
+  it('puts a repeating task back on the day it was due', () => {
+    const due = mk('Water the ferns', { recurrence: 'weekly', dueDate: '2026-12-08' });
+    useTasksStore.setState({ tasks: [due], loaded: true });
+    render(<DashboardScreen />);
+
+    fireEvent.press(screen.getByLabelText('Complete Water the ferns'));
+    act(() => {
+      jest.advanceTimersByTime(GRACE_MS + 50);
+    });
+    expect(useTasksStore.getState().tasks[0]!.dueDate).toBe('2026-12-15');
+    act(() => useUndoStore.getState().undo());
+    expect(useTasksStore.getState().tasks[0]).toMatchObject({
+      dueDate: '2026-12-08',
+      completionLog: [],
+    });
+  });
+
+  it('offers Undo on the tick that finishes a habit', () => {
+    useHabitsStore.setState({ habits: [habit('Drink water', 2)], loaded: true });
+    render(<DashboardScreen />);
+    const tick = () => {
+      fireEvent.press(screen.getByLabelText(/^Drink water: /));
+      act(() => {
+        jest.advanceTimersByTime(GRACE_MS + 50);
+      });
+    };
+    const done = () => useHabitsStore.getState().habits[0]!.completedDates.length;
+
+    // Half way, its row and its ring are still there to take one off.
+    tick();
+    expect(done()).toBe(1);
+    expect(useUndoStore.getState().entry).toBeNull();
+
+    tick();
+    expect(done()).toBe(2);
+    expect(useUndoStore.getState().entry?.message).toBe('Done “Drink water”');
+    act(() => useUndoStore.getState().undo());
+    expect(done()).toBe(1);
   });
 
   it('does not say the day is clear before it has been read', () => {

@@ -59,6 +59,7 @@ import {
 } from '@/utils';
 import { hasMouse } from '@/utils/pointer';
 
+import { captureReadings } from './captureReadings';
 import { OptionRow } from './OptionRow';
 import { type RecurrenceScope, RecurrenceScopeSheet } from './RecurrenceScopeSheet';
 import { orderedReminders, ReminderPicker } from './ReminderPicker';
@@ -69,6 +70,7 @@ import { type TaskEditPatches, taskEditPatches } from './taskEdit';
 import type { RememberedTask } from './taskMemory';
 import { deleteTasksWithUndo } from './taskUndo';
 import { TitleSuggestions, useTitleSuggestions } from './TitleSuggestions';
+import { keepAsTyped, readTypedDay } from './typedDay';
 
 interface TaskComposerProps {
   visible: boolean;
@@ -134,12 +136,16 @@ export function TaskComposer({
   const [priority, setPriority] = useState<TaskPriority>('none');
   // The repeat as it's being chosen (0067); a rule is written only once it's
   // touched, or when the task already had one.
-  const [repeat, setRepeat] = useState<RepeatDraft>(() => presetDraft('none', todayISO()));
+  const [pickedRepeat, setPickedRepeat] = useState<RepeatDraft>(() =>
+    presetDraft('none', todayISO()),
+  );
   const repeatTouched = useRef(false);
-  const [due, setDue] = useState<string | undefined>(undefined);
+  const [pickedDue, setPickedDue] = useState<string | undefined>(undefined);
   // Parked (0065): no date at all, apart from "No date", not now, not lost.
   const [someday, setSomeday] = useState(false);
-  const [dueTime, setDueTime] = useState<string | undefined>(undefined);
+  const [pickedTime, setPickedTime] = useState<string | undefined>(undefined);
+  // Words in the title that look like a day and aren't one.
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   // The standing reminders chosen (0068); a snooze on the task is kept as is.
   const [reminders, setReminders] = useState<TaskReminder[]>([]);
   const [tags, setTags] = useState<string[]>([]);
@@ -186,6 +192,32 @@ export function TaskComposer({
   const typedTitle = useWatch({ control, name: 'title' });
   const notes = useWatch({ control, name: 'description' });
 
+  // "Dentist tomorrow 9am": a new task's day, time and repeat can be typed in
+  // its title. While they are there they are what the controls below show. A
+  // saved title is left alone: opening "Monday review" must not move it.
+  const typed = useMemo(
+    () => (editing ? null : readTypedDay(typedTitle, kept, pickedDue)),
+    [editing, typedTitle, kept, pickedDue],
+  );
+  const due = typed?.due ?? pickedDue;
+  const dueTime = typed?.time ?? pickedTime;
+  const repeat = typed?.repeat ?? pickedRepeat;
+
+  /** Take what was typed out of the title and into the controls, before one of
+   *  them is changed by hand: "dentist tomorrow", then Friday, is "dentist" on
+   *  Friday. */
+  function settleTyped() {
+    if (!typed) return;
+    setValue('title', typed.title, { shouldValidate: true });
+    setKept(keepAsTyped(typed.title, kept));
+    setPickedDue(due);
+    setPickedTime(dueTime);
+    if (typed.repeat) {
+      setPickedRepeat(typed.repeat);
+      repeatTouched.current = true;
+    }
+  }
+
   // Re-seed every time the sheet opens (the instance persists between opens).
   // A repeating task opens on its occurrence: that day's title, time, length
   // and so on, with the series' date, repeat, tags and reminder.
@@ -218,11 +250,12 @@ export function TaskComposer({
     setCategory(opened.category);
     setSection(opened.section);
     setPriority(opened.priority);
-    setRepeat(draftFromTask(series, opened.dueDate ?? todayISO()));
+    setPickedRepeat(draftFromTask(series, opened.dueDate ?? todayISO()));
     repeatTouched.current = false;
-    setDue(opened.dueDate);
+    setPickedDue(opened.dueDate);
     setSomeday(!!opened.someday);
-    setDueTime(opened.dueTime);
+    setPickedTime(opened.dueTime);
+    setKept(new Set());
     setReminders(orderedReminders(standingReminders(remindersOf(series ?? {}))));
     setTags(opened.tags ?? []);
     setSteps(opened.steps ?? []);
@@ -252,7 +285,9 @@ export function TaskComposer({
   // A task added before: its title and its list, and nothing it wasn't asked
   // for. A list since archived isn't chosen again.
   function takeRemembered(past: RememberedTask) {
+    settleTyped();
     setValue('title', past.title, { shouldValidate: true });
+    setKept(keepAsTyped(past.title, kept));
     const list = lists.find((l) => l.id === past.category && !l.archived);
     if (list) {
       setCategory(list.id);
@@ -264,6 +299,7 @@ export function TaskComposer({
   }
   const suggested = useTitleSuggestions({
     typed: typedTitle,
+    withoutDay: typed?.title,
     chosen: category,
     enabled: visible && !editing,
     onPick: takeRemembered,
@@ -286,7 +322,7 @@ export function TaskComposer({
   > {
     const opened = openedWith.current;
     const hadRule = !!opened?.recurrenceRule;
-    if (!repeatTouched.current && (!hadRule || due === opened?.dueDate)) {
+    if (!repeatTouched.current && !typed?.repeat && (!hadRule || due === opened?.dueDate)) {
       const recurrence = opened?.recurrence ?? 'none';
       return {
         recurrence,
@@ -341,7 +377,7 @@ export function TaskComposer({
   function onSubmit(values: FormValues) {
     const repeatPart = repeatFields();
     const payload: NewTaskInput = {
-      title: values.title.trim(),
+      title: typed?.title ?? values.title.trim(),
       description: values.description.trim() || undefined,
       category,
       // Named only when in one, or when it was (0069).
@@ -401,8 +437,13 @@ export function TaskComposer({
   }
 
   function chooseDay(date: string | undefined) {
-    setDue(date);
+    settleTyped();
+    setPickedDue(date);
     setSomeday(false);
+  }
+  function chooseTime(time: string | undefined) {
+    settleTyped();
+    setPickedTime(time);
   }
   const repeatRule = ruleFromDraft(repeat, due ?? todayISO());
   const optionRow = (name: Option) => ({
@@ -463,7 +504,7 @@ export function TaskComposer({
                 <Input
                   ref={titleRef}
                   label="Task"
-                  placeholder="What needs doing?"
+                  placeholder={editing ? 'What needs doing?' : 'e.g. Dentist tomorrow 9am'}
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -477,6 +518,29 @@ export function TaskComposer({
                 />
               )}
             />
+            {typed && (
+              <View style={styles.typed}>
+                <Text
+                  variant="caption"
+                  color="textMuted"
+                  accessibilityLiveRegion="polite"
+                  style={styles.typedText}
+                >
+                  {[`Adds “${typed.title}”`, ...captureReadings(typed.parsed, [])].join(' · ')}
+                </Text>
+                <Pressable
+                  onPress={() => setKept(keepAsTyped(typedTitle, kept))}
+                  hitSlop={12}
+                  accessibilityRole="button"
+                  accessibilityLabel="Keep the title as typed"
+                  style={({ pressed }) => pressed && { opacity: theme.interaction.pressedOpacity }}
+                >
+                  <Text variant="caption" color="accentDeep" style={styles.keep}>
+                    Keep as typed
+                  </Text>
+                </Pressable>
+              </View>
+            )}
             <TitleSuggestions
               items={suggested.items}
               active={suggested.active}
@@ -574,7 +638,10 @@ export function TaskComposer({
                   </Text>
                   {!moreOpen && (
                     <Text variant="caption" color="textMuted">
-                      Time, repeat, reminder, notes and more
+                      {/* A time or a repeat already set is never out of sight. */}
+                      {[dueTime && formatTimeLabel(dueTime), repeatRule && ruleLabel(repeatRule)]
+                        .filter(Boolean)
+                        .join(' · ') || 'Time, repeat, reminder, notes and more'}
                     </Text>
                   )}
                 </View>
@@ -605,7 +672,7 @@ export function TaskComposer({
                       <Chip
                         label="Any time"
                         selected={!dueTime}
-                        onPress={() => setDueTime(undefined)}
+                        onPress={() => chooseTime(undefined)}
                       />
                       {DAY_PARTS.map((d) => (
                         <Chip
@@ -613,14 +680,14 @@ export function TaskComposer({
                           label={d.label}
                           icon={d.icon as keyof typeof Ionicons.glyphMap}
                           selected={dueTime === d.id}
-                          onPress={() => setDueTime(d.id)}
+                          onPress={() => chooseTime(d.id)}
                         />
                       ))}
                     </View>
                     <View style={styles.datePickerWrap}>
                       <TimePicker
                         value={isDayPart(dueTime) ? undefined : dueTime}
-                        onChange={setDueTime}
+                        onChange={chooseTime}
                         label="Set a specific time"
                       />
                     </View>
@@ -636,8 +703,9 @@ export function TaskComposer({
                       draft={repeat}
                       due={due ?? todayISO()}
                       onChange={(next) => {
+                        settleTyped();
                         repeatTouched.current = true;
-                        setRepeat(next);
+                        setPickedRepeat(next);
                         // A repeat is on its own days, never parked.
                         if (next.kind !== 'none') setSomeday(false);
                       }}
@@ -778,6 +846,16 @@ const styles = StyleSheet.create({
   fieldLabel: { marginBottom: spacing.sm, marginLeft: spacing['2xs'] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   datePickerWrap: { marginTop: spacing.sm },
+  // Close under the title it is about.
+  typed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: -spacing.sm,
+    marginHorizontal: spacing['2xs'],
+  },
+  typedText: { flex: 1 },
+  keep: { fontWeight: '600' },
   more: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48 },
   moreText: { flex: 1 },
 });
