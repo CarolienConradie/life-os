@@ -52,6 +52,8 @@ export async function changeTasksWithUndo(
   ids: string[],
   message: string,
   act: () => Promise<void>,
+  /** How long Undo is offered; the toast's own five seconds when left out. */
+  timeoutMs?: number,
 ): Promise<void> {
   const before = stored(ids);
   const saving = act();
@@ -61,7 +63,7 @@ export async function changeTasksWithUndo(
       () => {
         for (const task of before) void useTasksStore.getState().revert(task);
       },
-      undefined,
+      timeoutMs,
       DAY_UNDO_ICON,
     );
   }

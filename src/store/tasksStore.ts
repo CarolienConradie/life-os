@@ -16,7 +16,9 @@ import type {
   TaskStep,
 } from '@/types';
 import {
+  advanceToPending,
   anchorDayFor,
+  catchUpPatch,
   createId,
   doneEntriesOn,
   fireCompletionFeedback,
@@ -25,10 +27,10 @@ import {
   isTaskOpenOn,
   logForDate,
   movesAfter,
-  nextDueDate,
   normalizeTags,
-  ruleOf,
+  settleOccurrence,
   todayISO,
+  withAnchor,
   withStepToggled,
 } from '@/utils';
 
@@ -66,16 +68,6 @@ export interface NewTaskInput {
   someday?: boolean;
   steps?: TaskStep[];
 }
-
-/** How far ahead to check for "next pending" roll-forward. */
-const MAX_ROLL_GUARD = 60;
-
-/** The task with its day-of-month anchor filled in, for a preset that predates
- *  the anchor, so its repeat reads from the intended day, not a clamped one. */
-const withAnchor = (task: Task, anchor: number | undefined): Task =>
-  task.recurrenceAnchorDay === undefined && anchor !== undefined
-    ? { ...task, recurrenceAnchorDay: anchor }
-    : task;
 
 interface TasksState {
   tasks: Task[];
@@ -143,6 +135,8 @@ interface TasksState {
   // Batch operations (multi-select)
   /** Complete every still-open task in `ids` (recurring ones log today's occurrence). */
   completeMany: (ids: string[]) => Promise<void>;
+  /** Bring overdue tasks up to date (see `catchUpPatch`), in one commit. */
+  catchUpMany: (ids: string[]) => Promise<void>;
   /** Delete every task in `ids` in one local commit, then sync each removal. */
   removeMany: (ids: string[]) => Promise<void>;
   /** Set the due date on every task in `ids` (undefined clears it). */
@@ -174,59 +168,6 @@ async function editTasks(edits: ReadonlyMap<string, Partial<Task>>): Promise<voi
     if (moves) withMoves.set(task.id, { ...patch, moves });
   }
   await editRecords(taskRecords, withMoves, at);
-}
-
-/**
- * Advance a recurring task to the first occurrence it still owes, marking every
- * scheduled occurrence that passed unlogged as an owned miss.
- *
- * `log` is mutated in place; the new due date is returned.
- *
- * What "still owes" means, and why it is not "the next one"
- *
- * A repeating task is a cadence, not a backlog. Missing Monday, Tuesday and
- * Wednesday of a daily task does not mean three sessions are owed: it means
- * three days went by. So actioning one occurrence rolls all the way to the
- * present rather than one period at a time, and the days in between are
- * recorded as misses rather than quietly deleted or left pending.
- *
- * Completing already did this ("one tap brings the task current no matter how
- * far behind it is"); skipping had its own loop that only stepped past dates
- * already in the log, so skipping a task that was three days behind left it two
- * days behind and still overdue. Two paths, one rule, one implementation.
- *
- * An occurrence in the future is left alone: it starts past `today`, so the
- * first step lands beyond the present and nothing is marked missed. Skipping
- * next week is a statement about next week.
- */
-function advanceToPending(
-  log: TaskLogEntry[],
-  from: ISODateString,
-  task: Task,
-  today: ISODateString,
-  now: string,
-): ISODateString | null {
-  // "Every!" (0067): one occurrence at a time, the next counted from today,
-  // when it was done or set aside, so nothing in between was ever owed.
-  if (ruleOf(task)?.fromDone) {
-    return nextDueDate(task, from, { doneOn: today, logged: log.length });
-  }
-  let cursor = from;
-  for (let guard = 0; guard < MAX_ROLL_GUARD; guard += 1) {
-    const next = nextDueDate(task, cursor, { logged: log.length });
-    if (next === null) return null; // the repeat has ended
-    if (next === cursor) break; // degenerate rule that can't advance
-    cursor = next;
-    // Already decided: keep going, whichever way it was decided.
-    if (log.some((e) => e.date === cursor)) continue;
-    // Scheduled, unlogged, and the day is gone: an owned miss.
-    if (cursor < today) {
-      log.push({ date: cursor, status: 'missed', completedAt: now });
-      continue;
-    }
-    break; // the first occurrence still genuinely pending
-  }
-  return cursor;
 }
 
 export const useTasksStore = create<TasksState>((set, get) => ({
@@ -347,49 +288,11 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     const task = get().tasks.find((t) => t.id === id);
     if (!task || !isRecurring(task.recurrence)) return;
 
-    const now = new Date().toISOString();
-    const entry: TaskLogEntry = { date, status, completedAt: now };
+    const entry: TaskLogEntry = { date, status, completedAt: new Date().toISOString() };
     if (note) entry.note = note;
     if (reason && status === 'skipped') entry.reason = reason;
 
-    // Replace existing log for same date, or append.
-    const log = task.completionLog ?? [];
-    const idx = log.findIndex((e) => e.date === date);
-    const nextLog =
-      idx >= 0 ? [...log.slice(0, idx), entry, ...log.slice(idx + 1)] : [...log, entry];
-
-    // Roll clamping to the intended day-of-month, not the previous (possibly
-    // clamped) due date. Legacy tasks created before the anchor existed derive
-    // one from their current due date: the best we can do without the original
-    // day, and it's persisted below so it can't drift further.
-    const anchor = task.recurrenceAnchorDay ?? anchorDayFor(task.recurrence, task.dueDate ?? date);
-
-    const patch: Partial<Task> = {
-      completionLog: nextLog,
-      completed: false,
-      completedAt: null,
-    };
-    // A later occurrence decided ahead of one still owed, next Thursday
-    // skipped from Upcoming while today's is waiting, is recorded on its own
-    // day and moves nothing. Rolling from it used to carry the series past
-    // today and every day in between, so they vanished with no entry at all.
-    // The series steps over the decided day when it gets there:
-    // `advanceToPending` passes dates already in the log.
-    if (!task.dueDate || date <= task.dueDate) {
-      // Same reconcile-to-the-present roll completing uses, see `advanceToPending`.
-      const cursor = advanceToPending(nextLog, date, withAnchor(task, anchor), todayISO(), now);
-      // A repeat that has ended (0067) is done, at its last occurrence.
-      if (cursor === null) {
-        patch.completed = true;
-        patch.completedAt = now;
-      } else patch.dueDate = cursor;
-    }
-    // Persist a backfilled anchor so it's captured once, not re-derived from a
-    // clamped date on the next roll.
-    if (task.recurrenceAnchorDay === undefined && anchor !== undefined) {
-      patch.recurrenceAnchorDay = anchor;
-    }
-    await get().update(id, patch);
+    await get().update(id, settleOccurrence(task, entry, todayISO()));
     // Skipped and missed both get the calm "set aside" acknowledgement: an
     // occurrence you decided against still deserves a reply, not silence.
     if (status === 'completed') void fireCompletionFeedback('taskComplete');
@@ -567,6 +470,20 @@ export const useTasksStore = create<TasksState>((set, get) => ({
     // Together, so all of them are done here before any is sent: one at a time,
     // each waited for the server to answer about the one before.
     await Promise.all(open.map((t) => get().toggle(t.id)));
+  },
+
+  async catchUpMany(ids) {
+    const today = todayISO();
+    const now = new Date().toISOString();
+    const edits = new Map<string, Partial<Task>>();
+    for (const task of get().tasks.filter((t) => ids.includes(t.id))) {
+      const patch = catchUpPatch(task, today, now);
+      if (patch) edits.set(task.id, patch);
+    }
+    if (edits.size === 0) return;
+    // One reply for the lot: a skip each would be a row of sounds.
+    void fireCompletionFeedback('skipped');
+    await editTasks(edits);
   },
 
   removeMany: (ids) => removeRecords(taskRecords, ids),

@@ -62,6 +62,7 @@ export * from './taskDay';
 export * from './taskHistory';
 export * from './taskMoves';
 export * from './taskReminders';
+export * from './taskRoll';
 export * from './taskSteps';
 export * from './validation';
 export * from './webAudio';

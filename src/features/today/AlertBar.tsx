@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '@/components/Pressable';
 import { Text } from '@/components/Text';
 import { radius, spacing } from '@/constants/theme';
+import { catchUpWithUndo, planCatchUp } from '@/features/tasks/catchUp';
 import { useTheme } from '@/hooks/useTheme';
 import { selectDayClosed, useAppDayStore } from '@/store/appDayStore';
 import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
@@ -108,7 +109,8 @@ export function AlertBar({
     setYesterdayDismissedFor(null);
   }, [today]);
 
-  const overdueCount = useTasksStore(selectOverdue).length;
+  const overdue = useTasksStore(selectOverdue);
+  const overdueCount = overdue.length;
   // "Done" means the *check-in* is recorded, not that anything was written. The
   // gratitude and the reflection are optional practices now: they are never
   // prompted here, so they can never leave a day looking unfinished.
@@ -175,14 +177,20 @@ export function AlertBar({
   const alerts: Alert[] = [];
 
   if (overdueCount > 0 && tasksDismissedFor !== today) {
+    // Two days away left ten tasks to move one by one, and the repeating ones
+    // could not be moved together at all. One action here, like every other row:
+    // the overdue tasks themselves head Up next, just below. View is for the
+    // ones Catch up leaves alone.
+    const catchUp = planCatchUp(overdue, today);
     alerts.push({
       id: 'overdue',
       icon: 'alert-circle-outline',
       tone: theme.colors.danger,
       title: overdueCount === 1 ? '1 task is overdue' : `${overdueCount} tasks overdue`,
-      subtitle: `${overdueCount === 1 ? 'It’s' : 'They’re'} still waiting for you.`,
-      viewLabel: 'View',
-      onView: onViewTasks,
+      subtitle:
+        catchUp?.asks ?? `${overdueCount === 1 ? 'It’s' : 'They’re'} still waiting for you.`,
+      viewLabel: catchUp ? 'Catch up' : 'View',
+      onView: catchUp ? () => void catchUpWithUndo(catchUp) : onViewTasks,
       dismissLabel: 'Dismiss',
       onDismiss: () => setTasksDismissedFor(today),
     });
@@ -339,7 +347,8 @@ function AlertRow({ alert }: { alert: Alert }) {
         <Text variant="bodyStrong" numberOfLines={1}>
           {alert.title}
         </Text>
-        <Text variant="caption" color="textMuted" numberOfLines={1}>
+        {/* Two lines: what Catch up will do has to be readable on a phone. */}
+        <Text variant="caption" color="textMuted" numberOfLines={2}>
           {alert.subtitle}
         </Text>
       </View>

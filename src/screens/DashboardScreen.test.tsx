@@ -114,16 +114,33 @@ describe('the Today screen', () => {
     );
   });
 
-  it('says how many tasks are overdue and takes you to them', () => {
+  it('catches up on what is overdue, and takes you to what it leaves', () => {
     useTasksStore.setState({
-      tasks: [mk('Return the jacket', { dueDate: '2026-12-08' })],
+      tasks: [
+        mk('Return the jacket', { dueDate: '2026-12-08' }),
+        mk('Pay rent', { dueDate: '2026-12-08', recurrence: 'monthly' }),
+      ],
       loaded: true,
     });
     render(<DashboardScreen />);
 
+    expect(screen.getByText('2 tasks overdue')).toBeTruthy();
+    expect(screen.getByText('Move 1 to today?')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Catch up'));
+    expect(useTasksStore.getState().tasks.map((t) => t.dueDate)).toEqual([TODAY, '2026-12-08']);
+
+    // Skipping the rent would hide it for a month, so it is only shown.
     expect(screen.getByText('1 task is overdue')).toBeTruthy();
+    expect(screen.queryByLabelText('Catch up')).toBeNull();
     fireEvent.press(screen.getByLabelText('View'));
     expect(mockNavigate).toHaveBeenCalledWith('Tabs', { screen: 'Tasks' });
+
+    act(() => useUndoStore.getState().undo());
+    expect(useTasksStore.getState().tasks.map((t) => t.dueDate)).toEqual([
+      '2026-12-08',
+      '2026-12-08',
+    ]);
+    expect(screen.getByLabelText('Catch up')).toBeTruthy();
   });
 
   it('completes a task once the check has played', () => {
