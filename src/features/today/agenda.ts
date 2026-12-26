@@ -1,4 +1,4 @@
-import type { Habit, ISODateString, Routine, Task, TimeOfDay } from '@/types';
+import type { Habit, ISODateString, Routine, Task } from '@/types';
 // Module by module rather than from '@/utils', and with extensions: the
 // day-pack Edge Function runs this file under Deno (see ./dayPack.ts).
 import { todayISO } from '@/utils/date.ts';
@@ -10,20 +10,17 @@ import { isTaskOpenOn, taskAsOn } from '@/utils/taskDay.ts';
 
 /**
  * Pure builder for the Today "Up next" agenda: a single time-ordered queue that
- * merges routines, tasks, habits and the day's rituals. Kept free of React and
+ * merges routines, tasks and habits. Kept free of React and
  * stores so the ordering is trivial to unit-test.
  *
  * Ordering: items with a time-of-day sort ascending by it; timeless items
- * ("anytime") fall to the end, ranked routine → task → habit. Rituals bookend
- * the day (morning leads, evening trails) and only appear in their phase.
+ * ("anytime") fall to the end, ranked routine → task → habit.
  */
 
 export type AgendaItem =
   | { key: string; kind: 'routine'; time?: string; routine: Routine }
   | { key: string; kind: 'task'; time?: string; task: Task }
-  | { key: string; kind: 'habit'; time?: string; habit: Habit }
-  | { key: string; kind: 'morning'; time: string }
-  | { key: string; kind: 'evening'; time: string };
+  | { key: string; kind: 'habit'; time?: string; habit: Habit };
 
 /**
  * A routine's representative time, in order of what the day actually knows:
@@ -61,11 +58,9 @@ export function routineSlotTime(
 }
 
 const KIND_RANK: Record<AgendaItem['kind'], number> = {
-  morning: 0,
-  routine: 1,
-  task: 2,
-  habit: 3,
-  evening: 4,
+  routine: 0,
+  task: 1,
+  habit: 2,
 };
 
 export interface BuildAgendaInput {
@@ -73,12 +68,6 @@ export interface BuildAgendaInput {
   tasks: Task[];
   habits: Habit[];
   today: string;
-  phase: TimeOfDay;
-  morningDone: boolean;
-  reflectionDone: boolean;
-  /** Rituals the user skipped today: dropped from the agenda. */
-  morningSkipped?: boolean;
-  eveningSkipped?: boolean;
   /**
    * Habit ids to keep in the list even though they've been resolved, so the
    * row survives long enough for its control to finish animating. See
@@ -93,18 +82,9 @@ export function buildAgenda({
   tasks,
   habits,
   today,
-  phase,
-  morningDone,
-  reflectionDone,
-  morningSkipped = false,
-  eveningSkipped = false,
   linger,
 }: BuildAgendaInput): AgendaItem[] {
   const items: AgendaItem[] = [];
-
-  if (!morningDone && !morningSkipped && phase === 'morning') {
-    items.push({ key: 'ritual-morning', kind: 'morning', time: '06:30' });
-  }
 
   // Routines due today that are still asking: not started, or under way.
   for (const r of routines) {
@@ -143,10 +123,6 @@ export function buildAgenda({
   for (const h of habitDay.due) {
     if (!habitDay.open.includes(h) && !lingering(h)) continue;
     items.push({ key: `habit-${h.id}`, kind: 'habit', time: h.reminderTime, habit: h });
-  }
-
-  if (!reflectionDone && !eveningSkipped && (phase === 'evening' || phase === 'night')) {
-    items.push({ key: 'ritual-evening', kind: 'evening', time: '20:00' });
   }
 
   return items.sort(compareAgendaItems(today));

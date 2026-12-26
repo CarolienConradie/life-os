@@ -45,11 +45,11 @@ export type { CategoryFilter, TaskSection, TaskView } from './tasks/taskViews';
 export { buildSections, makeComparator, searchSections, searchTerm } from './tasks/taskViews';
 export type { AgendaItem } from './today/agenda';
 export { buildAgenda } from './today/agenda';
-export { AlertBar } from './today/AlertBar';
 export { DashboardColumns, TWO_COLUMN_MIN_WIDTH } from './today/DashboardColumns';
 export { DashboardHero } from './today/DashboardHero';
 export { EveningReflectionCard } from './today/EveningReflectionCard';
 export { MorningArtifacts } from './today/MorningArtifacts';
+export { OverdueBar } from './today/OverdueBar';
 export {
   type QuickAction,
   type QuickActionGroup,

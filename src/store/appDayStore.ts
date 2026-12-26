@@ -19,8 +19,8 @@ import { loadSlice } from './loadSlice';
  *   • **Opens** are recorded automatically on every foreground. They exist for
  *     days nothing else does, which is the whole point.
  *   • **Closing a day** is a recorded decision: "I have looked at yesterday and
- *     there is nothing more to log for it": offered the morning after, never
- *     prompted during a day still being lived.
+ *     there is nothing more to log for it". Today used to offer it the morning
+ *     after and no longer asks; the days already closed still read as closed.
  *
  * Fills forward only. Nothing can reconstruct whether the app was opened last
  * Tuesday, so this store is useful from the day it ships and not before.
@@ -32,8 +32,6 @@ interface AppDayState {
   load: () => Promise<void>;
   /** Record a foreground. Cheap and idempotent; called on every app open. */
   recordOpen: (date?: ISODateString) => void;
-  closeDay: (date: ISODateString) => void;
-  reopenDay: (date: ISODateString) => void;
 }
 
 /** Merge one day's facts the way the server does: earliest open, latest open,
@@ -95,38 +93,4 @@ export const useAppDayStore = create<AppDayState>((set, get) => ({
       payload: { date, at },
     });
   },
-
-  closeDay(date) {
-    if (get().days[date]?.closedAt) return;
-    const at = new Date().toISOString();
-    const next = merge(get().days[date], { date, closedAt: at });
-    const days = { ...get().days, [date]: next };
-    set({ days });
-    void cache.set(StorageKeys.appDays, days);
-    void commitWrite({
-      entity: 'appDay',
-      kind: 'update',
-      recordId: date,
-      payload: { date, at },
-    });
-  },
-
-  reopenDay(date) {
-    const existing = get().days[date];
-    if (!existing?.closedAt) return;
-    const { closedAt: _dropped, ...rest } = existing;
-    const days = { ...get().days, [date]: rest };
-    set({ days });
-    void cache.set(StorageKeys.appDays, days);
-    void commitWrite({
-      entity: 'appDay',
-      kind: 'delete',
-      recordId: date,
-      payload: { date },
-    });
-  },
 }));
-
-/** Reactive selector: did the person record that `date` had nothing to log? */
-export const selectDayClosed = (date: ISODateString) => (s: AppDayState) =>
-  !!s.days[date]?.closedAt;

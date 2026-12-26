@@ -71,9 +71,6 @@ describe('buildAgenda', () => {
       ],
       habits: [habit({ id: 'h1', reminderTime: '18:00', reminderEnabled: true })],
       today: BASE,
-      phase: 'midday',
-      morningDone: true,
-      reflectionDone: true,
     });
     // Morning routine (07:00 default) → task 08:00 → habit 18:00 → timeless task.
     expect(items.map((i) => i.key)).toEqual(['routine-r1', 'task-t-am', 'habit-h1', 'task-t-none']);
@@ -90,9 +87,6 @@ describe('buildAgenda', () => {
       ],
       habits: [],
       today: BASE,
-      phase: 'midday',
-      morningDone: true,
-      reflectionDone: true,
     });
     // Day parts sort at their representative times (09:00/14:00/19:00).
     expect(items.map((i) => i.key)).toEqual([
@@ -101,56 +95,6 @@ describe('buildAgenda', () => {
       'task-t-aft',
       'task-t-eve',
     ]);
-  });
-
-  it('includes the morning ritual only in the morning, before timed items', () => {
-    const withRitual = buildAgenda({
-      routines: [],
-      tasks: [task({ id: 't1', dueDate: BASE, dueTime: '09:00' })],
-      habits: [],
-      today: BASE,
-      phase: 'morning',
-      morningDone: false,
-      reflectionDone: true,
-    });
-    expect(withRitual[0]!.kind).toBe('morning');
-
-    const afternoon = buildAgenda({
-      routines: [],
-      tasks: [],
-      habits: [],
-      today: BASE,
-      phase: 'afternoon',
-      morningDone: false,
-      reflectionDone: true,
-    });
-    expect(afternoon).toHaveLength(0);
-  });
-
-  it('drops rituals the user skipped for the day', () => {
-    const morning = buildAgenda({
-      routines: [],
-      tasks: [],
-      habits: [],
-      today: BASE,
-      phase: 'morning',
-      morningDone: false,
-      reflectionDone: true,
-      morningSkipped: true,
-    });
-    expect(morning).toHaveLength(0);
-
-    const evening = buildAgenda({
-      routines: [],
-      tasks: [],
-      habits: [],
-      today: BASE,
-      phase: 'evening',
-      morningDone: true,
-      reflectionDone: false,
-      eveningSkipped: true,
-    });
-    expect(evening).toHaveLength(0);
   });
 
   it('excludes completed tasks, done/skipped habits, and fully-handled routines', () => {
@@ -166,9 +110,6 @@ describe('buildAgenda', () => {
       tasks: [task({ id: 'done', completed: true, dueDate: BASE })],
       habits: [habit({ id: 'done', completedDates: [BASE] })],
       today: BASE,
-      phase: 'midday',
-      morningDone: true,
-      reflectionDone: true,
     });
     expect(items).toHaveLength(0);
   });
@@ -211,9 +152,6 @@ describe('buildAgenda', () => {
       tasks: [],
       habits: [],
       today: BASE,
-      phase: 'midday',
-      morningDone: true,
-      reflectionDone: true,
     });
     expect(items.map((i) => i.key)).toEqual(['routine-going']);
   });
@@ -223,9 +161,6 @@ describe('buildAgenda', () => {
       routines: [],
       tasks: [],
       today: BASE,
-      phase: 'midday' as const,
-      morningDone: true,
-      reflectionDone: true,
     };
 
     it('drops a completed habit by default', () => {
@@ -281,9 +216,6 @@ describe('buildAgenda — overdue leads the queue', () => {
     routines: [],
     habits: [],
     today: BASE,
-    phase: 'morning' as const,
-    morningDone: true,
-    reflectionDone: true,
   };
 
   it('puts an overdue task above an earlier-timed task due today', () => {
@@ -345,9 +277,6 @@ describe('Up next reads today from the same rule as every other surface', () => 
       tasks,
       habits: [],
       today: BASE,
-      phase: 'midday',
-      morningDone: true,
-      reflectionDone: true,
     }).filter((i) => i.kind === 'task');
 
   it('keeps today’s occurrence after yesterday’s is caught up this morning', () => {

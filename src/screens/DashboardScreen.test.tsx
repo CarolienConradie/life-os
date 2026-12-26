@@ -15,7 +15,6 @@ import React from 'react';
 import { GRACE_MS } from '@/hooks/useCompletionGrace';
 import { useAuthStore } from '@/store/authStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { useRitualSkipStore } from '@/store/ritualSkipStore';
 import { useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useTodayStore } from '@/store/todayStore';
@@ -87,8 +86,6 @@ beforeEach(() => {
   useHabitsStore.setState({ habits: [], loaded: true });
   useRoutinesStore.setState({ routines: [], loaded: true });
   useTasksStore.setState({ tasks: [], loaded: true });
-  // The morning check-in is a row in Up next until it is done or skipped.
-  useRitualSkipStore.setState({ skips: { [TODAY]: ['morning'] } });
 });
 
 describe('the Today screen', () => {
@@ -141,6 +138,26 @@ describe('the Today screen', () => {
       '2026-12-08',
     ]);
     expect(screen.getByLabelText('Catch up')).toBeTruthy();
+  });
+
+  it.each([
+    [9, 'morning'],
+    [13, 'midday'],
+    [20, 'evening'],
+  ])('at %i:00 asks for no check-in, and opens the %s one from Check in', (hour, slot) => {
+    const before = new Date();
+    jest.setSystemTime(new Date(`${TODAY}T${String(hour).padStart(2, '0')}:00:00`));
+    useTodayStore.getState().refresh();
+    render(<DashboardScreen />);
+
+    // The quick action is the one place on the page that mentions it.
+    expect(screen.queryAllByText(/check.?in/i)).toHaveLength(1);
+    expect(screen.queryByText(/^How (are you|was today)|^Yesterday has nothing/)).toBeNull();
+    fireEvent.press(screen.getByLabelText('Check in'));
+    expect(mockNavigate).toHaveBeenCalledWith('StateCheckIn', { slot });
+
+    jest.setSystemTime(before);
+    act(() => useTodayStore.getState().refresh());
   });
 
   it('completes a task once the check has played', () => {

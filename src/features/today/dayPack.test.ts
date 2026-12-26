@@ -478,9 +478,6 @@ describe('buildDayPack', () => {
       routines,
       tasks,
       today: TODAY,
-      phase: 'afternoon',
-      morningDone: true,
-      reflectionDone: true,
     }).map((i) => i.key);
     expect(stillToDo).toEqual(upNext);
     expect(stillToDo.length).toBeGreaterThan(4);

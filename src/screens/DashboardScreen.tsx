@@ -13,7 +13,6 @@ import { Text } from '@/components/Text';
 import { radius } from '@/constants/theme';
 import { spacing } from '@/constants/theme';
 import {
-  AlertBar,
   buildAgenda,
   DashboardColumns,
   DashboardHero,
@@ -21,6 +20,7 @@ import {
   HabitComposer,
   HabitSkipSheet,
   MorningArtifacts,
+  OverdueBar,
   type QuickActionGroup,
   QuickActionsCard,
   RoutineSwapSheet,
@@ -36,11 +36,8 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useScrollAnchor } from '@/hooks/useScrollAnchor';
 import { useTheme } from '@/hooks/useTheme';
 import type { AppStackParamList } from '@/navigation/types';
-import { useAppDayStore } from '@/store/appDayStore';
 import { useAuthStore } from '@/store/authStore';
-import { selectStateFor, useDailyStateStore } from '@/store/dailyStateStore';
 import { useHabitsStore } from '@/store/habitsStore';
-import { selectRitualSkipped, useRitualSkipStore } from '@/store/ritualSkipStore';
 import { selectActiveRoutines, useRoutinesStore } from '@/store/routinesStore';
 import { useTasksStore } from '@/store/tasksStore';
 import { useTimeOfDay, useToday } from '@/store/todayStore';
@@ -106,16 +103,6 @@ export function DashboardScreen() {
   // it rolls over at midnight (timeOfDay stays 'night' across midnight, so the
   // time-of-day subscription alone would never fire the rollover).
   const today = useToday();
-  // The agenda's ritual rows are the *check-ins*, so "done" is a recorded state
-  // entry, not a page of gratitude. The writing practices never appear as
-  // something outstanding on the timeline.
-  const morningDone = useDailyStateStore(selectStateFor(today, 'morning'));
-  const reflectionDone = useDailyStateStore(selectStateFor(today, 'evening'));
-  const morningSkipped = useRitualSkipStore(selectRitualSkipped('morning', today));
-  const eveningSkipped = useRitualSkipStore(selectRitualSkipped('evening', today));
-  const closeDay = useAppDayStore((s) => s.closeDay);
-  const skipRitual = useRitualSkipStore((s) => s.skip);
-  const unskipRitual = useRitualSkipStore((s) => s.unskip);
   const { linger: lingeringHabits, hold: holdHabit } = useLinger();
 
   // The row leaves when the hold expires, not when it was tapped, so that is
@@ -148,36 +135,21 @@ export function DashboardScreen() {
   );
   const openHabitComposer = useCallback(() => setHabitComposerOpen(true), []);
   const onOpenMorning = useCallback(() => navigation.navigate('MorningMindset'), [navigation]);
-  // The prompts open the 30-second check-in; the writing practices are reachable
-  // from the quick actions and are never prompted. See `StateCheckInScreen`.
-  const onOpenMorningCheckIn = useCallback(
-    () => navigation.navigate('StateCheckIn', { slot: 'morning' }),
-    [navigation],
-  );
-  const onOpenMiddayCheckIn = useCallback(
-    () => navigation.navigate('StateCheckIn', { slot: 'midday' }),
-    [navigation],
-  );
-  const onOpenEveningCheckIn = useCallback(
-    () => navigation.navigate('StateCheckIn', { slot: 'evening' }),
-    [navigation],
-  );
   const onOpenReflection = useCallback(() => navigation.navigate('Reflection'), [navigation]);
   /**
    * "Check in", resolved against the clock: the morning slot until 11:00, the
    * midday slot through the middle of the day, the evening slot from 18:00.
-   * The same boundaries the prompts use, so the button and the prompt can never
-   * disagree about which check-in is current.
+   * Nothing on this page asks for one, so this is the way in.
    *
    * All three go to the same screen. The middle of the day used to open the
    * separate mood check-in instead: different questions, a different table,
    * and a different-looking screen behind a button that said the same word.
    */
   const onOpenSlotCheckIn = useCallback(() => {
-    if (timeOfDay === 'morning') onOpenMorningCheckIn();
-    else if (timeOfDay === 'evening' || timeOfDay === 'night') onOpenEveningCheckIn();
-    else onOpenMiddayCheckIn();
-  }, [timeOfDay, onOpenMorningCheckIn, onOpenEveningCheckIn, onOpenMiddayCheckIn]);
+    const evening = timeOfDay === 'evening' || timeOfDay === 'night';
+    const slot = timeOfDay === 'morning' ? 'morning' : evening ? 'evening' : 'midday';
+    navigation.navigate('StateCheckIn', { slot });
+  }, [navigation, timeOfDay]);
   const onOpenRoutineBuilder = useCallback(
     () => navigation.navigate('RoutineBuilder'),
     [navigation],
@@ -266,24 +238,8 @@ export function DashboardScreen() {
         habits,
         linger: lingeringHabits,
         today,
-        phase: timeOfDay,
-        morningDone: !!morningDone,
-        reflectionDone: !!reflectionDone,
-        morningSkipped,
-        eveningSkipped,
       }),
-    [
-      routines,
-      tasks,
-      habits,
-      today,
-      timeOfDay,
-      morningDone,
-      reflectionDone,
-      morningSkipped,
-      eveningSkipped,
-      lingeringHabits,
-    ],
+    [routines, tasks, habits, today, lingeringHabits],
   );
 
   // Quick actions (shared by the desktop rail card and the mobile FAB)
@@ -375,10 +331,6 @@ export function DashboardScreen() {
       onDecrementHabit={onDecrementHabit}
       onClearHabitSkip={onClearHabitSkip}
       onSkipHabit={(habit) => setSkipHabit(habit)}
-      onOpenMorning={onOpenMorning}
-      onOpenReflection={onOpenReflection}
-      onSkipMorning={() => skipRitual('morning', today)}
-      onSkipReflection={() => skipRitual('evening', today)}
     />
   );
 
@@ -398,8 +350,7 @@ export function DashboardScreen() {
     morning: <MorningArtifacts onWrite={onOpenMorning} />,
 
     // The evening's optional half. Renders only in the evening, and only until
-    // something is written: the check-in is what the day actually needs, and
-    // it is prompted elsewhere.
+    // something is written.
     reflection: <EveningReflectionCard onOpen={onOpenReflection} />,
 
     // Quick actions live at the top of the main column on every layout, so the
@@ -489,19 +440,7 @@ export function DashboardScreen() {
           </View>
         </View>
 
-        <AlertBar
-          today={today}
-          onViewTasks={onOpenTasksTab}
-          onViewMorning={onOpenMorningCheckIn}
-          onViewReflection={onOpenEveningCheckIn}
-          onViewCheckIn={onOpenMiddayCheckIn}
-          onSkipRitual={skipRitual}
-          onUnskipRitual={unskipRitual}
-          // A day filled in after the fact goes to the evening slot: it is the
-          // one that asks about the day as a whole rather than the moment.
-          onViewDay={(date) => navigation.navigate('StateCheckIn', { slot: 'evening', date })}
-          onCloseDay={closeDay}
-        />
+        <OverdueBar today={today} onViewTasks={onOpenTasksTab} />
 
         {/* On the day the week starts: a few minutes to look at it (item 11). */}
         <WeeklyReviewCard onStart={() => navigation.navigate('WeeklyReview')} />

@@ -55,8 +55,10 @@ export function DashboardColumns({
 
   const renderStack = (ids: string[], key: string, style?: object) => (
     <View style={[styles.column, style]} key={key}>
+      {/* No wrapper: a card with nothing to show renders nothing, and an empty
+          wrapper would still take a gap above the next one. */}
       {present(ids).map((id) => (
-        <View key={id}>{blocks[id]}</View>
+        <React.Fragment key={id}>{blocks[id]}</React.Fragment>
       ))}
     </View>
   );

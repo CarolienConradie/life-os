@@ -45,17 +45,13 @@ interface TodayAgendaProps {
   onDecrementHabit: (id: string) => void;
   onClearHabitSkip: (id: string) => void;
   onSkipHabit: (habit: Habit) => void;
-  onOpenMorning: () => void;
-  onOpenReflection: () => void;
-  onSkipMorning: () => void;
-  onSkipReflection: () => void;
 }
 
 /**
- * The Today "Up next" agenda: one time-ordered queue merging routines, tasks,
- * habits and rituals. Each row keeps its native control: a routine opens, a
+ * The Today "Up next" agenda: one time-ordered queue merging routines, tasks
+ * and habits. Each row keeps its native control: a routine opens, a
  * task checks off, a habit uses the shared stepper, so the surface reads as one
- * timeline rather than four stacked lists.
+ * timeline rather than three stacked lists.
  */
 export function TodayAgenda({
   items,
@@ -70,10 +66,6 @@ export function TodayAgenda({
   onDecrementHabit,
   onClearHabitSkip,
   onSkipHabit,
-  onOpenMorning,
-  onOpenReflection,
-  onSkipMorning,
-  onSkipReflection,
 }: TodayAgendaProps) {
   const theme = useTheme();
 
@@ -122,10 +114,6 @@ export function TodayAgenda({
             onDecrementHabit={onDecrementHabit}
             onClearHabitSkip={onClearHabitSkip}
             onSkipHabit={onSkipHabit}
-            onOpenMorning={onOpenMorning}
-            onOpenReflection={onOpenReflection}
-            onSkipMorning={onSkipMorning}
-            onSkipReflection={onSkipReflection}
           />
         </View>
       ))}
@@ -145,10 +133,6 @@ function AgendaRow({
   onDecrementHabit,
   onClearHabitSkip,
   onSkipHabit,
-  onOpenMorning,
-  onOpenReflection,
-  onSkipMorning,
-  onSkipReflection,
 }: { item: AgendaItem; today: string } & Omit<TodayAgendaProps, 'items' | 'loaded' | 'today'>) {
   const theme = useTheme();
   const { isCompleting, complete } = useCompletionGrace();
@@ -177,46 +161,6 @@ function AgendaRow({
       )}
     </View>
   );
-
-  if (item.kind === 'morning' || item.kind === 'evening') {
-    const morning = item.kind === 'morning';
-    const tone = morning ? theme.colors.accent : theme.colors.warning;
-    return (
-      <Pressable
-        holdsControls
-        onPress={morning ? onOpenMorning : onOpenReflection}
-        style={({ pressed }) => [
-          styles.row,
-          pressed && { opacity: theme.interaction.pressedOpacity },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={morning ? 'Start your morning' : 'Close your day'}
-      >
-        {gutter}
-        <View style={[styles.badge, { backgroundColor: tone + '22' }]}>
-          <Ionicons
-            name={morning ? 'partly-sunny-outline' : 'moon-outline'}
-            size={17}
-            color={tone}
-          />
-        </View>
-        <View style={styles.body}>
-          {/* The check-in, not the writing. Gratitude and the evening
-              reflection are optional practices reached from the quick actions;
-              nothing on this timeline asks for them. */}
-          <Text variant="bodyStrong">{morning ? 'Morning check-in' : 'Evening check-in'}</Text>
-          <Text variant="caption" color="textMuted">
-            {morning ? 'Mood, energy, sleep · 30 seconds' : 'How today landed · a minute'}
-          </Text>
-        </View>
-        {skipButton(
-          morning ? onSkipMorning : onSkipReflection,
-          morning ? 'Skip morning today' : 'Skip reflection today',
-        )}
-        <Ionicons name="chevron-forward" size={18} color={theme.colors.textFaint} />
-      </Pressable>
-    );
-  }
 
   if (item.kind === 'routine') {
     const { routine } = item;

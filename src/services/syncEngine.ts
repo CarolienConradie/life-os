@@ -111,6 +111,8 @@ const HANDLERS: Record<SyncEntity, EntityHandlers> = {
   // merge rule (earliest open, latest open, earliest closing) is the server's
   // rather than a client's, see appDayService. Replaying any of the three is a
   // no-op when it has already landed, which is what makes them safe in a queue.
+  // Nothing closes or reopens a day any more; those two stay for a device that
+  // still has one waiting to send.
   appDay: {
     upsert: async (payload: SyncPayload) => {
       const p = payload as { date: string; at: string };

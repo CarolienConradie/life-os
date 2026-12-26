@@ -624,7 +624,9 @@ Two columns, from the two ends:
   day. A decision, the same kind of fact as a ritual skip, offered the morning
   after on a quiet dashboard row whose two answers both record something: fill
   the day in, or say there was nothing in it. Dismissing records nothing, which
-  is also an answer, because the open log already knows the app was here.
+  is also an answer, because the open log already knows the app was here. _Today
+  stopped asking in December 2026: the row was mostly waved away. Days already
+  closed keep their closing, and no new ones are made._
 
 **Why timestamps and not an `opens` counter.** A count would be the one number in
 this app that is wrong by design: two devices incrementing it, last write

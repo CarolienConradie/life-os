@@ -22,18 +22,11 @@ appId: com.lifeos.app
 - tapOn:
     id: 'welcome-demo-button'
 
-# The check-in prompt's wording follows the time of day, and the three versions
-# share no opening: "How are you this morning?", "How are you right now?" and —
-# after 18:00 — "How was today?". Asserting on 'How are you.*' therefore failed
-# every evening. A skipped ritual replaces the prompt with "Check-in skipped"
-# as well, so the prompt card is not a stable thing to assert on at all.
+# Nothing on Today asks for a check-in: the quick action is the way in.
 # Scroll to the button, not to the "Quick actions" heading: the heading becomes
 # visible a full card before the buttons under it do, so stopping there left the
 # tap with nothing to hit. Flow 02 scrolls to its quick action by id for the
 # same reason.
-#
-# The quick action, not the prompt card: the card retires once its slot has
-# passed, so it is not on screen at every hour a test might run.
 # `centerElement` and a 50% threshold, not the defaults. The screenshot from the
 # run that failed here shows "Check in" plainly on screen — Maestro wanted it
 # 100% visible and tests that before each scroll, so an element that only

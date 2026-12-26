@@ -20,9 +20,9 @@ import { currentUserId } from './currentUser';
 import { loadSlice } from './loadSlice';
 
 /**
- * Per-day record of rituals the user chose to skip: the morning start and
- * evening reflection. Life happens; a skipped ritual drops off Today's agenda
- * for that date rather than nagging.
+ * Per-day record of the check-ins the user chose to skip. Today used to ask for
+ * each one, with a Skip; it no longer asks, so no new skips are made there.
+ * History still tells a skipped day from a missed one, and can clear a skip.
  *
  * **This is the missingness log, and it now syncs** (migration 0040). It was
  * device-local on the reasoning that a skip is a transient "not today" signal.
@@ -162,7 +162,3 @@ export const useRitualSkipStore = create<RitualSkipState>((set, get) => ({
     return (get().skips[date] ?? []).includes(ritual);
   },
 }));
-
-/** Reactive selector: is `ritual` skipped for `date` (default today)? */
-export const selectRitualSkipped = (ritual: Ritual, date: string) => (s: RitualSkipState) =>
-  (s.skips[date] ?? []).includes(ritual);

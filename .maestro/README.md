@@ -81,12 +81,12 @@ plan, so it stays out.
 
 ## Assertions and the clock
 
-Nothing in a flow may depend on the hour it runs at. Two did, and both failed
-outside the morning:
+Nothing in a flow may depend on the hour it runs at. Two did, on messages Today
+no longer shows, and both failed outside the morning:
 
 - `.*morning.*` matched the greeting only before 11:00, after that it reads
   "Good afternoon", and the morning ritual card is gone.
-- `How are you.*` matched two of the three check-in prompts. The evening one is
+- `How are you.*` matched two of the three check-in prompts. The evening one was
   "How was today?", so the suite failed every evening.
 
 Assert on something that is on the screen at every hour: a heading like
