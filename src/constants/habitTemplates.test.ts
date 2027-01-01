@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { useHabitsStore } from '@/store/habitsStore';
-import { isQuitHabit, todayISO } from '@/utils';
+import { isQuitHabit, todayISO, toISODate } from '@/utils';
 
 import { cadenceLabel, HABIT_CATEGORY_BY_ID } from './habits';
 import { HABIT_TEMPLATES } from './habitTemplates';
@@ -41,6 +41,10 @@ describe('habit templates', () => {
     expect(habits).toHaveLength(HABIT_TEMPLATES.length);
     // The one to break is one; the rest are built, and dated today.
     expect(habits.filter(isQuitHabit).map((h) => h.name)).toEqual(['No phone in bed']);
-    expect(habits.every((h) => h.createdAt.slice(0, 4) === todayISO().slice(0, 4))).toBe(true);
+    // Dated by the day here: `createdAt` is in UTC, whose day, and on New Year's
+    // Eve whose year, can be another one.
+    expect(habits.map((h) => toISODate(new Date(h.createdAt)))).toEqual(
+      HABIT_TEMPLATES.map(() => todayISO()),
+    );
   });
 });
