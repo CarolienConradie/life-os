@@ -913,6 +913,58 @@ export interface AppDay {
 }
 
 /**
+ * What Apple Health can tell LifeOS about a day (migration 0073), each as one
+ * number. Minutes for durations, km, kcal and kg. `bedtime` and `wakeTime` are
+ * minutes from the midnight the day began with, so 23:10 is -50.
+ */
+export type HealthMetric =
+  | 'asleep'
+  | 'deep'
+  | 'rem'
+  | 'core'
+  | 'awake'
+  | 'bedtime'
+  | 'wakeTime'
+  | 'steps'
+  | 'distance'
+  | 'flights'
+  | 'activeEnergy'
+  | 'restingEnergy'
+  | 'exercise'
+  | 'standHours'
+  | 'daylight'
+  | 'mindful'
+  | 'restingHeartRate'
+  | 'heartRate'
+  | 'walkingHeartRate'
+  | 'heartRateVariability'
+  | 'respiratoryRate'
+  | 'bloodOxygen'
+  | 'wristTemperature'
+  | 'cardioFitness'
+  | 'weight';
+
+export type HealthMetrics = Partial<Record<HealthMetric, number>>;
+
+export interface HealthWorkout {
+  id: string;
+  /** Apple's name for it: "Running", "Yoga". */
+  name: string;
+  /** Local time it began, HH:MM. */
+  start: string;
+  minutes: number;
+  kcal?: number;
+  km?: number;
+}
+
+export interface HealthDay {
+  /** A night belongs to the day it ended on. */
+  date: ISODateString;
+  metrics: HealthMetrics;
+  workouts: HealthWorkout[];
+}
+
+/**
  * One thing the app saw itself used for (migration 0071): a screen in view and
  * for how long, or a named control tapped. Never content: `name` is an id from
  * the app's own code, not anything on the screen or typed into it.

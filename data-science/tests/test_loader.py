@@ -74,7 +74,7 @@ def test_rows_are_sorted_oldest_first():
 
 def test_json_carries_caveats_and_schema_version():
     export = load_json(JSON)
-    assert export.schema_version == 6
+    assert export.schema_version == 7
     assert len(export.caveats) >= 5
     # The two that matter most must be present.
     joined = " ".join(export.caveats).lower()
@@ -313,7 +313,7 @@ def test_load_all_reports_the_version_a_folder_actually_has():
     from analysis import load_all
 
     export = load_all(JSON.parent)
-    assert export.schema_version == 6
+    assert export.schema_version == 7
     # The CSV carries no ledger; the JSON beside it does, and that one wins.
     assert export.instrument_changes is not None
     assert export.occurrences is not None

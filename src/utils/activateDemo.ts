@@ -7,6 +7,7 @@ import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
 import { useEventsStore } from '@/store/eventsStore';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useHealthStore } from '@/store/healthStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -21,6 +22,7 @@ import {
   demoDayContext,
   demoEvents,
   demoHabits,
+  demoHealth,
   demoMoodCheckIns,
   demoMorning,
   demoProfile,
@@ -50,6 +52,7 @@ function leaveDemo() {
   empty(useDayContextStore);
   empty(useRitualSkipStore);
   empty(useAppDayStore);
+  empty(useHealthStore);
   empty(useEventsStore);
   useSettingsStore.getState().leaveDemo();
   cache.memoryOnly(false);
@@ -88,6 +91,7 @@ export function activateDemo() {
   // never opened, three closed as having nothing to log. Without it the coverage
   // finding can count blank days but not say what they were.
   useAppDayStore.setState({ days: demoAppDays, loaded: true });
+  useHealthStore.setState({ days: demoHealth, loaded: true });
   useEventsStore.setState({ events: demoEvents, loaded: true });
 }
 

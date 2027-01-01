@@ -1,5 +1,6 @@
 export { BaselineDetail } from './analytics/BaselineDetail';
 export { FindingTile } from './analytics/FindingTile';
+export { HealthView } from './analytics/HealthView';
 export { LoggingCalendarCard } from './analytics/LoggingCalendarCard';
 export { MoodOverTimeCard } from './analytics/MoodOverTimeCard';
 export { PlainLanguageCard } from './analytics/PlainLanguageCard';
@@ -48,6 +49,7 @@ export { buildAgenda } from './today/agenda';
 export { DashboardColumns, TWO_COLUMN_MIN_WIDTH } from './today/DashboardColumns';
 export { DashboardHero } from './today/DashboardHero';
 export { EveningReflectionCard } from './today/EveningReflectionCard';
+export { HealthLine } from './today/HealthLine';
 export { MorningArtifacts } from './today/MorningArtifacts';
 export { OverdueBar } from './today/OverdueBar';
 export {

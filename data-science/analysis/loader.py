@@ -30,7 +30,7 @@ from pathlib import Path
 import pandas as pd
 
 #: The ``schema_version`` this loader was written against.
-EXPECTED_SCHEMA_VERSION = 6
+EXPECTED_SCHEMA_VERSION = 7
 
 #: Older versions this loader still reads, and what the reader must know about
 #: each. Every change since 2 has been additive, so an older file loads — with

@@ -17,6 +17,7 @@ import type {
   HabitSchedule,
   HabitSkip,
   HabitSlip,
+  HealthDay,
   IntentionLived,
   MoodCheckIn,
   MorningEntry,
@@ -48,6 +49,7 @@ import type {
   DailyStateCheckInRow,
   DayContextRow,
   HabitRow,
+  HealthDayRow,
   MoodCheckInRow,
   MorningEntryRow,
   ProfileRow,
@@ -608,6 +610,10 @@ export function mapAppDay(row: AppDayRow): AppDay {
     ...(row.last_open_at && { lastOpenAt: row.last_open_at }),
     ...(row.closed_at && { closedAt: row.closed_at }),
   };
+}
+
+export function mapHealthDay(row: HealthDayRow): HealthDay {
+  return { date: row.date, metrics: row.metrics ?? {}, workouts: row.workouts ?? [] };
 }
 
 export function mapRitualSkip(row: RitualSkipRow): RitualSkip {

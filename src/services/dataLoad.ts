@@ -3,6 +3,7 @@ import { useAppDayStore } from '@/store/appDayStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useHealthStore } from '@/store/healthStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -50,6 +51,7 @@ export async function loadAllSlices(): Promise<void> {
       void useMoodCheckInStore.getState().load();
       void useDayContextStore.getState().load();
       void useAppDayStore.getState().load();
+      void useHealthStore.getState().load();
       resolve();
     }, 0);
   });

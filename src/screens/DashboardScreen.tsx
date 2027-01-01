@@ -19,6 +19,7 @@ import {
   EveningReflectionCard,
   HabitComposer,
   HabitSkipSheet,
+  HealthLine,
   MorningArtifacts,
   OverdueBar,
   type QuickActionGroup,
@@ -160,6 +161,10 @@ export function DashboardScreen() {
   );
   const onOpenTasksTab = useCallback(
     () => navigation.navigate('Tabs', { screen: 'Tasks' }),
+    [navigation],
+  );
+  const onOpenHealth = useCallback(
+    () => navigation.navigate('Analytics', { view: 'body' }),
     [navigation],
   );
   const onOpenHabit = useCallback(
@@ -363,7 +368,7 @@ export function DashboardScreen() {
     ),
 
     stats: (
-      <View style={styles.section}>
+      <View style={[styles.section, styles.stats]}>
         <SectionHeader title="Today at a glance" />
         <DashboardHero
           loaded={tasksLoaded}
@@ -375,6 +380,7 @@ export function DashboardScreen() {
           onPressTasks={onOpenTasksTab}
           onPressHabits={onOpenHabitsTab}
         />
+        <HealthLine today={today} onOpen={onOpenHealth} />
       </View>
     ),
   };
@@ -500,4 +506,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   section: { gap: spacing.md },
+  stats: { marginBottom: spacing.lg },
 });

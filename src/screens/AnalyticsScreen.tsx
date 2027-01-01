@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useNavigation } from '@react-navigation/native';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -17,6 +17,7 @@ import {
   FindingTile,
   ForestPlot,
   type ForestRow,
+  HealthView,
   LoggingCalendarCard,
   MoodOverTimeCard,
   PlainLanguageCard,
@@ -89,14 +90,14 @@ const WINDOW_DAYS: Record<WindowKey, number> = { '14': 14, '28': 28, '91': 91 };
  *  the page has one subject at a time rather than one per card. */
 type Measure = 'mood' | 'energy' | 'stress';
 
-type ViewKey = 'findings' | 'patterns' | 'behaviour' | 'words' | 'record';
+type ViewKey = 'findings' | 'patterns' | 'behaviour' | 'body' | 'words' | 'record';
 
 /** The views that are *about* a measure. The rest, what you did, what you
  *  wrote, what was recorded: have no measure to be about. */
 const MEASURE_VIEWS = new Set<ViewKey>(['findings', 'patterns']);
 
 /**
- * Five questions, not eight.
+ * Six questions, not eight.
  *
  * The day, the week and the trend were three separate tabs asking one question,
  * how does this measure move, sliced three ways, and splitting them put a
@@ -110,6 +111,8 @@ const MEASURE_VIEWS = new Set<ViewKey>(['findings', 'patterns']);
  */
 const VIEWS: { key: ViewKey; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { key: 'findings', label: 'What stands out', icon: 'search-outline' },
+  // Second, so its chip is in view on a phone when Today opens it.
+  { key: 'body', label: 'Your body', icon: 'heart-outline' },
   { key: 'patterns', label: 'Patterns', icon: 'pulse-outline' },
   { key: 'behaviour', label: 'What you did', icon: 'checkmark-circle-outline' },
   { key: 'words', label: 'In your words', icon: 'chatbubble-ellipses-outline' },
@@ -164,7 +167,9 @@ export function AnalyticsScreen() {
   // Findings lead. They are the answer to "what does all this add up to",
   // which is the question that opens the screen; the other views are how you
   // check one.
-  const [view, setView] = useState<ViewKey>('findings');
+  // Today opens it on the body; everything else opens it on what stands out.
+  const { params } = useRoute<RouteProp<AppStackParamList, 'Analytics'>>();
+  const [view, setView] = useState<ViewKey>(params?.view ?? 'findings');
 
   const today = todayISO();
   const days = WINDOW_DAYS[window];
@@ -393,12 +398,15 @@ export function AnalyticsScreen() {
             { value: '91', label: '13 weeks' },
           ]}
         />
-        <Text variant="caption" color="textMuted" style={styles.windowCaption}>
-          {caption}
-        </Text>
+        {/* Both lines are about the check-ins, which the body has no part in. */}
+        {view !== 'body' && (
+          <Text variant="caption" color="textMuted" style={styles.windowCaption}>
+            {caption}
+          </Text>
+        )}
         {/* Louder than the caption: a window that joins two versions of a
             question changes how every figure built across the join reads. */}
-        {questionsChanged && (
+        {view !== 'body' && questionsChanged && (
           <Text variant="caption" color="textMuted" style={styles.windowCaption}>
             {questionsChanged}
           </Text>
@@ -576,6 +584,10 @@ export function AnalyticsScreen() {
             )}
           </Section>
         </View>
+      )}
+
+      {view === 'body' && (
+        <HealthView windowDays={days} onSetUp={() => navigation.navigate('HealthSettings')} />
       )}
 
       {view === 'words' && (

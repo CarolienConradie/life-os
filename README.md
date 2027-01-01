@@ -91,6 +91,8 @@ Maestro flows on an Android emulator.
   deploy, with what to check when devices stop syncing.
 - [Day pack](./docs/day-pack.md): the offline JSON the e-ink planner reads,
   and the `day-pack` function that builds it.
+- [Apple Health](./docs/health.md): how sleep, steps and heart rate get here
+  from the phone, and the `health-in` function that takes them in.
 - [`showcase/`](./showcase/): a static "how it works" page and component
   gallery, served on its own (`node showcase/serve.mjs`, port 8799). No
   build step and no dependency on the app; it describes the shipped

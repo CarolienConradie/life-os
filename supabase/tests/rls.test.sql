@@ -6,7 +6,7 @@
 -- scripts/db-test.sh (CI: .github/workflows/db.yml).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(268);
+select plan(295);
 
 -- Two users, and one row per table owned by the first.
 insert into auth.users (id, email, aud, role, instance_id) values ('11111111-1111-4111-8111-111111111111', 'a@rls.test', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'), ('22222222-2222-4222-8222-222222222222', 'b@rls.test', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
@@ -17,6 +17,8 @@ insert into public.daily_state_checkins (user_id, event_date, slot) values ('111
 insert into public.day_context (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15');
 insert into public.goals (user_id, title) values ('11111111-1111-4111-8111-111111111111', 'g');
 insert into public.habits (user_id, name) values ('11111111-1111-4111-8111-111111111111', 'h');
+insert into public.health_days (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15');
+insert into public.health_keys (user_id, key_hash) values ('11111111-1111-4111-8111-111111111111', '2026-09-15');
 insert into public.journal_entries (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15');
 insert into public.mood_check_ins (user_id, date, mood) values ('11111111-1111-4111-8111-111111111111', '2026-09-15', 3);
 insert into public.morning_entries (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15');
@@ -32,7 +34,7 @@ insert into public.ui_events (user_id, occurred_at, kind, name, device) values (
 insert into public.wellness_checkins (user_id, date, mood, energy, stress) values ('11111111-1111-4111-8111-111111111111', '2026-09-15', 5, 5, 5);
 
 -- Privileges exactly as the migrations leave them.
-select set_eq($$select tablename::text from pg_tables where schemaname = 'public'$$, ARRAY['app_days', 'core_values', 'daily_state_checkins', 'day_context', 'goals', 'habits', 'journal_entries', 'mood_check_ins', 'morning_entries', 'period_entries', 'phrasing_usage', 'profiles', 'push_plan', 'push_subscriptions', 'reflections', 'ritual_skips', 'routines', 'sync_conflicts', 'tasks', 'ui_events', 'wellness_checkins'], 'every public table is covered by this suite — regenerate it after adding one');
+select set_eq($$select tablename::text from pg_tables where schemaname = 'public'$$, ARRAY['app_days', 'core_values', 'daily_state_checkins', 'day_context', 'goals', 'habits', 'health_days', 'health_keys', 'journal_entries', 'mood_check_ins', 'morning_entries', 'period_entries', 'phrasing_usage', 'profiles', 'push_plan', 'push_subscriptions', 'reflections', 'ritual_skips', 'routines', 'sync_conflicts', 'tasks', 'ui_events', 'wellness_checkins'], 'every public table is covered by this suite — regenerate it after adding one');
 select is_empty($$select tablename from pg_tables where schemaname = 'public' and not rowsecurity$$, 'row-level security is enabled on every public table');
 select ok(has_table_privilege('authenticated', 'public.tasks', 'SELECT, INSERT, UPDATE, DELETE'), 'tasks: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.habits', 'SELECT, INSERT, UPDATE, DELETE'), 'habits: signed-in users have the privileges the app needs');
@@ -44,10 +46,12 @@ select ok(has_table_privilege('authenticated', 'public.daily_state_checkins', 'S
 select ok(has_table_privilege('authenticated', 'public.ritual_skips', 'SELECT, INSERT, UPDATE, DELETE'), 'ritual_skips: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.day_context', 'SELECT, INSERT, UPDATE, DELETE'), 'day_context: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.app_days', 'SELECT, INSERT, UPDATE, DELETE'), 'app_days: signed-in users have the privileges the app needs');
+select ok(has_table_privilege('authenticated', 'public.health_days', 'SELECT, INSERT, UPDATE, DELETE'), 'health_days: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.sync_conflicts', 'SELECT, INSERT, UPDATE, DELETE'), 'sync_conflicts: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.push_subscriptions', 'SELECT, INSERT, UPDATE, DELETE'), 'push_subscriptions: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.push_plan', 'SELECT, INSERT, UPDATE, DELETE'), 'push_plan: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.ui_events', 'SELECT, INSERT, UPDATE, DELETE'), 'ui_events: signed-in users have the privileges the app needs');
+select ok(has_table_privilege('authenticated', 'public.health_keys', 'SELECT, INSERT, UPDATE, DELETE'), 'health_keys: signed-in users have the privileges the app needs');
 select ok(has_table_privilege('authenticated', 'public.profiles', 'SELECT, INSERT, UPDATE, DELETE'), 'profiles: signed-in users have the privileges the app needs');
 select ok(not has_table_privilege('anon', 'public.app_days', 'SELECT') and not has_table_privilege('anon', 'public.app_days', 'INSERT'), 'app_days: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.core_values', 'SELECT') and not has_table_privilege('anon', 'public.core_values', 'INSERT'), 'core_values: the anon key has no table access at all');
@@ -55,6 +59,8 @@ select ok(not has_table_privilege('anon', 'public.daily_state_checkins', 'SELECT
 select ok(not has_table_privilege('anon', 'public.day_context', 'SELECT') and not has_table_privilege('anon', 'public.day_context', 'INSERT'), 'day_context: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.goals', 'SELECT') and not has_table_privilege('anon', 'public.goals', 'INSERT'), 'goals: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.habits', 'SELECT') and not has_table_privilege('anon', 'public.habits', 'INSERT'), 'habits: the anon key has no table access at all');
+select ok(not has_table_privilege('anon', 'public.health_days', 'SELECT') and not has_table_privilege('anon', 'public.health_days', 'INSERT'), 'health_days: the anon key has no table access at all');
+select ok(not has_table_privilege('anon', 'public.health_keys', 'SELECT') and not has_table_privilege('anon', 'public.health_keys', 'INSERT'), 'health_keys: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.journal_entries', 'SELECT') and not has_table_privilege('anon', 'public.journal_entries', 'INSERT'), 'journal_entries: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.mood_check_ins', 'SELECT') and not has_table_privilege('anon', 'public.mood_check_ins', 'INSERT'), 'mood_check_ins: the anon key has no table access at all');
 select ok(not has_table_privilege('anon', 'public.morning_entries', 'SELECT') and not has_table_privilege('anon', 'public.morning_entries', 'INSERT'), 'morning_entries: the anon key has no table access at all');
@@ -79,9 +85,11 @@ select ok(not has_table_privilege('authenticated', 'public.phrasing_usage', 'SEL
 select ok(not has_function_privilege('authenticated', 'public.claim_phrasing_request(uuid, int)', 'EXECUTE') and not has_function_privilege('anon', 'public.claim_phrasing_request(uuid, int)', 'EXECUTE'), 'claim_phrasing_request: only the server may count a request');
 select ok(not has_function_privilege('authenticated', 'public.claim_due_pushes(int)', 'EXECUTE') and not has_function_privilege('anon', 'public.claim_due_pushes(int)', 'EXECUTE'), 'claim_due_pushes: only the push sender may call it');
 select ok(not has_function_privilege('authenticated', 'public.check_send_reminders_token(text)', 'EXECUTE') and not has_function_privilege('anon', 'public.check_send_reminders_token(text)', 'EXECUTE'), 'check_send_reminders_token: only the push sender may call it');
+select ok(not has_function_privilege('authenticated', 'public.record_health_days(uuid, jsonb, text[])', 'EXECUTE') and not has_function_privilege('anon', 'public.record_health_days(uuid, jsonb, text[])', 'EXECUTE'), 'record_health_days: only the health-in function may call it');
 select ok(has_function_privilege('authenticated', 'public.replace_push_plan(jsonb)', 'EXECUTE') and not has_function_privilege('anon', 'public.replace_push_plan(jsonb)', 'EXECUTE'), 'replace_push_plan: signed-in users, not the anon key');
 select ok(has_function_privilege('authenticated', 'public.save_push_subscription(text, text, text, text)', 'EXECUTE') and not has_function_privilege('anon', 'public.save_push_subscription(text, text, text, text)', 'EXECUTE'), 'save_push_subscription: signed-in users, not the anon key');
-select set_eq($$select tablename::text from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'$$, ARRAY['tasks', 'habits', 'routines', 'morning_entries', 'reflections', 'mood_check_ins', 'daily_state_checkins', 'ritual_skips', 'day_context', 'app_days', 'sync_conflicts'], 'realtime streams exactly the tables the app subscribes to');
+select ok(has_function_privilege('authenticated', 'public.create_health_key()', 'EXECUTE') and not has_function_privilege('anon', 'public.create_health_key()', 'EXECUTE'), 'create_health_key: signed-in users, not the anon key');
+select set_eq($$select tablename::text from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'$$, ARRAY['tasks', 'habits', 'routines', 'morning_entries', 'reflections', 'mood_check_ins', 'daily_state_checkins', 'ritual_skips', 'day_context', 'app_days', 'health_days', 'sync_conflicts'], 'realtime streams exactly the tables the app subscribes to');
 select is((select relreplident::text from pg_class where oid = 'public.tasks'::regclass), 'f', 'tasks: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.habits'::regclass), 'f', 'habits: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.routines'::regclass), 'f', 'routines: replica identity full, so a DELETE carries its owner');
@@ -92,6 +100,7 @@ select is((select relreplident::text from pg_class where oid = 'public.daily_sta
 select is((select relreplident::text from pg_class where oid = 'public.ritual_skips'::regclass), 'f', 'ritual_skips: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.day_context'::regclass), 'f', 'day_context: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.app_days'::regclass), 'f', 'app_days: replica identity full, so a DELETE carries its owner');
+select is((select relreplident::text from pg_class where oid = 'public.health_days'::regclass), 'f', 'health_days: replica identity full, so a DELETE carries its owner');
 select is((select relreplident::text from pg_class where oid = 'public.sync_conflicts'::regclass), 'f', 'sync_conflicts: replica identity full, so a DELETE carries its owner');
 
 -- Worst case from here on: full table privileges for anon and authenticated.
@@ -205,6 +214,42 @@ reset role;
 set local role anon; set local request.jwt.claims to '{"role":"anon"}';
 select is_empty($$select 1 from public.habits$$, 'habits: anon reads nothing');
 select throws_ok($$insert into public.habits (user_id, name) values ('11111111-1111-4111-8111-111111111111', 'h')$$, '42501', null, 'habits: anon cannot insert');
+reset role;
+
+-- health_days
+set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select isnt_empty($$select 1 from public.health_days where user_id = '11111111-1111-4111-8111-111111111111'$$, 'health_days: the owner can read their row');
+select results_eq($$with u as (update public.health_days set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (1)$$, 'health_days: the owner can update their row');
+reset role;
+set local role authenticated; set local request.jwt.claims to '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
+select is_empty($$select 1 from public.health_days where user_id = '11111111-1111-4111-8111-111111111111'$$, 'health_days: another user cannot read it');
+select results_eq($$with u as (update public.health_days set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (0)$$, 'health_days: another user cannot update it');
+select results_eq($$with d as (delete from public.health_days where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from d$$, $$values (0)$$, 'health_days: another user cannot delete it');
+select throws_ok($$insert into public.health_days (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-16')$$, '42501', null, 'health_days: another user cannot insert a row in the owner''s name');
+select lives_ok($$insert into public.health_days (user_id, date) values ('22222222-2222-4222-8222-222222222222', '2026-09-16')$$, 'health_days: that user can insert their own row');
+select throws_ok($$update public.health_days set user_id = '11111111-1111-4111-8111-111111111111' where user_id = '22222222-2222-4222-8222-222222222222'$$, '42501', null, 'health_days: a user cannot hand a row to someone else');
+reset role;
+set local role anon; set local request.jwt.claims to '{"role":"anon"}';
+select is_empty($$select 1 from public.health_days$$, 'health_days: anon reads nothing');
+select throws_ok($$insert into public.health_days (user_id, date) values ('11111111-1111-4111-8111-111111111111', '2026-09-15')$$, '42501', null, 'health_days: anon cannot insert');
+reset role;
+
+-- health_keys
+set local role authenticated; set local request.jwt.claims to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+select isnt_empty($$select 1 from public.health_keys where user_id = '11111111-1111-4111-8111-111111111111'$$, 'health_keys: the owner can read their row');
+select results_eq($$with u as (update public.health_keys set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (1)$$, 'health_keys: the owner can update their row');
+reset role;
+set local role authenticated; set local request.jwt.claims to '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}';
+select is_empty($$select 1 from public.health_keys where user_id = '11111111-1111-4111-8111-111111111111'$$, 'health_keys: another user cannot read it');
+select results_eq($$with u as (update public.health_keys set user_id = user_id where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from u$$, $$values (0)$$, 'health_keys: another user cannot update it');
+select results_eq($$with d as (delete from public.health_keys where user_id = '11111111-1111-4111-8111-111111111111' returning 1) select count(*)::int from d$$, $$values (0)$$, 'health_keys: another user cannot delete it');
+select throws_ok($$insert into public.health_keys (user_id, key_hash) values ('11111111-1111-4111-8111-111111111111', '2026-09-16')$$, '42501', null, 'health_keys: another user cannot insert a row in the owner''s name');
+select lives_ok($$insert into public.health_keys (user_id, key_hash) values ('22222222-2222-4222-8222-222222222222', '2026-09-16')$$, 'health_keys: that user can insert their own row');
+select throws_ok($$update public.health_keys set user_id = '11111111-1111-4111-8111-111111111111' where user_id = '22222222-2222-4222-8222-222222222222'$$, '42501', null, 'health_keys: a user cannot hand a row to someone else');
+reset role;
+set local role anon; set local request.jwt.claims to '{"role":"anon"}';
+select is_empty($$select 1 from public.health_keys$$, 'health_keys: anon reads nothing');
+select throws_ok($$insert into public.health_keys (user_id, key_hash) values ('11111111-1111-4111-8111-111111111111', '2026-09-15')$$, '42501', null, 'health_keys: anon cannot insert');
 reset role;
 
 -- journal_entries

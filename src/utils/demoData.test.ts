@@ -36,6 +36,7 @@ jest.mock('@/services/dailyStateService', () => ({ dailyStateService: { list: mo
 jest.mock('@/services/moodService', () => ({ moodService: { list: mockNothing } }));
 jest.mock('@/services/dayContextService', () => ({ dayContextService: { list: mockNothing } }));
 jest.mock('@/services/ritualSkipService', () => ({ ritualSkipService: { list: mockNothing } }));
+jest.mock('@/services/healthService', () => ({ healthService: { list: mockNothing } }));
 jest.mock('@/services/appDayService', () => ({
   appDayService: { list: mockNothing, recordOpen: () => Promise.resolve() },
 }));
@@ -85,6 +86,7 @@ function launch() {
       .useRitualSkipStore,
     appDays: (require('@/store/appDayStore') as typeof import('@/store/appDayStore'))
       .useAppDayStore,
+    health: (require('@/store/healthStore') as typeof import('@/store/healthStore')).useHealthStore,
     events: (require('@/store/eventsStore') as typeof import('@/store/eventsStore')).useEventsStore,
   };
 }
@@ -117,6 +119,7 @@ async function loadEverything() {
     app.dayContext.getState().load(),
     app.ritualSkips.getState().load(),
     app.appDays.getState().load(),
+    app.health.getState().load(),
     app.events.getState().load(),
   ]);
   await settle();
@@ -151,6 +154,7 @@ function expectNothingOfTheDemo() {
   expect(app.ritualSkips.getState().skips).toEqual({});
   // Today's open is the account's own — recorded once it is signed in, not before.
   expect(app.appDays.getState().days).toEqual({});
+  expect(app.health.getState().days).toEqual({});
 }
 
 const account = (): UserProfile => ({ ...app.seed.demoProfile, id: UID, email: 'a@b.co' });

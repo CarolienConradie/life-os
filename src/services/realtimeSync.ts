@@ -5,6 +5,7 @@ import { useAppDayStore } from '@/store/appDayStore';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useHealthStore } from '@/store/healthStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -85,6 +86,11 @@ const HANDLERS: Record<string, TableHandler> = {
     // Rows here are never deleted: reopening a day nulls a column. A DELETE can
     // only be an account wipe, and a re-pull is the right answer to it.
     remove: () => void useAppDayStore.getState().load(),
+  },
+  health_days: {
+    // The phone just sent something, or Settings cleared it.
+    reload: () => void useHealthStore.getState().load(),
+    remove: () => void useHealthStore.getState().load(),
   },
 };
 

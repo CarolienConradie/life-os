@@ -11,6 +11,8 @@
  * See **Removed modules** in the README.
  */
 
+import type { HealthMetrics, HealthWorkout } from './index.ts';
+
 export interface ProfileRow {
   id: string;
   email: string;
@@ -240,6 +242,17 @@ export interface AppDayRow {
   first_open_at: string | null;
   last_open_at: string | null;
   closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** See migration 0073. Written by the `health-in` function, not by the app. */
+export interface HealthDayRow {
+  id: string;
+  user_id: string;
+  date: string;
+  metrics: HealthMetrics;
+  workouts: HealthWorkout[];
   created_at: string;
   updated_at: string;
 }

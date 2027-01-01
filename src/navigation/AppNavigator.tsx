@@ -28,6 +28,9 @@ const HabitDetailScreen = lazyScreen(
   () => import('@/screens/HabitDetailScreen').then((m) => m.HabitDetailScreen),
   { overlay: true },
 );
+const HealthSettingsScreen = lazyScreen(() =>
+  import('@/screens/HealthSettingsScreen').then((m) => m.HealthSettingsScreen),
+);
 const HistoryScreen = lazyScreen(() =>
   import('@/screens/HistoryScreen').then((m) => m.HistoryScreen),
 );
@@ -191,6 +194,11 @@ export function AppNavigator() {
         name="NotificationSettings"
         component={NotificationSettingsScreen}
         options={{ title: 'Reminders' }}
+      />
+      <Stack.Screen
+        name="HealthSettings"
+        component={HealthSettingsScreen}
+        options={{ title: 'Apple Health' }}
       />
       {/* Dev-only design system gallery. Never registered in production. */}
       {__DEV__ && <Stack.Screen name="Showcase" component={ShowcaseScreen} />}

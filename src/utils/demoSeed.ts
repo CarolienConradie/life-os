@@ -10,6 +10,7 @@ import type {
   HabitAmount,
   HabitSkip,
   HabitSkipReason,
+  HealthDay,
   ISODateString,
   MoodCheckIn,
   MorningEntry,
@@ -1760,6 +1761,57 @@ export const demoAppDays: Record<string, AppDay> = (() => {
       }),
       // Closed the next morning, which is when the app offers it.
       ...(CLOSED_DAYS.includes(i) && { closedAt: atTime(i - 1, 8, 5) }),
+    };
+  }
+  return days;
+})();
+
+/**
+ * What a watch would have recorded, drawn from the same nights and moods as the
+ * check-ins. Two nights it was left on the charger, so the gaps show too.
+ */
+export const demoHealth: Record<string, HealthDay> = (() => {
+  const days: Record<string, HealthDay> = {};
+  for (let i = HISTORY_DAYS - 1; i >= 0; i--) {
+    const date = daysAgo(i);
+    const sleep = sleepBase(i);
+    const asleep = Math.round(330 + sleep * 15 + noise(50, i) * 20);
+    const bedtime = Math.round(-50 + noise(51, i) * 35);
+    const awake = Math.round(14 + noise(52, i) * 8);
+    const deep = Math.round(asleep * (0.15 + noise(53, i) * 0.03));
+    const rem = Math.round(asleep * (0.22 + noise(54, i) * 0.03));
+    const ran = weekdayOf(i) === 6 || weekdayOf(i) === 3;
+    // Today is half over.
+    const soFar = i === 0 ? 0.5 : 1;
+    const steps = Math.round((7200 + noise(55, i) * 2600 + (ran ? 3500 : 0)) * soFar);
+    days[date] = {
+      date,
+      metrics: {
+        ...(i !== 12 &&
+          i !== 37 && {
+            asleep,
+            deep,
+            rem,
+            core: asleep - deep - rem,
+            awake,
+            bedtime,
+            wakeTime: bedtime + asleep + awake,
+            respiratoryRate: 14.6 + noise(56, i) * 0.6,
+          }),
+        steps,
+        distance: steps * 0.00072,
+        flights: Math.round((7 + noise(57, i) * 4) * soFar),
+        activeEnergy: Math.round(steps * 0.048),
+        exercise: Math.round((ran ? 38 : 16) + noise(58, i) * 9),
+        restingHeartRate: Math.round(
+          59 - ((HISTORY_DAYS - i) / HISTORY_DAYS) * 3 + noise(59, i) * 2,
+        ),
+        heartRateVariability: Math.round(46 + noise(60, i) * 11),
+        ...(i % 7 === 2 && { weight: 67.4 + noise(61, i) * 0.5 }),
+      },
+      workouts: ran
+        ? [{ id: `demo-run-${i}`, name: 'Running', start: '07:10', minutes: 31, km: 5 }]
+        : [],
     };
   }
   return days;

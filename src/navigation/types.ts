@@ -94,7 +94,9 @@ export type AppStackParamList = {
   History: undefined;
   /** What the log adds up to, plus the baseline audit that qualifies it.
    *  Deliberately outside the daily loop. */
-  Analytics: undefined;
+  Analytics: { view?: 'body' } | undefined;
+  /** Connecting Apple Health: the key, the steps, what last arrived. */
+  HealthSettings: undefined;
   /** Edits that last-write-wins discarded, and the chance to restore them.
    *  Off the daily loop: a conflict is already resolved by the time it is
    *  recorded, so it is something to review, not something to be interrupted by. */

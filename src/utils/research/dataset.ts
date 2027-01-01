@@ -10,6 +10,8 @@ import type {
   DayContext,
   DayContextKind,
   Habit,
+  HealthDay,
+  HealthMetric,
   IntentionLived,
   ISODateString,
   ISODateTimeString,
@@ -48,7 +50,7 @@ import { isHabitDueOn, isPeriodComplete, skipOn } from '../streak';
  *      a blank is a blank for the reason it hopes.
  */
 
-export interface DailyObservation {
+export interface DailyObservation extends Record<HealthColumn, number | null> {
   /**
    * Which subject this row belongs to.
    *
@@ -205,6 +207,43 @@ export interface DailyObservation {
   day_closed: boolean;
 }
 
+/** Apple Health's figures (migration 0073), each with its unit in the name. */
+const HEALTH_COLUMNS = {
+  health_asleep_min: 'asleep',
+  health_deep_min: 'deep',
+  health_rem_min: 'rem',
+  health_core_min: 'core',
+  health_awake_min: 'awake',
+  health_bedtime_min: 'bedtime',
+  health_wake_min: 'wakeTime',
+  health_steps: 'steps',
+  health_distance_km: 'distance',
+  health_flights: 'flights',
+  health_active_kcal: 'activeEnergy',
+  health_resting_kcal: 'restingEnergy',
+  health_exercise_min: 'exercise',
+  health_stand_hours: 'standHours',
+  health_daylight_min: 'daylight',
+  health_mindful_min: 'mindful',
+  health_resting_hr: 'restingHeartRate',
+  health_mean_hr: 'heartRate',
+  health_walking_hr: 'walkingHeartRate',
+  health_hrv_ms: 'heartRateVariability',
+  health_respiratory_rate: 'respiratoryRate',
+  health_blood_oxygen_pct: 'bloodOxygen',
+  health_wrist_temp_c: 'wristTemperature',
+  health_vo2_max: 'cardioFitness',
+  health_weight_kg: 'weight',
+} as const satisfies Record<string, HealthMetric>;
+
+type HealthColumn = keyof typeof HEALTH_COLUMNS;
+const HEALTH_COLUMN_NAMES = Object.keys(HEALTH_COLUMNS) as HealthColumn[];
+
+const healthColumns = (day: HealthDay | undefined) =>
+  Object.fromEntries(
+    HEALTH_COLUMN_NAMES.map((column) => [column, day?.metrics[HEALTH_COLUMNS[column]] ?? null]),
+  ) as Record<HealthColumn, number | null>;
+
 export interface ResearchDatasetInput {
   state: DailyStateCheckIn[];
   mornings: MorningEntry[];
@@ -218,6 +257,8 @@ export interface ResearchDatasetInput {
   ritualSkips: Record<string, ('morning' | 'midday' | 'evening')[]>;
   /** date → what the app knows about the day itself, from `appDayStore`. */
   appDays?: Record<string, AppDay>;
+  /** date → what Apple Health recorded, from `healthStore`. */
+  health?: Record<string, HealthDay>;
   /** The account whose data this is. Becomes the `subject_id` column. */
   subjectId?: string | null;
 }
@@ -303,6 +344,7 @@ export const DATASET_COLUMNS: (keyof DailyObservation)[] = [
   'app_opened',
   'first_open_at',
   'day_closed',
+  ...HEALTH_COLUMN_NAMES,
 ];
 
 const MORNING_MEASURES = MORNING_STATE_VARIABLES.map((v) => v.id);
@@ -570,6 +612,7 @@ export function buildResearchDataset(
       app_opened: openLogBegins !== null && date >= openLogBegins ? !!appDay?.firstOpenAt : null,
       first_open_at: appDay?.firstOpenAt ?? null,
       day_closed: !!appDay?.closedAt,
+      ...healthColumns(input.health?.[date]),
     });
   }
   return out;

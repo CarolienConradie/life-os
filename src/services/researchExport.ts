@@ -64,6 +64,8 @@ export interface ResearchExportBundle {
 }
 
 /**
+ * 7: the `health_*` columns: what Apple Health recorded that day (migration
+ *     0073), its unit in each name. All additive, all null without it.
  * 6: occurrences gain `period_end`, and `period` two values: 'month' for a
  *     habit counted per calendar month and 'stretch' for one counted per
  *     stretch of N days (`period_end` says how long it ran). The day-grain
@@ -92,7 +94,7 @@ export interface ResearchExportBundle {
  *     check-ins genuinely ask them.
  * 1: initial.
  */
-export const RESEARCH_SCHEMA_VERSION = 6;
+export const RESEARCH_SCHEMA_VERSION = 7;
 
 const CAVEATS = [
   'One row per local calendar day. Empty CSV fields and JSON nulls both mean "not recorded", never zero.',
@@ -109,6 +111,7 @@ const CAVEATS = [
   'Each export contains one subject only: RLS scopes the data and the dataset is built client-side from the signed-in account. Pooling requires each person to export their own file.',
   'Missingness is not random: the days a ritual is skipped are disproportionately hard ones. ritual_skipped flags separate a decision from an absence.',
   'app_opened says whether the app was in the foreground at all that day. It is null (not false) for every day before the open log began (migration 0049): no row then means nothing was watching, not that the app went unopened. Treat the first non-null day as the start of that measurement.',
+  'health_* columns are measured by a watch and a phone, not answered, and are null on any day nothing arrived: a watch on its charger is not a night without sleep. A night belongs to the day it ended on, and health_bedtime_min / health_wake_min count from the midnight that day began with, so 23:10 is -50. The last row is a day still in progress: its totals are not final. Sleep measured and sleep quality reported the same morning are two readings of one night, not a cause and its effect.',
   'day_closed marks a day the person later recorded as having had nothing more to log. It is a decision, usually made the next morning, and it can be true on a day the app was never opened. A blank day with day_closed is an answer; a blank day with app_opened false is an absence; a blank day with neither is silence.',
   'occurrences (JSON only) has one row per scheduled habit occurrence, built with the same rules the app counts by: no day before a habit existed, no period still in progress, weekly habits in whole Mon-Sun weeks. outcome is logged, partial (some of a multi-count target), excused, owned or silent (due, nothing recorded either way). Rows are not independent: occurrences of one habit on consecutive days, and of several habits on one day, are correlated.',
   "occurrences has no row for a day a habit was paused (migration 0053), as it has none for a day the habit was not scheduled: a pause takes the habit off its schedule. A gap in a habit's rows can therefore be a pause, the schedule, or the days before the habit existed, and never a missed occurrence. Those are rows with outcome silent.",

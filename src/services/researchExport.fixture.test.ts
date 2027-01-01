@@ -263,6 +263,21 @@ function fixtureInput(): ResearchDatasetInput {
     context,
     ritualSkips: { [day(12)]: ['evening'] },
     appDays,
+    // A watch worn from the fourth day, and left on its charger one night.
+    health: Object.fromEntries(
+      [3, 4, 5, 7, 8, 9, 10, 11, 12, 13].map((i) => [
+        day(i),
+        {
+          date: day(i),
+          metrics: {
+            ...(i !== 9 && { asleep: 400 + i * 5, bedtime: -50 + i, wakeTime: 375 + i * 6 }),
+            steps: 6000 + i * 250,
+            restingHeartRate: 60 - (i % 3),
+          },
+          workouts: [],
+        },
+      ]),
+    ),
     subjectId: 'subject-a',
   };
 }

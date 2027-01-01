@@ -5,6 +5,7 @@ export * from './analytics/estimate';
 export * from './analytics/findings';
 export * from './analytics/gate';
 export * from './analytics/habits';
+export * from './analytics/health';
 export * from './analytics/instrument';
 export * from './analytics/moodSeries';
 export * from './analytics/phrasing';

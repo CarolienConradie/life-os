@@ -28,6 +28,8 @@ SYNCED = {
     # What the app knows about a date apart from its content: whether it was
     # opened that day, and whether the person said there was nothing to log.
     'app_days': ('date', "'2026-09-15'"),
+    # Written by the health-in function; the app reads it, and can clear it.
+    'health_days': ('date', "'2026-09-15'"),
     # Not a domain slice: the record of an edit last-write-wins discarded, so
     # another device can offer it back. Same owner rules as everything else —
     # it holds what the user typed.
@@ -55,6 +57,8 @@ PRIVATE = {
         'occurred_at, kind, name, device',
         "'2026-09-15T09:00:00Z', 'tap', 'habit.tick', 'web-touch'",
     ),
+    # The hash of the key a phone sends health data with (migration 0073).
+    'health_keys': ('key_hash', "'2026-09-15'"),
 }
 # Server-only: no policies, no grants to anon or authenticated.
 SERVER_ONLY = ['phrasing_usage']
@@ -132,7 +136,16 @@ for fn in ['claim_due_pushes(int)', 'check_send_reminders_token(text)']:
         f"and not has_function_privilege('anon', 'public.{fn}', 'EXECUTE'), "
         f"'{fn.split('(')[0]}: only the push sender may call it');"
     )
-for fn in ['replace_push_plan(jsonb)', 'save_push_subscription(text, text, text, text)']:
+t(
+    "select ok(not has_function_privilege('authenticated', 'public.record_health_days(uuid, jsonb, text[])', 'EXECUTE') "
+    "and not has_function_privilege('anon', 'public.record_health_days(uuid, jsonb, text[])', 'EXECUTE'), "
+    "'record_health_days: only the health-in function may call it');"
+)
+for fn in [
+    'replace_push_plan(jsonb)',
+    'save_push_subscription(text, text, text, text)',
+    'create_health_key()',
+]:
     t(
         f"select ok(has_function_privilege('authenticated', 'public.{fn}', 'EXECUTE') "
         f"and not has_function_privilege('anon', 'public.{fn}', 'EXECUTE'), "

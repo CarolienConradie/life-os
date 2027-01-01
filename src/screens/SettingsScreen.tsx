@@ -31,6 +31,7 @@ import { currentUserId } from '@/store/currentUser';
 import { useDailyStateStore } from '@/store/dailyStateStore';
 import { useDayContextStore } from '@/store/dayContextStore';
 import { useHabitsStore } from '@/store/habitsStore';
+import { useHealthStore } from '@/store/healthStore';
 import { useMoodCheckInStore } from '@/store/moodCheckInStore';
 import { useMorningStore } from '@/store/morningStore';
 import { useReflectionStore } from '@/store/reflectionStore';
@@ -110,6 +111,7 @@ export function SettingsScreen() {
       dayContext: useDayContextStore.getState().items,
       ritualSkips: useRitualSkipStore.getState().skips,
       appDays: useAppDayStore.getState().days,
+      health: useHealthStore.getState().days,
     };
     const json = JSON.stringify(bundle, null, 2);
     if (Platform.OS === 'web') {
@@ -153,6 +155,7 @@ export function SettingsScreen() {
     await write('dayContext', bundle.dayContext);
     await write('ritualSkips', bundle.ritualSkips);
     await write('appDays', bundle.appDays);
+    await write('health', bundle.health);
     if (bundle.settings && typeof bundle.settings === 'object') {
       await cache.set(StorageKeys.settings, bundle.settings);
     }
@@ -447,6 +450,33 @@ export function SettingsScreen() {
           <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
         </Pressable>
       </Card>
+
+      {/* Health: nothing to connect to in the public demo, which has no account. */}
+      {!IS_DEMO_BUILD && (
+        <>
+          <Text variant="label" color="textMuted" style={styles.sectionLabel}>
+            Health
+          </Text>
+          <Card padding={4} style={styles.card}>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.toggleRow}
+              onPress={() => navigation.navigate('HealthSettings')}
+            >
+              <View style={[styles.toggleIcon, { backgroundColor: theme.colors.backgroundDim }]}>
+                <Ionicons name="heart-outline" size={18} color={theme.colors.textSecondary} />
+              </View>
+              <View style={styles.toggleText}>
+                <Text variant="bodyStrong">Apple Health</Text>
+                <Text variant="caption" color="textMuted">
+                  Sleep, steps and heart rate from your iPhone and watch
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+            </Pressable>
+          </Card>
+        </>
+      )}
 
       {/* Data */}
       <Text variant="label" color="textMuted" style={styles.sectionLabel}>
