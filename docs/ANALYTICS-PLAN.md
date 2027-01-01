@@ -619,7 +619,10 @@ Two columns, from the two ends:
 - **first_open_at / last_open_at**: the app came to the foreground. Recorded
   automatically, which is the point: it exists for days nothing else does.
   `useRecordAppOpen` fires on cold start, on every background → foreground, and
-  on a day boundary crossed while the app stays open.
+  at the first click, key or scroll of a day that began with the app open. _Until
+  January 2027 midnight itself counted, so a tab left open marked each new day as
+  opened at 00:00. In days before then, an open time just after midnight says
+  little, and a day opened but silent may have been a day away._
 - **closed_at**: the person recorded that there was nothing more to log for that
   day. A decision, the same kind of fact as a ritual skip, offered the morning
   after on a quiet dashboard row whose two answers both record something: fill
