@@ -1,7 +1,8 @@
 import type { Habit, ISODateString } from '@/types';
 
 import { addDays, todayISO } from './date';
-import { completionsOn, currentStreak, isHabitDueOn, isSpanCadence, skipOn } from './streak';
+import { isScheduledOn } from './habitDay';
+import { completionsOn, currentStreak, isSpanCadence, skipOn } from './streak';
 
 /**
  * Habits as a grid: one row per habit, one column per day.
@@ -88,10 +89,11 @@ export interface HabitHistory {
  * Deliberately stricter than `isHabitDueOn`, which answers "may this be logged
  * today" and so returns true every day for a weekly habit. A grid cell is a
  * claim about one day, and a weekly habit makes no claim about any single one.
+ * Nor does any habit about a day before it started.
  */
 function hasDailyObligation(habit: Habit, date: ISODateString): boolean {
   if (isSpanCadence(habit.cadence)) return false;
-  return isHabitDueOn(habit, date);
+  return isScheduledOn(habit, date);
 }
 
 function statusFor(habit: Habit, date: ISODateString, today: ISODateString): HabitDayStatus {

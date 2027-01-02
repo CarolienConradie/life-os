@@ -8,10 +8,9 @@ import { useToday } from '@/store/todayStore';
 import type { DailyOverview } from '@/types';
 import {
   bucketTasksForDay,
-  isHabitDueOn,
-  isPeriodComplete,
+  dayCount,
+  habitsForDay,
   routineDayState,
-  skipOn,
   tallyRoutineDays,
 } from '@/utils';
 
@@ -29,19 +28,11 @@ export function useDailyOverview(): DailyOverview {
   const today = useToday();
 
   return useMemo(() => {
-    // A skipped habit is *handled*, not outstanding, so it leaves both halves
-    // of the count, the way Up next and the Habits tab already treat it.
-    // Counting it in the denominator alone made skipping look like falling
-    // behind: the ring dropped and "9/25" stayed 25, which is the opposite of
-    // what the escape hatch is for.
-    //
-    // Scoped to habits actually *scheduled* today, the way the Habits tab
-    // counts them. Counting every tracked habit put a weekly habit that isn't
-    // due until Saturday into today's denominator.
-    const activeHabits = habits.filter(
-      (h) => !h.archived && isHabitDueOn(h, today) && !skipOn(h, today),
-    );
-    const habitsCompleted = activeHabits.filter((h) => isPeriodComplete(h, today)).length;
+    // The count Up next and the Habits tab read, so the three cannot disagree:
+    // scheduled today, and a skipped habit in neither half, because it is
+    // handled, not outstanding. This used to filter inline, which was a second
+    // definition of "today's habits" and counted one that starts tomorrow.
+    const habitCount = dayCount(habitsForDay(habits, today));
     // Tasks come from the same buckets the Tasks tab reads, so the two cannot
     // disagree. This used to filter inline, `!completed && !isCompletedToday
     // && dueDate <= today`, which was a fourth definition of "today's list"
@@ -67,8 +58,8 @@ export function useDailyOverview(): DailyOverview {
       tasksCompleted: done.length,
       // The number of habits you actually track, not the onboarding goal, so
       // an empty habit list reads 0, never a phantom target.
-      habitsTarget: activeHabits.length,
-      habitsCompleted,
+      habitsTarget: habitCount.of,
+      habitsCompleted: habitCount.done,
       routinesActive: routineTally.counted,
       routinesCompleted: routineTally.done,
       reflectionLoggedToday: reflections.some((r) => r.date === today),

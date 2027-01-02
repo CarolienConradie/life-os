@@ -41,6 +41,12 @@ describe('the grid tells apart the four ways a day can be blank', () => {
     expect(statuses(mk(), 1)).toEqual(['open']);
   });
 
+  it('calls no day before the habit started missed', () => {
+    const habit = mk({ startDate: d(1), completedDates: [d(1)] });
+    expect(statuses(habit, 4)).toEqual(['unscheduled', 'unscheduled', 'done', 'open']);
+    expect(row(habit, 4)).toMatchObject({ scheduled: 1, adherence: 1 });
+  });
+
   it('keeps an excused skip distinct from a silent blank', () => {
     const habit = mk({
       skips: [{ date: d(1), keepStreak: true, createdAt: '2026-08-26T10:00:00.000Z' }],
